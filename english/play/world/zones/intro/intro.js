@@ -32,6 +32,7 @@ const T = {
 };
 
 // ───────────────────────── 무대 ─────────────────────────
+const SEEN_KEY = 'kedu.world.intro.howto';   // 「안내 봤음」 — kedu_scope.js 가 방문자 · 게스트에게도 기기에 남기게 두는 화면 설정 꼴(.howto). 기록 · 진도가 아니다
 const canvas = document.getElementById('c'), sndEl = document.getElementById('snd'), skipEl = document.getElementById('skip'); if (AUTO) document.body.classList.add('auto');
 const stage = createStage({ canvas, sky: ['#8fd0f2', '#cdebf7', '#eef8ea'], cam: T.CAM, hemi: ['#eaf6ff', '#8fbf7a', 0.95], sun: { power: 2.6, pos: [-4, 9, 7], box: [-12, 12, 9, -7] } }), { scene, camera } = stage;
 stage.focus(...T.VIEW.door, true);
@@ -82,7 +83,7 @@ function openChest() {
 function letsGo() {
   if (G.phase === 'village' || G.phase === 'go') return; if (G.phase === 'door') { G.doorTo = T.DOOR.OPEN; gogo.root.visible = true; gogo.place(T.HOME[0], T.HOME[1], 0); }
   G.phase = 'go'; release(true); W.state = W.state === 'hidden' ? 'hidden' : 'rest'; gogo.setSize(1); skipEl.style.display = 'none';
-  run(async tok => { gogo.act('jump', { mood: 'joy' }); shout("Let's go!"); say('joy'); seen.add('go'); await wait(tok, 0.9); stage.focus(...T.VIEW.village); G.phase = 'village'; await walk(tok, 4.3, 0.95); await face(tok, 0.5); gogo.act('jump', { mood: 'joy' }); await wait(tok, 0.9); await face(tok, 0); });   // 외치고 → 카메라가 마을로 → 고고는 길머리로 달려간다
+  run(async tok => { gogo.act('jump', { mood: 'joy' }); shout("Let's go!"); say('joy'); seen.add('go'); await wait(tok, 0.9); stage.focus(...T.VIEW.village); G.phase = 'village'; markSeen(); await walk(tok, 4.3, 0.95); await face(tok, 0.5); gogo.act('jump', { mood: 'joy' }); await wait(tok, 0.9); await face(tok, 0); });   // 외치고 → 카메라가 마을로 → 고고는 길머리로 달려간다
 }
 function pet() { if (brain.busy && s.act) return; seen.add('pet'); shout('Happy!', 'yum'); run(async tok => { gogo.act('jump', { mood: 'joy' }); say('joy'); s.sizeV += 1.0; fx.spark(head(), '#ffc4d6', 8, 0.25, 0.9); await wait(tok, 0.9); }); }
 
@@ -165,7 +166,10 @@ gogo.on('step', (side, gait) => { if (gait === 'scurry') sfx.tick(); else { sfx.
 // ───────────────────────── 돌리기 ─────────────────────────
 const summary = () => ({ phase: G.phase, places: Object.fromEntries(Object.entries(T.PLACE).map(([k, p]) => { const c = stage.screenOf(v3.set(p[0], p[1], p[2])); return [k, Math.round(c.x / innerWidth * 100) + '%,' + Math.round(c.y / innerHeight * 100) + '%']; })), gogo: { size: +s.size.toFixed(2), x: +s.pos.x.toFixed(2), z: +s.pos.z.toFixed(2), mood: s.mood, shown: gogo.root.visible }, ball: `${ball.state} x${ball.x.toFixed(1)} size${ball.size.toFixed(2)}`, fetches: G.fetches, wand: W.state, said: voice.said, seen: [...seen], learned: learn.log.length, errors: brain.errors });
 window.__lab = { T, G, gogo, ball, W, step, summary, stage, openDoor, openChest, letsGo, pet };
-if (Q.has('village')) { G.phase = 'village'; G.doorTo = G.doorA = T.DOOR.OPEN; gogo.root.visible = true; gogo.place(4.3, 0.95, 0); gogo.lookAt(camera.position); skipEl.style.display = 'none'; stage.focus(...T.VIEW.village, true); }   // 놀이에서 돌아올 때는 바로 마을로
+// 첫 접속 장면은 한 번만: 마을까지 가 본 기기는 다음부터 바로 마을에서 시작한다(이 기기에만 적는다 · 주소에 ?again 을 붙이면 처음부터 다시 본다)
+function markSeen() { try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {} }
+function seenBefore() { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return false; } }
+if (Q.has('village') || (!AUTO && !Q.has('again') && seenBefore())) { markSeen(); G.phase = 'village'; G.doorTo = G.doorA = T.DOOR.OPEN; gogo.root.visible = true; gogo.place(4.3, 0.95, 0); gogo.lookAt(camera.position); skipEl.style.display = 'none'; stage.focus(...T.VIEW.village, true); }   // 놀이에서 돌아올 때는 바로 마을로
 if (AUTO) runAuto(stage, { step, summary, settle: 20, commands: {
   door: () => openDoor(), pet: () => pet(), chest: () => openChest(), skip: () => letsGo(),
   throw: async (a, b, tick) => { for (let i = 0; i < 400 && (ball.state !== 'free' || brain.busy); i++) await tick(); const [vx, vy] = a.split('_').map(Number); ball.state = 'fly'; ball.vx = vx; ball.vy = vy; ball.y = 1; ball.thrown = true; seen.add('throw'); voice.word('Go!', () => vWord.set(ball.x, ball.y + 0.5, T.BALL.Z), { cls: 'shout', by: 'ball' }); },
