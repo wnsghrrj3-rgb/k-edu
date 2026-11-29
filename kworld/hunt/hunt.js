@@ -6,7 +6,8 @@
    큰 순간 = 떼의 폭주(들 한가운데서 내달림 — 곁에서 같이 뛰면 반대쪽으로 꺾인다). 판 밖 세 겹(강 건너 들 · 언덕과 먼 떼 · 산 능선). */
 import * as THREE from 'three';
 import { $, clamp, lerp, dist, rng, stage, sunLight, M, at, flatMaker, skyDome, glowSprite, occluders, ringsFx, people, inRect, collideRects, gridPath, losRects, tone, noise, resumeAudio, sayLine, overlay, controls, followCam, fadeOccluders, edgeGoal, overBar, groundAt, runLoop, loadArt, ART, art, artInst, artGeo, artMat, artGlowMat, missions } from '../scene/kit.js?v=5';
-await loadArt('people', 'nature', 'props', 'hunt');   /* 블렌더로 만든 모델 — hunt = 이 장면에만 쓰는 것(사슴·늑대·막집·벼랑·불꽃 …, tools/blender/make_hunt.py) */
+await loadArt('people', 'nature', 'props', 'hunt', 'hunt2');   /* hunt2 = 야영지 2차(막집 다시 · 바위 그늘, make_hunt2.py) */
+//   /* 블렌더로 만든 모델 — hunt = 이 장면에만 쓰는 것(사슴·늑대·막집·벼랑·불꽃 …, tools/blender/make_hunt.py) */
 
 const W = 200, H = 150;
 const BX = [5.5, 193], BZ = [6, 139.5]; /* 걸을 수 있는 곳 */
@@ -20,7 +21,8 @@ const SOLID = [
   [178.6, 17.4, 182.4, 23.4, 2.6, 'rock'], [179.2, 23.2, 182.4, 29, 2.3, 'rock'], [178.8, 28.8, 182.6, 35.6, 2.4, 'rock'], /* 남쪽 날개 — 이어진 바위 줄 */
   [173, 35, 180, 39, 2.4, 'rock'], [166, 39, 173, 43, 2.2, 'rock'], /* 틈(161~166) */ [154, 44, 161, 48, 2.3, 'rock'], [147, 47, 154, 51, 2.1, 'rock'], [140, 50, 147, 54, 2.0, 'rock'], /* 3막 — 골짜기로 좁아지는 바위 줄 */
   [78, 58, 80.5, 60.3, 1.6, 'rock'], [124, 82, 126.6, 84.4, 1.8, 'rock'], [66, 96, 68, 97.8, 1.4, 'rock'], [134, 30, 136.6, 32.4, 1.8, 'rock'], [90, 116, 92.4, 118, 1.5, 'rock'], [93.4, 19.4, 97.6, 23.4, 2.2, 'rock'],
-  [18, 127.8, 21, 130.6, 2.6, 'hut'], [27.6, 128.2, 30.6, 131, 2.6, 'hut'],
+  [27.6, 128.2, 30.6, 131, 2.6, 'hut'], [36.6, 126.6, 39.6, 129.4, 2.6, 'hut'],
+  [12.5, 124.6, 20.5, 127.4, 3.6, 'shelter'], [12.5, 127.4, 14.1, 128.6, 2, 'rock0'], [19.1, 127.4, 20.5, 128.6, 2, 'rock0'],   /* 바위 그늘: 뒷벽·옆 바위만 막는다 — 내민 바위 밑(남쪽)은 들어가 설 수 있다 */
 ];
 const LONE_TREES = [[38, 72, 2.4], [62, 50, 2.2], [22, 58, 2.6], [46, 34, 2.2], [18, 38, 2.4], [64, 74, 2.0], [72, 28, 2.4], [34, 104, 2.2], [58, 100, 2.4], [84, 84, 2.6], [126, 62, 2.4], [140, 100, 2.2], [120, 24, 2.4], [160, 72, 2.6], [150, 120, 2.2], [112, 118, 2.4], [76, 124, 2.0], [30, 20, 2.4], [52, 16, 2.2], [170, 96, 2.4]];
 for (const [x, z] of LONE_TREES) SOLID.push([x - 0.5, z - 0.5, x + 0.5, z + 0.5, 3, 'tree']);
@@ -29,7 +31,7 @@ const MOUTH = [174.2, 17.2];
 const TORCHMEN = [[168.4, 19.3], [177.2, 21.2]];
 const FIRE = [24, 132.5], START = [24.5, 136.2], ANVIL = [14, 137.6];
 const STONES0 = [[9, 138.6], [17.5, 139], [104.5, 58], [110, 80], [30, 138.8], [36, 139.2], [42, 138.5], [47.5, 139], [11, 135.2], [93, 100], [120, 44]];
-const STICKS0 = [[8, 126], [6.8, 118], [9.5, 109], [33, 128.5], [44, 131], [13.5, 122], [52, 133], [20, 124.5], [7.2, 100]];
+const STICKS0 = [[8, 126], [6.8, 118], [9.5, 109], [33, 128.5], [44, 131], [13.5, 122], [52, 133], [22.4, 124.5], [7.2, 100]];
 const BUSHES = [[10, 104], [14, 84], [46, 76], [70, 54], [118, 96], [150, 74]];
 const ROOTS = [[30, 92], [86, 44]];
 const HERD_AT = [[52, 62], [38, 46], [30, 28]];       /* 날마다 떼가 있는 곳(숲 가장자리) — 지면 더 깊이 */
@@ -130,8 +132,11 @@ function rock([x0, z0, x1, z1, h], i) { const w = x1 - x0, d = z1 - z0, long = d
   put('rock_a', i % 2 ? 0.45 / L : 1 - 0.45 / L, 1 - 0.4 / Sh, 0.9, 0.8, 0.5, i % 2 === 1);
   group([x0, z0, x1, z1], [merge(P, mt)]); }
 /* 막집: 나뭇가지를 기대 세우고 가죽을 덮은 집 — 문은 모닥불 쪽 */
-function hut([x0, z0, x1, z1], i) { const m = own('makjip', artMat.clone()); m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); m.rotation.y = i ? -0.8 : 0.8; group([x0, z0, x1, z1], [m]); }
-{ let ri = 0, hi = 0; for (const s of SOLID) { if (s[5] === 'rock') rock(s, ri++); else if (s[5] === 'hut') hut(s, hi++); } }
+/* 2026-11-30: 움집처럼 보인다 → 뼈대가 드러나고 듬성듬성 덮은 막집(makjip2) + 바위 그늘·동굴 어귀 */
+const SHELTER = [16.5, 127.4], HUTS = [];
+function shelter() { const m = own('rockshelter', artMat.clone()); m.position.set(SHELTER[0], 0, SHELTER[1]); group([12.5, 124.6, 20.5, 129.8], [m]); }
+function hut([x0, z0, x1, z1], i) { HUTS.push([(x0 + x1) / 2, (z0 + z1) / 2]); const m = own('makjip2', artMat.clone()); m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); m.rotation.y = i ? -0.55 : 0.5; m.scale.setScalar(i ? 0.92 : 1); group([x0, z0, x1, z1], [m]); }
+{ let ri = 0, hi = 0; for (const s of SOLID) { if (s[5] === 'rock') rock(s, ri++); else if (s[5] === 'hut') hut(s, hi++); else if (s[5] === 'shelter') shelter(); } }
 /* 숲: 같은 나무끼리 한데 묶어(그림 한 번씩) 서쪽·북쪽 가장자리와 벼랑 위를 두른다. 키 큰 나무는 놀이판 바깥에만 — 남쪽(카메라 쪽, 강)은 비운다 */
 { const T = {}, kind = () => { const k = rndA(); return k < 0.34 ? 'hpine_a' : k < 0.56 ? 'hpine_b' : k < 0.74 ? 'tree_a' : k < 0.9 ? 'tree_b' : 'tree_a|y'; };
   const band = (n, x0, z0, x1, z1, y, s0, s1, far = '') => { for (let i = 0; i < n; i++) { const k = kind() + far; (T[k] = T[k] || []).push([x0 + rndA() * (x1 - x0), y, z0 + rndA() * (z1 - z0), s0 + rndA() * (s1 - s0), rndA() * 6.28]); } };
@@ -156,6 +161,8 @@ const hearth = art('bonfire'); hearth.position.set(FIRE[0], 0, FIRE[1]); hearth.
 const fire = new THREE.Mesh(artGeo('flame', {}, true), artGlowMat); fire.position.set(FIRE[0], 0.12, FIRE[1]); scene.add(fire);
 const fireL = new THREE.PointLight(0xff8a3a, 10, 16, 1.6); fireL.position.set(FIRE[0], 1.6, FIRE[1]); scene.add(fireL);
 const fireGlow = glowSprite(scene, 'rgba(255,200,120,.9)', 'rgba(255,120,40,0)', 5); fireGlow.position.set(FIRE[0], 1.2, FIRE[1]);
+const fire2 = new THREE.Mesh(artGeo('flame', {}, true), artGlowMat); fire2.position.set(SHELTER[0] + 1.25, 0.1, SHELTER[1] + 0.95); fire2.scale.setScalar(0.42); scene.add(fire2);
+const fire2Glow = glowSprite(scene, 'rgba(255,200,120,.8)', 'rgba(255,120,40,0)', 2.2); fire2Glow.position.set(SHELTER[0] + 1.25, 0.6, SHELTER[1] + 0.95);
 const smoke = []; for (let k = 0; k < 7; k++) { const s = new THREE.Mesh(artGeo('puff'), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, transparent: true, opacity: 0.5, depthWrite: false })); s.userData.k = k / 7; scene.add(s); smoke.push(s); }
 { const r = art('hiderack'); r.position.set(32.75, 0, 134); scene.add(r);
   const w = art('firewood'); w.position.set(21.15, 0, 130.75); w.rotation.y = 0.75; w.scale.setScalar(0.8); scene.add(w);
@@ -698,6 +705,10 @@ function showTag(k, html, on, x, y, z) { let e = tagEls[k]; if (!e) { e = tagEls
 const nearest = (list, r) => { let b = null, bd = r; for (const o of list) { if (!o.on) continue; const d = dist(S.px, S.pz, o.x, o.z); if (d < bd) { bd = d; b = o; } } return b; };
 function hints() { const play = S.mode === 'play' && S.view !== 3, tc = ctl.isTouch, calm = mis.idx > 0; /* 첫 미션(발자국 찾기) 동안은 그 꼬리표 하나만 */
   const st = play && calm && !S.axe && S.stones < 2 && dist(S.px, S.pz, ANVIL[0], ANVIL[1]) < 22 ? nearest(S.ground, 14) : null;
+  /* 집 이름표는 곁에 갔을 때만(첫 미션 중에도 — 시작 자리에서는 안 보인다) */
+  { const hu = play ? HUTS.find(([x, z]) => dist(S.px, S.pz, x, z) < 7.5) : null, dS = dist(S.px, S.pz, SHELTER[0], SHELTER[1] + 1.5);
+    showTag('makjip', '🌿 <b>막집</b> — 나뭇가지에 가죽을 걸친 집. 며칠 머물다 떠난다', !!hu, hu ? hu[0] : 0, 3.5, hu ? hu[1] : 0);
+    showTag('shelter', '🪨 <b>바위 그늘·동굴</b> — 비와 바람, 짐승을 피한다', play && dS < 9, SHELTER[0], 4.6, SHELTER[1]); }
   showTag('stone', '🪨 밟으면 줍는다', !!st, st ? st.x : 0, 1.1, st ? st.z : 0);
   const dA = dist(S.px, S.pz, ANVIL[0], ANVIL[1]);
   showTag('anvil', '🪨 여기 서서 주먹도끼 깨기', play && !S.axe && S.stones >= 2 && !nearAnvil() && dA < 18, ANVIL[0], 1.6, ANVIL[1]);
