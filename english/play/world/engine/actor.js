@@ -51,7 +51,7 @@ export const MOVE = {
 const MOUTHS = ['smile', 'open', 'oh', 'wavy', 'worry'];
 const BODY = /^(hips|belly|head|arm_|fore_|hand_|leg_|foot_)/;   // 클립이 다루는 뼈(나머지는 코드가 맡는다)
 const D = Math.PI / 180, AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
-const VER = 4;
+const VER = 5;
 
 // ───────────────────────── 모형 + 얼굴 ─────────────────────────
 export async function loadGogo(url = new URL(`../assets/gogo.glb?v=${VER}`, import.meta.url).href) {

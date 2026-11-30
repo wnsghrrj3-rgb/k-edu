@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>새 구역 넷 · 첫 화면 나란히(확인용)</title>
+<!-- 확인용: 맛보기 넷의 첫 화면(shots/zones_first_<구역>.png)을 나란히 붙여, 장소 · 때 · 빛 · 구도가 서로 다른지 한눈에 본다.
+     머리 없는 브라우저로 1296×816 에 찍어 shots/zones_sheet.png 로 둔다. ?tall = 세로 화면 넷(1624×1296). -->
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fff;padding:8px;display:grid;gap:8px;grid-template-columns:1fr 1fr;width:100vw;height:100vh}
+body.tall{grid-template-columns:repeat(4,1fr)}
+img{width:100%;height:100%;object-fit:cover;display:block}
+</style>
+</head>
+<body>
+<script>
+const tall = new URLSearchParams(location.search).has('tall'); if (tall) document.body.classList.add('tall');
+for (const z of ['train', 'detective', 'music', 'field']) { const i = new Image(); i.src = `../shots/zones_first_${z}${tall ? '_tall' : ''}.png`; document.body.appendChild(i); }
+</script>
+</body>
+</html>

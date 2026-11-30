@@ -392,8 +392,156 @@ def dive(t, T=1.2):                      # 퐁당: 웅크렸다가 두 팔을 �
 
 CLIPS += [('dive', dive, 1.2, False)]
 
+# ── 새 구역 넷(기차 T1 · 탐정 D1 · 음악 M1 · 운동장 B1)의 동작 열여섯(뒤에 덧붙이기만 한다: 앞의 서른넷은 그대로)
+# 한 손 동작은 오른손. 소품(레버 · 모자 · 북채 · 이불 · 뚜껑)은 놀이가 손뼈에 붙이거나 손 자리에 맞춰 놓는다 — 여기는 몸짓만.
+STRIDE = {}                              # 걸음 꼴 되풀이 동작이 한 바퀴에 가는 거리(GAITS 밖의 것 — 굽고 난 뒤 gogo_clips.json 에 적는다)
+_mix = lambda a, b, k: tuple(a[i] + (b[i] - a[i]) * k for i in range(3))
+
+def shift(P, x):
+    """몸을 옆으로 x(왼쪽 +) 만큼 옮겨도 발은 제자리에."""
+    P.add('hips', l=(x, 0, 0))
+    for n in ('L', 'R'): P.add('leg_' + n, l=(-x, 0, 0))
+    return P
+
+# T1 기차
+def pullLever(t, T=1.0):                 # 오른쪽 앞의 큰 레버를 두 손으로 잡아(몸을 오른쪽으로 틀어) 몸 쪽으로 당긴다 — 0.24초에 잡고 0.42초에 다 당긴다
+    P = base(); k = keys(t, [(0, 0), (0.22, 1), (0.72, 1), (0.92, 0), (T, 0)]); pull = keys(t, [(0, 0), (0.24, 0), (0.42, 1.12), (0.52, 1), (0.70, 1), (0.86, 0), (T, 0)])
+    lean(P, 14 * k - 27 * pull); sink(P, 0.015 * k + 0.03 * pull); P.add('belly', (0, -28 * k, 0)).add('head', (5 * k - 9 * pull, 12 * k, 0)).squash(0.06 * pull)
+    y, z = 0.62 - 0.12 * pull, 0.38 - 0.15 * pull
+    reach(P, 'R', (-0.21, y, z), k); reach(P, 'L', (0.17, y - 0.08, z), k)
+    return P.add('hand_L', (-24 * k, 0, 0)).add('hand_R', (-24 * k, 0, 0))
+
+def leanOut(t, T=1.6):                   # 오른쪽 창밖으로 몸을 내밀고 오른손으로 앞을 가리킨다(왼손은 창틀에) — 버티는 자세에 작은 흔들림
+    P = base(); a = 2 * pi * t / T; b = sin(a); c = sin(2 * a)
+    lean(P, 9 + 1.5 * c, 21 + 2.0 * b); shift(P, -0.05 - 0.006 * b); P.add('belly', (0, 0, 7 + b)).add('head', (-9 + 1.5 * c, 0, -15 - 2 * b)).squash(-0.02 + 0.012 * c)
+    reach(P, 'R', (-0.33, 0.64 + 0.012 * c, 0.42)); reach(P, 'L', (0.25, 0.44, 0.30))
+    return P.add('hand_R', (10, 0, 0)).add('hand_L', (-30, 0, 0))
+
+def tipHat(t, T=1.4):                    # 오른손을 모자에(0.26초) → 벗어 옆 · 앞으로 들며 꾸벅(0.55~0.85초) → 다시 쓴다(1.10초) → 손을 내린다
+    P = base(); k = keys(t, [(0, 0), (0.26, 1), (1.12, 1), (1.34, 0), (T, 0)]); o = keys(t, [(0, 0), (0.28, 0), (0.55, 1), (0.85, 1), (1.10, 0), (T, 0)])
+    g = k * (1 - o); lean(P, 13 * o, 3 * g); P.add('belly', (0, -6 * k, -7 * g)).add('head', (4 * g + 11 * o, -6 * k, 15 * g)).squash(0.03 * o - 0.02 * g)
+    reach(P, 'R', _mix((-0.27, 0.86, 0.06), (-0.50, 0.60, 0.20), o), k, pole=(0.9, -0.3, -0.3))
+    return P.add('hand_R', (-20 * g, 0, 18 * g)).add('arm_L', (6 * k, 0, 4 * o))
+
+# D1 탐정
+def liftBlanket(t, T=1.1):               # 몸을 숙여 두 손으로 이불 자락을 잡고(0.36초) 들어 올리며(0.80초) 밑을 들여다본다 — 끝 자세에 머문다(일어서는 것은 서 있기로 넘어가며)
+    P = base(); d = keys(t, [(0, 0), (0.34, 1), (T, 1)]); u = keys(t, [(0, 0), (0.38, 0), (0.70, 1.10), (0.82, 1), (T, 1)])
+    lean(P, 40 * d - 5 * u); sink(P, 0.065 * d); P.add('head', (4 * d - 24 * u, 0, 5 * u)).squash(0.05 * d - 0.03 * u)
+    for sx, n in ((1, 'L'), (-1, 'R')):
+        reach(P, n, _mix((sx * 0.25, 0.36, 0.36), (sx * 0.31, 0.66, 0.30), u), d); P.add('hand_' + n, (-34 * d + 20 * u, 0, 0))
+    return P
+
+def openLid(t, T=1.0):                   # 두 손을 앞의 뚜껑에 대고(0.22초) 위로 번쩍 연다(0.46초) → 까치발로 속을 들여다보고(~0.74초) 손을 내린다
+    P = base(); k = keys(t, [(0, 0), (0.22, 1), (0.74, 1), (0.94, 0), (T, 0)]); u = keys(t, [(0, 0), (0.24, 0), (0.44, 1.10), (0.54, 1), (0.74, 1), (0.92, 0), (T, 0)])
+    pk = keys(t, [(0, 0), (0.46, 0), (0.60, 1), (0.74, 1), (0.9, 0), (T, 0)])
+    lean(P, 17 * k - 20 * u + 9 * pk); sink(P, 0.02 * (k - u)); P.add('hips', l=(0, 0.012 * u, 0)).add('head', (6 * k - 12 * u + 16 * pk, 0, 0)).squash(0.04 * (k - u) - 0.06 * u)
+    for sx, n in ((1, 'L'), (-1, 'R')):
+        reach(P, n, _mix((sx * 0.24, 0.44, 0.37), (sx * 0.30, 0.82, 0.24), u), k); P.add('hand_' + n, (-30 * k + 34 * u, 0, 0)).add('foot_' + n, (9 * u, 0, 0))
+    return P
+
+TIPTOE = dict(T=1.0, A=13, lift=0.115, sway=0.022, roll=4, twist=5, lean=0, arm=0, squash=0.0, out=0)
+def tiptoe(t):                           # 까치발로 살금살금: 발끝으로 서서 무릎을 높이 들고, 웅크린 채 두 손을 가슴 앞에 늘어뜨린다(걸음 꼴 — 놀이가 자리를 옮긴다)
+    T = TIPTOE['T']; P = gait(t, **TIPTOE); a = 2 * pi * t / T; c2 = cos(2 * a)
+    lean(P, 13 + 2 * c2); P.add('hips', l=(0, 0.05, 0)).add('head', (-11 - 2 * c2, 9 * sin(a), 0)).squash(0.02 * c2)
+    P.arms(6, 46, 66).add('hand_L', (48, 0, 0)).add('hand_R', (48, 0, 0)).add('arm_L', (5 * c2, 0, 0)).add('arm_R', (5 * c2, 0, 0))
+    for n in ('L', 'R'): P.add('foot_' + n, (17, 0, 0))
+    return P
+STRIDE['tiptoe'] = 4 * LEG * sin(rad(TIPTOE['A']))
+
+def peekOut(t, T=2.6):                   # 웅크려 숨었다가(두 손은 가슴께) 오른쪽으로 고개를 빼꼼(0.8~1.7초 — 오른손이 모서리를 잡는다) 다시 숨는다
+    P = base(); o = keys(t, [(0, 0), (0.50, 0), (0.80, 1.10), (0.94, 1), (1.70, 1), (1.94, -0.06), (2.10, 0), (T, 0)]); b = sin(2 * pi * 2 * t / T)
+    lean(P, 13 - 3 * o, 21 * o - 4); sink(P, 0.075 - 0.02 * o + 0.004 * b); shift(P, -0.085 * o + 0.015); P.add('belly', (0, -6 * o, 12 * o)).add('head', (5 - 9 * o, -8 * o, 9 * o)).squash(0.05 - 0.03 * o + 0.008 * b)
+    reach(P, 'L', (0.17, 0.52, 0.28)); reach(P, 'R', _mix((-0.17, 0.50, 0.28), (-0.36, 0.62, 0.24), max(0.0, o)))
+    return P.add('hand_R', (-30 * o, 0, 0))
+
+# M1 음악
+def drumHit(t, T=0.3):                   # 북채(오른손)를 치켜들었다가(0.07초) 앞의 북을 내리친다(0.14초에 닿는다) → 되튄다. 짧아서 이어 칠 수 있다
+    P = base(); k = keys(t, [(0, 0.5), (0.07, 1), (0.14, -0.10), (0.20, 0.10), (T, 0.34)]); e = keys(t, [(0, 0), (0.09, 0), (0.14, 1), (0.22, 0.2), (T, 0)])
+    lean(P, 3 + 7 * e - 4 * max(0.0, k)); P.add('belly', (0, 6 * k, 0)).add('head', (3 + 5 * e, -5, 0)).squash(0.055 * e - 0.02 * max(0.0, k))
+    reach(P, 'R', _mix((-0.24, 0.44, 0.40), (-0.33, 0.82, 0.18), k))
+    return P.add('hand_R', (26 * k - 30 * e, 0, 0)).add('arm_L', (0, 0, 9 * e))
+
+def groove(t, T=0.5):                    # 한 박(0.5초)에 한 번: 박에 무릎을 굽혀 내려앉고(t = 0) 엉덩이를 좌우로 흔든다. 두 팔은 굽혀 번갈아 까딱
+    P = base(); a = 2 * pi * t / T; s, c = sin(a), cos(a); dip = (1 + c) / 2
+    lean(P, 3 + 3 * dip, 7 * s); sink(P, 0.012 + 0.04 * dip); shift(P, 0.022 * s); P.add('belly', (0, 7 * c, -4 * s)).add('head', (-2 + 6 * dip, -5 * c, -6 * s)).squash(0.045 * dip - 0.012)
+    P.arms(16, 22, 58).add('arm_L', (16 * s, 0, 6 * dip)).add('arm_R', (-16 * s, 0, -6 * dip)).add('hand_L', (-14 * c, 0, 0)).add('hand_R', (14 * c, 0, 0))
+    return P
+
+def tangleFall(t, T=3.6):                # 다리가 꼬여(0.3초) 빙글 한 바퀴 돌고(~0.85초) 엉덩방아 → 벌렁 누워(1.15초~) 발을 번갈아 까딱(0.5초마다) → 3.0초부터 반동으로 일어난다
+    P = base(); sp = keys(t, [(0, 0), (0.22, -18), (0.86, 360), (T, 360)]); x = keys(t, [(0, 0), (0.12, 1), (0.30, 1), (0.80, 1), (1.0, 0), (T, 0)])
+    th = keys(t, [(0, 0), (0.30, -5), (0.74, 8), (0.80, 14), (1.00, 100), (1.12, 84), (1.26, 92), (1.44, 90), (2.96, 90), (3.14, 108), (3.34, 30), (3.46, -8), (3.56, 1), (T, 0)])
+    A_, B_ = 0.47, 0.32; ro = math.sqrt((A_ * cos(rad(th))) ** 2 + (B_ * sin(rad(th))) ** 2); kk = ease(min(1, max(0, (th - 12) / 33)))
+    up = (0.60 + (ro - 0.60) * kk) - 0.22 - 0.38 * cos(rad(th)); back = 0.17 * ease(min(1, max(0, th / 90))); wob = x * sin(2 * pi * 2.2 * t)
+    q = keys(t, [(0, 0), (0.92, 0), (1.0, 0.16), (1.14, -0.05), (1.28, 0.03), (1.42, 0), (3.36, 0), (3.46, 0.10), (3.56, -0.03), (T, 0)])
+    P.add('hips', (-th, sp, 9 * wob), (0, up, -back)).squash(q).add('head', (keys(t, [(0, 0), (0.80, 6), (1.0, -14), (1.2, 4), (1.44, 0), (2.96, 0), (3.14, 16), (3.46, 8), (T, 0)]), 0, -8 * wob))
+    ly = ease(min(1, max(0, (t - 1.10) / 0.3))) * (1 - ease(min(1, max(0, (t - 2.90) / 0.2)))); tp = 2 * pi * (t - 1.5)
+    lg = keys(t, [(0, 0), (0.80, 0), (1.0, -50), (1.2, -24), (2.96, -24), (3.14, -70), (3.32, 10), (3.46, 0), (T, 0)])
+    for sx, n in ((1, 'L'), (-1, 'R')):
+        tap = ly * max(0.0, sx * sin(tp)) ** 0.7                                              # 누운 채 발 까딱: 왼발 1.75초 · 오른발 2.25초 · … (0.5초마다 번갈아)
+        P.add('leg_' + n, (lg - 26 * tap + (-16 * x if sx > 0 else 12 * x), 0, sx * (9 * kk - (30 if sx > 0 else 16) * x))).add('foot_' + n, (-lg * 0.35 - 30 * tap, 0, 0))
+    au = keys(t, [(0, 0), (0.22, 40), (0.50, 96), (0.80, 112), (1.0, 140), (1.2, 100), (1.44, 94), (2.96, 94), (3.14, 130), (3.36, 40), (3.5, 4), (T, 0)])
+    return P.add('arm_L', (24 * wob, 0, au)).add('arm_R', (24 * wob, 0, -au)).add('fore_L', (-au * 0.1, 0, 0)).add('fore_R', (-au * 0.1, 0, 0))
+
+def yawn(t, T=2.2):                      # 크게 하품: 두 팔을 위 · 옆으로 쭉 뻗으며 몸을 뒤로 젖히고 까치발(0.6~1.3초) → 축 늘어졌다가 선다(입은 코드가)
+    P = base(); k = keys(t, [(0, 0), (0.60, 1), (1.30, 1.04), (1.74, 0), (T, 0)]); sl = keys(t, [(0, 0), (1.40, 0), (1.78, 1), (2.0, 0.5), (T, 0)]); tr = k * sin(2 * pi * 7 * t) * 0.5
+    lean(P, -13 * k + 7 * sl); P.add('hips', l=(0, 0.014 * k, 0)).add('belly', (0, 4 * k, 0)).add('head', (-21 * k + 10 * sl, 0, 6 * k)).squash(-0.08 * k + 0.05 * sl)
+    P.add('arm_L', (12 * k, 0, 146 * k + 3 * tr)).add('arm_R', (-6 * k, 0, -118 * k + 3 * tr)).add('fore_L', (12 * k, 0, 8 * k)).add('fore_R', (-22 * k, 0, -30 * k)).add('hand_L', (0, 0, 14 * k)).add('hand_R', (0, 0, -24 * k))
+    for n in ('L', 'R'): P.add('foot_' + n, (9 * k, 0, 0))
+    return P
+
+# B1 운동장
+RUN = dict(T=0.3667, A=36, lift=0.095, sway=0.008, roll=3, twist=13, lean=0, arm=52, squash=0.045, out=4)
+def run(t):                              # 달리기: 몸이 앞으로 기울고 굽힌 팔을 크게 흔든다(걸음 꼴 — stride 만큼 나아가면 발이 미끄러지지 않는다)
+    P = gait(t, **RUN); lean(P, 17); P.add('head', (-13, 0, 0))
+    return P.add('fore_L', (-52, 0, 0)).add('fore_R', (-52, 0, 0))
+STRIDE['run'] = 4 * LEG * sin(rad(RUN['A']))
+
+def jumpOver(t, T=1.0):                  # 뛰어넘기(제자리 몸짓 — 높이는 놀이가): 웅크림(~0.18초) → 쭉 펴며 발이 떨어진다(0.28초) → 공중에서 다리를 접는다 → 내려앉으며(0.70초) 납작 → 펴진다
+    P = base(); cr = keys(t, [(0, 0), (0.16, 1), (0.27, 0), (T, 0)]); air = keys(t, [(0, 0), (0.27, 0), (0.42, 1), (0.56, 1), (0.69, 0), (T, 0)]); ld = keys(t, [(0, 0), (0.68, 0), (0.76, 1), (0.89, -0.12), (0.96, 0), (T, 0)])
+    q = keys(t, [(0, 0), (0.16, 0.15), (0.30, -0.17), (0.46, -0.03), (0.66, -0.10), (0.77, 0.25), (0.89, -0.05), (0.96, 0), (T, 0)])
+    up = keys(t, [(0, 0), (0.16, -14), (0.34, 128), (0.58, 112), (0.76, 44), (0.92, 0), (T, 0)])
+    lean(P, 11 * cr - 9 * air + 7 * max(0.0, ld)); sink(P, 0.065 * cr + 0.075 * max(0.0, ld)); P.squash(q).add('head', (4 * cr - 8 * air + 5 * ld, 0, 0)).arms(up, 0.10 * up, -0.08 * up)
+    for sx, n in ((1, 'L'), (-1, 'R')): P.add('leg_' + n, (-44 * air, 0, sx * (14 * air + 12 * max(0.0, ld))), (0, 0.075 * air, 0)).add('foot_' + n, (34 * air, 0, 0))
+    return P
+
+def tumbleRoll(t, T=2.6):                # 걸려 넘어져(0.1~0.24초) 앞으로 세 바퀴 데굴데굴(~1.5초 · 제자리) → 다리를 뻗고 주저앉아 어질어질(끝 자세 = 앉은 채)
+    P = base(); th = keys(t, [(0, 0), (0.10, -5), (0.24, 44), (1.50, 1056), (1.62, 1072), (1.80, 1064), (T, 1066)]); c = 0.38
+    tk = keys(t, [(0, 0), (0.12, 0), (0.26, 1), (1.42, 1), (1.60, 0), (T, 0)]); sit = keys(t, [(0, 0), (1.44, 0), (1.62, 1), (T, 1)]); trip = keys(t, [(0, 0), (0.10, 1), (0.26, 0), (T, 0)])
+    dz = keys(t, [(0, 0), (1.62, 0), (1.84, 1), (T, 1)]); w = 2 * pi * 1.5 * (t - 1.62)
+    q = keys(t, [(0, 0), (0.26, 0.05), (1.44, 0.05), (1.56, 0.17), (1.70, -0.05), (1.84, 0.02), (1.96, 0), (T, 0)])
+    P.add('hips', (th, 0, 5 * dz * sin(w - 0.9)), (0, c * (1 - cos(rad(th))) * (1 - sit) - 0.05 * tk - 0.125 * sit, -c * sin(rad(th)) * (1 - sit) - 0.05 * sit)).squash(q)
+    P.add('belly', (10 * tk, 0, 0)).add('head', (16 * tk + 7 * dz * sin(w), 0, 11 * dz * cos(w)))
+    P.arms(58 * trip + 30 * sit + 6 * dz * sin(w), 46 * trip + 44 * tk - 14 * sit, 60 * tk + 6 * sit)
+    for sx, n in ((1, 'L'), (-1, 'R')): P.add('leg_' + n, (-34 * tk - 70 * sit, 0, sx * (4 * tk + 13 * sit)), (0, 0.10 * tk, 0)).add('foot_' + n, (10 * tk + 16 * sit + sx * 7 * dz * sin(w), 0, 0))
+    return P
+
+WADDLE = dict(T=0.7333, A=12, lift=0.034, sway=0.045, roll=12, twist=9, lean=0, arm=0, squash=0.05, out=0)
+def waddle(t):                           # 오리 걸음: 쪼그려 앉아 발끝을 벌리고 뒤뚱뒤뚱, 굽힌 두 팔(날개)을 파닥(걸음 꼴 — stride 를 적는다)
+    T = WADDLE['T']; P = gait(t, **WADDLE); a = 2 * pi * t / T; f = sin(2 * a)
+    sink(P, 0.088); lean(P, 7); P.add('head', (-9 + 5 * cos(2 * a), 0, 0)).squash(0.04)
+    for sx, n in ((1, 'L'), (-1, 'R')):
+        P.add('arm_' + n, (0, 0, sx * (56 + 13 * f))).add('fore_' + n, (-8, 0, -sx * 66)).add('hand_' + n, (0, 0, -sx * 20)).add('foot_' + n, (0, sx * 22, 0))
+    return P
+STRIDE['waddle'] = 4 * LEG * sin(rad(WADDLE['A']))
+
+def puff(t, T=1.4):                      # 씩씩: 몸을 부풀리고 두 주먹을 쥐어 내린 채 오른발을 두 번 쿵쿵 구른다(0.50 · 0.86초에 닿는다 · 볼은 코드가)
+    P = base(); k = keys(t, [(0, 0), (0.20, 1.08), (0.30, 1), (1.12, 1), (1.32, 0), (T, 0)]); st = keys(t, [(0, 0), (0.30, 0), (0.42, 1), (0.50, 0), (0.66, 0), (0.78, 1), (0.86, 0), (T, 0)])
+    hit = keys(t, [(0, 0), (0.48, 0), (0.52, 1), (0.64, 0), (0.84, 0), (0.88, 1), (1.0, 0), (T, 0)])
+    lean(P, 5 * k + 5 * hit, -7 * st); shift(P, 0.03 * st); sink(P, 0.03 * hit)
+    P.add('belly', s=(0.11 * k + 0.04 * hit, 0.04 * k - 0.07 * hit, 0.13 * k + 0.04 * hit)).add('head', (-12 * k + 9 * hit, 0, 4 * st), s=(0.06 * k, 0, 0.045 * k))
+    for sx, n in ((1, 'L'), (-1, 'R')): P.add('arm_' + n, (26 * k, 0, sx * (30 * k - 14 * hit))).add('fore_' + n, (-10 * k - 16 * hit, 0, -sx * 26 * k)).add('hand_' + n, (-36 * k, 0, 0))
+    return P.add('leg_R', (-52 * st, 0, -10 * st), (0, 0.10 * st, 0)).add('foot_R', (26 * st, 0, 0))
+
+CLIPS += [
+    ('pullLever', pullLever, 1.0, False), ('leanOut', leanOut, 1.6, True), ('tipHat', tipHat, 1.4, False),
+    ('liftBlanket', liftBlanket, 1.1, False), ('openLid', openLid, 1.0, False), ('tiptoe', tiptoe, TIPTOE['T'], True), ('peekOut', peekOut, 2.6, True),
+    ('drumHit', drumHit, 0.3, False), ('groove', groove, 0.5, True), ('tangleFall', tangleFall, 3.6, False), ('yawn', yawn, 2.2, False),
+    ('run', run, RUN['T'], True), ('jumpOver', jumpOver, 1.0, False), ('tumbleRoll', tumbleRoll, 2.6, False), ('waddle', waddle, WADDLE['T'], True), ('puff', puff, 1.4, False),
+]
+
 if __name__ == '__main__':
     rig, _ = G.build(); bpy.context.scene.render.fps = FPS; info = bake(rig)
+    for n, v in STRIDE.items(): info[n]['stride'] = round(v, 4)          # 새 걸음 꼴 동작의 stride(앞의 것은 bake 가 적은 그대로)
     bpy.context.scene.frame_start = 0; bpy.context.scene.frame_end = 120
     G.export(animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True,
              export_anim_slide_to_zero=True, export_rest_position_armature=True, export_frame_range=False)
