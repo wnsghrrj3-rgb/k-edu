@@ -10,9 +10,13 @@
   - `voice.js` 영어 한마디(낱말이 뜨고 소리 · 줄 세우기 · 되풀이 막기 · 다시 듣기 · 녹음 자리) · `sound.js` 효과음과 캐릭터 목소리(합성) · `fx.js` 반짝이
   - `ask.js` 부탁(캐릭터가 조른다 — 말 + 생각 방울 → 도움이 차례로 짙어짐 → 잊기 / 들어주면 기뻐함. 혼자 · 도움받아를 적는다) · `station.js` 자리(한 화면에서 방이 변신 — 빛 · 구도 · 가구 · 물건 자리, 도구 그림 단추)
   - `first.js` 첫 손길(해 보이기 때 맞추기 · 빛 고리 · 손 시늉)
+  - `track.js` 흘러가는 길(땅 조각을 되풀이해 잇고, 다가오는 것을 길 위의 거리로 지닌다 — 기차 · 달리기) · `ask.js` 의 `createCue` 세상이 먼저 일을 내는 부탁(오리가 보이면 "Stop!" — 말 → 가리킴 → 몸짓 → 제 손으로. 생각 방울 없음)
+  - `act.js` 활동 껍데기(새 구역 넷의 활동 하나 = 한 페이지: 무대 · 고고 · 첫 손길 · cue · 손가락 · 자동 확인을 묶는다. 놀이는 `createAct('T1', …)` 로 받아 `C.start(play)`) · `critter.js` 작은 동물(오리 · 토끼 — 뼈대 없는 둥근 몸)
   - `learn.js` 배움의 흔적(기기 안에만 · 하루 한 번) · `auto.js` 자동 확인(`?auto=명령,…` → 제목에 상태)
 - `zones/<구역>/` 구역 페이지(수치는 그 파일 맨 위 `T`) — `lab/` 마법 연구소(커졌다 작아졌다) · `float/` 연구소(둥둥 Up · Down) · `potion/` 연구소(무지개 물약 — 색 섞기) · `icefire/` 연구소(얼음과 불 Hot · Cold) — 연구소의 넷은 오른쪽 아래 둥근 단추(`.devs`)로 오간다 · `restaurant/` 몬스터 식당(배고픈 몬스터) · `burger/` 몬스터 식당(세상에서 가장 큰 햄버거) · `intro/` 첫 접속(문 뒤에 누가 있을까? — 끝에 마을이 보이고 집을 누르면 그 놀이로. `?village` = 바로 마을)
 - `data/lab.js` 연구소 자료(낱말 · 부탁 · 발견 거리 · 자리의 빛과 구도 · 수치) — 핸드오프 `kedu/english/world/lab_v1.js` 를 `tools/sync_lab_data.py` 로 옮긴 것(손으로 고치지 않는다 · `--check` 로 견준다). 설계 = 핸드오프 `kedu/영어_플레이_원더랜드_연구소_설계_v1.md`
+- `data/zones.js` 새 구역 넷 자료(활동 여덟 · 낱말 · 부탁 · 발견 거리 · 수치 · cue 의 때) — 핸드오프 `kedu/english/world/zones_v1.js` 를 `tools/sync_zones_data.py` 로 옮긴 것(손으로 고치지 않는다 · `--check`). 설계 = 핸드오프 `kedu/영어_플레이_원더랜드_네구역_설계_v1.md` · 검사 = 핸드오프 `scripts/check_en_world_zones.js`
+- 새 구역 넷(묶음 7): `zones/train/` 모험 기차 · `zones/detective/` 꼬마 탐정 마을 · `zones/music/` 음악 광장 · `zones/field/` 농장 운동장 — 활동 하나가 한 페이지(`engine/act.js`). 공통 확인: `?auto=enter,step:4` · `…,tapRing,step:3` · `press:이름` · `tap:가로:세로` · `cue:번호` · `?nofirst`. 마을의 새 집 넷은 `assets/village2.glb`(`tools/make_village2.py`). `tools/track.html` = 흘러가는 길 · cue 를 상자만으로 돌려 보는 확인용(놀이 아님)
 - `zones/lab/` 는 껍데기(`lab.js`) + 자리 파일(`stations/size.js` …). 네 자리: `size` 커졌다 작아졌다 · `float` 둥둥 띄우기(방울) · `potion` 무지개 물약(큰 유리 수조 — 병을 누르면 한 모금 · 물건은 퐁당) · `frost` 얼음과 불(왼쪽 절반 빙판 = Cold · 오른쪽 절반 햇살 = Hot — 누르면 반대편으로 미끄러진다). ②③④의 파일과 모형(`assets/lab_<id>.glb`)은 그 자리에 처음 갈 때 받는다. 물든 색 · 온도의 겉은 `engine/skin_color.js · skin_temp.js` 가 어느 자리에서나 입힌다
 - **첫 손길**(설계 v1.1 · `engine/first.js`): 자리에 들어가면 이미 일이 벌어지고 있고 → 고고가 그 자리의 일을 한 번 해 보이고(낱말도) → 누를 것 하나에 빛 고리가 뛰고 → 그래도 손이 없으면 반투명 손이 누르는 시늉. 첫 손길은 누르기 한 번으로 끝까지 간다(끌기 · 젓기 · 들고 머물기는 둘째 층). 확인: `?auto=enter:자리,step:4` · `…,tapRing,step:3` · `press:물건` · 주소 꼬리 `?nofirst` = 첫 손길 끔(고치기 전과 견줄 때)
 - 물약의 색 섞기는 놀이용 모형이다(빨강 + 노랑 = 주황 …). 실제 물감은 재료에 따라 다르게 섞인다 — 아이 화면에는 적지 않는다(교사용 참고)

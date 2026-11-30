@@ -131,3 +131,65 @@ export function createAsk(o) {
     summary: () => ({ n: A.n, now: A.cur ? A.cur.a.say + ' t' + A.cur.t.toFixed(1) : '', log: A.log, level: A.level, bubble: bubble.shown }),
   };
 }
+
+// ───────────────────────── 세상이 먼저 일을 내는 부탁(cue) ─────────────────────────
+/* 새 구역 넷 설계 3장 ① — 흘러가는 놀이(기차 · 달리기)에서는 아이가 쉴 때 조르는 것이 아니라 세상이 먼저 온다: 철길에 오리 가족이 보이면 고고가 "Stop!" 을 외친다.
+ * 듣고 바로 하면 「혼자」, 고고가 몸으로 흉내 낸 뒤면 「도움받아」, 끝까지 안 하면 고고가 허둥지둥 제 손으로 한다(늦어서 우스운 일 — 틀렸다는 표시는 없다).
+ * 도움의 때는 자료(data/zones.js 의 cueHints: say → point → show → self)에서 온다. 생각 방울은 없다(급한 일이라 말과 몸짓뿐).
+ * 놀이는 세상에 일이 났을 때 fire(부탁, st) 를 부르고, 그 일이 지나가 버리면 end() 로 거둔다.
+ *   st = { read(이름) → 지금 값(want 의 왼쪽 — speed · air · gait …), at(out) → 고고가 가리킬 곳(없어도 됨), mime(낱말, 켬?)(몸으로 흉내), self(부탁)(고고가 제 손으로 한다) }
+ * 조르지 않는 때(fire 가 false 를 돌려준다 — 세상의 일은 그대로 벌어진다): 아이가 한 일이 minActs 번이 안 됐을 때 · 그 낱말을 heardAtLeast 번 못 들었을 때 ·
+ *   손을 쉰 지 idleMax 초가 넘었을 때(자리를 비운 아이에게 외치지 않는다) · 앞 cue 뒤 gap 초가 안 됐을 때 · 소리를 꺼 둔 때 · 이미 바라는 상태일 때. */
+const parseCue = e => { const m = /^([\w.]+)\s*(>=|<=|=|>|<)\s*(.+)$/.exec(String(e).trim()); if (!m) return null; const n = +m[3]; return { key: m[1], op: m[2], val: Number.isNaN(n) ? m[3] : n }; };
+const holdsCue = (c, v) => c.op === '>=' ? v >= c.val : c.op === '<=' ? v <= c.val : c.op === '>' ? v > c.val : c.op === '<' ? v < c.val : v === c.val || String(v) === String(c.val);
+export const CUE = { IDLE_MAX: 20, POINT: 0.9 };      // 손을 쉰 지 이만큼(초)이 넘으면 외치지 않는다 · 가리키는 몸짓의 세기
+/** o = { stage, actor, brain, voice, learn, hints(자료의 cueHints), words(자료의 words), cfg:{ minActs, heardAtLeast, gap(cue 사이 — 초), idleMax }, muted(), voiceK(), head(out)(글씨가 뜰 자리 — 없으면 캐릭터 머리 위) } */
+export function createCue(o) {
+  const { stage, actor, brain, voice, learn, words } = o, s = actor.state, cfg = o.cfg || {}, H = o.hints, vHead = new THREE.Vector3(), vAt = new THREE.Vector3();
+  const at = k => { const h = H.find(x => x.give === k); return h ? h.at : Infinity; }, text = w => words[w] ? words[w].text : w;
+  const K = { cur: null, acts: 0, idle: 0, since: 99, n: 0, log: [], done: [], level: {}, flap: 0 };
+  const head = () => o.head ? o.head(vHead) : vHead.set(s.pos.x, s.y + 1.15 * s.size, s.pos.z);
+  const want = a => a._c || (a._c = parseCue(a.want));
+  const k = () => o.voiceK ? o.voiceK() : 1;
+  function end(why) { const c = K.cur; if (!c) return; K.cur = null; if (why) K.log.push(why); if (c.mime) { c.st.mime && c.st.mime(c.a.words[0], false); c.mime = false; } if (c.point) actor.pose('poke', 0); }
+  function start(a, st) {
+    K.cur = { a, st, t: 0, hint: 0, mime: false, point: false }; K.n++; K.since = 0; K.log.push('say:' + a.say);
+    voice.phrase(a.say, head, { by: 'gogo', cls: 'ask', show: 1.6, pitch: clamp(1.25 - (s.size - 1) * 0.9, 0.3, 2) }); K.flap = 0.4 + 0.085 * a.say.length; chirp('wow', k());
+    if (st.at) { st.at(vAt); actor.lookAt(vAt); }
+  }
+  /** 세상에 일이 났다 — 조를 수 있으면 외친다(true). 못 조르는 때면 false(세상의 일은 놀이가 그대로 이어 간다). */
+  function fire(a, st) {
+    if (K.cur || !want(a)) return false; const w = a.words[0];
+    if (K.acts < (cfg.minActs ?? 4) || K.idle > (cfg.idleMax ?? CUE.IDLE_MAX) || K.since < (cfg.gap ?? 0)) return false;
+    if ((o.muted && o.muted() && !AUTO) || learn.count(text(w)) < (cfg.heardAtLeast ?? 2)) return false;
+    if (holdsCue(want(a), st.read(want(a).key))) return false;
+    start(a, st); return true;
+  }
+  /** 들어줬다: 몸짓 도움 전이면 「혼자」, 뒤면 「도움받아」. 세상은 계속 흘러가므로 길게 기뻐하지 않는다(짧은 웃음과 소리). */
+  function done() {
+    const c = K.cur, a = c.a, w = a.words[0], lv = c.t < at('show') ? 'independent' : 'assisted'; end('done:' + lv); K.done.push(a.say + ':' + lv); if (K.level[w] !== 'independent') K.level[w] = lv;
+    learn.note(text(w), { skill: 'listen', outcome: lv, input: 'touch', game: 'cue' }); actor.setMood('joy', 1.0); chirp('joy', k()); sfx.spark(false);
+  }
+  /** 매 장면(캐릭터 update 앞에). */
+  function tick(dt) {
+    K.idle += dt; K.since += dt; if (K.flap > 0) K.flap -= dt; const c = K.cur; if (!c) return;
+    c.t += dt; if (K.flap > 0 && !brain.busy) actor.setMood(Math.sin(K.flap * 26) > 0 ? 'talk' : 'wow', 0.2);
+    if (holdsCue(want(c.a), c.st.read(want(c.a).key))) { done(); return; }
+    while (c.hint + 1 < H.length && c.t >= H[c.hint + 1].at) {
+      const h = H[++c.hint]; K.log.push(h.give);
+      if (h.give === 'point') { if (c.st.at) { c.st.at(vAt); actor.lookAt(vAt); } if (!brain.busy) { actor.pose('poke', CUE.POINT); c.point = true; } }
+      else if (h.give === 'show') { if (c.point) { actor.pose('poke', 0); c.point = false; } if (c.st.mime) { c.st.mime(c.a.words[0], true); c.mime = true; } }
+      else if (h.give === 'self') { const a = c.a, st = c.st; end(null); if (st.self) st.self(a); return; }
+    }
+  }
+  return { fire, tick, end, log: K.log, done: K.done, K,
+    /** 아이가 화면을 건드렸다. */
+    touch() { K.idle = 0; },
+    /** 아이가 일 하나를 했다. */
+    act() { K.acts++; K.idle = 0; },
+    /** 확인용: 조건을 보지 않고 그 부탁을 바로 외친다. */
+    force(a, st) { end('left'); start(a, st); },
+    get active() { return !!K.cur; }, get now() { return K.cur ? K.cur.a : null; },
+    summary: () => ({ n: K.n, now: K.cur ? K.cur.a.say + ' t' + K.cur.t.toFixed(1) : '', log: K.log, done: K.done, level: K.level, acts: K.acts }),
+  };
+}

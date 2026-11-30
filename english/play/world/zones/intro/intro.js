@@ -25,8 +25,9 @@ const T = {
   SIZE_MIN: 0.45, SIZE_MAX: 1.8, BIG_AT: 1.35, SMALL_AT: 0.7, REARM: 0.12, DRAG_FULL: 0.42,
   GO_AFTER: 3.5,                          // Big 과 Small 을 다 듣고 손을 뗀 뒤 길을 떠나기까지(초)
   NUDGE: 8,                               // 가만두면 고고가 귀띔하기까지(초)
-  VIEW: { door: [-2.7, 1.0, 2.5], meet: [-0.9, 1.05, 3.7], chest: [0.4, 1.05, 4.5], village: [8.3, 3.1, 3.6] },   // 장면마다 카메라가 보는 곳(가로, 높이)과 반 너비
-  PLACE: { lab: [6.5, 3.5, -4.9, '../lab/'], restaurant: [8.2, 3.0, -4.6, '../restaurant/'], burger: [10.1, 3.1, -5.0, '../burger/'] },   // 마을의 집: 자리와 들어가는 주소
+  VIEW: { door: [-2.7, 1.0, 2.5], meet: [-0.9, 1.05, 3.7], chest: [0.4, 1.05, 4.5], village: [9.1, 2.35, 4.6] },   // 장면마다 카메라가 보는 곳(가로, 높이)과 반 너비
+  PLACE: { lab: [6.5, 3.5, -4.9, '../lab/'], restaurant: [8.2, 3.0, -4.6, '../restaurant/'], burger: [10.1, 3.1, -5.0, '../burger/'],
+    train: [7.3, 1.02, -0.9, '../train/'], detective: [8.9, 1.5, -1.25, '../detective/'], music: [10.5, 2.03, -1.65, '../music/'], field: [12.1, 2.37, -2.2, '../field/'] },   // 새 구역 넷(tools/make_village2.py 의 HOUSES 와 맞춘다)   // 마을의 집: 자리와 들어가는 주소
   PICK_PX: 70, FOLLOW: 26, LIFT_PX: 30,
   CAM: { AIM: [0, 1.05, 0], TILT: 13, FOV: 30, HALF_W: 4.5, MIN_DIST: 8.6 },
 };
@@ -39,6 +40,7 @@ stage.focus(...T.VIEW.door, true);
 const pack = await new GLTFLoader().loadAsync(new URL('../../assets/forest.glb?v=1', import.meta.url).href), lab = await new GLTFLoader().loadAsync(new URL('../../assets/lab.glb?v=1', import.meta.url).href), part = {};
 for (const g of [pack, lab]) g.scene.traverse(o => { if (o.isMesh) { part[o.name] = o; o.castShadow = o.name !== 'glade'; o.receiveShadow = true; } });
 scene.add(part.glade, part.village);
+new GLTFLoader().loadAsync(new URL('../../assets/village2.glb?v=1', import.meta.url).href).then(g => { g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); scene.add(g.scene); }).catch(e => console.error(e));   // 새 구역 넷의 집(기차역 · 탐정의 집 · 회전목마 · 헛간) — 늦게 받아도 놀이는 간다
 const door = part.door; door.position.set(T.DOOR.X - T.DOOR.R, T.DOOR.Y, T.DOOR.Z); scene.add(door);
 const chest = part.chest; chest.position.set(T.CHEST.X, 0, T.CHEST.Z); scene.add(chest); const lid = part.chest_lid; lid.position.set(T.CHEST.X, 0.46, T.CHEST.Z - 0.31); scene.add(lid);
 const ballObj = part.redball; ballObj.visible = false; scene.add(ballObj);
@@ -98,7 +100,7 @@ function release(quiet) {
 }
 canvas.addEventListener('pointerdown', e => {
   P.down = true; P.x = e.clientX; P.y = e.clientY; P.mode = null; G.idle = 0; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} unlock(); const x = e.clientX, y = e.clientY;
-  if (G.phase === 'village') { for (const k in T.PLACE) { const p = T.PLACE[k]; if (near(v3.set(p[0], p[1], p[2]), x, y, 95)) { sfx.spark(false); location.href = new URL(p[3], location.href).href; return; } } return; }
+  if (G.phase === 'village') { let best = null, bd = 95; for (const k in T.PLACE) { const p = T.PLACE[k], c = stage.screenOf(v3.set(p[0], p[1], p[2])), d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = p; } } if (best) { sfx.spark(false); location.href = new URL(best[3], location.href).href; } return; }   // 가장 가까운 집으로(집이 일곱으로 늘어 서로 가깝다)
   if (G.phase === 'door') { if (near(v3.set(T.DOOR.X, T.DOOR.Y, T.DOOR.Z), x, y, 150)) openDoor(); else G.doorWob = 1; return; }
   if (W.state !== 'hidden' && (W.state === 'rest' && near(v3.copy(W.pos).setY(W.pos.y - 0.3), x, y, 80))) { W.state = 'held'; P.mode = 'wand'; sfx.tick(); return; }
   const onBall = ball.state !== 'hidden' && ball.state !== 'lost' && ball.state !== 'carried' && near(ballPos(v3), x, y, T.PICK_PX * Math.max(1, ball.size)), onGogo = gogo.root.visible && near(gogoMid(v3), x, y, T.PICK_PX * 1.4 * s.size);
@@ -158,7 +160,7 @@ function step(dt) {
   // 귀띔(재촉이 아니라 고고의 몸짓): 공을 가만두면 고고가 공을 톡 친다
   if (G.phase === 'play' && !brain.busy && ball.state === 'free' && !P.down) { if ((G.idle += dt) > T.NUDGE) { G.idle = 0; seen.add('nudge'); run(async tok => { await walk(tok, ball.x - 0.5, 0.95); await face(tok, Math.PI / 2); gogo.pose('poke', 1); await wait(tok, 0.3); ball.state = 'fly'; ball.vx = 1.6; ball.vy = 2.4; ball.thrown = false; sfx.bounce(0.4); await wait(tok, 0.4); gogo.pose('poke', 0); gogo.lookAt(camera.position); gogo.setMood('smile', 1.5); }); } }
   if (G.goIn > 0 && !W.lock && !P.down && (G.goIn -= dt) <= 0 && G.phase === 'wand') letsGo();
-  if (G.phase === 'village' && Math.random() < dt * 9) { const k = Object.keys(T.PLACE)[Math.floor(Math.random() * 3)], p = T.PLACE[k]; fx.spark(v3.set(p[0], p[1] + 0.6, p[2]), '#ffe9a8', 1, 0.35, 0.5, { up: true }); }   // 마을의 집들이 반짝인다(누르면 들어간다)
+  if (G.phase === 'village' && Math.random() < dt * 9) { const k = Object.keys(T.PLACE)[Math.floor(Math.random() * Object.keys(T.PLACE).length)], p = T.PLACE[k]; fx.spark(v3.set(p[0], p[1] + 0.6, p[2]), '#ffe9a8', 1, 0.35, 0.5, { up: true }); }   // 마을의 집들이 반짝인다(누르면 들어간다)
   gogo.update(dt); voice.tick(dt); fx.tick(dt);
 }
 gogo.on('step', (side, gait) => { if (gait === 'scurry') sfx.tick(); else { sfx.thud(s.size); if (gait === 'heavy') stage.shake(0.04); } });
