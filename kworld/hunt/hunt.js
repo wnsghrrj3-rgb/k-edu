@@ -262,6 +262,7 @@ const SFX = {
   drop: () => tone(330, 210, 0.2, 'triangle', 0.1),
   card: () => tone(520, 800, 0.1, 'triangle', 0.12),
   buzz: () => { for (let i = 0; i < 6; i++) tone(200 + i * 9, 236, 0.12, 'sawtooth', 0.035, i * 0.09); },
+  pop: (v) => noise(0.025 + Math.random() * 0.03, v, 1800 + Math.random() * 2200),
   morning: () => { [392, 523, 659].forEach((f, i) => tone(f, f, 0.45, 'triangle', 0.1, i * 0.18)); },
 };
 
@@ -467,6 +468,11 @@ const MESH = { me: pMesh, bau: comps[0].mesh, sol: comps[1].mesh, dori: band[1].
 for (const k in MESH) MESH[k].rotation.order = 'YXZ';
 for (const i of [2, 3, 6]) band[i].mesh.visible = false;  /* 무리는 일곱 — 남는 모델은 쓰지 않는다 */
 const nm = (id) => PBY[id].name;
+/* 끼니 — 밤마다 사람 수만큼(다친 사람도 먹는다, 바우는 둘) */
+const mealNeed = () => PEOPLE.reduce((n, p) => n + (G.st[p.id] === 'gone' ? 0 : p.id === 'bau' ? 2 : 1), 0);
+const NUMW = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+const numW = (n) => NUMW[n] || String(n);
+const meHurt = () => G.st && G.st.me === 'hurt';
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); };
 
 /* 카드에 대한 말(설계 5: 「사람들은 내 선택에 말로 반응한다」) */
@@ -487,7 +493,7 @@ const G = {};
 function newGame() {
   Object.assign(G, { phase: 'title', food: 4, fire: 3, tiger: 0, sunLeft: DAY_SUN, sunPart: 0, st: Object.fromEntries(PEOPLE.map((p) => [p.id, 'ok'])),
     card: null, team: new Set(['me']), axe: false, idle: false, log: [], night: [], tags: [], honey: null, honeyShown: false, eat: 0, keep: false, burn: 3, fireOut: false, deckT: 0, nightT: 0, nightEv: [], spare: [], ateDone: false,
-    rnd: rng(+(qs.get('seed') || Math.floor(Math.random() * 1e9))), catches: 0, deer: 0, lostSun: 0, backShown: false, backNext: 0, eyesT: 0, dawn: '', duskK: 0.5, q: [] });
+    rnd: rng(+(qs.get('seed') || Math.floor(Math.random() * 1e9))), catches: 0, deer: 0, lostSun: 0, backShown: false, backNext: 0, eyesT: 0, dawn: '', duskK: 0.5, q: [], hungry: 0, need: 0, popT: 0, pops: 0 });
 }
 newGame();
 const later = (sec, fn) => G.q.push([S.t + sec, fn]);
@@ -654,7 +660,7 @@ function startKnap() {
   if (G.team.has('dori')) { S.stones = 2; say('돌이가 좋은 돌 둘을 골라 왔다 — 모루돌(빛기둥) 앞에 서자', null, 3.4); MESH.dori.visible = true; }
   else say('강가 돌 둘을 주워(빛기둥) 모루돌로 — 흰 고리가 노란 고리에 닿을 때 친다', null, 4);
 }
-const knapNeed = () => (G.team.has('dori') ? 2 : 3), knapWin = () => (G.team.has('dori') ? 0.18 : 0.13);
+const knapNeed = () => (G.team.has('dori') ? 2 : 3), knapWin = () => (G.team.has('dori') ? 0.18 : 0.13) * (meHurt() ? 0.75 : 1);
 function taskPill() { const p = $('task');
   if (S.mode !== 'play') { p.style.display = 'none'; return; } p.style.display = 'block';
   const left = Math.max(0, Math.ceil(S.wLimit - S.wt));
@@ -668,7 +674,7 @@ function honeyCard() {
     cards: [{ id: 'take', pic: '🍯', col: '#c8901a', title: '딴다', gain: '🍖 +2 꿀', risk: '🎲 쏘이면 한 사람 하루 다침', timed: true },
       { id: 'leave', pic: '🐝', col: '#6a7a4a', title: '둔다', gain: '없음', risk: '없음', timed: true }],
     timer: 13, def: 0, onPick: (c) => { G.honey = c.id;
-      if (c.id === 'take') { const stung = G.rnd() < 0.34; change('food', 2, '꿀을 땄다'); if (stung) { hurt('on', '벌에 쏘여 하루 앓는다'); G.log.push(['🍯', '벌집을 땄다 → 🍖 +2, 온이 벌에 쏘였다(하루 다침)']); say('앗 — 온이 벌에 쏘였다!', null, 2.4); } else { G.log.push(['🍯', '벌집을 땄다 → 🍖 +2, 아무도 안 쏘였다']); say('꿀이다! 아무도 안 쏘였다', null, 2); } }
+      if (c.id === 'take') { const stung = G.rnd() < 0.34, who = withOn && G.rnd() < 0.5 ? 'me' : 'on'; change('food', 2, '꿀을 땄다'); if (stung && who === 'me') { hurt('me', '벌에 쏘여 손이 붓는다 — 오늘 손놀이가 느리다'); G.log.push(['🍯', '벌집을 땄다 → 🍖 +2, 내가 벌에 쏘였다(걸음·손이 느려졌다)']); say('앗 — 내가 쏘였다! 손이 부어 걸음도 손도 느려진다', null, 3); } else if (stung) { hurt('on', '벌에 쏘여 하루 앓는다'); G.log.push(['🍯', '벌집을 땄다 → 🍖 +2, 온이 벌에 쏘였다(하루 다침)']); say('앗 — 온이 벌에 쏘였다!', null, 2.4); } else { G.log.push(['🍯', '벌집을 땄다 → 🍖 +2, 아무도 안 쏘였다']); say('꿀이다! 아무도 안 쏘였다', null, 2); } }
       else { G.log.push(['🐝', '벌집은 두었다 → 아무 일 없음']); say('벌집은 둔다', null, 1.6); } } });
 }
 
@@ -680,7 +686,7 @@ function stepWork(dt) {
   let { ix, iz, back } = ctl.read(dt);
   if (S.task === 'fish') { ix = iz = 0; }
   const il = Math.hypot(ix, iz); S.moving = il > 0.15; S.running = S.moving && ctl.running();
-  if (S.moving) { ix /= Math.max(1, il); iz /= Math.max(1, il); const sp = (S.running ? 4.7 : 3.0) * (back ? 0.6 : 1) * (inCreek(S.px, S.pz) ? 0.6 : 1); const [nx, nz] = collideRects(SOLID, S.px + ix * sp * dt, S.pz + iz * sp * dt, 0.42); S.px = clamp(nx, BX[0], BX[1]); S.pz = clamp(nz, BZ[0], BZ[1]); if (S.view !== 2) S.pdir = Math.atan2(iz, ix);
+  if (S.moving) { ix /= Math.max(1, il); iz /= Math.max(1, il); const sp = (S.running ? 4.7 : 3.0) * (back ? 0.6 : 1) * (meHurt() ? 0.7 : 1) * (inCreek(S.px, S.pz) ? 0.6 : 1); const [nx, nz] = collideRects(SOLID, S.px + ix * sp * dt, S.pz + iz * sp * dt, 0.42); S.px = clamp(nx, BX[0], BX[1]); S.pz = clamp(nz, BZ[0], BZ[1]); if (S.view !== 2) S.pdir = Math.atan2(iz, ix);
     S.stepT -= dt * (S.running ? 2 : 1); if (S.stepT <= 0) { S.stepT = 0.42; noise(0.05, S.running ? 0.12 : 0.05, 300); } }
   pMesh.position.set(S.px, 0, S.pz); pMesh.rotation.y = -S.pdir + Math.PI / 2; walkAnim(pMesh, S.t * (S.running ? 16 : 10), S.moving); pRing.position.set(S.px, 0.11, S.pz); pRing.visible = true;
   S.shoutCD -= dt;
@@ -717,7 +723,7 @@ function stepFish(dt) {
   pMesh.rotation.y = 0; const u = pMesh.userData; u.armL.rotation.x = S.spearCD > 0.2 ? -1.6 : -0.6;
 }
 function spear() {
-  if (S.task !== 'fish' || S.mode !== 'play' || S.spearCD > 0) return; S.spearCD = 0.55;
+  if (S.task !== 'fish' || S.mode !== 'play' || S.spearCD > 0) return; S.spearCD = meHurt() ? 0.95 : 0.55;
   const f = inRing(); ring(FX, FZ, f ? 2.2 : 1.6, f ? 0xffcf4d : 0xffffff); noise(0.12, 0.25, 900);
   if (f) { f.jump = 0; f.jx = f.x; f.jz = f.z; S.catches++; SFX.pick(); say(`잡았다! ${S.catches}마리`, null, 1.2); }
   else { say('놓쳤다 — 물고기가 고리 안에 들어왔을 때', 'miss1', 2); for (const g of fishes) if (g.on && g.jump < 0 && dist(g.x, g.z, FX, FZ) < 3.5) g.v *= 2.2; }
@@ -814,13 +820,18 @@ function toEvening() {
   if (G.card && G.lostSun) G.log.push(['⏳', `고르지 않는 사이에 해 ${G.lostSun}칸이 졌다`]);
   if (!G.card) { G.log.unshift(['⏳', '아침 카드를 고르지 못했다 → 모두 빈둥거렸다(땔감도 먹을 것도 모으지 않았다)']); G.burn = 2; }
   G.phase = 'evening'; S.mode = 'camp0'; G.sunLeft = 0; G.sunPart = 0; SFX.dusk(); paintHud();
-  const f = G.food, half = Math.floor(f / 2);
-  showDeck({ head: '해질녘 — 먹을 것을 어떻게 할까', sub: `지금 🍖 ${f} · 밤에 일곱이 먹는 끼니는 🍖 2 · 고르지 않으면 맨 왼쪽`,
-    cards: [{ id: 'all', pic: '🍖', col: '#a8542e', title: '다 먹는다', gain: f >= 6 ? '내일 든든 — 몰이 힘 +' : f >= 2 ? '오늘 끼니는 채운다' : '모자라다 — 배고픈 밤', risk: `내일 아침 🍖 0` },
-      { id: 'half', pic: '🥩', col: '#7a4a3a', title: '반은 남긴다', gain: `🍖 ${half} 남김`, risk: '🐅 +1 고기 냄새 (말릴 줄은 아직 모른다)', lock: () => (half < 1 ? '남길 것이 없다' : '') }],
+  const f = G.food, half = Math.floor(f / 2), need = mealNeed(); G.need = need;
+  const short = (e) => Math.max(0, need - e);
+  showDeck({ head: '해질녘 — 먹을 것을 어떻게 할까', sub: `지금 🍖 ${f} · 끼니는 사람 수만큼 🍖 ${need} (바우는 둘) · 고르지 않으면 맨 왼쪽`,
+    cards: [{ id: 'all', pic: '🍖', col: '#a8542e', title: '다 먹는다', gain: f >= need ? '모두 배불리 — 내일 든든(몰이 힘 +)' : f ? `있는 것 다 — 그래도 ${numW(short(f))} 몫 모자람` : '먹을 것이 없다', risk: f < need ? `😣 ${numW(short(f))} 몫이 주린다 · 내일 아침 🍖 0` : '내일 아침 🍖 0' },
+      { id: 'half', pic: '🥩', col: '#7a4a3a', title: '반은 남긴다', gain: `🍖 ${half} 남김`, risk: `🐅 +1 고기 냄새${short(f - half) ? ` · 😣 ${numW(short(f - half))} 몫이 주린다` : ''}`, lock: () => (half < 1 ? '남길 것이 없다' : '') }],
     timer: 20, def: 0, onPick: (c) => {
-      if (c.id === 'all') { G.eat = G.food; G.keep = false; if (G.food >= 6) G.tags.push('💪 든든'); else if (G.food < 2) G.tags.push('😣 배고픔'); G.log.push(['🍖', `다 먹었다 → 🍖 −${G.food}${G.food >= 6 ? ', 내일 든든' : G.food < 2 ? ', 그래도 배고프다' : ''}`]); }
-      else { G.eat = G.food - half; G.keep = true; if (G.eat < 2) G.tags.push('😣 배고픔'); G.tags.push('🥩 고기 냄새'); G.log.push(['🥩', `반은 남겼다 → 🍖 ${half} 남김, 🐅 +1 냄새`]); }
+      if (c.id === 'all') { G.eat = G.food; G.keep = false; }
+      else { G.eat = G.food - half; G.keep = true; G.tags.push('🥩 고기 냄새'); }
+      G.hungry = short(G.eat);
+      if (!G.hungry && c.id === 'all') G.tags.push('💪 든든'); if (G.hungry) G.tags.unshift('😣 배고픔');
+      const hs = G.hungry ? `, ${numW(G.hungry)} 몫이 모자라 주린 채 잔다` : '';
+      G.log.push(c.id === 'all' ? ['🍖', `다 먹었다 → 🍖 −${G.eat} (끼니 ${need})${G.hungry ? hs : ', 모두 배불리 — 내일 든든'}`] : ['🥩', `반은 남겼다 → 🍖 −${G.eat} 먹고 ${half} 남김 (끼니 ${need}), 🐅 +1 냄새${hs}`]);
       later(0.7, toNight); } });
 }
 
@@ -829,7 +840,8 @@ const NIGHT_LEN = 22;
 function toNight() {
   G.phase = 'night'; S.mode = 'camp'; G.nightT = 0; campScene(); paintHud(); $('fade').style.opacity = 0;
   const ev = [], burn = G.burn, f0 = G.fire;
-  ev.push([1.2, () => { change('food', -G.eat, G.eat ? '저녁을 먹었다' : '먹을 것이 없다'); if (!G.eat) say('먹을 것이 없다 — 주린 배로 눕는다', null, 3); else say('모닥불 곁에서 저녁을 먹는다', null, 2.4); }]);
+  ev.push([1.2, () => { change('food', -G.eat, G.eat ? `저녁 — 끼니 ${G.need}${G.hungry ? `에 ${G.eat}뿐` : ''}` : '먹을 것이 없다'); if (!G.eat) say('먹을 것이 없다 — 주린 배로 눕는다', null, 3); else if (G.hungry) say(`모자란 끼니를 나눈다 — ${numW(G.hungry)} 몫이 주린다`, null, 3); else say('모닥불 곁에서 배불리 먹는다', null, 2.4); }]);
+  if (G.hungry && G.eat) ev.push([3.6, () => say(G.hungry >= 2 ? '바우: 「나는 둘은 먹어야 하는데…」 배에서 소리가 난다' : '온: 「배고파…」 할매가 제 몫을 덜어 준다', null, 2.6)]);
   if (G.keep) ev.push([6.5, () => { change('tiger', 1, '남긴 고기 냄새'); say('어둠 저편에서 무언가 킁킁댄다…', null, 3); }]);
   for (let k = 0; k < burn; k++) { const at = 4 + k * (12 / burn) + 2; ev.push([at, () => {
     if (G.fire > 0) { change('fire', -1, '밤새 탄다' + (k === 0 && burn === 2 ? ' (할매가 지켜 덜 든다)' : k === 0 && burn === 3 ? ' (할매가 없어 더 든다)' : '')); }
@@ -840,14 +852,21 @@ function toNight() {
   say(burn === 2 ? '마루 할매가 불 곁에 앉는다' : '불 지킬 할매가 없다 — 불이 빨리 준다', null, 2.6);
 }
 const tEyes = [0, 1].map(() => { const g = glowSprite(scene, 'rgba(255,236,120,1)', 'rgba(255,190,40,0)', 0.9); g.visible = false; g.material.fog = false; return g; });
-function fireOutFx() { change('tiger', 2, '불이 꺼졌다'); SFX.growl(); later(0.9, () => SFX.growl()); eyes.visible = true; G.eyesT = 3.6; eyes.children.forEach((e, i) => { e.visible = i < 2; e.scale.setScalar(3.2); e.position.set(26.9 + (i ? 0.55 : 0), 0.95, 123.4); }); tEyes.forEach((g, i) => { g.visible = true; g.position.set(26.9 + (i ? 0.55 : 0), 0.95, 123.45); }); say('불이 꺼졌다… 어둠 속에서 눈빛 둘이 돈다', null, 3.4); G.log.push(['🌑', '밤에 불이 꺼졌다 → 🐅 +2']); }
+function fireOutFx() { change('tiger', 2, '불이 꺼졌다'); SFX.growl(); later(0.9, () => SFX.growl()); eyes.visible = true; G.eyesT = 3.6; eyes.children.forEach((e, i) => { e.visible = i < 2; e.scale.setScalar(3.2); e.position.set(26.9 + (i ? 0.55 : 0), 0.95, 123.4); }); tEyes.forEach((g, i) => { g.visible = true; g.position.set(26.9 + (i ? 0.55 : 0), 0.95, 123.45); }); say('불이 꺼졌다… 어둠 속에서 눈빛 둘이 돈다', null, 3.4); G.log.push(['🌑', '밤에 불이 꺼졌다 → 🐅 +2']);
+  later(3.6, () => say('눈빛이 온이 자는 쪽을 맴돈다 — 온이 할매 품으로 파고든다', null, 3)); later(7, () => say('솔이 떤다 — 봄밤인데도 불 없이는 춥다', null, 2.6)); }
 function nightTick(dt) {
   G.nightT += dt; while (G.nightEv.length && G.nightEv[0][0] <= G.nightT) G.nightEv.shift()[1]();
   if (G.eyesT > 0) { G.eyesT -= dt; const bl = Math.sin(S.t * 2.2) > 0.96, dx = Math.sin(S.t * 0.7) * dt * 0.5; eyes.children.forEach((e) => { e.position.x += dx; e.scale.y = bl ? 0.4 : 3.2; }); tEyes.forEach((g) => { g.position.x += dx; g.material.opacity = bl ? 0.1 : clamp(G.eyesT, 0, 1); }); if (G.eyesT <= 0) { eyes.visible = false; tEyes.forEach((g) => (g.visible = false)); } }
   S.fuel = G.fire > 0 ? clamp(0.25 + G.fire / 6, 0, 1) : 0;
+  crackle(dt);
   const k = G.nightT < NIGHT_LEN - 4 ? 1.12 : lerp(1.12, 0.86, clamp((G.nightT - (NIGHT_LEN - 4)) / 4, 0, 1)); lightFor(k);
   fireL.intensity = S.fuel > 0 ? 26 * S.fuel * (0.85 + Math.sin(S.t * 21) * 0.15) : 0; fireGlow.visible = fire.visible = S.fuel > 0;
   if (G.nightT >= NIGHT_LEN && G.phase === 'night') toEnd();
+}
+/* 장작 소리 — 불이 크면 잦고 크게, 간당간당하면 드문드문 작게, 꺼지면 없다 */
+function crackle(dt) {
+  if (S.fuel <= 0) return; G.popT = (G.popT || 0) - dt; if (G.popT > 0) return;
+  const f = clamp(G.fire / 6, 0, 1); G.popT = lerp(1.9, 0.16, f) * (0.5 + Math.random()); G.pops = (G.pops || 0) + 1; SFX.pop(lerp(0.05, 0.3, f));
 }
 /* 아침 — 어젯밤 한 줄 */
 function dawnLine() {
@@ -855,8 +874,8 @@ function dawnLine() {
   parts.push(G.fireOut ? '불이 새벽 전에 꺼졌다.' : G.fire === 0 ? '불이 새벽에 겨우 꺼졌다.' : `불이 밤새 탔다(🔥 ${G.fire} 남음).`);
   if (G.fireOut) parts.push('어둠 속을 돌던 눈빛은 날이 밝자 사라졌다.');
   else if (G.tiger >= 1) parts.push(['야영지 둘레에 큰 짐승 발자국이 찍혀 있다.', '숲가 나무에 깊게 긁힌 자국이 났다.', '숲가에 먹다 남긴 사슴이 있다.', '밤새 먼 울음이 들렸다.', '불 너머에서 눈빛이 지켜봤다.'][G.tiger - 1]);
-  parts.push(G.st.on === 'hurt' ? '온은 벌에 쏘인 팔이 부어 누워 있다.' : '모두 무사하다.');
-  parts.push(G.tags.includes('💪 든든') ? '배가 든든하다.' : G.tags.includes('😣 배고픔') ? '배가 고프다.' : G.food ? `남긴 고기 🍖 ${G.food}.` : '');
+  parts.push(G.st.on === 'hurt' ? '온은 벌에 쏘인 팔이 부어 누워 있다.' : G.st.me === 'hurt' ? '내 손은 아직 부어 있다.' : '모두 무사하다.');
+  parts.push(G.hungry ? `${numW(G.hungry)} 몫이 모자라 주린 배로 잤다${G.food ? ` — 남긴 고기 🍖 ${G.food}` : ''}.` : G.tags.includes('💪 든든') ? '배가 든든하다.' : G.food ? `남긴 고기 🍖 ${G.food}.` : '');
   G.dawn = parts.filter(Boolean).join(' ');
   $('dawn').innerHTML = `<small>아침</small>${G.dawn}`; $('dawn').classList.add('on'); SFX.morning();
 }
@@ -866,8 +885,8 @@ function toEnd() {
   const other = MORNING.filter((c) => !G.card || c.id !== G.card.id).map((c) => c.title), alt = other[G.card ? 0 : 1] || other[0];
   const tg = G.tiger ? `${TIGER[G.tiger - 1][0]} ${TIGER[G.tiger - 1][1]}` : '조용하다', hurtN = PEOPLE.filter((p) => G.st[p.id] === 'hurt').length;
   overlay(`<h1>둘째 날은 곧</h1><p class="sub">첫째 날 · 봄 강가 「배가 고프다」 — 오늘 고른 것과 그 결과</p>
-    <ol class="dayLog">${G.log.map(([i, t]) => `<li><span>${i}</span>${t}</li>`).join('')}<li><span>🌙</span>밤 → 🍖 −${G.eat} · 🔥 −${G.burn}${G.fireOut ? ' (꺼졌다)' : ''}${G.keep ? ' · 🐅 +1' : ''}</li><li class="dawnL"><span>🌅</span>${G.dawn || ''}</li></ol>
-    <div class="marks"><span class="${G.food >= 4 ? 'ok' : ''}">🍖 배 ${G.food}</span><span class="${G.fire >= 2 ? 'ok' : ''}">🔥 불 ${G.fire}</span><span class="${hurtN ? '' : 'ok'}">🧍 ${hurtN ? `일곱 · 다친 사람 ${hurtN}` : '일곱 모두 멀쩡'}</span><span class="${G.tiger ? '' : 'ok'}">🐅 ${tg}</span>${G.axe ? '<span class="ok">🪓 주먹도끼</span>' : ''}</div>
+    <ol class="dayLog">${G.log.map(([i, t]) => `<li><span>${i}</span>${t}</li>`).join('')}<li><span>🌙</span>밤 → 🍖 −${G.eat} · 🔥 −${G.burn}${G.hungry ? ` · 😣 ${numW(G.hungry)} 몫 주림` : ''}${G.fireOut ? ' (꺼졌다)' : ''}${G.keep ? ' · 🐅 +1' : ''}</li><li class="dawnL"><span>🌅</span>${G.dawn || ''}</li></ol>
+    <div class="marks"><span class="${G.food >= 4 ? 'ok' : ''}">🍖 배 ${G.food}</span>${G.hungry ? `<span>😣 ${numW(G.hungry)} 몫 주림</span>` : ''}<span class="${G.fire >= 2 ? 'ok' : ''}">🔥 불 ${G.fire}</span><span class="${hurtN ? '' : 'ok'}">🧍 ${hurtN ? `일곱 · 다친 사람 ${hurtN}` : '일곱 모두 멀쩡'}</span><span class="${G.tiger ? '' : 'ok'}">🐅 ${tg}</span>${G.axe ? '<span class="ok">🪓 주먹도끼</span>' : ''}</div>
     ${G.tags.length ? `<p class="keys">둘째 날로 따라가는 꼬리표: ${G.tags.join(' · ')}</p>` : ''}
     <p class="alt">다른 길 — 첫날 「${alt}」${josa(alt, '을', '를').slice(alt.length)} 골랐다면?</p>
     <p class="keys">둘째 날(여름 들, 소나기)은 아직 만드는 중이다.</p>`, '첫째 날 다시', () => { restart(); });
