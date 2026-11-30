@@ -6,7 +6,7 @@
  *     다 꾸미면 옆에 빵집(식빵 10 · 크루아상 5). 규칙은 ./rules.js.
  * 틀(위쪽 띠·동전·알림·효과음·「커졌어!」)은 ../common/kit.js, 그림은 ../common/art.js. 산 것·하트·단골·오늘 장사는 지갑의 가게 칸에 남는다. */
 import { wallet, art, arts, group, paint, hud, pay, grew, did, audio, tone, sfx, toast } from '../common/kit.js?v=8';
-import * as R from './rules.js?v=2';
+import * as R from './rules.js?v=3';
 import * as A from '../common/ask.js?v=2';
 import * as M5 from '../market/rules.js?v=3';
 import * as L from '../common/loop.js?v=2';   /* N04 고리: 장터의 「물고기 통」은 낚시에서 가져온 생선만큼 */
@@ -69,10 +69,10 @@ function say(g, h){ const b = g.el.querySelector('.bubble'); b.innerHTML = h; b.
 function select(g){ if (!g || g.leaving || (S.payG && S.payG !== g)) return; S.sel = g; for (const x of S.q) x.el.classList.toggle('sel', x === g); drawBasket(); }
 function nextPlan(){ if (!dayMode()) return null; const inQ = new Set(S.q.map(g => g.pi)); return T().plan.findIndex((p, i) => !p.done && !inQ.has(i)); }
 function arrive(){ let kind, face, order, pi = -1, newReg = false;
-  if (dayMode()) { pi = nextPlan(); if (pi < 0) return; const p = T().plan[pi]; kind = p.kind; order = { ...p.order }; face = p.reg;
+  if (dayMode()) { pi = nextPlan(); if (pi < 0) return; const p = T().plan[pi]; kind = p.kind; order = { ...p.order }; face = p.reg; if (kind === 'regular' && !R.TUNE.REG_MAX) { kind = 'plain'; face = null; }   /* 단골을 없앤 뒤: 이미 짜 둔 하루 계획의 단골은 보통 손님으로(주문은 그대로 보여 줌) */
     if (!face) { const busy = new Set([...S.q.map(g => g.face), ...Object.keys(SAVE.regs)]); face = one(FACES.filter(f => !busy.has(f))); }
     newReg = S.shop === 'fruit' && kind !== 'regular' && SAVE.heart >= R.TUNE.HEART && Object.keys(SAVE.regs).length < R.TUNE.REG_MAX; }
-  else { const regsOut = Object.keys(SAVE.regs).filter(f => !S.q.some(g => g.face === f)), n = R.nextGuest(SAVE, regsOut); kind = n.kind; newReg = n.newReg;
+  else { const regsOut = R.TUNE.REG_MAX ? Object.keys(SAVE.regs).filter(f => !S.q.some(g => g.face === f)) : [], n = R.nextGuest(SAVE, regsOut); kind = n.kind; newReg = n.newReg;
     const busy = new Set([...S.q.map(g => g.face), ...Object.keys(SAVE.regs)]); face = n.reg || one(FACES.filter(f => !busy.has(f))); order = kind === 'regular' ? { ...SAVE.regs[face].o } : R.orderFor(O(), kind); }
   /* N04: 생선이 있으면 손님이 생선도 찾는다(꾸미기 전에도 — 낚시 → 장터). 단골이 될 손님·단골 주문에는 얹지 않는다 */
   if (M3 && !dayMode() && kind !== 'regular' && !newReg && !order.grape && L.fish() > 0 && !(O().fruits || []).includes('grape') && Math.random() < N5.FISH_P) { const n = 1 + Math.floor(Math.random() * Math.min(N5.FISH_MAX, L.fish())); if (total(order) + n <= cap()) order.grape = n; }

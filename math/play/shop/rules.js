@@ -12,9 +12,9 @@ export const TUNE = {
   WAIT: 26, WAIT_BIG: 4, WAIT_BOX: 4, AWNING: 1.4, HURRY: .55,   // 기다림(초) · 큰 바구니·상자마다 더 · 차양 곱 · 급한 손님 곱
   GAP: 8, GAP_BELL: 4.5, GAP_EMPTY: 1.2,                          // 다음 손님이 오는 사이(초) · 종이 있으면 · 줄이 비었으면
   HURRY_BONUS: 2,                  // 급한 손님 덤 동전
-  HURRY_P: .18, LOTS_P: .15, REG_P: .25,                          // 급한 손님 · 잔뜩 손님 · 단골이 올 확률
+  HURRY_P: .18, LOTS_P: .15, REG_P: 0,                          // 급한 손님 · 잔뜩 손님 · 단골이 올 확률
   HEART: 5,                        // 단골 하트 칸 수(다 차면 다음 손님이 새 단골)
-  REG_MAX: 3,                      // 단골은 셋까지
+  REG_MAX: 0,                      // 단골은 없앰(2026-11-30 준호 「늘 먹던 걸로 — 아예 삭제」 · 되살리려면 REG_P .25 · REG_MAX 3)
   BASKET: 12, BASKET_BIG: 25 };    // 바구니에 들어가는 칸(열 개들이 상자는 5칸)
 
 export const FRUITS = ['apple', 'orange', 'banana', 'grape'];
