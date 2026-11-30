@@ -1,4 +1,5 @@
-/* 케이월드 · 몰이 — 구석기 한 장면(S01, 2026-11-17). 본보기 = 그믐밤(night.js), 공통 부품 = ../scene/kit.js.
+/* 케이월드 · 다섯 날 — 구석기(2026-11-30 선택 카드판, 설계 docs/kedu-world/시간탐험대_구석기_다섯날_선택카드_설계_v1.md). 옛 「몰이」(S01, 2026-11-17)는 ./archive/ 에 그대로 있다.
+   아래 무대·사람·사슴 떼·주먹도끼는 옛 판의 것을 그대로 쓴다(그때의 설명):
    목표는 하나(북동쪽 골짜기 어귀의 횃불 둘)이고 늘 보인다 · 글 카드 없음 · 행동마다 바로 결과 · 해가 지면 끝이 아니라 다음 날이 달라진다.
    떼의 성질: 다가가면 반대쪽으로 달아난다(걸으면 조금, 뛰면 멀리) · 옆이 비어 있으면 옆으로 샌다 · 바람을 등지고 다가가면 냄새로 일찍 흩어진다 · 늑대가 끼어든다.
    좌표: x 동쪽(+), z 남쪽(+). 강은 남쪽(z 141~), 골짜기는 북동쪽.
@@ -198,33 +199,6 @@ const band = [
   { k: 'kid', mesh: mk({ shirt: 0xb98a52, hairC: 0x2b2118 }, 0.6), ph: 0 },
   { k: 'kid', mesh: mk({ shirt: 0xa5743e, hairC: 0x4a3020 }, 0.56), ph: -0.9 },
 ];
-function bandReset() { for (const b of band) { b.i = 0; b.wait = 0; b.trips = 0; if (b.route) { b.x = b.route[0][0]; b.z = b.route[0][1]; } else { b.x = FIRE[0] + 4; b.z = FIRE[1] - 2; } b.mesh.visible = true; b.mesh.rotation.x = 0; b.mesh.scale.y = b.mesh.scale.x; b.mesh.position.set(b.x, 0, b.z); } S.gift = false; S.bandFood = false; S.seenOff = false; S.kidA = 0; }
-function bandUpdate(dt) {
-  if (S.mode === 'camp') return;
-  const play = S.mode === 'play', wolfOn = wolves.some((w) => w.state === 'come' || w.state === 'harass'), pd = dist(S.px, S.pz, FIRE[0], FIRE[1]);
-  for (const b of band) { const m = b.mesh; let moving = false, work = false;
-    if (b.k === 'kid') { /* 모닥불 둘레에서 잡기 놀이 → 내가 떠날 때 따라 나와 배웅 */
-      let tx, tz; const follow = play && !S.seenOff && S.t > 1 && S.pz > 118 && pd < 34;
-      if (follow) { tx = S.px + (b.ph ? 1.6 : -1.4); tz = S.pz + 2.2 + (b.ph ? 0.8 : 0); }
-      else { S.kidA += dt * 0.55; const a = S.kidA + b.ph; tx = FIRE[0] + Math.cos(a) * 5.6; tz = FIRE[1] - 1.2 + Math.sin(a) * 3.3; }
-      const d = dist(b.x, b.z, tx, tz); if (d > 0.3) { const sp = Math.min(follow ? 4.4 : 3.6, d * 3); b.x += (tx - b.x) / d * sp * dt; b.z += (tz - b.z) / d * sp * dt; m.rotation.y = -Math.atan2(tz - b.z, tx - b.x) + Math.PI / 2; moving = true; }
-      m.position.set(b.x, moving ? Math.abs(Math.sin(S.t * 9 + b.ph)) * 0.12 : 0, b.z); walkAnim(m, S.t * 15 + b.ph * 3, moving); continue; }
-    const r = b.route[b.i], d = dist(b.x, b.z, r[0], r[1]), scared = wolfOn && b.k === 'gather';
-    if (scared) { m.scale.y = m.scale.x * 0.82; }
-    else { m.scale.y = m.scale.x;
-      if (d > 0.25 && b.sp) { b.x += (r[0] - b.x) / d * b.sp * dt; b.z += (r[1] - b.z) / d * b.sp * dt; m.rotation.y = -Math.atan2(r[1] - b.z, r[0] - b.x) + Math.PI / 2; moving = true; }
-      else { b.wait += dt; work = !!r[3]; if (b.face) m.rotation.y = -Math.atan2(b.face[1] - b.z, b.face[0] - b.x) + Math.PI / 2;
-        if (b.wait > r[2]) { b.wait = 0; if (b.k === 'gather' && r[3]) b.trips++; b.i = (b.i + 1) % b.route.length;
-          if (b.k === 'keeper' && b.i === 1 && play && S.fed && S.fuel > 0 && S.fuel < 0.6) { S.fuel = Math.min(1, S.fuel + 0.25); if (pd < 40) { ring(FIRE[0], FIRE[1], 3, 0xffb040); say('할머니가 불에 나무를 넣는다 — 불은 무리가 이어 지킨다', 'keeper', 3); } } } } }
-    m.rotation.x = work ? 0.22 + Math.sin(S.t * (b.k === 'knap' ? 7 : 4.5) + b.x) * 0.2 : 0;
-    m.position.set(b.x, 0, b.z); walkAnim(m, S.t * 9 + b.x, moving);
-    if (b.k === 'knap' && play && pd < 16 && Math.sin(S.t * 7 + b.x) > 0.985) SFX.clack(); }
-  if (!play) return;
-  /* 이어짐: 돌멩이 건네기 · 배웅 · 무리가 모은 먹을 것 */
-  const kn = band[1]; if (!S.gift && !S.axe && S.stones < 2 && dist(S.px, S.pz, kn.x, kn.z) < 2.8) { S.gift = true; S.stones = 2; hud(); SFX.pick(); ring(kn.x, kn.z, 2.2, 0xffcf4d); say('돌 깨는 이가 돌멩이를 건넨다 — 모루돌 앞에 서서 깨 보자', null, 3.2); }
-  if (!S.seenOff && S.t > 2 && (S.pz < 118 || pd > 34)) { S.seenOff = true; if (S.t < 60) say('아이들이 손을 흔든다 — 「많이 몰아 와!」', null, 2.6); }
-  if (!S.bandFood && S.sun > 0.42 && band[2].trips + band[3].trips >= 3) { S.bandFood = true; S.food++; hud(); say('무리가 열매와 뿌리를 모아 왔다 — 먹을 것 하나', null, 3); }
-}
 const tmark = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffcf4d, transparent: true, opacity: 0.8, depthWrite: false })); tmark.rotation.x = -Math.PI / 2; tmark.visible = false; scene.add(tmark);
 
 /* 사슴 · 늑대 — 블렌더 모델을 조각(몸통 · 목 · 다리 넷)으로 받아 예전처럼 다리를 흔들고 목을 숙인다.
@@ -256,7 +230,7 @@ const roots = ROOTS.map(([x, z], i) => { const g = art('rootplant'); g.position.
   for (let c = 0; c < 28; c++) { const cx = 7 + rndA() * 184, cz = 7 + rndA() * 126; for (let k = 0; k < 6; k++) { const x = cx + (rndA() - 0.5) * 4.4, z = cz + (rndA() - 0.5) * 3.6; if (!busy(x, z)) F[fn[c % 3]].push([x, 0, z, 1.5 + rndA() * 0.9, rndA() * 6.28]); } }
   for (const n of fn) instC('hflower', F[n], { c: +n }, { shadow: false }, 96, true);
   sprinkle({ area: [6, 6, 192, 134], n: 50, names: ['rock_a'], avoid: (x, z) => busy(x, z, 1.2), scale: [0.3, 0.7] });
-  sprinkle({ area: [-30, 141, 230, 144.6], n: 30, names: ['rock_b', 'rock_flat', 'rock_a'], avoid: (x) => Math.abs(x - creekX(141)) < 4, scale: [0.7, 1.4], minGap: 2.6 });
+  sprinkle({ area: [-30, 141, 230, 144.6], n: 30, names: ['rock_b', 'rock_flat', 'rock_a'], avoid: (x) => Math.abs(x - creekX(141)) < 4 || Math.abs(x - 62) < 8, scale: [0.7, 1.4], minGap: 2.6 }); /* 62 = 여울 물고기 자리(FX) — 고리를 가리지 않게 */
   const R = []; for (let c = 0; c < 24; c++) { const cx = -30 + rndA() * 260, cz = 141.6 + rndA() * 1.6; for (let k = 0; k < 3; k++) R.push([cx + (rndA() - 0.5) * 1.8, 0, cz + (rndA() - 0.5), 0.6 + rndA() * 0.3, rndA() * 6.28]); } artInst(scene, 'hreed', R, {}, { shadow: false });
   sprinkle({ area: [-2, 4, 5.1, 132], n: 26, names: ['bush', 'bush', 'stump'], tints: { leaf: 0x3f7f3e }, scale: [0.9, 1.5] }); sprinkle({ area: [5, -1, 117, 5.3], n: 26, names: ['bush', 'bush', 'stump'], tints: { leaf: 0x3f7f3e }, scale: [0.9, 1.5] });
   artInst(scene, 'log', [[3.2, 0, 116.4, 1, 0.5], [22, 0, 3.4, 1.1, 1.2], [1.6, 0, 74, 0.9, 2.4], [70, 0, 2.8, 1, 0.3], [2.4, 0, 40, 1, 1.9]]);
@@ -284,88 +258,12 @@ const SFX = {
   crack: () => { for (let i = 0; i < 5; i++) noise(0.06, 0.25, 1500 + i * 300, i * 0.07); },
   win: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.16, i * 0.16)); },
   dusk: () => { tone(330, 220, 1.2, 'sine', 0.14); tone(262, 175, 1.4, 'sine', 0.1, 0.4); },
+  growl: () => { tone(72, 50, 1.3, 'sawtooth', 0.06); noise(1.0, 0.1, 160, 0.05); },
+  drop: () => tone(330, 210, 0.2, 'triangle', 0.1),
+  card: () => tone(520, 800, 0.1, 'triangle', 0.12),
+  buzz: () => { for (let i = 0; i < 6; i++) tone(200 + i * 9, 236, 0.12, 'sawtooth', 0.035, i * 0.09); },
+  morning: () => { [392, 523, 659].forEach((f, i) => tone(f, f, 0.45, 'triangle', 0.1, i * 0.18)); },
 };
-
-/* ───── 상태 ───── */
-const S = { mode: 'title', day: 1, view: 0, yaw: 0, yawT: 0, zoom: 1, camYaw: -Math.PI / 2, t: 0, sun: 0, px: START[0], pz: START[1], pdir: -Math.PI / 2, moving: false, running: false,
-  stones: 0, sticks: 0, food: 0, axe: false, hits: 0, misses: 0, fuel: 0.55, fed: false, fireOut: false, nerve: 0, scatters: 0, inside: 0, smellT: 0, firstSmell: -1, said: {}, sayT: 0,
-  next: 0, shoutCD: 0, fly: null, beatT: 0, stepT: 0, digT: 0, introT: 0, endT: 0, kPhase: 0, kTick: false, slowComp: false, wind: WINDS[0], ground: [], sticksOn: [], herdSide: 1, endWhy: '', lastShout: -9, stamp: 0, stA: 0, stampDone: false, dustT: 0, shake: 0 };
-const { say, tick: sayTick } = sayLine(S);
-const ctl = controls(S, say), keys = ctl.keys;
-if (ctl.isTouch) $('keys').textContent = '왼쪽 동그라미로 걷기 · 「뛰기」 · 「소리」 · 땅을 누르면 동료가 그 자리에 선다 · 늑대를 누르면 돌 던지기 · 「시점」 ⟲⟳';
-let stoneMeshes = [], stickMeshes = [];
-
-/* 발자국: 야영지 북쪽에서 그날 떼가 있는 곳까지 — 1막의 길잡이 */
-const printsIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.03, 0.34), new THREE.MeshBasicMaterial({ color: 0x3f6a34 }), 160); printsIM.frustumCulled = false; scene.add(printsIM);
-function layPrints(h) { const o = new THREE.Object3D(), a = [34, 122], n = Math.min(78, Math.floor(dist(a[0], a[1], h[0], h[1]) / 1.7)); let k = 0;
-  for (let i = 1; i < n; i++) { const t = i / n, bend = Math.sin(t * Math.PI) * 9 * (h[0] > 40 ? 1 : -1), x = lerp(a[0], h[0], t) + bend, z = lerp(a[1], h[1], t), t2 = (i + 1) / n, ang = Math.atan2(lerp(a[1], h[1], t2) - z, lerp(a[0], h[0], t2) + Math.sin(t2 * Math.PI) * 9 * (h[0] > 40 ? 1 : -1) - x);
-    if (insideSolid(x, z)) continue; for (const sd of [-1, 1]) { o.position.set(x - Math.sin(ang) * 0.22 * sd, 0.12, z + Math.cos(ang) * 0.22 * sd); o.rotation.set(0, -ang + Math.PI / 2, 0); o.updateMatrix(); printsIM.setMatrixAt(k++, o.matrix); } }
-  printsIM.count = k; printsIM.instanceMatrix.needsUpdate = true; }
-
-function hud() {
-  $('hStone').textContent = '🪨 ' + S.stones; $('hStick').textContent = '🪵 ' + S.sticks;
-  const d = $('deer'); d.textContent = '🦌 ' + Math.min(S.inside, NEED) + ' / ' + NEED; d.className = 'pill' + (S.inside ? ' got' : '');
-  $('tAxe').className = S.axe ? 'on' : ''; $('tFire').className = S.fed && !S.fireOut ? 'on' : ''; $('tFire').textContent = S.fireOut ? '🔥 불씨가 꺼졌다' : '🔥 야영지 불씨 지키기';
-  $('tFood').className = S.food >= 3 ? 'on' : ''; $('tFood').textContent = '🫐 열매·뿌리 줍기 ' + Math.min(3, S.food) + '/3';
-  $('wind').querySelector('b').style.transform = `rotate(${Math.atan2(S.wind[1], S.wind[0])}rad)`;
-}
-function resetDay() {
-  const hx = HERD_AT[Math.min(S.day - 1, HERD_AT.length - 1)];
-  S.wind = WINDS[(S.day - 1) % WINDS.length]; windU.uWind.value.set(S.wind[0], S.wind[1]);
-  Object.assign(S, { t: 0, sun: 0, px: START[0], pz: START[1], pdir: -Math.PI / 2, moving: false, running: false, sticks: 0, food: 0, hits: 0, misses: 0, fuel: 0.55, fed: false, fireOut: false, nerve: 0, scatters: 0, inside: 0, smellT: 0, firstSmell: -1, next: 0, shoutCD: 0, fly: null, digT: 0, endT: 0, endWhy: '', stamp: 0, stampDone: false, shake: 0 });
-  if (!S.axe) S.stones = 0;
-  S.slowComp = S.day > 1;
-  Object.assign(S, { hx: hx[0], hz: hx[1], hvx: 0, hvz: 0, veer: 0, veerT: 0, kick: 0, scatT: 0, lostN: 0, graze: 0 });
-  deer.forEach((d, i) => { d.oa = (i / NDEER) * 6.28; Object.assign(d, { x: hx[0] + Math.cos(d.oa) * d.or, z: hx[1] + Math.sin(d.oa) * d.or, vx: 0, vz: 0, alarm: 0, inside: false, lost: false, free: 0 }); d.mesh.visible = true; });
-  comps.forEach((c, i) => Object.assign(c, { x: START[0] + (i ? 1.6 : -1.6), z: START[1] + 1.2, state: 'follow', slow: S.slowComp && i === 1 }));
-  torchmen.forEach((t) => { t.x = t.hx; t.z = t.hz; });
-  wolves.forEach((w, i) => { Object.assign(w, { x: WOLF_FROM[i][0], z: WOLF_FROM[i][1], state: 'off', t: 0, hits: 0 }); w.mesh.visible = false; });
-  for (const m of stoneMeshes) scene.remove(m); for (const m of stickMeshes) scene.remove(m); stoneMeshes = []; stickMeshes = [];
-  S.ground = (S.axe ? STONES0.slice(0, 4) : STONES0).map(([x, z]) => { const m = new THREE.Mesh(stoneGeo, stoneMat); m.position.set(x, 0.2, z); m.rotation.y = x * 7; m.castShadow = true; scene.add(m); stoneMeshes.push(m); return { x, z, m, on: true }; });
-  S.sticksOn = STICKS0.map(([x, z], i) => { const m = new THREE.Mesh(stickGeo, stickMat); m.position.set(x, 0.07, z); m.rotation.y = i * 1.3; m.castShadow = true; scene.add(m); stickMeshes.push(m); return { x, z, m, on: true }; });
-  bushes.forEach((b) => { b.on = true; b.b.visible = true; }); roots.forEach((r) => { r.on = true; r.g.visible = true; });
-  layPrints(hx); bandReset();
-  core.scale.setScalar(1); core.visible = !S.axe; tmark.visible = false; $('fade').style.opacity = 0;
-  fire.visible = true; hud();
-}
-
-/* ───── 입력: 땅 누르기 = 동료를 그 자리에(늑대를 누르면 돌 던지기) · 스페이스 = 소리치기(돌 받침 곁에서는 내리치기) ───── */
-function nearAnvil() { return !S.axe && dist(S.px, S.pz, ANVIL[0], ANVIL[1]) < 2.4 && S.stones >= 2; }
-function pressGround(x, z) {
-  if (S.mode !== 'play') return;
-  for (const w of wolves) if (w.state !== 'off' && w.state !== 'gone' && dist(x, z, w.x, w.z) < 4.5) return throwAt(w);
-  let tx = clamp(x, BX[0] + 0.5, BX[1] - 0.5), tz = clamp(z, BZ[0] + 0.5, BZ[1] - 0.5); [tx, tz] = collideRects(SOLID, tx, tz, 1.0);
-  const c = comps[S.next]; S.next = 1 - S.next; c.state = 'go'; c.tx = tx; c.tz = tz; c.best = 99; c.stuck = 0;
-  ring(tx, tz, 2.4, 0xffcf4d); tmark.position.set(tx, 0.12, tz); tmark.visible = true; SFX.hey();
-  say(c.i ? '"이쪽은 내가 막는다!"' : '"내가 저기 선다!"', null, 1.6); say('동료가 그 자리에 서서 사람 벽이 된다 — 하나 더 누르면 다른 동료가 간다', 'wall1', 3.4);
-}
-function throwAt(w) {
-  if (S.stones < 1) return say('던질 돌이 없다 — 강가에서 줍자', null, 2.2);
-  if (S.fly) return; if (dist(S.px, S.pz, w.x, w.z) > 20) return say('너무 멀다 — 더 다가가서 던지자', null, 1.8);
-  S.stones--; hud(); S.fly = { x0: S.px, z0: S.pz, x1: w.x + w.vx * 0.5 || w.x, z1: w.z + w.vz * 0.5 || w.z, t: 0, w }; flying.visible = true;
-}
-function shout() {
-  if (S.mode !== 'play') return;
-  if (nearAnvil()) return strike();
-  if (S.shoutCD > 0) return; S.shoutCD = 1.4; S.lastShout = S.t; SFX.shout(); ring(S.px, S.pz, 16, 0xffe2a0);
-  const dc = dist(S.px, S.pz, S.hx, S.hz) || 0.01;
-  if (dc > 18 || !deer.some((d) => !d.inside && !d.lost)) return say('"어이—!" 아무도 못 들었다', null, 1.4);
-  S.kick = 1.2; S.kdx = (S.hx - S.px) / dc; S.kdz = (S.hz - S.pz) / dc;
-  if (dc < 6.5) { S.nerve += 0.75; say('너무 가까이서 소리쳤다 — 떼가 놀란다!', null, 2); }
-  else say('"어이—!" 떼가 크게 달아난다', 'shout1', 2.2);
-}
-function strike() {
-  const ph = S.kPhase, ok = Math.abs(ph - 0.9) < 0.13;
-  if (ok) { S.hits++; SFX.clack(); core.scale.set(1 - S.hits * 0.12, 1 + S.hits * 0.14, 1 - S.hits * 0.2); for (let k = 0; k < 4; k++) { const c = chips.find((c) => c.t > 1); if (c) { c.t = 0; c.vx = (rnd() - 0.5) * 3; c.vy = 2 + rnd() * 2; c.vz = (rnd() - 0.5) * 3; c.m.position.set(ANVIL[0], 0.9, ANVIL[1]); c.m.visible = true; } }
-    ring(ANVIL[0], ANVIL[1], 2.2, 0xffcf4d);
-    if (S.hits >= 3) { S.axe = true; S.stones -= 2; core.visible = false; kRing.visible = kMark.visible = false; $('knap').style.display = 'none'; SFX.done(); hud(); say('주먹도끼! — 이 돌 하나로 찍고, 자르고, 판다', null, 3.2); }
-    else say(['딱! 한 조각 떨어졌다', '딱! 날이 서기 시작한다'][S.hits - 1], null, 1.4); }
-  else { S.misses++; SFX.thud(); say('퍽 — 빗맞았다. 고리가 작아질 때!', null, 1.4);
-    if (S.misses >= 3) { S.misses = 0; S.stones--; hud(); SFX.crack(); say('돌이 쪼개져 버렸다 — 하나 더 주워 오자', null, 2.6); } }
-}
-addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat) shout(); });
-$('bAct').addEventListener('pointerdown', (e) => { e.stopPropagation(); shout(); });
-canvas.addEventListener('pointerdown', (e) => { if (S.mode === 'intro') { S.introT = 99; return; } const hit = groundAt(cam, e.clientX, e.clientY); if (hit) pressGround(hit[0], hit[1]); });
 
 /* ───── 막힘 · 떼 ───── */
 function blockedAt(x, z) {
@@ -392,7 +290,7 @@ function scatter() {
 }
 /* 떼는 한 덩이로 움직인다(가운데 S.hx·S.hz). 사슴은 그 둘레 제자리를 따라간다. 흩어질 때만 저마다 달린다. */
 function stepDeer(dt) {
-  const act = S.mode === 'play' || S.mode === 'win', run = S.running && S.mode === 'play';
+  const act = HUNT(), run = S.running && HUNT();
   const dp = dist(S.px, S.pz, S.hx, S.hz) || 0.01, sm = act && smells({ x: S.hx, z: S.hz });
   let fx = 0, fz = 0, fear = 0;
   if (act) {
@@ -408,7 +306,7 @@ function stepDeer(dt) {
       const nl = sideCount(S.hx, S.hz, fx, fz, 1), nr = sideCount(S.hx, S.hz, fx, fz, -1);
       if (aheadBlocked(S.hx, S.hz, fx, fz)) S.veer = 1.35 * (nl < nr ? 1 : nl > nr ? -1 : S.herdSide); /* 앞이 막히면 덜 막힌 쪽으로 꺾어 벽을 따라간다 */
       else if (nl && nr) S.veer = 0; else if (nl) S.veer = -0.9; else if (nr) S.veer = 0.9;
-      else { S.veer = (S.hx > 138 ? 1.2 : 0.55) * S.herdSide; if (S.mode === 'play' && dp < 11) say(S.hx > 138 ? '떼가 옆으로 샌다 — 땅을 눌러 동료를 양옆에 세우자' : '떼가 한쪽으로 슬슬 샌다 — 새는 쪽으로 돌아가 서거나, 땅을 눌러 동료를 세우자', S.hx > 138 ? 'leak' : 'drift', 3.4); } /* 넓은 들에서는 슬슬, 골짜기 앞에서는 크게 샌다 */ /* 양옆이 비면 옆으로 샌다 — 어느 쪽일지는 몇 초마다 바뀐다 */ }
+      else { S.veer = (S.hx > 138 ? 1.2 : 0.55) * S.herdSide; if (HUNT() && dp < 11) say(S.hx > 138 ? '떼가 옆으로 샌다 — 땅을 눌러 동료를 양옆에 세우자' : '떼가 한쪽으로 슬슬 샌다 — 새는 쪽으로 돌아가 서거나, 땅을 눌러 동료를 세우자', S.hx > 138 ? 'leak' : 'drift', 3.4); } /* 넓은 들에서는 슬슬, 골짜기 앞에서는 크게 샌다 */ /* 양옆이 비면 옆으로 샌다 — 어느 쪽일지는 몇 초마다 바뀐다 */ }
     const cv = Math.cos(S.veer), sv = Math.sin(S.veer); wx = fx * cv - fz * sv; wz = fz * cv + fx * sv;
     sp = run ? lerp(2.6, 6.4, clamp(fear / 2, 0, 1)) : lerp(0.9, 3.3, clamp(fear, 0, 1));
     if (Math.abs(S.veer) > 1.1) sp *= 1.5; /* 옆이 트이면 그쪽으로 내빼듯 빠르게 샌다 — 걸어서는 못 따라간다 */
@@ -422,7 +320,7 @@ function stepDeer(dt) {
     S.stA += turn * dt; wx = Math.cos(S.stA); wz = Math.sin(S.stA); sp = 5.2; fear = 2;
     S.dustT -= dt; if (S.dustT <= 0) { S.dustT = 0.22; ring(S.hx - wx * 2, S.hz - wz * 2, 4.5, 0xe2cfa0); if (rnd() < 0.5) SFX.hooves(); }
     S.shake = 1;
-    if (S.stamp <= 0) { S.scatT = 1.6; S.nerve = 0.1; if (S.mode === 'play') say('떼가 멈춰 숨을 고른다 — 다시 천천히', null, 2.6); } }
+    if (S.stamp <= 0) { S.scatT = 1.6; S.nerve = 0.1; if (HUNT()) say('떼가 멈춰 숨을 고른다 — 다시 천천히', null, 2.6); } }
   S.shake = Math.max(0, S.shake - dt * 1.6);
   let vx = wx * sp, vz = wz * sp;
   if (wet) { vx *= 0.45; vz *= 0.45; }
@@ -434,8 +332,8 @@ function stepDeer(dt) {
   [S.hx, S.hz] = safeMove(S.hx, S.hz, S.hx + S.hvx * dt, S.hz + S.hvz * dt, 1.6, 1.2);
   const hsp = Math.hypot(S.hvx, S.hvz);
   /* 놀람: 뛰어서 다가가면, 바람을 등지고 다가가면 쌓이고 — 쌓이면 흩어진다 */
-  if (S.mode === 'play' && wet) { if (S.stamp > 0) { S.stamp = 0; scatter(); say('개울에 뛰어들어 흩어졌다!', null, 2.4); } else { S.nerve += dt * 0.55; say('물에서 허둥댄다 — 징검돌 여울로 건너게 몰자', 'wet', 3.4); } }
-  if (S.mode === 'play' && !(S.stamp > 0)) {
+  if (HUNT() && wet) { if (S.stamp > 0) { S.stamp = 0; scatter(); say('개울에 뛰어들어 흩어졌다!', null, 2.4); } else { S.nerve += dt * 0.55; say('물에서 허둥댄다 — 징검돌 여울로 건너게 몰자', 'wet', 3.4); } }
+  if (HUNT() && !(S.stamp > 0)) {
     if (sm) { S.smellT += dt; S.nerve += dt * 0.85 * (run ? 2 : 1) * clamp(1 - dp / 22, 0, 1); if (S.firstSmell < 0) S.firstSmell = dp; }
     if (run && dp < 13) S.nerve += dt * 0.6;
     if (S.nerve >= 1 && S.scatT <= 0) scatter();
@@ -457,7 +355,7 @@ function stepDeer(dt) {
       const dx = gx - d.x, dz = gz - d.z, l = Math.hypot(dx, dz), s = l > 0.05 ? Math.min(spd, l * 2.5) : 0;
       d.vx = lerp(d.vx, l > 0.05 ? dx / l * s : 0, Math.min(1, dt * 5)); d.vz = lerp(d.vz, l > 0.05 ? dz / l * s : 0, Math.min(1, dt * 5));
       moveBody(d, d.x + d.vx * dt, d.z + d.vz * dt, 0.5);
-      if (d.x > VALLEY[0] && d.x < VALLEY[2] && d.z < VALLEY[3] && d.z > VALLEY[1] && act) { d.inside = true; d.free = 0; S.inside++; SFX.hooves(); ring(d.x, d.z, 3, 0xffcf4d); hud();
+      if (d.x > VALLEY[0] && d.x < VALLEY[2] && d.z < VALLEY[3] && d.z > VALLEY[1] && act) { d.inside = true; d.free = 0; S.inside++; SFX.hooves(); ring(d.x, d.z, 3, 0xffcf4d); taskPill();
         say(S.inside >= NEED ? '다 들어갔다!' : `들어갔다! ${S.inside}마리 — ${NEED - S.inside}마리 더`, null, 1.8); }
     }
     d.alarm = d.free > 0 ? 1 : fear;
@@ -516,42 +414,6 @@ function stepWolves(dt) {
     const m = w.mesh, u = m.userData; m.position.set(w.x, 0, w.z); m.rotation.y = -w.dir; w.phase += dt * (4 + sp * 3); const s = Math.sin(w.phase) * (l > 0.2 ? 0.8 : 0); u.legs[0].rotation.z = s; u.legs[3].rotation.z = s; u.legs[1].rotation.z = -s; u.legs[2].rotation.z = -s;
   });
 }
-
-/* ───── 끝 ───── */
-function campScene() {
-  /* 해가 진 뒤 모닥불 앞 — 잡는 순간은 그리지 않는다 */
-  S.mode = 'camp'; S.endT = 0; S.sun = 1.05; lightFor(1.05);
-  for (const d of deer) d.mesh.visible = false; for (const w of wolves) w.mesh.visible = false;
-  const seat = (m, a) => { m.position.set(FIRE[0] + Math.cos(a) * 2.4, 0, FIRE[1] + Math.sin(a) * 2.4); m.rotation.y = -Math.atan2(FIRE[1] - m.position.z, FIRE[0] - m.position.x) + Math.PI / 2; walkAnim(m, 0, false); };
-  seat(pMesh, 2.2); seat(comps[0].mesh, 3.3); seat(comps[1].mesh, 4.4); seat(torchmen[0].mesh, 5.4); seat(torchmen[1].mesh, 6.2);
-  { const A = [2.75, 3.85, 4.9, 5.85, 0.25, 1.75, 2.05], Rr = [3.9, 3.9, 3.9, 3.9, 3.7, 3.5, 3.6]; band.forEach((b, i) => { const m = b.mesh; m.visible = true; m.rotation.x = 0; m.scale.y = m.scale.x; m.position.set(FIRE[0] + Math.cos(A[i]) * Rr[i], 0, FIRE[1] + Math.sin(A[i]) * Rr[i]); m.rotation.y = -Math.atan2(FIRE[1] - m.position.z, FIRE[0] - m.position.x) + Math.PI / 2; walkAnim(m, 0, false); }); } /* 카메라 쪽(0.9)은 비워 둔다 */
-  eyes.visible = !(S.fuel > 0);
-  fire.visible = S.fuel > 0; fireL.intensity = S.fuel > 0 ? 26 : 0; fireGlow.visible = S.fuel > 0; torchGlows.forEach((g) => (g.visible = false));
-  $('fade').style.opacity = 0;
-}
-function finish(win) {
-  S.mode = win ? 'win' : 'dusk'; S.endT = 0; S.endWin = win; S.food3 = S.food >= 3; S.fireAlive = S.fed && S.fuel > 0;
-  if (win) { SFX.win(); say('떼가 골짜기로 쏟아져 들어간다!', null, 2.6); torchmen.forEach((t) => { t.tz = 16.5; }); }
-  else { SFX.dusk(); say('해가 졌다…', null, 2.4); }
-}
-function endScreen() {
-  const win = S.endWin, marks = `<div class="marks"><span class="${win ? 'ok' : ''}">🦌 몬 사슴 ${S.inside}마리</span><span class="${S.axe ? 'ok' : ''}">🪨 ${S.axe ? '주먹도끼' : '도끼 없음'}</span><span class="${S.fireAlive ? 'ok' : ''}">🔥 ${S.fireAlive ? '불을 지켰다' : S.fireOut ? '불이 꺼졌다' : '불을 돌보지 않았다'}</span><span class="${S.food3 ? 'ok' : ''}">🫐 열매 ${S.food3 ? '넉넉' : Math.min(3, S.food) + '/3'}</span></div>`;
-  const fireLine = S.fireAlive ? '불이 밤새 타올라 짐승이 야영지에 오지 못했다.' : '불이 꺼져, 어둠 속에서 짐승 눈이 번득였다.';
-  if (win) {
-    overlay(`<h1>몰았다 — 이겼다</h1><p>사슴 떼가 골짜기로 쏟아져 들어갔고, 횃불이 어귀를 막았다. 무리 열두 사람이 모닥불 곁에서 배불리 먹는다.</p><p style="text-align:left;font-size:14px;line-height:1.6;background:rgba(255,255,255,.08);border-radius:10px;padding:8px 12px"><b>이긴 까닭</b><br>· ${S.scatters ? `떼를 ${S.scatters}번 흩뜨렸지만 다시 모아 몰았다.` : '한 번도 흩뜨리지 않고 조용히 몰았다.'}<br>· ${S.lostN ? `${S.lostN}마리는 숲으로 놓쳤다.` : '한 마리도 놓치지 않았다.'}${S.bandFood ? '<br>· 무리가 모아 온 열매와 뿌리가 먹을 것에 보태졌다.' : ''}</p><p>${S.axe ? '주먹도끼로 가죽까지 벗겨 냈다 — 오늘 밤은 따뜻하다.' : '도끼가 없어 고기만 겨우 떼어 왔다. 가죽은 버려야 했다.'} ${fireLine}</p>${marks}
-      <p class="keys">먹을 것이 떨어지자 무리는 강을 따라 떠났다.</p>
-      <div class="fact">📜 <b>뗀석기</b> — 돌을 깨뜨려 떼어 낸 도구를 썼다. 주먹도끼 하나로 찍고 자르고 팠다.<br>📜 <b>불</b> — 불로 추위와 짐승을 막고 먹을 것을 익혔다.<br>📜 <b>사냥과 채집</b> — 사냥만으로는 살 수 없었다. 열매와 뿌리가 더 큰 몫이었다.<br>📜 <b>옮겨 다니는 삶</b> — 먹을 것을 따라 무리 지어 옮겨 다니며 동굴이나 막집에서 지냈다.</div>`,
-      '한 번 더', () => { S.day = 1; S.axe = false; resetDay(); restorePeople(); S.mode = 'play'; misClear(); });
-  } else {
-    const nd = S.day + 1;
-    overlay(`<h1>해가 졌다 — 졌다</h1><p style="text-align:left;font-size:14px;line-height:1.6;background:rgba(255,255,255,.08);border-radius:10px;padding:8px 12px"><b>진 까닭</b><br>· ${S.inside ? `골짜기에 ${S.inside}마리만 들어갔다 — 여섯은 되어야 무리가 먹는다.` : '떼를 골짜기까지 데려가지 못했다.'}${S.scatters >= 2 ? `<br>· 떼를 ${S.scatters}번 흩뜨렸다 — 바람을 안고, 걸어서 다가가야 한다.` : ''}${S.lostN ? `<br>· ${S.lostN}마리를 숲으로 놓쳤다.` : ''}</p><p>빈손으로 돌아왔다. ${S.food3 ? '<b>그래도 오늘은 굶지 않았다</b> — 주워 둔 열매와 뿌리가 있었다.' : '주린 배로 잠들었다.'}</p><p>${fireLine}</p>${marks}
-      <p>다음 날 — <b>동료 하나가 기운이 없어 느리다.</b> 떼는 <b>더 멀리</b> 옮겨 갔고 바람도 바뀌었다.${nd >= 3 ? ' <b>늑대가 한 마리 더</b> 어슬렁거린다.' : ''}</p>
-      <p class="keys">${nd}번째 날 · 횃불은 아직 골짜기 어귀에서 기다린다.</p>`,
-      '다음 날 나선다', () => { S.day = nd; resetDay(); restorePeople(); S.mode = 'play'; say('바람이 바뀌었다 — 풀이 눕는 쪽을 보자', null, 3); });
-  }
-}
-function restorePeople() { eyes.visible = false; torchmen.forEach((t, i) => { t.mesh.position.set(t.hx, 0, t.hz); t.mesh.rotation.y = i ? -0.5 : 0.5; t.tz = undefined; }); torchGlows.forEach((g) => (g.visible = true)); fireGlow.visible = true; lightFor(0); }
-
 /* ───── 해 · 빛 ───── */
 const cSkyTop = new THREE.Color(), cSkyLow = new THREE.Color(), tmpC = new THREE.Color();
 const SKY = [[0, 0x6aa6e8, 0xffe2b8, 0xfff1d6, 2.2, 1.3], [0.55, 0x6f9ee0, 0xffd29a, 0xffe0b0, 2.0, 1.2], [0.78, 0x6a6aa8, 0xff9a5a, 0xffa060, 1.6, 0.95], [0.92, 0x3a3a78, 0xd8505a, 0xff7040, 0.9, 0.6], [1.0, 0x141a3a, 0x40306a, 0x8a60a0, 0.25, 0.35], [1.2, 0x0a1028, 0x1c2350, 0x6070b0, 0.18, 0.3]];
@@ -568,169 +430,551 @@ function lightFor(k) {
   sunDisc.visible = k < 1.0; hemi.groundColor.set(0x5a7a3a).multiplyScalar(lerp(1, 0.4, clamp(k, 0, 1)));
 }
 
+/* ═════════════════════ 다섯 날 — 선택 카드판(2026-11-30, 설계 v1 차례 1: 첫째 날) ═════════════════════
+   하루의 틀: 새벽 소식 → 아침 카드 → 데려갈 사람 → 낮 손놀이(사이에 갑자기 카드, 열셋 세는 동안) → 남은 해 카드 → 해질녘 카드 → 밤(지켜본다) → 아침 한 줄.
+   띠 넷(배·불·몸·호랑이)과 해. 값이 바뀔 때마다 까닭이 띠 옆에 잠깐 뜬다. 호랑이는 숫자가 아니라 그림 다섯 단계.
+   손놀이는 예전 몰이의 것(사슴 떼 몰기 · 주먹도끼 깨기)을 그대로 쓰고, 여울 물고기만 새로. 옛 판 = ./archive/ */
+const qs = new URLSearchParams(location.search);
+const SUN_SEC = 20;        /* 카드를 안 고르고 있으면 해 한 칸이 지는 데 걸리는 초 */
+const DAY_SUN = 3;         /* 하루의 해 */
+const FOOD_MAX = 20, FIRE_MAX = 10;
+const HUNT_HERD = [126, 46], HUNT_START = [115, 52], HUNT_T = 90;
+const FX = 62, FZ = 145.6, FISH_T = 60, KNAP_T = 75;
+
+/* ───── 상태 ───── */
+const S = { mode: 'title', day: 1, view: 0, yaw: 0, yawT: 0, zoom: 1, camYaw: -Math.PI / 2, t: 0, sun: 0, px: START[0], pz: START[1], pdir: -Math.PI / 2, moving: false, running: false,
+  stones: 0, hits: 0, misses: 0, fuel: 0.55, nerve: 0, scatters: 0, inside: 0, smellT: 0, firstSmell: -1, said: {}, sayT: 0,
+  next: 0, shoutCD: 0, beatT: 0, stepT: 0, kPhase: 0, kTick: false, wind: WINDS[0], ground: [], herdSide: 1, lastShout: -9, stamp: 0, stA: 0, stampDone: true, dustT: 0, shake: 0,
+  hx: HERD_AT[0][0], hz: HERD_AT[0][1], hvx: 0, hvz: 0, veer: 0, veerT: 0, kick: 0, scatT: 0, lostN: 0, graze: 0, kdx: 0, kdz: 0,
+  task: null, wt: 0, wLimit: 60, endT: 0, catches: 0, spearCD: 0, axeAt: -1 };
+const HUNT = () => S.mode === 'play' && S.task === 'hunt';
+const { say, tick: sayTick } = sayLine(S);
+const ctl = controls(S, say), keys = ctl.keys;
+let stoneMeshes = [];
+
+/* ───── 사람 일곱 ───── */
+const PEOPLE = [
+  { id: 'me', name: '나', face: '나', who: '무리를 이끄는 사람', good: '무엇이든 보통', weak: '내가 다치면 손놀이가 느려진다', skin: '#e8b884', hair: '#2b2118', fixed: true },
+  { id: 'bau', name: '바우', face: '바', who: '몸 큰 사내', good: '몰이·창', weak: '먹는 양이 둘', skin: '#d9a36e', hair: '#2b2118' },
+  { id: 'sol', name: '솔', face: '솔', who: '발 빠른 누이', good: '몰이·발자국 읽기', weak: '추위에 약하다', skin: '#efc08e', hair: '#4a3020' },
+  { id: 'dori', name: '돌이', face: '돌', who: '손 좋은 사내', good: '돌 깨기', weak: '느리다', skin: '#d8a676', hair: '#2b2118' },
+  { id: 'maru', name: '마루 할매', face: '할', who: '가장 오래 산 사람', good: '불 지키기·열매 자리', weak: '멀리 못 간다', skin: '#e2b48a', hair: '#c9c4bc' },
+  { id: 'on', name: '온', face: '온', who: '열 살', good: '줍기·나무 오르기', weak: '호랑이가 먼저 노린다', skin: '#f0c48e', hair: '#3a2618' },
+  { id: 'byeol', name: '별이', face: '별', who: '젖먹이 업은 어미', good: '가죽 손질', weak: '야영지를 못 떠난다', skin: '#e9b98a', hair: '#2b2118' },
+];
+const PBY = Object.fromEntries(PEOPLE.map((p) => [p.id, p]));
+const MESH = { me: pMesh, bau: comps[0].mesh, sol: comps[1].mesh, dori: band[1].mesh, maru: band[0].mesh, on: band[5].mesh, byeol: band[4].mesh };
+for (const k in MESH) MESH[k].rotation.order = 'YXZ';
+for (const i of [2, 3, 6]) band[i].mesh.visible = false;  /* 무리는 일곱 — 남는 모델은 쓰지 않는다 */
+const nm = (id) => PBY[id].name;
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); };
+
+/* 카드에 대한 말(설계 5: 「사람들은 내 선택에 말로 반응한다」) */
+const SAY_CARD = {
+  hunt: { bau: '드디어 몰이다! 창은 내가 든다.', sol: '발자국은 내가 먼저 읽을게.', dori: '나는 느려서 떼를 놓칠 텐데…', maru: '나는 멀리 못 간다. 불은 내가 지키마.', on: '나도 갈래! …안 돼?', byeol: '피 냄새는 밤에 짐승을 부른다. 조심해.' },
+  fish: { bau: '물고기 몇 마리로 일곱이 배가 차겠어?', sol: '물이 차다… 그래도 확실하긴 하지.', dori: '여울 돌 가운데 좋은 돌이 있을지도.', maru: '조개는 모래 밑에 숨는다. 내가 안다.', on: '조개는 내가 제일 잘 주워!', byeol: '오늘은 굶지 않겠네.' },
+  knap: { bau: '오늘 굶자고? …돌이가 좋아하겠네.', sol: '돌 깨는 소리 듣다 해 지겠다.', dori: '드디어! 좋은 돌 둘이면 된다.', maru: '연장이 있어야 겨울을 난다. 잘 골랐다.', on: '배고파…', byeol: '도끼가 있으면 가죽도 벗길 수 있어.' },
+};
+const SAY_LEAD = { hunt: ['bau', 'byeol'], fish: ['bau', 'on'], knap: ['bau', 'dori'] };
+const SAY_TEAM = {   /* 얼굴을 누를 때 — [넣을 때, 뺄 때] (말하는 사람:말) */
+  hunt: { bau: [['bau', '창은 내가 든다.'], ['sol', '바우를 두고 가자고? 그럼 누가 창을 던져.']], sol: [['sol', '떼가 어디 있는지 내가 먼저 찾을게.'], ['bau', '솔이 없으면 발자국을 누가 읽어.']], dori: [['bau', '돌이는 느린데… 따라오겠어?'], ['dori', '그럼 나는 돌을 고르고 있을게.']], on: [['maru', '온은 아직 어리다. 뒤에만 있어라.'], ['on', '쳇.']] },
+  fish: { on: [['on', '조개는 내가 다 주울게!'], ['on', '나도 가고 싶은데…']], maru: [['byeol', '할매를 데려가면 불은 누가 지켜?'], ['maru', '불은 내가 지키마.']], bau: [['bau', '물에 들어가는 건 내가 하지.'], ['bau', '그럼 나는 쉰다.']] },
+  knap: { dori: [['dori', '돌은 내가 깬다. 한 번에 나온다.'], ['dori', '내가 안 하면 오래 걸릴 텐데.']] },
+};
+
+/* ───── 놀이 값 ───── */
+const G = {};
+function newGame() {
+  Object.assign(G, { phase: 'title', food: 4, fire: 3, tiger: 0, sunLeft: DAY_SUN, sunPart: 0, st: Object.fromEntries(PEOPLE.map((p) => [p.id, 'ok'])),
+    card: null, team: new Set(['me']), axe: false, idle: false, log: [], night: [], tags: [], honey: null, honeyShown: false, eat: 0, keep: false, burn: 3, fireOut: false, deckT: 0, nightT: 0, nightEv: [], spare: [], ateDone: false,
+    rnd: rng(+(qs.get('seed') || Math.floor(Math.random() * 1e9))), catches: 0, deer: 0, lostSun: 0, backShown: false, backNext: 0, eyesT: 0, dawn: '', duskK: 0.5, q: [] });
+}
+newGame();
+const later = (sec, fn) => G.q.push([S.t + sec, fn]);
+
+/* ───── 화면: 띠 넷 · 해 ───── */
+const TIGER = [['🐾', '발자국'], ['🌳', '긁힌 나무'], ['🦴', '먹다 남긴 사슴'], ['🗯', '울음'], ['👀', '눈빛']];
+const hud = $('hud');
+hud.innerHTML = `<div class="meter" id="mFood"><span class="ic">🍖</span><span class="lb">배</span><b><i></i></b><span class="n"></span><em class="why"></em></div>
+<div class="meter" id="mFire"><span class="ic">🔥</span><span class="lb">불</span><b><i></i></b><span class="n"></span><em class="why"></em></div>
+<div class="meter" id="mBody"><span class="lb">몸</span><span class="faces"></span><em class="why"></em></div>
+<div class="meter" id="mTiger"><span class="ic">🐅</span><span class="pics">${TIGER.map(([e, t]) => `<span title="${t}">${e}</span>`).join('')}</span><span class="tn"></span><em class="why"></em></div>
+<div id="sunRow"><span class="lb">해</span><span class="suns"></span><span class="sl"></span></div>`;
+const faceHTML = (p, cls = '') => `<span class="fc ${cls}" style="--sk:${p.skin};--hr:${p.hair}"><i>${p.face}</i></span>`;
+function paintHud() {
+  const f = $('mFood'), r = $('mFire');
+  f.querySelector('i').style.width = clamp(G.food / FOOD_MAX, 0, 1) * 100 + '%'; f.querySelector('.n').textContent = G.food; f.classList.toggle('low', G.food <= 2);
+  r.querySelector('i').style.width = clamp(G.fire / FIRE_MAX, 0, 1) * 100 + '%'; r.querySelector('.n').textContent = G.fire; r.classList.toggle('low', G.fire <= 1);
+  $('mBody').querySelector('.faces').innerHTML = PEOPLE.map((p) => faceHTML(p, G.st[p.id])).join('');
+  const t = $('mTiger'); [...t.querySelectorAll('.pics span')].forEach((e, i) => { e.className = i < G.tiger ? (i === G.tiger - 1 ? 'now' : 'past') : ''; });
+  t.querySelector('.tn').textContent = G.tiger ? TIGER[G.tiger - 1][1] : '조용하다'; t.classList.toggle('hot', G.tiger >= 3);
+  const used = DAY_SUN - G.sunLeft, work = G.phase === 'work' && G.card ? cost(G.card) * clamp(S.wt / S.wLimit, 0, 1) : 0;
+  let h = ''; for (let i = 0; i < DAY_SUN; i++) { const gone = i < used ? 1 : i === used ? clamp(G.sunPart + work, 0, 1) : i < used + Math.ceil(work) ? clamp(work - (i - used), 0, 1) : 0; h += `<span class="sun" style="--g:${(gone * 100).toFixed(0)}%">☀</span>`; }
+  $('sunRow').querySelector('.suns').innerHTML = h; $('sunRow').querySelector('.sl').textContent = G.phase === 'night' || G.phase === 'end' ? '밤' : G.sunLeft <= 0 ? '해가 졌다' : `${G.sunLeft}칸 남음`;
+}
+const whyT = {};
+/* 값을 바꾸고 까닭을 띠 옆에 잠깐 */
+function change(key, d, why) {
+  if (!d) return 0;
+  const before = G[key], max = key === 'food' ? FOOD_MAX : key === 'fire' ? FIRE_MAX : 5; G[key] = clamp(G[key] + d, 0, max); const real = G[key] - before;
+  const el = $({ food: 'mFood', fire: 'mFire', tiger: 'mTiger' }[key]), w = el.querySelector('.why'), sign = real > 0 ? '+' : '−';
+  const ic = { food: '🍖', fire: '🔥', tiger: '🐅' }[key];
+  w.textContent = `${ic} ${sign}${Math.abs(real || d)} ${why}`; w.className = 'why on ' + ((key === 'tiger' ? -d : d) > 0 ? 'up' : 'down');
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); clearTimeout(whyT[key]); whyT[key] = setTimeout(() => { w.className = 'why'; }, 2600);
+  whyChip(w.textContent, w.className);
+  if (key === 'tiger' && d > 0) SFX.growl(); else if (d > 0) SFX.pick(); else SFX.drop();
+  paintHud(); return real;
+}
+/* 좁은 화면: 띠가 두 줄이라 까닭을 띠 밑에 한 줄씩 쌓는다 */
+function whyChip(t, cls) { const L = $('whyList'), e = document.createElement('div'); e.className = cls; e.textContent = t; L.appendChild(e); while (L.children.length > 3) L.firstChild.remove(); setTimeout(() => e.remove(), 2800); }
+function hurt(id, why) { if (G.st[id] !== 'ok') return; G.st[id] = 'hurt'; const w = $('mBody').querySelector('.why'); w.textContent = `🤕 ${nm(id)} — ${why}`; w.className = 'why on down'; whyChip(w.textContent, w.className); clearTimeout(whyT.body); whyT.body = setTimeout(() => { w.className = 'why'; }, 3200); paintHud(); }
+
+/* ───── 카드 틀(화면 아래 가운데 셋) ───── */
+const deck = $('deck');
+let deckCards = [], deckPick = null, deckTimer = 0, deckDrain = false, deckDef = 0;
+const sunIcons = (n) => (n ? '☀'.repeat(n) : '—');
+function showDeck({ head, sub = '', cards, onPick, timer = 0, drain = false, def = 0 }) {
+  deckCards = cards; deckPick = onPick; deckTimer = timer; deckDrain = drain; deckDef = def;
+  deck.querySelector('.dh b').textContent = head; deck.querySelector('.dh span').innerHTML = sub;
+  paintDeck(); deck.classList.add('on'); document.body.classList.add('deckOn');
+}
+function paintDeck() {
+  const box = deck.querySelector('.cards');
+  box.innerHTML = deckCards.map((c, i) => { const lk = lockOf(c);
+    return `<button class="card${lk ? ' lock' : ''}${c.timed ? ' timed' : ''}" data-i="${i}" ${lk ? 'aria-disabled="true"' : ''}><span class="k">${i + 1}</span><div class="pic" style="--c:${c.col || '#7a5a3a'}">${c.pic}</div><h3>${c.title}</h3>
+      <ul><li><em>얻는 것</em>${c.gain}</li><li><em>드는 해</em>${typeof c.sunTxt === 'string' ? c.sunTxt : sunIcons(c.sun || 0)}</li><li><em>걸리는 것</em>${c.risk}</li></ul>${lk ? `<div class="why">🔒 ${lk}</div>` : ''}</button>`; }).join('');
+  [...box.children].forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); pickCard(+b.dataset.i); }));
+}
+function lockOf(c) { if (c.lock) { const l = c.lock(); if (l) return l; } if (c.sun && !c.noSunLock && c.sun > G.sunLeft) return '해가 모자란다'; return ''; }
+function pickCard(i) { const c = deckCards[i]; if (!c || !deckPick || lockOf(c)) return; const f = deckPick; hideDeck(); SFX.card(); f(c, i); }
+function hideDeck() { deck.classList.remove('on'); document.body.classList.remove('deckOn'); deckPick = null; deckTimer = 0; deckDrain = false; }
+addEventListener('keydown', (e) => { if (deckPick && /^Digit[1-3]$/.test(e.code)) pickCard(+e.code.slice(5) - 1); if (G.phase === 'team' && e.code === 'Enter') teamGo(); });
+function deckTick(dt) {
+  if (!deckPick) return;
+  const cd = deck.querySelector('.cd');
+  if (deckTimer > 0) { deckTimer -= dt; cd.textContent = Math.max(1, Math.ceil(deckTimer)); cd.style.display = 'flex'; if (Math.ceil(deckTimer) !== Math.ceil(deckTimer + dt)) SFX.tick(); if (deckTimer <= 0) { say('늦었다 — 맨 왼쪽으로 했다', null, 2); pickCard(deckDef); } }
+  else cd.style.display = 'none';
+  if (deckDrain) { G.sunPart += dt / SUN_SEC; if (G.sunPart >= 1) { G.sunPart = 0; G.sunLeft--; G.lostSun++; SFX.drop(); say('☀ 해가 한 칸 졌다 — 고르지 않는 사이에', null, 2.4); if (G.sunLeft <= 0) { hideDeck(); G.idle = G.idle || !G.card; return toEvening(); } paintDeck(); } paintHud(); }
+}
+
+/* ───── 하루의 틀 ───── */
+const news = $('news');
+function showNews(html, btn, fn) { news.innerHTML = `<div>${html}</div><button>${btn}</button>`; news.classList.add('on'); news.querySelector('button').onclick = (e) => { e.stopPropagation(); news.classList.remove('on'); resumeAudio(); fn(); }; }
+
+/* 1. 새벽 — 소식 한 줄 */
+function toDawn() {
+  G.phase = 'dawn'; S.mode = 'camp0'; S.task = null; G.duskK = 0; campIdle(); lightFor(0); $('fade').style.opacity = 0; paintHud(); hud.classList.add('on');
+  showNews(`<small>첫째 날 · 봄 강가</small><h2>배가 고프다</h2><p>겨울을 나고 먹을 것이 거의 없다. <b>🍖 4</b> — 일곱이 이틀도 못 버틴다.<br>불은 <b>🔥 3</b>, 연장은 아무것도 없다.</p><p class="hint">오늘 해는 <b>☀☀☀</b> 셋. 할 일은 그보다 많다.</p>`, '아침 — 오늘 큰일 고르기', toMorning);
+}
+/* 2. 아침 카드 */
+const cost = (c) => (c.id === 'knap' && G.team.has('dori') ? 1 : c.sun);
+const MORNING = [
+  { id: 'hunt', pic: '🦌', col: '#a8742e', title: '사슴 몰이', sun: 2, gain: '🍖 +8 (몰아넣으면)', risk: '🎲 놓치면 빈손 · 🐅 피 냄새', min: 2 },
+  { id: 'fish', pic: '🐟', col: '#2f78a8', title: '여울에서 물고기·조개', sun: 1, gain: '🍖 +3 거의 확실', risk: '적다 — 내일도 또 해야 한다' },
+  { id: 'knap', pic: '🪨', col: '#6a6a74', title: '돌부터 깬다', sun: 2, sunTxt: '☀☀ <small>(돌이와 ☀)</small>', gain: '🪓 주먹도끼 — 내일부터 달라진다', risk: '🍖 +0 오늘은 굶는다' },
+];
+function toMorning() {
+  G.phase = 'morning';
+  showDeck({ head: '아침 — 오늘 큰일 하나', sub: '고르지 않고 있으면 해가 진다', cards: MORNING, drain: true, onPick: (c) => { G.card = c; reactCard(c.id); toTeam(); } });
+  say('셋 가운데 하나 — 다 할 수는 없다', null, 3);
+}
+let chat = [];
+function reactCard(id) { chat = SAY_LEAD[id].map((p) => [p, SAY_CARD[id][p]]); }
+/* 3. 데려갈 사람(얼굴 일곱) */
+const team = $('team');
+function teamLock(p) { const id = G.card.id;
+  if (p.id === 'byeol') return '젖먹이를 업어 야영지를 못 떠난다'; if (p.id === 'maru' && id === 'hunt') return '멀리 못 간다'; if (G.st[p.id] !== 'ok') return '다쳤다'; return ''; }
+function teamDefault() { const id = G.card.id; G.team = new Set(['me', ...({ hunt: ['bau', 'sol'], fish: ['on'], knap: ['dori'] }[id])]); }
+function toTeam() { G.phase = 'team'; teamDefault(); paintTeam(); team.classList.add('on'); }
+function paintTeam(line) {
+  const c = G.card, n = G.team.size - 1, need = c.min || 0, can = n >= need;
+  const L = line || chat.shift() || null;
+  team.innerHTML = `<div class="th"><span class="tp" style="--c:${c.col}">${c.pic}</span><b>${c.title}</b> — 누구를 데려갈까? <small>얼굴을 누르면 따라나선다 · 남는 사람은 야영지 일을 한다</small></div>
+  ${L ? `<div class="talk">${faceHTML(PBY[L[0]])}<b>${nm(L[0])}</b> 「${L[1]}」</div>` : '<div class="talk none"></div>'}
+  <div class="row">${PEOPLE.map((p) => { const on = G.team.has(p.id), lk = !p.fixed && teamLock(p);
+    return `<button class="pp${on ? ' on' : ''}${lk ? ' lock' : ''}${p.fixed ? ' fixed' : ''}" data-id="${p.id}">${faceHTML(p, G.st[p.id])}<b>${p.name}</b><small>${p.good}</small><em>${p.fixed ? '이끈다' : lk ? '🔒 ' + lk : on ? '따라간다' : (p.id === 'maru' ? '🔥 불을 지킨다' : '🔥 야영지 일')}</em></button>`; }).join('')}</div>
+  <div class="tf"><span>${teamNote()}</span><button class="go"${can ? '' : ' disabled'}>${can ? '나선다 →' : `🔒 사람 ${['', '하나', '둘', '셋'][need]}이 있어야`}</button></div>`;
+  [...team.querySelectorAll('.pp')].forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); toggleP(b.dataset.id); }));
+  team.querySelector('.go').addEventListener('click', (e) => { e.stopPropagation(); teamGo(); });
+}
+function teamNote() { const c = G.card.id, t = G.team, out = [];
+  if (c === 'hunt') { if (t.has('sol')) out.push('솔 — 떼를 빨리 찾는다(해가 넉넉)'); if (t.has('bau')) out.push('바우 — 사슴을 둘 더 지고 온다'); if (t.has('dori')) out.push('돌이 — 느려서 동료가 처진다'); }
+  if (c === 'fish') { if (t.has('on')) out.push('온 — 조개 🍖+1'); if (t.has('maru')) out.push('할매 — 조개 자리 🍖+1'); }
+  if (c === 'knap') out.push(t.has('dori') ? '돌이 — 두 번이면 깨지고 해 ☀ 하나' : '돌이 없이 — 세 번 맞혀야 하고 해 ☀☀');
+  const stay = PEOPLE.filter((p) => !t.has(p.id) && G.st[p.id] === 'ok');
+  out.push(stay.some((p) => p.id === 'maru') ? '할매가 남아 밤에 불이 덜 든다' : '할매가 없어 밤에 불이 더 든다');
+  if (stay.length < 2) out.push('야영지가 빈다 — 땔감 모을 사람이 없다');
+  return out.join(' · '); }
+function toggleP(id) { const p = PBY[id]; if (p.fixed) return; const lk = teamLock(p); if (lk) { SFX.drop(); return paintTeam([id === 'byeol' ? 'byeol' : id, id === 'byeol' ? '아기를 두고는 못 가.' : id === 'maru' ? '이 다리로 들까지는 못 간다.' : '…']); }
+  const on = !G.team.has(id); if (on) G.team.add(id); else G.team.delete(id); SFX.hey();
+  const T = (SAY_TEAM[G.card.id] || {})[id]; paintTeam(T ? T[on ? 0 : 1] : [id, on ? '내가 갈게.' : '그럼 나는 야영지 일을 할게.']); }
+function teamGo() { if (G.phase !== 'team') return; const need = G.card.min || 0; if (G.team.size - 1 < need) return; team.classList.remove('on'); startWork(); }
+
+/* 4. 낮 — 손놀이 */
+const beam = (() => { const tx = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = 8; c.height = 128; const g = c.getContext('2d'), r = g.createLinearGradient(0, 0, 0, 128); r.addColorStop(0, 'rgba(255,230,140,0)'); r.addColorStop(1, 'rgba(255,220,120,.9)'); g.fillStyle = r; g.fillRect(0, 0, 8, 128); return c; })());
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 12, 16, 1, true), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  const r = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 32), new THREE.MeshBasicMaterial({ color: 0xffcf4d, transparent: true, opacity: 0.85, depthWrite: false })); r.rotation.x = -Math.PI / 2;
+  b.visible = r.visible = false; b.renderOrder = r.renderOrder = 5; scene.add(b, r); return { b, r }; })();
+/* 빛기둥은 내가 고른 일의 자리 하나만 */
+function beamAt() { if (S.mode !== 'play') return null; if (S.task === 'hunt') return MOUTH; if (S.task === 'fish') return null;
+  if (S.task === 'knap' && !G.axe) { if (S.stones >= 2) return ANVIL; let b = null, bd = 1e9; for (const g of S.ground) if (g.on) { const d = dist(S.px, S.pz, g.x, g.z); if (d < bd) { bd = d; b = [g.x, g.z]; } } return b; } return null; }
+
+function startWork() {
+  G.phase = 'work'; const c = G.card, t = G.team; G.sunPart = 0;
+  for (const id of t) if (id !== 'me') say(`${nm(id)} 따라나선다`, null, 1);
+  Object.assign(S, { mode: 'play', task: c.id, wt: 0, endT: 0, t: 0, moving: false, running: false, nerve: 0, scatters: 0, inside: 0, smellT: 0, firstSmell: -1, shoutCD: 0, stamp: 0, scatT: 0, lostN: 0, kick: 0, hvx: 0, hvz: 0, veer: 0, catches: 0, spearCD: 0, axeAt: -1, said: {} });
+  G.honeyShown = false; G.honey = null;
+  for (const id of ['dori', 'maru', 'on', 'byeol']) MESH[id].visible = !(t.has(id) && c.id !== 'knap');
+  comps.forEach((m, i) => { m.mesh.visible = c.id !== 'hunt' && !t.has(i ? 'sol' : 'bau'); m.who = null; });
+  $('bAct').textContent = { hunt: '소리', fish: '찌르기', knap: '치기' }[c.id]; document.body.classList.add('playing');
+  if (c.id === 'hunt') startHunt(); else if (c.id === 'fish') startFish(); else startKnap();
+  $('fade').style.opacity = 0; paintHud(); taskPill(); S.snapCam = true;
+}
+function startHunt() {
+  S.wLimit = HUNT_T + (G.team.has('sol') ? 25 : 0);
+  S.px = HUNT_START[0]; S.pz = HUNT_START[1]; S.pdir = -Math.PI / 4; S.yaw = S.yawT = 0;
+  S.wind = WINDS[0]; windU.uWind.value.set(S.wind[0], S.wind[1]); S.stampDone = qs.get('stamp') !== '1';
+  S.hx = HUNT_HERD[0]; S.hz = HUNT_HERD[1];
+  deer.forEach((d, i) => { d.oa = (i / NDEER) * 6.28; Object.assign(d, { x: S.hx + Math.cos(d.oa) * d.or, z: S.hz + Math.sin(d.oa) * d.or, vx: 0, vz: 0, alarm: 0, inside: false, lost: false, free: 0 }); d.mesh.visible = true; });
+  const fol = [...G.team].filter((id) => id !== 'me'); const slow = fol.slice(0, 2).includes('dori');
+  comps.forEach((c, i) => { Object.assign(c, { x: S.px + (i ? 1.6 : -1.6), z: S.pz + 1.4, state: 'follow', slow: slow && fol[i] === 'dori', who: fol[i] || null, path: null }); c.mesh.visible = !!fol[i]; c.mesh.position.set(c.x, 0, c.z); });
+  torchmen.forEach((tm) => { tm.mesh.visible = true; });
+  say(G.team.has('sol') ? '솔이 발자국을 읽었다 — 떼가 가깝다. 횃불 골짜기(빛기둥)로 몰자' : '떼를 북동쪽 횃불 골짜기(빛기둥)로 몰자 — 걸어서, 바람을 안고', null, 4);
+}
+function startFish() {
+  S.wLimit = FISH_T; S.px = FX; S.pz = 139.2; S.pdir = Math.PI / 2;
+  for (const f of fishes) { f.on = false; f.m.visible = false; f.wait = 0.3 + G.rnd() * 1.4; f.jump = -1; }
+  fRing.visible = true; say(ctl.isTouch ? '물고기가 고리 안에 들어올 때 「찌르기」' : '물고기가 고리 안에 들어올 때 스페이스 — 창으로 찌른다', null, 4);
+}
+function startKnap() {
+  S.wLimit = KNAP_T; S.px = START[0]; S.pz = START[1]; S.pdir = Math.PI; S.hits = 0; S.misses = 0; S.kPhase = 0;
+  for (const m of stoneMeshes) scene.remove(m); stoneMeshes = [];
+  S.ground = STONES0.filter(([, z]) => z > 130).map(([x, z]) => { const m = new THREE.Mesh(stoneGeo, stoneMat); m.position.set(x, 0.2, z); m.rotation.y = x * 7; m.castShadow = true; scene.add(m); stoneMeshes.push(m); return { x, z, m, on: true }; });
+  S.stones = 0; core.visible = true; core.scale.setScalar(1);
+  if (G.team.has('dori')) { S.stones = 2; say('돌이가 좋은 돌 둘을 골라 왔다 — 모루돌(빛기둥) 앞에 서자', null, 3.4); MESH.dori.visible = true; }
+  else say('강가 돌 둘을 주워(빛기둥) 모루돌로 — 흰 고리가 노란 고리에 닿을 때 친다', null, 4);
+}
+const knapNeed = () => (G.team.has('dori') ? 2 : 3), knapWin = () => (G.team.has('dori') ? 0.18 : 0.13);
+function taskPill() { const p = $('task');
+  if (S.mode !== 'play') { p.style.display = 'none'; return; } p.style.display = 'block';
+  const left = Math.max(0, Math.ceil(S.wLimit - S.wt));
+  p.innerHTML = S.task === 'hunt' ? `🦌 ${Math.min(S.inside, NEED)} / ${NEED} <small>${left}초</small>` : S.task === 'fish' ? `🐟 ${S.catches}마리 <small>${left}초</small>` : `🪨 ${G.axe ? '주먹도끼!' : S.stones + '/2 · 깨기 ' + S.hits + '/' + knapNeed()} <small>${left}초</small>`; }
+
+/* 낮 사이 카드 — 갑자기. 해는 멈추지 않는다(열셋 세는 동안) */
+function honeyCard() {
+  G.honeyShown = true; SFX.buzz();
+  const withOn = G.team.has('on');
+  showDeck({ head: withOn ? '갑자기 — 온이 나무 위 벌집을 찾았다!' : '갑자기 — 야영지 곁 나무에 벌집이 있다고 온이 달려왔다', sub: '해는 멈추지 않는다 · 안 고르면 맨 왼쪽',
+    cards: [{ id: 'take', pic: '🍯', col: '#c8901a', title: '딴다', gain: '🍖 +2 꿀', risk: '🎲 쏘이면 한 사람 하루 다침', timed: true },
+      { id: 'leave', pic: '🐝', col: '#6a7a4a', title: '둔다', gain: '없음', risk: '없음', timed: true }],
+    timer: 13, def: 0, onPick: (c) => { G.honey = c.id;
+      if (c.id === 'take') { const stung = G.rnd() < 0.34; change('food', 2, '꿀을 땄다'); if (stung) { hurt('on', '벌에 쏘여 하루 앓는다'); G.log.push(['🍯', '벌집을 땄다 → 🍖 +2, 온이 벌에 쏘였다(하루 다침)']); say('앗 — 온이 벌에 쏘였다!', null, 2.4); } else { G.log.push(['🍯', '벌집을 땄다 → 🍖 +2, 아무도 안 쏘였다']); say('꿀이다! 아무도 안 쏘였다', null, 2); } }
+      else { G.log.push(['🐝', '벌집은 두었다 → 아무 일 없음']); say('벌집은 둔다', null, 1.6); } } });
+}
+
+/* 낮 손놀이 하나하나 */
+function stepWork(dt) {
+  S.wt += dt;
+  if (!G.honeyShown && (S.wt > S.wLimit * 0.35 || (S.task === 'knap' && G.axe && S.wt - S.axeAt > 1.2))) honeyCard();
+  /* 나 */
+  let { ix, iz, back } = ctl.read(dt);
+  if (S.task === 'fish') { ix = iz = 0; }
+  const il = Math.hypot(ix, iz); S.moving = il > 0.15; S.running = S.moving && ctl.running();
+  if (S.moving) { ix /= Math.max(1, il); iz /= Math.max(1, il); const sp = (S.running ? 4.7 : 3.0) * (back ? 0.6 : 1) * (inCreek(S.px, S.pz) ? 0.6 : 1); const [nx, nz] = collideRects(SOLID, S.px + ix * sp * dt, S.pz + iz * sp * dt, 0.42); S.px = clamp(nx, BX[0], BX[1]); S.pz = clamp(nz, BZ[0], BZ[1]); if (S.view !== 2) S.pdir = Math.atan2(iz, ix);
+    S.stepT -= dt * (S.running ? 2 : 1); if (S.stepT <= 0) { S.stepT = 0.42; noise(0.05, S.running ? 0.12 : 0.05, 300); } }
+  pMesh.position.set(S.px, 0, S.pz); pMesh.rotation.y = -S.pdir + Math.PI / 2; walkAnim(pMesh, S.t * (S.running ? 16 : 10), S.moving); pRing.position.set(S.px, 0.11, S.pz); pRing.visible = true;
+  S.shoutCD -= dt;
+  if (S.task === 'hunt') { S.leakT = (S.leakT || 0) - dt; if (S.leakT <= 0) { S.leakT = 10 + rnd() * 6; S.herdSide = rnd() < 0.5 ? -1 : 1; }
+    if (!S.stampDone && S.hx > STAMP_X && S.scatT <= 0 && !inCreek(S.hx, S.hz)) { S.stampDone = true; S.stamp = 7.5; S.stA = -0.75; S.kick = 0; SFX.hooves(); SFX.snort(); ring(S.hx, S.hz, 18, 0xffe2a0); say('떼가 내달린다 — 곁에 붙어 같이 뛰면 반대쪽으로 꺾인다', null, 4); }
+    stepComps(dt); stepDeer(dt); }
+  else stepDeer(dt);
+  if (S.task === 'fish') stepFish(dt);
+  if (S.task === 'knap') stepKnap(dt);
+  taskPill(); paintHud();
+  /* 조임 */
+  const late = clamp((S.wt / S.wLimit - 0.75) * 4, 0, 1), tension = clamp(Math.max(S.task === 'hunt' ? S.nerve : 0, late, S.stamp > 0 ? 0.9 : 0), 0, 1);
+  S.beatT -= dt; if (tension > 0.15 && S.beatT <= 0) { S.beatT = lerp(1.1, 0.36, tension); SFX.beat(0.08 + tension * 0.3); }
+  $('vig').style.boxShadow = `inset 0 0 ${120 + tension * 120}px ${30 + tension * 70}px rgba(200,40,20,${tension * 0.45})`;
+  if (S.wt > S.wLimit * 0.8) say('해가 기운다 — 서두르자!', 'late', 2.4);
+  /* 끝 */
+  const done = S.task === 'hunt' ? S.inside >= NEED : S.task === 'knap' ? G.axe && S.wt - S.axeAt > 2 : false;
+  if (done || S.wt >= S.wLimit) { if (!G.honeyShown) honeyCard(); else if (G.honey) endWork(); }
+}
+/* 여울 물고기(새로) — 고리를 지나는 물고기 그림자를 찌른다 */
+const fishGeo = new THREE.SphereGeometry(0.5, 10, 6); fishGeo.scale(1.25, 0.22, 0.45);
+const fishMat = new THREE.MeshBasicMaterial({ color: 0x173246, transparent: true, opacity: 0.72, depthWrite: false });
+const fishes = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(fishGeo, fishMat), tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 4), fishMat); tail.rotation.z = Math.PI / 2; tail.position.x = -0.78; tail.scale.set(1, 1, 0.3); m.add(tail); m.visible = false; m.renderOrder = 4; scene.add(m); return { m, tail, x: 0, z: 0, v: 0, on: false, wait: 1, jump: -1, jx: 0, jz: 0 }; });
+const fRing = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.22, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })); fRing.rotation.x = -Math.PI / 2; fRing.position.set(FX, 0.32, FZ); fRing.visible = false; fRing.renderOrder = 6; scene.add(fRing);
+const inRing = () => fishes.find((f) => f.on && f.jump < 0 && dist(f.x, f.z, FX, FZ) < 1.15);
+function stepFish(dt) {
+  S.spearCD -= dt;
+  for (const f of fishes) {
+    if (f.jump >= 0) { f.jump += dt / 0.6; const k = Math.min(1, f.jump); f.m.position.set(lerp(f.jx, S.px, k), 0.3 + Math.sin(k * Math.PI) * 2.2, lerp(f.jz, S.pz, k)); f.m.rotation.z = k * 6; if (k >= 1) { f.jump = -1; f.on = false; f.m.visible = false; f.m.rotation.z = 0; f.wait = 1.0 + G.rnd() * 1.8; } continue; }
+    if (!f.on) { f.wait -= dt; if (f.wait <= 0 && S.wt < S.wLimit - 1) { const s = G.rnd() < 0.5 ? -1 : 1; f.on = true; f.x = FX - s * (9 + G.rnd() * 4); f.z = FZ + (G.rnd() - 0.5) * 1.1; f.v = s * (1.9 + G.rnd() * 2.2); f.m.visible = true; f.m.rotation.y = s > 0 ? 0 : Math.PI; } continue; }
+    f.x += f.v * dt; f.z += Math.sin(S.t * 3 + f.v) * 0.25 * dt; f.m.position.set(f.x, 0.26, f.z); f.tail.rotation.y = Math.sin(S.t * 14 + f.v) * 0.5;
+    if (Math.abs(f.x - FX) > 14) { f.on = false; f.m.visible = false; f.wait = 0.8 + G.rnd() * 2.2; } }
+  const hot = !!inRing(); fRing.material.color.set(hot ? 0xffcf4d : 0xffffff); fRing.scale.setScalar(hot ? 1.08 : 1);
+  pMesh.rotation.y = 0; const u = pMesh.userData; u.armL.rotation.x = S.spearCD > 0.2 ? -1.6 : -0.6;
+}
+function spear() {
+  if (S.task !== 'fish' || S.mode !== 'play' || S.spearCD > 0) return; S.spearCD = 0.55;
+  const f = inRing(); ring(FX, FZ, f ? 2.2 : 1.6, f ? 0xffcf4d : 0xffffff); noise(0.12, 0.25, 900);
+  if (f) { f.jump = 0; f.jx = f.x; f.jz = f.z; S.catches++; SFX.pick(); say(`잡았다! ${S.catches}마리`, null, 1.2); }
+  else { say('놓쳤다 — 물고기가 고리 안에 들어왔을 때', 'miss1', 2); for (const g of fishes) if (g.on && g.jump < 0 && dist(g.x, g.z, FX, FZ) < 3.5) g.v *= 2.2; }
+}
+/* 주먹도끼 깨기(예전 것) */
+function nearAnvil() { return S.task === 'knap' && !G.axe && dist(S.px, S.pz, ANVIL[0], ANVIL[1]) < 2.4 && S.stones >= 2; }
+function stepKnap(dt) {
+  for (const g of S.ground) if (g.on && S.stones < 2 && !G.axe && dist(S.px, S.pz, g.x, g.z) < 1.2) { g.on = false; g.m.visible = false; S.stones++; SFX.pick(); say(S.stones >= 2 ? '돌 둘 — 이제 모루돌(빛기둥)로' : '돌멩이 하나 — 하나 더', null, 2); }
+  const kOn = nearAnvil(); kRing.visible = kMark.visible = kOn; $('bAct').textContent = kOn ? '치기' : '—';
+  if (kOn) { S.kPhase = (S.kPhase + dt / 1.1) % 1; kRing.position.set(ANVIL[0], 0.76, ANVIL[1]); kRing.scale.setScalar(Math.max(0.05, 2.3 - 1.9 * S.kPhase)); kRing.material.color.set(Math.abs(S.kPhase - 0.9) < knapWin() ? 0xffcf4d : 0xffffff);
+    if (S.kPhase > 0.88 && !S.kTick) { S.kTick = true; SFX.tick(); } if (S.kPhase < 0.5) S.kTick = false;
+    say(ctl.isTouch ? '흰 고리가 노란 고리에 닿을 때 「치기」' : '흰 고리가 노란 고리에 닿을 때 스페이스', 'knap', 3.4); }
+}
+function strike() {
+  if (!nearAnvil()) return; const ok = Math.abs(S.kPhase - 0.9) < knapWin();
+  if (ok) { S.hits++; SFX.clack(); core.scale.set(1 - S.hits * 0.12, 1 + S.hits * 0.14, 1 - S.hits * 0.2); for (let k = 0; k < 4; k++) { const c = chips.find((c) => c.t > 1); if (c) { c.t = 0; c.vx = (rnd() - 0.5) * 3; c.vy = 2 + rnd() * 2; c.vz = (rnd() - 0.5) * 3; c.m.position.set(ANVIL[0], 0.9, ANVIL[1]); c.m.visible = true; } }
+    ring(ANVIL[0], ANVIL[1], 2.2, 0xffcf4d);
+    if (S.hits >= knapNeed()) { G.axe = true; S.axeAt = S.wt; S.stones = 0; core.visible = false; kRing.visible = kMark.visible = false; $('knap').style.display = 'none'; SFX.done(); say('주먹도끼! — 이 돌 하나로 찍고, 자르고, 판다', null, 3.2); }
+    else say('딱! 한 조각 떨어졌다', null, 1.4); }
+  else { S.misses++; SFX.thud(); say('퍽 — 빗맞았다. 고리가 작아질 때!', null, 1.4); if (S.misses >= 3) { S.misses = 0; S.stones--; SFX.crack(); say('돌이 쪼개져 버렸다 — 하나 더 주워 오자', null, 2.6); } }
+}
+/* 소리치기(몰이) · 땅 누르기(동료 세우기) — 예전 것 */
+function pressGround(x, z) {
+  if (!HUNT()) return;
+  let tx = clamp(x, BX[0] + 0.5, BX[1] - 0.5), tz = clamp(z, BZ[0] + 0.5, BZ[1] - 0.5); [tx, tz] = collideRects(SOLID, tx, tz, 1.0);
+  let c = comps[S.next]; if (!c.who) c = comps[1 - S.next]; S.next = 1 - S.next; c.state = 'go'; c.tx = tx; c.tz = tz; c.best = 99; c.stuck = 0;
+  ring(tx, tz, 2.4, 0xffcf4d); tmark.position.set(tx, 0.12, tz); tmark.visible = true; SFX.hey();
+  say(`${nm(c.who)}: 「${c.i ? '이쪽은 내가 막는다!' : '내가 저기 선다!'}」`, null, 1.6); say('동료가 그 자리에 서서 사람 벽이 된다', 'wall1', 3);
+}
+function shout() {
+  if (!HUNT() || S.shoutCD > 0) return; S.shoutCD = 1.4; S.lastShout = S.t; SFX.shout(); ring(S.px, S.pz, 16, 0xffe2a0);
+  const dc = dist(S.px, S.pz, S.hx, S.hz) || 0.01;
+  if (dc > 18 || !deer.some((d) => !d.inside && !d.lost)) return say('「어이—!」 아무도 못 들었다', null, 1.4);
+  S.kick = 1.2; S.kdx = (S.hx - S.px) / dc; S.kdz = (S.hz - S.pz) / dc;
+  if (dc < 6.5) { S.nerve += 0.75; say('너무 가까이서 소리쳤다 — 떼가 놀란다!', null, 2); } else say('「어이—!」 떼가 크게 달아난다', 'shout1', 2.2);
+}
+function act() { if (deckPick && deckTimer <= 0) return; if (S.task === 'knap') strike(); else if (S.task === 'fish') spear(); else shout(); }
+addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && S.mode === 'play') act(); });
+$('bAct').addEventListener('pointerdown', (e) => { e.stopPropagation(); act(); });
+canvas.addEventListener('pointerdown', (e) => { if (S.mode !== 'play') return; if (S.task === 'fish') return spear(); const hit = groundAt(cam, e.clientX, e.clientY); if (hit) pressGround(hit[0], hit[1]); });
+
+/* 일이 끝나면 — 야영지로 돌아와 셈한다 */
+function endWork() {
+  if (G.phase !== 'work') return; G.phase = 'back'; S.mode = 'back'; document.body.classList.remove('playing'); S.endT = 0; hideDeck(); beam.b.visible = beam.r.visible = false; fRing.visible = false; kRing.visible = kMark.visible = false; $('knap').style.display = 'none'; pRing.visible = false;
+  for (const f of fishes) { f.on = false; f.m.visible = false; } $('task').style.display = 'none'; $('vig').style.boxShadow = '';
+  const c = G.card, t = G.team, lines = [], with_ = [...t].filter((i) => i !== 'me').map(nm).join('·');
+  G.sunLeft = Math.max(0, G.sunLeft - cost(c));
+  if (c.id === 'hunt') { const n = S.inside; G.deer = n; const g = n >= NEED ? 8 : n >= 3 ? 4 : n >= 1 ? 2 : 0;
+    lines.push(['food', g, n ? `사슴 ${n}마리${n >= NEED ? '' : ' — 다 못 몰았다'} (연장이 없어 반만)` : '떼를 놓쳤다']);
+    if (t.has('bau') && n >= 3) lines.push(['food', 2, '바우가 둘 더 지고 왔다']);
+    if (n > 0) lines.push(['tiger', 1, '피 묻은 길로 곧장 돌아왔다']);
+    G.log.unshift(['🦌', `사슴 몰이(${with_}) → ${n ? `${n}마리, 🍖 +${g + (t.has('bau') && n >= 3 ? 2 : 0)} · 🐅 +1 피 냄새` : '빈손'}`]); }
+  if (c.id === 'fish') { const k = S.catches, g = k >= 12 ? 5 : k >= 8 ? 4 : k >= 4 ? 3 : k >= 1 ? 2 : 1; G.catches = k;
+    lines.push(['food', g, `물고기 ${k}마리${k < 4 ? ' — 조개로 겨우' : ''}`]); let b = 0;
+    if (t.has('on') && G.st.on === 'ok') { lines.push(['food', 1, '온이 조개를 주웠다']); b++; } if (t.has('maru')) { lines.push(['food', 1, '할매가 조개 자리를 알았다']); b++; }
+    G.log.unshift(['🐟', `여울 물고기·조개${with_ ? `(${with_})` : ''} → ${k}마리, 🍖 +${g + b}`]); }
+  if (c.id === 'knap') { G.log.unshift(['🪨', G.axe ? `돌부터 깼다${with_ ? `(${with_})` : ''} → 🪓 주먹도끼, 오늘 먹을 것은 없다` : '돌을 깨려 했지만 해가 다 갔다 → 아무것도 없다']); if (G.axe) G.tags.push('🪓 주먹도끼'); }
+  /* 야영지에 남은 사람들 */
+  const stay = PEOPLE.filter((p) => p.id !== 'me' && !t.has(p.id) && G.st[p.id] === 'ok');
+  if (stay.length >= 2) lines.push(['fire', 1, `${stay.map((p) => p.name).join('·')} — 땔감을 모았다`]);
+  if (stay.some((p) => p.id === 'on')) lines.push(['food', 1, '온이 열매를 주워 왔다']);
+  G.burn = stay.some((p) => p.id === 'maru') ? 2 : 3;
+  G.log.push(['🔥', `야영지에 ${stay.length ? stay.map((p) => p.name).join('·') : '아무도'} 남았다 → ${stay.length >= 2 ? '🔥 +1' : '땔감 없음'}${stay.some((p) => p.id === 'on') ? ' · 🍖 +1 열매' : ''}`]);
+  G.back = lines; say('야영지로 돌아간다', null, 1.6); $('fade').style.opacity = 1;
+}
+function backTick(dt) {
+  S.endT += dt;
+  if (S.endT > 1.3 && !G.backShown) { G.backShown = true; campIdle(); $('fade').style.opacity = 0; }
+  if (G.backShown && G.back.length && S.endT > 1.8) { if ((G.backNext || 0) <= S.endT) { const [k, d, w] = G.back.shift(); change(k, d, w); say(w, null, 1.8); G.backNext = S.endT + 1.3; } }
+  if (G.backShown && !G.back.length && S.endT > (G.backNext || 0) + 0.6) { G.backShown = false; G.backNext = 0; toSpare(); }
+}
+
+/* 5. 남은 해 — 더 할까 */
+function toSpare() {
+  G.phase = 'spare'; S.mode = 'camp0';
+  if (G.sunLeft <= 0) return toEvening();
+  const ax = G.axe;
+  showDeck({ head: `남은 해 ${'☀'.repeat(G.sunLeft)} — 더 할까?`, sub: '한 장에 해 한 칸 · 고르지 않으면 해가 진다',
+    cards: [{ id: 'wood', pic: '🪵', col: '#8a5a2a', title: ax ? '굵은 나무를 팬다' : '땔감을 줍는다', sun: 1, gain: ax ? '🔥 +2 (주먹도끼로 곱절)' : '🔥 +1', risk: '없음' },
+      { id: 'berry', pic: '🫐', col: '#7a3a6a', title: '열매·뿌리', sun: 1, gain: G.st.maru === 'ok' && !G.team.has('maru') ? '🍖 +2 (할매가 자리를 안다)' : '🍖 +1', risk: '없음' },
+      { id: 'rest', pic: '😴', col: '#4a5a7a', title: '일찍 쉰다', sun: 0, gain: '없음', risk: '남은 해를 버린다' }],
+    drain: true, onPick: (c) => {
+      if (c.id === 'rest') { G.log.push(['😴', `남은 해 ${G.sunLeft}칸을 쉬었다`]); G.sunLeft = 0; return toEvening(); }
+      G.sunLeft--; G.sunPart = 0;
+      if (c.id === 'wood') { change('fire', ax ? 2 : 1, ax ? '주먹도끼로 나무를 팼다' : '땔감을 주웠다'); G.spare.push('wood'); }
+      else { const g = G.st.maru === 'ok' && !G.team.has('maru') ? 2 : 1; change('food', g, g > 1 ? '할매가 알려 준 열매 자리' : '열매를 땄다'); G.spare.push('berry'); }
+      later(0.9, () => (G.sunLeft > 0 ? toSpare() : toEvening())); } });
+}
+
+/* 6. 해질녘 — 얻은 것을 어떻게 */
+function toEvening() {
+  if (G.phase === 'evening' || G.phase === 'night') return;
+  if (G.spare.length) G.log.push(['☀', '남은 해 → ' + G.spare.map((s) => (s === 'wood' ? (G.axe ? '나무 패기 🔥+2' : '땔감 🔥+1') : '열매 🍖+' + (G.st.maru === 'ok' && !G.team.has('maru') ? 2 : 1))).join(' · ')]);
+  if (G.card && G.lostSun) G.log.push(['⏳', `고르지 않는 사이에 해 ${G.lostSun}칸이 졌다`]);
+  if (!G.card) { G.log.unshift(['⏳', '아침 카드를 고르지 못했다 → 모두 빈둥거렸다(땔감도 먹을 것도 모으지 않았다)']); G.burn = 2; }
+  G.phase = 'evening'; S.mode = 'camp0'; G.sunLeft = 0; G.sunPart = 0; SFX.dusk(); paintHud();
+  const f = G.food, half = Math.floor(f / 2);
+  showDeck({ head: '해질녘 — 먹을 것을 어떻게 할까', sub: `지금 🍖 ${f} · 밤에 일곱이 먹는 끼니는 🍖 2 · 고르지 않으면 맨 왼쪽`,
+    cards: [{ id: 'all', pic: '🍖', col: '#a8542e', title: '다 먹는다', gain: f >= 6 ? '내일 든든 — 몰이 힘 +' : f >= 2 ? '오늘 끼니는 채운다' : '모자라다 — 배고픈 밤', risk: `내일 아침 🍖 0` },
+      { id: 'half', pic: '🥩', col: '#7a4a3a', title: '반은 남긴다', gain: `🍖 ${half} 남김`, risk: '🐅 +1 고기 냄새 (말릴 줄은 아직 모른다)', lock: () => (half < 1 ? '남길 것이 없다' : '') }],
+    timer: 20, def: 0, onPick: (c) => {
+      if (c.id === 'all') { G.eat = G.food; G.keep = false; if (G.food >= 6) G.tags.push('💪 든든'); else if (G.food < 2) G.tags.push('😣 배고픔'); G.log.push(['🍖', `다 먹었다 → 🍖 −${G.food}${G.food >= 6 ? ', 내일 든든' : G.food < 2 ? ', 그래도 배고프다' : ''}`]); }
+      else { G.eat = G.food - half; G.keep = true; if (G.eat < 2) G.tags.push('😣 배고픔'); G.tags.push('🥩 고기 냄새'); G.log.push(['🥩', `반은 남겼다 → 🍖 ${half} 남김, 🐅 +1 냄새`]); }
+      later(0.7, toNight); } });
+}
+
+/* 7. 밤 — 건너뛰지 않고 지켜본다 */
+const NIGHT_LEN = 22;
+function toNight() {
+  G.phase = 'night'; S.mode = 'camp'; G.nightT = 0; campScene(); paintHud(); $('fade').style.opacity = 0;
+  const ev = [], burn = G.burn, f0 = G.fire;
+  ev.push([1.2, () => { change('food', -G.eat, G.eat ? '저녁을 먹었다' : '먹을 것이 없다'); if (!G.eat) say('먹을 것이 없다 — 주린 배로 눕는다', null, 3); else say('모닥불 곁에서 저녁을 먹는다', null, 2.4); }]);
+  if (G.keep) ev.push([6.5, () => { change('tiger', 1, '남긴 고기 냄새'); say('어둠 저편에서 무언가 킁킁댄다…', null, 3); }]);
+  for (let k = 0; k < burn; k++) { const at = 4 + k * (12 / burn) + 2; ev.push([at, () => {
+    if (G.fire > 0) { change('fire', -1, '밤새 탄다' + (k === 0 && burn === 2 ? ' (할매가 지켜 덜 든다)' : k === 0 && burn === 3 ? ' (할매가 없어 더 든다)' : '')); }
+    if (G.fire <= 0 && !G.fireOut && k < burn - 1) { G.fireOut = true; fireOutFx(); } }]); }
+  if (f0 < burn) G.night.push('fireout');
+  ev.push([NIGHT_LEN - 4, () => dawnLine()]);
+  ev.sort((a, b) => a[0] - b[0]); G.nightEv = ev;
+  say(burn === 2 ? '마루 할매가 불 곁에 앉는다' : '불 지킬 할매가 없다 — 불이 빨리 준다', null, 2.6);
+}
+const tEyes = [0, 1].map(() => { const g = glowSprite(scene, 'rgba(255,236,120,1)', 'rgba(255,190,40,0)', 0.9); g.visible = false; g.material.fog = false; return g; });
+function fireOutFx() { change('tiger', 2, '불이 꺼졌다'); SFX.growl(); later(0.9, () => SFX.growl()); eyes.visible = true; G.eyesT = 3.6; eyes.children.forEach((e, i) => { e.visible = i < 2; e.scale.setScalar(3.2); e.position.set(26.9 + (i ? 0.55 : 0), 0.95, 123.4); }); tEyes.forEach((g, i) => { g.visible = true; g.position.set(26.9 + (i ? 0.55 : 0), 0.95, 123.45); }); say('불이 꺼졌다… 어둠 속에서 눈빛 둘이 돈다', null, 3.4); G.log.push(['🌑', '밤에 불이 꺼졌다 → 🐅 +2']); }
+function nightTick(dt) {
+  G.nightT += dt; while (G.nightEv.length && G.nightEv[0][0] <= G.nightT) G.nightEv.shift()[1]();
+  if (G.eyesT > 0) { G.eyesT -= dt; const bl = Math.sin(S.t * 2.2) > 0.96, dx = Math.sin(S.t * 0.7) * dt * 0.5; eyes.children.forEach((e) => { e.position.x += dx; e.scale.y = bl ? 0.4 : 3.2; }); tEyes.forEach((g) => { g.position.x += dx; g.material.opacity = bl ? 0.1 : clamp(G.eyesT, 0, 1); }); if (G.eyesT <= 0) { eyes.visible = false; tEyes.forEach((g) => (g.visible = false)); } }
+  S.fuel = G.fire > 0 ? clamp(0.25 + G.fire / 6, 0, 1) : 0;
+  const k = G.nightT < NIGHT_LEN - 4 ? 1.12 : lerp(1.12, 0.86, clamp((G.nightT - (NIGHT_LEN - 4)) / 4, 0, 1)); lightFor(k);
+  fireL.intensity = S.fuel > 0 ? 26 * S.fuel * (0.85 + Math.sin(S.t * 21) * 0.15) : 0; fireGlow.visible = fire.visible = S.fuel > 0;
+  if (G.nightT >= NIGHT_LEN && G.phase === 'night') toEnd();
+}
+/* 아침 — 어젯밤 한 줄 */
+function dawnLine() {
+  const parts = [];
+  parts.push(G.fireOut ? '불이 새벽 전에 꺼졌다.' : G.fire === 0 ? '불이 새벽에 겨우 꺼졌다.' : `불이 밤새 탔다(🔥 ${G.fire} 남음).`);
+  if (G.fireOut) parts.push('어둠 속을 돌던 눈빛은 날이 밝자 사라졌다.');
+  else if (G.tiger >= 1) parts.push(['야영지 둘레에 큰 짐승 발자국이 찍혀 있다.', '숲가 나무에 깊게 긁힌 자국이 났다.', '숲가에 먹다 남긴 사슴이 있다.', '밤새 먼 울음이 들렸다.', '불 너머에서 눈빛이 지켜봤다.'][G.tiger - 1]);
+  parts.push(G.st.on === 'hurt' ? '온은 벌에 쏘인 팔이 부어 누워 있다.' : '모두 무사하다.');
+  parts.push(G.tags.includes('💪 든든') ? '배가 든든하다.' : G.tags.includes('😣 배고픔') ? '배가 고프다.' : G.food ? `남긴 고기 🍖 ${G.food}.` : '');
+  G.dawn = parts.filter(Boolean).join(' ');
+  $('dawn').innerHTML = `<small>아침</small>${G.dawn}`; $('dawn').classList.add('on'); SFX.morning();
+}
+/* 둘째 날은 곧 — 오늘 고른 것과 그 결과 */
+function toEnd() {
+  G.phase = 'end'; $('dawn').classList.remove('on');
+  const other = MORNING.filter((c) => !G.card || c.id !== G.card.id).map((c) => c.title), alt = other[G.card ? 0 : 1] || other[0];
+  const tg = G.tiger ? `${TIGER[G.tiger - 1][0]} ${TIGER[G.tiger - 1][1]}` : '조용하다', hurtN = PEOPLE.filter((p) => G.st[p.id] === 'hurt').length;
+  overlay(`<h1>둘째 날은 곧</h1><p class="sub">첫째 날 · 봄 강가 「배가 고프다」 — 오늘 고른 것과 그 결과</p>
+    <ol class="dayLog">${G.log.map(([i, t]) => `<li><span>${i}</span>${t}</li>`).join('')}<li><span>🌙</span>밤 → 🍖 −${G.eat} · 🔥 −${G.burn}${G.fireOut ? ' (꺼졌다)' : ''}${G.keep ? ' · 🐅 +1' : ''}</li><li class="dawnL"><span>🌅</span>${G.dawn || ''}</li></ol>
+    <div class="marks"><span class="${G.food >= 4 ? 'ok' : ''}">🍖 배 ${G.food}</span><span class="${G.fire >= 2 ? 'ok' : ''}">🔥 불 ${G.fire}</span><span class="${hurtN ? '' : 'ok'}">🧍 ${hurtN ? `일곱 · 다친 사람 ${hurtN}` : '일곱 모두 멀쩡'}</span><span class="${G.tiger ? '' : 'ok'}">🐅 ${tg}</span>${G.axe ? '<span class="ok">🪓 주먹도끼</span>' : ''}</div>
+    ${G.tags.length ? `<p class="keys">둘째 날로 따라가는 꼬리표: ${G.tags.join(' · ')}</p>` : ''}
+    <p class="alt">다른 길 — 첫날 「${alt}」${josa(alt, '을', '를').slice(alt.length)} 골랐다면?</p>
+    <p class="keys">둘째 날(여름 들, 소나기)은 아직 만드는 중이다.</p>`, '첫째 날 다시', () => { restart(); });
+}
+function restart() { newGame(); eyes.visible = false; G.phase = 'dawn'; restorePeople(); toDawn(); }
+
+/* ───── 야영지 모습 ───── */
+function campIdle() {
+  S.mode = S.mode === 'back' ? 'back' : 'camp0';
+  pMesh.position.set(START[0], 0, START[1]); pMesh.rotation.y = Math.PI; walkAnim(pMesh, 0, false); pRing.visible = false; S.px = START[0]; S.pz = START[1];
+  comps.forEach((c, i) => { c.mesh.visible = true; c.state = 'follow'; c.mesh.position.set(FIRE[0] + (i ? 3.2 : -2.6), 0, FIRE[1] + 2.2 + i * 0.6); c.mesh.rotation.y = i ? 2.4 : -2.2; walkAnim(c.mesh, 0, false); c.mesh.userData.armL.rotation.z = c.mesh.userData.armR.rotation.z = 0; });
+  for (const id of ['dori', 'maru', 'on', 'byeol']) MESH[id].visible = true;
+  for (const i of [2, 3, 6]) band[i].mesh.visible = false;
+  deer.forEach((d) => { d.mesh.visible = false; }); for (const w of wolves) w.mesh.visible = false; tmark.visible = false;
+  for (const m of stoneMeshes) m.visible = false;
+}
+function campScene() {
+  S.sun = 1.05; lightFor(1.12);
+  for (const d of deer) d.mesh.visible = false; for (const w of wolves) w.mesh.visible = false;
+  const seat = (m, a, r = 2.6, lie = false) => { m.visible = true; m.position.set(FIRE[0] + Math.cos(a) * r, lie ? 0.25 : 0, FIRE[1] + Math.sin(a) * r); m.rotation.y = -Math.atan2(FIRE[1] - m.position.z, FIRE[0] - m.position.x) + Math.PI / 2; m.rotation.x = lie ? -1.45 : 0; walkAnim(m, 0, false); };
+  const A = { me: 2.0, bau: 3.0, sol: 3.9, dori: 4.8, maru: 5.6, on: 0.25, byeol: 1.2 };
+  for (const p of PEOPLE) seat(MESH[p.id], A[p.id], p.id === 'on' ? 2.3 : 2.7, G.st[p.id] === 'hurt');
+  comps.forEach((c) => { c.mesh.userData.armL.rotation.z = c.mesh.userData.armR.rotation.z = 0; });
+  for (const i of [2, 3, 6]) band[i].mesh.visible = false;
+  torchGlows.forEach((g) => (g.visible = false)); eyes.visible = false;
+}
+function restorePeople() { eyes.visible = false; for (const k in MESH) MESH[k].rotation.x = 0; torchmen.forEach((t, i) => { t.mesh.position.set(t.hx, 0, t.hz); t.mesh.rotation.y = i ? -0.5 : 0.5; }); torchGlows.forEach((g) => (g.visible = true)); fireGlow.visible = true; lightFor(0); }
+/* 야영지 사람들이 제 일을 한다(돌이 돌 깨기 · 할매 불 · 별이 가죽 · 온 놀기) */
+function bandUpdate(dt) {
+  if (S.mode === 'camp') return;
+  for (const b of [band[0], band[1], band[4], band[5]]) { const m = b.mesh; if (!m.visible) continue; let moving = false, work = false;
+    if (b.k === 'kid') { S.kidA = (S.kidA || 0) + dt * 0.55; const a = S.kidA, tx = FIRE[0] + Math.cos(a) * 5.6, tz = FIRE[1] - 1.2 + Math.sin(a) * 3.3, d = dist(b.x, b.z, tx, tz);
+      if (G.st.on === 'hurt') { m.position.set(FIRE[0] - 3, 0.25, FIRE[1] + 1.5); m.rotation.x = -1.45; continue; }
+      if (d > 0.3) { const sp = Math.min(3.6, d * 3); b.x += (tx - b.x) / d * sp * dt; b.z += (tz - b.z) / d * sp * dt; m.rotation.y = -Math.atan2(tz - b.z, tx - b.x) + Math.PI / 2; moving = true; }
+      m.rotation.x = 0; m.position.set(b.x, moving ? Math.abs(Math.sin(S.t * 9)) * 0.12 : 0, b.z); walkAnim(m, S.t * 15, moving); continue; }
+    const r = b.route[b.i], d = dist(b.x, b.z, r[0], r[1]);
+    if (d > 0.25 && b.sp) { b.x += (r[0] - b.x) / d * b.sp * dt; b.z += (r[1] - b.z) / d * b.sp * dt; m.rotation.y = -Math.atan2(r[1] - b.z, r[0] - b.x) + Math.PI / 2; moving = true; }
+    else { b.wait += dt; work = !!r[3]; if (b.face) m.rotation.y = -Math.atan2(b.face[1] - b.z, b.face[0] - b.x) + Math.PI / 2; if (b.wait > r[2]) { b.wait = 0; b.i = (b.i + 1) % b.route.length; } }
+    m.rotation.x = work ? 0.22 + Math.sin(S.t * (b.k === 'knap' ? 7 : 4.5) + b.x) * 0.2 : 0; m.position.set(b.x, 0, b.z); walkAnim(m, S.t * 9 + b.x, moving); }
+}
+function bandReset() { for (const b of band) { b.i = 0; b.wait = 0; if (b.route) { b.x = b.route[0][0]; b.z = b.route[0][1]; } else { b.x = FIRE[0] + 4; b.z = FIRE[1] - 2; } b.mesh.rotation.x = 0; b.mesh.position.set(b.x, 0, b.z); } }
+
 /* ───── 한 걸음 ───── */
 function update(dt) {
   S.t += dt; windU.uTime.value += dt;
-  sayTick(dt); ringsUpdate(dt);
-  { const on = S.view !== 3; if (FINE[0].visible !== on) for (const m of FINE) m.visible = on; cam.getWorldDirection(gDir); const gl = Math.hypot(gDir.x, gDir.z) || 1, fx = cam.position.x + gDir.x / gl * 38, fz = cam.position.z + gDir.z / gl * 38; for (const g of GRASS) g.m.visible = on && Math.abs(g.x - fx) < 62 && Math.abs(g.z - fz) < 62; } /* 지도 시점에서는 풀잎·풀섶·꽃을 그리지 않는다(점보다 작다) · 풀잎은 카메라가 보는 곳(앞 38m) 가까운 칸만 */
+  sayTick(dt); ringsUpdate(dt); deckTick(dt);
+  if (G.q.length) { const now = G.q.filter((x) => x[0] <= S.t); G.q = G.q.filter((x) => x[0] > S.t); for (const [, f] of now) f(); }
+  { const on = S.view !== 3 || S.mode !== 'play'; if (FINE[0].visible !== on) for (const m of FINE) m.visible = on; cam.getWorldDirection(gDir); const gl = Math.hypot(gDir.x, gDir.z) || 1, fx = cam.position.x + gDir.x / gl * 38, fz = cam.position.z + gDir.z / gl * 38; for (const g of GRASS) g.m.visible = on && Math.abs(g.x - fx) < 62 && Math.abs(g.z - fz) < 62; }
   { const p = riverG.attributes.position; for (let i = 0; i < p.count; i++) { const x = riverBase[i * 3], z = riverBase[i * 3 + 2]; p.setY(i, Math.sin(x * 0.3 + S.t * 1.1) * 0.12 + Math.cos(z * 0.5 + S.t * 0.8) * 0.08); } p.needsUpdate = true; }
-  /* 불 · 연기 · 횃불 */
+  if (S.mode !== 'camp') S.fuel = G.fire > 0 ? clamp(0.25 + G.fire / 6, 0, 1) : 0;
   const fk = S.fuel > 0 ? 0.35 + S.fuel * 0.85 : 0; fire.scale.setScalar(Math.max(0.01, fk * (0.9 + Math.sin(S.t * 13) * 0.08))); fire.rotation.y = S.t * 2; fire.visible = hearth.userData.glow.visible = fk > 0;
-  if (S.mode !== 'camp') { fireL.intensity = fk * 12 * (0.85 + Math.sin(S.t * 21) * 0.15) * (0.4 + S.sun); fireGlow.visible = fk > 0; fireGlow.material.opacity = clamp(fk, 0, 1) * (0.3 + S.sun * 0.7); }
+  if (S.mode !== 'camp') { fireL.intensity = fk * 12 * (0.85 + Math.sin(S.t * 21) * 0.15) * 0.6; fireGlow.visible = fk > 0; fireGlow.material.opacity = clamp(fk, 0, 1) * 0.5; }
+  fire2.visible = fire2Glow.visible = fk > 0; fire2.scale.setScalar(0.42 * (0.9 + Math.sin(S.t * 11) * 0.08));
   for (const s of smoke) { const k = (s.userData.k + S.t * 0.09) % 1; s.position.set(FIRE[0] + Math.sin(k * 7 + s.userData.k * 9) * 0.6 * k + S.wind[0] * k * 3, 1.2 + k * 9, FIRE[1] + S.wind[1] * k * 3); s.scale.setScalar(0.5 + k * 1.6); s.material.opacity = (1 - k) * 0.5 * clamp(S.fuel * 3, 0, 1); s.rotation.y = k * 3; }
   for (const t of torchmen) { const fl = t.mesh.userData.flame; if (fl) { fl.scale.setScalar(0.9 + Math.sin(S.t * 15 + t.hx) * 0.12); fl.rotation.y = S.t * 3; } }
-  torchGlows.forEach((g, i) => { g.material.opacity = 0.75 + Math.sin(S.t * 3 + i) * 0.2; g.position.set(torchmen[i].mesh.position.x + 0.5, 2.9, torchmen[i].mesh.position.z + 0.25); });
+  torchGlows.forEach((g, i) => { g.material.opacity = 0.75 + Math.sin(S.t * 3 + i) * 0.2; });
   bandUpdate(dt);
   for (const c of chips) if (c.t < 1.5) { c.t += dt; c.vy -= 9 * dt; c.m.position.x += c.vx * dt; c.m.position.y = Math.max(0.05, c.m.position.y + c.vy * dt); c.m.position.z += c.vz * dt; c.m.rotation.x += dt * 8; if (c.t >= 1.5) c.m.visible = false; }
-
-  if (S.mode === 'intro') { S.introT += dt; if (S.introT > 4.4) { S.mode = 'play'; say('발자국이 숲 쪽으로 나 있다 — 따라가서 사슴 떼를 찾자', null, 3.6); } stepDeer(dt); return; }
-  if (S.mode === 'title') { stepDeer(dt); return; }
-  if (S.mode === 'win' || S.mode === 'dusk') {
-    S.endT += dt; stepDeer(dt); stepWolves(dt); stepComps(dt);
-    if (S.mode === 'win') torchmen.forEach((t, i) => { const tx = i ? 176.6 : 171.8; t.x = lerp(t.x, tx, dt * 1.2); t.z = lerp(t.z, 16.8, dt * 1.2); t.mesh.position.set(t.x, 0, t.z); walkAnim(t.mesh, S.t * 9, true); });
-    if (S.mode === 'dusk') { S.sun = Math.min(1.12, S.sun + dt * 0.04); lightFor(S.sun); }
-    if (S.endT > 2.6 && S.endT - dt <= 2.6) $('fade').style.opacity = 1;
-    if (S.endT > 4.0) { campScene(); }
-    return;
-  }
-  if (S.mode === 'camp') { S.endT += dt; fireL.intensity = S.fuel > 0 ? 26 * (0.85 + Math.sin(S.t * 21) * 0.15) : 0; if (S.endT > 2.2 && !S.shown) { S.shown = true; endScreen(); } return; }
-  if (S.mode !== 'play') return;
-  S.shown = false;
-
-  /* 해 */
-  S.sun = S.t / DAY; $('sun').querySelector('i').style.width = clamp(S.sun, 0, 1) * 100 + '%'; lightFor(S.sun);
-  if (S.sun > 0.8) say('해가 산마루에 걸렸다 — 서두르자!', 'late', 2.8);
-  if (S.sun >= 1) return finish(false);
-  /* 불: 저절로 사그라든다 */
-  if (!S.fireOut) { S.fuel = Math.max(0, S.fuel - dt / (DAY * 1.05)); if (S.fuel < 0.22 && S.fuel > 0) say('불이 사그라든다 — 나뭇가지를 넣자', 'low', 3); if (S.fuel <= 0) { S.fireOut = true; hud(); say('불씨가 꺼졌다…', null, 2.4); } }
-  S.shoutCD -= dt;
-  S.leakT = (S.leakT || 0) - dt; if (S.leakT <= 0) { S.leakT = 10 + rnd() * 6; S.herdSide = rnd() < 0.5 ? -1 : 1; }
-
-  /* 큰 순간: 떼가 들 한가운데를 넘으면 늑대 울음에 놀라 내달린다 */
-  if (!S.stampDone && S.hx > STAMP_X && S.scatT <= 0 && !inCreek(S.hx, S.hz)) { S.stampDone = true; S.stamp = 7.5; S.stA = 0.8; S.kick = 0; S.zoomHold = S.zoom; SFX.howl(); SFX.hooves(); SFX.snort(); ring(S.hx, S.hz, 18, 0xffe2a0); say('늑대 울음! 떼가 내달린다 — 곁에 붙어 같이 뛰면 반대쪽으로 꺾인다', null, 4.2); }
-  /* 나 */
-  let { ix, iz, back } = ctl.read(dt);
-  const il = Math.hypot(ix, iz); S.moving = il > 0.15; S.running = S.moving && ctl.running();
-  if (S.moving) { ix /= Math.max(1, il); iz /= Math.max(1, il); const sp = (S.running ? (S.stamp > 0 ? 5.7 : 4.7) : 3.0) * (back ? 0.6 : 1) * (inCreek(S.px, S.pz) ? 0.6 : 1); { const [nx, nz] = collideRects(SOLID, S.px + ix * sp * dt, S.pz + iz * sp * dt, 0.42); S.px = clamp(nx, BX[0], BX[1]); S.pz = clamp(nz, BZ[0], BZ[1]); } if (S.view !== 2) S.pdir = Math.atan2(iz, ix);
-    S.stepT -= dt * (S.running ? 2 : 1); if (S.stepT <= 0) { S.stepT = 0.42; noise(0.05, S.running ? 0.12 : 0.05, 300); } }
-  pMesh.position.set(S.px, 0, S.pz); pMesh.rotation.y = -S.pdir + Math.PI / 2; walkAnim(pMesh, S.t * (S.running ? 16 : 10), S.moving);
-  pRing.position.set(S.px, 0.11, S.pz);
-
-  /* 줍기 */
-  for (const g of S.ground) if (g.on && dist(S.px, S.pz, g.x, g.z) < 1.1) { g.on = false; g.m.visible = false; S.stones++; hud(); SFX.pick(); say(S.axe ? '돌멩이 — 늑대를 누르면 던진다' : '돌멩이 — 둘이면 돌 받침에서 주먹도끼를 깬다', 'stone', 3); }
-  for (const g of S.sticksOn) if (g.on && S.sticks < 3 && dist(S.px, S.pz, g.x, g.z) < 1.2) { g.on = false; g.m.visible = false; S.sticks++; hud(); SFX.pick(); say('나뭇가지 — 모닥불에 넣으면 불이 산다', 'stick', 2.6); }
-  for (const b of bushes) if (b.on && dist(S.px, S.pz, b.x, b.z) < 1.9) { b.on = false; b.b.visible = false; S.food++; hud(); SFX.pick(); ring(b.x, b.z, 2, 0xff6a80); say(S.food >= 3 ? '먹을 것을 넉넉히 모았다 — 사냥이 안 돼도 굶지 않는다' : '열매를 땄다', null, 2.2); if (S.food === 3) SFX.done(); }
-  let digging = null; for (const r of roots) if (r.on && dist(S.px, S.pz, r.x, r.z) < 1.4) digging = r;
-  if (digging && !S.moving) { S.digT += dt; say('뿌리 — 가만히 서서 캔다', 'dig', 2); if (S.digT > 1.3) { digging.on = false; digging.g.visible = false; S.digT = 0; S.food++; hud(); SFX.pick(); say(S.food >= 3 ? '먹을 것을 넉넉히 모았다 — 사냥이 안 돼도 굶지 않는다' : '뿌리를 캤다', null, 2.2); if (S.food === 3) SFX.done(); } } else if (!digging) S.digT = 0;
-  overBar($('work'), cam, S.px, 2.6, S.pz, digging && S.digT > 0 ? S.digT / 1.3 : null);
-  /* 모닥불 */
-  const dF = dist(S.px, S.pz, FIRE[0], FIRE[1]);
-  if (dF < 2.8 && S.sticks > 0 && !S.fireOut) { S.fuel = Math.min(1, S.fuel + 0.32 * S.sticks); S.sticks = 0; S.fed = true; hud(); SFX.crack(); SFX.done(); ring(FIRE[0], FIRE[1], 3, 0xffa040); say('불이 확 살아났다 — 불이 있으면 밤에 짐승이 못 온다', null, 2.8); }
-  else if (dF < 6 && !S.fed && !S.fireOut) say('모닥불 — 저절로 사그라든다. 숲가의 나뭇가지를 넣자', 'firenear', 3.2);
-  /* 돌 받침 */
-  const dA = dist(S.px, S.pz, ANVIL[0], ANVIL[1]), kOn = nearAnvil();
-  kRing.visible = kMark.visible = kOn; $('bAct').textContent = kOn ? '치기' : '소리';
-  if (kOn) { S.kPhase = (S.kPhase + dt / 1.1) % 1; kRing.position.set(ANVIL[0], 0.76, ANVIL[1]); kRing.scale.setScalar(Math.max(0.05, 2.3 - 1.9 * S.kPhase)); const hot = Math.abs(S.kPhase - 0.9) < 0.13; kRing.material.color.set(hot ? 0xffcf4d : 0xffffff);
-    if (S.kPhase > 0.88 && !S.kTick) { S.kTick = true; SFX.tick(); } if (S.kPhase < 0.5) S.kTick = false;
-    say(ctl.isTouch ? '돌 받침 — 흰 고리가 노란 고리에 닿을 때 「치기」' : '돌 받침 — 흰 고리가 노란 고리에 닿을 때 스페이스', 'knap', 3.4); }
-  else if (dA < 5 && !S.axe) say(S.stones >= 2 ? '돌 받침 — 곁에 서면 깬다' : '돌 받침 — 강가에서 돌 두 개를 주워 오자', 'anvil' + (S.stones >= 2 ? 2 : 1), 3);
-  /* 돌 던지기 */
-  if (S.fly) { const f = S.fly; f.t += dt / 0.5; const k = Math.min(1, f.t); flying.position.set(lerp(f.x0, f.x1, k), 0.9 + Math.sin(k * Math.PI) * 3, lerp(f.z0, f.z1, k));
-    if (k >= 1) { flying.visible = false; S.fly = null; SFX.thud(); ring(f.x1, f.z1, 3.5, 0xffffff); const w = f.w; if (w.state !== 'gone' && w.state !== 'gone2' && dist(w.x, w.z, f.x1, f.z1) < 3.4) { w.hits++; w.state = 'flee'; w.t = 0; SFX.yelp(); say(w.hits >= 2 ? '늑대가 꼬리를 감고 숲으로 사라졌다' : '깨갱 — 늑대가 물러났다', null, 2.4); } else say('빗나갔다!', null, 1.2); } }
-
-  stepComps(dt); stepWolves(dt); stepDeer(dt);
-  if (S.inside >= NEED) return finish(true);
-  if (S.scatters === 1) say('흩어진 사슴은 다시 모인다 — 천천히, 걸어서', 'regroup', 3);
-
-  /* 조임: 해 · 놀람 · 늑대 */
-  const wolfOn = wolves.some((w) => w.state === 'harass' || w.state === 'come'), late = clamp((S.sun - 0.7) * 3.3, 0, 1);
-  const tension = clamp(Math.max(S.nerve, late, wolfOn ? 0.55 : 0, S.stamp > 0 ? 0.9 : 0), 0, 1);
-  S.beatT -= dt; if (tension > 0.15 && S.beatT <= 0) { S.beatT = lerp(1.1, 0.36, tension); SFX.beat(0.08 + tension * 0.3); }
-  $('vig').style.boxShadow = `inset 0 0 ${120 + tension * 120}px ${30 + tension * 70}px rgba(${late > S.nerve ? '120,30,60' : '200,40,20'},${tension * 0.5})`;
+  if (S.mode === 'play') stepWork(dt);
+  else if (S.mode === 'back') backTick(dt);
+  else if (S.mode === 'camp') nightTick(dt);
+  else { const want = { title: 0.15, dawn: 0.0, morning: 0.12, team: 0.2, back: 0.55, spare: 0.62, evening: 0.92 }[G.phase] ?? 0.2; G.duskK = lerp(G.duskK, want, Math.min(1, dt * (G.phase === 'evening' ? 0.5 : 1.5))); lightFor(G.duskK); }
 }
 const v3 = new THREE.Vector3(), v3b = new THREE.Vector3();
 function view() {
-  if (S.mode === 'title' || S.mode === 'intro') { const k = S.mode === 'intro' ? clamp(S.introT / 3.8, 0, 1) : 0, e = k * k * (3 - 2 * k);
-    cam.position.set(lerp(MOUTH[0] - 8, START[0] + 6, e), lerp(12, 38, e), lerp(MOUTH[1] + 20, START[1] + 26, e)); cam.lookAt(lerp(MOUTH[0], START[0] + 5, e), lerp(2, 0, e), lerp(MOUTH[1], START[1] - 6, e)); cam.fov = 44; cam.updateProjectionMatrix(); }
-  else if (S.mode === 'win' || S.mode === 'dusk') { v3.set(MOUTH[0] - 6, 22, MOUTH[1] + 26); cam.position.lerp(v3, 0.03); cam.lookAt(MOUTH[0], 1, MOUTH[1] - 2); }
-  else if (S.mode === 'camp') { cam.position.set(FIRE[0] + 6.4, 4.6, FIRE[1] + 7.6); cam.lookAt(FIRE[0], 1.0, FIRE[1]); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); } }
-  else { followCam(cam, S, { W, H, clampX: [-40, W + 40], clampZ: [-20, H + 10], farH: [21, 27], farBk: [35, 41], farFov: 46, lookY: 6, aheadFar: 17, map: { h: [150, 250], z: 20, look: -2, fov: 62 } });
+  if (S.mode === 'camp') { cam.position.set(FIRE[0] + 6.4, 4.6, FIRE[1] + 7.6); cam.lookAt(FIRE[0], 1.0, FIRE[1]); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); } }
+  else if (S.mode === 'play' && S.task === 'fish') { const tall = cam.aspect < 1; cam.position.set(FX - 2.6, tall ? 10 : 7.2, tall ? 131 : 133.2); cam.lookAt(FX, 0, FZ - 1.2); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); } }
+  else if (S.mode === 'play') { if (S.snapCam) { S.snapCam = false; for (let i = 0; i < 80; i++) followCam(cam, S, { W, H, clampX: [-40, W + 40], clampZ: [-20, H + 10], farH: [21, 27], farBk: [35, 41], farFov: 46, lookY: 6, aheadFar: 17 }); }
+    followCam(cam, S, { W, H, clampX: [-40, W + 40], clampZ: [-20, H + 10], farH: [21, 27], farBk: [35, 41], farFov: 46, lookY: 6, aheadFar: 17, map: { h: [150, 250], z: 20, look: -2, fov: 62 } });
     if (S.shake > 0 && S.view !== 3) { cam.position.x += Math.sin(S.t * 47) * 0.16 * S.shake; cam.position.y += Math.sin(S.t * 61) * 0.12 * S.shake; } }
+  else { const a = Math.sin(S.t * 0.05) * 0.18, tall = cam.aspect < 1, r = tall ? 26 : 19; cam.position.set(FIRE[0] + 4 + Math.sin(a) * r * 0.4, tall ? 15 : 10.5, FIRE[1] + r * 0.62); cam.lookAt(FIRE[0] - 1, 0.6, FIRE[1] - 3.5); if (cam.fov !== 46) { cam.fov = 46; cam.updateProjectionMatrix(); } }
   fadeOccluders(occl, cam, S, S.mode === 'play');
-  edgeGoal($('goal'), cam, goalPos, S.mode === 'play', 0.8);
+  edgeGoal($('goal'), cam, goalPos, HUNT(), 0.8);
+  /* 빛기둥 하나 */
+  const p = beamAt(); beam.b.visible = beam.r.visible = !!p;
+  if (p) { const pulse = 0.5 + 0.5 * Math.sin(S.t * 4); beam.b.position.set(p[0], 6, p[1]); beam.b.material.opacity = 0.5 + pulse * 0.35; beam.r.position.set(p[0], 0.1, p[1]); beam.r.scale.setScalar(0.9 + pulse * 0.3); }
   hints();
-  /* 돌 받침 고리(화면 위 표시) */
-  const kn = $('knap'); if (S.mode === 'play' && nearAnvil()) { const q = v3b.set(ANVIL[0], 0.8, ANVIL[1]).project(cam); kn.style.display = 'block'; kn.style.left = ((q.x + 1) / 2) * innerWidth + 'px'; kn.style.top = ((1 - q.y) / 2) * innerHeight - 70 + 'px'; const r = Math.max(8, 84 - 62 * S.kPhase); const i = kn.querySelector('i'); i.style.width = i.style.height = r + 'px'; i.style.borderColor = Math.abs(S.kPhase - 0.9) < 0.13 ? '#ffcf4d' : '#fff'; } else kn.style.display = 'none';
+  const kn = $('knap'); if (S.mode === 'play' && nearAnvil()) { const q = v3b.set(ANVIL[0], 0.8, ANVIL[1]).project(cam); kn.style.display = 'block'; kn.style.left = ((q.x + 1) / 2) * innerWidth + 'px'; kn.style.top = ((1 - q.y) / 2) * innerHeight - 70 + 'px'; const r = Math.max(8, 84 - 62 * S.kPhase); const i = kn.querySelector('i'); i.style.width = i.style.height = r + 'px'; i.style.borderColor = Math.abs(S.kPhase - 0.9) < knapWin() ? '#ffcf4d' : '#fff'; } else kn.style.display = 'none';
 }
-
-/* ───── 미션(11-18): 지금 할 일 하나 — 무엇을·어떻게·어디서. 세 막을 따라 간다(발자국 → 떼 → 개울 여울 → 바위 줄 틈 → 횃불).
-   미션은 S 를 읽기만 한다. 「한 번이라도 했다」는 아래 작은 변수로 지켜본다(misWatch 는 돌림 고리에서만 — 시험용 update 와 놀이 숫자는 그대로) ───── */
-const PRINT0 = [34, 122], GAP = [163.5, 43.6], FORDC = [creekX((FORD[0] + FORD[1]) / 2), (FORD[0] + FORD[1]) / 2];
-let misTrail = false, misFound = false, misWall = false, misCross = false, misNear = false;
-const standing = () => comps.filter((c) => c.state === 'stand').length;
-/* 동료를 세울 만한 자리: 떼에서 가는 쪽(여울 · 어귀)으로 조금 앞, 옆으로 비켜서 */
-/* 11-18 준호 「빛기둥이 계속 위치가 바뀌어서 할 수가 없다」 → 자리를 한 번 정하면 그대로 둔다(떼가 12m 넘게 옮겨 갔을 때만 다시). 첫 동료가 서면 둘째 자리는 떼 반대편 */
-let wallFix = null, wallHerd = null, wallSide = 1, wallN = -1, wallStay = 0, wallSentAt = -99;
-function wallCalc() { const [gx, gz] = misCross ? MOUTH : FORDC, l = dist(S.hx, S.hz, gx, gz) || 1, ux = (gx - S.hx) / l, uz = (gz - S.hz) / l, s = wallSide;
-  return collideRects(SOLID, clamp(S.hx + ux * 7 - uz * 5.5 * s, BX[0] + 1, BX[1] - 1), clamp(S.hz + uz * 7 + ux * 5.5 * s, BZ[0] + 1, BZ[1] - 1), 1.0); } /* 바위 속에는 세우지 않는다(누를 때와 같은 셈) */
-function wallSpot() { const n = standing();
-  if (!wallFix) { const [gx, gz] = misCross ? MOUTH : FORDC, l = dist(S.hx, S.hz, gx, gz) || 1; wallSide = (S.px - S.hx) * -((gz - S.hz) / l) + (S.pz - S.hz) * ((gx - S.hx) / l) > 0 ? -1 : 1; }
-  if (wallFix && n !== wallN && n > wallN) wallSide = -wallSide;   /* 한 명이 서면 다음 자리는 반대편 */
-  if (!wallFix || n !== wallN || dist(S.hx, S.hz, wallHerd[0], wallHerd[1]) > 12) { wallFix = wallCalc(); wallHerd = [S.hx, S.hz]; }
-  wallN = n; return wallFix; }
-const mis = missions(scene, cam, [
-  { t: '발자국 찾기', how: (tc) => `${tc ? '왼쪽 동그라미' : '<kbd>방향키</kbd>'}로 빛기둥까지 걷기`, done: () => misTrail, at: () => PRINT0, tag: '👣 발자국이 여기서 시작' },
-  { t: '발자국 따라 사슴 떼 찾기', how: '땅에 난 발자국 줄을 따라 걷기 · 떼가 보이면 뛰지 말고 천천히', done: () => misFound },
-  { t: '동료 둘을 떼 옆에 세우기', how: (tc) => `${tc ? '땅을 톡 누르면' : '땅을 <kbd>클릭</kbd>하면'} 동료가 가서 선다 · 빛기둥 안에 잠깐 서 있어도 동료가 온다`, n: () => [misWall ? 2 : standing(), 2], done: () => misWall,
-    at: wallSpot, tag: (() => (wallStay > 0 ? '🙋 동료를 부르는 중…' : ctl.isTouch ? '👆 여기를 톡 — 또는 빛 안에 서 있기' : '🖱 여기를 클릭 — 또는 빛 안에 서 있기')) },
-  { t: '떼를 개울 건너편으로', how: '떼 뒤에서 걸어서 밀기 · 물 말고 징검돌 여울(빛기둥)로 건너게', done: () => misCross, at: () => FORDC, tag: '🪨 징검돌 여울 — 떼를 이리로' },
-  { t: '떼를 골짜기 어귀 앞까지', how: (tc) => `떼가 내달리면 곁에서 ${tc ? '「뛰기」' : '<kbd>Shift</kbd>'}로 같이 뛰어 꺾기 · 바위 줄 틈(빛기둥)은 동료로 막기`, done: () => misNear, at: () => GAP, tag: '🧍 틈 — 동료를 세워 막기' },
-  { t: '횃불 사이로 사슴 몰아넣기', how: '어귀 양옆에 동료를 세우고 떼 뒤에서 천천히 밀기', n: () => [S.inside, NEED], done: () => S.inside >= NEED || S.mode === 'win' },
-], { allText: '🎉 떼가 골짜기로 들어갔다!' });
-function misWatch() { if (S.mode !== 'play') return;
-  /* 빛기둥 안에 0.7초 서 있으면 동료를 그 자리로(땅 누르기와 같은 일 — 돌림 고리에서만, 시험용 update 는 그대로) */
-  const sent = S.t - wallSentAt < 6 && standing() === wallN;   /* 방금 보낸 동료가 아직 가는 중이면 기다린다 */
-  if (mis.idx === 2 && wallFix && !misWall && !sent && dist(S.px, S.pz, wallFix[0], wallFix[1]) < 2.4 && !S.moving) { wallStay += 1 / 30; if (wallStay > 0.7) { wallStay = 0; wallSentAt = S.t; pressGround(wallFix[0], wallFix[1]); } } else wallStay = 0;
-  if (dist(S.px, S.pz, PRINT0[0], PRINT0[1]) < 4) misTrail = true;
-  if (dist(S.px, S.pz, S.hx, S.hz) < 30) misFound = misTrail = true; /* 발자국 끝(떼)에 먼저 닿아도 첫 미션은 한 셈 */
-  if (standing() >= 2) misWall = true;
-  if (S.hx > creekX(S.hz) + 3.2) misCross = true;
-  if (dist(S.hx, S.hz, MOUTH[0], MOUTH[1]) < 24 && S.hx < 178.4) misNear = true; }
-function misClear() { mis.reset(); misTrail = misFound = misWall = misCross = misNear = false; wallFix = null; wallN = -1; wallStay = 0; wallSentAt = -99; }
-/* 자리 꼬리표(처음 하는 일이 무엇인지 그 자리에 — 보이기만 한다) */
+/* 꼬리표(보이기만) — 따라온 사람 이름 · 집 · 돌 */
 const tagEls = {}, tv = new THREE.Vector3();
 function showTag(k, html, on, x, y, z) { let e = tagEls[k]; if (!e) { e = tagEls[k] = document.createElement('div'); e.className = 'tag'; document.body.appendChild(e); }
   if (!on) { e.style.display = 'none'; return; } const q = tv.set(x, y, z).project(cam); if (q.z > 1 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1) { e.style.display = 'none'; return; }
   if (e.innerHTML !== html) e.innerHTML = html; e.style.display = 'block'; const hw = e.offsetWidth / 2 + 6; e.style.left = clamp(((q.x + 1) / 2) * innerWidth, hw, innerWidth - hw) + 'px'; e.style.top = clamp(((1 - q.y) / 2) * innerHeight, 120, innerHeight - 30) + 'px'; }
-const nearest = (list, r) => { let b = null, bd = r; for (const o of list) { if (!o.on) continue; const d = dist(S.px, S.pz, o.x, o.z); if (d < bd) { bd = d; b = o; } } return b; };
-function hints() { const play = S.mode === 'play' && S.view !== 3, tc = ctl.isTouch, calm = mis.idx > 0; /* 첫 미션(발자국 찾기) 동안은 그 꼬리표 하나만 */
-  const st = play && calm && !S.axe && S.stones < 2 && dist(S.px, S.pz, ANVIL[0], ANVIL[1]) < 22 ? nearest(S.ground, 14) : null;
-  /* 집 이름표는 곁에 갔을 때만(첫 미션 중에도 — 시작 자리에서는 안 보인다) */
+function hints() { const play = S.mode === 'play' && S.view !== 3;
+  comps.forEach((c, i) => showTag('c' + i, c.who ? nm(c.who) : '', HUNT() && !!c.who && S.view !== 3, c.x, 2.3, c.z));
+  showTag('goalT', '🔥 횃불 골짜기 — 떼를 여기로', HUNT() && dist(S.hx, S.hz, MOUTH[0], MOUTH[1]) < 60 && S.view !== 3, MOUTH[0], 4.2, MOUTH[1]);
+  const st = play && S.task === 'knap' && !G.axe && S.stones < 2 ? S.ground.find((g) => g.on && dist(S.px, S.pz, g.x, g.z) < 10) : null;
+  showTag('stone', '🪨 밟으면 줍는다', !!st, st ? st.x : 0, 1.1, st ? st.z : 0);
+  showTag('anvil', '🪨 여기 서서 주먹도끼 깨기', play && S.task === 'knap' && !G.axe && S.stones >= 2 && !nearAnvil(), ANVIL[0], 1.6, ANVIL[1]);
   { const hu = play ? HUTS.find(([x, z]) => dist(S.px, S.pz, x, z) < 7.5) : null, dS = dist(S.px, S.pz, SHELTER[0], SHELTER[1] + 1.5);
     showTag('makjip', '🌿 <b>막집</b> — 나뭇가지에 가죽을 걸친 집. 며칠 머물다 떠난다', !!hu, hu ? hu[0] : 0, 3.5, hu ? hu[1] : 0);
     showTag('shelter', '🪨 <b>바위 그늘·동굴</b> — 비와 바람, 짐승을 피한다', play && dS < 9, SHELTER[0], 4.6, SHELTER[1]); }
-  showTag('stone', '🪨 밟으면 줍는다', !!st, st ? st.x : 0, 1.1, st ? st.z : 0);
-  const dA = dist(S.px, S.pz, ANVIL[0], ANVIL[1]);
-  showTag('anvil', '🪨 여기 서서 주먹도끼 깨기', play && !S.axe && S.stones >= 2 && !nearAnvil() && dA < 18, ANVIL[0], 1.6, ANVIL[1]);
-  const dF = dist(S.px, S.pz, FIRE[0], FIRE[1]);
-  showTag('fire', '🔥 여기 와서 나뭇가지 넣기', play && S.sticks > 0 && !S.fireOut && dF > 2.8 && dF < 20, FIRE[0], 2.2, FIRE[1]);
-  const sk = play && calm && S.sticks === 0 && !S.fed && !S.fireOut && dF < 14 ? nearest(S.sticksOn, 16) : null;
-  showTag('stick', '🪵 나뭇가지 — 밟으면 줍는다', !!sk, sk ? sk.x : 0, 1.0, sk ? sk.z : 0);
-  const rt = play && !(S.digT > 0) ? nearest(roots, 7) : null;
-  showTag('root', '⛏ 곁에 가만히 서서 캐기', !!rt, rt ? rt.x : 0, 1.4, rt ? rt.z : 0);
-  const bu = play ? nearest(bushes, 8) : null;
-  showTag('bush', '🫐 곁을 지나가면 딴다', !!bu && !rt, bu ? bu.x : 0, 2.2, bu ? bu.z : 0);
-  const wf = play && S.stones > 0 ? wolves.find((w) => (w.state === 'come' || w.state === 'harass') && dist(S.px, S.pz, w.x, w.z) < 30) : null;
-  showTag('wolf', tc ? '👆 늑대를 톡 — 돌 던지기' : '🖱 늑대를 클릭 — 돌 던지기', !!wf, wf ? wf.x : 0, 2.0, wf ? wf.z : 0); }
+  /* 카드를 고르는 동안: 야영지 사람 이름 */
+  const campOn = (G.phase === 'morning' || G.phase === 'team' || G.phase === 'dawn') && S.mode === 'camp0';
+  for (const p of PEOPLE) { const m = MESH[p.id]; showTag('n_' + p.id, p.name, campOn && m.visible && p.id !== 'me', m.position.x, 2.2, m.position.z); }
+}
 
-resetDay(); lightFor(0); stepDeer(0.01);
-pMesh.position.set(S.px, 0, S.pz); pRing.position.set(S.px, 0.11, S.pz);
-for (const c of comps) { c.mesh.position.set(c.x, 0, c.z); }
-$('go').onclick = () => { resumeAudio(); $('ov').style.display = 'none'; S.mode = 'intro'; S.introT = 0; SFX.howl(); };
-runLoop((dt) => { update(dt); misWatch(); mis.update(dt, S.mode === 'play' || (S.mode === 'win' && S.endT < 2.4)); }, view, () => renderer.render(scene, cam));
-window.__scene = { S, deer, comps, wolves, update, keys, ctl, wallFix: () => wallFix, misIdx: () => mis.idx,
-  go() { $('go').click(); S.introT = 99; update(0.01); }, tp(x, z) { S.px = x; S.pz = z; }, view(n) { S.view = n; },
+/* ───── 시작 ───── */
+bandReset(); lightFor(0.15); stepDeer(0.01); campIdle(); paintHud();
+$('go').onclick = () => { resumeAudio(); $('ov').style.display = 'none'; toDawn(); };
+runLoop((dt) => update(dt), view, () => renderer.render(scene, cam));
+window.__scene = { S, G, deer, comps, fishes, update, keys, ctl, PEOPLE, FX, FZ, MOUTH, ANVIL, VALLEY,
+  go() { $('go').click(); }, news() { const b = news.querySelector('button'); if (b && news.classList.contains('on')) b.click(); },
+  deck: () => (deckPick ? deckCards.map((c) => ({ id: c.id, title: c.title, lock: lockOf(c) })) : null), pick: pickCard,
+  team(ids) { if (G.phase !== 'team') return false; G.team = new Set(['me', ...ids]); paintTeam(); return true; }, teamGo,
   step(sec) { for (let i = 0; i < sec * 30; i++) update(1 / 30); },
-  press: pressGround, shout, strike, smells,
-  walk(pts, run, maxSec = 120) { let t = 0; for (const [x, z] of pts) { while (S.mode === 'play' && Math.hypot(x - S.px, z - S.pz) > 0.5 && t < maxSec) { const l = Math.hypot(x - S.px, z - S.pz); ctl.sx = (x - S.px) / l; ctl.sz = (z - S.pz) / l; ctl.run = !!run; update(1 / 30); t += 1 / 30; } } ctl.sx = ctl.sz = 0; ctl.run = false; return { t: +t.toFixed(1), mode: S.mode, x: +S.px.toFixed(1), z: +S.pz.toFixed(1), inside: S.inside, nerve: +S.nerve.toFixed(2), scatters: S.scatters }; },
-  herd() { return { x: S.hx, z: S.hz, n: deer.filter((d) => !d.inside && !d.lost).length }; } };
+  press: pressGround, shout, strike, spear, nearAnvil, inRing: () => !!inRing(),
+  herd() { return { x: S.hx, z: S.hz, n: deer.filter((d) => !d.inside && !d.lost).length }; },
+  bars: () => ({ food: G.food, fire: G.fire, tiger: G.tiger, body: { ...G.st }, axe: G.axe, phase: G.phase }) };

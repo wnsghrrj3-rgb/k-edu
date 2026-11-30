@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>몰이 — 케이월드</title>
+<title>다섯 날 — 케이월드</title>
 <script src="/kedu_scope.js"></script>
 <script type="importmap">
 { "imports": { "three": "/labs/vendor/three185/three.module.min.js" } }
@@ -11,54 +11,149 @@
 <link rel="stylesheet" href="../scene/kit.css?v=1">
 <style>
 html{background:#2a1c14}
-#ov{background:rgba(28,18,10,.86)}
+#ov{background:rgba(28,18,10,.9);z-index:10}
 .pill{background:rgba(58,40,24,.86)}
-#todo div{background:rgba(58,40,24,.78)}
-#todo div.main{background:rgba(58,40,24,.92)}
-#sun{color:#ffe7c2}
-#sun i{background:linear-gradient(90deg,#ffe08a,#ff9a3c 55%,#c2384a 82%,#2b2450)}
-#wind{pointer-events:none;display:flex;align-items:center;gap:6px}
-#wind b{display:inline-block;transition:transform .6s}
-#deer.got{background:#ffcf4d;color:#3a2a00}
+.btn{background:rgba(58,40,24,.82)}
 #knap{position:fixed;width:84px;height:84px;margin:-42px 0 0 -42px;pointer-events:none;display:none}
 #knap i,#knap s{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
 #knap s{width:26px;height:26px;border:4px solid #ffcf4d;box-sizing:border-box}
 #knap i{border:4px solid #fff;box-sizing:border-box}
-.btn{background:rgba(58,40,24,.82)}
-#say{z-index:3} /* 자리 꼬리표가 말 줄을 가리지 않게 */
-.tag{position:fixed;transform:translate(-50%,-100%);pointer-events:none;background:rgba(255,250,236,.95);color:#2a1e12;border-radius:14px;padding:5px 10px 7px;font-size:17px;font-weight:900;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25);display:none}
+#say{z-index:3}
+body.deckOn #say{bottom:auto;top:132px}
+.tag{position:fixed;transform:translate(-50%,-100%);pointer-events:none;background:rgba(255,250,236,.95);color:#2a1e12;border-radius:14px;padding:4px 10px 6px;font-size:15px;font-weight:900;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25);display:none}
 .tag:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:rgba(255,250,236,.95);border-bottom:0}
-@media (max-width:640px){body #mis{top:134px}#todo div{font-size:12px;padding:5px 9px}.pill{font-size:14px;padding:7px 10px}#say{font-size:16px;bottom:30%;white-space:normal;text-align:center;width:86vw}#ov h1{font-size:36px}#ov p{font-size:17px}
-.band{top:60px;width:calc(100% - 28px)}#top{top:92px}#todo{top:134px}#right{gap:4px}.rb{margin-right:2px}.tag{font-size:14px}}
+#right{top:96px}
+body:not(.playing) #right,body:not(.playing) .btn,body:not(.playing) #stick{display:none!important}
+
+/* 띠 넷 · 해 */
+#hud{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;gap:6px 8px;width:min(900px,calc(100vw - 20px));pointer-events:none;z-index:4}
+#hud.on{display:flex}
+.meter{position:relative;display:flex;align-items:center;gap:6px;background:rgba(40,26,14,.88);border-radius:14px;padding:6px 11px;font-weight:900;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.3);transition:transform .2s}
+.meter .ic{font-size:18px}.meter .lb{font-size:13px;color:#f3d9b0}
+.meter b{display:block;width:92px;height:11px;border-radius:6px;background:rgba(0,0,0,.45);overflow:hidden}
+.meter b i{display:block;height:100%;width:0;transition:width .6s}
+#mFood b i{background:linear-gradient(90deg,#e87a3a,#ffc45a)}#mFire b i{background:linear-gradient(90deg,#ff5a2a,#ffd84a)}
+.meter .n{min-width:20px;text-align:right;font-size:17px}
+.meter.low{box-shadow:0 0 0 2px #ff5a3c,0 3px 0 rgba(0,0,0,.3)}.meter.low .n{color:#ff8a6a}
+.meter.bump{transform:scale(1.12)}
+.meter .why{position:absolute;left:0;right:0;top:100%;transform:translateY(4px);white-space:normal;text-align:center;line-height:1.3;font-style:normal;font-size:13.5px;font-weight:900;border-radius:9px;padding:3px 9px;opacity:0;transition:opacity .25s;background:#fff7e0;color:#3a2a10;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.meter .why.on{opacity:1}.meter .why.down{background:#ffe1d8;color:#8a1e10}.meter .why.up{background:#e2f7d6;color:#1e5a10}
+.faces{display:flex;gap:3px}
+.fc{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--sk);border-top:5px solid var(--hr);box-sizing:border-box;color:#3a2410;font-size:11px;font-weight:900;font-style:normal}
+.fc i{font-style:normal}.fc.hurt{box-shadow:0 0 0 2px #ff5a3c}.fc.hurt:after{content:'🤕';position:absolute;right:-7px;bottom:-6px;font-size:11px}.fc.gone{filter:grayscale(1);opacity:.35}
+#mTiger .pics{display:flex;gap:2px}#mTiger .pics span{font-size:16px;opacity:.18;filter:grayscale(1);transition:all .4s}
+#mTiger .pics span.past{opacity:.6;filter:none}#mTiger .pics span.now{opacity:1;filter:none;transform:scale(1.25)}
+#mTiger .tn{font-size:12.5px;color:#f3d9b0;min-width:58px}#mTiger.hot{background:rgba(96,20,14,.92)}
+#whyList{display:none}
+#sunRow{flex-basis:100%;display:flex;justify-content:center;align-items:center;gap:6px;font-weight:900;font-size:13px;color:#ffe7c2}
+#sunRow .suns{display:flex;gap:4px}
+.sun{font-size:20px;line-height:1;background:linear-gradient(90deg,rgba(90,70,60,.55) var(--g),#ffcf4d var(--g));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.4))}
+#sunRow .sl{font-size:12px;color:#e8d0b0}
+#task{position:fixed;left:14px;top:96px;font-weight:900;display:none;pointer-events:none}#task small{opacity:.8;margin-left:6px}
+
+/* 카드 셋(아래 가운데) */
+#deck{position:fixed;left:50%;bottom:16px;transform:translate(-50%,30px);opacity:0;pointer-events:none;transition:all .3s;z-index:5;width:min(720px,calc(100vw - 20px))}
+#deck.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#deck .dh{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px;text-align:center;flex-wrap:wrap}
+#deck .dh b{font-size:19px;font-weight:900;background:rgba(40,26,14,.9);border-radius:12px;padding:6px 14px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+#deck .dh span{font-size:13px;color:#ffe7c2;font-weight:800;text-shadow:0 1px 2px #000}
+#deck .cd{display:none;width:40px;height:40px;border-radius:50%;background:#ff5a3c;color:#fff;font-weight:900;font-size:21px;align-items:center;justify-content:center;box-shadow:0 3px 0 #a02a10;font-style:normal;animation:pul 1s infinite}
+#deck .cards{display:flex;gap:10px;justify-content:center}
+.card{position:relative;flex:1 1 0;max-width:230px;min-width:0;background:#fff8e8;color:#2a1e10;border:0;border-radius:16px;padding:10px 10px 12px;font-family:inherit;text-align:left;cursor:pointer;box-shadow:0 5px 0 #b8935a,0 8px 18px rgba(0,0,0,.35);transition:transform .15s}
+.card:hover{transform:translateY(-6px)}.card:active{transform:translateY(-2px)}
+.card .k{position:absolute;right:9px;top:7px;font-size:12px;font-weight:900;color:#b8935a}
+.card .pic{width:56px;height:56px;margin:0 auto 4px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6 0,transparent 60%),var(--c);display:flex;align-items:center;justify-content:center;font-size:32px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2)}
+.card h3{margin:0 0 6px;font-size:17px;text-align:center;line-height:1.2}
+.card ul{list-style:none;margin:0;padding:0;font-size:13px;font-weight:700;line-height:1.35}
+.card li{display:flex;gap:5px;padding:3px 0;border-top:1px dashed #e2cfa8}
+.card li em{flex:0 0 auto;font-style:normal;font-size:11px;font-weight:900;color:#fff;background:#a07a40;border-radius:6px;padding:1px 5px;height:fit-content;margin-top:1px}
+.card li:nth-child(2) em{background:#d08a1a}.card li:nth-child(3) em{background:#b0402a}
+.card small{font-size:11px;opacity:.75}
+.card.lock{filter:grayscale(.85);opacity:.55;cursor:not-allowed}.card.lock:hover{transform:none}
+.card .why{margin-top:6px;font-size:12.5px;font-weight:900;color:#8a1e10;text-align:center}
+.card.timed{box-shadow:0 5px 0 #c0502a,0 8px 18px rgba(0,0,0,.35)}
+
+/* 데려갈 사람 */
+#team{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(860px,calc(100vw - 20px));background:rgba(40,26,14,.94);border-radius:18px;padding:12px 14px;box-sizing:border-box;display:none;z-index:5;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+#team.on{display:block}
+#team .th{font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}#team .th small{font-size:12px;color:#e8d0b0;font-weight:700;flex-basis:100%}
+#team .tp{width:34px;height:34px;border-radius:50%;background:var(--c);display:inline-flex;align-items:center;justify-content:center;font-size:20px}
+#team .talk{margin:8px 0;display:flex;align-items:center;gap:7px;background:#fff8e8;color:#2a1e10;border-radius:12px;padding:6px 10px;font-weight:800;font-size:15px;min-height:28px}#team .talk.none{visibility:hidden}
+#team .row{display:flex;gap:6px;justify-content:center}
+.pp{flex:1 1 0;min-width:0;background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:14px;padding:7px 3px;color:#fff;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pp .fc{width:44px;height:44px;font-size:19px;border-top-width:9px}
+.pp b{font-size:14px}.pp small{font-size:11px;color:#e8d0b0;line-height:1.2;text-align:center}.pp em{font-style:normal;font-size:11.5px;font-weight:900;color:#ffb08a;text-align:center;line-height:1.2}
+.pp.on{background:#ffcf4d;color:#3a2a00;border-color:#fff3c0}.pp.on small{color:#6a4a10}.pp.on em{color:#7a3a00}
+.pp.fixed{cursor:default;background:rgba(255,207,77,.75);color:#3a2a00}.pp.fixed small{color:#5a3a10}.pp.fixed em{color:#5a3a10}
+.pp.lock{opacity:.5;cursor:not-allowed}
+#team .tf{display:flex;align-items:center;gap:10px;margin-top:9px}#team .tf span{flex:1;font-size:12.5px;color:#f3d9b0;font-weight:700;line-height:1.4}
+#team .go{font-family:inherit;font-weight:900;font-size:18px;color:#3a2a00;background:#ffcf4d;border:0;border-radius:14px;padding:11px 22px;box-shadow:0 4px 0 #c9962a;cursor:pointer;white-space:nowrap}#team .go[disabled]{background:#8a7a5a;box-shadow:none;cursor:not-allowed;color:#3a2a10}
+
+/* 새벽 소식 · 아침 한 줄 */
+#news{position:fixed;left:50%;top:50%;transform:translate(-50%,-44%);opacity:0;pointer-events:none;transition:all .4s;width:min(520px,calc(100vw - 32px));background:rgba(40,26,14,.94);border-radius:20px;padding:20px 22px;box-sizing:border-box;text-align:center;z-index:6;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+#news.on{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+#news small{color:#ffcf4d;font-weight:900;font-size:14px}#news h2{margin:4px 0 8px;font-size:30px}#news p{margin:6px 0;font-size:17px;line-height:1.55;color:#f6e6cc}#news .hint{font-size:15px;color:#ffe7c2}
+#news button{margin-top:12px;font-family:inherit;font-weight:900;font-size:19px;color:#3a2a00;background:#ffcf4d;border:0;border-radius:14px;padding:12px 26px;box-shadow:0 4px 0 #c9962a;cursor:pointer}
+#dawn{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));background:rgba(255,246,226,.96);color:#2a1e10;border-radius:16px;padding:12px 18px;font-size:18px;font-weight:800;line-height:1.5;text-align:center;opacity:0;transition:opacity .8s;pointer-events:none;z-index:6}
+#dawn.on{opacity:1}#dawn small{display:block;font-size:13px;color:#b0702a;font-weight:900}
+
+/* 끝 화면 */
+#ov .sub{font-size:15px;color:#e8d0b0}
+#ov .dayLog{list-style:none;margin:10px auto;padding:0;text-align:left;max-width:540px}
+#ov .dayLog li{display:flex;gap:8px;font-size:15px;line-height:1.45;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.07);margin:4px 0}
+#ov .dayLog li span{flex:0 0 22px;text-align:center}
+#ov .dayLog li.dawnL{background:rgba(255,207,77,.16)}
+#ov .alt{font-size:15px;color:#b8a888;font-style:italic}
+
+@media (max-width:640px){
+  #hud{top:6px;gap:4px 5px}
+  .meter{padding:4px 7px;font-size:13px;gap:4px}.meter .lb{display:none}.meter b{width:52px}.meter .ic{font-size:15px}
+  .fc{width:19px;height:19px;font-size:9px;border-top-width:4px}
+  #mTiger .pics span{font-size:13px}#mTiger .tn{display:none}
+  .sun{font-size:17px}
+  .meter .why{display:none}
+  #whyList{position:fixed;left:50%;top:104px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;z-index:4}
+  #whyList .why{font-size:13px;font-weight:900;border-radius:9px;padding:3px 9px;background:#fff7e0;color:#3a2a10;box-shadow:0 2px 0 rgba(0,0,0,.3);white-space:nowrap}
+  #whyList .why.down{background:#ffe1d8;color:#8a1e10}#whyList .why.up{background:#e2f7d6;color:#1e5a10}
+  #right{top:auto;bottom:178px}
+  #task{top:auto;bottom:150px;font-size:14px}
+  #deck .dh b{font-size:15px}#deck .cards{gap:5px}
+  .card{padding:7px 5px 8px;border-radius:12px}.card .pic{width:40px;height:40px;font-size:23px}.card h3{font-size:13.5px}.card ul{font-size:11px}.card li{flex-direction:column;gap:1px}.card li em{font-size:9.5px;width:fit-content}.card .k{display:none}
+  #team{padding:9px 8px}#team .th{font-size:14px}#team .row{flex-wrap:wrap}.pp{flex:0 0 calc(25% - 6px)}.pp .fc{width:34px;height:34px;font-size:15px}
+  #team .tf{flex-direction:column;align-items:stretch}#team .talk{font-size:13px}
+  #news h2{font-size:24px}#news p{font-size:15px}
+  #say{font-size:15px;white-space:normal;text-align:center;width:86vw}
+  #ov h1{font-size:32px}#ov .dayLog li{font-size:13px}
+  .tag{font-size:13px}
+}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="vig"></div>
-<div id="top"><span class="pill" id="deer">🦌 0 / 6</span><span class="pill" id="hStone">🪨 0</span><span class="pill" id="hStick">🪵 0</span></div>
-<div id="todo">
-  <div class="main" id="tGoal">🔥 골짜기 횃불 사이로 사슴 떼를</div>
-  <div id="tAxe">🪨 강가 돌로 주먹도끼</div>
-  <div id="tFire">🔥 야영지 불씨 지키기</div>
-  <div id="tFood">🫐 열매·뿌리 줍기 0/3</div>
-</div>
-<div id="sun" class="band">해 질 때까지<b><i></i></b></div>
-<div id="right"><span class="pill" id="wind">바람 <b>➜</b></span><span id="rot"><button class="pill rb" id="bL">⟲</button><button class="pill rb" id="bR">⟳</button></span><button class="pill" id="bView">👁 위에서</button></div>
+<div id="hud"></div>
+<div id="whyList"></div>
+<span class="pill" id="task"></span>
+<div id="right"><span id="rot"><button class="pill rb" id="bL">⟲</button><button class="pill rb" id="bR">⟳</button></span><button class="pill" id="bView">👁 위에서</button></div>
 <div id="goal"></div>
-<div class="bar" id="work"><i></i></div>
 <div id="knap"><s></s><i></i></div>
 <div id="say"></div>
+<div id="deck"><div class="dh"><b></b><span></span><i class="cd"></i></div><div class="cards"></div></div>
+<div id="team"></div>
+<div id="news"></div>
+<div id="dawn"></div>
 <div id="fade"></div>
 <div id="stick"><i></i></div>
 <button class="btn" id="bAct">소리</button>
 <button class="btn" id="bRun">뛰기</button>
 <a id="back" href="/kworld/">← 케이월드</a>
 <div id="ov"><div class="box">
-  <h1>몰이</h1>
-  <p>구석기, 강가에 머무는 무리.<br>발자국을 따라 숲 가장자리에서 떼를 찾고, 넓은 들을 건너<br>해가 지기 전에 <b>사슴 떼를 골짜기의 횃불 사이로</b> 몬다.</p>
-  <p class="keys" id="keys">방향키 걷기 · Shift 뛰기 · 땅을 누르면 동료가 그 자리에 선다 · 스페이스 소리치기<br>V 시점 바꾸기 · Q/E 돌려 보기 · 휠 당겨 보기</p>
-  <button id="go">나선다</button>
+  <h1>다섯 날</h1>
+  <p>구석기, 강가에 머무는 무리 일곱.<br>봄부터 첫눈까지 <b>다섯 날</b>을 넘긴다.</p>
+  <p>날마다 해는 셋, 할 일은 그보다 많다.<br><b>고른 것이 밤에 돌아온다</b> — 먹을 것 · 땔감 · 그리고 호랑이.</p>
+  <p class="keys">카드는 누르거나 숫자 1·2·3 · 손놀이는 방향키 걷기 · Shift 뛰기 · 스페이스<br>지금은 <b>첫째 날</b>까지 걸어 볼 수 있다.</p>
+  <button id="go">첫째 날</button>
 </div></div>
-<script type="module" src="./hunt.js?v=10"></script>
+<script type="module" src="./hunt.js?v=20"></script>
 </body>
 </html>
