@@ -17,10 +17,12 @@ const ICON = { flag: 'flag', star: 'flag.star', fuse: 'flash.fuse', burst: 'flas
 const $ = id => document.getElementById(id);
 const log = [];
 /** 낱칸이 갈 곳(틀 주소). */
+/* 2026-12-01 준호 「이렇게 보여 들어갈 수 있게 해 줘」: 만들어진 깃발은 모두 열어 둔다(차례 잠금 끔). 되살리려면 false. */
+const ALL_OPEN = true;
 export const href = id => `/math/play/${cellOf(id).frame}/?cell=${id}`;
 export const todayHref = () => '/math/play/flash/?today=1';
 
-function draw(){ const g = $('gate'), m = M.all(), ids = BUILT, open = M.openSet(m, ids); for (const id of open) if (!(m[id] || {}).seen) M.put(id, { ...M.get(id), seen: 1 });   /* 한 번 열린 채 보인 깃발은 닫지 않는다 */
+function draw(){ const g = $('gate'), m = M.all(), ids = BUILT, open = ALL_OPEN ? ids.slice() : M.openSet(m, ids); for (const id of open) if (!(m[id] || {}).seen) M.put(id, { ...M.get(id), seen: 1 });   /* 한 번 열린 채 보인 깃발은 닫지 않는다 */
   const can2 = id => open.includes(id) || M.passed(m[id]), back = id => { for (let k = ids.indexOf(id) - 1; k >= 0; k--) if (can2(ids[k]) && gradeNo(ids[k]) === gradeNo(id)) return ids[k]; return null; };   /* 같은 학년 안에서만(2학년 J01 이 막혀도 1학년 깃발을 흔들지 않음 · 없으면 흔들지 않음 · T11) */
   const nudge = new Set(open.filter(id => M.stuck(m[id]) >= 2).map(back).filter(Boolean));   /* 막힌 낱칸의 앞 깃발(열렸거나 딴 것 가운데 가장 가까운 것)이 살짝 흔들림(권할 뿐) */
   const can = ids.filter(id => M.passed(m[id])).map(id => `<p>${cellOf(id).can}${M.kept(m[id]) ? ' ' + art(ICON.star) : ''}</p>`).join('');
