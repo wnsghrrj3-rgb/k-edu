@@ -373,7 +373,7 @@ function resetScene(){ for (const pl of plates) { stopTweens(pl.g.position); sto
   if (S.fox) { if (S.fox.s) S.fox.s = null; S.fox = null; } fox.obj.visible = false; S.foxAt = Infinity; sandPole.visible = sandBag.visible = false; sandBag.scale.setScalar(1); $('sand').classList.remove('on'); }
 async function runProblem(p, ctx){ const my = S.oid;
   S.p = p; S.step = ctx.step; S.ev = ctx.ev; S.ctx = ctx; S.res = { retreat: false, hinted: false, missed: false }; S.closed = false; S.clock = 0; S.busy = true; S.hinting = false; S.out = []; S.stompAt = 0; S.queued = null;
-  S.sandS = R.sandS(S.cell, ctx.board); S.phase = ctx.step === 1 ? 'weigh' : 'ask'; S.cover = ctx.cover && ctx.step === 2 && !CALM ? R.coverAt(p) : -1; resetScene(); A.trayClear(); H.hide();
+  S.sandS = R.sandS(S.cell, ctx.board); S.phase = 'ask';   /* 2026-12-01 준호 「뭐 하는 건지 이해가 안 가 — 뭐가 더 큰지 고르라고 하면」: 올려 보기(weigh) 걸음 없이 처음부터 「더 큰 수는?」 묻고 고르기 */ S.cover = ctx.cover && ctx.step === 2 && !CALM ? R.coverAt(p) : -1; resetScene(); A.trayClear(); H.hide();
   const k = p.nums.length; peds.forEach((o, i) => { o.visible = i < k; o.position.set(i < k ? seatX(i, k) : 0, 0, T.PED_Z); }); stands.forEach(o => { o.visible = k === 3; });
   for (const [i, sd] of [[0, 'L'], [1, 'R']]) { const pl = plates[i]; pl.at = sd; pl.side = sd; pl.g.visible = true; pl.g.position.copy(seatPos(sd)); }
   const gift = ctx.surprise ? R.surpriseAt(p) : -1, fat = ctx.fat ? R.fatAt(p) : -1;
@@ -385,7 +385,7 @@ async function runProblem(p, ctx){ const my = S.oid;
   if (S.cover >= 0) $('cloth').className = 'on';
   await Promise.all(p.nums.map((_, i) => sleep(i * 90).then(() => stage.tween(sacks[i].g.position, { y: T.PED_H }, T.DROP_MS, easeIn)).then(() => { if (S.oid === my) { sacks[i].g.position.copy(pedTop(i)); thump(); } }))); if (S.oid !== my) return { abort: true };
   S.log.push({ start: p.nums.join(''), ask: p.ask, answer: p.answer, step: S.step, ev: Object.keys(S.ev).filter(x => S.ev[x] === true).join(' '), last: !!ctx.last, retry: !!p.retry, cover: S.cover, fat, gift, who: S.who });
-  let told = false; if (S.step === 1) { if (ctx.j === 0 && ctx.firstStep) { told = H.tell('weigh.' + S.cell + '1', firstLine(), TELLS()); if (told) { tellPlace(); S.log.push({ told: firstLine() }); } } }
+  let told = false; if (false) { if (ctx.j === 0 && ctx.firstStep) {   /* 2026-12-01: 걸음 ① 도 바로 묻는다(아래 askNow) */ told = H.tell('weigh.' + S.cell + '1', firstLine(), TELLS()); if (told) { tellPlace(); S.log.push({ told: firstLine() }); } } }
   else { askNow(); told = $('tell') && $('tell').classList.contains('on'); }
   if (S.cover >= 0) startReveal();
   S.foxAt = ctx.fox && S.step === 2 && !CALM ? S.t + 1.5 + Math.random() * 2.5 : Infinity;

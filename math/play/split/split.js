@@ -304,8 +304,8 @@ function fogPlace(){ const f = $('fog'); if (!S.p) return; let pts; if (S.p.kind
   Object.assign(f.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' }); }
 
 // ── 나들이(판 셋) · 판(문제 셋)
-const TELLS = () => ({ times: M.passed(M.get(S.cell || '')) ? 2 : 1e9 });   /* 깃발을 따기 전에는 나들이 첫 문제마다 한 줄 안내(준호 2026-11-20) */
-const FIRST = { split: '짐을 누르고 배를 눌러 실어 줘. 빨간 배는 팻말만큼!', join: '배에 실린 짐을 눌러 창고에 모아 줘.', fill: '빨간 배 짐을 내리고, 짐 더미로 열 칸을 꽉 채워 줘.', fill2: '빨간 배 짐을 내리고, 파란 배가 몇 개를 싣고 올지 골라 줘.', ways: '아까와 다르게 나눠 실어 봐.' };
+const TELLS = () => ({ times: 1e9 });   /* 2026-12-01 준호 「배에 옮겨 실으라고 문구가 처음에 뜨면」: 깃발을 딴 뒤에도 나들이 첫 문제마다 늘 띄운다 · 앞: 깃발 전에는 나들이 첫 문제마다 한 줄 안내(준호 2026-11-20) */
+const FIRST = { split: '짐을 배에 옮겨 실어 줘! 짐을 누르고 배를 눌러. 빨간 배는 팻말만큼!', join: '배에 실린 짐을 창고로 옮겨 모아 줘! 짐을 누르면 옮겨져.', fill: '빨간 배 짐을 내리고, 짐 더미로 열 칸을 꽉 채워 줘.', fill2: '빨간 배 짐을 내리고, 파란 배가 몇 개를 싣고 올지 골라 줘.', ways: '아까와 다르게 나눠 실어 봐.' };
 async function outing(id){ const my = ++S.oid; S.gate = false; E.showBar(true); S.cell = id; S.kind = R.kindOf(id); S.streak = 0; S.outSent = []; S.back = false; S.surpriseCarry = false; const day = M.dayKey();
   let rec = M.get(id), q = R.deal(id, S.hist[id] || [], Math.random, { small: M.stuck(rec) >= 1 }); E.lanterns(0); S.log.push({ outing: id, deal: q.map(R.key) });
   for (let b = 0; b < R.T.BOARDS; b++) { rec = M.get(id); const hand = S.kind !== 'ways' && (!rec.hand || S.back);
