@@ -87,7 +87,7 @@ function setNet(){ let slot = null; S.anne.obj.traverse(m => { if (/^Weapon_/.te
 function coinsDraw(pop){ const c = $('coins'); if (!c) return; const v = `${art('coin')}<b>${wallet.coins()}</b>`; if (c.dataset.v !== v) { c.dataset.v = v; c.innerHTML = v; if (pop) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } }
 
 // ── 카메라 · 자리(세로 화면은 바다를 세로로 길게)
-function aim(w, h){ const tall = h > w * 1.05, was = S.tall; S.tall = tall; camera.fov = tall ? 50 : 40; const asp = w / h, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * asp), span = tall ? 1.95 : 4.2, dist = tall ? span / Math.tan(half) : Math.max(5.6, span / Math.tan(half));
+function aim(w, h){ const tall = h > w * 1.05, was = S.tall; S.tall = tall; camera.fov = tall ? 50 : 40; const asp = w / h, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * asp), span = tall ? 1.95 : 5.4, dist = tall ? span / Math.tan(half) : Math.max(5.6, span / Math.tan(half));
   camera.position.set(0, dist * (tall ? .93 : .85), (tall ? -1.2 : -.3) + dist * (tall ? .37 : .53)); camera.lookAt(0, 0, tall ? -1.2 : -.3);
   camera.clearViewOffset(); camera.aspect = asp; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); const f = V(0, T.DECK, T.DZ + .55).project(camera), dy = h * T.FRONT - (1 - f.y) / 2 * h; camera.setViewOffset(w, h, 0, -dy, w, h);
   layout(); if (was !== tall && S.sc) reflow(); }

@@ -36,8 +36,11 @@ const S = { ready: false, busy: true, active: false, t: 0, oid: 0, cell: null, p
   tall: false, doors: [], plates: [], out: [], today: [], seen: true, hintAt: 0, hinting: false, link: null, flipK: -1, gone: [], told: {} };
 
 const stage = createStage({ canvas: $('c'), seaX: 0, seaW: 160, fog: [18, 62], shadow: { left: -8, right: 8, top: 6, bottom: -5 }, assets: ASSETS }), { scene, camera } = stage;
+/* 2026-12-01 준호 「화면이 좀 어두워」: 가판대 지붕 그늘 속 문이 어두웠다 — 하늘빛을 세게 · 앞(아이 쪽)에서 그림자 없는 보조 빛 · 노출 조금 올림 */
+stage.hemi.intensity = 1.9; stage.renderer.toneMappingExposure = 1.2; { const fill = new THREE.DirectionalLight(0xfff6e6, 1.1); fill.position.set(0, 4, 12); scene.add(fill); }
 const K = {};
-const NAMES = [...new Set([MODEL.stand, MODEL.door, MODEL.crate, MODEL.barrel, MODEL.bags, MODEL.bar, MODEL.plate, MODEL.dock, MODEL.pole, MODEL.jetty, ...ANIMALS, BIG, WATCHER, ...FISH.map(fishModel), ...SCENERY.map(s => s[0])])];
+const WITH_ANIMALS = false;   /* 되살리려면 true */
+const NAMES = [...new Set([MODEL.stand, MODEL.door, MODEL.crate, MODEL.barrel, MODEL.bags, MODEL.bar, MODEL.plate, MODEL.dock, MODEL.pole, MODEL.jetty, ...(WITH_ANIMALS ? [...ANIMALS, BIG, WATCHER] : []), ...FISH.map(fishModel), ...SCENERY.map(s => s[0])])];
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const L = () => S.tall ? T.TALL : T.WIDE;
 
@@ -123,7 +126,8 @@ function bobEl(el, cls = 'bob'){ el.classList.remove(cls); void el.offsetWidth; 
 
 // ── 문 · 동물
 function setDoor(d, ang){ d.angle = ang; d.pivot.rotation.y = -ang * Math.PI / 180; }
-function animalIn(d, name){ animalOut(d); const rig = K[name], h = ANIMAL_H[name] * T.BOOTH_H, p = stage.person(rig, { scale: h / rigH(rig) }); scene.remove(p.obj); d.g.add(p.obj); p.obj.position.set(.12, 0, d.front - .62); p.obj.rotation.y = 0; play(p, 'Idle'); p.obj.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); d.animal = p; d.kind = name; }
+function animalIn(d, name){ animalOut(d); if (!WITH_ANIMALS) return;   /* 2026-12-01 준호 「뜬금없이 동물이 나와 어색해」: 동물을 들이지 않는다 — 맞는 문이 열리면 물고기가 하나씩 창고로 들어가고 문패의 점이 켜진다 */
+ const rig = K[name], h = ANIMAL_H[name] * T.BOOTH_H, p = stage.person(rig, { scale: h / rigH(rig) }); scene.remove(p.obj); d.g.add(p.obj); p.obj.position.set(.12, 0, d.front - .62); p.obj.rotation.y = 0; play(p, 'Idle'); p.obj.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); d.animal = p; d.kind = name; }
 function animalOut(d){ if (d.animal) { stage.unperson(d.animal); d.animal.obj.parent && d.animal.obj.parent.remove(d.animal.obj); d.animal = null; d.kind = null; } }
 async function walkTo(p, to, speed = T.WALK){ const o = p.obj, d = Math.hypot(to.x - o.position.x, to.z - o.position.z); if (d < .02) return; o.rotation.y = Math.atan2(to.x - o.position.x, to.z - o.position.z); play(p, 'Walk'); await stage.tween(o.position, { x: to.x, z: to.z }, d / speed * 1000, t => t); play(p, 'Idle'); }
 async function rattle(d){ bobEl(d.wrap, 'rattle'); const a0 = d.angle; tone(150, .14, 'square', .07); tone(120, .16, 'square', .06, .14); for (const da of [-5, 4, -3, 0]) await stage.tween(d.pivot.rotation, { y: -(a0 + da) * Math.PI / 180 }, T.RATTLE_MS / 4); setDoor(d, a0); }
@@ -243,7 +247,7 @@ async function miss(){ if (!S.active || S.busy) return; const my = S.oid; S.busy
   for (const d of S.doors) if (d.active) { setDoor(d, 0); zz(d); } S.log.push({ zz: document.querySelectorAll('.zz').length }); tone(196, .4, 'sine', .07); tone(147, .5, 'sine', .06, .35);
   if (S.plates.some(pl => pl.glow)) S.surpriseCarry = true;
   await sleep(700); if (S.oid !== my) return; await Promise.all(S.plates.filter(pl => pl.active && !pl.gone).map(pl => slideOut(pl, L().from))); if (S.oid !== my) return; S.done && S.done('missed'); }
-function zz(d){ const q = stage.screenOf(d.g.localToWorld(V(0, T.DOOR_H * .5, d.front + .1))), e = document.createElement('div'); e.className = 'zz'; e.textContent = '쿨쿨…'; e.style.left = q.x + 'px'; e.style.top = q.y + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 1700); }
+function zz(d){ const q = stage.screenOf(d.g.localToWorld(V(0, T.DOOR_H * .5, d.front + .1))), e = document.createElement('div'); e.className = 'zz'; e.textContent = '문이 닫혔어요'; e.style.left = q.x + 'px'; e.style.top = q.y + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 1700); }
 /** 뒤집힌 문패를 눌러 돌려놓는다(깨끗함 그대로). */
 function unflip(d){ d.flipped = false; signDraw(d); tone(880, .08, 'triangle', .07); S.log.push({ unflip: d.k }); }
 function flip(d){ if (!d.active || d.flipped) return; d.flipped = true; signDraw(d); tone(260, .3, 'sine', .05, 0, 520); S.log.push({ flip: d.k }); }
@@ -315,7 +319,7 @@ async function endScene(id, my){ S.p = null; A.trayClear(); resetDoors(); S.plat
   for (const d of S.doors) { animalOut(d); stage.tween(d.pivot.rotation, { y: -T.OPEN }, 700, t => 1 - (1 - t) ** 3); }
   const l = L(), n = S.today.length, per = S.tall ? 5 : 9, rowsN = Math.max(1, Math.ceil(n / per)), gap = Math.min(1.0 * l.U, (S.tall ? 4.0 : 8.4) / Math.min(per, Math.max(1, n)));   /* 전화기 세로는 다섯씩 두 줄(겹치지 않게) */
   S.today.forEach((kind, i) => { const rig = K[kind], h = ANIMAL_H[kind] * T.BOOTH_H * l.U * (S.tall ? .7 : .85), p = stage.person(rig, { scale: h / rigH(rig) }), r = Math.floor(i / per), inRow = Math.min(per, n - r * per), c = i % per; p.obj.position.set((c - (inRow - 1) / 2) * gap, T.DECK, l.pz - .2 + (r - (rowsN - 1) / 2) * 1.1 * l.U); p.obj.rotation.y = 0; play(p, 'Idle_2'); S.gone.push(p); });
-  { const rig = K[WATCHER], h = ANIMAL_H[WATCHER] * T.BOOTH_H * l.U, p = stage.person(rig, { scale: h / rigH(rig) }); p.obj.position.set(S.tall ? 1.9 : 4.6, T.DECK, l.bz + 1.6 * l.U); p.obj.rotation.y = -.7; play(p, 'Idle'); S.gone.push(p); }
+  if (WITH_ANIMALS) { const rig = K[WATCHER], h = ANIMAL_H[WATCHER] * T.BOOTH_H * l.U, p = stage.person(rig, { scale: h / rigH(rig) }); p.obj.position.set(S.tall ? 1.9 : 4.6, T.DECK, l.bz + 1.6 * l.U); p.obj.rotation.y = -.7; play(p, 'Idle'); S.gone.push(p); }
   S.log.push({ endScene: n }); confetti(14); [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .1, i * .12)); await sleep(900); }
 /** 하네스 · 교사용: 지금 나들이를 거둔다. */
 function abort(){ S.oid++; S.active = false; if (S.done) { const d = S.done; S.done = null; d('abort'); } stage.tweens.length = 0; DRAG.cancel(); DG.line('link', null); DG.line('drag', null); A.trayClear();

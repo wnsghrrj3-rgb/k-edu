@@ -329,7 +329,7 @@ async function runProblem(p, ctx){ const my = S.oid;
   /* 줄: 앞 배 · 주어진 배 · 빈 자리 부표(걸음 ① 은 흐린 숫자) */
   const yaw = lineYaw(), given = [];
   for (let i = 0; i < p.run.length; i++) { const to = slotPos(i);
-    if (p.holes.includes(i)) { const u = S.buoys[i]; u.on = true; u.ghost = S.step === 1; u.n = p.run[i]; u.g.visible = true; u.g.rotation.y = yaw; u.g.position.copy(to); buoySign(u); }
+    if (p.holes.includes(i)) { const u = S.buoys[i]; u.on = true; u.ghost = false;   /* 2026-12-01 준호 「흐리게 숫자가 적혀 있지 말고 비어 있어야」: 빈자리에 흐린 숫자를 쓰지 않는다(걸음 ① 도) */ u.n = p.run[i]; u.g.visible = true; u.g.rotation.y = yaw; u.g.position.copy(to); buoySign(u); }
     else { const b = freeBoat(); b.role = 'line'; b.given = true; b.slot = i; b.n = p.run[i]; b.g.visible = true; b.g.rotation.y = yaw; b.g.position.copy(to); signDraw(b); given.push(b); } }
   if (ctx.surprise && given.length) { const b = given[Math.floor(Math.random() * given.length)], c = fitH(K[MODEL.crate], T.CRATE); c.position.set(0, .1, 0); c.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(GLOW); m.material.emissiveIntensity = .4; } }); b.inner.add(c); b.crate = c; S.log.push({ crate: b.n }); }   /* 깜짝 짐: 덮개 씌운 상자(금빛) */
   /* 떠 있는 배: 들어오는 차례 = loose · 자리는 뒤섞어(왼쪽부터 답 차례가 되지 않게) */
