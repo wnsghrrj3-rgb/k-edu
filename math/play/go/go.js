@@ -17,8 +17,9 @@ const ICON = { flag: 'flag', star: 'flag.star', fuse: 'flash.fuse', burst: 'flas
 const $ = id => document.getElementById(id);
 const log = [];
 /** 낱칸이 갈 곳(틀 주소). */
-/* 2026-12-01 준호 「이렇게 보여 들어갈 수 있게 해 줘」: 만들어진 깃발은 모두 열어 둔다(차례 잠금 끔). 되살리려면 false. */
-const ALL_OPEN = true;
+/* 2026-12-01 준호 「우선 내가 확인해야 하니 모두 켜 줘 · 아이들이 할 때나 하나씩 켜도록」: 지금은 만들어진 깃발을 모두 열어 둔다.
+ * 아이용(차례로 하나씩 열림)으로 바꿀 때 = 아래 true 를 false 로. 바꾸기 전에 미리 보기 = 주소 끝에 ?lock=1 */
+const ALL_OPEN = !new URLSearchParams(location.search).has('lock') && true;
 export const href = id => `/math/play/${cellOf(id).frame}/?cell=${id}`;
 export const todayHref = () => '/math/play/flash/?today=1';
 
