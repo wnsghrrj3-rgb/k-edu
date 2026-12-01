@@ -3,7 +3,9 @@
  *   상자를 열면 지팡이가 나온다(커졌다 작아졌다) → 고고를 따라 길 끝의 마을이 보인다 → 집을 누르면 그 놀이로 들어간다.
  * 회원가입 · 긴 설명 · 이름 입력 · 권한 요구 없음. 오른쪽 아래 「마을 →」로 언제든 건너뛴다. 주소에 ?village 를 붙이면 바로 마을(놀이에서 돌아올 때).
  * 영어: Open! · Hello! · Happy! · Ball · Go! · Big! · Small! · Let's go!
- * 확인용 주소: ?mute · ?auto=명령,…(door · pet · throw:가로_세로 · chest · lock:gogo|ball · drag:크기 · release · skip · step:초) → 끝나면 제목에 상태. */
+ * 마을(묶음 8-0): 고고의 부탁 수레 · 정원 자리 · 「오늘 가 볼 집」은 cart.js 가 맡는다 — 여기서는 누른 것을 수레 → 정원 → 집의 차례로 넘기기만 한다.
+ * 확인용 주소: ?mute · ?auto=명령,…(door · pet · throw:가로_세로 · chest · lock:gogo|ball · drag:크기 · release · skip · step:초) → 끝나면 제목에 상태.
+ *   마을: ?village&fake=big:2,red:2(가짜 기록 — engine/ladder.js) · cart(수레를 누른다) · give(맞는 것) · wrong(골라 듣기의 다른 것) · garden(정원 자리 · 오늘 가 볼 집이 어디인지) · house:이름 · tap:가로:세로(0~1) · mash:수 · day:n */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createStage, AUTO, Q, clamp, rand } from '../../engine/stage.js?v=1';
@@ -14,6 +16,7 @@ import { createBrain } from '../../engine/brain.js?v=1';
 import { createLearn } from '../../engine/learn.js?v=1';
 import { runAuto } from '../../engine/auto.js?v=1';
 import { createActor } from '../../engine/actor.js?v=1';
+import { createCart } from './cart.js?v=1';
 
 // ───────────────────────── 수치(준호가 만져 보고 바꾼다) ─────────────────────────
 const T = {
@@ -98,9 +101,15 @@ function release(quiet) {
   const t = W.lock; if (!t) return; W.lock = null; if (W.state === 'held') W.state = 'rest'; if (quiet) return; sfx.pop(); G.goIn = G.heardBig && G.heardSmall ? T.GO_AFTER : -1;
   if (t === GOGO) run(async tok => { if (s.sizeTo > T.BIG_AT) { gogo.setMood('joy', 1); say('big'); await walk(tok, s.pos.x > 0 ? -1.6 : 1.6, 0.95); await face(tok, 0); } else if (s.sizeTo < T.SMALL_AT) { gogo.setMood('fluster', 0.7); say('small'); await walk(tok, s.pos.x + 1.0, 1.1); await walk(tok, s.pos.x - 1.4, 0.8); await face(tok, 0); } else { gogo.act('jump', { mood: 'joy' }); say('joy'); await wait(tok, 0.9); } });
 }
+/** 마을에서 누른 것: 수레 · 물건 · 정원 자리가 먼저 보고(cart.js), 아니면 가장 가까운 집으로(집이 일곱으로 늘어 서로 가깝다). 수레가 도는 동안에도 집은 그대로 눌린다. */
+function villageDown(x, y) {
+  if (CART && CART.down(x, y)) return;
+  let best = null, bk = '', bd = 95; for (const k in T.PLACE) { const p = T.PLACE[k], c = stage.screenOf(v3.set(p[0], p[1], p[2])), d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = p; bk = k; } }
+  if (best) { sfx.spark(false); if (CART) CART.enter(bk); go(best[3]); }
+}
 canvas.addEventListener('pointerdown', e => {
   P.down = true; P.x = e.clientX; P.y = e.clientY; P.mode = null; G.idle = 0; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} unlock(); const x = e.clientX, y = e.clientY;
-  if (G.phase === 'village') { let best = null, bd = 95; for (const k in T.PLACE) { const p = T.PLACE[k], c = stage.screenOf(v3.set(p[0], p[1], p[2])), d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = p; } } if (best) { sfx.spark(false); location.href = new URL(best[3], location.href).href; } return; }   // 가장 가까운 집으로(집이 일곱으로 늘어 서로 가깝다)
+  if (G.phase === 'village') { villageDown(x, y); return; }
   if (G.phase === 'door') { if (near(v3.set(T.DOOR.X, T.DOOR.Y, T.DOOR.Z), x, y, 150)) openDoor(); else G.doorWob = 1; return; }
   if (W.state !== 'hidden' && (W.state === 'rest' && near(v3.copy(W.pos).setY(W.pos.y - 0.3), x, y, 80))) { W.state = 'held'; P.mode = 'wand'; sfx.tick(); return; }
   const onBall = ball.state !== 'hidden' && ball.state !== 'lost' && ball.state !== 'carried' && near(ballPos(v3), x, y, T.PICK_PX * Math.max(1, ball.size)), onGogo = gogo.root.visible && near(gogoMid(v3), x, y, T.PICK_PX * 1.4 * s.size);
@@ -161,18 +170,24 @@ function step(dt) {
   if (G.phase === 'play' && !brain.busy && ball.state === 'free' && !P.down) { if ((G.idle += dt) > T.NUDGE) { G.idle = 0; seen.add('nudge'); run(async tok => { await walk(tok, ball.x - 0.5, 0.95); await face(tok, Math.PI / 2); gogo.pose('poke', 1); await wait(tok, 0.3); ball.state = 'fly'; ball.vx = 1.6; ball.vy = 2.4; ball.thrown = false; sfx.bounce(0.4); await wait(tok, 0.4); gogo.pose('poke', 0); gogo.lookAt(camera.position); gogo.setMood('smile', 1.5); }); } }
   if (G.goIn > 0 && !W.lock && !P.down && (G.goIn -= dt) <= 0 && G.phase === 'wand') letsGo();
   if (G.phase === 'village' && Math.random() < dt * 9) { const k = Object.keys(T.PLACE)[Math.floor(Math.random() * Object.keys(T.PLACE).length)], p = T.PLACE[k]; fx.spark(v3.set(p[0], p[1] + 0.6, p[2]), '#ffe9a8', 1, 0.35, 0.5, { up: true }); }   // 마을의 집들이 반짝인다(누르면 들어간다)
+  if (CART) CART.tick(dt);      // 마을의 수레 · 정원 자리 · 오늘 가 볼 집
   gogo.update(dt); voice.tick(dt); fx.tick(dt);
 }
 gogo.on('step', (side, gait) => { if (gait === 'scurry') sfx.tick(); else { sfx.thud(s.size); if (gait === 'heavy') stage.shake(0.04); } });
 
 // ───────────────────────── 돌리기 ─────────────────────────
-const summary = () => ({ phase: G.phase, places: Object.fromEntries(Object.entries(T.PLACE).map(([k, p]) => { const c = stage.screenOf(v3.set(p[0], p[1], p[2])); return [k, Math.round(c.x / innerWidth * 100) + '%,' + Math.round(c.y / innerHeight * 100) + '%']; })), gogo: { size: +s.size.toFixed(2), x: +s.pos.x.toFixed(2), z: +s.pos.z.toFixed(2), mood: s.mood, shown: gogo.root.visible }, ball: `${ball.state} x${ball.x.toFixed(1)} size${ball.size.toFixed(2)}`, fetches: G.fetches, wand: W.state, said: voice.said, seen: [...seen], learned: learn.log.length, errors: brain.errors });
+const summary = () => ({ phase: G.phase, places: Object.fromEntries(Object.entries(T.PLACE).map(([k, p]) => { const c = stage.screenOf(v3.set(p[0], p[1], p[2])); return [k, Math.round(c.x / innerWidth * 100) + '%,' + Math.round(c.y / innerHeight * 100) + '%']; })), gogo: { size: +s.size.toFixed(2), x: +s.pos.x.toFixed(2), z: +s.pos.z.toFixed(2), mood: s.mood, shown: gogo.root.visible }, ball: `${ball.state} x${ball.x.toFixed(1)} size${ball.size.toFixed(2)}`, fetches: G.fetches, wand: W.state, said: voice.said, seen: [...seen], learned: learn.log.length, errors: brain.errors, ...(G.went ? { went: G.went } : {}), ...(CART ? CART.summary() : {}) });      // 수레가 있을 때만 cart · rungs 가 붙는다(없으면 전과 같다)
 window.__lab = { T, G, gogo, ball, W, step, summary, stage, openDoor, openChest, letsGo, pet };
 // 첫 접속 장면은 한 번만: 마을까지 가 본 기기는 다음부터 바로 마을에서 시작한다(이 기기에만 적는다 · 주소에 ?again 을 붙이면 처음부터 다시 본다)
 function markSeen() { try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {} }
 function seenBefore() { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return false; } }
 if (Q.has('village') || (!AUTO && !Q.has('again') && seenBefore())) { markSeen(); G.phase = 'village'; G.doorTo = G.doorA = T.DOOR.OPEN; gogo.root.visible = true; gogo.place(4.3, 0.95, 0); gogo.lookAt(camera.position); skipEl.style.display = 'none'; stage.focus(...T.VIEW.village, true); }   // 놀이에서 돌아올 때는 바로 마을로
+// 마을의 수레 · 정원 자리 · 오늘 가 볼 집(cart.js) — 늦게 받아도 놀이는 간다(자동 확인은 다 받은 뒤에 돈다 — 늘 같은 때에 돌게)
+let CART = null; const go = href => { if (AUTO) { G.went = href; return; } location.href = new URL(href, location.href).href; };      // 자동 확인 중에는 떠나지 않고 어디로 가려 했는지만 적는다
+const cartP = createCart({ stage, scene, camera, gogo, brain, voice, learn, fx, part, phase: () => G.phase, head, say, go, places: T.PLACE, view: T.VIEW.village, errors: brain.errors }).then(c => { CART = c; }).catch(e => { console.error(e); brain.errors.push('cart.js: ' + (e && e.message || e)); });
+if (AUTO) await cartP;
 if (AUTO) runAuto(stage, { step, summary, settle: 20, commands: {
+  ...(CART ? CART.commands(villageDown) : {}), house: a => { const p = T.PLACE[a]; if (!p) { brain.errors.push('모르는 집: ' + a); return; } const c = stage.screenOf(v3.set(p[0], p[1], p[2])); villageDown(c.x, c.y); }, tap: (a, b) => villageDown(+a * innerWidth, +b * innerHeight),
   door: () => openDoor(), pet: () => pet(), chest: () => openChest(), skip: () => letsGo(),
   throw: async (a, b, tick) => { for (let i = 0; i < 400 && (ball.state !== 'free' || brain.busy); i++) await tick(); const [vx, vy] = a.split('_').map(Number); ball.state = 'fly'; ball.vx = vx; ball.vy = vy; ball.y = 1; ball.thrown = true; seen.add('throw'); voice.word('Go!', () => vWord.set(ball.x, ball.y + 0.5, T.BALL.Z), { cls: 'shout', by: 'ball' }); },
   lock: a => { const t = a === 'ball' ? ball : GOGO; P.down = true; P.mode = 'wand'; const c = stage.screenOf(t === ball ? ballPos(v3) : gogoMid(v3)); P.x = c.x; P.y = c.y; lockOn(t, c.y); },
