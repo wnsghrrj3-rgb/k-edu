@@ -1,8 +1,9 @@
 /* 확인용 — 오리 · 토끼(engine/critter.js)를 고고 옆에 세워 본다. 놀이가 아니다.
  *   (아무것도 없이)            세 줄: 앞 비스듬히 · 옆 · 뒤 비스듬히 — 오리 어미와 새끼 둘 · 고고 · 토끼와 작은 토끼
- *   ?close=duck|rabbit         한 마리를 크게 네 쪽에서(&mood=joy|wow|sleep · &size=)
+ *   ?family=duck,rabbit,cat,dog,owl,cow,chicken,pig   고고를 가운데 두고 전부 나란히(윗줄 앞 · 아랫줄 옆) — 종류는 CRITTER 표의 이름 아무거나
+ *   ?close=duck|rabbit|cat|…         한 마리를 크게 네 쪽에서(&mood=joy|wow|sleep · &size=)
  *   ?strip=idle|walk|run|hop|flap|squash|mood|look&kind=duck|rabbit&n=8   시간 차례 한 장(윗줄 앞 비스듬히 · 아랫줄 옆). &span=초 · &size= · &v=빠르기
- *   ?auto=명령,명령…           ten(열 마리) · gait:walk · hop · hop:높이:초 · squash · flap · mood:joy · look · unlook · v:빠르기 · place · peep · step:초 → 제목 READY {…}
+ *   ?auto=명령,명령…(&kinds=cat,dog,owl — 기본 duck,rabbit)          ten(열 마리) · gait:walk · hop · hop:높이:초 · squash · flap · mood:joy · look · unlook · v:빠르기 · place · peep · step:초 → 제목 READY {…}
  * 때는 전부 update(dt) 로만 흐른다(화면 찍기 · 자동 확인이 같은 결과). */
 import * as THREE from 'three';
 import { createStage, Q } from '../engine/stage.js?v=1';
@@ -24,8 +25,8 @@ const run = (list, sec, dt = 1 / 120) => { for (let t = 0; t < sec - 1e-6; t += 
 
 if (Q.has('auto')) {
   // 자동 확인: 약속의 함수를 전부 불러 보고 상태를 제목에 적는다
-  const list = [], log = [], tgt = new THREE.Vector3(2, 0.4, 2), out = new THREE.Vector3(); let kinds = ['duck', 'rabbit'];
-  for (const k of kinds) { const c = await createCritter(stage.scene, k, {}); c.place(k === 'duck' ? -0.5 : 0.5, 0, 0); list.push(c); }
+  const list = [], log = [], tgt = new THREE.Vector3(2, 0.4, 2), out = new THREE.Vector3(); const kinds = (Q.get('kinds') || 'duck,rabbit').split(',');
+  for (const k of kinds) { const c = await createCritter(stage.scene, k, {}); c.place((list.length - (kinds.length - 1) / 2) * 1.0, 0, 0); list.push(c); }
   const each = f => list.forEach(f), snap = name => { const c = list[0], r = list[1] || c; log.push([name, c.state.gait, +c.root.position.y.toFixed(3), c.state.air ? 1 : 0, +r.root.position.y.toFixed(3), r.state.air ? 1 : 0, +c.head(out).y.toFixed(2)].join('|')); };
   const cmd = {
     async ten() { for (let i = 0; i < 8; i++) { const c = await createCritter(stage.scene, i % 2 ? 'rabbit' : 'duck', { size: 0.5 + (i % 3) * 0.25 }); c.place(-2 + i * 0.55, -0.8, i * 0.4); list.push(c); } },
@@ -35,7 +36,7 @@ if (Q.has('auto')) {
   };
   for (const word of Q.get('auto').split(',').filter(Boolean)) { const [n, ...a] = word.split(':'); if (!cmd[n]) { errors.push('명령 없음 ' + n); continue; } await cmd[n](...a); snap(word); }
   let bad = 0; each(c => c.root.traverse(o => { for (const k of ['position', 'scale', 'quaternion']) for (const x of o[k].toArray()) if (!Number.isFinite(x)) bad++; }));
-  const glb = {}; for (const e of performance.getEntriesByType('resource')) { const m = /assets\/(duck|rabbit)\.glb/.exec(e.name); if (m) glb[m[1]] = (glb[m[1]] || 0) + 1; }
+  const glb = {}; for (const e of performance.getEntriesByType('resource')) { const m = /assets\/(\w+)\.glb/.exec(e.name); if (m) glb[m[1]] = (glb[m[1]] || 0) + 1; }
   R.setPixelRatio(1); stage.st.ready = true; stage.resize(); stage.render(); window.__list = list;
   document.title = 'READY ' + JSON.stringify({ n: list.length, real: list.filter(c => c.ready).length, glb, nan: bad, ver: CRITTER.VER, errors, log });
 } else if (Q.has('strip')) {
@@ -57,6 +58,16 @@ if (Q.has('auto')) {
     c.root.visible = false;
   }
   document.title = 'READY strip ' + kinds + ' ' + name + ' ' + JSON.stringify(errors);
+} else if (Q.has('family')) {
+  // 한 식구: 고고를 가운데 두고 전부 나란히 — 윗줄 앞 비스듬히 · 아랫줄 옆
+  const kinds = (Q.get('family') || 'duck,rabbit,cat,dog,owl,cow,chicken,pig').split(','), g = await createActor(stage.scene, { model: 'gogo' }), cs = [], gap = 0.78, half = Math.ceil(kinds.length / 2), xs = [];
+  for (const [i, k] of kinds.entries()) { const c = await createCritter(stage.scene, k, {}); xs.push(i < half ? -(half - i) * gap - 0.25 : (i - half + 1) * gap + 0.25); cs.push(c); }
+  const sh = sheetOf(1, 2), wide = Math.max(...xs.map(Math.abs)) + 0.6;
+  for (const [row, a] of [[0, 22], [1, 90]]) {
+    g.place(0, 0, a * D); g.state.target = null; cs.forEach((c, i) => c.place(xs[i], 0.1, a * D)); for (let i = 0; i < 90; i++) { g.update(1 / 60); cs.forEach(c => c.update(1 / 60)); }
+    const far = wide / (Math.tan(12 * D) * cam.aspect); sh.shot(0, row, [0, 0.5 + far * 0.13, far], [0, 0.5, 0], '');
+  }
+  document.title = 'READY family ' + kinds + ' real ' + cs.filter(c => c.ready).length + ' ' + JSON.stringify(errors);
 } else if (Q.has('close')) {
   const kind = Q.get('close'), c = await createCritter(stage.scene, kind, { size: +(Q.get('size') || 1) }), sh = sheetOf(4, 1); c.place(0, 0, 0); if (Q.get('mood')) c.mood(Q.get('mood')); run([c], 1.2);
   const hh = CRITTER[kind].h, mid = hh * 0.5, far = 2.3;

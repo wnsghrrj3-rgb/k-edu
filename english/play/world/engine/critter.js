@@ -14,13 +14,22 @@
  *   c.peep(초)(오리가 부리를 벌린다 · 토끼는 고개를 까딱 — 소리를 낼 때) · c.parts(이름 → 물체: body · head · beak … — 머리에 모자를 씌울 때 parts.head 에 붙인다) · c.ready(진짜 모형이 섰나) · c.remove()
  * 움직임(전부 update(dt) 의 dt 로만 흐른다 · 무작위는 마리마다 정해진 씨앗):
  *   idle 숨 쉬기 · 깜박임 · 가끔 고개 갸웃 · 꼬리 까딱(토끼는 귀 까딱) / 오리 walk 뒤뚱뒤뚱(몸이 좌우로 기울고 발이 번갈아 · 고개가 앞뒤로) · run 날개를 파닥이며 허둥지둥
+ * 묶음 7-2 에 더한 종류: cat · dog · owl(tools/make_critters2.py) · cow · chicken · pig(tools/make_barnyard.py) — 표의 like 로 뒤뚱(duck) · 깡충(rabbit) 가운데 하나를 닮는다.
+ *   뒤뚱 쪽 덧몸짓(표에 ear · arm · swish 가 있을 때만): 귀가 뒤늦게 따라옴(늘어진 귀는 달리면 펄럭) · 앞발을 발과 엇갈려 저음 · 꼬리 살랑 · jaw 조각이 있으면 peep 에 입이 열림(강아지)
  *   토끼 walk 깡충깡충(웅크렸다 펴며 통통) · run 길게 쭉쭉 · 귀가 뒤로 눕는다 / 귀 · 꼬리 · 날개는 용수철로 뒤늦게 따라온다 */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+// 덧수치(뒤뚱 쪽 동물만 · 없으면 그 몸짓이 없다): ear { k 세기, hang 늘어진 귀인가 } 귀가 뒤늦게 따라온다 · arm 걸을 때 앞발을 젓는 세기 · swish 가만있을 때 꼬리를 살랑이는 세기
 // 수치: h 키(낱말이 뜨는 높이의 바탕) · cy 몸 가운데 높이 · eye 눈높이 · walk/run { f 한 바퀴/초(오리 = 두 걸음 · 토끼 = 한 번 깡충), len 한 바퀴에 가는 길이(제 몸 크기 기준) } · sway 좌우 기울기 · bob 통통 높이
-export const CRITTER = { VER: 2,
+export const CRITTER = { VER: 3,
   duck:   { h: 0.5,  cy: 0.17, eye: 0.39, walk: { f: 1.45, len: 0.30 }, run: { f: 3.1, len: 0.46 }, fMin: 0.8, fMax: 4.4, sway: 0.21, bob: 0.016, step: 2.9 },
+  cow:     { like: 'duck', h: 0.80, cy: 0.24, eye: 0.60, walk: { f: 1.15, len: 0.36 }, run: { f: 2.5, len: 0.52 }, fMin: 0.7, fMax: 3.6, sway: 0.15, bob: 0.014, step: 2.4, ear: { k: 0.35 }, arm: 0.5, swish: 0.28 },
+  chicken: { like: 'duck', h: 0.56, cy: 0.17, eye: 0.40, walk: { f: 1.7,  len: 0.28 }, run: { f: 3.4, len: 0.44 }, fMin: 0.9, fMax: 4.8, sway: 0.15, bob: 0.018, step: 3.1 },
+  pig:     { like: 'duck', h: 0.60, cy: 0.20, eye: 0.48, walk: { f: 1.35, len: 0.32 }, run: { f: 2.9, len: 0.48 }, fMin: 0.8, fMax: 4.0, sway: 0.18, bob: 0.015, step: 2.7, ear: { k: 0.30 }, arm: 0.55 },
+  cat:    { like: 'duck', h: 0.57, cy: 0.17, eye: 0.40, walk: { f: 1.6,  len: 0.30 }, run: { f: 3.3, len: 0.50 }, fMin: 0.8, fMax: 4.6, sway: 0.09, bob: 0.014, step: 2.9, ear: { k: 0.28 }, arm: 0.55, swish: 0.20 },
+  dog:    { like: 'duck', h: 0.50, cy: 0.17, eye: 0.40, walk: { f: 1.7,  len: 0.30 }, run: { f: 3.4, len: 0.50 }, fMin: 0.8, fMax: 4.6, sway: 0.13, bob: 0.024, step: 2.9, ear: { k: 0.75, hang: true }, arm: 0.6 },
+  owl:    { like: 'duck', h: 0.55, cy: 0.17, eye: 0.40, walk: { f: 1.35, len: 0.26 }, run: { f: 3.0, len: 0.40 }, fMin: 0.8, fMax: 4.2, sway: 0.24, bob: 0.012, step: 2.9, ear: { k: 0.30 } },
   rabbit: { h: 0.75, cy: 0.17, eye: 0.40, walk: { f: 1.9,  len: 0.34 }, run: { f: 2.8, len: 0.62 }, fMin: 1.2, fMax: 4.0, sway: 0.04, bob: 0.14,  step: 1.9 } };
 const T = { SQ_K: 90, SQ_C: 9,                       // 납작 용수철: 세기 · 잦아듦
   HOP_PRE: 0.14, HOP_CROUCH: 0.16, HOP_LAND: 2.0,    // 폴짝: 웅크리는 몫 · 웅크리는 깊이 · 내려앉을 때 납작해지는 세기
@@ -41,7 +50,7 @@ function blob(kind) {
 const spring = (s, to, k, c, dt) => { s.v += (k * (to - s.x) - c * s.v) * dt; s.x += s.v * dt; return s.x; };
 
 export async function createCritter(scene, kind = 'duck', o = {}) {
-  const src = await load(kind), model = src ? src.clone(true) : blob(kind), root = new THREE.Group(), tilt = new THREE.Group(), K = CRITTER[kind] || CRITTER.duck, duck = kind !== 'rabbit';
+  const src = await load(kind), model = src ? src.clone(true) : blob(kind), root = new THREE.Group(), tilt = new THREE.Group(), K = CRITTER[kind] || CRITTER.duck, duck = (K.like || kind) !== 'rabbit';      // like = 몸놀림을 닮을 종류('duck' 뒤뚱 · 'rabbit' 깡충) — 새 동물은 표에 한 줄만 더한다
   tilt.position.y = K.cy; model.position.y = -K.cy; tilt.add(model); root.add(tilt); scene.add(root);          // root(자리 · 크기 · 납작) › tilt(몸 가운데를 축으로 숙임) › 모형
   const parts = {}, rest = {}, none = new THREE.Object3D();
   model.traverse(m => { if (m.isMesh) { m.castShadow = !src || SHADOW.has(m.name); m.receiveShadow = false; } if (m.name) { parts[m.name] = m; rest[m.name] = m.position.clone(); } });
@@ -110,10 +119,10 @@ export async function createCritter(scene, kind = 'duck', o = {}) {
     const open = Math.min(I.eo, lid), shut = open < T.EYE_SHUT, gx = clamp((pitTo - I.pit) * 0.7, -0.25, 0.25), gy = clamp((yawTo - I.yaw) * 0.7 + (yawRaw - yawTo) * 0.5, -0.38, 0.38), kz = Math.sqrt(1 - I.pk * I.pk * PUPIL_S2) / PUPIL_C;
     for (const e of eyes) { e.eye.visible = !shut; e.shut.visible = shut && !joy; e.joy.visible = shut && joy; e.eye.scale.set(I.es, I.es * Math.max(open, 0.1), I.es); e.pupil.scale.set(I.pk, I.pk, kz); e.pupil.rotation.set(gx, gy, 0); }
     // 9) 꼬리 · 날개 · 귀 · 부리 · 앞발 · 발
-    if (wk < 0.1 && !sleep) { I.wagIn -= dt; if (I.wagIn <= 0) { I.wag = 0.55; I.wagIn = 2.6 + rnd() * 3.4; if (!duck) I.ear[rnd() < 0.5 ? 0 : 1].v += 5.5; } }      // 가끔 꼬리 까딱(토끼는 한쪽 귀도 까딱)
+    if (wk < 0.1 && !sleep) { I.wagIn -= dt; if (I.wagIn <= 0) { I.wag = 0.55; I.wagIn = 2.6 + rnd() * 3.4; if (!duck || K.ear) I.ear[rnd() < 0.5 ? 0 : 1].v += 5.5; } }      // 가끔 꼬리 까딱(토끼는 한쪽 귀도 까딱)
     if (I.wag > 0) I.wag -= dt;
     const wagE = Math.max(clamp(I.wag / 0.15, 0, 1) * clamp((0.55 - I.wag) / 0.1, 0, 1), I.joy), wag = wagE * 0.5 * Math.sin(t * TAU * 5.2);
-    tail.rotation.set(spring(I.tailX, clamp(yv * 0.22, -0.5, 0.5) - 0.18 * I.joy + 0.25 * I.droop, T.TAIL_K, T.TAIL_C, dt), spring(I.tailY, clamp(-I.yr * 0.10, -0.6, 0.6) - (duck ? wk * 0.30 * sa : 0), T.TAIL_K, T.TAIL_C, dt) + wag, 0);
+    tail.rotation.set(spring(I.tailX, clamp(yv * 0.22, -0.5, 0.5) - 0.18 * I.joy + 0.25 * I.droop, T.TAIL_K, T.TAIL_C, dt), spring(I.tailY, clamp(-I.yr * 0.10, -0.6, 0.6) - (duck ? wk * 0.30 * sa : 0), T.TAIL_K, T.TAIL_C, dt) + wag, K.swish ? K.swish * Math.sin(t * 1.9) * (1 - I.droop) * (1 - 0.6 * wk) : 0);
     if (duck) {
       const beat = Math.max(flapE, rn), wave = t * TAU * (8.5 + 1.5 * I.rn);
       for (let i = 0; i < 2; i++) {
@@ -126,6 +135,18 @@ export async function createCritter(scene, kind = 'duck', o = {}) {
         const u = frac(S.ph + i * 0.5); let z, y = 0, rx = 0;
         if (u < 0.5) z = st * (0.5 - 2 * u); else { const q = (u - 0.5) * 2; z = st * (q * q * (3 - 2 * q) - 0.5); y = up * Math.sin(Math.PI * q); rx = 0.55 * wk * Math.sin(Math.PI * q); }
         feet[i].position.set(f0[i].x, f0[i].y + y, f0[i].z + z); feet[i].rotation.set(rx + 0.6 * airE, 0, 0);
+      }
+      if (K.ear) {                                                                                                   // 귀(고양이 세모 귀 · 강아지 늘어진 귀 · 부엉이 귀깃): 몸을 뒤늦게 따라온다. 늘어진 귀는 도는 쪽이 거꾸로다
+        const E = K.ear, hang = E.hang ? -1 : 1, wave = t * TAU * 6.5;
+        for (let i = 0; i < 2; i++) {
+          const x = spring(I.ear[i], -(0.9 * rn + (E.hang ? 0.2 : 1.1) * I.droop) + 0.15 * I.wow + clamp(-yv * 0.30, -0.85, 0.32), T.EAR_K[i], T.EAR_C[i], dt) + flapE * (-0.22 + 0.5 * Math.sin(wave + i * Math.PI));
+          const z = spring(I.earZ[i], clamp(I.yr * 0.07, -0.5, 0.5) * hang - sideOf[i] * hang * ((E.hang ? 0 : 0.30) * I.droop + clamp(Math.abs(yv) * (E.hang ? 0.26 : 0.06), 0, E.hang ? 0.8 : 0.25) + 0.12 * I.joy * (0.5 + 0.5 * Math.sin(t * 7 + i * 2)) + (E.hang ? 0.5 : -0.05) * I.wow + (E.hang ? 0.35 * rn : 0)), T.EAR_K[i], T.EAR_C[i], dt);
+          ears[i].rotation.set(E.k * hang * x, 0, E.k * z);
+        }
+      }
+      if (K.arm) {                                                                                                   // 앞발: 걸을 때 발과 엇갈려 젓고 · 놀라면 번쩍 든다
+        I.arm += ((-0.5 * airE - (wow ? 0.85 : 0) + 0.2 * I.droop - 0.5 * I.joy * (0.5 + 0.5 * Math.sin(t * 9))) - I.arm) * ease(16);
+        for (let i = 0; i < 2; i++) arms[i].rotation.set(I.arm - sideOf[i] * K.arm * wk * sa * (1 + 0.4 * I.rn), 0, sideOf[i] * 0.25 * I.wow);
       }
     } else {
       const wave = t * TAU * 6.5;

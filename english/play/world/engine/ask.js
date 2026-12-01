@@ -75,7 +75,7 @@ export function createAsk(o) {
   function done() {
     const c = A.cur, a = c.a, lv = c.t < cfg.independentBefore ? 'independent' : 'assisted', w = a.words[0], top = (c.st.top ? c.st.top(a.thing, new THREE.Vector3()) : head().clone());
     end('done:' + lv); A.done.push(a.say + ':' + lv); if (A.level[w] !== 'independent') A.level[w] = lv;
-    learn.note(text(w), { skill: 'listen', outcome: lv, input: 'drag', game: a.cross ? 'ask-cross' : 'ask' }); if (a.words[1]) learn.note(text(a.words[1]), { skill: 'listen', outcome: 'assisted', input: 'drag', game: 'ask' });
+    learn.note(text(w), { skill: 'listen', outcome: lv, input: 'drag', game: a.cross ? 'ask-cross' : (a.game || 'ask') }); if (a.words[1]) learn.note(text(a.words[1]), { skill: 'listen', outcome: 'assisted', input: 'drag', game: 'ask' });
     brain.run(async tok => {
       s.target = null; s.faceTo = 0; actor.act(cfg.onDone.clip, { mood: cfg.onDone.mood }); chirp('joy', o.voiceK ? o.voiceK() : 1); sfx.spark(false);
       await brain.wait(tok, 1.25); actor.act('jump', { mood: cfg.onDone.mood }); await brain.wait(tok, 0.85);      // 한 번 더 폴짝 — 그 낱말은 아이가 한 일로 방금 나왔으니(2.5초 안에 되풀이하지 않게) 조금 있다가 따라 말한다
@@ -155,6 +155,7 @@ export function createCue(o) {
   function start(a, st) {
     K.cur = { a, st, t: 0, hint: 0, mime: false, point: false }; K.n++; K.since = 0; K.log.push('say:' + a.say);
     voice.phrase(a.say, head, { by: 'gogo', cls: 'ask', show: 1.6, pitch: clamp(1.25 - (s.size - 1) * 0.9, 0.3, 2) }); K.flap = 0.4 + 0.085 * a.say.length; chirp('wow', k());
+    if (st.begin) st.begin(a);                                                             // 부탁이 시작됐다(골라 듣기 — 놀이가 둘을 내놓고 「고른 것」을 비운다)
     if (st.at) { st.at(vAt); actor.lookAt(vAt); }
   }
   /** 세상에 일이 났다 — 조를 수 있으면 외친다(true). 못 조르는 때면 false(세상의 일은 놀이가 그대로 이어 간다). */
@@ -168,7 +169,7 @@ export function createCue(o) {
   /** 들어줬다: 몸짓 도움 전이면 「혼자」, 뒤면 「도움받아」. 세상은 계속 흘러가므로 길게 기뻐하지 않는다(짧은 웃음과 소리). */
   function done() {
     const c = K.cur, a = c.a, w = a.words[0], lv = c.t < at('show') ? 'independent' : 'assisted'; end('done:' + lv); K.done.push(a.say + ':' + lv); if (K.level[w] !== 'independent') K.level[w] = lv;
-    learn.note(text(w), { skill: 'listen', outcome: lv, input: 'touch', game: 'cue' }); actor.setMood('joy', 1.0); chirp('joy', k()); sfx.spark(false);
+    learn.note(text(w), { skill: 'listen', outcome: lv, input: 'touch', game: a.game || 'cue' }); if (c.st.done) c.st.done(a, lv); actor.setMood('joy', 1.0); chirp('joy', k()); sfx.spark(false);
   }
   /** 매 장면(캐릭터 update 앞에). */
   function tick(dt) {
