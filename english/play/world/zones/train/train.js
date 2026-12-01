@@ -9,12 +9,18 @@
  * 손이 하는 일: 누르기(레버 · 기관차 아무 데나 = 가고 서기 / 기적 끈 = "Choo choo!" / 오리 = "Duck" / 칸 = "Train"). 둘째 층: 레버를 옆으로 끌면 빠르기를 고른다 · 끈을 아래로 당겨도 기적.
  * 낱말 · 부탁 · 수치(SPEED · ACCEL · BRAKE · SEE_AHEAD · CUE_GAP · SELF_STOP)는 자료(data/zones.js 의 acts.T1)에서만 읽는다. 아래 T 는 자료에 없는 것(구도 · 자리 · 연출의 때)이다.
  * 놀이의 때는 전부 dt 로 잰다. 고고의 일(brain.run)은 끊겨도 되게 — 세상의 일(오리 · 역 · 터널)은 step 이 읽는 상태로 돌아간다. 소리는 전부 합성(임시).
- * 자동 확인 명령: go · stop · until:ducks|station|tunnel(다음에 올 것을 그것으로 정하고 보일 때까지 흘린다) · whistle  (+ 껍데기의 enter · tapRing · press:lever|cord|loco|coach|duck · tap · cue · acts · step) */
+ * 자동 확인 명령: go · stop · until:ducks|station|tunnel(다음에 올 것을 그것으로 정하고 보일 때까지 흘린다) · whistle  (+ 껍데기의 enter · tapRing · press:lever|cord|loco|coach|duck · tap · cue · acts · step)
+ * 2판(학습설계 v1 · 자료 data/learn.js 의 acts.T1.r2 — 판이 2 일 때만 받고 · 만들고 · 돈다. 1판은 한 글자도 달라지지 않는다): 레버 뒤에 눈금판(빨강 = 선다 · 초록 = 간다)이 붙고, 철길 옆에 신호등이 선다
+ *   (처음 서 있는 곳 앞에 하나 · 오리 건널목마다 하나). 신호등은 앞 건널목에 오리가 있는 동안 빨강이고, 누르면 잠깐 빨강이 된다(다시 누르거나 기차가 떠나면 초록).
+ *   "Wait!" — 신호등이 빨간 동안 기차가 서 있으면 고고가 손바닥을 내밀며(palmWait · 다 선 순간 또는 신호등이 빨개진 순간에 한 번). "Ready!" — 역에서 손님이 다 타고 문이 닫히는 순간 고고가(reachHigh).
+ *   첫 손길(2판): 고고가 빨간 신호등 앞에서 "Wait!" → 신호등이 초록 → 빛 고리가 신호등에 · 누르면 빨강 → "Wait!". (손을 쉬면 다음 해 보이기는 1판의 Go · Stop — 둘씩 번갈아)
+ *   새 부탁은 세상이 먼저 낸다(cue): 오리 건널목이 보이면 "Stop!" 대신 "Wait!"(want speed=0), 손님이 다 타면 "Go!" 대신 "Ready!"(want speed>0) — 사다리 칸이 낮은 쪽을 먼저(같으면 새 낱말).
+ *   확인 명령(2판): cue2:0("Wait!") · cue2:1("Ready!") · press:signal */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAct } from '../../engine/act.js?v=1';
+import { createAct } from '../../engine/act.js?v=81';
 import { createTrack } from '../../engine/track.js?v=1';
-import { createCritter } from '../../engine/critter.js?v=1';
+import { createCritter } from '../../engine/critter.js?v=81';
 import { createActor } from '../../engine/actor.js';
 import { sfx, tone, hiss } from '../../engine/sound.js';
 import { clamp, rand } from '../../engine/stage.js';
@@ -47,6 +53,14 @@ const T = {
   CLOUDS: [[-14, 7.2, -24, 1.5], [-3, 8.6, -27, 1.9], [7, 6.6, -23, 1.3], [17, 8.0, -26, 1.7], [-22, 12.5, -27, 2.2], [3, 14, -27, 2.4], [12, 18, -27, 2.6]], CLOUD_K: 0.14, CLOUD_WRAP: 26,
   TAP: { DUCK: 30, CORD: 34, LEVER: 40 },                                             // 누를 곳의 가장 작은 반지름(픽셀)
 };
+// 2판의 수치(자료에 없는 것 — 판이 2 일 때만 쓴다)
+const T2 = {
+  SIG: { R: 1.86, G: 1.42, LENS_Z: 0.13 },                       // 신호등 등 자리(빨강 · 초록 높이 · 렌즈 앞) — make_train_r2.py 와 같다
+  START: [1.3, -1.15], START_RED: 4,                              // 처음 서 있는 곳의 신호등: 기관차 앞에서 길 위 거리 · 철길 뒤로 비킨 곳 / 첫 손길이 켜져 있으면 빨강으로 시작하는 초
+  CROSS: [0.95, -1.25], NOTCH: -0.05,                             // 오리 건널목의 신호등(건널목 가운데에서) · 눈금판(레버 밑동에서 뒤로)
+  RED: 3.0, WAIT_AFTER: 0.8, TAP_ARM: 0.25, READY_AT: 0.45, GO_CUE: 1.3,   // 눌러서 빨강인 초 · 다 서고 "Wait!" 까지 · 눌러 빨개지고 "Wait!" 까지 · 문이 닫히고 "Ready!" 까지 · 그 뒤 부탁까지
+  TAP: 44, RING_R: 0.55, SIZE: 1.2,                                           // 신호등을 누를 곳의 가장 작은 반지름(픽셀) · 빛 고리 · 신호등 크기(모형의 몇 배)
+};
 const C = await createAct('T1', { cam: T.CAM, sky: T.SKY, hemi: T.HEMI, sun: T.SUN, exposure: T.EXPOSURE, home: [T.CAB[0], T.CAB[2], T.HEAD_STOP], game: 'train-go-stop', sparks: 200 });
 const { scene, stage, gogo, s, seen, cue, brain, fx, P } = C, D = C.T, V3 = THREE.Vector3, v1 = new V3(), v2 = new V3(), v3 = new V3();
 const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t, RAD = Math.PI / 180;
@@ -71,6 +85,14 @@ function addCoach(slide = 0) {
 }
 addCoach();
 const carX = i => cars[i].x + cars[i].off + cars[i].slide;
+let N2 = null;                                                                        // 2판(판이 2 일 때만 — 1판이면 null 이고 아래의 2판 것은 하나도 돌지 않는다)
+if (C.round >= 2 && C.R2) {
+  const q = {}; for (const o of (await new GLTFLoader().loadAsync(new URL('../../assets/train_r2.glb?v=1', import.meta.url).href)).scene.children) q[o.name] = o;
+  const notch = q.notch.clone(); notch.position.set(T.LEVER.AT[0], T.LEVER.AT[1], T.LEVER.AT[2] + T2.NOTCH); locoG.add(notch);
+  const ask2 = (re, cueTxt, want) => { const say = C.R2.asks.find(x => re.test(x)); return say ? { say, cue: cueTxt, want, words: [re.source.slice(1).toLowerCase()] } : null; };
+  N2 = { q, notch, sigs: [], arm: -1, readyT: -1, goCueT: -1, t: 0, ringOn: 'lever', ringSig: null, said: { wait: 0, ready: 0 },
+    waitAsk: ask2(/^Wait/, '신호등이 빨갛다 — 앞 건널목에 오리가 있다', 'speed=0'), readyAsk: ask2(/^Ready/, '손님이 다 타고 문이 닫혔다', 'speed>0') };
+}
 const hat = mk('hat', true); hat.matrixAutoUpdate = false; scene.add(hat);
 
 // 김 덩이(하얀 공 — 투명 재질 없이 커졌다 작아진다) · 깃털 · 꽃 · 나비
@@ -151,7 +173,7 @@ const ducksNow = () => track.items.find(it => it.kind === 'ducks' && (it.phase =
 const blocked = () => !!ducksNow();
 function setGo(on) {
   if ((R.to > 0) === on) return false;
-  if (on) { const fromRest = R.v < 0.3; R.to = D.SPEED * R.gear; R.braking = false; R.self = false; R.brake = D.BRAKE; R.longDone = false; R.freeze = 0; if (fromRest) { C.shout('go', wordAt, { gap: 0.6 }); for (let i = 0; i < 3; i++) puff(T.CHIMNEY[0] + (i - 1) * 0.16, T.CHIMNEY[1] + i * 0.1, (i - 1) * 0.1, { s1: 0.34 + i * 0.05, vy: 1.5 + i * 0.3, vx: (i - 1) * 0.5 }); hiss(0.3, { g: 0.09, f: 1200, q: 0.7 }); gogo.setMood('joy', 0.9); } }
+  if (on) { if (N2) for (const e of N2.sigs) e.redT = 0; const fromRest = R.v < 0.3; R.to = D.SPEED * R.gear; R.braking = false; R.self = false; R.brake = D.BRAKE; R.longDone = false; R.freeze = 0; if (fromRest) { C.shout('go', wordAt, { gap: 0.6 }); for (let i = 0; i < 3; i++) puff(T.CHIMNEY[0] + (i - 1) * 0.16, T.CHIMNEY[1] + i * 0.1, (i - 1) * 0.1, { s1: 0.34 + i * 0.05, vy: 1.5 + i * 0.3, vx: (i - 1) * 0.5 }); hiss(0.3, { g: 0.09, f: 1200, q: 0.7 }); gogo.setMood('joy', 0.9); } }
   else { R.to = 0; R.braking = true; tone(2100, 1300, 0.45, { type: 'sawtooth', g: 0.035 }); hiss(0.4, { g: 0.07, f: 3200, q: 2 }); for (const x of T.WHEEL.BIG) fx.spark(v1.set(x + 0.2, T.RAIL + 0.05, T.WHEEL.Z + 0.1), '#ffd98a', 5, 0.08, 1.6); }
   return true;
 }
@@ -159,7 +181,7 @@ function setGo(on) {
 function onStopped() {
   C.shout('stop', wordAt, { gap: 0.6 }); for (const c of cars) c.vel -= T.CAR.KICK; R.leanV += 9; R.freeze = T.FREEZE; stage.shake(R.self ? T.SHAKE * 2 : T.SHAKE); sfx.thud(1.2); hiss(0.5, { g: 0.06, f: 700, q: 0.6, at: 0.1 });
   for (const r of riders) if (!r.busy) { r.c.squash(0.3); r.c.flap(0.5); } for (const g of guests) if (g.st === 'ride') g.a.setMood('wow', 0.7);
-  gogo.setMood(R.self ? 'fluster' : 'wow', 0.8);
+  gogo.setMood(R.self ? 'fluster' : 'wow', 0.8); if (N2) N2.arm = T2.WAIT_AFTER;
 }
 /** 아이(또는 확인 명령)가 판을 넘겨받는다: 고고가 하던 일을 끊고 제자리로. */
 function takeOver() { brain.stop(); R.ride = true; R.carry = false; handFlower.visible = false; F1.done = true; if (s.act && s.act.loop) s.act = null; R.idle = 0; R.coalIdle = 0; R.coal = -1; }
@@ -181,7 +203,7 @@ const spawn = {
   ducks(at) {
     const fam = [mama, ...kids.splice(0, 3)].map((c, i) => ({ c, ox: T.DUCK.LINE[i][0], oz: T.DUCK.LINE[i][1], y: 0, air: false, p: new V3() }));
     for (const m of fam) { m.c.root.visible = true; m.c.setGait('idle'); m.c.state.heading = -0.5; }
-    track.add('ducks', at, mk('crossing'), { stay: true, s0: at, phase: 'wait', t: 0, fam, clear: false, noticed: false, rider: null, hatBack: false });
+    const ob = mk('crossing'), it = track.add('ducks', at, ob, { stay: true, s0: at, phase: 'wait', t: 0, fam, clear: false, noticed: false, rider: null, hatBack: false }); if (N2) addSig(it, T2.CROSS[0], T2.CROSS[1], ob);
   },
   station(at) {
     const g = new THREE.Group(), door = mk('sdoor'); g.add(mk('station')); door.position.set(...T.ST.DOOR); g.add(door);
@@ -199,8 +221,11 @@ function watch(it, mood = 'wow') {
   F1.done = true; R.leanOut = 1; C.say(mood === 'wow' ? 'wow' : 'joy');
   brain.run(async tok => { gogo.act('leanOut'); gogo.setMood(mood, 1.2); if (it.kind !== 'station') gogo.pose('poke', 1); await brain.until(tok, () => it.done || it.gone || (it.kind === 'ducks' && it.phase !== 'wait'), 60); gogo.pose('poke', 0); if (s.act && s.act.loop) s.act = null; await brain.until(tok, () => it.done || it.gone, 60); });
 }
-const cueSt = a => ({ read: k => k === 'speed' ? R.to : undefined, at: out => { const it = track.ahead('ducks', 3); return a === stopAsk && it ? out.set(wx(it.s), 0.5, 0) : leverTop(out); }, mime: (w, on) => gogo.pose(a === stopAsk ? 'reach' : 'poke', on ? 1 : 0),
-  self: () => brain.run(async tok => { gogo.setMood('fluster', 1); await pull(tok, a === goAsk); }) });
+const stopish = a => a === stopAsk || (N2 && a === N2.waitAsk), goish = a => a === goAsk || (N2 && a === N2.readyAsk);
+const cueSt = a => ({ read: k => k === 'speed' ? R.to : undefined, at: out => { const it = track.ahead('ducks', 3); return stopish(a) && it ? out.set(wx(it.s), 0.5, 0) : leverTop(out); }, mime: (w, on) => { gogo.pose(stopish(a) ? 'reach' : 'poke', on ? 1 : 0); if (on && N2 && (a === N2.waitAsk || a === N2.readyAsk)) gogo.act(a === N2.waitAsk ? 'palmWait' : 'beckon'); },
+  self: () => brain.run(async tok => { gogo.setMood('fluster', 1); await pull(tok, goish(a)); }) });
+/** 2판: 1판의 부탁(Stop · Go)과 2판의 부탁(Wait · Ready) 가운데 사다리 칸이 낮은 쪽을 먼저 조른다(같으면 새 낱말). 조를 수 없으면 다른 쪽. */
+function fire2(a) { const b = a === stopAsk ? N2.waitAsk : N2.readyAsk; if (!b) return cue.fire(a, cueSt(a)); const L = [b, a]; if (C.ladder.rung(b.words[0]) > C.ladder.rung(a.words[0])) L.reverse(); for (const q of L) if (cue.fire(q, cueSt(q))) return true; return false; }
 function tipHat() { gogo.act('tipHat'); gogo.setMood('joy', 1.4); if (H.mode === 'head') { H.mode = 'tip'; H.t = 0; } }
 
 function stepDucks(it, dt) {
@@ -244,7 +269,7 @@ function crossing(it, dt) {                                                     
   let clear = true; for (const m of it.fam) { if (m.gone) continue; m.c.setGait('walk'); m.c.state.heading = 0; m.oz += T.DUCK.WALK * dt; if (m.oz < T.DUCK.CLEAR_Z) clear = false; if (m.oz > T.DUCK.OFF_Z) { m.gone = true; m.c.root.visible = false; } }
   it.clear = clear;
 }
-function finish(it) { it.done = true; R.leanOut = 0; if (R.to === 0 && it.kind !== 'tunnel') cue.fire(goAsk, cueSt(goAsk)); }
+function finish(it) { it.done = true; R.leanOut = 0; if (N2 && it.boarded) { N2.readyT = T2.READY_AT; return; } if (R.to === 0 && it.kind !== 'tunnel') (N2 ? fire2(goAsk) : cue.fire(goAsk, cueSt(goAsk))); }
 
 function stepStation(it, dt) {
   const d = track.dist(it), S = T.ST, plat = it.plat; it.t += dt; plat.open += clamp(plat.openTo - plat.open, -dt * 3, dt * 3); plat.door.rotation.y = -1.9 * sm(plat.open);
@@ -267,7 +292,7 @@ function stepStation(it, dt) {
   } else if (it.phase === 'board' && it.boardT != null && it.t >= it.boardT) {
     it.boardT = null; const g = it.guest, seat = o => o.set(carX(g.car) - 0.1, T.COACH.SEAT_Y, 0.02), m0 = new V3((g.p.x + cars[g.car].x) / 2, S.SPOT[1], -1.2);
     g.a.setMood('joy', 2);
-    jump(g.p, o => o.copy(m0), S.HOP, 0.5, p => putG(g, p, 0.3), () => { sfx.bounce(0.4); jump(g.p, seat, S.HOP + 0.1, 1.0, p => putG(g, p, 0.3), () => { g.st = 'ride'; g.a.act('cheer'); sfx.bounce(0.7); sfx.clink(); cars[g.car].vel -= 0.8; seen.add('station'); C.say('joy'); tipHat(); fx.spark(seat(v1).add(v2.set(0, 0.8, 0.5)), '#fff3b0', 14, 0.3, 1.5); plat.openTo = 0; finish(it); }); });
+    jump(g.p, o => o.copy(m0), S.HOP, 0.5, p => putG(g, p, 0.3), () => { sfx.bounce(0.4); jump(g.p, seat, S.HOP + 0.1, 1.0, p => putG(g, p, 0.3), () => { g.st = 'ride'; g.a.act('cheer'); sfx.bounce(0.7); sfx.clink(); cars[g.car].vel -= 0.8; seen.add('station'); C.say('joy'); tipHat(); fx.spark(seat(v1).add(v2.set(0, 0.8, 0.5)), '#fff3b0', 14, 0.3, 1.5); plat.openTo = 0; it.boarded = true; finish(it); }); });
   }
   if (it.guest && it.guest.st === 'wait') putG(it.guest, spot(v1).add(v2.set(it.phase === 'board' ? 0.5 : 0, 0, 0)));
 }
@@ -301,13 +326,14 @@ const F1 = {
   /** 고고가 해 보인다: 레버를 당긴다 → 달린다 "Go!" → 조금 가다 다시 당긴다 → 끼익 "Stop!" (달리던 중이면 먼저 세웠다가 다시 간다). */
   show(n) {
     F1.done = false; R.wave = 0;
+    if (N2) { const e = n % 2 === 0 && R.to === 0 && R.v === 0 && !blocked() ? N2.sigs.find(onScreen) : null; N2.ringOn = e ? 'sig' : 'lever'; N2.ringSig = e; if (e) { showSig(e); return; } }
     brain.run(async tok => {
       if (R.to === 0) { if (blocked()) { F1.done = true; return; } await pull(tok, true); await brain.wait(tok, n % 2 ? 1.6 : 0.8); await pull(tok, false); await brain.until(tok, () => R.v === 0, 3); }
       else { await pull(tok, false); await brain.until(tok, () => R.v === 0, 3); await brain.wait(tok, 1.0); if (!blocked()) await pull(tok, true); await brain.wait(tok, 0.5); }
       F1.done = true; gogo.lookAt(C.camera.position);
     });
   },
-  ready: () => F1.done, ring: () => leverTop(v1), r: () => T.LEVER.R,
+  ready: () => F1.done, ring: () => N2 && N2.ringOn === 'sig' && N2.ringSig && !N2.ringSig.it.gone ? sigPos(N2.ringSig, T2.SIG.R, v1) : leverTop(v1), r: () => N2 && N2.ringOn === 'sig' ? T2.RING_R : T.LEVER.R,
 };
 /** 오래 서 있으면: 고고가 내려 들꽃을 꺾어 기차에 꽂고, 나비가 따라 탄다. */
 function longStop() {
@@ -335,6 +361,7 @@ function pick(x, y) {
   const u = ppu(), ducks = [...riders.map(r => r.c), ...track.items.filter(it => it.kind === 'ducks').flatMap(it => it.fam.filter(m => !m.gone).map(m => m.c)), ...leavers.map(r => r.c)];
   if (nearPx(cordEnd(v3), x, y) < Math.max(T.TAP.CORD * 0.8, 0.22 * u) || nearPx(cordEnd(v3).add(v2.set(0, 0.35, 0)), x, y) < Math.max(T.TAP.CORD * 0.6, 0.18 * u)) return { kind: 'cord' };
   for (const c of ducks) if (c.root.visible && nearPx(v3.set(c.state.pos.x, c.state.y + 0.3 * c.state.size, c.state.pos.z), x, y) < Math.max(T.TAP.DUCK, 0.36 * c.state.size * u)) return { kind: 'duck', c };
+  if (N2) for (const e of N2.sigs) if (sigHit(e, x, y, u)) return { kind: 'sig', e };
   if (nearPx(leverTop(v3), x, y) < Math.max(T.TAP.LEVER, 0.36 * u) || nearPx(leverTop(v3).lerp(v2.set(T.LEVER.AT[0] + cars[0].off, T.LEVER.AT[1], T.LEVER.AT[2]), 0.5), x, y) < Math.max(T.TAP.LEVER * 0.7, 0.25 * u)) return { kind: 'lever' };
   if (inBox(x, y, -1.5 + cars[0].off, 0, 1.75 + cars[0].off, 2.5, 0.55)) return { kind: 'loco' };
   for (let i = 1; i < cars.length; i++) if (inBox(x, y, carX(i) - 0.95, 0.1, carX(i) + 0.95, 1.75, 0.55)) return { kind: 'coach', i };
@@ -357,7 +384,7 @@ const play = {
     R.dark = 0; let ahead = false, busyEv = false;
     for (let i = track.items.length - 1; i >= 0; i--) {
       const it = track.items[i]; if (!it || it.gone) continue; const d = track.dist(it);
-      if (it.kind === 'ducks') { if (!it.watched && d < D.SEE_AHEAD && it.phase === 'wait') { it.watched = true; watch(it, 'wow'); if (R.to > 0 && cue.fire(stopAsk, cueSt(stopAsk))) gogo.setMood('talk', 0.6); } stepDucks(it, dt); if (!it.done && d < D.SEE_AHEAD + 1 && d > -1) { busyEv = true; ahead = ahead || d > 3.2; } if (d < -T.BEHIND && it.fam.every(m => m.gone)) dropItem(it); else if (it.done && it.fam.length && it.fam.every(m => m.gone)) freeDucks(it); }
+      if (it.kind === 'ducks') { if (!it.watched && d < D.SEE_AHEAD && it.phase === 'wait') { it.watched = true; watch(it, 'wow'); if (R.to > 0 && (N2 ? fire2(stopAsk) : cue.fire(stopAsk, cueSt(stopAsk)))) gogo.setMood('talk', 0.6); } stepDucks(it, dt); if (!it.done && d < D.SEE_AHEAD + 1 && d > -1) { busyEv = true; ahead = ahead || d > 3.2; } if (d < -T.BEHIND && it.fam.every(m => m.gone)) dropItem(it); else if (it.done && it.fam.length && it.fam.every(m => m.gone)) freeDucks(it); }
       else if (it.kind === 'station') { stepStation(it, dt); if (!it.done && it.phase !== 'far') busyEv = true; if (d < -T.BEHIND - 4) dropItem(it); }
       else if (it.kind === 'tunnel') { stepTunnel(it); if (!it.done && d < D.SEE_AHEAD) { busyEv = true; ahead = ahead || d > 0.5; } if (d < -T.BEHIND - T.TUN.LEN - 2) dropItem(it); }
       else if (it.kind === 'platform' && d < -T.BEHIND - T.ST.LEN - 2 && !track.items.some(k => k.plat === it)) track.remove(it);
@@ -426,6 +453,7 @@ const play = {
       eyes.riders.forEach((E, i) => { const r = i < 3 ? riders[i] : null, g = i >= 3 ? guests.find(k => k.st === 'ride' && k.car === i - 1) : null; if (r && !r.busy) { r.c.head(v1); q = stage.screenOf(v1.setY(v1.y - 0.2)); setE(E, q.x, q.y, u / 105); } else if (g) { q = stage.screenOf(v1.set(g.p.x, g.p.y + 0.55, 0.3)); setE(E, q.x, q.y, u / 105); } else E.e.style.opacity = 0; });
       for (const E of eyes.wild) { E.x -= R.v * dt * 0.035; if (E.x < -0.08) E.x += 1.16; setE(E, E.x * innerWidth, E.y * innerHeight); }
     }
+    if (N2) step2(dt);
   },
   after(dt) {
     // 뼈에 붙는 것: 달릴 때 모자를 잡은 팔 · 바람에 눕는 더듬이 · 손 흔들기 · 모자 · 손에 든 꽃
@@ -439,6 +467,7 @@ const play = {
   onDown(e) {
     R.idle = 0; R.coalIdle = 0; R.pk = pick(e.clientX, e.clientY); R.drag = false; R.cordFired = false; const k = R.pk && R.pk.kind;
     if (k === 'lever' || k === 'loco') { R.lever.kick = 1; cars[0].vel += 0.25; sfx.tick(); } else if (k === 'cord') { R.cordPull = 0.5; sfx.tick(); } else if (k === 'duck') R.pk.c.squash(0.25); else if (k === 'coach') { cars[R.pk.i].vel += 0.3; sfx.tick(); }
+    else if (k === 'sig') { R.pk.e.kick = 0.6; sfx.tick(); }
     else { const p = stage.worldOn(ground, e.clientX, e.clientY, v1); if (p) fx.spark(p.setY(0.15), '#ffffff', 5, 0.1, 0.8); }
   },
   onMove(e) {
@@ -454,12 +483,14 @@ const play = {
     if (R.drag) { R.drag = false; R.kid++; C.act(); return; }
     if (k === 'cord') { if (!R.cordFired) whistle(); R.kid++; C.act(); return; }
     if (!C.isTap() || !k) return;
-    if (k === 'lever' || k === 'loco') kidGo(R.to === 0); else if (k === 'duck') { tapDuck(pk.c); C.act(); } else if (k === 'coach') { tapCoach(pk.i); C.act(); }
+    if (k === 'lever' || k === 'loco') kidGo(R.to === 0); else if (k === 'duck') { tapDuck(pk.c); C.act(); } else if (k === 'coach') { tapCoach(pk.i); C.act(); } else if (k === 'sig') tapSig(pk.e);
   },
   spots: { lever: () => leverTop(new V3()), cord: () => cordEnd(new V3()), loco: () => new V3(0.6 + cars[0].off, 1.2, 0.5), coach: () => new V3(carX(1) - 0.6, 0.55, 0.55), duck: () => riders[0].c.head(new V3()).add(v2.set(0, -0.25, 0)) },
   cueSt,
   auto: {
-    go: () => kidGo(true), stop: () => kidGo(false), whistle: () => { takeOver(); whistle(); R.kid++; C.act(); },
+    go: () => kidGo(true), stop: () => kidGo(false),
+    /** 2판 확인용: 조건을 보지 않고 2판의 새 부탁을 cue 로 외친다(0 = "Wait!" · 1 = "Ready!"). */
+    cue2: a => { const q = N2 && [N2.waitAsk, N2.readyAsk][+a || 0]; if (!q) { C.errors.push('cue2: 없는 부탁 ' + a); return; } cue.force(q, cueSt(q)); }, whistle: () => { takeOver(); whistle(); R.kid++; C.act(); },
     /** 둘째 층 확인용 — 이름 붙은 곳(spots)을 잡고 화면에서 (b, c) 만큼(기차 길이 단위) 끌다 놓는다. 진짜 손가락과 같은 길(캔버스의 포인터 일). */
     drag: async (a, b, tick, c) => {
       const f = play.spots[a]; if (!f) { C.errors.push('drag: 모르는 곳 ' + a); return; } const p = stage.screenOf(f()), u = ppu(), ev = (type, k) => C.canvas.dispatchEvent(new PointerEvent(type, { clientX: p.x + (+b || 0) * u * k, clientY: p.y + (+c || 0) * u * k, pointerId: 1, bubbles: true }));
@@ -474,8 +505,65 @@ const play = {
       C.errors.push('until: ' + a + ' 가 오지 않는다');
     },
   },
-  summary: () => ({ speed: +R.v.toFixed(2), to: +R.to.toFixed(2), coaches: cars.length - 1, ducks: riders.length, guests: guests.filter(g => g.st === 'ride').length, hat: H.mode, dark: +R.dark.toFixed(2), soot: +R.soot.toFixed(2), flowers: flowers.length, lever: Math.round(R.lever.a), track: track.summary() }),
+  summary: () => ({ speed: +R.v.toFixed(2), to: +R.to.toFixed(2), coaches: cars.length - 1, ducks: riders.length, guests: guests.filter(g => g.st === 'ride').length, hat: H.mode, dark: +R.dark.toFixed(2), soot: +R.soot.toFixed(2), flowers: flowers.length, lever: Math.round(R.lever.a), track: track.summary(), ...(N2 ? { r2: sum2() } : {}) }),
 };
 const ground = new THREE.Plane(new V3(0, 1, 0), 0);
+
+// ───────────────────────── 2판: 신호등(판이 2 일 때만) ─────────────────────────
+const LAMP = { r: ['#ff4a32', '#ff2410', '#4a2a2c'], g: ['#5dff8a', '#14e050', '#24382c'] };       // 켠 빛깔 · 빛 · 끈 빛깔
+const glowTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();      // 켠 등 둘레의 빛무리(판이 2 일 때만 만든다)
+/** 신호등 하나: it = 길 위의 것(처음 자리의 신호등 · 오리 건널목) · (ox, oz) = 거기서 비킨 곳 · parent = 붙일 모형(건널목 — 없으면 길에 따로 놓는다). */
+function addSig(it, ox, oz, parent) {
+  const g = new THREE.Group(), body = N2.q.signal.clone(); body.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); g.add(body);
+  const lamp = (y, c) => { const l = N2.q.lamp.clone(); l.traverse(m => { if (m.isMesh) m.material = new THREE.MeshStandardMaterial({ color: c[2], roughness: 0.25, emissive: c[1], emissiveIntensity: 0, toneMapped: false }); }); l.position.set(0, y, T2.SIG.LENS_Z); g.add(l);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c[1], transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.set(0, y, T2.SIG.LENS_Z + 0.12); halo.scale.setScalar(0.75); halo.visible = false; g.add(halo); l.userData.halo = halo; return l; };
+  const e = { g, it, ox, oz, duck: it.kind === 'ducks', lr: lamp(T2.SIG.R, LAMP.r), lg: lamp(T2.SIG.G, LAMP.g), red: false, redT: 0, said: false, kick: 0, pt: 0 };
+  if (parent) { g.position.set(ox, 0, oz); parent.add(g); }
+  N2.sigs.push(e); return e;
+}
+const lit = (l, c, on, k = 1) => { l.traverse(m => { if (m.isMesh) { m.material.color.set(on ? c[0] : c[2]); m.material.emissiveIntensity = on ? k : 0; } }); const h = l.userData.halo; h.visible = on; h.material.opacity = on ? 0.35 + 0.25 * (k - 1) : 0; };
+const sigPos = (e, y, out = new V3()) => out.set(wx(e.it.s) + e.ox, y * T2.SIZE, e.oz);      // y = 모형의 높이(크기를 곱한다)
+const onScreen = e => { const q = stage.screenOf(sigPos(e, (T2.SIG.R + T2.SIG.G) / 2, v2)); return q.x > 24 && q.x < innerWidth - 24 && q.y > 0 && q.y < innerHeight; };
+const sigHit = (e, x, y, u) => nearPx(sigPos(e, (T2.SIG.R + T2.SIG.G) / 2, v3), x, y) < Math.max(T2.TAP, 0.45 * u) || inBox(x, y, wx(e.it.s) + e.ox - 0.22, 0, wx(e.it.s) + e.ox + 0.22, 2.2 * T2.SIZE, e.oz);
+/** "Wait!" — 고고가 손바닥을 내민다. */
+function sayWait() { gogo.act('palmWait'); gogo.setMood('wow', 0.8); C.shout('wait'); N2.said.wait++; }
+/** 다 섰거나 신호등이 빨개진 뒤: 기차가 서 있고 화면 안의 신호등이 빨간데 아직 말 안 했으면 "Wait!" 한 번. */
+function waitNow() { if (R.v !== 0 || R.to !== 0) return; const e = N2.sigs.find(k => k.red && !k.said && onScreen(k)); if (e) { e.said = true; sayWait(); } }
+/** 신호등을 눌렀다: 오리가 건너는 중이면 그대로 빨강(종만) · 빨강이면 초록 · 초록이면 잠깐 빨강(서 있으면 "Wait!"). */
+function tapSig(e) {
+  e.kick = 1; R.idle = 0;
+  if (e.duck && !e.it.clear && e.it.fam.length) { tone(1320, 1320, 0.12, { type: 'triangle', g: 0.06 }); if (!e.said) N2.arm = T2.TAP_ARM; }
+  else if (e.red) e.redT = 0;
+  else { e.redT = T2.RED; N2.arm = T2.TAP_ARM; }
+  C.act();
+}
+/** 첫 손길(2판): 고고가 빨간 신호등 앞에서 "Wait!" → 신호등이 초록 → 빛 고리가 신호등에. */
+function showSig(e) {
+  brain.run(async tok => {
+    gogo.lookAt(sigPos(e, T2.SIG.R)); await brain.wait(tok, 0.25);
+    if (!e.red) { e.redT = T2.RED + 2; await brain.wait(tok, 0.45); }
+    e.said = true; sayWait(); await brain.wait(tok, 1.3);
+    e.redT = 0; await brain.wait(tok, 0.3); gogo.setMood('joy', 1);
+    F1.done = true; gogo.lookAt(C.camera.position);
+  });
+}
+function step2(dt) {
+  N2.t += dt;
+  for (let i = N2.sigs.length - 1; i >= 0; i--) {
+    const e = N2.sigs[i]; if (e.it.gone) { N2.sigs.splice(i, 1); continue; }
+    if (e.redT > 0) e.redT -= dt;
+    const red = e.redT > 0 || (e.duck && !e.it.clear && e.it.fam.length > 0);
+    if (red !== e.red) { e.red = red; e.kick = 1; if (red) { tone(1320, 1320, 0.12, { type: 'triangle', g: 0.06 }); tone(1320, 1320, 0.12, { type: 'triangle', g: 0.06, at: 0.28 }); } else { e.said = false; tone(880, 1320, 0.18, { type: 'sine', g: 0.05 }); } }
+    e.pt += dt; e.kick *= Math.exp(-7 * dt); const up = e.pt > 3 ? 1 : 1 - Math.cos(e.pt * 9) * Math.exp(-e.pt * 5), sq = 0.1 * e.kick * Math.sin(e.pt * 30);      // 들어올 때 땅에서 통 솟는다 · 누르면 출렁
+    e.g.scale.set(T2.SIZE * (1 + 0.08 * e.kick), T2.SIZE * Math.max(0.01, up * (1 + sq)), T2.SIZE * (1 + 0.08 * e.kick));
+    lit(e.lr, LAMP.r, red, 1.3 + 0.7 * Math.abs(Math.sin(N2.t * 4.5))); lit(e.lg, LAMP.g, !red, 1.1);
+  }
+  if (N2.arm >= 0 && (N2.arm -= dt) < 0) waitNow();
+  if (N2.readyT >= 0 && (N2.readyT -= dt) < 0) { gogo.act('reachHigh'); gogo.setMood('joy', 1); C.shout('ready', wordAt); N2.said.ready++; N2.goCueT = T2.GO_CUE; }      // 손님이 다 타고 문이 닫혔다 — "Ready!"
+  if (N2.goCueT >= 0 && (N2.goCueT -= dt) < 0 && R.to === 0) fire2(goAsk);
+}
+const sum2 = () => { const e = N2.sigs.find(onScreen) || N2.sigs[0]; return { arrived: ['signal', 'notch'], signal: e ? (e.red ? 'red' : 'green') : '', signals: N2.sigs.length, wait: N2.said.wait, ready: N2.said.ready }; };
+if (N2) { const hold = new THREE.Group(), e0 = track.add('signal', T2.START[0], hold, { done: true }), e = addSig(e0, 0, T2.START[1], hold); e.redT = C.nofirst ? 0 : T2.START_RED;      // 처음 서 있는 곳 앞의 신호등(지나가면 길이 치운다)
+  play.spots.signal = () => { const k = N2.sigs.find(onScreen) || N2.sigs[0]; return k ? sigPos(k, (T2.SIG.R + T2.SIG.G) / 2) : new V3(0, -60, 0); }; }      // 신호등이 없으면 화면 밖(누르면 아무 일도 없다)
 stage.st.onResize = () => { R.viewKey = R.viewKey === '' ? '' : 'r'; };
 C.start(play);

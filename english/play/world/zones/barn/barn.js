@@ -13,8 +13,8 @@
  * 확인: ?auto=clap · dance:초 · stomp · spin · wave(2판) · drag:가로0:세로0:가로1:세로1 (+ 공통 enter · tapRing · press:gogo|floor|cow|chicken|pig|stack|band|ball · tap:가로:세로 · acts:수 · step:초) · ?nofirst · ?mute */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAct } from '../../engine/act.js?v=1';
-import { createCritter } from '../../engine/critter.js?v=1';
+import { createAct } from '../../engine/act.js?v=81';
+import { createCritter } from '../../engine/critter.js?v=81';
 import { createActor } from '../../engine/actor.js';      // 껍데기(act.js)가 읽은 것과 같은 파일이어야 동작 클립을 나눠 쓴다(주소 꼬리 없이)
 import { sfx, tone, hiss, chirp } from '../../engine/sound.js';
 import { clamp } from '../../engine/stage.js';
@@ -259,12 +259,12 @@ function ribbonAfter(dt) {
   N.fly += ((N.hold ? 1 : 0) - N.fly) * ease(1 / T2.FLY * 2.2, dt); N.wigV += (-90 * N.wig - 7 * N.wigV) * dt; N.wig += N.wigV * dt; const k = N.fly, e = k * k * (3 - 2 * k), t = R.clock;
   const hl = gogo.bones.hand_L.getWorldPosition(vA), hr = gogo.bones.hand_R.getWorldPosition(vB), h = hl.y > hr.y ? hl : hr; vH.copy(h); vRest.set(T2.STAND[0], 0.07, T2.STAND[1]);
   N.wand.position.lerpVectors(vRest, vH, e); N.wand.position.y += 0.5 * Math.sin(Math.PI * e) * (1 - e * 0.3);
-  const sw = N.said && N.waveT >= 0 ? 0.55 * Math.sin(t * TAU / 0.4) : 0; N.wand.rotation.set(0.12 * e, 0, (-0.28 + N.wig * 0.06) * (1 - e) + sw * e + (h === hl ? -0.25 : 0.25) * e);
+  const sw = N.said && N.waveT >= 0 ? 0.55 * Math.sin(t * TAU / 0.4) : 0; N.wand.rotation.set(0.12 * e + 0.38 * (1 - e), 0, (-0.1 + N.wig * 0.06) * (1 - e) + sw * e + (h === hl ? -0.25 : 0.25) * e);
   N.wand.updateMatrixWorld(true); N.wand.localToWorld(vT.set(0, 0.8, 0));
-  const P0 = N.pts, seg = T2.RIBBON / T2.SEGS, live = e > 0.05; if (N.first) { for (let i = 0; i < P0.length; i++) P0[i].set(vT.x + i * seg * 0.3, Math.max(0.03, vT.y - i * seg * 0.9), vT.z + 0.03 * i); N.first = false; }
+  const P0 = N.pts, seg = T2.RIBBON / T2.SEGS, live = e > 0.05; if (N.first) { for (let i = 0; i < P0.length; i++) P0[i].set(vT.x + i * seg * 0.2, Math.max(0.03, vT.y - i * seg * 0.9), vT.z + 0.03 * i); N.first = false; }
   P0[0].copy(vT); const kf = ease(live ? 26 : 9, dt);
   for (let i = 1; i < P0.length; i++) { const a = P0[i - 1], w = Math.sin(t * (live ? 13 : 2.2) - i * 0.75) * (live ? 0.05 : 0.018) * Math.min(i, 5) / 5;
-    vC.set(a.x + seg * (live ? 0.55 : a.y < 0.06 ? 0.9 : 0.3), a.y - seg * (live ? 0.3 : 0.9) + w, a.z + (live ? 0.012 : 0.03)); P0[i].lerp(vC, kf); const d = P0[i].distanceTo(a); if (d > seg * 1.25) P0[i].sub(a).multiplyScalar(seg * 1.25 / d).add(a); if (P0[i].y < 0.03) P0[i].y = 0.03; }
+    vC.set(a.x + seg * (live ? 0.55 : a.y < 0.06 ? 0.35 : 0.2), a.y - seg * (live ? 0.3 : 0.9) + w, a.z + (live ? 0.012 : a.y < 0.06 ? seg * 0.8 : 0.03)); /* 쉴 때 띠는 통에서 아이 쪽 마루로 늘어진다(돼지를 덮지 않게) */ P0[i].lerp(vC, kf); const d = P0[i].distanceTo(a); if (d > seg * 1.25) P0[i].sub(a).multiplyScalar(seg * 1.25 / d).add(a); if (P0[i].y < 0.03) P0[i].y = 0.03; }
   const pa = N.ribbon.geometry.attributes.position.array; for (let i = 0; i < P0.length; i++) { const p = P0[i], tw = T2.RIB_W * (0.5 + 0.12 * Math.sin(i * 0.9 + t * 3)); pa[i * 6] = p.x; pa[i * 6 + 1] = p.y + tw; pa[i * 6 + 2] = p.z; pa[i * 6 + 3] = p.x; pa[i * 6 + 4] = p.y - tw; pa[i * 6 + 5] = p.z; }
   N.ribbon.geometry.attributes.position.needsUpdate = true;
 }

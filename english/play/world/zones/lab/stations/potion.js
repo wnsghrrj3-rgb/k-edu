@@ -8,7 +8,10 @@
  * 낱말 · 부탁 · 색 규칙 · 수치는 자료(data/lab.js stations.potion)에서만 읽는다. 자료에 없는 수치만 아래 T 에 있다. 소리는 전부 합성(임시). 색 상태는 `t.color` 한 줄 — 겉은 engine/skin_color.js 가 입힌다(껍데기가 돌린다).
  * 장소(묶음 3-6 · 11-26 준호 「다 비슷하다 → 장소를 바꿔도 될 것 같아」): 이 자리는 연구소 방이 아니라 「지하 물약 방」에 있다 — 돌벽 · 큰 아치 벽감 · 나무 통 · 등불 · 구리 배관(tools/make_place_potion.py → assets/place_potion.glb).
  *   껍데기가 이 자리에 올 때 방 · 벽 · 바닥을 감추고 scenery 를 보인다. 놀이는 그대로다. 물빛은 수조 뒤 벽감과 돌벽을 물들이고(wallGlow · stoneGlow), 등불 셋은 이 자리에 있을 때만 일렁인다.
- * 자동 확인 명령: sip:색[:left|right] · pour:색:모금 · stir:바퀴 · dunk:대상 · drain · paint:대상:색 / 확인용: snap(수조 가운데 픽셀과 띠 그림 한 칸) · strip(띠 그림을 화면에 띄운다) */
+ * 2판(학습설계 v1 · 묶음 8-1 · 자료 data/learn.js acts.potion.r2 — Purple · Orange · Green): **판이 2 일 때만**(C.R2('potion')) 걸이의 큰 병 사이사이에 작은 빈 병 셋이 더 걸린다(tools/make_potion_r2.py → assets/potion_r2.glb).
+ *   빈 병을 누르면 수조로 내려가 물을 한 모금 떠 온다(붓기의 거꾸로 — 수조의 색이 그만큼 빠진다) → 담기는 순간 그 색 이름. 찬 병을 누르면 도로 붓는다. 보라 · 주황 · 초록으로 물들 때도 이름이 나온다(1판에서는 다 섞인 순간에만 났다).
+ *   들어가면 수조에 누가 섞어 둔 물 두 모금이 있다(자료 첫 부탁의 색) — 고고가 한 병 떠 보이고 다음 빈 병에 빛 고리가 뜬다. 둘을 뜨면 맑은 물(1판의 처음)로 돌아간다. 1판의 놀이 · 낱말은 그대로다(아래 makeR2 한 덩이 + 「r2 &&」 줄들).
+ * 자동 확인 명령: sip:색[:left|right] · pour:색:모금 · stir:바퀴 · dunk:대상 · drain · paint:대상:색 / 2판: keep:번호(0~2 — 그 병을 한 번 누른다) / 확인용: snap(수조 가운데 픽셀과 띠 그림 한 칸) · strip(띠 그림을 화면에 띄운다) */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clamp, rand } from '../../../engine/stage.js?v=2';
@@ -31,6 +34,8 @@ export const T = {
   NICHE_Z: -2.25, BOW_Z: -1.36,              // 벽감의 안쪽 벽(모형과 맞춘다) · 무지개가 서는 자리(아치 돌보다 앞)
   LAMP: { color: '#ffd27a', halo: '#ffb45e', r: 1.5, a: 0.5, flick: 0.16 },   // 등불: 유리 색 · 둘레 빛의 색 · 크기 · 짙기 · 일렁이는 폭
   RAINBOW_STAY: 7, HICCUPS: 3, SHAKE: 0.05,
+  // 2판 · 빈 병 셋: 걸이에서의 자리(모형과 맞춘다) · 들어갔을 때 섞여 있는 물(색마다 모금) · 물에 잠겨 있는 시간 · 덜 섞인 물 위에서 기다려 주는 시간 · 빈 유리의 짙기 · 둘레 빛(크기 · 빈 병 · 찬 병) · 누르는 자리(가로 · 세로) · 빛 고리 · 통통 뛰는 사이 · 반짝이는 사이
+  R2: { xs: [-0.7, 0, 0.7], READY: 1, DIP: 0.32, WAIT_MIX: 5, GLASS: 0.36, HALO: [1.05, 0.95, 0.6], HIT: [0.15, 0.2], RING: 0.3, HOP: 2.4, TWINKLE: [1.1, 2.2] },
 };
 const SECOND = { 'red+yellow': 'orange', 'blue+yellow': 'green', 'blue+red': 'purple' }, POS = { red: 0, yellow: 2, blue: 4 }, BAND = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
 const RECIPE = { red: ['red'], yellow: ['yellow'], blue: ['blue'], white: ['white'], pink: ['red', 'white'], purple: ['red', 'blue'], orange: ['red', 'yellow'], green: ['yellow', 'blue'], brown: ['red', 'yellow', 'blue'] };
@@ -73,6 +78,7 @@ export async function create(C) {
   const K = { amt: { red: 0, yellow: 0, blue: 0, white: 0 }, base: { red: 0, yellow: 0, blue: 0, white: 0 }, mixed: 1, mixSaid: false, g: { h: 4, pale: 0, brown: 0, shade: 0, any: false }, h: 4, pale: 0, brown: 0, shade: 0, col: CLEAR.clone(), gcol: new THREE.Color(), lv: T.TANK.water, fill: 1,
     settle: 9, pourNow: '', pourT: 0, plumeAcc: 0, drain: null, vis: 0, here: false, clock: 0, glowC: new THREE.Color('#9fd8ee'), glowK: 0, glowKey: '', pulse: 0, walked: 0, steps: new Set(), spillT: 0, pudK: 0, pudT: 0, burp: null, mixName: null,
     gstir: false, stirT: 0, stirAcc: 0, rub: null, dive: null, dives: 0, dunks: [], shakeT: 0, shakeCol: CLEAR, bowT: 0, bowK: 0, bowV: 0, bowOn: false, press: null, downT: 0, moved: false, x0: 0, y0: 0, mime: null, lastBy: {}, enterT: 9, arrived: true, demo: { red: 0, yellow: 0, blue: 0, white: 0 }, swayT: 1, snaps: [], strip: null, look: false, meet: false, bubT: 0 };
+  let r2 = null;                                                                       // 2판의 것(판이 2 일 때만 맨 아래에서 만든다 — 1판이면 끝까지 null)
   const tot = () => INKS.reduce((n, c) => n + K.amt[c], 0), inksN = () => INKS.filter(c => K.amt[c] > 0.05).length, shown = () => Object.fromEntries(INKS.map(c => [c, K.base[c] + (K.amt[c] - K.base[c]) * K.mixed])), nameNow = () => nameOf(shown());
   const frac = () => clamp((T.TANK.water + T.LEVEL * tot()) * K.fill, 0.05, 0.985), levelY = () => tankG.position.y + T.BASE + IH * K.lv;
   const tankG = new THREE.Group(); tankG.position.set(TK.x, -T.TANK_DROP, TK.z); scene.add(tankG); tankG.add(M.tank);
@@ -229,7 +235,7 @@ export async function create(C) {
   const canDunk = t => t !== GOGO && (t.state === 'home' || t.state === 'up' || t.state === 'down') && !K.dunks.some(d => d.t === t), topH = t => (t.ball ? t.r * 2 : t.h) * t.size;
   const gapFor = (w, who) => { const g = K.lastBy[w] && K.lastBy[w] !== who ? T.OTHER_GAP : undefined; K.lastBy[w] = who; return g; };
   /** 물드는 순간의 한마디(자료 says 가 「물들 때」라고 적은 색만). */
-  function dyeWord(t, n) { if (D.says.some(q => q.w === n && /물들 때/.test(q.when))) voice.word(W[n].text + '!', () => topOf(t, vWord), { cls: W[n].cls, by: t.name, gap: gapFor(n, t.name) }); }
+  function dyeWord(t, n) { if (D.says.some(q => q.w === n && /물들 때/.test(q.when))) voice.word(W[n].text + '!', () => topOf(t, vWord), { cls: W[n].cls, by: t.name, gap: gapFor(n, t.name) }); else if (r2 && r2.dyes(n)) voice.word(C.WORDS[n].text + '!', () => topOf(t, vWord), { cls: C.WORDS[n].cls, by: t.name, gap: r2.gap(n, t.name) }); }
   function dunk(t, demo) { if (!canDunk(t)) return false; const side = t.home.x < TK.x ? -1 : 1, n = K.dunks.filter(d => (d.t.home.x < TK.x ? -1 : 1) === side).length; K.dunks.push({ t, ph: 'in', u: 0, x0: t.x, z0: t.z, y0: t.y, x: TK.x + side * (0.95 - n * 0.55), demo, name: null, flip: t.size >= T.BIG_HALF && t.dyeHalf && t.color === nameNow() }); sfx.grab(); B.idle = 0; if (!demo) C.ask.act(); return true; }
   function stepDunks(dt) {
     for (let i = K.dunks.length - 1; i >= 0; i--) { const d = K.dunks[i], t = d.t, th = topH(t), big = t.size >= T.BIG_HALF, small = t.size <= T.DUNK_SMALL, ly = levelY(), fl = tankG.position.y + T.BASE + 0.03; d.u += dt; if (t.ball) t.vx = 0;
@@ -316,6 +322,7 @@ export async function create(C) {
   function onDown(e) {
     const x = e.clientX, y = e.clientY, u = px(), near = (p, rx, ry = rx) => { const c = stage.screenOf(p); return Math.abs(c.x - x) < rx && Math.abs(c.y - y) < ry; }; K.downT = 0; K.moved = false; K.x0 = x; K.y0 = y; B.idle = 0; K.press = null; for (const c of INKS) K.demo[c] = 0;
     const furn = K.vis >= 0.6, t = pickAt(stage, targets.filter(q => !K.dunks.some(d => d.t === q) && !(q === GOGO && (K.dive || B.where === 'tank'))), x, y);
+    if (r2 && furn && r2.down(x, y, u)) return;                                        // 2판: 빈 병 · 담아 둔 병(큰 병보다 먼저 본다 — 사이에 걸려 있다)
     if (furn) for (const b of BL) if (b.state !== 'sip' && near(v3.copy(b.pos).setY(b.pos.y - 0.36), 0.3 * u + 8, 0.42 * u + 8)) { P.mode = 'bottle'; K.press = b; b.state = 'held'; grabBottle(b); return; }
     if (furn && near(v3.copy(DR).setX(DR.x - 0.06), 0.27 * u + 8)) { P.mode = 'drain'; openDrain(); return; }
     if (t) { P.mode = 'thing'; K.press = t; if (t !== GOGO) C.touch(t); else sfx.tick(); return; }
@@ -339,7 +346,7 @@ export async function create(C) {
   function step(dt) {
     K.clock += dt; if (P.down) K.downT += dt; const gs = s.size;
     if (K.enterT < 2 && (K.enterT += dt) >= 1.15 && !K.arrived) { K.arrived = true; if (B.tok && s.target && !C.nofirst) brain.stop(); }      // 들어와 제자리로 걸어가는 길이 길면 해 보이기가 늦는다 — 걷던 채로 일을 비워, 가는 길에 바로 해 보이게 한다
-    const pouring = stepBottles(dt); stepPaddle(dt); stepDunks(dt);
+    const pouring = stepBottles(dt); stepPaddle(dt); stepDunks(dt); if (r2) r2.step(dt);
     for (const t of Object.values(things)) { t.lit = false; stepThing(t, dt); }
     stepTank(dt); if (K.stirT > 0) K.stirT -= dt; stepLamps(dt);
     // 고고의 눈길: 붓는 줄기와 퍼지는 구름을 따라간다
@@ -357,15 +364,15 @@ export async function create(C) {
   /** 이 자리에 없을 때도 도는 일: 수조가 실험대에서 솟고 들어가고, 병 걸이가 내려오고 올라간다. 물빛도 같이 꺼지고 켜진다. */
   function bg(dt) {
     const to = K.here ? 1 : 0; if (K.vis === to && !K.here) return; if (K.vis !== to) K.vis += clamp(to - K.vis, -dt / T.FURN_SEC, dt / T.FURN_SEC); const e = ease(K.vis), vis = K.vis > 0.01;
-    tankG.position.y = -(1 - e) * T.TANK_DROP; tankG.visible = vis; railG.position.y = T.RAIL.y + (1 - e) * T.RAIL_UP; railG.visible = vis; for (const b of BL) b.obj.visible = vis; padG.visible = vis;
-    if (!K.here) { stepBottles(dt); stepPaddle(dt); stepTank(dt); }
+    tankG.position.y = -(1 - e) * T.TANK_DROP; tankG.visible = vis; railG.position.y = T.RAIL.y + (1 - e) * T.RAIL_UP; railG.visible = vis; for (const b of BL) b.obj.visible = vis; padG.visible = vis; if (r2) r2.show(vis);
+    if (!K.here) { stepBottles(dt); stepPaddle(dt); stepTank(dt); if (r2) r2.step(dt); }
   }
   /** 자리를 떠난다: 든 병은 제자리로, 물속의 물건과 고고는 나온다. 수조의 물은 그대로 둔다(돌아오면 그대로). 웅덩이와 무지개는 걷는다. */
   function leave() {
     for (const b of BL) { if (b.state !== 'rest') b.state = 'back'; b.sip = null; b.tiltTo = 0; } K.gstir = false; K.rub = null;
     for (const d of K.dunks) { const t = d.t; t.mesh.rotation.z = 0; if (!t.ball) t.mesh.position.y = 0; t.x = t.home.x; t.z = t.home.z; t.y = 0.5; t.floor = 0; t.vy = 0.01; } K.dunks.length = 0;
     if (K.dive || B.where === 'tank') { brain.stop(); K.dive = null; B.hop = null; s.y = 0; s.heading = 0; s.pos.set(T.PLACE.gogo[0], 0, T.PLACE.gogo[1]); B.where = 'bench'; }
-    K.pudT = 0; K.bowT = 0; K.mime = null; K.here = false; P.mode = null; K.press = null; if (s.act && s.act.loop) s.act = null; pourS.k = 0; pourS.m.visible = false;
+    K.pudT = 0; K.bowT = 0; K.mime = null; K.here = false; P.mode = null; K.press = null; if (s.act && s.act.loop) s.act = null; pourS.k = 0; pourS.m.visible = false; if (r2) r2.leave();
   }
   /** 확인용: 수조 가운데(물건 · 구름이 잘 안 지나는 자리)의 화면 픽셀을 뽑고, 띠 그림에 수조 한 칸을 더한다. */
   function snap() {
@@ -380,21 +387,124 @@ export async function create(C) {
   const pressAt = async (p, tick) => { const c = stage.screenOf(p); P.down = true; P.x = c.x; P.y = c.y; C.ask.touch(); if (C.first) C.first.touch(); onDown({ clientX: c.x, clientY: c.y }); for (let i = 0; i < 3; i++) await tick(); P.down = false; onUp(); P.mode = null; };
   const sipCmd = async (a, b, tick) => { takeOver(); const q = bottles[a]; await waitT(tick, () => q.state === 'rest' && K.vis >= 1 && !K.drain, 400); if (b === 'left' || b === 'right') { C.ask.touch(); sipAuto(a, T.SIP, TK.x + (b === 'left' ? -1 : 1) * 1.0); } else await pressAt(v3.copy(q.pos).setY(q.pos.y - 0.36), tick); await waitT(tick, () => q.state !== 'sip' && q.state !== 'held', 300); };
   const stirCmd = async (a, tick) => { takeOver(); const n = Math.round((+a || 1) * 48), y0 = levelY() - 0.5; K.rub = { x: TK.x + 0.5, y: y0 }; for (let i = 1; i <= n; i++) { const g = i / 48 * 6.283; rubTo(TK.x + Math.cos(g) * 0.5, y0 + Math.sin(g) * 0.3); await tick(); } K.rub = null; };
+  // ───────────────────────── 2판 · 빈 병 셋(학습설계 v1 부록 A · B — 자료 LEARN.acts.potion.r2) ─────────────────────────
+  // 판이 2 일 때만 만들고 · 받고 · 돈다. 낱말 · 부탁 문장은 자료에서만(R2.words 의 when 에 「담」이 있으면 담는 순간, 「물들」이 있으면 물들 때 — 글자는 C.WORDS 에서).
+  // 병 하나의 상태: name(담긴 색 이름 — 빈 병이면 '') · mix(담긴 물감 { red, yellow, blue, white } 모금) · state(rest · scoop(go → dip → up) · pour(tip → back))
+  async function makeR2(R2) {
+    const Q = T.R2, WD = C.WORDS, pack2 = await new GLTFLoader().loadAsync(new URL('../../../assets/potion_r2.glb?v=1', import.meta.url).href), M2 = {}; pack2.scene.traverse(o => { if (o.isMesh) M2[o.name] = o; });
+    const when = (n, re) => R2.words.some(q => q.w === n && re.test(q.when)), keeps = n => when(n, /담/), dyes = n => when(n, /물들/);
+    // 부탁(자료 r2.asks 의 문장 "색 물건!" → 그 물건이 그 색이 되면 들어준 것)
+    const asks = R2.asks.map(say => { const [c, th] = say.replace(/[!.]/g, '').toLowerCase().split(' '); return { say, thing: th, want: 'color=' + c, words: [c, th] }; }).filter(a => by(a.thing) && HEX[a.words[0]] && WD[a.words[0]]);
+    const ready = RECIPE[asks[0] ? asks[0].words[0] : R2.words[0].w] || RECIPE[R2.words[0].w];      // 들어갔을 때 섞여 있는 물 = 첫 부탁의 색
+    M2.hooks.castShadow = false; railG.add(M2.hooks);
+    const kGlass = new THREE.MeshPhysicalMaterial({ color: '#f1fbff', transparent: true, opacity: Q.GLASS, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.6, emissive: '#fff1c8', emissiveIntensity: 0.55 }), SHINE = new THREE.Color('#fff3c4');
+    const KP = Q.xs.map((x, i) => {
+      const g = new THREE.Group(), gl = M2['kglass_' + i], lq = M2['kliq_' + i], band = M2['kband_' + i], cork = M2['kcork_' + i]; gl.material = kGlass.clone(); gl.renderOrder = 6; for (const o of [gl, lq, band, cork]) o.castShadow = o.receiveShadow = false;
+      lq.geometry.computeBoundingBox(); const y0 = lq.geometry.boundingBox.min.y; lq.geometry.translate(0, -y0, 0); lq.position.y = y0;                                        // 속 물은 바닥에서부터 차오른다
+      lq.material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.22, emissive: '#ffffff', emissiveIntensity: 0.45 }); lq.visible = false; cork.visible = false;      // 빈 병은 코르크가 없다 — 담으면 닫힌다
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMat()); halo.renderOrder = 1; halo.visible = false; scene.add(halo); g.add(lq, gl, band, cork); g.visible = false; scene.add(g);
+      return { i, who: 'keep' + i, obj: g, gl, lq, cork, halo, home: new THREE.Vector3(x, T.RAIL.y - 0.07, T.RAIL.z), pos: new THREE.Vector3(x, T.RAIL.y + T.RAIL_UP, T.RAIL.z), to: new THREE.Vector3(), state: 'rest', ph: '', u: 0, hover: 0, name: '', mix: null, pre: false, left: 0, fill: 0,
+        tilt: 0, tiltTo: 0, sw: 0, swV: 0, by: 0, bv: 0, lastX: x, demo: false, said: false, col: new THREE.Color('#ffffff'), tw: 1 + i * 0.3, dir: i < 2 ? 1 : -1 };
+    });
+    const KS = mkStream(), R = { hist: [], taps: 0, hop: 1, n: 0, mix: false, mixAt: -9 };
+    const canTake = () => tot() >= 0.02 && K.shade > 0.05 && !K.drain, mixing = () => inksN() >= 2 && K.mixed < 1 && !K.drain;
+    /** 지금 물이 새 낱말의 색이고 빈 병이 걸려 있으면 그 빈 병(해 보이기와 빛 고리가 여기로 온다). */
+    const want = () => canTake() && keeps(nameOf(K.amt)) ? [...KP].reverse().find(k => !k.name && k.state === 'rest') : null;      // 오른쪽 병부터(고고가 왼쪽에 서 있다 — 몸에 가리지 않게)
+    const hitAt = (k, out) => out.copy(k.pos).setY(k.pos.y + k.by - 0.24), mouth = (k, out) => out.set(k.pos.x + Math.sin(k.obj.rotation.z) * 0.08, k.pos.y - Math.cos(k.obj.rotation.z) * 0.08, k.pos.z);
+    /** 같은 낱말을 되풀이하지 않는 시간: 방금 다 섞여 수조가 그 이름을 냈으면 기본(2.5초), 아니면 다른 것이 낸 낱말은 OTHER_GAP 뒤에. */
+    const gap = (n, who) => { const g = gapFor(n, who); return K.clock - R.mixAt < 2.5 ? undefined : g; };
+
+    /** 병 하나를 누른다: 빈 병이면 수조로 내려가 한 모금 떠 오고, 찬 병이면 도로 붓는다. */
+    function tap(k, demo) {
+      B.idle = 0; k.swV += 3 * k.dir; k.bv += 1.2; if (k.state !== 'rest') return false; k.demo = !!demo; k.said = false; k.u = 0; k.hover = 0;
+      if (k.name) { if (K.drain) return false; const a = {}; for (const c of INKS) a[c] = K.amt[c] + k.mix[c]; k.pre = tot() < 0.02 || (K.mixed >= 1 && nameOf(a) === k.name); k.left = 1; k.state = 'pour'; k.ph = 'tip'; k.cork.visible = false; sfx.pop(); tone(900, 1500, 0.05, { g: 0.06 }); }
+      else { k.state = 'scoop'; k.ph = 'go'; sfx.grab(); }
+      if (!demo) { R.taps++; C.ask.act(); } return true;
+    }
+    /** 물에 잠긴 병이 한 모금을 뜬다: 수조의 물감이 그만큼 빠지고 병에 그 색이 담긴다. 맑은 물이면 빈 채로 돌아온다. */
+    function take(k) {
+      const t0 = tot(), ly = levelY(); plop(); for (let j = 0; j < 7; j++) drop(v3.set(k.pos.x, ly, TK.z), rand(-0.8, 0.8), rand(1, 2), rand(-0.2, 0.6), water.material.color, ly - 0.05, 0.035);
+      k.said = true; if (!canTake()) { tone(300, 520, 0.12, { type: 'triangle', g: 0.06 }); if (!B.tok && !K.dive) { gogo.setMood('smile', 1); say('hm'); } return; }
+      const u = Math.min(T.SIP, t0), f = u / t0, n = nameOf(K.amt); k.mix = {}; for (const c of INKS) { k.mix[c] = K.amt[c] * f; K.amt[c] -= k.mix[c]; K.base[c] *= 1 - f; K.demo[c] *= 1 - f; }
+      if (tot() < 0.02) { for (const c of INKS) K.amt[c] = K.base[c] = K.demo[c] = 0; K.mixed = 1; K.walked = 0; K.steps.clear(); }                                              // 다 떠 갔다 — 맑은 물(1판의 처음)
+      k.name = n; k.col.copy(HEX[n]); k.lq.material.color.copy(k.col); k.lq.material.emissive.copy(k.col); R.hist.push(n); K.pulse = Math.max(K.pulse, 0.5);
+      fx.spark(hitAt(k, v3), '#' + k.col.getHexString(), 12, 0.2, 1.2); tone(660, 990, 0.14, { type: 'triangle', g: 0.09 });
+      if (keeps(n)) voice.word(WD[n].text + '!', () => v3c.copy(k.pos).setY(k.pos.y + 0.1), { cls: WD[n].cls, by: k.who, gap: gap(n, k.who) });                                   // 담는 순간 그 색 이름(자료 r2.words 의 때)
+      if (!B.tok && !K.dive) { gogo.lookAt(k.pos); gogo.setMood(keeps(n) ? 'joy' : 'wow', 1); say('joy'); }
+    }
+    /** 찬 병이 붓는다(d = 병의 몫 0~1). 그 색 그대로 들어갈 물이면 이미 섞인 채로, 다른 색 물이면 여느 물감처럼 들어가 따로 놀다 저어야 섞인다. */
+    function pour(k, d) {
+      mouth(k, KS.a); KS.col.copy(k.col); if (K.drain) return; const x = KS.a.x; let u = 0;
+      if (k.pre) { for (const c of INKS) { const a = k.mix[c] * d; K.amt[c] += a; K.base[c] += a; u += a; } K.settle = 0; if ((K.plumeAcc += u) >= 0.12) { K.plumeAcc = 0; blob(k.name, x); } if (tot() > T.OVER) overflow(); }
+      else { const pn = K.pourNow, pt = K.pourT; for (const c of INKS) if (k.mix[c] > 0) pourIn(c, k.mix[c] * d, x); K.pourNow = pn; K.pourT = pt; }                               // 「지금 붓는 색」(부탁 pour=)은 큰 병의 것만
+    }
+    function step(dt) {
+      const was = R.mix; R.mix = mixing(); if (was && !R.mix) R.mixAt = K.clock; let pouring = null;
+      const idle = K.here && K.vis >= 1; if (idle && R.taps === 0 && (R.hop -= dt) <= 0) { R.hop = Q.HOP; const k = KP[R.n++ % KP.length]; if (!k.name && k.state === 'rest') { k.bv += 1.6; k.swV += 1.4 * k.dir; } }      // 아이가 아직 안 눌러 봤으면 빈 병이 차례로 통통 뛴다
+      for (const k of KP) {
+        k.home.y = railG.position.y - 0.07; k.u += dt; let kk = 30; const ly = levelY();
+        if (k.state === 'scoop') { kk = 9;
+          if (k.ph === 'go') { k.to.set(k.home.x, ly + 0.55 + Math.sin(K.clock * 9) * 0.03 * Math.min(1, k.hover), TK.z); k.tiltTo = 0; if ((k.pos.distanceTo(k.to) < 0.12 || k.u > 0.7) && !(R.mix && (k.hover += dt) < Q.WAIT_MIX)) { k.ph = 'dip'; k.u = 0; } }      // 덜 섞인 물 위에서는 다 섞일 때까지 기다린다(고고가 젓는다)
+          else if (k.ph === 'dip') { k.to.set(k.home.x, ly + 0.12, TK.z); k.tiltTo = 1; if (k.u >= Q.DIP) { take(k); k.ph = 'up'; k.u = 0; } }
+          else { k.to.copy(k.home); k.tiltTo = 0; if (k.pos.distanceTo(k.home) < 0.05 || k.u > 1.5) { k.state = 'rest'; if (k.name) { k.cork.visible = true; sfx.tick(); k.bv += 1; } } } }
+        else if (k.state === 'pour') { k.to.set(k.home.x, k.home.y - 0.1, TK.z); kk = 11;
+          if (k.ph === 'tip') { k.tiltTo = 1; if (k.tilt > 0.9 || k.u > 1) { const d = Math.min(dt / T.SIP_SEC, k.left); k.left -= d; pour(k, d); pouring = k; if (k.left <= 0) { k.ph = 'back'; k.u = 0; k.name = ''; k.mix = null; tone(520, 380, 0.08, { g: 0.05 }); } } }
+          else { k.tiltTo = 0; if (k.tilt < 0.2) k.state = 'rest'; } }
+        else { k.to.copy(k.home); k.tiltTo = 0; }
+        k.pos.lerp(k.to, 1 - Math.exp(-kk * dt)); k.tilt += clamp(k.tiltTo - k.tilt, -dt / 0.18, dt / 0.18);
+        const vx = (k.pos.x - k.lastX) / Math.max(dt, 1e-4); k.lastX = k.pos.x; k.swV += (-70 * k.sw - 4 * k.swV) * dt - clamp(vx, -6, 6) * 1.6 * dt; k.sw += k.swV * dt; k.bv += (-140 * k.by - 9 * k.bv) * dt; k.by += k.bv * dt;
+        if (K.mime && keeps(K.mime) && k.name === K.mime && k.state === 'rest' && Math.abs(k.swV) < 0.4) k.swV += 2.2;
+        k.obj.position.copy(k.pos); k.obj.position.y += k.by; k.obj.rotation.z = -k.dir * ease(k.tilt) * (k.state === 'pour' ? 2.05 : 1.25) + clamp(k.sw, -0.5, 0.5) * (1 - k.tilt);
+        const full = k.name ? (k.state === 'pour' ? k.left : 1) : 0; k.fill += clamp(full - k.fill, -dt / 0.3, dt / 0.3); k.lq.visible = k.fill > 0.02; k.lq.scale.y = Math.max(0.02, k.fill); k.gl.material.opacity = Q.GLASS + (0.2 - Q.GLASS) * k.fill; k.gl.material.emissiveIntensity = 0.55 * (1 - k.fill);      // 빈 유리는 뽀얗게 빛나고, 차면 맑아져 속 색이 보인다
+        // 둘레 빛: 빈 병은 은은히 숨 쉬고(새로 온 것이 한눈에 보이게), 찬 병은 담긴 색으로 빛난다. 빈 병에는 이따금 반짝이가 하나 뜬다
+        const hm = k.halo.material; hm.color.lerp(k.fill > 0.5 ? k.col : SHINE, Math.min(1, 6 * dt)); hm.opacity = k.fill > 0.5 ? Q.HALO[2] : Q.HALO[1] * (0.75 + 0.25 * Math.sin(K.clock * 2.6 + k.i * 2.1)); hitAt(k, k.halo.position); k.halo.position.z -= 0.06; k.halo.scale.setScalar(Q.HALO[0] * (k.fill > 0.5 ? 1.1 : 1)); k.halo.quaternion.copy(camera.quaternion);
+        if (idle && !k.name && k.state === 'rest' && (k.tw -= dt) <= 0) { k.tw = rand(...Q.TWINKLE); fx.spark(hitAt(k, v3).setZ(k.pos.z + 0.16), '#fff3c4', 2, 0.12, 0.25, { up: true, life: [0.5, 0.9] }); }
+      }
+      if (K.mime && keeps(K.mime)) for (const b of BL) if (RECIPE[K.mime].includes(b.c) && b.state === 'rest' && Math.abs(b.swV) < 0.4) b.swV += 2.2;      // 몸짓 도움: 그 색을 만드는 두 병이 흔들린다
+      KS.k += ((pouring ? 1 : 0) - KS.k) * Math.min(1, 14 * dt); stream(KS, v3b.set(KS.a.x, levelY(), TK.z));
+    }
+    /** 고고가 빈 병으로 한 모금 떠 보인다(2판의 첫 해 보이기 — 새 낱말이 나온다). */
+    function showKeep(k) {
+      first.done = false; first.showing = true;
+      run(async tok => { try { if (B.where === 'tank') await down(tok); s.target = null; gogo.lookAt(k.pos); gogo.act(has('reachHigh') ? 'reachHigh' : 'reachJump', { mood: 'joy' }); say('hm'); await wait(tok, 0.3); tap(k, true); await until(tok, () => k.said, 2.5); first.done = true; gogo.lookAt(k.pos); await wait(tok, 1.0);
+        for (const q of KP) if (q !== k && !q.name && q.state === 'rest') { q.swV += rand(2, 3) * (Math.random() < 0.5 ? -1 : 1); q.bv += 1.6; } sfx.clink(); gogo.act('surprise', { mood: 'smile' }); s.faceTo = 0; gogo.lookAt(camera.position); await wait(tok, 0.6);
+        if (Math.hypot(s.pos.x - T.PLACE.gogo[0], s.pos.z - T.PLACE.gogo[1]) > 0.3) { await walk(tok, T.PLACE.gogo[0], T.PLACE.gogo[1]); await face(tok, 0); gogo.lookAt(camera.position); } } finally { first.showing = false; } });
+    }
+    // 첫 손길: 물이 새 낱말의 색이고 빈 병이 있으면 그것이 먼저다(해 보이기는 한 번 걸러 한 번 — 사이에는 1판의 해 보이기: 사과를 퐁당 → 그 색으로 물든다). 아니면 1판 그대로
+    const show1 = first.show, ring1 = first.ring, rad1 = first.r; let ringK = null;
+    first.show = n => { const k = n % 2 === 0 ? want() : null; if (k) showKeep(k); else show1(n); };
+    first.ring = () => { ringK = K.vis < 1 ? null : want(); return ringK ? hitAt(ringK, vRing) : ring1(); };
+    first.r = () => ringK ? Q.RING : rad1();
+    return { asks, dyes, gap, step, KP,
+      /** 손: 병 하나를 눌렀으면 true. */
+      down(x, y, u) { for (const k of KP) { const c = stage.screenOf(hitAt(k, v3)); if (Math.abs(c.x - x) < Q.HIT[0] * u + 4 && Math.abs(c.y - y) < Q.HIT[1] * u + 4) { P.mode = 'keep'; tap(k); return true; } } return false; },
+      show(vis) { for (const k of KP) k.obj.visible = k.halo.visible = vis; if (!vis) KS.m.visible = false; },
+      /** 들어간다: 빈 병들이 살랑 흔들리고, 수조가 맑고 담아 둔 병이 없으면 누가 섞어 둔 물이 있다(고고가 해 보이느라 부은 것으로 친다 — 자동 확인 명령은 걷고 시작한다). */
+      enter() { R.hop = 1.0; for (const k of KP) { k.swV += 2.4 * k.dir; k.tw = 0.8 + k.i * 0.3; }
+        if (tot() < 0.02 && !K.drain && KP.every(k => !k.name && k.state === 'rest')) { for (const c of INKS) K.amt[c] = K.base[c] = K.demo[c] = 0; for (const c of ready) K.amt[c] = K.base[c] = K.demo[c] = Q.READY; K.mixed = 1; } },
+      leave() { for (const k of KP) { if (k.state === 'pour') { k.name = ''; k.mix = null; } else if (k.state === 'scoop' && k.name) k.cork.visible = true; k.state = 'rest'; k.tiltTo = 0; } KS.k = 0; KS.m.visible = false; },
+      busy: () => KP.some(k => k.state !== 'rest'),
+      parent: w => keeps(w) || dyes(w) ? bottles[(RECIPE[w] || [])[0]] : null,
+      summary: () => ({ round: 2, r2: { arrived: KP.map(k => k.who), keeps: KP.map(k => (k.name || 'empty') + (k.state === 'rest' ? '' : '~' + k.state)), kept: R.hist, taps: R.taps, ready: ready.join('+') } }),
+      auto: { keep: async (a, b, tick) => { const k = KP[+a || 0], now = b === 'now'; if (!now) await waitT(tick, () => k.state === 'rest' && K.vis >= 1, 400); await pressAt(hitAt(k, v3), tick); if (!now) await waitT(tick, () => k.state === 'rest', 500); } },      // keep:번호 = 그 병을 한 번 누르고 돌아올 때까지 · keep:번호:now = 기다리지 않고 누르기만(끊김 확인)
+    };
+  }
+  if (C.R2 && C.R2('potion')) r2 = await makeR2(C.R2('potion'));
   return {
-    title: D.title, T, K, bottles, asks: D.asks, place: T.PLACE, step, bg, onDown, onMove, onUp, nameOf, first, scenery,
+    title: D.title, T, K, bottles, asks: r2 ? D.asks.concat(r2.asks) : D.asks, place: T.PLACE, step, bg, onDown, onMove, onUp, nameOf, first, scenery,
     /** 들어가면 이미 일이 벌어지고 있다: 맑은 물 · 뒤 빛 · 공기 방울 · 살랑이는 병(늘 그렇다 — 따로 차릴 것이 없다). */
-    enter() { K.here = true; K.swayT = 0.2; K.enterT = 0; K.arrived = false; },
+    enter() { K.here = true; K.swayT = 0.2; K.enterT = 0; K.arrived = false; if (r2) r2.enter(); },
     leave,
-    busy: () => K.spillT > 0 || !!K.drain || !!K.dive || K.dunks.length > 0 || K.gstir || B.where === 'tank' || BL.some(b => b.state === 'sip') || K.vis < 1,
+    busy: () => K.spillT > 0 || !!K.drain || !!K.dive || K.dunks.length > 0 || K.gstir || B.where === 'tank' || BL.some(b => b.state === 'sip') || K.vis < 1 || (!!r2 && r2.busy()),
     /** 몸으로 흉내: 색 낱말 = 그 병을 가리킨다(병이 흔들린다 — Pink 는 빨강과 흰 병) · Mix = 두 손으로 젓는 시늉. */
-    mime(w, on) { K.mime = on ? w : null; if (!on) { gogo.pose('poke', 0); if (s.act && s.act.name === 'stir') s.act = null; return; } if (w === 'mix') { gogo.act('stir'); gogo.lookAt(wordAt(v3)); say('hm'); } else { const b = bottles[w === 'pink' ? 'red' : w]; if (b) gogo.lookAt(b.pos); gogo.pose('poke', 1); gogo.setMood('smile', 4); say('hm'); } },
+    mime(w, on) { K.mime = on ? w : null; if (!on) { gogo.pose('poke', 0); if (s.act && s.act.name === 'stir') s.act = null; return; } if (w === 'mix') { gogo.act('stir'); gogo.lookAt(wordAt(v3)); say('hm'); } else { const b = bottles[w === 'pink' ? 'red' : w] || (r2 && r2.parent(w)); if (b) gogo.lookAt(b.pos); gogo.pose('poke', 1); gogo.setMood('smile', 4); say('hm'); } },
     /** 부탁이 읽는 상태: 수조(tank)의 mixed · pour(지금 붓는 색) · potion(다 섞인 물의 이름) · poured(들어간 색의 수 — '2colors' 꼴). 나머지는 물건의 것. */
     read(n, k) { if (n !== 'tank') return defRead(n, k); return k === 'mixed' ? (inksN() >= 2 ? K.mixed : 0) : k === 'pour' ? (K.pourT > 0 ? K.pourNow : '') : k === 'potion' ? (K.mixed >= 1 ? nameOf(K.amt) : '') : k === 'poured' ? inksN() + 'colors' : undefined; },
     top(n, out) { return n === 'tank' ? wordAt(out) : by(n) ? topOf(by(n), out) : out.set(s.pos.x, 1.2, s.pos.z); },
     wiggle(n) { if (n === 'tank') { for (const b of BL) b.swV += 2; K.pulse = 0.6; } else if (things[n]) { const t = things[n]; t.tvx += rand(-1, 1) * 3; t.tvz += (Math.random() < 0.5 ? -1 : 1) * 6; if (t.y === 0) { t.vy = 1.6; t.y = 0.001; } } else if (!brain.busy) gogo.setMood('wow', 0.8); },
     /** 생각 방울에 넣을 작은 모형: 수조는 작은 물 상자(물건은 껍데기가 제 색으로 넣는다). */
     mini(n) { if (n !== 'tank') return null; const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 0.5), new THREE.MeshStandardMaterial({ color: '#bfe6f5', roughness: 0.2 })), f = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.6), new THREE.MeshStandardMaterial({ color: '#b97c48' })); f.position.y = -0.44; g.add(m, f); return g; },
-    summary: () => ({ water: INKS.map(c => c[0] + +K.amt[c].toFixed(2)).join(' ') + ' mix' + K.mixed.toFixed(2) + ' ' + (nameNow() || 'clear') + '/' + (nameOf(K.amt) || 'clear') + ' h' + K.h.toFixed(2) + ' shade' + K.shade.toFixed(2) + ' lv' + K.lv.toFixed(2) + ' #' + water.material.color.getHexString(), walked: +K.walked.toFixed(2), steps: [...K.steps], snaps: K.snaps, glow: K.glowKey, where: B.where }),
+    summary: () => Object.assign({ water: INKS.map(c => c[0] + +K.amt[c].toFixed(2)).join(' ') + ' mix' + K.mixed.toFixed(2) + ' ' + (nameNow() || 'clear') + '/' + (nameOf(K.amt) || 'clear') + ' h' + K.h.toFixed(2) + ' shade' + K.shade.toFixed(2) + ' lv' + K.lv.toFixed(2) + ' #' + water.material.color.getHexString(), walked: +K.walked.toFixed(2), steps: [...K.steps], snaps: K.snaps, glow: K.glowKey, where: B.where }, r2 ? r2.summary() : null),
     auto: {
       sip: (a, b, tick) => sipCmd(a, b, tick),
       pour: async (a, b, tick) => { takeOver(); const q = bottles[a]; await waitT(tick, () => q.state === 'rest' && K.vis >= 1, 200); sipAuto(a, +b || 1); await waitT(tick, () => q.state !== 'sip', 1500); },
@@ -407,6 +517,7 @@ export async function create(C) {
         await waitT(tick, () => canDunk(t), 300); dunk(t); await waitT(tick, () => !K.dunks.some(d => d.t === t), 400);
       },
       snap, strip: () => { if (!K.strip) return; K.strip.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:99;object-fit:contain;background:#241a44'; document.body.appendChild(K.strip); },
+      ...(r2 ? r2.auto : null),
     },
   };
 }

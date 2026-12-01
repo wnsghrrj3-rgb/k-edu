@@ -19,7 +19,7 @@
  * 소리는 전부 합성 · 임시(engine/sound.js 의 tone · hiss). 거인은 뼈대가 없다 — tools/make_giant.py 가 빚은 덩어리를 여기서 움직인다. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAct } from '../../engine/act.js?v=1';
+import { createAct } from '../../engine/act.js?v=81';
 import { FACE } from '../../engine/actor.js';      // 껍데기(act.js)가 읽은 것과 같은 파일이어야 표정표를 나눠 쓴다(주소 꼬리 없이)
 import { tone, hiss } from '../../engine/sound.js';
 import { clamp } from '../../engine/stage.js';

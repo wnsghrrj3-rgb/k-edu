@@ -14,16 +14,18 @@ import { createVoice } from '../../engine/voice.js?v=2';
 import { createSparks } from '../../engine/fx.js?v=2';
 import { createBrain } from '../../engine/brain.js?v=2';
 import { createThing, stepThing, topOf, pickAt, actorTarget } from '../../engine/things.js?v=2';
-import { createLearn } from '../../engine/learn.js?v=2';
+import { createLearn } from '../../engine/learn.js?v=82';
 import { runAuto } from '../../engine/auto.js?v=2';
+import { ladder } from '../../engine/ladder.js';
+import { LEARN } from '../../data/learn.js';
 import { createActor } from '../../engine/actor.js?v=2';
-import { createAsk } from '../../engine/ask.js?v=4';
+import { createAsk } from '../../engine/ask.js?v=84';
 import { createStations } from '../../engine/station.js?v=3';
 import { createFirst } from '../../engine/first.js?v=1';
 import { createColorSkin } from '../../engine/skin_color.js?v=1';
 import { createTempSkin } from '../../engine/skin_temp.js?v=1';
 import { LAB } from '../../data/lab.js?v=3';
-import { createSize, T as SIZE_T } from './stations/size.js?v=2';
+import { createSize, T as SIZE_T } from './stations/size.js?v=3';
 
 // ───────────────────────── 수치(방과 껍데기의 것 — 놀이의 수치는 자리 파일에) ─────────────────────────
 const T = {
@@ -33,6 +35,10 @@ const T = {
   TEMP_BACK: LAB.thingState.temp.back,                  // 가만두면 미지근한 쪽으로 돌아가는 빠르기(1/초)
 };
 const R0 = { apple: [0.32, 0.6], cup: [0.385, 0.62], chair: [0.36, 0.95], ball: [0.27, 0.54] }, ST = LAB.stations, word = k => LAB.words[k].text;
+// 판(학습설계 3장 · 묶음 8-1): 자리마다 1판 낱말이 모두 새싹이면 2판 — 그 자리에 새 것이 와 있다(확인용 ?round=2). 2판의 새 낱말은 배움 자료(data/learn.js)의 것이고 글은 첫 글자만 크게.
+const cap = w => w.charAt(0).toUpperCase() + w.slice(1), WORDS = { ...LAB.words };
+for (const id of ['size', 'float', 'potion', 'frost']) for (const x of LEARN.acts[id].r2.words) if (!WORDS[x.w]) WORDS[x.w] = { text: cap(x.w), role: 'core', at: id, cls: 'shout' };
+const roundOf = id => ladder.round(id), R2 = id => roundOf(id) >= 2 ? LEARN.acts[id].r2 : null;
 // 도구 그림 넷(글 없음): 지팡이 · 방울 · 냄비 · 눈송이와 불꽃
 const PICT = {
   size: '<svg viewBox="0 0 48 48"><path d="M13 39 30 20" stroke="#7a4a25" stroke-width="5" stroke-linecap="round"/><path d="m33 5 3.2 6.6 7.3 1-5.3 5.1 1.3 7.3L33 21.6 26.5 25l1.3-7.3-5.3-5.1 7.3-1z" fill="#ffd766" stroke="#b97c1e" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -67,7 +73,7 @@ const name = t => voice.word(word(t.name), () => topOf(t, vWord), { name: true, 
 const benchPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), P = { down: false, x: 0, y: 0, mode: null };
 
 // ───────────────────────── 자리 ─────────────────────────
-const C = { stage, scene, camera, part, gogo, brain, things, GOGO, targets, fx, voice, seen, P, BENCH: T.BENCH, LAB, name, say, benchPlane, toBench: async () => {}, tapBench, ask: null, first: null, nofirst: Q.has('nofirst'), wall, ground, learn, by, R0, voiceK, touch: t => touch(t), moving: () => stations.moving, now: () => here };
+const C = { stage, scene, camera, part, gogo, brain, things, GOGO, targets, fx, voice, seen, P, BENCH: T.BENCH, LAB, name, say, benchPlane, toBench: async () => {}, tapBench, ask: null, first: null, nofirst: Q.has('nofirst'), wall, ground, LEARN, ladder, WORDS, cap, round: roundOf, R2, learn, by, R0, voiceK, touch: t => touch(t), moving: () => stations.moving, now: () => here };
 /** 빈 실험대를 누르면 고고가 그리로 걸어간다(어느 자리에서나). */
 function tapBench(x, z) {
   x = clamp(x, -T.BENCH.X, T.BENCH.X); z = clamp(z, T.BENCH.Z0, T.BENCH.Z1); B.idle = 0;
@@ -81,7 +87,7 @@ function emptyStation(id) {
   const d = ST[id], place = d.T && d.T.PLACE ? Object.fromEntries(Object.entries(d.T.PLACE).filter(([k]) => by(k))) : { ...size.place };
   return { id, title: d.title, asks: [], place, busy: () => true, mime() {}, summary: () => ({}), auto: {},
     /** 처음 갈 때 그 자리의 파일(stations/<id>.js — create(C) 가 모형까지 받아 자리를 돌려준다)을 받아 이 빈 자리에 끼운다. 파일이 없으면 빈 자리로 남는다. */
-    async load() { try { const m = await import(`./stations/${id}.js?v=2`), st = await m.create(C); Object.assign(all[id], st, { id }); adapt(all[id]); } catch (e) { console.error('자리를 받지 못함: ' + id, e); brain.errors.push('load ' + id + ': ' + (e && e.message || e)); } },
+    async load() { try { const m = await import(`./stations/${id}.js?v=3`), st = await m.create(C); Object.assign(all[id], st, { id }); adapt(all[id]); } catch (e) { console.error('자리를 받지 못함: ' + id, e); brain.errors.push('load ' + id + ': ' + (e && e.message || e)); } },
     step(dt) {
       for (const t of Object.values(things)) { t.lit = false; stepThing(t, dt); }
       size.perch();
@@ -105,7 +111,7 @@ const stations = createStations({
   stage, wall, stations: all, first: T.START, things: Object.values(things), tray: document.getElementById('tray'), pictures: PICT, sfx,
   looks: Object.fromEntries(Object.keys(all).map(id => [id, ST[id].look])), cams: Object.fromEntries(Object.keys(all).map(id => [id, ST[id].cam])),
   walk: (x, z) => { run(async tok => { await C.toBench(tok); await brain.walk(tok, x, z); await brain.face(tok, 0); gogo.lookAt(camera.position); }); },
-  onGo: id => { here = id; bed.set(id); ask.touch(); first.enter(); if (all[id].scenery !== all[placeNow].scenery) veilT = 0; },
+  onGo: id => { here = id; ladder.visit(id); bed.set(id); ask.touch(); first.enter(); if (all[id].scenery !== all[placeNow].scenery) veilT = 0; },
   onFurn: id => setPlace(id),
 });
 
@@ -123,7 +129,7 @@ function adapt(st) { const own = st.mini; Object.assign(st, { moving: () => stat
   top: st.top || ((n, out) => by(n) ? topOf(by(n), out) : out.set(s.pos.x, 1.2, s.pos.z)),
   wiggle: st.wiggle || (n => { const t = things[n]; if (t) { t.tvx += rand(-1, 1) * 3; t.tvz += (Math.random() < 0.5 ? -1 : 1) * 6; if (t.y === 0) { t.vy = 1.6; t.y = 0.001; } } else if (n === 'gogo' && !brain.busy) gogo.setMood('wow', 0.8); }) }); }
 for (const id in all) adapt(all[id]);
-const ask = createAsk({ scene, stage, actor: gogo, brain, voice, learn, cfg: LAB.ask, words: LAB.words, states: LAB.thingState, muted: isMuted, holding: () => P.down, voiceK });
+const ask = createAsk({ scene, stage, actor: gogo, brain, voice, learn, cfg: LAB.ask, words: WORDS, states: LAB.thingState, muted: isMuted, holding: () => P.down, voiceK });
 C.ask = ask;
 // 첫 손길(설계 v1.1): 들어가면 고고가 그 자리의 일을 해 보이고, 누를 것 하나에 빛 고리가 뛴다. ?nofirst = 끔(고치기 전과 견주는 확인용)
 const first = createFirst({ scene, stage, cfg: LAB.firstTouch, brain, holding: () => P.down, moving: () => stations.moving || !!stations.loading, off: C.nofirst });

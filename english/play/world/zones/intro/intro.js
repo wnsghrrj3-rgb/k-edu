@@ -13,7 +13,7 @@ import { sfx, chirp, tone, unlock, setMuted, isMuted } from '../../engine/sound.
 import { createVoice } from '../../engine/voice.js?v=1';
 import { createSparks } from '../../engine/fx.js?v=1';
 import { createBrain } from '../../engine/brain.js?v=1';
-import { createLearn } from '../../engine/learn.js?v=1';
+import { createLearn } from '../../engine/learn.js?v=81';
 import { runAuto } from '../../engine/auto.js?v=1';
 import { createActor } from '../../engine/actor.js?v=1';
 import { createCart } from './cart.js?v=1';

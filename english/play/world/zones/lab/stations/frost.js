@@ -11,7 +11,16 @@
  * 쉬운 길: 눈구름 · 햇살 등을 누르고(고르고) 대상을 누르면 그 위에 가서 머문다 · 대접을 길게 누르면 쏟아진다.
  * 고고: 추우면 파래져 덜덜 · 오래 대면 꽁 얼었다가 깨고 나와 재채기 / 더우면 부채질하다 대접에 풍덩 / 빙판에서 미끄러져 엉덩방아 → 한 번 넘어지면 다음부터는 지친다(고고도 배운다).
  * 낱말 · 부탁 · 수치는 자료(data/lab.js 의 stations.frost)에서만 읽는다. 온도는 물건에 남고(겉은 engine/skin_temp.js), 웅덩이 · 빙판 · 눈 · 팝콘은 자리를 떠날 때 걷는다.
- * 소리는 전부 합성(임시). 자동 확인 명령: spill · cold:대상:초 · hot:대상:초(대상 = 물건 이름 · gogo · puddle · bowl · corn · spot) · walk:gogo:puddle(또는 walk:x:z) · shove:물건:쪽 · drop:물건 · sit:gogo · dunk:물건 · dbg */
+ * 소리는 전부 합성(임시). 자동 확인 명령: spill · cold:대상:초 · hot:대상:초(대상 = 물건 이름 · gogo · puddle · bowl · corn · spot) · walk:gogo:puddle(또는 walk:x:z) · shove:물건:쪽 · drop:물건 · sit:gogo · dunk:물건 · dbg
+ * 2판(학습설계 v1 · 묶음 8-1 — Ice · Water · Snow): 1판 낱말이 모두 새싹이면(확인용 ?round=2) 뒷마당에 눈이 더 쌓이고(탁자 왼쪽 뒤의 눈 둑 · 마당의 큰 눈 더미)
+ *   탁자 앞 가운데에 **작은 대접 셋이 얹힌 쟁반**이 와 있다(assets/frost_r2.glb — 판이 2 일 때만 받는다). 대접마다 물 · 얼음 · 눈 · 빈 것 가운데 하나를 따로 담아 둔다(떠나도 남는다).
+ *   놀이 · 손짓은 1판 그대로이고 더해지는 것은 셋뿐이다:
+ *   ① 대접을 톡 누르면 그 대접에 맞는 도구가 날아와 머문다(물 · 빈 대접 → 눈구름, 얼음 · 눈 → 햇살 등). 물이 얼음이 된 순간 "Ice!" · 빈 대접에 눈 더미가 생긴 순간 "Snow!" · 얼음이나 눈이 다 녹은 순간 "Water!".
+ *      (둘째 층: 도구를 끌어 대접에 대도 같다. 물에 햇살 등을 오래 대면 김이 되어 빈 대접이 된다 — 낱말 없음. 탁자 빈 자리에 눈 더미가 생긴 순간에도 "Snow!")
+ *   ② 고고의 부탁 셋(자료 r2.asks — "Ice, please!" · "Water, please!" · "Snow, please!")이 그 자리의 부탁 뒤에 붙는다. 들어준 것 = 그 낱말의 것을 방금 만들었다.
+ *   ③ 첫 해 보이기: 고고가 물 대접을 가리키면 눈구름이 날아와 얼린다 → "Ice!" → 빛 고리가 빈 대접에 → 누르면 "Snow!".
+ *   판이 1 이면 아래 2판 마디(createR2)는 만들어지지도 돌지도 않는다(X = null · 모형도 받지 않는다). 1판의 Ice · Water(이름)는 1판의 그 때 그대로다.
+ *   2판 자동 확인 명령: bowl:번호(0 · 1 · 2 — 그 대접을 한 번 누른다) · 대상 이름 b0 · b1 · b2(cold:b0:2 · hot:b1:2 · tap:b2) */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clamp, rand } from '../../../engine/stage.js?v=2';
@@ -46,6 +55,19 @@ export const T = {
   FURN: 1.25, LIGHT: [30, 34],                          // 가구가 나오는 빠르기(1/초 — 0.8초) · 왼쪽 푸른 빛 · 오른쪽 주황 빛의 세기
   SHAKE: 0.05,
 };
+// 2판(Ice · Water · Snow)의 수치 — 판이 2 일 때만 쓰인다(자료에 없는 것. 낱말 · 부탁 문장은 자료 data/learn.js 의 acts.frost.r2)
+export const T2 = {
+  TRAY: { x: 1.3, z: 0.84, gap: 0.72, top: 0.05, drop: 0.6 },   // 쟁반 가운데(탁자 앞 가운데 — 고고 · 1판 물건들보다 앞) · 대접 사이 · 쟁반 윗면 높이 · 솟아오르는 깊이
+  R: 0.28, SOLID: 0.75, PICK_R: 0.36, TOP: 0.27,       // 대접 테두리 반지름 · 고고와 물건이 비켜 가는 몫(× R) · 눌렀다고 보는 반지름 · 도구가 머무는 높이의 바탕(대접 윗면)
+  START: ['water', 'empty', 'water'],                  // 처음 담긴 것(왼쪽부터) — 해 보이기는 물을 얼리고, 빛 고리는 빈 대접에
+  FREEZE: 0.7, SNOW: 0.9, MELT: 1.0, STEAM: 2.6,       // 눈구름 아래 물이 얼음이 되기까지 · 빈 대접에 눈 더미가 차기까지 · 햇살 등 아래 얼음 · 눈이 다 녹기까지 · 물이 김이 되어 마르기까지(초)
+  SNOW_WATER: 0.6, BACK: 0.25,                         // 눈이 녹으면 남는 물 높이 · 도구가 떠난 뒤 하다 만 것이 돌아가는 빠르기(1/초)
+  PARK: 3.2, LINGER: 0.45,                             // 누르면 도구가 머무는 시간 · 다 된 뒤 이만큼 있다가 걸이로 돌아간다
+  HOP: [0.95, 1.12, 1.29], HOP_V: 2.2, G: 12,          // 도착: 들어가면 대접이 하나씩 통 튄다(들어간 지 초) · 튀는 힘 · 떨어지는 힘
+  TWINKLE: [0.7, 1.5], BOB: 0.03,                      // 반짝임 사이 · 숨 쉬듯 부푸는 정도
+  RING_R: 0.42, SHOW: { poke: 0.08, wait: 3.4 },       // 빛 고리 반지름 · 해 보이기: 가리킨 뒤 도구를 부르기까지 · 바뀌기를 기다리는 끝
+  MIME: 2.5, MADE: 2.5,                                // 몸짓 도움에 머무는 시간 · 「방금 만들었다」로 보는 시간(부탁이 읽는다)
+};
 const COL = { snow: '#ffffff', frost: '#cfeaff', ember: '#ffb347', drop: '#8fd0f5', water: '#4aa8e6', waterHot: '#9adbe6', ice: '#dff3ff', pop: '#fff6e2' };
 // 장소의 하늘과 빛(자료의 look 보다 먼저다 — 끝 보고에 적었다): 하늘 판이 화면을 다 덮으므로 sky 는 틈이 났을 때의 바탕일 뿐이다. 햇빛 · 둘레 빛은 자료 그대로(물건과 고고가 전과 같게 보인다). wall 은 감춰져 뜻이 없다
 const LOOPS = new Set(['shiver', 'fan', 'skate', 'warm', 'rollSnow']);
@@ -55,6 +77,7 @@ export async function create(C) {
   const { stage, scene, camera, gogo, brain, things, GOGO, targets, fx, voice, seen, P, name, say } = C, s = gogo.state, B = brain.B, { run, wait, until, walk, face, hop } = brain;
   const DATA = LAB.stations.frost, word = k => LAB.words[k].text, W_COLD = LAB.words.cold, W_HOT = LAB.words.hot, BIG_AT = parseFloat(LAB.thingState.size.words.big.replace(/[^\d.]/g, '')), DUNK_SMALL = LAB.stations.potion.T.DUNK_SMALL, HEX = LAB.stations.potion.colors.hex;
   const [gl, glPlace] = await Promise.all([new GLTFLoader().loadAsync(new URL('../../../assets/lab_frost.glb?v=1', import.meta.url).href), new GLTFLoader().loadAsync(new URL('../../../assets/place_frost.glb?v=1', import.meta.url).href)]), part = {};
+  const R2D = C.R2 ? C.R2('frost') : null, R2G = R2D ? await new GLTFLoader().loadAsync(new URL('../../../assets/frost_r2.glb?v=1', import.meta.url).href).catch(e => { console.error('frost_r2.glb 를 받지 못함', e); return null; }) : null;      // 2판의 모형은 판이 2 일 때만 받는다
   gl.scene.traverse(o => { if (o.isMesh) part[o.name] = o; }); for (const o of Object.values(part)) { o.castShadow = true; o.receiveShadow = true; o.removeFromParent(); }
   const ownSkin = !C.tempSkin, skin = createTempSkin(C), puffs = skin.puffs;      // 온도 겉: 껍데기가 이미 만들었으면 그것을 쓰고, 아니면 여기서 만들어 step 에서 임시로 돌린다
   const v3 = new THREE.Vector3(), v3b = new THREE.Vector3(), vWord = new THREE.Vector3(), TH = Object.values(things), chair = things.chair, cup = things.cup, ball = things.ball;
@@ -167,7 +190,7 @@ export async function create(C) {
   const D = { t: null, ph: '', k: 0, x0: 0, z0: 0 };                                     // 대접에 담그는 중인 작은 물건
   const usable = t => (t.state === 'home' || t.state === 'up' || t.state === 'down') && D.t !== t;
   const headTop = out => out.set(s.pos.x, s.y + 1.1 * s.size, s.pos.z);
-  const topY = t => t.kind === 'bowl' ? 0.3 : t.kind === 'corn' ? 0.14 : t.kind === 'puddle' || t.kind === 'spot' ? 0 : t.kind === 'snow' ? (snow.state === 'man' ? 0.95 : 0.3) : t.kind === 'lump' ? 0.4 : t === GOGO ? s.y + 1.05 * s.size : t.y + (t.ball ? t.r * 2 : t.h) * t.size;
+  const topY = t => t.r2 ? T2.TOP : t.kind === 'bowl' ? 0.3 : t.kind === 'corn' ? 0.14 : t.kind === 'puddle' || t.kind === 'spot' ? 0 : t.kind === 'snow' ? (snow.state === 'man' ? 0.95 : 0.3) : t.kind === 'lump' ? 0.4 : t === GOGO ? s.y + 1.05 * s.size : t.y + (t.ball ? t.r * 2 : t.h) * t.size;
   const topV = (t, out) => out.set(t.x, topY(t) + (t.kind ? 0.25 : 0), t.z);
   const valid = t => !!t && (t.kind === 'puddle' ? t.on && !t.gone : t.kind === 'snow' ? snow.state !== 'none' : t.kind === 'lump' ? lump.on : t.kind ? true : t === GOGO || usable(t));
   const hoverOf = (t, out) => t.kind === 'puddle' ? out.set(t.x - 0.55, 1.25, t.z + 0.35) : out.set(t.x, clamp(topY(t) + T.HOVER, 1.3, 3.0), t.z);
@@ -179,7 +202,7 @@ export async function create(C) {
   function under(x, z) {
     let best = null, bd = 1; const tryT = (t, r) => { const d = Math.hypot(t.x - x, t.z - z) / (T.PAD + r * 0.5); if (d < bd) { bd = d; best = t; } };
     if (!B.hop) tryT(GOGO, 0.36 * s.size); for (const t of TH) if (usable(t)) tryT(t, t.r * t.size);
-    tryT(bowl, bowl.r); tryT(corn, corn.r); if (lump.on) tryT(lump, lump.r); if (snow.state !== 'none') tryT(snow, snow.r);
+    tryT(bowl, bowl.r); tryT(corn, corn.r); if (lump.on) tryT(lump, lump.r); if (snow.state !== 'none') tryT(snow, snow.r); if (X) for (const b of X.bowls) tryT(b, b.r);      // 2판: 대접 셋
     if (best) return best; const p = inPuddle(x, z); if (p) return p;
     if (Math.abs(x) < T.EDGE.X && z > T.EDGE.Z0 && z < T.EDGE.Z1 + 0.15) { spot.x = x; spot.z = z; return spot; } return null;
   }
@@ -203,6 +226,7 @@ export async function create(C) {
   function clear(x, z, skip) {
     for (let n = 0; n < 2; n++) { for (const t of TH) { if (t === skip || !usable(t)) continue; const dx = x - t.x, dz = z - t.z, d = Math.hypot(dx, dz) || 0.001, need = t.r * t.size * 0.85 + 0.38 * s.size; if (d < need) { x = t.x + dx / d * need; z = t.z + dz / d * need; } }
       const dx = x - bowl.x, dz = z - bowl.z, d = Math.hypot(dx, dz) || 0.001, need = bowl.r + 0.36 * s.size; if (d < need) { x = bowl.x + dx / d * need; z = bowl.z + dz / d * need; } }
+    if (X) [x, z] = X.clear(x, z);      // 2판: 대접 셋도 비켜 선다
     return [clamp(x, -C.BENCH.X, C.BENCH.X), clamp(z, C.BENCH.Z0, C.BENCH.Z1)];
   }
   const landed = async tok => { if (B.hop) await until(tok, () => !B.hop); };
@@ -401,7 +425,7 @@ export async function create(C) {
   // ── 눈
   function snowAt(x, z, dt) {
     if (snow.state === 'none') { for (const t of TH) if (usable(t) && Math.hypot(t.x - x, t.z - z) < t.r * t.size + 0.4) return; Object.assign(snow, { state: 'pile', x, z, k: 0, melt: 0, roll: 0, man: 0, head: 0 }); return; }
-    if (snow.state === 'pile' && snow.k < 1 && Math.hypot(snow.x - x, snow.z - z) < 0.6) { snow.k = Math.min(1, snow.k + dt / T.SNOW.hold); if (snow.k >= 1) { seen.add('snowPile'); sfx.pop(); snow.wv += 5; if (gogoFree() && !B.tok && !C.ask.active) run(snowmanTask); } }
+    if (snow.state === 'pile' && snow.k < 1 && Math.hypot(snow.x - x, snow.z - z) < 0.6) { snow.k = Math.min(1, snow.k + dt / T.SNOW.hold); if (snow.k >= 1) { seen.add('snowPile'); sfx.pop(); snow.wv += 5; if (X) X.pile(snow); if (gogoFree() && !B.tok && !C.ask.active) run(snowmanTask); } }
   }
   function stepSnow(dt) {
     if (snow.state === 'none') return; snow.wv += (-90 * snow.wob - 8 * snow.wv) * dt; snow.wob += snow.wv * dt;
@@ -413,12 +437,14 @@ export async function create(C) {
 
   // ───────────────────────── 도구(들고 머물기) ─────────────────────────
   function startApply(w, t) {
+    if (t.r2) { sfx.tick(); B.idle = 0; if (w.state === 'held') C.ask.act(); return; }      // 2판 대접: 고고가 해 보이며 부른 도구는 아이의 일로 세지 않는다
     sfx.tick(); B.idle = 0; C.ask.act();
     if (t === GOGO) { G.fled = null; if (G.mode === 'free') { brain.stop(); gogo.stop(); s.busy = true; G.under = w; } }
   }
   function stopApply(w, t) { if (t === GOGO) { const fled = G.fled === w; if (fled) G.fled = null; if (G.under === w) { G.under = null; if (G.mode === 'free' && !fled && !applied(GOGO)) run(afterGogo); } } }
   /** 머무는 동안: 온도가 움직인다. 큰 것은 느리고 작은 것은 빠르다(÷ 크기). */
   function apply(w, t, dt) {
+    if (t.r2) { X.apply(w, t, dt); return; }      // 2판 대접
     if (t.kind === 'spot') { if (snow.state !== 'none' && Math.hypot(snow.x - t.x, snow.z - t.z) < 0.6) t = snow; else { if (w.dir < 0) snowAt(t.x, t.z, dt); return; } }
     if (t.kind === 'snow') { if (w.dir < 0) snowAt(snow.x, snow.z, dt); else { snow.melt += dt / T.MELT; if (Math.random() < dt * 10) { dripS(); drops(v3.set(snow.x + rand(-0.2, 0.2), 0.15, snow.z + 0.2), 1, 0.5); } } return; }
     if (t === GOGO) { if (G.mode === 'statue') { if (w.dir > 0) G.t -= dt * 2; return; } if (G.mode !== 'free') return; }
@@ -463,6 +489,7 @@ export async function create(C) {
   function onDown(e) {
     takeover(); const x = e.clientX, y = e.clientY; H.t0 = L.clock; H.x0 = x; H.y0 = y; H.drag = false; H.spilled = false; H.tool = H.thing = null; B.idle = 0;
     const w = toolAt(x, y); if (w) { H.tool = w; H.was = w.state; w.state = 'held'; w.aim = null; P.mode = 'tool'; sfx.grab(); w.kv += 4; return; }      // 도구를 집는다
+    if (X) { const b = X.hit(x, y); if (b) { X.tap(b, armed()); return; } }      // 2판: 대접을 눌렀다
     const t = pick(x, y), a = armed(); if (!t) return;
     if (a) { park(a, t); a.armT = T.ARM; if (!t.kind) name(t); return; }                                                                                  // 쉬운 길: 고른 도구가 그 위에 가서 머문다
     if (t === GOGO) { if (G.mode === 'statue') { name(GOGO); blk.jv += 8; G.t -= 0.4; sfx.clink(); } else { name(GOGO); sfx.tick(); C.ask.act(); goSide(); } return; }
@@ -491,7 +518,7 @@ export async function create(C) {
   /** 그쪽 절반의 빈 자리(가장 가까운 것). */
   function freeSpot(to, t, same) {
     const wx = to * clamp(Math.abs(t.x) + (same ? 0.75 : 0), 1.15, 2.5); let best = null, bd = 1e9;
-    for (const ax of [1.15, 1.85, 2.5]) for (const z of [-0.42, 0.32]) { const x = to * ax; if (Math.hypot(x - t.x, z - t.z) < 0.5) continue; let ok = Math.hypot(x - s.pos.x, z - s.pos.z) > 0.6 && Math.hypot(x - corn.x, z - corn.z) > 0.7 && Math.hypot(x - T.STOVE[0], z - T.STOVE[1]) > 0.75 && !(snow.state !== 'none' && Math.hypot(x - snow.x, z - snow.z) < 0.8) && !(lump.on && Math.hypot(x - lump.x, z - lump.z) < 0.8);
+    for (const ax of [1.15, 1.85, 2.5]) for (const z of [-0.42, 0.32]) { const x = to * ax; if (Math.hypot(x - t.x, z - t.z) < 0.5) continue; let ok = Math.hypot(x - s.pos.x, z - s.pos.z) > 0.6 && Math.hypot(x - corn.x, z - corn.z) > 0.7 && Math.hypot(x - T.STOVE[0], z - T.STOVE[1]) > 0.75 && !(snow.state !== 'none' && Math.hypot(x - snow.x, z - snow.z) < 0.8) && !(lump.on && Math.hypot(x - lump.x, z - lump.z) < 0.8) && !(X && X.near(x, z, t.r * t.size + 0.12));
       for (const q of TH) if (q !== t && usable(q) && Math.hypot(x - q.x, z - q.z) < q.r * q.size + t.r * t.size + 0.12) ok = false; const d = Math.hypot(x - wx, z - t.z) + (ok ? 0 : 9); if (d < bd) { bd = d; best = [x, z]; } }
     return best;
   }
@@ -607,7 +634,7 @@ export async function create(C) {
     }
     if (lump.on && lump.hopT < 0 && !moving) { slide(lump, dt, P.mode === 'push' && P.down && H.thing === lump && H.drag); if (lump.fVy || lump.y > 0) { lump.fVy -= THING.GRAVITY * dt; lump.y += lump.fVy * dt; if (lump.y <= 0) { lump.y = 0; lump.fVy = 0; } } }
     if (!moving) collide();
-    stepWater(dt); stepCorn(dt); stepSnow(dt); stepGogo(dt);
+    stepWater(dt); stepCorn(dt); stepSnow(dt); stepGogo(dt); if (X) X.step(dt);
     // 가만두면 혼자 논다(조르는 중 · 도구를 쓰는 중에는 하지 않는다)
     if (!B.tok && G.mode === 'free' && !G.under && !s.moving && !B.hop && !C.ask.active && !P.down && !tools.some(w => w.state !== 'rest' || w.armed) && !moving) { B.idle += dt; if (B.idle > T.IDLE_PLAY) run(idlePlay); } else if (s.moving || P.down) B.idle = 0;
   }
@@ -671,6 +698,7 @@ export async function create(C) {
     t: null, last: null, done: false, ready: () => first.done,
     /** n 번째 해 보이기: 고고가 물건 하나를 밀어 보낸다. 처음은 곁의 사과를 왼쪽(빙판)으로 → "Cold!", 그 뒤로는 번갈아 — 왼쪽 것을 오른쪽으로("Hot!"), 오른쪽 것을 왼쪽으로("Cold!"). */
     show(n) {
+      if (X && X.show(n)) return; if (X) X.ringOff();      // 2판: 첫 해 보이기는 새 것(대접 셋)으로
       first.done = false; first.t = null; if (!gogoFree() || L.sitTok || L.dipTok || !L.here) { first.done = true; return; }
       const ringT = first.pick(), pool = [things.apple, chair, cup, ball].filter(q => usable(q) && q.y < 0.05 && !q.fSend); let t = null, to = 0;
       if (n === 0 && pool.includes(things.apple) && things.apple.x < 0 && things.apple.temp > T.COLD_AT) { t = things.apple; to = -1; }
@@ -686,37 +714,38 @@ export async function create(C) {
       });
     },
     pick: () => [ball, cup, chair, things.apple].find(q => usable(q) && q !== first.t && !q.fSend) || null,
-    ring() { const t = first.pick(); return t ? centerOf(t, vRing) : null; },
-    r() { const t = first.pick(); return t ? Math.max(t.r, t.h * 0.5) * t.size + 0.14 : 0.4; },
+    ring() { if (X && X.ringOn()) return X.ringAt(vRing); const t = first.pick(); return t ? centerOf(t, vRing) : null; },
+    r() { if (X && X.ringOn()) return T2.RING_R; const t = first.pick(); return t ? Math.max(t.r, t.h * 0.5) * t.size + 0.14 : 0.4; },
   };
   const by = n => n === 'gogo' ? GOGO : things[n];
-  const resolve = a => a === 'bowl' ? bowl : a === 'corn' ? corn : a === 'puddle' ? puddles.filter(p => p.on && !p.gone).sort((p, q) => q.born - p.born)[0] : a === 'spot' ? Object.assign(spot, { x: T.SPOT[0], z: T.SPOT[1] }) : a === 'snow' ? snow : a === 'ice' ? lump : by(a);
+  const resolve = a => (X && X.get(a)) || (a === 'bowl' ? bowl : a === 'corn' ? corn : a === 'puddle' ? puddles.filter(p => p.on && !p.gone).sort((p, q) => q.born - p.born)[0] : a === 'spot' ? Object.assign(spot, { x: T.SPOT[0], z: T.SPOT[1] }) : a === 'snow' ? snow : a === 'ice' ? lump : by(a));
   /** 자동 확인: 도구를 그 대상 위에 sec 초 머물게 한다(쉬운 길과 같은 함수). */
   async function hold(w, a, sec, tick) { takeover(); const t = resolve(a); if (!valid(t)) return; C.ask.touch(); park(w, t, 99); for (let i = 0; i < 150 && w.on !== t; i++) await tick(); for (let i = 0; i < sec * 60; i++) { if (w.state === 'park') w.parkT = 99; await tick(); } unpark(w); }
   function miniBowl() { const g = new THREE.Group(), m = part.bowl.clone(), w = new THREE.Mesh(bowlWater.geometry, new THREE.MeshStandardMaterial({ color: COL.water, roughness: 0.1 })); m.castShadow = m.receiveShadow = false; w.position.y = 0.2; g.add(m, w); g.rotation.x = 0.5; return g; }
 
+  const X = R2D ? createR2(R2D) : null;      // 2판 마디(맨 아래 createR2) — 판이 1 이면 null
   return {
-    id: 'frost', title: DATA.title, T, L, G, first, asks: DATA.asks, scenery, place: { ...T.PLACE, gogo: T.GOGO_HOME }, tools, bowl, corn, puddles, snow, lump,
+    id: 'frost', title: DATA.title, T, L, G, first, asks: X ? [...DATA.asks, ...X.asks] : DATA.asks, scenery, place: { ...T.PLACE, gogo: T.GOGO_HOME }, tools, bowl, corn, puddles, snow, lump,
     step, bg, onDown, onMove, onUp,
     /** 들어온다: 가구가 나온다. 지닌 온도로 문턱 깃발을 맞춘다(들어오자마자 "Cold!" 를 외치지 않게). */
-    enter() { L.here = true; L.left = true; B.idle = 0; L.lastBy = {}; first.t = first.last = null; first.done = false; for (const t of [...TH, GOGO]) { t.fCold = t.temp <= T.COLD_AT; t.fHot = t.temp >= T.HOT_AT; t.fsx = t.fsz = 0; t.fSend = null; t.fSent = false; } },
+    enter() { L.here = true; L.left = true; B.idle = 0; L.lastBy = {}; first.t = first.last = null; first.done = false; for (const t of [...TH, GOGO]) { t.fCold = t.temp <= T.COLD_AT; t.fHot = t.temp >= T.HOT_AT; t.fsx = t.fsz = 0; t.fSend = null; t.fSent = false; } if (X) X.enter(); },
     /** 떠난다: 도구는 걸이로, 웅덩이 · 빙판 · 눈 · 팝콘 · 얼음덩이는 걷는다. 온도는 물건에 남는다. 언 고고는 깨고 나온 뒤에 걷는다. */
     leave() {
       L.here = false; L.left = true; L.showTok = null; P.mode = null; H.tool = H.thing = null; for (const w of tools) { const was = w.on; w.on = null; if (was) stopApply(w, was); w.state = 'rest'; w.aim = null; w.armed = false; w.pos.copy(w.rest); w.to.copy(w.rest); }
       if (G.mode === 'statue') breakOut(true); G.mode = 'free'; G.under = G.fled = null; G.skating = false; gogo.mixer.timeScale = 1; brain.stop(); loopOff(); L.sitTok = L.dipTok = L.catchTok = L.snowTok = L.warming = null;
       if (!B.hop && B.where === 'bench' && s.y > 0) hop(s.pos.x, clamp(s.pos.z + 0.7, C.BENCH.Z0, C.BENCH.Z1), 0, 'bench', 0.35);
       for (const p of puddles) if (p.on) p.gone = true; for (const p of pieces) if (p.st !== 'off') p.st = 'away'; snow.state = 'none'; lump.on = false; corn.state = 'full'; corn.temp = 0; corn.keep = corn.n = 0;
-      if (D.t) { D.t.vy = 0; D.t = null; } for (const t of [...TH, GOGO]) { t.fsx = t.fsz = 0; t.fspinV = 0; t.lit = false; t.fSend = null; t.fSent = false; } bowl.lean = 0; bowl.fill = 1; bowl.refill = 0;
+      if (D.t) { D.t.vy = 0; D.t = null; } for (const t of [...TH, GOGO]) { t.fsx = t.fsz = 0; t.fspinV = 0; t.lit = false; t.fSend = null; t.fSent = false; } bowl.lean = 0; bowl.fill = 1; bowl.refill = 0; if (X) X.leave();
     },
     /** 조르면 안 되는 때: 얼어 있는 중 · 미끄러지는 중 · 뛰는 중 · 앉거나 대접에 있는 중 · 도구가 고고 위에 있는 중. */
     busy: () => G.mode !== 'free' || !!B.hop || !!G.under || !!L.sitTok || !!L.dipTok || tools.some(w => w.state === 'held'),
     /** 몸으로 흉내: Cold = 어깨를 움츠리고 덜덜 · Hot = 손부채질. */
-    mime(w, on) { if (!on) { loopOff(); return; } if (w === 'cold') { gogo.act('shiver'); gogo.setMood('cold', 4); say('brr'); } else { gogo.act('fan'); gogo.setMood('hot', 4); say('hot'); } },
-    read: (n, k) => { if (n === 'bowl') return k === 'temp' ? bowl.temp : undefined; const t = by(n); return !t ? undefined : k === 'size' ? t.size : t[k]; },
-    top: (n, out) => n === 'bowl' ? out.set(bowl.x, 0.55, bowl.z) : by(n) ? topOf(by(n), out) : out.set(s.pos.x, 1.2, s.pos.z),
-    mini: n => n === 'bowl' ? miniBowl() : null,
-    wiggle(n) { const t = things[n]; if (n === 'bowl') bowl.wv += 9; else if (t) { t.tvx += rand(-1, 1) * 3; t.tvz += (Math.random() < 0.5 ? -1 : 1) * 6; if (t.y === 0) { t.vy = 1.6; t.y = 0.001; } } else if (n === 'gogo' && !brain.busy) gogo.setMood('wow', 0.8); },
-    summary: () => ({ frost: { mode: G.mode, learned: G.learned, gtemp: +GOGO.temp.toFixed(2), bowl: bowl.temp.toFixed(2) + (bowl.isIce ? ' ice' : '') + (bowl.tint ? ' ' + bowl.tint : '') + ' f' + bowl.fill.toFixed(1), puddles: puddles.filter(p => p.on).map(p => p.x.toFixed(1) + ',' + p.z.toFixed(1) + ' t' + p.temp.toFixed(2) + (p.isIce ? ' ice' : '') + (p.gone ? ' gone' : '')), corn: corn.state + ' ' + corn.temp.toFixed(2), snow: snow.state + ' ' + snow.k.toFixed(2), lump: lump.on, tools: tools.map(w => w.kind + ':' + w.state + (w.armed ? '*' : '') + (w.on ? '>' + w.on.name : '')), pieces: pieces.filter(p => p.st !== 'off').length } }),
+    mime(w, on) { if (X && X.mime(w, on)) return; if (!on) { loopOff(); return; } if (w === 'cold') { gogo.act('shiver'); gogo.setMood('cold', 4); say('brr'); } else { gogo.act('fan'); gogo.setMood('hot', 4); say('hot'); } },
+    read: (n, k) => { if (X && n === 'bowls') return X.read(k); if (n === 'bowl') return k === 'temp' ? bowl.temp : undefined; const t = by(n); return !t ? undefined : k === 'size' ? t.size : t[k]; },
+    top: (n, out) => X && n === 'bowls' ? X.top(out) : n === 'bowl' ? out.set(bowl.x, 0.55, bowl.z) : by(n) ? topOf(by(n), out) : out.set(s.pos.x, 1.2, s.pos.z),
+    mini: n => n === 'bowl' ? miniBowl() : X && n === 'bowls' ? X.mini() : null,
+    wiggle(n) { if (X && n === 'bowls') return X.wiggle(); const t = things[n]; if (n === 'bowl') bowl.wv += 9; else if (t) { t.tvx += rand(-1, 1) * 3; t.tvz += (Math.random() < 0.5 ? -1 : 1) * 6; if (t.y === 0) { t.vy = 1.6; t.y = 0.001; } } else if (n === 'gogo' && !brain.busy) gogo.setMood('wow', 0.8); },
+    summary: () => ({ frost: { mode: G.mode, learned: G.learned, gtemp: +GOGO.temp.toFixed(2), bowl: bowl.temp.toFixed(2) + (bowl.isIce ? ' ice' : '') + (bowl.tint ? ' ' + bowl.tint : '') + ' f' + bowl.fill.toFixed(1), puddles: puddles.filter(p => p.on).map(p => p.x.toFixed(1) + ',' + p.z.toFixed(1) + ' t' + p.temp.toFixed(2) + (p.isIce ? ' ice' : '') + (p.gone ? ' gone' : '')), corn: corn.state + ' ' + corn.temp.toFixed(2), snow: snow.state + ' ' + snow.k.toFixed(2), lump: lump.on, tools: tools.map(w => w.kind + ':' + w.state + (w.armed ? '*' : '') + (w.on ? '>' + w.on.name : '')), pieces: pieces.filter(p => p.st !== 'off').length }, ...(X ? X.summary() : null) }),
     auto: {
       spill: a => { takeover(); C.ask.touch(); spill(a || 'front'); },
       cold: (a, b, tick) => hold(CLOUD, a, +b || 1, tick), hot: (a, b, tick) => hold(LAMP, a, +b || 1, tick),
@@ -728,7 +757,149 @@ export async function create(C) {
       move: async (a, b, tick) => { const t = resolve(a), c = stage.screenOf(v3.set(t.x, P.mode === 'tool' ? T.HOLD_Y : 0, t.z)), x0 = P.x, y0 = P.y, n = Math.max(1, Math.round((+b || 0.3) * 60)); for (let i = 1; i <= n; i++) { P.x = x0 + (c.x - x0) * i / n; P.y = y0 + (c.y - y0) * i / n; onMove({ clientX: P.x, clientY: P.y }); await tick(); } },
       up: () => { P.down = false; onUp(); P.mode = null; }, out: () => takeOut(),
       dbg: () => console.log('DBG ' + JSON.stringify({ seen: [...seen], said: voice.said, ...this_summary() })),
+      ...(X ? X.auto : null),
     },
   };
+  // ───────────────────────── 2판(학습설계 v1 · 묶음 8-1): 뒷마당에 눈이 더 쌓이고 대접이 셋이 된다 — Ice · Water · Snow. 판이 1 이면 불리지 않는다 ─────────────────────────
+  function createR2(R) {
+    const K = T2, WD = C.WORDS, [ICE, WATER, SNOW] = R.words.map(x => x.w), vW = new THREE.Vector3(), vA = new THREE.Vector3(), has = n => !!gogo.info[n];      // 낱말은 자료의 이름으로(ICE = 물이 언 순간 · WATER = 얼음 · 눈이 다 녹은 순간 · SNOW = 눈 더미가 생긴 순간)
+    const pm = n => { let m = null; if (R2G) R2G.scene.traverse(o => { if (o.isMesh && o.name === n) m = o; }); return m; };
+    const mTray = pm('r2tray'), mBowl = pm('r2bowl'), mIce = pm('r2ice'), mSnow = pm('r2snow'), mDrift = pm('r2drift'), arrived = [];
+    // 더 쌓인 눈: 장소 묶음에 넣는다(이 자리에 있을 때만 보인다)
+    if (mDrift) { mDrift.material = Object.assign(mDrift.material.clone(), { side: THREE.DoubleSide }); mDrift.castShadow = false; mDrift.receiveShadow = true; scenery.add(mDrift); arrived.push('snowDrift'); }
+    // 대접 셋이 얹힌 쟁반: 1판의 가구처럼 탁자에서 솟는다
+    const tray = new THREE.Group(); if (mTray) { mTray.position.set(0, K.TRAY.top, 0); mTray.castShadow = mTray.receiveShadow = true; tray.add(mTray); }
+    const waterGeo = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), cIce = new THREE.Color(COL.ice);
+    const bowls = [-1, 0, 1].map((k, i) => {
+      const grp = new THREE.Group(), lx = k * K.TRAY.gap, bm = mBowl ? (i ? mBowl.clone() : mBowl) : new THREE.Mesh(new THREE.CylinderGeometry(K.R, K.R * 0.7, 0.2, 20).translate(0, 0.1, 0), new THREE.MeshStandardMaterial({ color: '#bfe3f7' }));
+      bm.castShadow = bm.receiveShadow = true; grp.add(bm);
+      const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: COL.water, transparent: true, opacity: 0.86, roughness: 0.06, envMapIntensity: 1.6 })); water.receiveShadow = true; grp.add(water);
+      const ice = mIce ? mIce.clone() : new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.15, 9).translate(0, 0.075, 0)); ice.material = iceMat(); ice.material.color.set('#8ccfff'); ice.material.emissiveIntensity = 0.35; ice.position.y = 0.05; grp.add(ice);      // 얼음은 테두리 위로 살짝 솟고 푸르게 빛난다(빈 대접과 한눈에 다르게)
+      const sn = mSnow ? mSnow.clone() : new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8)); sn.position.y = 0.04; sn.castShadow = true; grp.add(sn);
+      grp.position.set(lx, K.TRAY.top, 0); tray.add(grp);
+      const st = K.START[i] || 'water';
+      return { kind: 'r2bowl', r2: true, name: 'b' + i, i, x: K.TRAY.x + lx, z: K.TRAY.z, r: K.R, st, lvl: st === 'empty' ? 0 : 1, ice: 0, snow: 0, on: false, release: 0, hy: 0, hv: 0, sq: 0, hopped: false, grp, water, iceM: ice, snowM: sn };
+    });
+    rise(tray, K.TRAY.x, K.TRAY.z, K.TRAY.drop); if (mBowl) arrived.unshift('bowls3');
+    for (const b of bowls) solids.push({ x: b.x, z: b.z, r: K.R * K.SOLID, on: () => L.vis > 0.9 });      // 고고와 미끄러지는 물건이 비켜 간다
+    const S = { t: 0, tw: 1, made: '', madeT: 99, ringB: null, lastBy: {}, used: { ice: 0, water: 0, snow: 0, tap: 0, steam: 0 } };
+    const toolFor = b => b.st === 'ice' || b.st === 'snow' ? LAMP : CLOUD, posOf = (b, out, y = 0.2) => out.set(b.x, y + b.hy, b.z);
+    /** 새 낱말을 외친다(같은 낱말은 2.5초 · 다른 대접이면 0.6초 — 1판의 Cold · Hot 과 같은 규칙). */
+    function shout(w, at, by) {
+      const g = S.lastBy[w] && S.lastBy[w] !== by ? T.OTHER_GAP : undefined; S.lastBy[w] = by;
+      if (voice.word(WD[w].text + '!', () => vW.copy(at), { by, cls: WD[w].cls || 'shout', gap: g })) S.used[w] = (S.used[w] || 0) + 1;
+    }
+    const madeIt = w => { S.made = w; S.madeT = 0; };
+    const react = b => { if (gogoFree() && !B.tok && !C.ask.active && !P.down) { gogo.lookAt(posOf(b, vA)); gogo.setMood('wow', 0.9); say('wow'); } };
+    /** 대접이 바뀌었다(낱말은 이때 한 번): 물 → 얼음 "Ice!" · 빈 것 → 눈 "Snow!" · 얼음 · 눈 → 물 "Water!" · 물 → 빈 것(김 — 낱말 없음). */
+    function become(b, st) {
+      const was = b.st; b.st = st; b.hv += 1.6; b.release = K.LINGER; const at = posOf(b, vA, 0.45).clone();
+      if (st === 'ice') { b.ice = 1; shout(ICE, at, b.name); madeIt(ICE); crack(); frostBurst(posOf(b, v3, 0.25), 14, 0.22); seen.add('r2ice'); }
+      else if (st === 'snow') { b.snow = 1; b.lvl = 0; shout(SNOW, at, b.name); madeIt(SNOW); sfx.pop(); snowS(); puffs.emit(posOf(b, v3, 0.35), COL.snow, 10, 0.2, { vr: 0.6, size: 0.07, a: 0.95, g: 1.4, life: [0.5, 0.9] }); seen.add('r2snow'); }
+      else if (st === 'water') { b.lvl = was === 'snow' ? K.SNOW_WATER : Math.max(b.lvl, 0.3); b.ice = 0; b.snow = 0; shout(WATER, at, b.name); madeIt(WATER); drops(posOf(b, v3, 0.2), 10, 1.6); sfx.splat(); seen.add('r2water'); }
+      else { b.lvl = 0; S.used.steam++; steamS(0.12); puffs.steam(posOf(b, v3, 0.2), 10, 0.2, 0.9, 1.2); seen.add('r2steam'); }
+      react(b);
+    }
+    /** 도구가 대접 위에 머무는 동안(1판의 apply 가 부른다). 눈구름: 물 → 얼음 · 빈 것 → 눈 더미 / 햇살 등: 얼음 · 눈 → 물 · 물 → 김. */
+    function apply(w, b, dt) {
+      b.on = true;
+      if (w.dir < 0) {
+        if (b.st === 'water') { b.ice = Math.min(1, b.ice + dt / K.FREEZE); if (Math.random() < dt * 14) fx.spark(v3.set(b.x + rand(-0.15, 0.15), 0.12 + 0.13 * b.lvl, b.z + rand(-0.12, 0.12)), COL.frost, 1, 0.03, 0.4); if (b.ice >= 1) become(b, 'ice'); }
+        else if (b.st === 'empty') { b.snow = Math.min(1, b.snow + dt / K.SNOW); if (Math.random() < dt * 20) flakes(v3.set(b.x + rand(-0.12, 0.12), 0.55, b.z + rand(-0.1, 0.1)), 1, 0.1, 1.2); if (b.snow >= 1) become(b, 'snow'); }
+      } else {
+        if (b.st === 'ice') { b.ice = Math.max(0, b.ice - dt / K.MELT); if (Math.random() < dt * 9) dripS(); if (b.ice <= 0) become(b, 'water'); }
+        else if (b.st === 'snow') { b.snow = Math.max(0, b.snow - dt / K.MELT); b.lvl = K.SNOW_WATER * (1 - b.snow); if (Math.random() < dt * 9) dripS(); if (b.snow <= 0) become(b, 'water'); }
+        else if (b.st === 'water') { b.lvl = Math.max(0, b.lvl - dt / K.STEAM); if (Math.random() < dt * 10) puffs.steam(v3.set(b.x + rand(-0.12, 0.12), 0.2, b.z + rand(-0.1, 0.1)), 1, 0.05, 0.7, 0.9); if (Math.random() < dt * 4) hiss(0.06, { g: 0.03, f: 4200 }); if (b.lvl <= 0.02) become(b, 'empty'); }
+      }
+    }
+    /** 대접을 눌렀다(a = 고른 도구가 있으면 그것이 간다 — 1판의 쉬운 길). 고른 것이 없으면 그 대접에 맞는 도구가 날아와 머문다. */
+    function tap(b, a) {
+      C.ask.act(); B.idle = 0; b.hv += 2.0; sfx.tick(); S.used.tap++;
+      if (a) { park(a, b); a.armT = T.ARM; return; }
+      const w = toolFor(b); if (w.state === 'park' && w.aim === b) return; park(w, b, K.PARK);
+    }
+    /** 화면의 (x, y) 에 있는 대접(가장 가까운 것). */
+    function hit(x, y) {
+      if (!L.here || L.vis < 0.9) return null; let best = null, bd = 1e9;
+      for (const b of bowls) { if (!pxNear(x, y, b.x, 0.12 + b.hy, b.z, K.PICK_R)) continue; const c = stage.screenOf(v3.set(b.x, 0.12, b.z)), d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = b; } }
+      return best;
+    }
+    /** 빛 고리를 띄울 대접: 빈 것(→ Snow) → 물(→ Ice) → 얼음 · 눈(→ Water). 방금 해 보인 것은 빼고. */
+    const ringPick = except => { for (const st of ['empty', 'water', 'ice', 'snow']) { const b = bowls.find(q => q.st === st && q !== except); if (b) return b; } return null; };
+    /** 첫 손길의 해 보이기(2판): n = 0 — 물 대접을 가리키면 눈구름이 날아와 얼린다 → "Ice!" (물이 없으면 녹이기 · 눈 내리기). n 이 홀수이면 얼음 · 눈을 햇살 등으로 녹여 보인다 → "Water!".
+     *  그 밖에는 false(1판의 해 보이기가 돈다 — 물건을 밀어 보낸다). */
+    function show(n) {
+      if (!L.here || !gogoFree() || L.sitTok || L.dipTok || tools.some(w => w.state === 'park' || w.state === 'held' || w.armed)) return false;      // 도구를 다른 일에 쓰는 중이면 1판의 해 보이기로(남이 쓰는 도구를 빼앗지 않는다)
+      const order = n === 0 ? ['water', 'ice', 'snow', 'empty'] : n % 2 === 1 ? ['ice', 'snow'] : null; if (!order) return false;
+      let b = null; for (const st of order) { b = bowls.find(q => q.st === st); if (b) break; } if (!b) return false;
+      first.done = false; first.t = null; S.ringB = null;
+      run(async tok => {
+        L.showTok = tok; await landed(tok); const st0 = b.st;
+        s.faceTo = Math.atan2(b.x - s.pos.x, b.z - s.pos.z); gogo.lookAt(posOf(b, v3)); gogo.pose('poke', 1); say('hm'); await wait(tok, K.SHOW.poke);
+        park(toolFor(b), b, K.PARK + 1); b.hv += 1.6; seen.add('firstShow');
+        await until(tok, () => b.st !== st0, K.SHOW.wait); gogo.pose('poke', 0); first.done = true; gogo.setMood('joy', 0.8); await wait(tok, 0.5);
+        const r = ringPick(b); S.ringB = r;      // 내밀기: 다음 대접을 가리킨다
+        if (r) { gogo.lookAt(posOf(r, v3)); s.faceTo = Math.atan2(r.x - s.pos.x, r.z - s.pos.z); gogo.pose('reach', 1); gogo.setMood('smile', 1.6); say('want'); await wait(tok, 1.3); gogo.pose('reach', 0); }
+        await face(tok, 0);
+      });
+      return true;
+    }
+    /** 몸으로 흉내(부탁의 몸짓 도움): Ice = 몸을 감싸고 덜덜 · Water = 손을 흔들어 출렁출렁 · Snow = 높이 팔을 뻗어 눈송이를 받는다. 끌 때는 제 동작만 거두고 false(1판의 끄기가 이어 돈다). */
+    function mime(word, on) {
+      if (!on) { if (s.act && (s.act.name === 'reachHigh' || s.act.name === 'wave')) s.act = null; gogo.pose('hands', 0); gogo.pose('reach', 0); return false; }
+      const c = bowls[1];
+      if (word === ICE) { gogo.act('shiver'); gogo.pose('hands', 1); gogo.setMood('cold', 4); gogo.lookAt(posOf(c, v3)); say('brr'); frostBurst(v3.set(s.pos.x, s.y + 0.8 * s.size, s.pos.z + 0.2), 8, 0.3); return true; }
+      if (word === WATER) { gogo.lookAt(posOf(c, v3)); if (has('wave')) gogo.act('wave', { mood: 'smile', hold: K.MIME }); else gogo.pose('reach', 1); gogo.setMood('smile', 4); say('hm'); drops(v3.set(s.pos.x + 0.3 * s.size, s.y + 0.9 * s.size, s.pos.z + 0.2), 6, 1.2); return true; }
+      if (word === SNOW) { gogo.lookAt(v3.set(s.pos.x, s.y + 4, s.pos.z + 0.6)); if (has('reachHigh')) gogo.act('reachHigh', { mood: 'wow', hold: K.MIME }); else gogo.pose('reach', 1); say('wow'); for (let i = 0; i < 6; i++) flakes(v3.set(s.pos.x + rand(-0.4, 0.4), s.y + 1.6 * s.size, s.pos.z + rand(-0.2, 0.3)), 1, 0.1, 1.0); return true; }
+      return false;
+    }
+    /** 부탁(자료 r2.asks 의 문장 그대로): 앞 낱말 = 만들 것. 들어준 것 = 방금(MADE 초 안에) 그것을 만들었다. 앞 조건 = 만들 수 있는 대접이 있다(얼음은 물 · 물은 얼음이나 눈 · 눈은 빈 대접). */
+    const NEED = { [ICE]: 'bowls.water>=1', [WATER]: 'bowls.solid>=1', [SNOW]: 'bowls.empty>=1' };
+    const asks = R.asks.map(say => { const w = say.replace(/[!.,]/g, '').toLowerCase().split(/\s+/)[0]; return { say, thing: 'bowls', want: 'made=' + w, words: [w], need: NEED[w] }; }).filter(a => WD[a.words[0]] && a.need);
+    /** 부탁이 읽는 상태: made = 방금 만든 것 · water · solid · empty = 그 대접의 수. */
+    const read = k => k === 'made' ? (S.madeT < K.MADE ? S.made : '') : k === 'water' ? bowls.filter(b => b.st === 'water').length : k === 'solid' ? bowls.filter(b => b.st === 'ice' || b.st === 'snow').length : k === 'empty' ? bowls.filter(b => b.st === 'empty').length : undefined;
+    function step(dt) {
+      S.t += dt; S.madeT += dt;
+      for (const b of bowls) {
+        if (!b.on) {      // 도구가 떠났다: 하다 만 것은 천천히 돌아간다
+          if (b.st === 'water' && b.ice > 0) b.ice = Math.max(0, b.ice - K.BACK * dt); else if (b.st === 'empty' && b.snow > 0) b.snow = Math.max(0, b.snow - K.BACK * dt);
+          else if (b.st === 'ice' && b.ice < 1) b.ice = Math.min(1, b.ice + K.BACK * dt); else if (b.st === 'snow' && b.snow < 1) { b.snow = Math.min(1, b.snow + K.BACK * dt); b.lvl = K.SNOW_WATER * (1 - b.snow); }
+        }
+        b.on = false;
+        if (b.release > 0 && (b.release -= dt) <= 0) for (const w of tools) if (w.state === 'park' && w.aim === b) unpark(w);      // 다 됐다 — 도구는 걸이로
+        if (!b.hopped && L.here && S.t >= K.HOP[b.i]) { b.hopped = true; b.hv += K.HOP_V; fx.spark(posOf(b, v3, 0.35), '#ffffff', 6, 0.2, 0.9, { up: true }); sfx.tick(); }      // 도착: 하나씩 통
+        b.hv -= K.G * dt; b.hy += b.hv * dt; if (b.hy <= 0) { b.hy = 0; if (b.hv < -1.2) { b.sq = Math.min(0.35, -b.hv * 0.08); b.hv *= -0.28; } else b.hv = 0; }
+        b.sq += (0 - b.sq) * Math.min(1, 9 * dt);
+      }
+      if (L.here && L.vis >= 1 && (S.tw -= dt) <= 0) { S.tw = rand(...K.TWINKLE); const b = bowls[Math.floor(Math.random() * 3)]; fx.spark(v3.set(b.x + rand(-0.2, 0.2), 0.3 + rand(0, 0.15), b.z + 0.1), '#fff3b0', 1, 0.04, 0.5, { up: true }); }      // 살짝 반짝인다
+      // 모습: 물 높이 · 얼음 · 눈 더미
+      const br = 1 + Math.sin(L.clock * 1.6) * K.BOB;
+      for (const b of bowls) {
+        b.grp.position.y = K.TRAY.top + b.hy; b.grp.scale.set(br * (1 + b.sq * 0.5), (1 - b.sq) / br, br * (1 + b.sq * 0.5));
+        const lv = b.st === 'empty' ? 0 : b.lvl, iceK = b.st === 'snow' ? 0 : b.ice;
+        b.water.visible = lv > 0.02 && iceK < 0.97; b.water.position.y = 0.045 + 0.13 * lv; b.water.scale.setScalar(0.17 + 0.05 * lv); b.water.material.color.set(COL.water).lerp(cIce, iceK * 0.8);
+        b.iceM.visible = iceK > 0.02 && lv > 0.02; b.iceM.scale.set(0.85 + 0.15 * lv, Math.max(0.02, iceK * (0.35 + 0.95 * lv)), 0.85 + 0.15 * lv);
+        b.snowM.visible = b.snow > 0.02; b.snowM.scale.set(Math.max(0.03, 0.4 + 0.6 * b.snow), Math.max(0.03, b.snow), Math.max(0.03, 0.4 + 0.6 * b.snow));
+      }
+    }
+    // 자동 확인(진짜 손가락과 같은 길)
+    const auto2 = {
+      /** 그 번호의 대접을 한 번 누른다. */
+      bowl: a => { const b = bowls[+a || 0]; if (!b) return; const c = stage.screenOf(v3.set(b.x, 0.12 + b.hy, b.z)); P.x = c.x; P.y = c.y; P.down = true; C.ask.touch(); if (C.first) C.first.touch(); onDown({ clientX: c.x, clientY: c.y }); P.down = false; onUp(); P.mode = null; },
+    };
+    return { bowls, asks, read, apply, tap, hit, show, mime, step, auto: auto2,
+      get: a => bowls.find(b => b.name === a) || null,
+      near: (x, z, r) => bowls.some(b => Math.hypot(b.x - x, b.z - z) < K.R + r),
+      clear(x, z) { for (const b of bowls) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz) || 0.001, need = K.R + 0.36 * s.size; if (d < need) { x = b.x + dx / d * need; z = b.z + dz / d * need; } } return [x, z]; },
+      /** 탁자 빈 자리에 눈 더미가 생긴 순간(1판의 눈 더미) — "Snow!" */
+      pile(sn) { shout(SNOW, v3.set(sn.x, 0.55, sn.z).clone(), 'snow'); madeIt(SNOW); },
+      ringOn: () => !!S.ringB, ringOff() { S.ringB = null; }, ringAt: out => posOf(S.ringB, out, 0.16),
+      top: out => posOf(bowls[1], out, 0.5), mini() { const g = new THREE.Group(); if (mBowl) { const m = mBowl.clone(); m.castShadow = m.receiveShadow = false; g.add(m); } g.rotation.x = 0.5; return g; },
+      wiggle() { for (const b of bowls) b.hv += 2.2; sfx.tick(); },
+      enter() { S.t = 0; S.ringB = null; S.lastBy = {}; for (const b of bowls) { b.hopped = false; b.release = 0; } },
+      leave() { S.ringB = null; for (const b of bowls) { b.on = false; b.release = 0; b.hv = 0; b.hy = 0; if (b.st === 'water') b.ice = 0; else if (b.st === 'empty') b.snow = 0; else if (b.st === 'ice') b.ice = 1; else b.snow = 1; } },
+      summary: () => ({ round: 2, r2: { arrived, bowls: bowls.map(b => b.st + (b.st === 'water' ? ' ' + b.lvl.toFixed(1) : '') + (b.ice > 0 && b.st !== 'ice' ? ' i' + b.ice.toFixed(1) : '') + (b.snow > 0 && b.st !== 'snow' ? ' s' + b.snow.toFixed(1) : '')), made: S.madeT < K.MADE ? S.made : '', ring: S.ringB ? S.ringB.name : '', used: S.used } }),
+    };
+  }
   function this_summary() { return { mode: G.mode, gogo: [s.pos.x.toFixed(2), s.pos.z.toFixed(2), s.y.toFixed(2), s.act ? s.act.name : '', s.mood], temps: Object.fromEntries(targets.map(t => [t.name, t.temp.toFixed(2)])), bowl: bowl.temp.toFixed(2) + (bowl.isIce ? ' ice' : '') + (bowl.tint || ''), puddles: puddles.filter(p => p.on).map(p => p.temp.toFixed(2) + (p.isIce ? 'ice' : '') + (p.gone ? 'gone' : '')), corn: corn.state, snow: snow.state + snow.k.toFixed(2), tools: tools.map(w => w.state + (w.on ? '>' + w.on.name : '')), errors: brain.errors }; }
 }

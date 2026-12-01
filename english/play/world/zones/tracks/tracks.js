@@ -13,10 +13,10 @@
  *   · drag:x0:y0:x1:y1(화면에서 끈다) · press:이름(print · bushL · bushR · pond · doghouse · drift · tree · snowman · empty · duck · cat · dog · gogo) */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAct } from '../../engine/act.js?v=1';
+import { createAct } from '../../engine/act.js?v=81';
 import { clamp } from '../../engine/stage.js';
 import { sfx, tone, hiss } from '../../engine/sound.js';
-import { createCritter } from '../../engine/critter.js?v=1';
+import { createCritter } from '../../engine/critter.js?v=81';
 
 // ───────────────────────── 수치(자료에 없어 여기 둔 것 — 준호가 만져 보고 바꾼다) ─────────────────────────
 const T = {
@@ -37,6 +37,17 @@ const T = {
   FIREFLY_AFTER: 4.5, FIREFLIES: 14, FIRE_GROW: 0.4, FIRE_SEC: 9, FIRE_JUMPS: 4,   // 빛을 이만큼 한곳에 두면 반딧불이 모인다 · 마리 수 · 빛이 커지는 몫 · 머물다 흩어지는 초 · 고고가 잡으려 뛰는 횟수
   OWL_OPEN: 0.35, OWL_SPIN: 0.9, OWL_SLEEP: 3.5,       // 부엉이: 눈을 뜨는 초 · 고개 한 바퀴 · 빛이 떠난 뒤 다시 조는 때
   HAT_HOLD: 0.25, HAT_KEEP: 9, IDLE: 10, SWEEP: { R: 1.2, W: 2.2, SEC: 3.2 },   // 눈사람을 이만큼 비추면 모자 소동 · 고고가 모자를 쓰고 있는 초 · 가만두면 혼자 노는 때 · 확인용 sweep(반지름 · 도는 빠르기 · 초)
+  PEEK_U: 0.9,                                          // 다시 해 보이기(두 번째부터): 빛이 발자국을 이만큼만 따라가다 멈추고 고고가 아이 쪽을 돌아본다(찾기까지 가지 않는다 — 묶음 8-1)
+};
+// 2판(학습설계 v1 · 자료 data/learn.js 의 acts.D2.r2 — 판이 2 일 때만 쓴다): 속이 빈 통나무가 와 있다 — 큰 토끼 · 작은 토끼가 크고 작은 발자국을 섞어 찍으며 통나무로 숨고, 아기 부엉이는 통나무 등의 옹이 구멍에 숨는다
+const T2 = {
+  LOG: [-0.15, 0.8, 0.52], LOG_L: 1.5, LOG_R: 0.44, KNOT_X: 0.38,      // 통나무: 바닥 가운데 x · z · 돈 각(입구가 왼쪽 앞을 본다) · 길이 · 반지름 · 옹이 구멍(tools/make_tracks_r2.py 와 같다)
+  STARTS: [[-2.35, 0.3], [-2.0, -1.0], [-2.3, 1.75]], LIGHT0: [-1.6, 0.85],   // 토끼 발자국이 시작되는 곳(돌아가며) · 2판에서 처음 빛이 놓인 곳(발자국과 통나무 입구가 함께 빛 속에)
+  SIZE: { big: 1.4, small: 0.85 }, PRINT: { big: 1.3, small: 0.72 }, SIDE: 0.17, LAG: 0.14,   // 토끼 몸 크기 · 발자국 크기 · 큰 발자국과 작은 발자국이 벌어진 폭 · 작은 발자국이 뒤처진 몫
+  FOL_PAD: 0.42, FOL_N: 3, FOL_AHEAD: 0.6,              // 빛 가운데가 이만큼 안을 지나면(가려는 곳도 이만큼 + AHEAD 안일 때) 그 자국을 「따라갔다」 · 이보다 많은 자국을 따라가면 "Follow!"(자료: 세 자국 넘게)
+  POP: 0.5, HERE_AT: 0.9, HERE_GAP: 0.35, HERE_HOLD: 1.1,   // 통나무에서 튀어나오는 초 · 내려앉고 손을 들기까지("Here!") · 작은 토끼 · 부엉이가 따라 드는 사이 · 손을 들고 있는 초
+  OUT_SEC: 9, LEAVE: 0.45, SNEAK: 1.6, R1_AFTER: 5,     // 나와서 노는 초 · 쏙 사라지는 초 · 어둠 속을 걷는 빠르기 · 토끼를 찾은 뒤 1판 동물들이 나오기 시작할 때까지
+  OWL_SIZE: 0.75, RUSTLE: 3.1, GLINT: 1.7, DID_SEC: 2, // 아기 부엉이 크기 · 통나무가 들썩이는 사이 · 눈 얹은 통나무가 반짝이는 사이 · 부탁이 읽는 「방금 한 일」이 남아 있는 초
 };
 
 const C = await createAct('D2', { cam: T.CAM, sky: T.SKY, hemi: T.HEMI, sun: { color: T.MOON.color, power: T.MOON.power, pos: T.MOON.pos }, exposure: T.EXPOSURE, home: T.HOME, bounds: T.BOUNDS, game: 'detective-tracks', sparks: 260,
@@ -101,6 +112,30 @@ const O = { st: 'sleep', t: 0, spin: 0, away: 0 };
 // 반딧불(작은 빛 알갱이 한 무리)
 const flies = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 6, 5), basic('#f2ff9a'), T.FIREFLIES); flies.frustumCulled = false; scene.add(flies);
 const FF = { on: false, k: 0, t: 0, jumpIn: 0, age: 0, jumps: 0, spent: false }, mat4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), eul = new THREE.Euler(), scl = V(1, 1, 1);
+
+// ───────────────────────── 2판: 통나무 · 토끼 둘 · 아기 부엉이(판이 2 일 때만 만들고 받는다) ─────────────────────────
+/** 통나무 자리(입구 쪽이 -x)를 마당 좌표로. */
+const lw = (lx, lz, y, out) => { const c = Math.cos(T2.LOG[2]), sn = Math.sin(T2.LOG[2]); return out.set(T2.LOG[0] + lx * c + lz * sn, y, T2.LOG[1] - lx * sn + lz * c); };
+let N = null, asks2 = null; const W2 = new Set(), FOL = new WeakMap();
+const OPEN = lw(-T2.LOG_L / 2, 0, 0, V(0, 0, 0)), DOOR = lw(-T2.LOG_L / 2 - 0.32, 0, 0, V(0, 0, 0)), KNOT = lw(T2.KNOT_X, 0, 2 * T2.LOG_R, V(0, 0, 0));
+if (C.round >= 2 && C.R2) {
+  for (const w of ['follow', 'here']) { if (C.R2.words.some(x => x.w === w)) W2.add(w); else C.errors.push('2판 낱말이 자료에 없다: ' + w); }
+  const g2 = await new GLTFLoader().loadAsync(new URL('../../assets/tracks_r2.glb?v=1', import.meta.url).href), q = {};
+  g2.scene.traverse(o => { q[o.name] = o; });
+  const log = q.log; log.position.set(T2.LOG[0], 0, T2.LOG[1]); log.rotation.y = T2.LOG[2]; log.castShadow = true; log.receiveShadow = true; log.material.side = THREE.DoubleSide; scene.add(log);
+  const mk = () => { const m = new THREE.InstancedMesh(q.printRabbit.geometry, printMat, T.PRINT_MAX); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
+  const rb = []; for (const kind of ['big', 'small']) { const c = await createCritter(scene, 'rabbit', { size: T2.SIZE[kind] }); c.root.visible = false; rb.push({ c, kind, pos: V(DOOR.x, 0, DOOR.z), vis: 0, visV: 0, show: 0, raise: 0, raiseT: 0, from: V(0, 0, 0), to: V(0, 0, 0), hopIn: 1 + rb.length }); }
+  const ow = await createCritter(scene, 'owl', { size: T2.OWL_SIZE }); ow.root.visible = false;
+  DEF.duck.start = [1.0, -1.2];                                                                 // 2판: 오리가 처음 숨으러 가는 길이 통나무를 지나지 않게(연못 옆에서 시작)
+  // 숨은 것의 반짝이는 눈: 큰 토끼 · 작은 토끼(통나무 입구 속) · 아기 부엉이(옹이 구멍 속)
+  const eye = (lx, lz, y, k, col) => { const m = new THREE.Mesh(eyeGeo, basic(col)); m.visible = false; scene.add(m); return { m, p: lw(lx, lz, y, V(0, 0, 0)), k }; };
+  const ex = -T2.LOG_L / 2 + 0.03, eyes = [eye(ex, -0.16, 0.5, 1, '#fff0a0'), eye(ex, -0.02, 0.5, 1, '#fff0a0'), eye(ex, 0.12, 0.3, 0.7, '#fff0a0'), eye(ex, 0.21, 0.3, 0.7, '#fff0a0'),
+    eye(T2.KNOT_X - 0.035, 0.02, 2 * T2.LOG_R + 0.05, 0.6, '#ffd84a'), eye(T2.KNOT_X + 0.035, 0.02, 2 * T2.LOG_R + 0.05, 0.6, '#ffd84a')];
+  N = { log, rb, ow, eyes, mb: mk(), ms: mk(), st: 'hid', t: 0, by: '', here: 0, si: 0, plans: 0, wu: 0, wpos: V(0, 0, 0), trace: null, nameT: -1, did: '', didT: 0, sh: { x: 0, v: 0 }, rIn: 1.2, gIn: 0.6, blink: 0,
+    owl: { vis: 0, visV: 0, show: 0, rise: 0, raise: 0, raiseT: 0 }, tr: { pts: [], path: [], n: 0, len: 0, fading: false, fade: 1 }, finds: 0, follows: 0, heres: 0 };
+  // 2판의 새 부탁(자료 r2.asks 의 문장) — 들어준 것으로 보는 것은 「아이가 방금 한 일」(did — T2.DID_SEC 뒤 비운다). 낱말을 그 때(자료)에 아직 두 번 못 들었으면 조르지 않는다(can.낱말)
+  asks2 = [...W2].map(w => ({ say: C.R2.asks.find(x => x.toLowerCase().replace(/[^a-z ]/g, '').trim() === w), thing: 'rabbit', want: 'did=' + w, words: [w], need: 'can.' + w, k: w })).filter(a => a.say);
+}
 
 // ───────────────────────── 상태 ─────────────────────────
 const L = { x: T.LIGHT0[0], y: 0, z: T.LIGHT0[1], tx: T.LIGHT0[0], ty: 0, tz: T.LIGHT0[1], by: null, still: 0, k: 1 };      // 빛이 닿은 곳 · 가려는 곳 · 누가 비추나('kid' · 'gogo') · 가만히 있은 초 · 커진 몫
@@ -259,20 +294,24 @@ function direct(dt) {
 /** 고고의 일 하나. aim = 그 동안에도 손전등을 빛 쪽으로 겨누나(넘어지거나 쓰다듬을 때는 false). */
 function run(fn, aim = true) { brain.run(async tok => { G.hold = aim; try { await fn(tok); } finally { if (brain.B.tok === tok) G.hold = true; } }); }
 /** 해 보이기: 숨은 동물의 발자국을 빛으로 따라간다 → "Look!" → 숨은 곳 → "Find!" + 이름. 그 뒤 새 발자국이 찍히고(direct) 고고가 손전등을 내민다(G.hand). */
-function demo() {
+function demo(n = 0) {
+  if (N && demo2(n)) return;                                                                    // 2판: 해 보이기는 새 것(토끼 발자국 · 통나무)부터
   const a = AL.find(a => a.state === 'hid' && a.trail.n > 0 && !a.trail.fading) || AL.find(a => a.state === 'hid');
   R.shown = false; R.demo = true; L.by = 'gogo'; FF.on = false;
   run(async tok => {
     if (!a) { for (const p of [[-2, 0.6], [1.8, -0.4]]) { L.tx = p[0]; L.tz = p[1]; L.ty = 0; await brain.wait(tok, 0.9); } R.shown = true; R.demo = false; return; }      // 숨은 동물이 없으면 눈밭을 둘러본다(낱말 없음)
     const p = a.trail.pts[0] || { x: SP[a.spot].door[0], z: SP[a.spot].door[1] }; L.tx = p.x; L.tz = p.z; L.ty = 0; gogo.setMood('wow', 0.8); C.say('hm');
     await brain.until(tok, () => Math.hypot(L.x - p.x, L.z - p.z) < 0.25, 1.5); await brain.wait(tok, T.BEAT);
+    if (n > 0) { R.trace = { a, u: 0, by: 'gogo', stop: Math.min(T.PEEK_U, Math.max(0, a.trail.len - D.FOUND_PAD - 0.5)) }; await brain.until(tok, () => !R.trace, 4); peekBack(); return; }   // 다시 해 보이기: 조금 따라가다 멈춘다
     R.trace = { a, u: 0, by: 'gogo' }; await brain.until(tok, () => a.state !== 'hid', 9); R.demo = false;
   });
 }
+/** 다시 해 보이기의 끝: 빛을 발자국 위에 둔 채 아이 쪽을 돌아보며 손전등을 내민다(찾는 것은 아이 몫). */
+function peekBack() { R.trace = null; if (N) N.trace = null; R.demo = false; R.shown = true; G.handIn = 0.05; L.by = null; }      // 남은 빛은 아무것도 찾지 않는다(고고가 혼자 찾아 버리지 않게)
 /** 발자국을 따라가는 빛(해 보이기 · 확인용 follow · 고고가 제 손으로). 끝에 닿으면 숨은 곳을 비춘다. */
 function stepTrace(dt) {
   const tc = R.trace; if (!tc) return; const a = tc.a, tr = a.trail; if (a.state !== 'hid' && a.state !== 'sneak') { R.trace = null; return; }
-  tc.u += T.TRACE * dt; L.by = tc.by; L.ty = 0;
+  tc.u += T.TRACE * dt; if (tc.stop != null && tc.u >= tc.stop) { R.trace = null; return; } L.by = tc.by; L.ty = 0;
   if (tc.u < tr.len && tr.pts.length) { alongTrail(tr, tc.u, v1); L.tx = v1.x; L.tz = v1.z; } else { const p = a.state === 'hid' ? SP[a.spot].at : [a.pos.x, a.pos.z]; L.tx = p[0]; L.tz = p[1]; }
 }
 function stepGogo(dt) {
@@ -317,13 +356,17 @@ function pick(x, y, groundOnly) {
     for (const k in SP) { const p = SP[k]; tryS(k, p.at[0], p.h, p.at[1], k === 'pond' ? 0.45 : 0.7, [p.at[0], 0, p.at[1]]); }
     tryS('tree', T.OWL[0], T.OWL[1] + 0.2, T.OWL[2], 0.75, T.OWL); tryS('tree', T.TREE[0], 1.0, T.TREE[1], 0.6, T.OWL); tryS('snowman', T.SNOWMAN[0], 0.9, T.SNOWMAN[1], 0.75, [T.SNOWMAN[0], 0, T.SNOWMAN[1]]);
     for (const a of AL) if (a.vis > 0.6 && (a.state === 'out' || a.state === 'pop')) tryS(a.k, a.pos.x, a.y + 0.38, a.pos.z, 0.5, [a.pos.x, 0, a.pos.z]);
+    if (N) { tryS('log', T2.LOG[0], T2.LOG_R, T2.LOG[1], 0.85, [OPEN.x, 0, OPEN.z]); if (N.owl.vis > 0.6) tryS('owlet', KNOT.x, KNOT.y + 0.3, KNOT.z, 0.36, [OPEN.x, 0, OPEN.z]);      // 2판: 통나무 · 아기 부엉이 · 나와 있는 토끼
+      for (const r of N.rb) if (r.vis > 0.6 && N.st === 'out') tryS(r.kind === 'big' ? 'rbig' : 'rsmall', r.pos.x, 0.3 * T2.SIZE[r.kind], r.pos.z, 0.34 * T2.SIZE[r.kind] + 0.1, [r.pos.x, 0, r.pos.z]); }
   }
-  if (best) return best; const p = ray.intersectPlane(ground, hitP); return p ? { id: null, x: p.x, y: 0, z: p.z } : null;
+  if (best) return best; const p = ray.intersectPlane(ground, hitP); if (!p) return null;
+  if (N && !groundOnly) { const q = near2(p.x, p.z); if (q) return { id: 'rtrail', x: q.x, y: 0, z: q.z, u: q.u }; }      // 2판: 토끼 발자국을 누르면 빛이 그 줄을 따라간다
+  return { id: null, x: p.x, y: 0, z: p.z };
 }
 /** 아이의 빛이 그리로 간다. */
 function kidLight(x, y, z) {
   x = clamp(x, -T.YARD.X, T.YARD.X); z = clamp(z, T.YARD.Z0, T.YARD.Z1); const d = Math.hypot(x - L.tx, z - L.tz); for (const a of AL) if (a.state === 'out') a.moved += d;
-  if (R.demo) { brain.stop(); R.demo = false; R.shown = true; G.hold = true; if (s.act && !s.act.lock) s.act = null; } R.trace = null; R.sweep = null; G.hand = 0; G.handIn = -1;
+  if (R.demo) { brain.stop(); R.demo = false; R.shown = true; G.hold = true; if (s.act && !s.act.lock) s.act = null; } R.trace = null; R.sweep = null; G.hand = 0; G.handIn = -1; if (N) N.trace = null;
   L.tx = x; L.ty = y; L.tz = z; L.by = 'kid'; if (d > 0.05) L.still = 0; R.idle = 0;
 }
 function tapAnimal(a) { C.name(a.k, () => a.c.head(v3)); a.c.hop(0.3, 0.3); a.c.flap(0.5); a.c.peep(0.35); snd[a.k](); }
@@ -377,10 +420,10 @@ function stepWorld(dt) {
 const play = {
   first: {
     /** n 번째 해 보이기(반딧불이 모여 있으면 빛을 빼앗지 않는다). */
-    show() { if (FF.on) { R.shown = true; return; } demo(); },
-    ready: () => R.shown && !!ringAt(), ring: () => ringAt(), r: () => 0.42,
+    show(n) { if (FF.on) { R.shown = true; return; } demo(n); },
+    ready: () => R.shown && !!ringAny(), ring: () => ringAny(), r: () => (N && N.st === 'out' && ring2() ? 0.55 : 0.42),
   },
-  step(dt) { R.clock += dt; stepTrace(dt); stepLight(dt); sense(); direct(dt); for (const a of AL) stepAnimal(a, dt); stepPrints(dt); stepWorld(dt); stepGogo(dt); },
+  step(dt) { R.clock += dt; stepTrace(dt); if (N) trace2(dt); stepLight(dt); sense(); if (N) step2(dt); direct(dt); for (const a of AL) stepAnimal(a, dt); stepPrints(dt); stepWorld(dt); stepGogo(dt); },
   /** 고고가 움직인 뒤: 손에 든 손전등 · 빛줄기 · 머리에 얹힌 것(모자 · 눈 뭉치) · 머리 더듬기 · 뼈다귀 · 그림자. */
   after(dt) {
     if (G.grope > 0) { const k = clamp(G.grope * 4, 0, 1) * clamp((1.5 - G.grope) * 5, 0, 1), w = Math.sin(R.clock * 17) * 9; for (const [n, sd] of [['L', 1], ['R', -1]]) { gogo.nudge('arm_' + n, (-118 + w * sd) * k, 0, sd * 34 * k); gogo.nudge('fore_' + n, -74 * k, 0, 0); } gogo.nudge('head', 9 * k); gogo.root.updateMatrixWorld(true); }
@@ -400,20 +443,23 @@ const play = {
   onDown(e) {
     const h = pick(e.clientX, e.clientY); if (!h) return; R.idle = 0; C.act();
     if (h.id === 'gogo') { if (!brain.B.hop && !(s.act && s.act.lock) && (!brain.busy || R.demo)) { gogo.act('jump', { mood: 'joy' }); C.say('giggle'); } return; }
-    if (AN[h.id]) tapAnimal(AN[h.id]); else if (h.id === 'tree' && O.st === 'awake') { owl.hop(0.2, 0.3); owl.flap(0.5); snd.owl(); }
-    snd.click(); R.drag = true; kidLight(h.x, h.y, h.z);
+    if (AN[h.id]) tapAnimal(AN[h.id]); else if (h.id === 'tree' && O.st === 'awake') { owl.hop(0.2, 0.3); owl.flap(0.5); snd.owl(); } else if (N) tap2(h);
+    snd.click(); R.drag = true; kidLight(h.x, h.y, h.z); if (N && h.id === 'rtrail') N.trace = { u: h.u, by: 'kid' };
   },
   onMove(e) { if (!R.drag || C.isTap()) return; const h = pick(e.clientX, e.clientY, true); if (h) kidLight(h.x, 0, h.z); },
   onUp() { R.drag = false; },
   spots: { print: () => ringAt() || V(T.EMPTY[0], 0, T.EMPTY[1]), tree: () => V(...T.OWL), snowman: () => V(T.SNOWMAN[0], 0.9, T.SNOWMAN[1]), empty: () => V(T.EMPTY[0], 0, T.EMPTY[1]), gogo: () => V(s.pos.x, s.y + 0.55, s.pos.z),
-    ...Object.fromEntries(Object.keys(SP).map(k => [k, () => V(SP[k].at[0], SP[k].h, SP[k].at[1])])), ...Object.fromEntries(Object.keys(DEF).map(k => [k, () => whereIs(AN[k])])) },
+    ...Object.fromEntries(Object.keys(SP).map(k => [k, () => V(SP[k].at[0], SP[k].h, SP[k].at[1])])), ...Object.fromEntries(Object.keys(DEF).map(k => [k, () => whereIs(AN[k])])),
+    ...(N ? { log: () => V(T2.LOG[0], T2.LOG_R, T2.LOG[1]), rtrail: () => { const p = N.tr.pts[0]; return p ? V(p.x, 0.02, p.z) : OPEN.clone(); }, rbig: () => V(N.rb[0].pos.x, 0.3 * T2.SIZE.big, N.rb[0].pos.z), rsmall: () => V(N.rb[1].pos.x, 0.3 * T2.SIZE.small, N.rb[1].pos.z) } : {}) },
   cueSt: a => cueSt(a),
-  /** 다음 묶음(8-0)이 thing 있는 부탁("Find the cat!")을 조를 때 쓰는 것 — cue 의 st 와 같은 꼴. */
+  /** 껍데기(engine/act.js)가 thing 있는 부탁("Find the cat!" · 2판 "Follow!" · "Here!")을 쉴 때 조르며 쓰는 것 — cue 의 st 와 같은 꼴. */
   askSt: {
-    read: k => k === 'found' ? R.found : k === 'light' ? (R.lightT > 0 ? 'clue' : '') : undefined,
-    at: (name, out = V(0, 0, 0)) => AN[name] ? out.copy(whereIs(AN[name])) : out.set(L.x, 0.2, L.z),
-    mime: (word, on) => mime(word, on), self: ask => selfDo(ask),
+    read: k => k === 'found' ? R.found : k === 'light' ? (R.lightT > 0 ? 'clue' : '') : N ? read2(k) : undefined,
+    at: (name, out = V(0, 0, 0)) => AN[name] ? out.copy(whereIs(AN[name])) : N && name === 'rabbit' ? out.copy(where2()) : out.set(L.x, 0.2, L.z),
+    mime: (word, on) => N && W2.has(word) ? mime2(word, on) : mime(word, on), self: ask => N && asks2.includes(ask) ? self2(ask) : selfDo(ask),
+    ...(N ? { begin: ask => begin2(ask) } : {}),
   },
+  ...(asks2 ? { asks2 } : {}),
   auto: {
     /** 빛을 그곳에 비춘다(아이가 누른 것과 같다). 동물 이름이면 그 동물을 제 자리에 숨겨 놓고 비춘다. 고고의 해 보이기는 끊는다. */
     light(a) { tidy(); let p; if (AN[a]) { settle(AN[a]); p = SP[AN[a].spot].at; p = [p[0], 0, p[1]]; } else if (SP[a]) p = [SP[a].at[0], 0, SP[a].at[1]]; else if (a === 'tree') p = T.OWL; else if (a === 'snowman') p = [T.SNOWMAN[0], 0, T.SNOWMAN[1]]; else if (a === 'empty') p = [T.EMPTY[0], 0, T.EMPTY[1]]; else { C.errors.push('light: 모르는 곳 ' + a); return; }
@@ -429,7 +475,8 @@ const play = {
   },
   summary: () => ({ light: { x: +L.x.toFixed(2), y: +L.y.toFixed(2), z: +L.z.toFixed(2), by: L.by || '', k: +L.k.toFixed(2) }, want: { found: R.found, light: R.lightT > 0 ? 'clue' : '' }, finds: R.finds, hat: H.mode, owl: O.st, flies: +FF.k.toFixed(2), cap: +G.cap.toFixed(2),
     animals: Object.fromEntries(AL.map(a => [a.k, a.state + (a.spot ? '@' + a.spot : '') + (a.mode ? ':' + a.mode : '') + ' ' + a.pos.x.toFixed(1) + ',' + a.pos.z.toFixed(1) + ' p' + a.trail.n + (a.trail.looked ? 'L' : '')])), critters: AL.map(a => a.k + (a.c.ready ? '' : '(임시)')).join(' ') + ' owl' + (owl.ready ? '' : '(임시)'),
-    clips: ['holdLight', 'flinch', 'fallBack'].filter(n => gogo.acts[n]).join(' ') }),
+    clips: ['holdLight', 'flinch', 'fallBack'].filter(n => gogo.acts[n]).join(' '),
+    ...(N ? { r2: { arrived: ['log', 'rabbit', 'owl'], rabbits: N.st + ' p' + N.tr.n + (N.tr.fading ? 'F' : ''), owl: +N.owl.vis.toFixed(2), did: N.didT > 0 ? N.did : '', finds: N.finds, follows: N.follows, heres: N.heres, at: N.rb.map(r => r.pos.x.toFixed(1) + ',' + r.pos.z.toFixed(1) + (r.c.root.visible ? '' : '(x)')).join(' ') } } : {}) }),
 };
 /** 빛 고리가 뛸 곳: 아직 빛이 닿지 않은 새 발자국의 첫 자국(없으면 숨은 동물의 첫 자국). */
 function ringAt() { const a = AL.find(a => (a.state === 'sneak' || a.state === 'hid') && a.trail.n > 0 && !a.trail.looked && !a.trail.fading) || AL.find(a => a.state === 'hid' && a.trail.n > 0 && !a.trail.fading); return a ? V(a.trail.pts[0].x, 0.06, a.trail.pts[0].z) : null; }
@@ -442,14 +489,161 @@ function mime(word, on) { G.mime = on ? word : null; R.mimeLook = null; if (on) 
 function selfDo(ask) { mime(null, false); const w = ask.words[0], a = ask.thing ? AN[ask.thing] : (R.cueA || AL.find(a => a.state === 'hid' && a.trail.n)); if (!a) return; L.by = 'gogo'; FF.on = false;
   if (w === 'find' && (a.state === 'hid' || a.state === 'sneak')) R.trace = { a, u: 0, by: 'gogo' }; else if (a.trail.pts[0]) { L.tx = a.trail.pts[0].x; L.tz = a.trail.pts[0].z; L.ty = 0; } }
 // ── 확인용: 판을 정돈한다
-function tidy() { brain.stop(); R.demo = false; R.trace = null; R.sweep = null; G.hold = true; G.hand = 0; G.handIn = -1; G.grope = 0; G.mime = null; R.mimeLook = null; R.shadow.to = 0; R.shown = true; if (s.act) s.act = null; s.y = 0; R.idle = 0; }
+function tidy() { brain.stop(); R.demo = false; R.trace = null; if (N) N.trace = null; R.sweep = null; G.hold = true; G.hand = 0; G.handIn = -1; G.grope = 0; G.mime = null; R.mimeLook = null; R.shadow.to = 0; R.shown = true; if (s.act) s.act = null; s.y = 0; R.idle = 0; }
 /** 그 동물을 제 자리(오리 = 연못 · 고양이 = 덤불 · 강아지 = 개집)에 숨기고 발자국을 다 찍어 둔다. 그 자리에 다른 동물이 있으면 비킨다. */
 function settle(a) { const [spot, from] = a.def.canon; if (a.state === 'hid' && a.spot === spot && a.trail.n && !a.trail.fading) return; for (const b of AL) if (b !== a && b.spot === spot && b.state !== 'out' && b.state !== 'pop') { b.state = 'away'; b.spot = null; b.show = 0; b.trail.n = 0; b.trail.pts = []; }
   if (R.bone.a === a) R.bone.a = null; hideAt(a, spot, from); }
 
+// ───────────────────────── 2판의 놀이(N 이 있을 때만 불린다) ─────────────────────────
+/** 빛 고리: 나와 있는 큰 토끼(누르면 손을 든다 "Here!") · 아직 따라가지 않은 토끼 발자국의 첫 자국. */
+function ring2() {
+  if (N.st === 'out' && N.rb[0].vis > 0.6) return V(N.rb[0].pos.x, 0.3 * T2.SIZE.big, N.rb[0].pos.z);
+  const tr = N.tr; if ((N.st === 'hid' || N.st === 'sneak') && tr.n && !tr.fading) { const f = FOL.get(tr.pts); if (!f || !f.said) return V(tr.pts[0].x, 0.06, tr.pts[0].z); }
+  return null;
+}
+const ringAny = () => (N && ring2()) || ringAt();
+const where2 = () => N.st === 'out' || N.st === 'pop' ? V(N.rb[0].pos.x, 0.4, N.rb[0].pos.z) : N.st === 'sneak' ? V(N.wpos.x, 0.2, N.wpos.z) : V(OPEN.x, T2.LOG_R, OPEN.z);
+const squeak = () => { tone(1150, 1500, 0.06, { type: 'triangle', g: 0.07 }); tone(1300, 1700, 0.06, { type: 'triangle', g: 0.07, at: 0.09 }); };
+/** 토끼 둘의 발자국 길: from 에서 통나무 입구 앞까지 — 자료 PRINT_GAP 마다 큰 자국 하나 · 작은 자국 하나가 나란히(작은 것이 조금 뒤처진다 · 살짝 휜다). */
+function plan2(from) {
+  const tr = N.tr, dx = DOOR.x - from[0], dz = DOOR.z - from[1], len = Math.hypot(dx, dz) || 1, n = Math.min(T.PRINT_MAX / 2 - 1, Math.max(3, Math.round(len / D.PRINT_GAP))), px = -dz / len, pz = dx / len, bend = (N.plans++ % 2 ? -1 : 1) * Math.min(0.4, len * 0.12);
+  tr.path = []; tr.pts = []; tr.n = 0; tr.fading = false; tr.fade = 1; tr.len = 0;
+  for (let i = 0; i <= n; i++) { const t = i / n, w = Math.sin(Math.PI * t) * bend, c = Math.cos(Math.PI * t) * bend * Math.PI / len, x = from[0] + dx * t + px * w, z = from[1] + dz * t + pz * w, yaw = Math.atan2(dx + px * c * len, dz + pz * c * len);
+    if (i) tr.len += Math.hypot(x - tr.path[i - 1].x, z - tr.path[i - 1].z); const u = tr.len, fx_ = Math.sin(yaw), fz = Math.cos(yaw), sx = fz, sz = -fx_;
+    tr.path.push({ x, z, u }); tr.pts.push({ x: x + sx * T2.SIDE, z: z + sz * T2.SIDE, yaw, u, kind: 'big', age: 9 }, { x: x - sx * T2.SIDE - fx_ * T2.LAG, z: z - sz * T2.SIDE - fz * T2.LAG, yaw, u, kind: 'small', age: 9 }); }
+}
+function stamp2(quiet) { const tr = N.tr, p = tr.pts[tr.n]; if (!p) return; p.age = quiet ? 9 : 0; tr.n++; if (!quiet && p.kind === 'big') { snd.crunch(); fx.spark(v1.set(p.x, 0.05, p.z), '#dfe8ff', 3, 0.06, 0.7, { life: [0.25, 0.45] }); } }
+/** 통나무에 숨어 있다(발자국은 다 찍혀 있다). */
+function hide2(from) { plan2(from); while (N.tr.n < N.tr.pts.length) stamp2(true); N.st = 'hid'; N.t = 0; for (const r of N.rb) { r.show = 0; r.vis = 0; } N.owl.show = 0; N.owl.vis = 0; }
+/** 어둠 속으로 숨으러 간다(보이지 않는다 — 크고 작은 발자국만 톡톡). */
+function sneak2(from) { plan2(from); N.st = 'sneak'; N.t = 0; N.wu = 0; N.wpos.set(N.tr.path[0].x, 0, N.tr.path[0].z); stamp2(); stamp2(); }
+function leave2() { N.st = 'leave'; N.t = 0; for (const r of N.rb) { r.show = 0; r.c.hop(0.3, 0.3); } N.owl.show = 0; sfx.whoosh(); fx.spark(v1.set(OPEN.x, 0.3, OPEN.z), '#c9d6ff', 10, 0.25, 1.2); }
+/** 「방금 아이가 한 일」(부탁이 읽는다). */
+function did2(w) { N.did = w; N.didT = T2.DID_SEC; }
+function read2(k) {
+  if (k === 'did') return N.didT > 0 ? N.did : '';
+  if (k.startsWith('can.')) { const w = k.slice(4); return W2.has(w) && C.learn.count(C.text(w)) >= C.LAB.ask.heardAtLeast; }      // 그 낱말을 자료의 때에 두 번 들었나(못 들었으면 껍데기가 조르지 못한다 — 다른 부탁을 막지 않게 미리 거른다)
+  return undefined;
+}
+/** 찾은 것이 손을 든다 → "Here!"(자료: 찾은 동물이 손을 드는 순간). why = 'found'(찾자마자) · 'kid'(아이가 눌렀다) · 'self'(고고 대신). */
+function raise(r, why) {
+  r.raiseT = T2.HERE_HOLD; r.c.mood('joy'); r.c.peep(0.3); squeak(); N.heres++;
+  core('here', why === 'kid' ? 'tap' : 'rabbit', () => r.c.head(v3)); if (why === 'kid' || (why === 'found' && N.by === 'kid')) did2('here');
+  fx.spark(r.c.head(v2), '#fff3c4', 6, 0.15, 1.0);
+}
+/** 찾았다(빛이 통나무 입구 · 걷고 있는 토끼에 닿았다): "Find!" → 토끼 둘이 튀어나오고 아기 부엉이가 옹이 구멍에서 쏙 → "Rabbit" → 손을 든다 "Here!". */
+function found2(who) {
+  const was = N.st, tr = N.tr; if (s.act && s.act.name === 'beckon') s.act = null; tr.fading = true; N.trace = null; N.st = 'pop'; N.t = 0; N.by = who; N.here = 0; N.finds++; R.idle = 0;
+  N.rb.forEach((r, i) => { if (was === 'hid') { lw(-T2.LOG_L / 2 + 0.1, 0, 0, r.from); lw(-T2.LOG_L / 2 - 0.6 + 0.08 * i, i ? 0.4 : -0.3, 0, r.to); } else { r.from.copy(N.wpos); r.to.set(N.wpos.x + (i ? 0.35 : -0.35), 0, N.wpos.z + 0.3); }
+    r.pos.copy(r.from); r.show = 1; r.vis = Math.max(r.vis, 0.35); r.c.state.heading = 0.3 - 0.6 * i; r.c.mood('wow'); r.c.peep(0.4); r.c.hop(i ? 0.8 : 0.6, T2.POP); });
+  if (was === 'hid') { N.owl.show = 1; N.owl.rise = 0; N.ow.hop(0.4, T2.POP); N.ow.mood('wow'); snd.owl(); }
+  N.sh.v += 9; sfx.pop(); squeak(); fx.spark(v1.set(OPEN.x, 0.4, OPEN.z), '#ffffff', 18, 0.25, 2.0); fx.spark(v1, '#ffe9a8', 10, 0.2, 1.6);
+  core('find', who === 'gogo' ? 'gogo' : 'rabbit', () => N.rb[0].c.head(v3)); N.nameT = T.NAME_AFTER;
+  R.started = true; R.sneakIn = Math.max(R.sneakIn, T2.R1_AFTER);                              // 1판 동물들은 조금 뒤에 나오기 시작한다(새 것이 먼저)
+  if (who === 'gogo') { R.shown = true; G.handIn = T.HAND_AFTER; } R.demo = false;
+  run(async tok => { gogo.lookAt(OPEN); if (gogo.acts.flinch) gogo.act('flinch', { mood: 'wow' }); else gogo.setMood('wow', 0.6); C.say('wow'); G.flinch = 0.35; await brain.wait(tok, 0.55); gogo.setMood('joy', 1.1); C.say('joy'); await brain.wait(tok, 0.7); });
+}
+/** 해 보이기(2판): 첫 번은 토끼 발자국을 끝까지 따라가 "Follow!" → 통나무 → 찾는다. 두 번째부터는 조금 따라가다 멈추고 돌아본다. 토끼가 숨어 있지 않으면 false(1판처럼). */
+function demo2(n) {
+  if (!(N.st === 'hid' || N.st === 'sneak') || !N.tr.n || N.tr.fading) return false;
+  const short = n > 0; R.shown = false; R.demo = true; L.by = 'gogo'; FF.on = false;
+  run(async tok => {
+    const p = N.tr.pts[0]; L.tx = p.x; L.tz = p.z; L.ty = 0; gogo.setMood('wow', 0.8); C.say('hm');
+    await brain.until(tok, () => Math.hypot(L.x - p.x, L.z - p.z) < 0.3, 1.5); await brain.wait(tok, T.BEAT);
+    N.trace = { u: 0, by: 'gogo', ...(short ? { stop: Math.min(T.PEEK_U, N.tr.len * 0.4), quiet: true } : {}) };
+    if (short) { await brain.until(tok, () => !N.trace, 4); peekBack(); return; }
+    if (gogo.acts.beckon) gogo.act('beckon', { mood: 'smile' }); await brain.until(tok, () => N.st !== 'hid' && N.st !== 'sneak', 9); R.demo = false;
+  });
+  return true;
+}
+/** 토끼 발자국을 따라가는 빛(아이가 발자국을 눌렀을 때 · 해 보이기 · 고고가 제 손으로). 끝에 닿으면 통나무 입구를 비춘다. */
+function trace2(dt) {
+  const tc = N.trace; if (!tc) return; if (N.st !== 'hid' && N.st !== 'sneak') { N.trace = null; return; }
+  tc.u += T.TRACE * dt; if (tc.stop != null && tc.u >= tc.stop) { N.trace = null; return; } L.by = tc.by; L.ty = 0;
+  const end = N.st === 'hid' ? N.tr.len : Math.min(N.tr.len, N.wu);
+  if (tc.u < end) { alongTrail({ pts: N.tr.path }, tc.u, v1); L.tx = v1.x; L.tz = v1.z; } else if (N.st === 'hid') { L.tx = OPEN.x; L.tz = OPEN.z; } else { L.tx = N.wpos.x; L.tz = N.wpos.z; }
+}
+/** 발자국 줄을 따라가는 빛 — 빛 가운데가 지나간 자국이 세 자국을 넘으면 "Follow!"(2판에서는 1판 동물의 발자국도). 다시 해 보이기는 세지 않는다. */
+function follow2() {
+  if (L.by === 'gogo' && !R.trace && !N.trace) return;                                          // 고고의 빛은 발자국을 따라갈 때만 센다(자국으로 다가가는 길 · 머문 빛은 세지 않는다)
+  const lists = [[N.tr, 'rabbit']]; for (const a of AL) if (a.state === 'hid' || a.state === 'sneak') lists.push([a.trail, a.k]);
+  for (const [tr] of lists) {
+    if (!tr.n || tr.fading) continue; let f = FOL.get(tr.pts); if (!f) FOL.set(tr.pts, f = { hit: new Set(), said: false }); if (f.said) continue;
+    let last = -1; for (let i = 0; i < tr.n; i++) { const p = tr.pts[i]; if (Math.hypot(L.x - p.x, L.z - p.z) <= T2.FOL_PAD && Math.hypot(L.tx - p.x, L.tz - p.z) <= T2.FOL_PAD + T2.FOL_AHEAD) { f.hit.add(i); last = i; } }      // 가려는 곳도 그 자국 가까이(멀리 가는 길에 스쳐 지나간 빛은 따라간 것이 아니다)
+    if (f.hit.size > T2.FOL_N && last >= 0) { f.said = true; N.follows++; const p = tr.pts[last], h = V(p.x, 0.35, p.z); core('follow', L.by === 'gogo' ? 'gogo' : 'light', h); fx.spark(h, '#fff3c4', 8, 0.18, 1.1); sfx.ping(1.4); if (L.by === 'kid') did2('follow'); }
+  }
+}
+function sense2() {
+  if (!L.by || L.y > 0.8) return; const quiet = (N.trace && N.trace.quiet) || (R.trace && R.trace.stop != null);
+  if (!quiet) follow2();
+  if (quiet) return; const at = (p, r) => Math.hypot(L.x - p.x, L.z - p.z) <= r && Math.hypot(L.tx - p.x, L.tz - p.z) <= r + 0.3;      // 빛이 그곳으로 가서 머무는 것(지나가는 빛은 찾지 않는다)
+  if (N.st === 'hid' && at(OPEN, D.FOUND_PAD + 0.1)) found2(L.by); else if (N.st === 'sneak' && at(N.wpos, D.FOUND_PAD * 0.7)) found2(L.by);
+}
+/** 누른 것(2판): 나와 있는 토끼 → 손을 든다 "Here!" · 아기 부엉이 → 날개를 든다(소리만) · 통나무 → 들썩. */
+function tap2(h) {
+  if (h.id === 'rbig' || h.id === 'rsmall') { const r = N.rb[h.id === 'rbig' ? 0 : 1]; raise(r, 'kid'); r.c.hop(0.25, 0.3); }
+  else if (h.id === 'owlet') { N.owl.raiseT = T2.HERE_HOLD; N.ow.flap(0.5); snd.owl(); } else if (h.id === 'log') { N.sh.v += 5; sfx.tick(); }
+}
+/** 발자국 가까이를 눌렀나 → 그 자국(빛이 그 줄을 따라가기 시작할 곳). */
+function near2(x, z) {
+  const tr = N.tr; if (!(N.st === 'hid' || N.st === 'sneak') || tr.fading) return null; let best = null, bd = 0.42;
+  for (let i = 0; i < tr.n; i++) { const p = tr.pts[i], d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = p; } }
+  return best ? { x: best.x, z: best.z, u: best.u } : null;
+}
+/** 부탁(2판)이 시작됐다: "Follow!" 인데 따라갈 새 발자국이 없으면 토끼가 새로 숨으러 간다. */
+function begin2(ask) {
+  if (!asks2.includes(ask)) return; N.did = ''; N.didT = 0;
+  if (ask.k === 'follow') { const f = FOL.get(N.tr.pts), fresh = (N.st === 'hid' || N.st === 'sneak') && N.tr.n && !N.tr.fading && !(f && f.said); if (fresh) return;
+    if (N.st === 'hid' || N.st === 'sneak') { N.si = (N.si + 1) % T2.STARTS.length; sneak2(T2.STARTS[N.si]); } else if (N.st !== 'leave') leave2(); }
+}
+/** 고고가 그 낱말을 몸으로: follow = 따라오라는 손짓(beckon)을 하며 발자국을 본다 · here = 팔을 높이 뻗으며 통나무(토끼)를 본다. */
+function mime2(word, on) {
+  G.mime = on ? word : null; R.mimeLook = null; if (s.act && s.act.name === 'beckon') s.act = null; if (!on) return;
+  R.mimeLook = word === 'follow' ? (ring2() || where2()) : where2(); gogo.setMood('wow', 1.2); if (!brain.busy) gogo.act(word === 'follow' ? 'beckon' : 'reachHigh', { mood: 'smile' });
+}
+/** 고고가 제 손으로(부탁을 못 들어줬을 때): 발자국을 따라가 찾는다 · 통나무를 비춘다 — 나와 있으면 큰 토끼가 스스로 손을 든다. 틀렸다는 표시 없음. */
+function self2(ask) {
+  mime2(ask.k, false); L.by = 'gogo'; FF.on = false;
+  if (N.st !== 'hid' && N.st !== 'sneak') { if (ask.k === 'here' && N.st === 'out') raise(N.rb[0], 'self'); return; }
+  if (ask.k === 'follow' && N.tr.n) N.trace = { u: 0, by: 'gogo' }; else { L.tx = OPEN.x; L.tz = OPEN.z; L.ty = 0; }
+  run(async tok => { gogo.setMood('smile', 1); C.say('giggle'); await brain.wait(tok, 0.6); });
+}
+function step2(dt) {
+  N.t += dt; if (N.didT > 0 && (N.didT -= dt) <= 0) N.did = ''; sense2();
+  const tr = N.tr, held = C.req.active && C.req.now && C.req.now.thing === 'rabbit';
+  if (N.st === 'hid') { if ((N.rIn -= dt) <= 0) { N.rIn = T2.RUSTLE; N.sh.v += 4; snd.rustle(); N.blink = 0.3; fx.spark(v1.set(OPEN.x, 0.6, OPEN.z), '#ffffff', 4, 0.3, 0.8, { life: [0.3, 0.6] }); }
+    if ((N.gIn -= dt) <= 0) { N.gIn = T2.GLINT; lw(-0.4 + 0.8 * rnd(), 0, 2 * T2.LOG_R + 0.12, v1); fx.spark(v1, '#ffffff', 3, 0.1, 0.5, { life: [0.4, 0.8] }); } }       // 새 것: 눈 얹은 통나무가 반짝 · 들썩
+  else if (N.st === 'sneak') { N.wu += T2.SNEAK * dt; alongTrail({ pts: tr.path }, N.wu, N.wpos); while (tr.n < tr.pts.length && tr.pts[tr.n].u <= N.wu) stamp2(); if (N.wu >= tr.len) { while (tr.n < tr.pts.length) stamp2(); N.st = 'hid'; N.t = 0; N.rIn = 0.3; } }
+  else if (N.st === 'pop') { if (N.t >= T2.POP) { N.st = 'out'; N.t = 0; for (const r of N.rb) { r.c.mood('joy'); r.c.squash(0.25); } fx.spark(v1.set(OPEN.x, 0.08, OPEN.z), '#ffffff', 8, 0.2, 1.1); } }
+  else if (N.st === 'out') {
+    if (N.here === 0 && N.t >= T2.HERE_AT) { N.here = 1; raise(N.rb[0], 'found'); }
+    if (N.here === 1 && N.t >= T2.HERE_AT + T2.HERE_GAP) { N.here = 2; N.rb[1].raiseT = T2.HERE_HOLD; N.rb[1].c.peep(0.3); squeak(); if (N.owl.vis > 0.3) { N.owl.raiseT = T2.HERE_HOLD; snd.owl(); } }
+    for (const r of N.rb) if ((r.hopIn -= dt) <= 0) { r.hopIn = 2.2 + r.kind.length * 0.3; r.c.hop(r.kind === 'small' ? 0.35 : 0.2, 0.32); }
+    if (N.t >= T2.OUT_SEC && !held) leave2();
+  } else if (N.st === 'leave') { if (N.t >= T2.LEAVE) { N.si = (N.si + 1) % T2.STARTS.length; sneak2(T2.STARTS[N.si]); } }
+  if (N.nameT > 0 && (N.nameT -= dt) <= 0 && (N.st === 'pop' || N.st === 'out')) C.name('rabbit', () => N.rb[0].c.head(v3));
+  // 토끼 둘: 보이는 몫(용수철) · 자리 · 손 들기(뼈대 없는 조각 — 다음 장면에 저절로 되돌아온다)
+  for (const r of N.rb) { const c = r.c, st = c.state; r.visV += (150 * (r.show - r.vis) - 17 * r.visV) * dt; r.vis = clamp(r.vis + r.visV * dt, 0, 1.25); c.root.visible = r.vis > 0.03; st.size = T2.SIZE[r.kind] * Math.max(0.001, r.vis);
+    if (N.st === 'pop') r.pos.lerpVectors(r.from, r.to, clamp(N.t / T2.POP, 0, 1)); st.pos.x = r.pos.x; st.pos.z = r.pos.z; st.y = 0; if (!c.root.visible) continue;
+    if (N.st === 'out') { st.heading += wrap(Math.atan2(camera.position.x - r.pos.x, camera.position.z - r.pos.z) * 0.5 - st.heading) * Math.min(1, 5 * dt); c.lookAt(camera.position); } c.setGait('idle'); st.v = 0; c.update(dt);      // 나와 있을 때는 아이(화면) 쪽을 본다
+    r.raiseT = Math.max(0, r.raiseT - dt); r.raise += ((r.raiseT > 0 ? 1 : 0) - r.raise) * Math.min(1, 12 * dt); if (r.raise > 0.01 && c.parts.armR) { c.parts.armR.rotation.x = -2.8 * r.raise; c.parts.armR.rotation.z = -0.35 * r.raise; } }
+  // 아기 부엉이: 옹이 구멍에서 쏙 올라와 앉는다
+  const o = N.owl, ow = N.ow; o.visV += (150 * (o.show - o.vis) - 17 * o.visV) * dt; o.vis = clamp(o.vis + o.visV * dt, 0, 1.25); o.rise += (o.show - o.rise) * Math.min(1, 7 * dt); ow.root.visible = o.vis > 0.03; ow.state.size = T2.OWL_SIZE * Math.max(0.001, o.vis);
+  ow.state.pos.x = KNOT.x; ow.state.pos.z = KNOT.z; ow.state.y = KNOT.y - 0.3 + 0.3 * o.rise; ow.state.heading = 0.2;
+  if (ow.root.visible) { ow.lookAt(L.by ? v1.set(L.x, 0.3, L.z) : null); ow.update(dt); o.raiseT = Math.max(0, o.raiseT - dt); o.raise += ((o.raiseT > 0 ? 1 : 0) - o.raise) * Math.min(1, 12 * dt); if (o.raise > 0.01 && ow.parts.wingR) ow.parts.wingR.rotation.z = -1.9 * o.raise; }
+  // 크고 작은 발자국
+  if (tr.fading) { tr.fade -= dt / 1.4; if (tr.fade <= 0) { tr.fade = 0; tr.n = 0; tr.fading = false; tr.pts = []; tr.path = []; tr.len = 0; } }
+  let nb = 0, ns = 0; for (let i = 0; i < tr.n; i++) { const p = tr.pts[i]; p.age += dt; const k = T2.PRINT[p.kind] * tr.fade * (1 + 0.7 * Math.exp(-11 * p.age)); mat4.compose(v1.set(p.x, 0.012, p.z), quat.setFromEuler(eul.set(0, p.yaw, 0)), scl.set(k, 1, k)); if (p.kind === 'big') N.mb.setMatrixAt(nb++, mat4); else N.ms.setMatrixAt(ns++, mat4); }
+  N.mb.count = nb; N.ms.count = ns; N.mb.instanceMatrix.needsUpdate = true; N.ms.instanceMatrix.needsUpdate = true;
+  // 통나무가 들썩(용수철) · 숨은 것의 눈
+  const q = N.sh; q.v += (-150 * q.x - 9 * q.v) * dt; q.x += q.v * dt; N.log.rotation.z = q.x * 0.06; N.log.scale.set(1 + q.x * 0.05, 1 - q.x * 0.05, 1 + q.x * 0.05); N.blink -= dt;
+  const on = N.st === 'hid'; N.eyes.forEach((e, i) => { e.m.visible = on; if (!on) return; const w = e.k * (i < 4 ? 1 : 0.9), shut = N.blink > 0 && i < 4 || (i >= 4 && Math.sin(R.clock * 0.9) > 0.97); e.m.position.copy(e.p); e.m.position.x += q.x * 0.02; e.m.scale.set(w, shut ? 0.12 * w : w * (0.9 + 0.1 * Math.sin(R.clock * 9 + i)), w); });
+}
+
 // ───────────────────────── 시작 ─────────────────────────
-hideAt(AN[KIND[0]], 'bushL', DEF[KIND[0]].start);                                                // 이미 벌어진 일: 빛 속에 발자국 한 줄 · 덤불에서 눈 두 개
-stepLight(0.001); stepPrints(0.001);
+if (!N) hideAt(AN[KIND[0]], 'bushL', DEF[KIND[0]].start);                                      // 이미 벌어진 일: 빛 속에 발자국 한 줄 · 덤불에서 눈 두 개
+else { hide2(T2.STARTS[0]); L.x = L.tx = T2.LIGHT0[0]; L.z = L.tz = T2.LIGHT0[1]; }               // 2판: 통나무로 이어지는 크고 작은 발자국 · 입구에서 눈 네 개(1판 동물들은 토끼를 찾은 뒤에 나온다)
+stepLight(0.001); stepPrints(0.001); if (N) step2(0.001);
 // 세로 화면에서는 더 위에서 내려다본다(마당이 다 들어오게)
 const fit = () => stage.view(innerWidth < innerHeight ? T.CAM_TALL : T.CAM, 5, true); stage.st.onResize = fit; fit();
 C.start(play);

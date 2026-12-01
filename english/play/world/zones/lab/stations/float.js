@@ -13,7 +13,16 @@
  * 장소(묶음 3-6 · 11-26 준호: 「장소를 바꿔도 될 것 같아」): 이 자리는 연구소 방이 아니라 「지붕 위」다 — 기와 지붕에 올라앉은 나무 평상 · 탁 트인 하늘과 뭉게구름 · 굴뚝 · 멀리 마을 지붕들(assets/place_float.glb).
  *   놀이는 그대로다. 방에 기대던 것만 새 받침을 얻는다: 들보 → 퍼걸러 들보(기둥이 지붕까지 내려간다) · 높은 선반 → 굴뚝 앞면 · 둥근 창 → 지붕창의 박공벽(진짜로 뚫린 구멍 — 열면 하늘이 보이고 바람이 든다).
  *   껍데기가 scenery 를 보이고 감춘다(연구소 방 · 벽 · 바닥은 그때 감춰진다). 구름이 흐르고 풍향계가 도는 것은 이 자리에 있을 때만.
- * 자동 확인 명령: wrap:이름[:near] · pop:이름 · fling:이름:이름(세게 끌어다 부딪침) · push:이름:이름(살살 끌어다 댐 — 방울이 아닌 것이면 그 위로) · window · bottle:이름(방울병을 끌어다 씌움) · lamp:번호 */
+ * 자동 확인 명령: wrap:이름[:near] · pop:이름 · fling:이름:이름(세게 끌어다 부딪침) · push:이름:이름(살살 끌어다 댐 — 방울이 아닌 것이면 그 위로) · window · bottle:이름(방울병을 끌어다 씌움) · lamp:번호
+ * 2판(학습설계 v1 · 묶음 8-1 — High · Low): 1판 낱말이 모두 새싹이면(확인용 ?round=2) 지붕 위 하늘이 더 높이 열리고(들보와 등이 T2.RAISE 만큼 올라가고 가로 화면은 그만큼 물러난다)
+ *   **구름 선반**이 와 있다(assets/float_r2.glb — 판이 2 일 때만 받는다). 놀이 · 손짓은 1판 그대로이고 더해지는 것은 셋뿐이다:
+ *   ① 방울이 구름 선반 높이를 넘는 순간 "High!"(어디서 오르든) — 구름 선반 바로 아래에서 오른 방울은 선반에 걸터앉는다(천장까지 가지 않는다).
+ *   ② 구름 선반을 톡 누르면 높이 뜬 방울마다 꼬마 구름이 날아가 얹힌다(이슬 모자) → 무거워져 실험대 바로 위로 내려앉는 순간 "Low!" → 몇 초 뒤 모자가 녹으면 다시 떠오른다.
+ *      (손으로 방울을 끌어 내려도 "Low!". 방울을 톡 터뜨리면 1판 그대로 "Down!")
+ *   ③ 고고의 부탁 둘(자료 r2.asks — "High ball!" · "Low apple!")이 그 자리의 부탁 뒤에 붙는다.
+ *   첫 해 보이기: 고고가 차려 놓은 사과 방울을 톡 올려 보낸다 → "High!" → 구름 선반에 걸린다 → 빛 고리가 구름 선반에 → 누르면 "Low!".
+ *   판이 1 이면 아래 2판 마디(createR2)는 만들어지지도 돌지도 않는다(X = null · 모형도 받지 않는다).
+ *   2판 자동 확인 명령: cloud(구름 선반을 한 번 누른다) · lower:이름(그 방울을 손으로 끌어 내렸다 놓는다) */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clamp, rand, Q } from '../../../engine/stage.js?v=2';
@@ -53,6 +62,19 @@ export const T = {
   DECOR: { n: 6, r: [0.06, 0.13], up: [0.12, 0.3], back: 2.5 },   // 꾸밈 방울(물건을 싣지 않는다 · 방울 한도에 넣지 않는다): 수 · 반지름 · 떠오르는 빠르기 · 터뜨린 뒤 다시 나오기까지
   SHAKE: 0.05,
   SKY: { drift: [0.16, 0.3], wrap: 22, spin: 7, sway: 0.3 },   // 구름이 흐르는 빠르기(오른쪽으로 — 바람과 같은 쪽) · 이만큼 가면 왼쪽 끝에서 다시 온다 · 바람 불 때 풍향계가 도는 빠르기 · 여느 때 흔들리는 각
+};
+// 2판(High · Low)의 수치 — 판이 2 일 때만 쓰인다(자료에 없는 것. 낱말 · 부탁 문장은 자료 data/learn.js 의 acts.float.r2)
+export const T2 = {
+  RAISE: 1.25, VIEW_K: 5, MIN_DIST: 8.4,      // 하늘이 더 열리는 높이(보이는 천장의 끝이 이만큼 올라간다 · 가로 화면은 이만큼 더 보이게 물러난다) · 구도가 옮겨 가는 빠르기 · 껍데기 카메라의 가장 가까운 거리(lab.js T.CAM.MIN_DIST 와 같은 값)
+  SHELF: { x: -0.55, z: -1.0, HW: 1.3, under: 1.3, top: 4.05, sink: 0.06, edge: 0.25, k: 14, c: 12, slide: 3, seat: 0.22, zk: 4, zback: 3 },   // 구름 선반: 가운데 · 깊이(물건들보다 뒤 — 오르는 것이 구름에 가리지 않게) · 반 너비 · 천장에서 윗면까지 · 윗면이 가장 높아도 이만큼 · 걸터앉은 것이 잠기는 깊이 · 끝에서 이만큼 안쪽이어야 걸린다 · 붙드는 세기 · 오르던 빠르기가 잦아듦 · 옆으로 미끄러지던 빠르기가 잦아듦 · 걸터앉는 깊이(구름 가운데에서 앞으로) · 그리로 들어가는 빠르기 · 떠나면 제 깊이로 돌아오는 빠르기
+  HIGH_K: 0.5, HIGH_BACK: 0.5,               // 「구름 선반 높이를 넘었다」 = 방울 가운데 + 반지름의 이 배수가 윗면을 넘음 · 이만큼 도로 내려가면 다시 넘을 수 있다
+  LOW_AT: 0.45, LOW_RE: 1.0, LOW_BACK: 0.35, // 「실험대 바로 위로 내려앉았다」 = 물건의 바닥이 이보다 낮아짐(이만큼은 올라갔다 온 것만) · 이만큼 도로 올라가면 낮은 것이 아니다
+  DEW: { hover: 0.22, f: 4.5, k: 10, hold: 4, max: 9, in: 0.25, out: 0.4, shove: 1.2, hang: 1.5 },   // 이슬 모자: 내려앉아 머무는 높이(물건 바닥) · 끌어내리는 힘의 끝 · 용수철 · 머무는 시간 · 아무리 길어도 · 날아와 얹히는 시간 · 녹는 시간 · 처음 꾹 누르는 빠르기 · 등에 다시 매달리지 않는 시간
+  TAP: { y: -0.3, ry: 0.42, pad: 10, side: 0.55 },   // 구름 선반을 눌렀다고 보는 타원: 윗면에서 가운데까지 · 반 높이 · 여유(픽셀) · 빛 고리가 서는 자리(걸터앉은 방울의 반대쪽으로 이만큼)
+  RING_R: 0.6,
+  SHOW: { wind: 0.38, boop: 3.0, wait: 3, tap: 0.45 },   // 해 보이기: 고고가 팔을 뻗고 방울을 올려 보내기까지 · 올려 보내는 빠르기 · 넘기를 기다리는 끝 · 구름을 누르기까지
+  MIME: 2.5,                                 // 몸짓 도움(High = 높이 팔을 뻗는다 · Low = 낮게 앉는다)에 머무는 시간
+  TWINKLE: [0.5, 1.3], BREATH: 0.02, SQUASH: { k: 120, c: 9 },   // 구름 선반의 반짝임 사이 · 숨 쉬듯 부푸는 정도 · 눌렸다 펴지는 용수철
 };
 const LITE = Q.has('lite');   // 느린 기기: 무지갯빛을 끈다(주소 꼬리 ?lite — 무대에 가벼운 판이 생기면 그것을 따른다)
 
@@ -102,6 +124,7 @@ export async function create(C) {
   const B = brain.B, { run, wait, until, walk, face } = brain, { cup, ball } = things, by = n => n === 'gogo' ? GOGO : things[n];
   const v3 = new THREE.Vector3(), v3b = new THREE.Vector3(), vWord = new THREE.Vector3(), has = n => !!gogo.info[n], durOf = (n, d) => has(n) ? gogo.info[n].dur : d;
   const [glb, pglb] = await Promise.all(['lab_float', 'place_float'].map(n => new GLTFLoader().loadAsync(new URL(`../../../assets/${n}.glb?v=1`, import.meta.url).href))), M = {}, PL = {};
+  const R2D = C.R2 ? C.R2('float') : null, R2G = R2D ? await new GLTFLoader().loadAsync(new URL('../../../assets/float_r2.glb?v=1', import.meta.url).href).catch(e => { console.error('float_r2.glb 를 받지 못함', e); return null; }) : null;      // 2판의 모형은 판이 2 일 때만 받는다
   glb.scene.traverse(o => { if (o.isMesh) M[o.name] = o; });
   for (const k in M) { M[k].castShadow = k !== 'win_sky'; M[k].receiveShadow = true; }
   // ── 장소 「지붕 위」: 평상 · 기와 지붕 · 지붕창 · 굴뚝 · 먼 마을 · 구름을 한 묶음으로(껍데기가 보이고 감춘다). 퍼걸러 들보만 따로 — 등이 달린 들보 묶음에 들어간다
@@ -109,6 +132,7 @@ export async function create(C) {
   const scenery = new THREE.Group(), clouds = [], VN = { a: 0, v: 0 }, cloudMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });      // 구름은 빛을 받지 않는다(각진 그늘 없이 희게)
   for (const k in PL) { const o = PL[k]; o.castShadow = k === 'p_beam'; o.receiveShadow = /^p_(deck|wall|near|beam)$/.test(k);      /* 기와 지붕은 그림자를 받지 않는다 — 평상 위 것들의 그림자가 평상을 뚫고 지붕에 비치지 않게 */ if (k === 'p_beam') continue; scenery.add(o); if (k.startsWith('cloud')) { o.material = cloudMat; clouds.push({ o, v: rand(...T.SKY.drift) }); } }
   scenery.visible = false; scene.add(scenery);
+  const X = R2D ? createR2(R2D) : null;      // 2판 마디(맨 아래 createR2) — 판이 1 이면 null
 
   // ── 소리(전부 합성 · 임시 — 자료의 sounds: 방울 부풂 · 방울 퐁 · 말랑 부딪힘 · 바람 · 등 삐걱 · 쿵 납작)
   const snd = {
@@ -221,7 +245,7 @@ export async function create(C) {
   function blowOne(x, y, z) { const b = newBubble(x, y, z, T.EMPTY_R); if (!b) return null; b.empty = true; b.mode = 'float'; b.k = 0.15; b.vx = rand(-0.5, 0.5); b.vy = 0.5; snd.inflate(); return b; }
   /** 방울이 터진다. 안의 것은 떨어지고 "Down!"(떴던 것만 · 조용히 터질 때는 말하지 않는다). o = { quiet:자리를 떠날 때, steam:뜨거워서 저절로 } */
   function pop(b, o = {}) {
-    const i = bubbles.indexOf(b); if (i < 0) return; bubbles.splice(i, 1); b.mesh.visible = false; b.mesh.userData.on = false; if (H.b === b) H.b = null; if (H.w === b) H.w = null; if (G.ride === b) G.ride = null; if (b.hang) b.hang.hung = false; if (PRE.b === b) PRE.b = null;
+    const i = bubbles.indexOf(b); if (i < 0) return; bubbles.splice(i, 1); b.mesh.visible = false; b.mesh.userData.on = false; if (H.b === b) H.b = null; if (H.w === b) H.w = null; if (G.ride === b) G.ride = null; if (b.hang) b.hang.hung = false; if (PRE.b === b) PRE.b = null; if (X) X.gone(b);
     if (o.quiet) snd.soft(); else { burst(b); snd.pop(b.R); fx.spark(v3.set(b.x, b.y, b.z), o.steam ? '#fff0e0' : '#ffffff', o.steam ? 14 : 5, b.R * 0.6, 1.1, { up: !!o.steam }); }
     let said = false;
     for (const it of b.items) {
@@ -241,7 +265,7 @@ export async function create(C) {
     for (const it of items) { const src = a.items.includes(it) ? a : b; it.ox += src.x - (a.x * wa + b.x * wb) / w; it.oy += src.y - (a.y * wa + b.y * wb) / w; if (it.t !== GOGO) of.set(it.t, a); else of.set(GOGO, a); }
     a.x = (a.x * wa + b.x * wb) / w; a.y = (a.y * wa + b.y * wb) / w; a.z = (a.z * wa + b.z * wb) / w; a.vx = (a.vx * wa + b.vx * wb) / w; a.vy = (a.vy * wa + b.vy * wb) / w;
     a.items = items; a.lifts += b.lifts; a.empty = a.empty && b.empty; a.grab = a.grab || b.grab; a.hand = Math.min(a.hand, b.hand); a.ride = false; a.hot = 0; a.wobV += 4; a.hang = null; if (b.hang) b.hang.hung = false;
-    b.items = []; if (PRE.b === a || PRE.b === b) { a.pre = null; PRE.b = null; } const i = bubbles.indexOf(b); bubbles.splice(i, 1); b.mesh.visible = false; b.mesh.userData.on = false; if (H.b === b) H.b = a;
+    if (X) X.gone(b, a); b.items = []; if (PRE.b === a || PRE.b === b) { a.pre = null; PRE.b = null; } const i = bubbles.indexOf(b); bubbles.splice(i, 1); b.mesh.visible = false; b.mesh.userData.on = false; if (H.b === b) H.b = a;
     snd.merge(); fx.spark(v3.set(a.x, a.y, a.z), '#ffffff', 10, a.R * 0.7, 1.2); A.merges++;
     if (items.length >= 2) seen.add('merge');
     if (A.merges % 3 === 1) voice.word(W_POP.text + '!', () => vWord.set(a.x, a.y + a.R, a.z), { by: 'bubble' });      // 세 번에 한 번
@@ -372,6 +396,7 @@ export async function create(C) {
   function onDown(e) {
     endPre(); const x = e.clientX, y = e.clientY, b = pickBubble(x, y); H.x0 = x; H.y0 = y; H.moved = 0;
     if (b) return grab(b, x, y);
+    if (X && X.hit(x, y)) return X.tap(false);      // 2판: 구름 선반을 눌렀다
     for (const d of deco) { if (d.k < 0.5) continue; const c = stage.screenOf(v3.set(d.x, d.y, d.z)), cx = c.x, cy = c.y, e2 = stage.screenOf(v3.set(d.x + d.r, d.y, d.z)); if (Math.hypot(cx - x, cy - y) < Math.abs(e2.x - cx) + 16) { burst({ x: d.x, y: d.y, z: d.z, R: d.r * 1.6, vx: 0 }); snd.pop(d.r); d.wait = T.DECOR.back; d.k = 0; B.idle = 0; return; } }      // 꾸밈 방울도 누르면 퐁(낱말은 없다)
     const tip = stage.screenOf(v3.copy(BT.pos).setY(BT.pos.y + 0.3));
     if (BT.state !== 'held' && Math.hypot(tip.x - x, tip.y - y) < 64) { BT.state = 'held'; P.mode = 'bottle'; sfx.grab(); B.idle = 0; return; }      // 방울병을 집는다
@@ -445,6 +470,7 @@ export async function create(C) {
         if (!G.hung && Math.hypot(tx - b.x, ty - b.y) < T.LAMP.NEAR) { G.hung = true; G.hangT = 0; L.hung = true; L.av += (b.vx >= 0 ? 1 : -1) * 1.6; snd.creak(); seen.add('lampHang'); cry('wow'); }
         if (G.hung) { G.hangT += dt; L.av += Math.sin(G.hangT * 2.3) * 2.2 * dt; if (Math.sin(G.hangT * 0.9) > 0.995) { L.av += rand(-1, 1) * 1.8; snd.creak(); cry('oops'); } }      // 놓칠 듯 흔들린다
       } else {
+        if (X && b.dew) f = X.dewF(b, yMin);      // 2판: 이슬 모자를 쓴 방울은 실험대 바로 위로 내려앉는다
         b.vy += (f - D.DRAG * b.vy) * dt; b.vx *= D.GLIDE ** dt; if (windOn) b.vx += (D.WIND - b.vx) * Math.min(1, 2.2 * dt);
         b.x += b.vx * dt; b.y += b.vy * dt;
       }
@@ -452,6 +478,7 @@ export async function create(C) {
       if (b.x - b.R < -D.WALL_X) { b.x = -D.WALL_X + b.R; if (b.vx < 0) { bump(b, -b.vx); b.vx *= -D.SOFT; } } else if (b.x + b.R > D.WALL_X) { b.x = D.WALL_X - b.R; if (b.vx > 0) { bump(b, b.vx); b.vx *= -D.SOFT; } }
       if (b.y + b.R > ceil) { b.y = ceil - b.R; if (b.vy > 0) { if (b.vy > 0.3) bump(b, b.vy); b.vy = b.vy > 0.3 ? -b.vy * D.SOFT : 0; } b.top += dt; if (b.empty && b.top > T.EMPTY_TOP) pops.push([b, {}]); }
       if (b.y < yMin) { b.y = yMin; if (b.vy < 0) b.vy *= -D.SOFT * 0.5; }
+      if (X) X.shelf(b, dt, yMin, windOn);      // 2판: 구름 선반에 걸린다 · 이슬 모자의 때
       // 등
       if (!me) for (const L of lamps) { const c = lampAt(L, T.LAMP.BULB, v3), dx = b.x - c.x, dy = b.y - c.y, d = Math.hypot(dx, dy) || 0.001, need = b.R + T.LAMP.R; if (d >= need) continue;
         const nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny; b.x += nx * (need - d); b.y += ny * (need - d); if (vn < 0) { b.vx -= (1 + D.SOFT) * vn * nx; b.vy -= (1 + D.SOFT) * vn * ny; L.av += vn * nx * 1.4; bump(b, -vn); if (vn < -0.5) snd.creak(); } }
@@ -469,7 +496,7 @@ export async function create(C) {
     for (const [b, o] of pops) if (bubbles.includes(b)) { pop(b, o); if (o.ant) { seen.add('antPop'); gogo.act('surprise', { mood: 'wow' }); cry('wow'); } }
     // 싣고 다니기 · "Up!" · 그리기
     for (const b of bubbles) {
-      if (b.mode === 'float') { carry(b, dt); for (const i of b.items) if (!upSaid.has(i.t) && baseY(i.t) >= D.UP_AT) upNow(b, i.t); }
+      if (b.mode === 'float') { carry(b, dt); for (const i of b.items) if (!upSaid.has(i.t) && baseY(i.t) >= D.UP_AT) upNow(b, i.t); if (X) X.level(b); }
       const m = b.mesh, u = m.material.uniforms, e = b.k, back = 1 + 2.2 * (e - 1) ** 3 + 1.2 * (e - 1) ** 2, R = b.R * (0.15 + 0.85 * back);
       m.visible = true; m.position.set(b.x, b.y, b.z); m.scale.set(R * (1 + b.wob * 0.5), R * (1 - b.wob), R * (1 + b.wob * 0.5));
       b.tail.x += (clamp(b.vx * T.TAIL, -T.TAIL_MAX, T.TAIL_MAX) - b.tail.x) * Math.min(1, 9 * dt); b.tail.y += (clamp(b.vy * T.TAIL, -T.TAIL_MAX, T.TAIL_MAX) - b.tail.y) * Math.min(1, 9 * dt);
@@ -524,7 +551,7 @@ export async function create(C) {
     F.clock += dt; const to = F.here ? 1 : 0; if (F.vis !== to) F.vis += clamp(to - F.vis, -T.FURN * dt, T.FURN * dt);
     // 지붕 위에서는 들보 · 선반 · 창짝이 제자리에 서 있다(장소째로 갈아 끼워지므로 — 나오고 들어가는 움직임은 연구소 방으로 돌아간 뒤에만 보인다). 들보는 퍼걸러의 것으로, 창 너머 하늘 그림은 감춘다(구멍으로 진짜 하늘이 보인다)
     const roof = scenery.visible, e = roof ? 1 : F.vis * F.vis * (3 - 2 * F.vis), on = roof || F.vis > 0.02; M.beam.visible = !roof; PL.p_beam.visible = roof; M.win_sky.visible = !roof;
-    if (F.here && stage.worldOn(ceilPlane, innerWidth / 2, 0, v3)) F.ceil += (clamp(v3.y - T.CEIL_PAD, T.CEIL_MIN, D.CEIL) - F.ceil) * Math.min(1, T.CEIL_K * dt);      // 보이는 천장: 화면 맨 위 바로 아래(화면 비율마다 다르다)
+    if (F.here && stage.worldOn(ceilPlane, innerWidth / 2, 0, v3)) F.ceil += (clamp(v3.y - T.CEIL_PAD, T.CEIL_MIN, D.CEIL + (X ? T2.RAISE : 0)) - F.ceil) * Math.min(1, T.CEIL_K * dt);      // 보이는 천장: 화면 맨 위 바로 아래(화면 비율마다 다르다)
     beam.visible = shelf.visible = win.visible = BT.obj.visible = on; if (!on && !F.here) { stepDrops(dt); stepDeco(dt); return; }
     beam.position.set(0, F.ceil + (1 - e) * T.FURN_UP, T.LAMP.z);
     for (const L of lamps) { L.av += (-T.LAMP.K * L.ang - T.LAMP.C * (L.hung ? 2.2 : 1) * L.av) * dt; L.ang = clamp(L.ang + L.av * dt, -0.9, 0.9); L.g.rotation.z = L.ang; L.bulb.material.emissiveIntensity = 0.85 + 0.12 * Math.sin(F.clock * 3 + L.x); }
@@ -539,12 +566,13 @@ export async function create(C) {
     for (const c of clouds) { c.o.position.x += c.v * (windOn ? 3 : 1) * dt; if (c.o.position.x > T.SKY.wrap) c.o.position.x = -T.SKY.wrap; }
     VN.v += ((windOn ? T.SKY.spin : 0) - VN.v) * Math.min(1, 2.5 * dt); VN.a += VN.v * dt; PL.vane.rotation.y = VN.a + Math.sin(F.clock * 0.6) * T.SKY.sway;
   }
-  function stepAll(dt) { stepSky(dt, stepWindow(dt)); step(dt); }
+  function stepAll(dt) { stepSky(dt, stepWindow(dt)); step(dt); if (X) X.step(dt); }
 
   /** 자리를 떠난다: 방울은 조용히 터져 내려오고("Down!" 은 말하지 않는다 — 아이가 한 일이 아니다), 떠 있던 고고는 내려온 뒤에 걷는다. */
   function leave() {
     endPre(); F.here = false; P.mode = null; H.b = null; H.w = null; BT.state = 'rest'; BT.on = null; WN.want = 0; WN.wind = 0; G.ride = null; G.watch = null; A.allT = -1; A.allUp = false;
     for (const b of [...bubbles]) pop(b, { quiet: true });
+    if (X) X.leave();
     if (TR.on) { TR.on = false; cup.state = 'up'; cup.floor = 0; cup.vy = 2; cup.y += 0.01; } TR.aim = false; TR.k = 0;
     falls.clear(); drift.clear(); upSaid.clear(); for (const [, m] of blobs) m.visible = false; stars.visible = false; G.dizzy = 0; G.splat = 0; G.dizzyNext = false; G.hung = false;
     for (const k of ['fluster', 'reach', 'sway', 'lean', 'poke']) gogo.pose(k, 0); if (s.act && s.act.loop) s.act = null;
@@ -571,6 +599,7 @@ export async function create(C) {
   const first = {
     /** F2 해 보이기: 고고가 방울병을 불어 실험대의 물건 하나를 띄운다 → "Up!". n 이 커지면 다른 것으로, 띄우기와 터뜨리기("Down!")를 번갈아. 걷지 않는다(들어가서 3초 안에 낱말이 나오게). */
     show(n) {
+      if (X && X.show(n)) return;      // 2판: 첫 해 보이기는 새 것(구름 선반)으로
       PRE.done = false; const gen = ++PRE.gen, ringB = ringAt().b, up = bubbles.filter(b => b.mode === 'float' && b.items.length && !holds(b, GOGO) && b !== ringB), bench = ['ball', 'cup', 'chair', 'apple'].map(k => things[k]).filter(canWrap);
       const popIt = (n % 2 === 1 || !bench.length) && up.length ? up[0] : null, t = popIt ? null : bench[(n >> 1) % (bench.length || 1)]; if (!popIt && !t) { PRE.done = true; return; }
       PRE.showing = true; PRE.tok = null;
@@ -582,15 +611,15 @@ export async function create(C) {
         } else {          // 방울병이 고고 앞으로 날아오고, 고고가 불면 방울이 물건으로 날아가 씌운다
           gogo.lookAt(centerOf(t, v3)); if (has('blow')) gogo.act('blow'); gogo.setMood('blowing', 1); BT.state = 'demo'; BT.to.set(s.pos.x + (t.x >= s.pos.x ? 0.4 : -0.4) * s.size, 0.5 * s.size, s.pos.z + 0.3); BT.puff = 0.6; snd.inflate();
           await wait(tok, T.SHOW_BLOW); PRE.shot = { t, k: 0, from: BT.pos.clone().setY(BT.pos.y + 0.7) }; await until(tok, () => !PRE.shot, 1.2);
-          await until(tok, () => upSaid.has(t) || !of.has(t), 2.5); PRE.done = true; BT.state = 'back'; BT.back = 0.15; gogo.setMood('joy', 1.2); cry('joy'); gogo.lookAt(camera.position); await wait(tok, 0.4);
+          await until(tok, () => upSaid.has(t) || !of.has(t), 2.5); if (X) await until(tok, () => X.is(t, X.HI) || !of.has(t), T2.SHOW.wait);      /* 2판: 구름 선반 높이를 넘을 때까지 본다("High!") */ PRE.done = true; BT.state = 'back'; BT.back = 0.15; gogo.setMood('joy', 1.2); cry('joy'); gogo.lookAt(camera.position); await wait(tok, 0.4);
         }
         PRE.showing = false; PRE.hand = true;      // F3 내밀기: 차려 놓은 방울이 아이 앞으로 흘러온다
       });
     },
     ready: () => PRE.done,
     /** F3 빛 고리: 떠 있는 사과 방울(터졌으면 가장 낮게 뜬 방울, 그것도 없으면 실험대의 물건). 고리가 방울을 따라다닌다. */
-    ring() { const q = ringAt(); return q.b ? vRing.set(q.b.x, q.b.y, q.b.z) : q.t ? centerOf(q.t, vRing) : null; },
-    r() { const q = ringAt(); return q.b ? q.b.R + 0.1 : q.t ? big(q.t) + 0.14 : 0.4; },
+    ring() { if (X && X.ringOn()) return X.ringAt(vRing); const q = ringAt(); return q.b ? vRing.set(q.b.x, q.b.y, q.b.z) : q.t ? centerOf(q.t, vRing) : null; },
+    r() { if (X && X.ringOn()) return T2.RING_R; const q = ringAt(); return q.b ? q.b.R + 0.1 : q.t ? big(q.t) + 0.14 : 0.4; },
   };
 
   // ───────────────────────── 자동 확인(진짜 입력과 같은 함수를 부른다) ─────────────────────────
@@ -627,21 +656,163 @@ export async function create(C) {
     blow: () => { B.idle = D.IDLE_BLOW + 1; },
   };
 
+  // ───────────────────────── 2판(학습설계 v1 · 묶음 8-1): 하늘이 더 높이 열리고 구름 선반이 생긴다 — High · Low. 판이 1 이면 불리지 않는다 ─────────────────────────
+  function createR2(R) {
+    const K = T2, SH = K.SHELF, WD = C.WORDS, [HI, LO] = R.words.map(x => x.w), vC = new THREE.Vector3();      // 낱말은 자료의 이름으로(HI = 넘는 순간 · LO = 내려앉는 순간)
+    const part = n => { let m = null; if (R2G) R2G.scene.traverse(o => { if (o.isMesh && o.name === n) m = o; }); return m; };
+    // 도착한 것: 구름 선반(장소 묶음에 넣는다 — 이 자리에 있을 때만 보인다. 먼 구름과 같은 「빛을 받지 않는」 흰 재질) · 꼬마 구름(이슬 모자 — 방울 수만큼)
+    const cm = part('cshelf'), pm = part('cpuff'), shelfG = new THREE.Group(); if (cm) { cm.material = cloudMat; cm.castShadow = cm.receiveShadow = false; cm.position.set(0, 0, 0); shelfG.add(cm); }
+    shelfG.position.set(SH.x, SH.top, SH.z); scenery.add(shelfG);
+    const caps = pm ? Array.from({ length: D.MAX_BUBBLES }, (_, i) => { const m = i ? pm.clone() : pm; m.material = cloudMat; m.castShadow = m.receiveShadow = false; m.visible = false; scene.add(m); return { m, b: null }; }) : [];
+    const S2 = { y: SH.top, sq: 0, sqV: 0, tw: 1, view: '', lv: new Map(), used: { high: 0, low: 0, tap: 0, caught: 0 } };      // y = 구름 선반 윗면의 높이(천장을 따라간다) · lv = 물건 → { lvl:'mid' | 'high' | 'low', armed }
+    const rec = t => { let r = S2.lv.get(t); if (!r) S2.lv.set(t, r = { lvl: 'mid', armed: false }); return r; };
+    const floating = t => { const b = of.get(t); return !!b && b.mode === 'float'; }, is = (t, w) => floating(t) && rec(t).lvl === (w === HI ? 'high' : w === LO ? 'low' : w);
+    const upThere = b => b.mode === 'float' && b.items.length > 0 && !b.dew && b.y + K.HIGH_K * b.R >= S2.y - 0.05, ringOn = () => bubbles.some(upThere);      // 구름 선반을 누르면 내려올 방울이 있는가
+    const shout = (w, t) => voice.word(WD[w].text + '!', () => topOf(t, vWord), { by: t.name, cls: WD[w].cls, pitch: pitchOf(t), gap: gapFor(w, t) });      // 같은 낱말은 2.5초 · 다른 물건이면 0.6초(1판의 Up · Down 과 같은 규칙)
+    /** 구도: 하늘이 RAISE 만큼 더 보이게(가로 화면은 물러나고 보는 곳이 올라간다 — 실험대는 화면 아래 그 자리에. 세로 화면은 이미 하늘이 넉넉해서 그대로). 화면 비율이 바뀌면 다시 잡는다. */
+    function view(force) {
+      const A = ME.cam, tan = Math.tan(camera.fov * Math.PI / 360), asp = camera.aspect, key = asp.toFixed(3); if (S2.view === key && !force) return; S2.view = key;
+      const h1 = Math.max(K.MIN_DIST * tan, A.HALF_W / asp), add = clamp(D.CEIL + K.RAISE + T.CEIL_PAD - (A.AIM[1] + h1), 0, K.RAISE);
+      stage.view({ AIM: [A.AIM[0], A.AIM[1] + add / 2, A.AIM[2]], TILT: A.TILT, HALF_W: Math.max(A.HALF_W, (h1 + add / 2) * asp) }, K.VIEW_K);
+    }
+    /** 방울이 구름 선반 높이를 넘는 순간 "High!" · 실험대 바로 위로 내려앉는 순간 "Low!"(방울 하나에 한 번 — 합쳐진 방울은 맨 앞의 것이 말한다). 매 장면 뜬 방울마다. */
+    function level(b) {
+      const hi = b.y + K.HIGH_K * b.R; let said = false;
+      for (const i of b.items) {
+        const t = i.t, r = rec(t), base = baseY(t);
+        if (r.lvl !== 'high' && hi >= S2.y) { r.lvl = 'high'; r.armed = true; if (!said) { said = true; high(t); } }
+        else if (r.lvl === 'high' && hi < S2.y - K.HIGH_BACK) r.lvl = 'mid';
+        if (base >= K.LOW_RE) r.armed = true;
+        if (r.lvl !== 'low' && r.armed && base < K.LOW_AT) { r.lvl = 'low'; r.armed = false; if (!said) { said = true; low(t); } }
+        else if (r.lvl === 'low' && base > K.LOW_AT + K.LOW_BACK) r.lvl = 'mid';
+      }
+    }
+    function high(t) {
+      if (shout(HI, t)) S2.used.high++; fx.spark(topOf(t, v3), '#fff3b0', 8, 0.25 * t.size, 1.2); tone(1180, 1760, 0.16, { type: 'triangle', g: 0.07 });
+      if (free() && !B.tok && !C.ask.active) { gogo.lookAt(topOf(t, v3)); gogo.setMood('wow', 0.8); }
+    }
+    function low(t) {
+      if (shout(LO, t)) S2.used.low++; fx.spark(v3.set(t.x, 0.06, t.z), '#eaf6ff', 6, 0.3 * t.size, 0.7); tone(520, 330, 0.18, { type: 'triangle', g: 0.07 });
+      if (t !== GOGO && free() && !C.ask.active && !PRE.showing && !P.down) run(tok => reachFor(tok, t));      // 낮게 내려온 방울은 고고가 다가가 더듬이로 건드려 본다(1판의 몸짓)
+    }
+    /** 이슬 모자를 쓴 방울을 끌어내리는 힘(떠오르는 힘 대신) — 실험대 바로 위에서 둥실 머문다. */
+    const dewF = (b, yMin) => clamp((yMin + K.DEW.hover - b.y) * K.DEW.k, -K.DEW.f, K.DEW.f);
+    /** 매 장면 뜬 방울마다(벽 · 천장 다음에): 이슬 모자의 때를 재고, 구름 선반 바로 아래에서 오른 방울은 선반에 걸터앉힌다(고고의 방울 · 손에 쥔 방울 · 바람 불 때 · 선반과 천장 사이에 안 들어가는 큰 방울은 지나간다). */
+    function shelf(b, dt, yMin, windOn) {
+      if (b.z0 != null && !b.caught) { b.z += (b.z0 - b.z) * Math.min(1, SH.zback * dt); if (Math.abs(b.z0 - b.z) < 0.01) { b.z = b.z0; b.z0 = null; } }      // 선반을 떠난 방울은 제 깊이로 돌아온다
+      const d = b.dew;
+      if (d) {
+        d.t += dt; if (Math.abs(b.y - (yMin + K.DEW.hover)) < 0.3) d.hold += dt; if (d.hold > K.DEW.hold || d.t > K.DEW.max) d.out = true;
+        d.k = clamp(d.k + (d.out ? -dt / K.DEW.out : dt / K.DEW.in), 0, 1); if (d.out && d.k <= 0) { drop(d); b.dew = null; b.hangCool = 0.5; }      // 모자가 녹았다 — 다시 떠오른다
+        b.caught = false; return;
+      }
+      if (!b.items.length || holds(b, GOGO) || b.grab || b.hang || b.pre || windOn) { b.caught = false; return; }
+      const rest = S2.y - SH.sink + yMin + Math.sin(F.clock * 1.6 + b.R0 * 9) * 0.02;
+      if (rest + b.R > F.ceil - 0.02 || Math.abs(b.x - SH.x) > SH.HW - SH.edge || b.y < rest - (b.caught ? 0.15 : 0)) { b.caught = false; return; }
+      if (!b.caught) { b.caught = true; if (b.z0 == null) b.z0 = b.z; S2.sqV -= 2.2; S2.used.caught++; fx.spark(v3.set(b.x, S2.y, b.z + 0.3), '#ffffff', 8, 0.3, 0.9); snd.soft(); }
+      b.y += (rest - b.y) * Math.min(1, SH.k * dt); if (b.vy > 0) b.vy *= Math.exp(-SH.c * dt); b.vx *= Math.exp(-SH.slide * dt); b.z += (SH.z + SH.seat - b.z) * Math.min(1, SH.zk * dt);
+    }
+    const drop = d => { if (d.cap) { d.cap.b = null; d.cap.m.visible = false; } };
+    /** 방울이 사라졌다(터졌다 · into 로 합쳐졌다): 모자를 거두고(합쳐졌으면 넘겨주고), 터진 것은 높낮이를 잊는다. */
+    function gone(b, into) {
+      const d = b.dew; if (d) { if (into && !into.dew) { into.dew = d; if (d.cap) d.cap.b = into; } else drop(d); b.dew = null; }
+      if (!into) for (const i of b.items) S2.lv.delete(i.t);
+    }
+    /** 구름 선반을 눌렀다(byGogo = 고고가 해 보인다): 구름이 눌렸다 펴지고, 높이 뜬 방울마다 꼬마 구름이 날아가 얹힌다. 높이 뜬 것이 없으면 구름만 출렁인다(낱말 없음). */
+    function tap(byGogo) {
+      S2.sqV -= 3.2; snd.soft(); tone(660, 420, 0.16, { type: 'triangle', g: 0.08 }); fx.spark(v3.set(SH.x, S2.y - 0.3, SH.z + 0.5), '#ffffff', 10, 0.8, 0.8); let n = 0;
+      for (const b of bubbles) {
+        if (!upThere(b)) continue; const cap = caps.find(c => !c.b) || null; if (cap) cap.b = b; n++;
+        b.dew = { t: 0, hold: 0, k: 0, out: false, cap }; b.caught = false; b.wobV += 3; b.vy = Math.min(b.vy, -K.DEW.shove); b.hangCool = K.DEW.hang;
+        if (b.hang) { b.hang.hung = false; b.hang.av += 1.5; b.hang = null; G.hung = false; }      // 등에 매달린 고고도 내려온다
+      }
+      if (!byGogo) { B.idle = 0; P.mode = 'cloud'; if (n) { S2.used.tap++; C.ask.act(); } else if (free() && !B.tok) { gogo.lookAt(v3.set(SH.x, S2.y, SH.z)); gogo.setMood('wow', 0.6); } }
+      return n;
+    }
+    /** 화면의 (x, y) 가 구름 선반 위인가(납작한 타원). */
+    function hit(x, y) {
+      if (!cm || !F.here) return false; const c = stage.screenOf(v3.set(SH.x, S2.y + K.TAP.y, SH.z)), e = stage.screenOf(v3.set(SH.x + SH.HW, S2.y + K.TAP.y + K.TAP.ry, SH.z));
+      return ((x - c.x) / (Math.abs(e.x - c.x) + K.TAP.pad)) ** 2 + ((y - c.y) / (Math.abs(e.y - c.y) + K.TAP.pad)) ** 2 < 1;
+    }
+    /** 빛 고리(와 확인용 cloud 명령)가 서는 자리: 구름 선반의 몸통 — 걸터앉은 방울이 있으면 그 반대쪽(고리를 눌렀는데 방울이 터지지 않게). */
+    function ringAt(out) { const b = bubbles.filter(q => q.caught).sort((p, q) => Math.abs(p.x - SH.x) - Math.abs(q.x - SH.x))[0]; return out.set(SH.x + (b ? (b.x >= SH.x ? -1 : 1) * K.TAP.side : 0), S2.y + K.TAP.y, SH.z + 0.45); }
+    const reach = hold => { gogo.act(has('reachHigh') ? 'reachHigh' : has('reachJump') ? 'reachJump' : 'jump', { mood: 'wow', hold }); cry('want'); };
+    /** 첫 손길의 해 보이기(2판): n = 0 — 차려 놓은 방울을 톡 올려 보낸다 → 구름 선반 높이를 넘으며 "High!" → 선반에 걸린다.  n 이 홀수이고 높이 뜬 것이 있으면 — 구름 선반을 눌러 보인다 → "Low!".
+     *  그 밖에는 false(1판의 해 보이기가 돈다 — 띄운 것이 높이 오를 때까지 본다). */
+    function show(n) {
+      const pb = n === 0 && PRE.b && PRE.b.pre && bubbles.includes(PRE.b) ? PRE.b : null, cloud = !pb && n % 2 === 1 && ringOn(); if (!pb && !cloud) return false;
+      PRE.done = false; const gen = ++PRE.gen; PRE.showing = true; PRE.tok = null;
+      run(async tok => {
+        PRE.tok = tok; s.target = null;
+        if (pb) {
+          const t = pb.items[0].t; gogo.lookAt(v3.set(pb.x, pb.y, pb.z)); reach(0.5); await wait(tok, K.SHOW.wind);
+          if (gen === PRE.gen && bubbles.includes(pb)) { pb.pre = null; if (PRE.b === pb) PRE.b = null; pb.vy = K.SHOW.boop; pb.wobV += 3; snd.boing(0.7); fx.spark(v3.set(pb.x, pb.y - pb.R, pb.z), '#ffffff', 6, 0.2, 1); }
+          await until(tok, () => is(t, HI) || !of.has(t), K.SHOW.wait);
+        } else {
+          gogo.lookAt(v3.set(SH.x, S2.y, SH.z)); reach(0.3); await wait(tok, K.SHOW.tap); if (gen === PRE.gen) tap(true);
+          await until(tok, () => [...S2.lv.values()].some(r => r.lvl === 'low'), 3.5);
+        }
+        PRE.done = true; gogo.setMood('joy', 1.2); cry('joy'); await wait(tok, 0.5); PRE.showing = false; gogo.lookAt(camera.position);
+      });
+      return true;
+    }
+    /** 몸으로 흉내(부탁의 몸짓 도움): High = 구름 선반 쪽으로 높이 팔을 뻗는다 · Low = 낮게 앉아 바닥을 본다. 끌 때는 제 동작만 거두고 false(1판의 끄기가 덧자세를 거둔다). */
+    function mime(word, on) {
+      if (!on) { if (s.act && (s.act.name === 'reachHigh' || s.act.name === 'sit')) s.act = null; return false; }
+      if (word === HI) { gogo.pose('reach', 1); gogo.lookAt(v3.set(SH.x, S2.y + 1, SH.z + 0.6)); if (has('reachHigh')) gogo.act('reachHigh', { mood: 'wow', hold: K.MIME }); else gogo.act('jump', { mood: 'wow' }); cry('wow'); return true; }
+      if (word === LO) { gogo.pose('hands', 1); gogo.lookAt(v3.set(s.pos.x, 0.1, s.pos.z + 0.8)); if (has('sit')) gogo.act('sit', { mood: 'smile', hold: K.MIME }); else gogo.pose('lean', 1); gogo.setMood('smile', 4); cry('hm'); return true; }
+      return false;
+    }
+    /** 부탁(자료 r2.asks 의 문장 그대로 — "High ball!" · "Low apple!"): 앞 낱말 = 높낮이 · 뒤 낱말 = 물건. Low 는 그것이 높이 떠 있을 때만 조른다(실험대에 놓인 것을 낮추라고 하지 않는다). */
+    const asks = R.asks.map(say => { const [w, n] = say.replace(/[!.,]/g, '').toLowerCase().split(/\s+/), lvl = w === HI ? 'high' : 'low'; return { say, thing: n, want: 'lvl=' + lvl, words: [w, n], ...(w === LO ? { need: 'lvl=high' } : null) }; }).filter(a => by(a.thing) && WD[a.words[0]]);
+    /** 부탁이 읽는 상태: lvl = 높낮이(bench · mid · high · low). 그 밖의 것은 껍데기의 읽기와 같다. */
+    const read = (n, k) => { const t = by(n); return !t ? undefined : k === 'lvl' ? (floating(t) ? rec(t).lvl : 'bench') : k === 'size' ? t.size : t[k]; };
+    function step(dt) {
+      view(false); S2.y = Math.min(F.ceil - SH.under, SH.top);
+      S2.sqV += (-K.SQUASH.k * S2.sq - K.SQUASH.c * S2.sqV) * dt; S2.sq = clamp(S2.sq + S2.sqV * dt, -0.3, 0.3); const br = 1 + Math.sin(F.clock * 1.3) * K.BREATH;
+      shelfG.position.set(SH.x, S2.y + S2.sq * 0.2 + Math.sin(F.clock * 0.9) * 0.012, SH.z); shelfG.scale.set(br * (1 - S2.sq * 0.35), 1 + S2.sq, br);
+      if ((S2.tw -= dt) <= 0) { S2.tw = rand(...K.TWINKLE); fx.spark(v3.set(SH.x + rand(-1, 1) * SH.HW * 0.85, S2.y + rand(-0.12, 0.1), SH.z + 0.45), '#fff3b0', 1, 0.04, 0.5, { up: true }); }      // 살짝 반짝인다
+      for (const c of caps) {      // 꼬마 구름: 구름 선반에서 날아와 방울 위에 얹히고, 녹을 때는 그 자리에서 작아진다
+        const b = c.b, d = b && b.dew; if (!d || d.cap !== c || !bubbles.includes(b)) { c.b = null; c.m.visible = false; continue; }
+        const e = d.out ? 1 : d.k * d.k * (3 - 2 * d.k), sc = clamp(b.R / 0.42, 0.8, 1.9) * (d.out ? d.k : 0.4 + 0.6 * d.k);
+        c.m.visible = true; c.m.position.set(SH.x + (b.x - SH.x) * e, S2.y + (b.y + b.R * 0.84 - S2.y) * e, SH.z + 0.3 + (b.z - SH.z - 0.3) * e); c.m.scale.setScalar(sc); c.m.rotation.z = Math.sin(F.clock * 2 + b.R0 * 5) * 0.06;
+      }
+    }
+    // 자동 확인(진짜 손가락과 같은 길)
+    const auto2 = {
+      /** 구름 선반을 한 번 누른다. */
+      cloud: async (a, b, tick) => { const p = stage.screenOf(ringAt(vC)); press(p.x, p.y); if (C.first) C.first.touch(); onDown({ clientX: p.x, clientY: p.y }); for (let i = 0; i < 3; i++) await tick(); lift(); },
+      /** 그 물건의 방울을 손으로 끌어 실험대 바로 위까지 내렸다가 놓는다(둘째 층의 손짓). */
+      lower: async (a, b, tick) => {
+        endPre(); const t = by(a); let bb = t && of.get(t); if (!bb) return; for (let i = 0; i < 150 && bb.mode === 'wrap'; i++) await tick(); if (!bubbles.includes(bb)) return;
+        const c = stage.screenOf(v3.set(bb.x, bb.y, bb.z)); press(c.x, c.y); H.x0 = c.x; H.y0 = c.y; grab(bb, c.x, c.y); H.ox = H.oy = 0; H.moved = 99; let hy = bb.y; const gy = floorOf(bb) + 0.1;
+        for (let i = 0; i < 400 && of.get(t) === bb && hy > gy; i++) { hy = Math.max(gy, hy - 2.2 / 60); const p = stage.screenOf(v3.set(bb.x, hy, bb.z)); P.x = p.x; P.y = p.y; await tick(); }
+        for (let i = 0; i < 20; i++) await tick(); lift();
+      },
+    };
+    return { HI, LO, asks, read, is, level, dewF, shelf, gone, tap, hit, ringOn, ringAt, show, mime, step, auto: auto2,
+      enter() { S2.view = ''; view(true); },
+      leave() { for (const c of caps) { c.b = null; c.m.visible = false; } S2.lv.clear(); S2.view = ''; },
+      summary: () => ({ round: 2, r2: { arrived: cm ? ['cloudShelf'] : [], shelfY: +S2.y.toFixed(2), on: bubbles.filter(b => b.caught).map(b => b.items.map(i => i.t.name).join('+')), lvl: Object.fromEntries([...S2.lv].filter(([t]) => floating(t)).map(([t, r]) => [t.name, r.lvl])), dew: bubbles.filter(b => b.dew).length, used: S2.used } }),
+    };
+  }
+
   return {
-    id: 'float', title: ME.title, T: { ...D, ...T }, asks: ME.asks, place,
+    id: 'float', title: ME.title, T: { ...D, ...T }, asks: X ? [...ME.asks, ...X.asks] : ME.asks, place, ...(X ? { read: X.read } : null),
     step: stepAll, bg, onDown, onMove, onUp, leave,
     scenery,
     first,
-    enter() { F.here = true; B.idle = 0; G.lastFall = -99; if (!C.nofirst) setup(); },
+    enter() { F.here = true; B.idle = 0; G.lastFall = -99; if (!C.nofirst) setup(); if (X) X.enter(); },
     /** 조르면 안 되는 때: 방울에 떠 있는 중(등에 매달려 있을 때는 조를 수 있다 — "Gogo, down!") · 떨어지는 중 · 어지러운 중 · 컵에 갇힌 중 · 방울병이 씌우는 중. */
     busy: () => (!free() && !(of.has(GOGO) && of.get(GOGO).hang && G.hung)) || !!H.w || !!H.b,
     /** 몸으로 흉내: Up = 위를 올려다보며 두 팔을 뻗어 폴짝 · Down = 몸을 숙여 바닥을 내려다본다. */
     mime(word, on) {
+      if (X && X.mime(word, on)) return;
       if (!on) { gogo.pose('reach', 0); gogo.pose('hands', 0); gogo.pose('lean', 0); gogo.lookAt(camera.position); return; }
       if (word === 'up') { gogo.pose('reach', 1); gogo.pose('lean', -0.7); gogo.lookAt(v3.set(s.pos.x, s.y + 4, s.pos.z + 0.6)); gogo.act(has('reachJump') ? 'reachJump' : 'jump', { mood: 'wow' }); cry('wow'); }
       else { gogo.pose('hands', 1); gogo.pose('lean', 1); gogo.lookAt(v3.set(s.pos.x, 0, s.pos.z + 0.8)); gogo.setMood('smile', 4); cry('hm'); }
     },
-    summary: () => ({ float: { bubbles: bubbles.map(b => b.items.map(i => i.t.name).join('+') + (b.empty ? 'o' : '') + ' y' + b.y.toFixed(1) + (b.hang ? ' hang' : '')), ceil: +F.ceil.toFixed(2), window: +WN.k.toFixed(2), bottle: BT.state, gogo: of.has(GOGO) ? 'bubble' : G.fall ? 'fall' : G.splat > 0 ? 'splat' : TR.on ? 'trap' : 'bench' } }),
-    auto, bubbles, lamps, F, G,
+    summary: () => ({ float: { bubbles: bubbles.map(b => b.items.map(i => i.t.name).join('+') + (b.empty ? 'o' : '') + ' y' + b.y.toFixed(1) + (b.hang ? ' hang' : '')), ceil: +F.ceil.toFixed(2), window: +WN.k.toFixed(2), bottle: BT.state, gogo: of.has(GOGO) ? 'bubble' : G.fall ? 'fall' : G.splat > 0 ? 'splat' : TR.on ? 'trap' : 'bench' }, ...(X ? X.summary() : null) }),
+    auto: X ? { ...auto, ...X.auto } : auto, bubbles, lamps, F, G,
   };
 }

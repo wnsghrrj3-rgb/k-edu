@@ -12,10 +12,18 @@
  *
  * 확인: ?auto=enter,step:4 · …,tapRing,step:3 · ?nofirst&auto=press:drum,step:0.3,press:drum,step:0.3,press:drum,step:3(누르기만으로 Fast → Slow)
  *   beat:분당:초(그 빠르기로 그만큼 큰 북을 누른다 — 진짜 누르기와 같은 press()) · bell:번(종을 세상의 박에 맞춰 그만큼) · 발견 거리는 자료의 auto 그대로.
- * 소리는 전부 합성 · 임시(engine/sound.js 의 tone · hiss). 가락은 음표 목록(TUNE)이고 지금 빠르기로 한 음씩 낸다 — 낸 음은 summary().notes 에 [때, 차례, 음] 으로 남는다. */
+ * 소리는 전부 합성 · 임시(engine/sound.js 의 tone · hiss). 가락은 음표 목록(TUNE)이고 지금 빠르기로 한 음씩 낸다 — 낸 음은 summary().notes 에 [때, 차례, 음] 으로 남는다.
+ *
+ * 쉴 때 조르는 부탁(묶음 8-1 에서 더함 — 1판부터): play.askSt = { read('tempo' | 'started' | 'again' | 'resting' | 'ended'), at(물건, out), mime(낱말, 켬?), self(부탁) }.
+ *   tempo = 아이가 치고 있는 북의 빠르기(아이가 안 칠 때는 NaN — 「이미 그 상태」로 치지 않는다). 자료의 물건 부탁 넷("Fast!" · "Slow!" · "Fast drum!" · "Slow drum!")이 이것으로 돈다.
+ * 2판(학습설계 v1 — 판이 2 일 때만 만들고 · 받고 · 돈다. 1판은 그대로): 둥근 무대 뒤에 악단 무대가 서고(assets/music_r2.glb), 1판에 목마를 타던 몬스터 셋이 내려와 악기를 하나씩 든다 —
+ *   실로폰(보보) · 나팔(모모) · 큰 나팔(토토). 큰 북까지 악기가 넷이다. **누른 몬스터의 악기만** 짧은 가락(T.R2.PHRASE 박)을 연주한다 → 쉬던 악기가 소리를 내는 순간 "Play!".
+ *   악단이 모두 그치면(가락이 끝나면) 고고가 손가락 하나를 들고 "Again!". 목마는 빈 채로 돈다(1판의 발견 거리는 그대로 — 덜컹 · 날아오르기에는 악단이 대신 쏠리고 웃는다).
+ *   새 부탁(자료 R2.asks): "Play!"(쉬는 악기를 울렸다 · started) · "Again!"(그친 악단을 다시 울렸다 · again — 악단이 그쳤을 때만 조른다).
+ *   확인: ?round=2&auto=enter,step:4 · …,tapRing,step:3 · ?round=2&nofirst&auto=press:horn,step:8(Play! → Again!) · acts:4,ask:4,step:1,press:xylo,step:3 · acts:4,ask:5,step:1,press:tuba,step:3 */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAct } from '../../engine/act.js?v=1';
+import { createAct } from '../../engine/act.js?v=81';
 import { createActor, FACE } from '../../engine/actor.js';      // 껍데기(act.js)가 읽은 것과 같은 파일이어야 동작 클립과 표정표를 나눠 쓴다(주소 꼬리 없이)
 import { tone, hiss, chirp } from '../../engine/sound.js';
 import { clamp } from '../../engine/stage.js';
@@ -53,7 +61,20 @@ const T = {
   // 고고가 해 보이는 차례(초 — 앞의 침으로부터)
   SHOW_FAST: [0, 0.3, 0.3, 0.3, 0.3, 0.3], SHOW_SLOW: [1.0, 1.0, 1.0],
   COL: ['#ef7b62', '#57b7b0', '#ffd35c', '#9d7fd0'],
+  // 2판 — 악단(판이 2 일 때만 쓴다). who = 1판 목마의 몬스터 차례(0 모모 · 1 보보 · 2 토토) · at = 선 자리(x, z) · face = 보는 쪽(라디안)
+  R2: { Z: -1.3, TOP: 0.7, SIZE: 0.92, MID: 0.62, HEAD: 1.35, PICK: 0.62, RING_R: 0.66, MALLET: 0.62,
+    BAND: [{ inst: 'xylo', who: 1, at: [-1.62, -1.25], face: 0.22 }, { inst: 'horn', who: 0, at: [0, -1.4], face: 0 }, { inst: 'tuba', who: 2, at: [1.62, -1.25], face: -0.22 }],
+    PHRASE: 8, MIN_BPM: 72,                         // 한 번 누르면 이만큼(박) 연주한다 · 악단의 박은 세상의 빠르기를 따르되 이보다 느려지지 않는다(얼어붙은 광장에서도 누른 악기는 운다)
+    KEEP: 2.0,                                      // 아이가 방금 울린 것을 「방금」으로 치는 시간(askSt.read('started' · 'again'))
+    AGAIN_SAY: 0.35, FINGER: 1.2, AGAIN_WAIT: 3.0,  // 손가락을 들고 "Again!" 까지 · 손가락을 든 채 머무는 시간 · 고고가 바쁘면 이만큼까지 기다렸다가 그만둔다
+    ARRIVE: 2.4, TWINKLE: 1.7,                      // 들어와서 악기가 통통 튀며 반짝이는 시간 · 그 뒤 쉬는 악기가 하나씩 반짝이는 사이(초)
+    DEMO: [1, 0, 2], RING: [0, 2, 1],              // 해 보이기에서 고고가 부르는 악단 · 빛 고리를 띄울 차례(해 보인 것과 다른 쉬는 악기)
+    WANT: { play: ['started=1', 'resting>=1'], again: ['again=1', 'ended=1'] } },     // 2판 부탁의 「들어준 것」과 앞 조건(자료 R2.words 의 이름으로)
 };
+// 2판 악단의 가락 — [박, 음(미디 번호)]. 한 번 누르면 PHRASE 박 동안 이것을 한 번 연주한다
+const PAT = { horn: [[0, 76], [1, 79], [2, 84], [3, 79], [4, 81], [5, 79], [6, 76], [7, 72]],
+  xylo: [[0, 72], [0.5, 76], [1, 79], [1.5, 84], [2, 79], [2.5, 76], [3, 72], [3.5, 76], [4, 74], [4.5, 77], [5, 81], [5.5, 86], [6, 81], [6.5, 77], [7, 74], [7.5, 79]],
+  tuba: [[0, 48], [1, 55], [2, 48], [3, 55], [4, 43], [5, 50], [6, 43], [7, 48]] };
 // 가락(직접 지은 여덟 마디 · 4/4 · 다장조) — [음(미디 번호), 길이(박)]. 빠르기가 바뀌어도 차례는 그대로, 사이만 바뀐다
 const TUNE = [[76, 1], [79, 1], [84, 1], [79, 1], [81, 1], [79, 1], [76, 2], [77, 1], [81, 1], [79, 1], [76, 1], [74, 1], [76, 1], [74, 2],
   [76, 1], [79, 1], [84, 1], [88, 1], [86, 1], [84, 1], [81, 2], [79, 0.5], [81, 0.5], [79, 1], [76, 1], [74, 1], [76, 1], [72, 2], [0, 1]];
@@ -68,7 +89,9 @@ const lerp = (a, b, k) => a + (b - a) * k, sstep = (a, b, x) => { const t = clam
 scene.fog = new THREE.Fog(T.SKY[1], 24, 70);
 
 // ───────────────────────── 모형 ─────────────────────────
-const [gl, riders] = await Promise.all([new GLTFLoader().loadAsync(new URL('../../assets/music.glb?v=1', import.meta.url).href), Promise.all(['momo', 'bobo', 'toto'].map(n => createActor(scene, { model: n })))]);
+const [gl, riders, gl2] = await Promise.all([new GLTFLoader().loadAsync(new URL('../../assets/music.glb?v=1', import.meta.url).href), Promise.all(['momo', 'bobo', 'toto'].map(n => createActor(scene, { model: n }))),
+  C.R2 ? new GLTFLoader().loadAsync(new URL('../../assets/music_r2.glb?v=1', import.meta.url).href) : null]);      // 2판의 악단 무대 · 악기는 판이 2 일 때만 받는다
+let X = null;                                                                                                         // 2판의 악단(1판이면 null — 아래 「2판」 마디)
 const part = {}; gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (o.isMesh) part[o.name] = o; });
 const flatMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false }), winMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 for (const k in part) { const o = part[k]; o.castShadow = /^(drum|drumS|horse|cymStand|bellPost|bell|snail)$/.test(k); o.receiveShadow = /^(plaza|carBase|drum)$/.test(k); }
@@ -90,9 +113,9 @@ const ropeGeo = new THREE.CylinderGeometry(0.022, 0.022, 1, 6).translate(0, -0.5
 const horses = T.COL.map((c, i) => {
   const g = new THREE.Group(), body = i ? part.horse.clone() : part.horse, sad = i ? part.saddle.clone() : part.saddle; sad.material = sad.material.clone(); sad.material.color.set(c); sad.castShadow = false;
   g.add(body, sad); g.rotation.order = 'YXZ'; scene.add(g); const rope = new THREE.Mesh(ropeGeo, ropeMat); scene.add(rope);
-  return { g, rope, th: 0.1, thV: 0, pit: 0, pitV: 0, prev: new THREE.Vector3(), piv: new THREE.Vector3(), rider: riders[i] || null };
+  return { g, rope, th: 0.1, thV: 0, pit: 0, pitV: 0, prev: new THREE.Vector3(), piv: new THREE.Vector3(), rider: C.R2 ? null : riders[i] || null };      // 2판: 몬스터는 목마에서 내려 악단 무대에 선다
 });
-for (const r of riders) { r.state.size = r.state.sizeTo = T.RIDER; r.root.rotation.order = 'YXZ'; r.root.traverse(o => { if (o.isMesh) o.receiveShadow = false; }); r.lookAt(camera.position); }
+for (const r of riders) { r.state.size = r.state.sizeTo = C.R2 ? T.R2.SIZE : T.RIDER; r.root.rotation.order = 'YXZ'; r.root.traverse(o => { if (o.isMesh) { o.receiveShadow = false; if (C.R2) o.castShadow = false; } }); r.lookAt(camera.position); }
 const bulbMat = [new THREE.MeshBasicMaterial({ color: '#fff3c0', toneMapped: false }), new THREE.MeshBasicMaterial({ color: '#ff9a6a', toneMapped: false })], bulbGeo = new THREE.SphereGeometry(0.085, 8, 6);
 for (let i = 0; i < 24; i++) { const b = new THREE.Mesh(bulbGeo, bulbMat[i % 2]), a = (i + 0.5) / 24 * Math.PI * 2; b.position.set(Math.cos(a) * 3.47, 4.02 - 0.2 * Math.abs(Math.sin(a * 6)), Math.sin(a) * 3.47); part.carSpin.add(b); }
 // 등불 줄(두 기둥 사이 · 처져 있다) · 깃발 줄(기둥에서 바깥 위로)
@@ -180,6 +203,7 @@ function musicStep() {
 /** 악기 하나를 한 번 눌렀다. 진짜 손가락 · 확인용 명령 · 고고가 다 이 길로 온다. */
 function press(name, who = 'kid') {
   const kid = who === 'kid', soft = who === 'soft';
+  if (X && X.by[name]) { if (kid) { R.kidIdle = 0; if (G.show || G.sticks === 'hand') stepAside(); } bandStart(X.by[name], who); return; }      // 2판: 악단의 악기 — 누른 것만 운다
   if (name === 'drum') {
     IN.drum.v += soft ? 1.2 : 4.2; if (!soft) { tone(118, 44, 0.26, { g: 0.5 }); hiss(0.07, { g: 0.1, f: 300, q: 0.7 }); stage.shake(kid ? 0.035 : 0.02); fx.spark(drumTop(v5, 0, 0, 0.05), '#fff3c4', 5, 0.3, 1.2); } else tone(140, 80, 0.12, { g: 0.12 });
     if (!kid) { IN.st[IN.turn ^= 1].v += soft ? 14 : 24; }
@@ -206,6 +230,108 @@ function pick(x, y) {
   let best = null, bd = 1;
   for (const k in PICK) { const c = spots[k](), a = stage.screenOf(c), b = stage.screenOf(v5.copy(c).addScaledVector(v4.set(1, 0, 0).applyQuaternion(camera.quaternion), PICK[k])), d = Math.hypot(a.x - x, a.y - y) / Math.max(8, Math.hypot(b.x - a.x, b.y - a.y)); if (d < bd) { bd = d; best = k; } }
   return best;
+}
+
+// ───────────────────────── 2판: 악단(판이 2 일 때만 만들고 · 돈다) ─────────────────────────
+const fwd = new THREE.Vector3(), v6 = new THREE.Vector3(), v7 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
+const bandSpot = (m, out = new THREE.Vector3()) => out.set(m.x, T.R2.TOP + T.R2.MID * m.actor.state.size, m.z);
+const bandWord = m => v4.set(m.x, T.R2.TOP + T.R2.HEAD * m.actor.state.size, m.z);
+const faceSide = m => clamp(Math.atan2(m.x - s.pos.x, m.z - s.pos.z), -1.2, 1.2);         // 뒤에 선 악단 쪽으로 몸을 반쯤 돌린다(얼굴은 아이 쪽에 남게)
+if (C.R2) {
+  const p2 = {}; gl2.scene.traverse(o => { if (o.isMesh) p2[o.name] = o; });
+  const stand = put(p2.band, 0, 0, T.R2.Z); stand.castShadow = false; stand.receiveShadow = true;
+  const mallets = [0, 1].map(() => { const o = part.stick.clone(); o.castShadow = false; o.scale.setScalar(T.R2.MALLET); scene.add(o); return o; });
+  X = { stand, mallets, bb: 0, mem: [], by: {}, ringI: -1, ended: false, startT: 99, againT: 99, agPend: -1, lastBy: '', tw: 0.5, arrive: T.R2.ARRIVE, plays: 0, agains: 0 };
+  T.R2.BAND.forEach((b, i) => {
+    const actor = riders[b.who], inst = p2[b.inst]; inst.castShadow = false; inst.rotation.order = 'YXZ'; scene.add(inst);
+    actor.place(b.at[0], b.at[1], b.face); actor.state.y = T.R2.TOP; actor.state.target = null; actor.root.rotation.set(0, b.face, 0);
+    if (b.inst === 'xylo') { inst.position.set(b.at[0] + Math.sin(b.face) * 0.44, T.R2.TOP, b.at[1] + Math.cos(b.face) * 0.44); inst.rotation.y = b.face; }
+    const m = { i, name: b.inst, actor, inst, x: b.at[0], z: b.at[1], face: b.face, pat: PAT[b.inst], on: false, t0: 0, ni: 0, k: 0, pop: 0, popV: 0 };
+    X.mem.push(m); X.by[b.inst] = m; spots[b.inst] = () => bandSpot(m, v3); PICK[b.inst] = T.R2.PICK;
+  });
+}
+/** 악단의 악기 하나를 울린다(who = 'kid' | 'gogo'). 쉬던 악기면 첫 음과 함께 "Play!" — 이미 우는 중이면 가락을 처음부터 다시(낱말 없음). */
+function bandStart(m, who) {
+  const kid = who === 'kid', by = kid ? m.name : 'gogo';
+  m.popV += 4; m.actor.state.sizeV += 1.2;
+  if (m.on) { m.t0 = X.bb; m.ni = 0; bandNotes(m); return; }
+  const silent = !X.mem.some(q => q.on);
+  if (kid) { X.startT = 0; if (silent && (X.ended || (C.req.now && C.req.now.words[0] === 'again'))) X.againT = 0; }      // 그친 악단을 다시 울렸다(또는 "Again!" 을 조를 때 울렸다)
+  m.on = true; m.t0 = X.bb; m.ni = 0; X.ended = false; X.agPend = -1; X.plays++;
+  bandNotes(m); m.actor.setMood('joy', 1.2);
+  C.shout('play', bandWord(m), { by, gap: X.lastBy && X.lastBy !== by ? 0.6 : undefined }); X.lastBy = by;
+}
+function bandNotes(m) { while (m.ni < m.pat.length && X.bb - m.t0 >= m.pat[m.ni][0] - 1e-6) bandNote(m, m.pat[m.ni++][1]); }
+function bandNote(m, midi) {
+  const f = hz(midi), duck = C.voice.talking ? 0.45 : 1, a = m.actor;
+  if (m.name === 'horn') { tone(f, f, 0.32, { type: 'square', g: 0.03 * duck }); tone(f * 2, f * 2, 0.2, { type: 'triangle', g: 0.015 * duck }); }
+  else if (m.name === 'xylo') { tone(f, f, 0.28, { g: 0.08 * duck }); tone(f * 4, f * 4, 0.06, { g: 0.02 * duck }); a.act('drumHit'); }
+  else { tone(f, f * 0.98, 0.42, { type: 'sawtooth', g: 0.035 * duck }); tone(f / 2, f / 2, 0.4, { g: 0.06 * duck }); }
+  m.popV += m.name === 'xylo' ? 2 : 3; a.state.sizeV += 0.45;
+  fx.spark(m.name === 'xylo' ? v5.copy(m.inst.position).setY(T.R2.TOP + 0.55) : v5.copy(m.inst.position), T.COL[m.i + 1], 2, 0.12, 0.9, { up: true, life: [0.5, 0.9] });
+}
+/** 들어온 뒤 매 장면: 악단의 박 · 가락 · 몸짓 · 반짝임 · 「Again!」의 때. */
+function bandStep(dt) {
+  X.bb += Math.max(Wd.bpm, T.R2.MIN_BPM) / 60 * dt; X.startT += dt; X.againT += dt;
+  const was = X.mem.some(q => q.on), frozen = R.state === 'frozen';
+  for (const m of X.mem) {
+    const a = m.actor;
+    if (m.on) { bandNotes(m); if (X.bb - m.t0 >= T.R2.PHRASE) { m.on = false; a.state.act = null; } else if (m.name !== 'xylo' && !a.state.act) a.act('blow', { hold: 0.2 }); }
+    m.popV += (-90 * m.pop - 9 * m.popV) * dt; m.pop += m.popV * dt; m.k += ((m.on ? 1 : 0) - m.k) * toward(7, dt);
+    const ar = X.arrive + m.i * 0.2; if (X.arrive > 0 && Math.floor(ar / 0.6) !== Math.floor((ar - dt) / 0.6)) { m.popV += 3.5; a.state.sizeV += 0.5; }      // 들어온 직후: 악기가 차례로 통통
+    if (!(J.t > 0) && a.state.moodFor <= 0) a.setMood(m.on ? 'joy' : Wd.bpm >= D.FAST_AT ? 'joy' : Wd.bpm > 5 && Wd.bpm < D.SLOW_AT ? 'sleepy' : 'smile', 0.3);
+    a.state.pos.set(m.x, 0, m.z); a.state.y = T.R2.TOP; a.state.target = null; a.state.faceTo = null; a.state.heading = m.face;
+    a.mixer.timeScale = frozen && !m.on ? 0 : 1; a.update(dt);
+    const pl = m.on ? 1 : Wd.pulse; a.nudge('head', 12 * pl * (m.on ? 0.6 : 1), 0, (m.i % 2 ? 6 : -6) * Wd.pulse); a.nudge('belly', 5 * Wd.pulse);
+  }
+  if (was && !X.mem.some(q => q.on)) { X.ended = true; X.agPend = 0; }                       // 악단이 다 그쳤다 — 고고가 손가락 하나를 들 차례
+  if (X.arrive > 0) X.arrive -= dt;
+  if ((X.tw -= dt) <= 0) { X.tw = X.arrive > 0 ? 0.4 : T.R2.TWINKLE; const rest = X.mem.filter(q => !q.on); if (rest.length) { const m = rest[(X.plays + Math.floor(R.t / T.R2.TWINKLE)) % rest.length]; fx.spark(m.name === 'xylo' ? v5.copy(m.inst.position).setY(T.R2.TOP + 0.55) : v5.copy(m.inst.position), '#fff3c4', 3, 0.16, 0.7); m.popV += 1.5; } }
+  if (X.agPend >= 0) {
+    X.agPend += dt;
+    if (X.agPend > T.R2.AGAIN_WAIT) X.agPend = -1;
+    else if (!brain.busy && !brain.B.hop && !s.target && !C.req.active && G.down <= 0 && G.at !== 'walk' && !G.mime) { X.agPend = -1; sayAgain(); }
+  }
+}
+/** 가락이 끝났다 — 고고가 손가락 하나를 들고 "Again!". */
+function sayAgain() {
+  brain.run(async tok => {
+    s.act = null; s.faceTo = 0; gogo.lookAt(camera.position); gogo.act('oneMore', { hold: T.R2.FINGER, lock: true }); gogo.setMood('smile', 1);
+    await brain.wait(tok, T.R2.AGAIN_SAY); C.shout('again', null, { by: 'gogo' }); X.agains++; gogo.setMood('joy', 1.2); await brain.wait(tok, T.R2.FINGER);
+  });
+}
+/** 악기를 몬스터 몸에 붙인다(뼈가 움직인 뒤): 나팔은 입에(쉴 때는 배 앞으로 내린다) · 큰 나팔은 배 앞 · 실로폰 채는 두 손에. */
+function bandAfter() {
+  for (const m of X.mem) {
+    const a = m.actor, S = a.state.size, h = m.face, k = m.k; fwd.set(Math.sin(h), 0, Math.cos(h));
+    if (m.name === 'horn') {
+      a.bones.head.getWorldPosition(v6); v7.copy(v6).addScaledVector(fwd, 0.12 * S).addScaledVector(UP, -0.36 * S).add(v5.set(Math.cos(h), 0, -Math.sin(h)).multiplyScalar(0.36 * S)); v6.addScaledVector(fwd, 0.17 * S).addScaledVector(UP, -0.1 * S);      // 쉴 때는 옆구리에 나팔꽃을 위로 · 불 때는 입에
+      m.inst.position.lerpVectors(v7, v6, k); m.inst.rotation.set(lerp(-1.25, -0.14, k) + 0.08 * m.pop, h, 0); m.inst.scale.setScalar(S * 1.35 * (1 + 0.16 * m.pop));
+    } else if (m.name === 'tuba') {
+      a.bones.belly.getWorldPosition(v6); m.inst.position.copy(v6).addScaledVector(fwd, 0.3 * S).addScaledVector(UP, 0.02 * S);
+      m.inst.rotation.set(0.12 * k + 0.05 * m.pop, h, Math.sin(X.bb * Math.PI) * 0.08 * k); m.inst.scale.setScalar(S * (1 + 0.12 * m.pop));
+    } else {
+      m.inst.scale.setScalar(1 + 0.04 * m.pop);
+      X.mallets.forEach((st, i) => { a.bones['hand_' + (i ? 'L' : 'R')].getWorldPosition(v6); v7.copy(fwd).multiplyScalar(lerp(0.2, 0.8, k)).addScaledVector(DOWN, lerp(1, 0.6, k)).normalize(); st.position.copy(v6); st.quaternion.setFromUnitVectors(UP, v7); });
+    }
+  }
+}
+/** 2판의 해 보이기: 고고가 악단 하나를 손짓해 부른다 → 그 악기가 울기 시작한다 → "Play!" → 빛 고리는 다른 쉬는 악기에. 가락이 끝나면(그 뒤) 손가락 하나 → "Again!". */
+function show2(n) {
+  play.first.done = false; G.words = 0; G.show = true; const k = (n / 2 | 0) % 3, m = X.mem[T.R2.DEMO[k]]; X.ringI = T.R2.RING[k];
+  brain.run(async tok => {
+    s.act = null; s.target = null; s.faceTo = faceSide(m); gogo.lookAt(bandWord(m)); gogo.act('beckon'); await brain.wait(tok, 0.75);
+    s.act = null; bandStart(m, 'gogo'); play.first.done = true; gogo.act('cheer', { mood: 'joy' }); await brain.wait(tok, 0.9);
+    s.faceTo = 0; gogo.lookAt(camera.position); G.show = false;
+    if (G.at === 'drum') { G.sticks = 'rest'; G.at = 'walk'; await brain.wait(tok, 0.2); await hopTo(tok, T.AT_DANCE, 0.3); G.at = 'dance'; }
+  });
+}
+/** 부탁의 몸짓 도움: 고고가 몸으로 흉내 낸다(gogoStep 이 G.mime 을 읽는다). */
+function mimeStep() {
+  const w = G.mime;
+  if (w === 'fast' || w === 'slow') { if (!s.act || s.act.name !== 'groove') gogo.act('groove'); if (gogo.acts.groove) gogo.acts.groove.timeScale = w === 'fast' ? 2.6 : 0.35; gogo.setMood(w === 'fast' ? 'wow' : 'sleepy', 0.3); gogo.pose('sway', w === 'slow' ? 0.7 : 0); s.y = w === 'fast' ? 0.1 * Math.abs(Math.sin(R.t * 8)) : 0; }
+  else if (w === 'again') { gogo.pose('sway', 0); if (!s.act) gogo.act('oneMore', { hold: 0.8 }); }
+  else { gogo.pose('sway', 0); if (!s.act || s.act.name !== 'beckon') gogo.act('beckon'); }
 }
 
 // ───────────────────────── 발견 거리 ─────────────────────────
@@ -249,21 +375,22 @@ function idlePlay() {
   });
 }
 function gogoStep(dt) {
-  const frozen = R.state === 'frozen', playing = R.state === 'play', free = !brain.busy && !s.target && !brain.B.hop;
+  const frozen = R.state === 'frozen', playing = R.state === 'play', free = !brain.busy && !s.target && !brain.B.hop, asking = C.req.active;      // asking = 쉴 때의 부탁을 조르는 중(그 몸짓 · 눈길 · 입을 덮어쓰지 않는다)
   G.tangleCool -= dt; if (G.down > 0) G.down -= dt;
   if (G.at === 'walk' && free) G.at = Math.hypot(s.pos.x - T.AT_DRUM[0], s.pos.z - T.AT_DRUM[1]) < 0.5 ? 'drum' : 'dance';      // 걷다가 일이 끊겼다 → 가까운 자리로 친다
   if (free && G.at === 'dance' && playing && R.who === 'kid' && R.fastT >= T.TANGLE_HOLD && G.tangleCool <= 0) G.want = 'tangle';
   gogoWants();
-  if (free) {                                                         // 박자에 맞춰 몸을 흔든다(빠르기를 따라간다)
+  if (free && G.mime) mimeStep();                                     // 부탁의 몸짓 도움(흉내)
+  else if (free) {                                                    // 박자에 맞춰 몸을 흔든다(빠르기를 따라간다)
     if (!s.act || s.act.name !== 'groove') gogo.act('groove'); if (gogo.acts.groove) gogo.acts.groove.timeScale = clamp(Wd.bpm / 120, 0, 2.6);
-    gogo.setMood(frozen ? 'idle' : playing && R.tap >= D.FAST_AT ? 'wow' : playing && R.tap < D.SLOW_AT ? 'sleepy' : 'smile', 0.25);
+    if (!asking) gogo.setMood(frozen ? 'idle' : playing && R.tap >= D.FAST_AT ? 'wow' : playing && R.tap < D.SLOW_AT ? 'sleepy' : 'smile', 0.25);
     gogo.pose('sway', playing && R.tap < D.SLOW_AT ? 0.7 : 0);
     s.y = G.at === 'dance' && playing && R.tap >= D.FAST_AT ? 0.1 * Math.abs(Math.sin(Wd.beat * Math.PI)) : 0;                    // 빠르면 발이 바빠진다(박마다 폴짝)
-    if (R.state === 'idle' && R.kidIdle > T.IDLE_PLAY && (C.nofirst || first.F.acts >= C.LAB.firstTouch.untilActs) && !L.on) idlePlay();
+    if (R.state === 'idle' && R.kidIdle > T.IDLE_PLAY && (C.nofirst || first.F.acts >= C.LAB.firstTouch.untilActs) && !L.on && !asking) idlePlay();
   } else if (!brain.B.hop && G.down <= 0) s.y = 0;
-  gogo.mixer.timeScale = frozen && !s.target && !(s.act && s.act.lock) ? 0 : 1;
-  if (frozen) { G.eye += dt; const k = G.eye; if (k < 2.4) gogo.lookAt(v3.set(s.pos.x + Math.sin(k * 3.4) * 3, 1.0 + Math.cos(k * 2.1) * 0.5, s.pos.z + 3)); else gogo.lookAt(camera.position); }
-  else if (!brain.busy) gogo.lookAt(camera.position);
+  gogo.mixer.timeScale = frozen && !s.target && !(s.act && s.act.lock) && !asking ? 0 : 1;
+  if (frozen && !asking) { G.eye += dt; const k = G.eye; if (k < 2.4) gogo.lookAt(v3.set(s.pos.x + Math.sin(k * 3.4) * 3, 1.0 + Math.cos(k * 2.1) * 0.5, s.pos.z + 3)); else gogo.lookAt(camera.position); }
+  else if (!brain.busy && !asking) gogo.lookAt(camera.position);
 }
 
 // ───────────────────────── 회전목마 · 광장 ─────────────────────────
@@ -328,23 +455,51 @@ function sticksAfter(dt) {
 
 // ───────────────────────── 놀이 ─────────────────────────
 const play = {
-  first: { show, ready: () => play.first.done, ring: () => drumTop(v3, 0, 0, 0.02), r: () => 0.72, done: false },
-  step(dt) { tempoStep(dt); musicStep(); gogoStep(dt); carStep(dt); plazaStep(dt); },
+  first: { show: n => { if (X && n % 2 === 0) show2(n); else { if (X) X.ringI = -1; show(n); } },          // 2판: 짝수 번째 해 보이기는 악단(도착한 것 — 첫 해 보이기가 그것) · 홀수 번째는 1판의 북
+    ready: () => play.first.done, ring: () => X && X.ringI >= 0 ? bandSpot(X.mem[X.ringI], v3) : drumTop(v3, 0, 0, 0.02), r: () => X && X.ringI >= 0 ? T.R2.RING_R : 0.72, done: false },
+  step(dt) { tempoStep(dt); musicStep(); gogoStep(dt); carStep(dt); plazaStep(dt); if (X) bandStep(dt); },
   after(dt) {
     if (R.state === 'frozen' && !brain.busy) { const hy = clamp(s.yaw * 0.5, -42, 42), hp = clamp(s.pitch * 0.5, -20, 20); gogo.nudge('head', hp, -hy * 0.75); gogo.nudge('belly', 0, -hy * 0.25); }      // 얼어붙은 채 눈만 굴린다(고개는 그대로)
     if (G.down > 0 && G.down < 2.4 && G.down > 0.6) { const a = Math.sin(Wd.beat * Math.PI * 2) * 16; gogo.nudge('foot_L', a); gogo.nudge('foot_R', -a); }      // 넘어져도 누워서 발로 박자를 탄다
-    sticksAfter(dt);
+    sticksAfter(dt); if (X) bandAfter();
   },
   onDown(e) { const k = pick(e.clientX, e.clientY); if (k) { press(k); C.act(); } },
   spots,
+  /** 쉴 때 조르는 부탁(껍데기 askLoop)이 읽는다 — cue 의 st 와 같은 꼴. 자료의 물건 부탁(tempo) · 2판의 부탁(started · again). */
+  askSt: {
+    read: k => k === 'tempo' ? (R.state === 'play' && R.who === 'kid' ? R.tap : NaN) : !X ? undefined
+      : k === 'started' ? (X.startT < T.R2.KEEP ? 1 : 0) : k === 'again' ? (X.againT < T.R2.KEEP ? 1 : 0) : k === 'resting' ? X.mem.filter(m => !m.on).length : k === 'ended' ? (X.ended ? 1 : 0) : undefined,
+    at: (thing, out) => thing === 'drum' ? drumTop(out, 0, 0, 0.1) : thing === 'band' && X ? bandSpot(X.mem.find(m => !m.on) || X.mem[1], out) : out.copy((spots[thing] || spots.gogo)()),
+    mime(w, on) { G.mime = on ? w : null; if (!on) { s.act = null; gogo.pose('sway', 0); } },
+    /** 끝까지 안 해 주면 고고가 제 손으로: 북을 빠르게 · 느리게 쳐 보이거나, 쉬는 악기 하나를 손짓해 울린다. */
+    self(a) {
+      const w = a.words[0];
+      if (w === 'fast' || w === 'slow') {
+        brain.run(async tok => {
+          if (G.at !== 'drum') { G.at = 'walk'; await hopTo(tok, T.AT_DRUM, 0); G.at = 'drum'; } G.sticks = 'hand'; await brain.wait(tok, 0.3); s.act = null;
+          for (const t of w === 'fast' ? T.SHOW_FAST : T.SHOW_SLOW) { if (t) await brain.wait(tok, t); gogo.act('drumHit'); press('drum', 'gogo'); }
+          await brain.wait(tok, 0.6); C.say('giggle'); gogo.setMood('joy', 1.5); G.sticks = 'rest'; G.at = 'walk'; await hopTo(tok, T.AT_DANCE, 0.3); G.at = 'dance';
+        });
+        return;
+      }
+      if (!X) return; const m = X.mem.find(q => !q.on) || X.mem[1];
+      brain.run(async tok => { s.act = null; s.faceTo = faceSide(m); gogo.lookAt(bandWord(m)); gogo.act('beckon'); await brain.wait(tok, 0.7); s.act = null; bandStart(m, 'gogo'); C.say('giggle'); gogo.setMood('joy', 1.5); await brain.wait(tok, 0.6); s.faceTo = 0; gogo.lookAt(camera.position); });
+    },
+  },
   auto: {
+    /** drag:가로:세로:가로:세로 — 끌다 놓는다(끊김 확인용 — 이 놀이는 누른 순간에만 일이 난다). */
+    drag: async (a, b, tick, c, d) => { const W = innerWidth, H = innerHeight, fire = (type, x, y) => C.canvas.dispatchEvent(new PointerEvent(type, { clientX: x * W, clientY: y * H, pointerId: 1, bubbles: true }));
+      fire('pointerdown', +a, +b); for (let i = 1; i <= 10; i++) { fire('pointermove', lerp(+a, +c, i / 10), lerp(+b, +d, i / 10)); await tick(); } fire('pointerup', +c, +d); },
     /** beat:분당:초 — 그 빠르기로 그만큼 큰 북을 누른다(진짜 누르기와 같은 press). */
     beat: async (a, b, tick) => { const iv = 60 / +a, frames = Math.round(+b * 60); let next = 0; for (let f = 0; f < frames; f++) { if (f / 60 >= next - 1e-6) { press('drum'); C.act(); next += iv; } await tick(); } },
     /** bell:번 — 종을 세상의 박에 맞춰 그만큼 누른다. */
     bell: async (a, b, tick) => { for (let i = 0; i < (+a || 1); i++) { for (let f = 0; f < 240 && Wd.bpm >= 20 && Wd.beat % 1 > 0.1; f++) await tick(); press('bell'); C.act(); for (let f = 0; f < 14; f++) await tick(); } },
   },
   summary: () => ({ tempo: Math.round(R.state === 'play' ? R.tap : 0), world: Math.round(Wd.bpm), state: R.state, who: R.who || '', at: G.at, sticks: G.sticks, lamps: lamps.filter(l => l.on).length, night: +NIGHT.k.toFixed(2), fly: L.on,
-    spin: +car.w.toFixed(2), swing: +(horses[0].th * 180 / Math.PI).toFixed(0), notes: { n: M.n, loops: M.bar, inOrder: M.ok && M.log.every((x, i, l) => !i || x[1] > l[i - 1][1] || x[1] === 0), last: M.log.slice(-8) } }),
+    spin: +car.w.toFixed(2), swing: +(horses[0].th * 180 / Math.PI).toFixed(0), notes: { n: M.n, loops: M.bar, inOrder: M.ok && M.log.every((x, i, l) => !i || x[1] > l[i - 1][1] || x[1] === 0), last: M.log.slice(-8) },
+    ...(X ? { r2: { arrived: ['band', ...X.mem.map(m => m.name)], playing: X.mem.filter(m => m.on).map(m => m.name), plays: X.plays, agains: X.agains, ended: X.ended, ring: X.ringI >= 0 ? X.mem[X.ringI].name : 'drum' } } : {}) }),
 };
-gogo.act('groove'); carStep(1 / 60); sticksAfter(1);
+// 2판의 새 부탁: 문장은 자료(R2.asks)의 것 · 들어준 것과 앞 조건은 T.R2.WANT(자료 R2.words 의 이름으로)
+if (X) play.asks2 = C.R2.words.map((x, i) => ({ say: C.R2.asks[i], thing: 'band', want: T.R2.WANT[x.w][0], need: T.R2.WANT[x.w][1], words: [x.w] }));
+gogo.act('groove'); carStep(1 / 60); sticksAfter(1); if (X) { bandStep(1 / 60); bandAfter(); }
 C.start(play);

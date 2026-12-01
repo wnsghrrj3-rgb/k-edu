@@ -8,11 +8,18 @@
  * 발견 거리 여섯: waterfall(폭포 아래 — 흠뻑 · 무지개) · balloons(맨 뒤 칸이 둥실) · loop(같은 쪽으로 세 번 — 제자리 · 눈이 뱅글) · orchard(사과가 통통 · 고고가 받아먹는다) · bridge(판자 실로폰 · 물고기) · lastMoment(바로 앞에서 놓으면 휘청).
  * 낱말 · 부탁 · 수치(SPEED · FORK_SEE · FORK_EVERY · SWITCH · ENDS)는 자료(data/zones.js 의 acts.T2)에서만 읽는다. 아래 T 는 자료에 없는 것(구도 · 자리 · 연출의 때)이다.
  * 놀이의 때는 전부 dt 로 잰다. 닿은 곳의 일은 step 이 읽는 상태로 돌아간다(고고의 일 brain.run 은 해 보이기 · 부탁을 제 손으로 하기뿐 — 끊겨도 남는 것이 없다). 소리는 전부 합성(임시).
- * 자동 확인 명령: left · right · until:fork(다음 갈림길이 보일 때까지) · until:forkNear(바로 앞까지) · until:arrive(다음 닿는 곳까지)  (+ 껍데기의 enter · tapRing · press:left|right|train|duck|apple · tap · cue · acts · step) */
+ * 자동 확인 명령: left · right · until:fork(다음 갈림길이 보일 때까지) · until:forkNear(바로 앞까지) · until:arrive(다음 닿는 곳까지)  (+ 껍데기의 enter · tapRing · press:left|right|train|duck|apple · tap · cue · acts · step)
+ * 2판(학습설계 v1 · 자료 data/learn.js 의 acts.T2.r2 — 판이 2 일 때만 받고(assets/fork_r2.glb) · 만들고 · 돈다. 1판은 한 글자도 달라지지 않는다. 닿는 곳 여섯 · T.NEXT · 발견 거리는 그대로):
+ *   갈림길마다 양쪽 길가에 그림 푯말이 통 솟는다(그 길이 닿는 곳의 그림 — 집 · 폭포 · 풍선 · 사과 · 다리 · 굴). 놓인 쪽 푯말이 조금 커진다. 버섯 숲 앞 철길에 굴 언덕이 얹힌다(새 닿는 곳이 아니다).
+ *   오른쪽 위(♪ 단추 아래)에 작은 그림 지도: 닿는 곳 여섯이 회색으로 있다가 가 보면 제 빛깔로 칠해지고, 지나온 길이 금빛 선으로 그려진다(글 · 수 없음 · 누르는 곳이 아니다).
+ *   "Turn!" — 선로를 바꾸려고 누르는 순간 고고가(놓인 쪽과 다른 쪽을 누를 때 · 아이든 고고든). "Bridge" · "Tunnel" — 그 그림 푯말을 만질 때(이름) · 고른 길로 다리 · 굴에 닿을 때(외침 — 아무도 안 고르고 흘러간 길이면 말 없음).
+ *   첫 손길(2판): 고고가 팔을 뻗어 선로를 바꾼다 "Turn!" → "Left!" → 빛 고리가 반대쪽 그림 푯말에 · 누르면 "Turn!" → "Right!".
+ *   새 부탁은 세상이 먼저 낸다(cue — 갈림길이 보일 때): "Bridge, please!"(다리로 가는 갈림길) · "Tunnel, please!"(굴로 가는 갈림길) · "Turn!"(어느 갈림길이든 — 지금과 다른 쪽) 과 1판의 Left · Right 가운데 사다리 칸이 낮은 쪽을 먼저(같으면 새 낱말).
+ *   확인 명령(2판): cue2:0("Bridge, please!") · cue2:1("Tunnel, please!") · cue2:2("Turn!") — 지금 다가오는 갈림길에 맞는 길이 있어야 한다 · press:signL|signR(그림 푯말) */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAct } from '../../engine/act.js?v=1';
-import { createCritter } from '../../engine/critter.js?v=1';
+import { createAct } from '../../engine/act.js?v=81';
+import { createCritter } from '../../engine/critter.js?v=81';
 import { sfx, tone, hiss } from '../../engine/sound.js';
 import { clamp, rand } from '../../engine/stage.js';
 
@@ -38,6 +45,15 @@ const T = {
   SHROOM: [[-1.9, 8.3, 1.0], [1.95, 7.3, 1.25], [-2.1, 6.2, 0.85], [2.0, 5.2, 1.1], [-1.8, 4.3, 0.95], [3.4, 6.4, 1.35]],
   RABBIT: [1.75, 0.3, 6.1], TAP: { APPLE: 34, PET: 34, BAL: 36 },
 };
+// 2판의 수치(자료에 없는 것 — 판이 2 일 때만 쓴다)
+const T2 = {
+  SIGN: { X: 3.6, Z: -2.0, S: 1.55, BOARD_Y: 1.5, TILT: -0.55, ON: 1.1, POP: [9, 5], BOB: 0.05, R: 0.62 },   // 그림 푯말: 길가 자리(조각 안) · 크기 · 판 가운데 높이 · 카메라 쪽으로 눕힘 · 놓인 쪽의 크기 · 솟는 용수철 · 통통 · 누르는 반지름(길이 단위)
+  ICON: { home: 'iHome', waterfall: 'iFall', balloons: 'iBalloon', orchard: 'iApple', bridge: 'iBridge', woods: 'iTunnel' }, WORD: { bridge: 'bridge', woods: 'tunnel' },   // 닿는 곳 → 그림 · 그 그림의 낱말(푯말을 만질 때)
+  TUN: { Z: 8.4, IN: 9.4, OUT: 7.4, TOP: 3.3 }, TURN_GAP: 1.0, RING_R: 0.85, TAP: 40, OLD: 2.4,   // 굴: 언덕 가운데 · 입구 · 출구(조각 안 z) · 글씨 높이 / "Turn!" 되풀이 막는 초 / 빛 고리 / 누르는 최소 반지름(px) / 지난 푯말이 줄어드는 빠르기
+  MAP: { W: 'clamp(118px, 17vmin, 176px)', TOP: 'calc(70px + env(safe-area-inset-top,0px))', RIGHT: 'calc(14px + env(safe-area-inset-right,0px))',
+    AT: { woods: [50, 11], orchard: [26, 33], bridge: [74, 33], waterfall: [18, 62], balloons: [82, 62], home: [50, 82] } },   // 그림 지도(오른쪽 위 ♪ 아래): 너비 · 자리 · 닿는 곳의 자리(100 × 96)
+};
+let N2 = null;                                                                          // 2판(판이 2 일 때만 — 1판이면 null 이고 아래의 2판 것은 하나도 돌지 않는다)
 const C = await createAct('T2', { cam: T.CAM, sky: T.SKY, hemi: T.HEMI, sun: T.SUN, exposure: T.EXPOSURE, home: [0, 0.66, T.HEAD], game: 'train-left-right', sparks: 260, cueGap: T.CUE_GAP });
 const { scene, stage, gogo, s, seen, cue, brain, fx, P } = C, D = C.T, V3 = THREE.Vector3, v1 = new V3(), v2 = new V3(), v3 = new V3(), v4 = new V3();
 const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t, ex = (k, dt) => 1 - Math.exp(-k * dt), UP = new V3(0, 1, 0);
@@ -118,6 +134,7 @@ function drawSet(st, dt) {
 const wordAt = side => { const nd = R.node, b = SIDE[side]; return () => { branchAt(nd, b, T.WORD_S, v4, 1.1); if (v4.z > -2.6 || v4.z < -11.5) v4.set(b * 3.1, 1.1, -6.2); return v4; }; };
 /** 선로를 그쪽으로 놓는다: 손잡이와 화살은 바로 움직이고, D.SWITCH 초 뒤에 혀가 철컥 놓이며 낱말이 난다. by = 'kid' | 'gogo' */
 function throwTo(side, by) {
+  if (N2) turn2(side, by);
   R.swSame = R.sw === side && R.swT <= 0; R.swTo = side; R.swT = D.SWITCH; W.kick = 1; sfx.tick(); tone(300, 420, 0.08, { type: 'square', g: 0.03 });
   R.swNear = forkDist() < T.NEAR && forkDist() > 0; R.swKid = by === 'kid';
 }
@@ -280,7 +297,7 @@ const cueSt = a => { const side = a.words[0]; return { read: k => k === 'switch'
   self: () => brain.run(async tok => { gogo.setMood('fluster', 0.8); point(side, 1.0); await brain.wait(tok, 0.3); throwTo(side, 'gogo'); await brain.wait(tok, 0.5); }) }; };
 function pass() {
   const nd = R.node; if (R.swT > 0) commit(); const b = SIDE[R.sw]; R.hist.push({ S: nd.S, X: nd.X, b }); if (R.hist.length > 4) R.hist.shift(); R.path.push(b < 0 ? 'L' : 'R'); if (R.path.length > 12) R.path.shift();
-  if (cue.active) cue.end('late'); R.mime = null;
+  if (cue.active) cue.end('late'); R.mime = null; if (N2) N2.chose = R.kidFork === nd.key || N2.gogoFork === nd.key;
   const next = getNode(nd.ix + b, nd.n + 1), type = typeAt.get(next.key) || 'woods'; heading(next, type); R.arrived = false; attach(next); lay();
   tone(170, 90, 0.1, { g: 0.2 }); tone(150, 80, 0.1, { g: 0.16, at: 0.16 }); cars.forEach((c, i) => { c.bobV += 0.6; });
   if (R.visits[type]) { gogo.act('yawn'); gogo.setMood('stuffy', 1.6); C.say('hm'); } else { gogo.setMood('wow', 1.3); C.say('wow'); for (const p of riders) p.c.hop(0.2, 0.3); }      // 또 가는 길이면 하품 · 처음 가는 길이면 눈이 커진다
@@ -299,8 +316,8 @@ const F1 = {
     });
   },
   ready: () => F1.done,
-  ring() { const b = R.swTo === 'left' ? 1 : -1; branchAt(R.node, b, T.RING_S, v1, 0.25); if (v1.z < -11 || v1.z > -2.2) v1.set(b * 2.9, 0.25, -6.4); return v1; },
-  r: () => T.RING_R,
+  ring() { const b = R.swTo === 'left' ? 1 : -1; if (N2) return signAt(b, v1); branchAt(R.node, b, T.RING_S, v1, 0.25); if (v1.z < -11 || v1.z > -2.2) v1.set(b * 2.9, 0.25, -6.4); return v1; },      // 2판: 반대쪽 그림 푯말
+  r: () => N2 ? T2.RING_R : T.RING_R,
 };
 
 // ───────────────────────── 화면에 담는 범위 · 누른 곳 ─────────────────────────
@@ -326,6 +343,7 @@ function pick(x, y) {
     if (pl.type === 'home' && pl.rabbit && nearPx(pl.rabbit.head(v4).setY(v4.y - 0.3), x, y) < Math.max(T.TAP.PET, 0.4 * u)) return { kind: 'pet', c: pl.rabbit }; }
   for (const k of cargo) if (nearPx(k.m.position, x, y) < Math.max(T.TAP.APPLE * 0.8, 0.22 * u)) return { kind: 'cargo', k };
   for (const p of riders) if (nearPx(v4.set(p.c.state.pos.x, p.c.state.y + 0.3 * p.c.state.size, p.c.state.pos.z), x, y) < Math.max(T.TAP.PET, 0.36 * p.c.state.size * u)) return { kind: 'pet', c: p.c };
+  if (N2) { const k = signHit(x, y, u); if (k) return k; }
   { const nd = sets[R.setI].nd; if (nd && forkDist() < 13 && (nearPx(toWorld(nd, T.SW.STAND[0] + SIDE[R.swTo] * 0.5, 0.9, T.SW.STAND[2], v4), x, y) < Math.max(T.TAP.PET, 0.55 * u) || nearPx(toWorld(nd, T.SW.POST[0], T.SW.ARROW_Y + 0.1, T.SW.POST[2], v4), x, y) < Math.max(T.TAP.PET, 0.8 * u))) return { kind: 'side', side: R.swTo === 'left' ? 'right' : 'left' }; }      // 손잡이 · 화살을 누르면 반대쪽으로 넘어간다
   for (let i = 0; i < cars.length; i++) { const c = cars[i]; if (nearPx(v4.set(c.g.position.x, c.g.position.y + 0.8, c.g.position.z), x, y) < (i ? 0.78 : 0.95) * u || (!i && nearPx(v4.set(c.g.position.x, 1.2, c.g.position.z - 0.75), x, y) < 0.7 * u)) return { kind: 'train', i }; }
   return { kind: 'side', side: sideAt(x, y) };
@@ -348,7 +366,7 @@ const play = {
     world.position.set(-R.x, 0, R.s); if (Math.abs(R.s - R.laid) > 1.5) lay();
     // 2) 갈림길이 보인다: 세상이 먼저 낸 일 — 고고가 외친다(부탁의 문턱을 넘었을 때만. 길은 그래도 놓인 대로 간다)
     const fd = forkDist(), sight = fd < D.FORK_SEE;
-    if (sight && R.sawFork !== R.node.key) { R.sawFork = R.node.key; R.lookT = 0; const a = askOf(R.sw === 'left' ? 'right' : 'left'); if (a && R.kidFork !== R.node.key && cue.fire(a, cueSt(a))) gogo.setMood('talk', 0.6); }
+    if (sight && R.sawFork !== R.node.key) { R.sawFork = R.node.key; R.lookT = 0; const a = askOf(R.sw === 'left' ? 'right' : 'left'); if (a && R.kidFork !== R.node.key && (N2 ? fire2(a) : cue.fire(a, cueSt(a)))) gogo.setMood('talk', 0.6); }
     // 3) 선로의 것들
     const to = SIDE[R.swTo], pt = SIDE[R.sw]; W.levV += (T.SW.K * (to - W.lev) - T.SW.D * W.levV) * dt; W.lev += W.levV * dt; W.ptsV += (T.SW.K * 2 * (pt - W.pts) - T.SW.D * 1.6 * W.ptsV) * dt; W.pts += W.ptsV * dt;
     W.kick *= Math.exp(-7 * dt); W.jig *= Math.exp(-7 * dt); W.lit *= Math.exp(-3 * dt); drawSet(sets[R.setI], dt);
@@ -361,7 +379,7 @@ const play = {
     // 5) 숲: 닿는 곳마다의 일 · 솟아오르기
     for (const nd of nodes.values()) { const pl = nd.place; if (!pl) continue; pl.t += dt; if (pl.pop < 0.999) { pl.popV += (90 * (1 - pl.pop) - 12 * pl.popV) * dt; pl.pop += pl.popV * dt; pl.g.scale.y = Math.max(0.01, pl.pop); } const h = PL[pl.type]; if (h && h.step) h.step(pl, dt); }
     // 6) 김: 가는 만큼 칙칙폭폭
-    R.chuff += R.v * dt; if (R.chuff >= T.CHUFF) { R.chuff -= T.CHUFF; cars[0].body.localToWorld(v1.set(...T.CHIMNEY)); puff(v1, { s1: 0.34 + 0.1 * R.v / D.SPEED }); hiss(0.07, { g: 0.035, f: 800 + 300 * R.v / D.SPEED, q: 0.8 }); }
+    R.chuff += R.v * dt; if (R.chuff >= T.CHUFF) { R.chuff -= T.CHUFF; cars[0].body.localToWorld(v1.set(...T.CHIMNEY)); if (!N2 || !N2.inTun) puff(v1, { s1: 0.34 + 0.1 * R.v / D.SPEED }); hiss(0.07, { g: 0.035, f: 800 + 300 * R.v / D.SPEED, q: 0.8 }); }
     for (const q of puffs) { if (q.life <= 0) continue; q.life -= dt; q.m.position.addScaledVector(q.v, dt); q.v.y *= Math.exp(-0.8 * dt); const u = 1 - q.life / q.max, k = lerp(q.s0, q.s1, Math.min(1, u * 2.2) ** 0.6) * sm((1 - u) / 0.35); q.m.scale.setScalar(Math.max(k, 0.001)); if (q.life <= 0) q.m.visible = false; }
     // 7) 휘청 → 웃음 · 젖음 → 털기 · 눈이 뱅글
     if (R.lurchT > 0 && (R.lurchT -= dt) <= 0) laugh();
@@ -380,6 +398,7 @@ const play = {
     s.heading += (hTo - s.heading) * ex(R.pointT > 0.12 ? 11 : looking ? 5 : 7, dt); R.gLean += (clamp(cars[0].roll * 3.2 + cars[0].lat * 0.4, -1, 1) - R.gLean) * ex(10, dt);
     // 가만두면: 손을 흔들거나 기적을 한 번(낱말 없음)
     if (R.idle > T.IDLE && !brain.busy && !cue.active && !sight && !C.first.F.on) { R.idle = 0; if (Math.random() < 0.5) { R.wave = 1.6; C.say('hm'); } else { tone(880, 870, 0.25, { type: 'square', g: 0.04 }); gogo.act('look'); } }
+    if (N2) step2(dt);
   },
   after(dt) {
     // 뼈에 붙는 것: 바람에 눕는 더듬이 · 손 흔들기 · 가리키는 팔(동작 클립 pointLeft · pointRight 가 없을 때만 — 제 왼팔 = 앞을 보고 섰을 때 화면의 왼쪽) · 쏠리는 몸 · 모자
@@ -393,7 +412,8 @@ const play = {
   },
   onDown(e) {
     R.idle = 0; R.swiped = false; const pk = R.pk = pick(e.clientX, e.clientY);
-    if (pk.kind === 'side') { kidPick(pk.side); const p = stage.worldOn(ground, e.clientX, e.clientY, v1); if (p) fx.spark(p.setY(0.2), '#fff6c8', 6, 0.12, 0.9); }
+    if (pk.kind === 'sign') tapSign(pk);
+    else if (pk.kind === 'side') { kidPick(pk.side); const p = stage.worldOn(ground, e.clientX, e.clientY, v1); if (p) fx.spark(p.setY(0.2), '#fff6c8', 6, 0.12, 0.9); }
     else if (pk.kind === 'train') { cars[pk.i].bobV += 0.5; sfx.tick(); } else if (pk.kind === 'pet') pk.c.squash(0.25); else sfx.tick();
   },
   onMove(e) {                                                                          // 옆으로 쓸어도 그쪽 길(둘째 길 — 몰라도 된다)
@@ -425,8 +445,120 @@ const play = {
     /** 화면을 옆으로 쓴다(둘째 길 확인용): swipe:left | swipe:right — 진짜 손가락과 같은 길(캔버스의 포인터 일) */
     swipe: async (a, b, tick) => { const x0 = innerWidth * 0.5, y0 = innerHeight * 0.3, d = (a === 'left' ? -1 : 1) * innerWidth * 0.2, ev = (type, k) => C.canvas.dispatchEvent(new PointerEvent(type, { clientX: x0 + d * k, clientY: y0, pointerId: 1, bubbles: true })); ev('pointerdown', 0); for (let i = 1; i <= 8; i++) { ev('pointermove', i / 8); await tick(); } ev('pointerup', 1); },
   },
-  summary: () => ({ switch: R.sw, swTo: R.swTo, to: R.type, node: R.node.key, path: R.path.join(''), s: +R.s.toFixed(1), fork: +forkDist().toFixed(1), speed: +R.v.toFixed(2), arrivals: R.arrivals, visits: R.visits, lift: +cars[2].lift.toFixed(2), cargo: cargo.length, kid: R.kid, nodes: nodes.size }),
+  summary: () => ({ switch: R.sw, swTo: R.swTo, to: R.type, node: R.node.key, path: R.path.join(''), s: +R.s.toFixed(1), fork: +forkDist().toFixed(1), speed: +R.v.toFixed(2), arrivals: R.arrivals, visits: R.visits, lift: +cars[2].lift.toFixed(2), cargo: cargo.length, kid: R.kid, nodes: nodes.size, ...(N2 ? { r2: sum2() } : {}) }),
 };
 function F1side(b) { const p = branchAt(R.node, b, T.RING_S, new V3(), 0.25); if (p.z < -11 || p.z > -2.2) p.set(b * 2.9, 0.25, -6.4); return p; }
+
+// ───────────────────────── 2판: 그림 푯말 · 굴 · 그림 지도 · 새 낱말 · 새 부탁(판이 2 일 때만) ─────────────────────────
+/** 그림 푯말 한 벌(왼쪽 · 오른쪽) — 두 벌을 번갈아 다가오는 갈림길에 세운다(지난 것은 줄어든다). */
+function makePair() {
+  const p = { nd: null, t: 0, old: 1, b: {} };
+  for (const side of ['left', 'right']) {
+    const g = new THREE.Group(), tilt = new THREE.Group(), post = N2.mk('post2', true), board = N2.mk('board'), icons = {};
+    tilt.position.y = T2.SIGN.BOARD_Y; tilt.rotation.x = T2.SIGN.TILT; tilt.add(board); g.add(post, tilt);
+    for (const [type, n] of Object.entries(T2.ICON)) { const ic = N2.mk(n); ic.visible = false; tilt.add(ic); icons[type] = ic; }
+    g.scale.setScalar(0.001); p.b[side] = { side, g, tilt, icons, type: '', k: 0, kV: 0, kick: 0, on: 0 };
+  }
+  return p;
+}
+/** 다가오는 갈림길(R.node)에 푯말을 세운다: 왼쪽 · 오른쪽 길이 닿는 곳의 그림. */
+function plantSigns() {
+  N2.pi ^= 1; const p = N2.pairs[N2.pi], nd = R.node; p.nd = nd; p.t = 0; p.old = 1;
+  T.NEXT[R.type].forEach((type, i) => { const side = i ? 'right' : 'left', b = p.b[side]; b.type = type; for (const [k, ic] of Object.entries(b.icons)) ic.visible = k === type; b.g.position.set(SIDE[side] * T2.SIGN.X, 0, T2.SIGN.Z); b.k = 0; b.kV = 0; b.kick = 0; nd.g.add(b.g); });
+  N2.node = nd;
+}
+const curPair = () => N2.pairs[N2.pi];
+/** 다가오는 갈림길의 그 쪽 그림 푯말 판 가운데(세계 자리). */
+function signAt(b, out) { const p = curPair(); return toWorld(p.nd, b * T2.SIGN.X, T2.SIGN.BOARD_Y * T2.SIGN.S, T2.SIGN.Z, out); }
+function signHit(x, y, u) {
+  const p = curPair(); if (!p.nd || forkDist() > 13 || forkDist() < 0) return null;
+  for (const side of ['left', 'right']) if (nearPx(signAt(SIDE[side], v4), x, y) < Math.max(T2.TAP, T2.SIGN.R * T2.SIGN.S * u)) return { kind: 'sign', side, type: p.b[side].type };
+  return null;
+}
+/** 그림 푯말을 눌렀다: 통 튀고, 다리 · 굴 그림이면 그 이름 → 그쪽으로 선로를 놓는다(이름을 말했으면 "Turn!" 은 거른다 — 한꺼번에 세 마디가 되지 않게). */
+function tapSign(pk) {
+  const b = curPair().b[pk.side]; b.kick = 1; sfx.tick(); const w = T2.WORD[pk.type];
+  if (w) { C.name(w, () => signAt(SIDE[pk.side], v4).setY(v4.y + 0.95 * T2.SIGN.S), { by: 'sign', gap: 0.6 }); N2.hush = true; }
+  kidPick(pk.side); N2.hush = false;
+}
+/** 선로를 바꾸려고 눌렀다(아이든 고고든): 놓인 쪽과 다른 쪽이면 고고가 "Turn!" · 그쪽 푯말이 통. */
+function turn2(side, by) {
+  if (by === 'gogo') N2.gogoFork = R.node.key;
+  const p = curPair(); if (p.nd === R.node) p.b[side].kick = 1;
+  if (side !== R.swTo && !N2.hush) { C.shout('turn', null, { gap: T2.TURN_GAP }); N2.said.turn++; }
+}
+// 새 부탁(cue): 자료 R2.asks 의 문장 · 들어준 것으로 보는 때 = 그 길로 선로가 놓였다(switch = 그쪽)
+const say2 = re => C.R2.asks.find(x => re.test(x));
+/** 지금 다가오는 갈림길에서 그 부탁을 만든다(맞는 길이 없으면 null). k = 0 Bridge · 1 Tunnel · 2 Turn */
+function ask2(k) {
+  const nx = T.NEXT[R.type], other = R.sw === 'left' ? 'right' : 'left';
+  const side = k === 2 ? other : (i => i < 0 ? null : (i ? 'right' : 'left'))(nx.indexOf(k ? 'woods' : 'bridge'));
+  const say = say2([/^Bridge/, /^Tunnel/, /^Turn/][k]); if (!side || !say) return null;
+  return { say, cue: '갈림길이 보인다', want: 'switch=' + side, words: [['bridge', 'tunnel', 'turn'][k]], side, r2: true };
+}
+const cueSt2 = a => ({ read: k => k === 'switch' ? R.sw : undefined, at: out => signAt(SIDE[a.side], out), mime: (w, on) => { R.mime = on ? a.side : null; if (on) { point(a.side, 1.6); curPair().b[a.side].kick = 1; } },
+  self: () => brain.run(async tok => { gogo.setMood('fluster', 0.8); point(a.side, 1.0); await brain.wait(tok, 0.3); throwTo(a.side, 'gogo'); await brain.wait(tok, 0.5); }) });
+/** 갈림길이 보인다: 1판의 부탁(a — Left · Right)과 2판의 부탁 가운데 사다리 칸이 낮은 쪽을 먼저(같으면 새 낱말). 조를 수 없으면 다음 것. */
+function fire2(a) {
+  const L = [0, 1, 2].map(ask2).filter(q => q && q.side !== R.sw);
+  L.push(a); L.sort((p, q) => C.ladder.rung(p.words[0]) - C.ladder.rung(q.words[0]));
+  for (const q of L) if (cue.fire(q, q.r2 ? cueSt2(q) : cueSt(q))) return true; return false;
+}
+/** 굴 언덕을 버섯 숲 조각에 얹는다(그 조각이 솟을 때 같이 솟는다). */
+function addTunnel(pl) { const t = N2.mk('tunnel'); t.position.z = T2.TUN.Z; pl.g.add(t); pl.tun = t; pl.inT = false; }
+// 그림 지도(DOM — 이 페이지 안의 요소. 글 · 수 없음 · 누르는 곳이 아니다)
+const ICON_SVG = {
+  home: '<path d="M-7 0 L0 -7 L7 0 Z" fill="#ef6b4a"/><rect x="-5" y="0" width="10" height="7" fill="#fdf3dc"/><rect x="-3.5" y="2" width="3" height="5" fill="#2e9aa6"/>',
+  waterfall: '<path d="M-7 7 V-5 Q0 -9 7 -5 V7 H4 V-2 H-4 V7 Z" fill="#a9a49c"/><rect x="-3.2" y="-2" width="6.4" height="8" fill="#5cb8f2"/><path d="M-3 0 V5 M0 -1 V6 M3 0 V5" stroke="#d6f2ff" stroke-width="1"/><ellipse cx="0" cy="6.5" rx="5" ry="1.6" fill="#fff"/>',
+  balloons: '<path d="M-3 3 L-1 9 M3 2 L1 9" stroke="#3b3848" stroke-width=".8"/><ellipse cx="-3" cy="-2" rx="4" ry="4.8" fill="#ff6b5e"/><ellipse cx="3.5" cy="-3" rx="3.6" ry="4.4" fill="#ffe45c"/>',
+  orchard: '<circle cx="0" cy="1.5" r="6" fill="#e8402f"/><path d="M0 -4 L.6 -7" stroke="#8a5c38" stroke-width="1.4"/><ellipse cx="3" cy="-5.6" rx="2.8" ry="1.3" fill="#5cb357"/><circle cx="-2" cy="-.5" r="1.2" fill="#fff" opacity=".7"/>',
+  bridge: '<rect x="-8" y="3" width="16" height="4" fill="#5cb8f2"/><path d="M-7 -1 Q0 4 7 -1" stroke="#b97c48" stroke-width="3.4" fill="none"/><path d="M-7 -5 V2 M7 -5 V2" stroke="#a9713f" stroke-width="1.6"/>',
+  woods: '<path d="M-8 7 Q-8 -5 0 -5 Q8 -5 8 7 Z" fill="#7cc35a"/><path d="M-2.6 7 V2 Q0 -1 2.6 2 V7 Z" fill="#241f2c"/><rect x="-.6" y="-8" width="1.4" height="3" fill="#f6ecd8"/><path d="M-3.4 -7 Q0 -11 3.6 -7 Z" fill="#ef5a48"/>',
+};
+function makeMap() {
+  const el = document.createElement('div'); el.id = 'map2';
+  el.style.cssText = `position:fixed;z-index:4;right:${T2.MAP.RIGHT};top:${T2.MAP.TOP};width:${T2.MAP.W};pointer-events:none;filter:drop-shadow(0 3px 6px rgba(40,60,20,.25))`;
+  const A = T2.MAP.AT, edges = []; for (const [a, two] of Object.entries(T.NEXT)) for (const b of two) if (a !== b && !edges.some(e => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a))) edges.push([a, b]);
+  const ln = ([a, b]) => `<line data-e="${a}|${b}" x1="${A[a][0]}" y1="${A[a][1]}" x2="${A[b][0]}" y2="${A[b][1]}" stroke="#e8a62c" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0.1 5.2" opacity="0"/>`;
+  const spot = ([k, [x, y]]) => `<g data-p="${k}" transform="translate(${x} ${y})"><circle r="11.5" fill="#fffaf0" stroke="#d9c184" stroke-width="1.4"/><g class="ic" transform="scale(.95)">${ICON_SVG[k]}</g></g>`;
+  el.innerHTML = `<svg viewBox="-2 -2 104 100" style="display:block;width:100%;height:auto"><rect x="-1" y="-1" width="102" height="98" rx="16" fill="#f7efd6" opacity=".9" stroke="#c9a96a" stroke-width="1.6"/>${edges.map(ln).join('')}${Object.entries(A).map(spot).join('')}<g id="map2here"><circle r="13.5" fill="none" stroke="#ffcf4a" stroke-width="2.6"/></g></svg>`;
+  document.body.appendChild(el);
+  return { el, edges, here: el.querySelector('#map2here'), spot: k => el.querySelector(`[data-p="${k}"]`), line: (a, b) => el.querySelector(`[data-e="${a}|${b}"]`) || el.querySelector(`[data-e="${b}|${a}"]`) };
+}
+/** 지도를 칠한다: 가 본 곳은 제 빛깔(처음 칠해질 때 통) · 아직이면 회색으로 옅게 · 지금 가는 곳에 금빛 고리 · 지나온 길은 금빛 점선. */
+function paintMap(dt) {
+  const M = N2.map; M.t = (M.t || 0) + dt;
+  for (const k of Object.keys(T2.MAP.AT)) { const g = M.spot(k), on = !!R.visits[k], ic = g.querySelector('.ic'); if (g.dataset.on !== String(on)) { g.dataset.on = String(on); g.dataset.pop = on ? '1' : '0'; ic.style.filter = on ? '' : 'grayscale(1)'; ic.style.opacity = on ? '1' : '0.32'; g.querySelector('circle').setAttribute('fill', on ? '#ffffff' : '#fffaf0'); }
+    let pop = +g.dataset.pop || 0; if (pop > 0) { pop = Math.max(0, pop - dt * 1.8); g.dataset.pop = pop.toFixed(3); } const sc = 1 + 0.45 * Math.sin(Math.PI * Math.min(1, (1 - pop) * 1.0)) * (pop > 0 ? 1 : 0);
+    g.setAttribute('transform', `translate(${T2.MAP.AT[k][0]} ${T2.MAP.AT[k][1]}) scale(${sc.toFixed(3)})`); }
+  for (const e of N2.trod) { const l = M.line(e[0], e[1]); if (l && l.getAttribute('opacity') !== '1') l.setAttribute('opacity', '1'); }
+  const [x, y] = T2.MAP.AT[R.type] || T2.MAP.AT.home, k = 1 + 0.12 * Math.sin(M.t * 5); M.here.setAttribute('transform', `translate(${x} ${y}) scale(${k.toFixed(3)})`);
+}
+function step2(dt) {
+  if (N2.node !== R.node) plantSigns();
+  // 푯말: 통 솟는다 · 통통 · 놓인 쪽이 조금 크다 · 지난 갈림길의 것은 줄어든다
+  const [K, D2] = T2.SIGN.POP;
+  for (const [pi, p] of N2.pairs.entries()) { if (!p.nd) continue; const cur = pi === N2.pi; p.t += dt; if (!cur) p.old = Math.max(0, p.old - dt * T2.OLD);
+    for (const b of Object.values(p.b)) { b.kV += (K * K * (1 - b.k) - 2 * D2 * b.kV) * dt; b.k += b.kV * dt; b.kick *= Math.exp(-6 * dt); b.on += ((cur && R.swTo === b.side ? 1 : 0) - b.on) * ex(8, dt);
+      const s = T2.SIGN.S * Math.max(0.001, b.k) * (1 + (T2.SIGN.ON - 1) * b.on) * (cur ? 1 : p.old); b.g.scale.set(s * (1 + 0.1 * b.kick), s * (1 + 0.12 * b.kick * Math.sin(p.t * 30)), s);
+      b.tilt.position.y = T2.SIGN.BOARD_Y + T2.SIGN.BOB * Math.sin(p.t * 3.2 + SIDE[b.side] * 1.3); b.tilt.rotation.z = 0.08 * b.kick * Math.sin(p.t * 24); b.g.visible = s > 0.002; } }
+  // 굴: 버섯 숲 조각마다 · 기관차가 입구에 닿으면 "Tunnel!"(고른 길로 왔을 때만) · 소리는 늘
+  for (const nd of nodes.values()) { const pl = nd.place; if (pl && pl.type === 'woods' && !pl.tun) addTunnel(pl); }
+  const pl = R.node.place; N2.inTun = !!(pl && pl.tun && carZ(pl, 0) - T.CHIMNEY[0] < T2.TUN.IN + 0.1 && carZ(pl, 0) - T.CHIMNEY[0] > T2.TUN.OUT - 0.4);      // 굴뚝이 굴 안이면 김을 뿜지 않는다(언덕 위로 솟지 않게)
+  if (pl && pl.tun && !pl.inT && carZ(pl, 0) <= T2.TUN.IN) { pl.inT = true; hiss(0.6, { g: 0.06, f: 500, q: 0.6 }); tone(220, 160, 0.4, { type: 'sine', g: 0.08 }); if (N2.chose) { C.shout('tunnel', () => toWorld(pl.nd, 0, T2.TUN.TOP, T2.TUN.IN, v4)); N2.said.tunnel++; gogo.setMood('wow', 1.2); } }
+  if (pl && pl.type === 'bridge' && !pl.said2 && carZ(pl, 0) <= T.BRIDGE.Z0 + 0.3) { pl.said2 = true; if (N2.chose) { C.shout('bridge', () => toWorld(pl.nd, 0, 1.6, T.BRIDGE.Z0 - 1.2, v4)); N2.said.bridge++; } }
+  // 지도: 닿을 때마다 칠한다
+  if (R.arrivals !== N2.arr) { N2.arr = R.arrivals; if (N2.from && N2.from !== R.type) N2.trod.push([N2.from, R.type]); N2.from = R.type; }
+  paintMap(dt);
+}
+const sum2 = () => ({ arrived: ['signs', 'map', 'tunnel'], signs: curPair().nd ? T.NEXT[R.type].join('|') : '', painted: Object.keys(R.visits).filter(k => R.visits[k]), trod: N2.trod.length, tunnels: [...nodes.values()].filter(nd => nd.place && nd.place.tun).length, turn: N2.said.turn, bridge: N2.said.bridge, tunnel: N2.said.tunnel });
+if (C.round >= 2 && C.R2) {
+  const q = (await new GLTFLoader().loadAsync(new URL('../../assets/fork_r2.glb?v=1', import.meta.url).href)).scene;
+  N2 = { mk: (name, cast = false) => { const src = q.getObjectByName(name); if (!src) throw new Error('2판 모형에 없다: ' + name); const o = src.clone(); o.traverse(m => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; } }); return o; },
+    pairs: [], pi: 1, node: null, chose: false, gogoFork: '', hush: false, said: { turn: 0, bridge: 0, tunnel: 0 }, trod: [], from: R.type, arr: R.arrivals, map: null };
+  N2.pairs = [makePair(), makePair()]; N2.map = makeMap(); plantSigns(); paintMap(0);
+  play.spots.signL = () => signAt(-1, new V3()); play.spots.signR = () => signAt(1, new V3());
+  play.auto.cue2 = a => { const q2 = ask2(+a || 0); if (!q2) { C.errors.push('cue2: 이 갈림길에 맞는 길이 없다 ' + a); return; } cue.force(q2, cueSt2(q2)); };
+}
 stage.st.onResize = () => { R.viewKey = ''; };
 C.start(play);

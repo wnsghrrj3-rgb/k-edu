@@ -5,12 +5,17 @@
  * 세상이 먼저 내는 부탁(cue): 걸릴 것이 다가오면 "Jump!" · 토끼가 앞서 달려 나가면 "Run!" · 달리는데 오리 가족이 앞에 가면 "Walk!".
  * 낱말 · 부탁 · 빠르기는 자료에서만 온다(C.shout('jump') · C.T.WALK …). 여기 T 는 자료에 없는 것(구도 · 자리 · 연출의 때)이다.
  * 고고의 상태는 R 하나(step 이 읽는다). 해 보이기(brain.run)는 R 을 바꾸는 단추만 누른다 — 끊겨도 막다른 상태가 남지 않는다.
- * 확인: ?auto=until:fence|puddle|ducks|hay · run · jump · walk (+ 공통 enter · tapRing · press:gogo|rabbit|road|back · cue:번호 · acts:수 · step:초) · ?nofirst · ?mute */
+ * 확인: ?auto=until:fence|puddle|ducks|hay · run · jump · walk (+ 공통 enter · tapRing · press:gogo|rabbit|road|back · cue:번호 · acts:수 · step:초) · ?nofirst · ?mute
+ * 2판(학습설계 v1 · 자료 data/learn.js 의 acts.B1.r2 — 판이 2 일 때만 받고 · 만들고 · 돈다. 1판은 한 글자도 달라지지 않는다): 길에 실개울 징검돌 · 그루터기 의자 · 낮은 굴이 다가온다(tools/make_field_r2.py).
+ *   들어가면 첫 화면에 셋이 「퐁」 솟아 와 있다(반짝 · 통통). 징검돌이 가까울 때 고고(또는 돌)를 누르면 한 발로 콩콩 건넌다 "Hop!"(첫 발이 뜰 때) — 안 누르면 첫 돌에서 휘청, 발이 물에 빠져 턴다(낱말 없음).
+ *   그루터기를 누르면 고고가 걸어가 앉는다 "Sit!"(엉덩이가 닿는 순간) · 앉은 고고를 누르면 일어난다 "Stand!"(일어서는 순간) — 그대로 두면 한참 뒤 저 혼자 일어난다. 낮은 굴에는 토끼가 쏙 들어갔다 귀부터 내밀고 나온다.
+ *   첫 손길(2판): 고고가 징검돌을 콩콩 건넌다 "Hop!" → 그루터기 앞에서 손바닥으로 가리키며 기다린다 → 빛 고리가 그루터기에 · 누르면 앉는다 "Sit!". (손을 쉬면 다음 해 보이기는 1판의 Run · Jump 와 번갈아)
+ *   새 부탁은 쉴 때 조른다(play.asks2 + askSt — 문장은 자료 R2.asks): "Hop!"(고고가 징검돌 앞에서 기다린다 · did=hop) · "Sit!"(그루터기 앞에서 · pose=sit) · "Stand!"(앉아 있을 때만 · pose=stand). 확인 명령(2판): press:stump · press:stones */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAct } from '../../engine/act.js?v=1';
+import { createAct } from '../../engine/act.js?v=81';
 import { createTrack } from '../../engine/track.js?v=1';
-import { createCritter } from '../../engine/critter.js?v=1';
+import { createCritter } from '../../engine/critter.js?v=81';
 import { sfx, tone, hiss, chirp } from '../../engine/sound.js';
 import { clamp } from '../../engine/stage.js';
 
@@ -36,6 +41,17 @@ const T = {
   RING_R: 0.64, WIND: 1,
 };
 const HALF = Math.PI / 2;
+// 2판의 수치(자료에 없는 것 — 판이 2 일 때만 쓴다)
+const T2 = {
+  BROOK0: 2.7, STUMP0: 5.7, FIRST_AT: 9.5, POP0: [0.35, 0.6, 0.85],      // 2판 첫 화면: 실개울 · 그루터기의 자리(길 위 거리) · 그 뒤 첫 걸릴 것 · 셋이 솟는 때(실개울 · 굴 · 그루터기)
+  SEQ: ['fence', 'puddle', 'brook', 'hay', 'stump', 'ducks', 'fence', 'brook', 'puddle', 'stump', 'hay'],   // 2판 길의 차례(1판의 것 사이에 실개울 · 그루터기)
+  STONES: [-0.5, 0, 0.5], BK: 1.2, HOP_START: 1.2, HOP_END: 1.2, HOP_D: 0.6, HOP_T: 0.5, HOP_H: 0.26, HOP_REACH: 5.5,   // 징검돌(실개울 가운데에서 — 모형 자리) · 실개울 크기(모형의 몇 배) · 이만큼 앞에서 뛰기 시작해 · 지나서 끝 · 한 발 · 한 번의 초(hopOne 클립과 같다) · 높이 · 누르면 받아 주는 거리
+  WOB: [0.35, 0.9, 1.5], DID: 2.2,                                       // 안 누르면: 발이 빠짐 · 턴다 · 다시 간다(초) / 「방금 한 발로 건넜다」로 치는 초(부탁의 want)
+  STUMP_Z: -0.5, K: 1.25, SEAT: 0.55, SEAT_DZ: 0.14, FRONT: 0.62, SIT_WALK: 2.0, SIT_REACH: 2.6, TURN: 0.25, SIT_DOWN: 0.42, STAND_UP: 0.42, STAND_SAY: 0.2, SIT_MAX: 9, SIT_HEAD: 0.25,   // 그루터기 깊이 · 크기(그루터기 · 굴 — 모형의 몇 배) · 앉는 면(make_field_r2.py 의 SEAT × K) · 앉은 고고의 깊이 · 그 앞에 서는 깊이 · 걸어가는 빠르기 · 누르면 바로 가는 거리 · 돌아서기 · 앉기(sit 클립의 down) · 일어서기 · "Stand!" · 저 혼자 일어나기까지 · 앉아서 보는 쪽
+  BURROW: [-1.35, -1.05], BUR: [0.35, 1.3, 1.75, 2.15],                    // 굴(그루터기에서 길 위 거리 · 깊이) · 토끼: 들어감 · 귀만 · 튀어나옴 · 다시 감(초)
+  SHOW_AT: 6.2, WAIT_BROOK: 1.55, WAIT_STUMP: 1.3, ASK_AT: [3.2, 3.6], DEMO_AT: [2.6, 5.4],   // 이 거리 안에 오면 솟는다 · 부탁 · 해 보이기 때 고고가 서서 기다리는 거리 · 부탁 때 없으면 놓는 거리 · 해 보이기 때 없으면 놓는 거리
+  TAP: 0.6, RING_R: 0.55,                                                // 그루터기를 누를 곳의 반지름(길 1 = 화면의 그만큼) · 빛 고리
+};
 
 // ───────────────────────── 무대 ─────────────────────────
 const C = await createAct('B1', { cam: { AIM: T.CAM.WIDE.AIM, TILT: T.CAM.TILT, FOV: T.CAM.FOV, HALF_W: T.CAM.WIDE.HALF_W, MIN_DIST: T.CAM.MIN_DIST }, sky: T.SKY, hemi: T.HEMI, sun: T.SUN, exposure: T.EXPOSURE,
@@ -64,12 +80,20 @@ const flat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false
 const hills = [0, 1].map(j => { const h = part.hills.clone(); scene.add(h); return h; }), clouds = [0, 1].map(j => { const c = part.clouds.clone(); c.material = flat; scene.add(c); return c; });
 // 바람에 날리는 잎(작은 조각 몇 장)
 const leaves = Array.from({ length: 9 }, (_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.05), new THREE.MeshBasicMaterial({ color: ['#f6f0c0', '#cfe98a', '#ffffff'][i % 3], side: THREE.DoubleSide })); scene.add(m); return { m, x: -4 + i * 1.6, y: 0.6 + (i * 0.37) % 2.4, z: -1.2 + (i * 0.71) % 3, v: 2.2 + (i % 4) * 0.5, ph: i * 1.7 }; });
+// 2판(판이 2 일 때만 — 1판이면 null 이고 아래의 2판 것은 하나도 돌지 않는다)
+let N2 = null;
+if (C.round >= 2 && C.R2) {
+  const q = {}; for (const o of (await new GLTFLoader().loadAsync(new URL('../../assets/field_r2.glb?v=1', import.meta.url).href)).scene.children) q[o.name] = o;
+  const ask2 = (re, thing, want, need) => { const say = C.R2.asks.find(x => re.test(x)); return say ? { say, thing, want, need, words: [re.source.slice(1).toLowerCase()] } : null; };
+  N2 = { q, seq: 0, pose: 'stand', did: '', didT: 0, wait: null, wantHop: null, wantSit: null, hop: null, sit: null, mime: null, ringOn: null, ringIs: null, headTo: null, walkV: 0, said: { hop: 0, sit: 0, stand: 0 },
+    hopAsk: ask2(/^Hop/, 'stones', 'did=hop', 'calm'), sitAsk: ask2(/^Sit/, 'stump', 'pose=sit', 'calm'), standAsk: ask2(/^Stand/, 'gogo', 'pose=stand', 'pose=sit') };
+}
 
 // ───────────────────────── 길 · 뒤의 것들 ─────────────────────────
 const R = { gait: 'walk', v: D.WALK, mode: 'go', t: 0, y: 0, vy: 0, air: false, crouch: -1, big: false, landT: 0, leapV: 0, vaneIt: null, pause: 0, hold: false, flag: null, wantRun: 0,
   z: 0, x: 0, head: HALF, mud: 0, mime: null, quiet: false, demo: false, entered: false, idle: 0, seq: 0, force: null, scnAt: 0, scnN: 0, dashAt: T.DASH_FIRST, look: 0, lookI: 0, line: null, pit: null, jumpClip: null, pileIt: null, ant: 0, clock: 0 };
 const anim = { vanes: [], blades: [], cloths: [] }, OBS = ['fence', 'puddle', 'hay', 'ducks'];
-const track = createTrack({ scene, origin: [0, 0, 0], axis: [1, 0, 0], LEN: T.LEN, tiles, AHEAD: T.AHEAD, BEHIND: T.BEHIND, every: D.OBSTACLE_EVERY, first: T.FIRST_AT, plan: (at, n) => { const k = R.force || T.SEQ[R.seq++ % T.SEQ.length]; R.force = null; obstacle(k, at); } });
+const track = createTrack({ scene, origin: [0, 0, 0], axis: [1, 0, 0], LEN: T.LEN, tiles, AHEAD: T.AHEAD, BEHIND: T.BEHIND, every: D.OBSTACLE_EVERY, first: N2 ? T2.FIRST_AT : T.FIRST_AT, plan: (at, n) => { if (N2) return plan2(at); const k = R.force || T.SEQ[R.seq++ % T.SEQ.length]; R.force = null; obstacle(k, at); } });
 const drop = (arr, x) => { const i = arr.indexOf(x); if (i >= 0) arr.splice(i, 1); };
 /** 뒤의 것 하나를 길 옆에 세운다(헛간 · 풍차 · 나무 · 빨랫줄). */
 function scenery(kind, at) {
@@ -220,12 +244,14 @@ function step(dt) {
       if (t0 < T.LINE_QUACK + 0.9 && it.t >= T.LINE_QUACK + 0.9) for (const d of ducks) d.state.heading = HALF;
       if (it.t >= T.LINE_SEC) leaveLine(false); }
   }
+  if (N2 && (R.mode === 'hop' || R.mode === 'wobble' || R.mode === 'sit')) { const o = mode2(dt); want = o.want; zTo = o.zTo; xTo = o.xTo; yTo = o.yTo; }   // 2판: 한 발로 건너기 · 휘청 · 앉기
   if (R.mode === 'go') {
     if (R.pause > 0) { R.pause -= dt; want = 0; }
     if (R.air || R.crouch >= 0) want = Math.max(want, R.leapV || T.LEAP);
     if (R.air && R.vaneIt) want = R.v = R.leapV;
     if (R.mime === 'run') gogo.pose('lean', 0.7); else if (R.mime === 'walk') gogo.pose('sway', 0.8);
   }
+  if (N2 && R.mode === 'go') want = wait2(want);                                                    // 2판: 징검돌 · 그루터기 앞에서 서서 기다린다(부탁 · 해 보이기)
   if (R.mode === 'go' || R.mode === 'line' || R.mode === 'sniff') R.v += clamp(want - R.v, -T.DECEL * dt, T.ACCEL * dt);
   track.advance(R.v * dt); track.tick(); layScenery();
 
@@ -246,19 +272,21 @@ function step(dt) {
     if (d < T.HIT && going()) { if (R.y > T.CLEAR[it.kind] || (R.air && R.vy > 0)) { it.done = true; it.jumped = true; if (cue.now && cue.now.words[0] === 'jump') cue.end('late'); } else trip(it); }
     else if (d < T.HIT) it.done = true;
   }
+  if (N2) items2(dt);
 
   // ── 가만두면: 두리번거리다 꽃 냄새를 맡는다 · 토끼가 앞서 달려 나가는 일
   const near = obsAhead(), nearD = near ? track.dist(near) : 99;
-  if (R.mode === 'go' && R.gait === 'walk' && !R.air && R.crouch < 0 && R.pause <= 0 && R.idle > T.SNIFF_AFTER && nearD > 5.5 && Rb.mode === 'pace' && !brain.busy && !cue.active) { R.mode = 'sniff'; R.t = 0; gogo.setMood('smile', T.SNIFF); }
+  if (R.mode === 'go' && R.gait === 'walk' && !R.air && R.crouch < 0 && R.pause <= 0 && R.idle > T.SNIFF_AFTER && nearD > 5.5 && Rb.mode === 'pace' && !brain.busy && !cue.active && !(N2 && (C.req.active || N2.wait))) { R.mode = 'sniff'; R.t = 0; gogo.setMood('smile', T.SNIFF); }
   if (track.x >= R.dashAt) { if (R.mode === 'go' && R.gait === 'walk' && Rb.mode === 'pace' && nearD > 4.5 && !R.demo) { R.dashAt += T.DASH_EVERY; rabbitDash(); } else R.dashAt += 2; }
   rabbitTick(dt);
 
   // ── 고고의 몸을 놓는다(제자리에서 걷고, 걸음 클립의 배속은 길의 빠르기에 맞춘다)
   const k = 1 - Math.exp(-7 * dt); R.z += (zTo - R.z) * k; R.x += (xTo - R.x) * (R.mode === 'go' ? k : 1 - Math.exp(-14 * dt)); if (yTo !== null) R.y += (yTo - R.y) * (1 - Math.exp(-16 * dt)); else if (!R.air && R.mode !== 'pop') R.y += (0 - R.y) * k;
-  R.head += ((R.mode === 'sniff' ? HALF - 1.0 : HALF) - R.head) * k;
-  s.pos.set(R.x, 0, R.z); s.y = R.y + (R.mime === 'jump' && !R.air ? Math.abs(Math.sin(R.clock * 9)) * 0.1 : 0); s.heading = R.head; s.target = null; s.faceTo = null;
+  R.head += ((R.mode === 'sniff' ? HALF - 1.0 : N2 && N2.headTo !== null ? N2.headTo : HALF) - R.head) * k;
+  s.pos.set(R.x, 0, R.z); s.y = R.y + (R.mime === 'jump' && !R.air ? Math.abs(Math.sin(R.clock * 9)) * 0.1 : 0) + (N2 && N2.mime === 'hop' && R.mode === 'go' ? Math.max(0, -Math.sin(R.clock * Math.PI * 2 / T2.HOP_T)) * 0.12 : 0); s.heading = R.head; s.target = null; s.faceTo = null;
   const moving = (R.mode === 'go' || R.mode === 'line') && !R.air;
   s.v = moving ? R.v * Math.exp(9 * Math.min(dt, 0.05)) : 0;
+  if (N2 && N2.walkV) s.v = N2.walkV * Math.exp(9 * Math.min(dt, 0.05));                         // 2판: 그루터기로 걸어간다(길은 서 있다)
   if (R.mode === 'go' && R.gait === 'run' && !R.air && R.crouch < 0 && R.pause <= 0) {
     if (has('run')) { if (!s.act) gogo.act('run'); const i = gogo.info.run; gogo.acts.run.timeScale = i.stride ? R.v / (i.stride / i.dur * s.size) : R.v / D.RUN; } else { s.v = Math.min(s.v, 3 * 0.504 * s.size); }
     gogo.pose('lean', has('run') ? 0.25 : 1);
@@ -267,7 +295,7 @@ function step(dt) {
   if (R.mode === 'go' && R.mime !== 'walk') gogo.pose('sway', 0);
   if (R.mud > 0 || mudBlobs[0].visible) { if (R.mode !== 'puddle') R.mud = Math.max(0, R.mud - dt * 0.3); gogo.tint('#5a3a1e', R.mud * 0.35); for (const m of mudBlobs) { m.visible = R.mud > 0.02; m.scale.copy(m.userData.s).multiplyScalar(clamp(R.mud * 1.3, 0, 1)); } }
   // 눈길: 걸을 때는 두리번거린다(앞 · 토끼 · 아이 · 뒤의 것) / 걸릴 것이 가까우면 그것을 본다
-  if (!brain.busy && !cue.active) { if ((R.look -= dt) <= 0) { R.look = 2.2 + (R.lookI % 3) * 0.6; R.lookI++; }
+  if (!brain.busy && !cue.active && !(N2 && C.req.active)) { if ((R.look -= dt) <= 0) { R.look = 2.2 + (R.lookI % 3) * 0.6; R.lookI++; }
     const li = R.lookI % 4; if (near && nearD < 4 && R.mode === 'go') gogo.lookAt(track.where(near, vA).setY(0.4)); else if (Rb.lead > 2.4) gogo.lookAt(vA.set(Rb.lead, 0.5, Rb.z)); else if (li === 1) gogo.lookAt(vA.set(Rb.lead, 0.5, Rb.z)); else if (li === 2) gogo.lookAt(camera.position); else if (li === 3) gogo.lookAt(vA.set(4, 2.2, -4)); else gogo.lookAt(null); }
 
   // ── 바람: 풍차 · 풍향계 · 빨래 · 구름 · 잎
@@ -310,7 +338,7 @@ function rabbitTick(dt) {
     to(T.HIDE, 2.4); gait = R.v > 0.15 ? 'run' : 'idle'; if (!Rb.hayIt || Rb.hayIt.gone || (Rb.hayIt.done && !Rb.hayIt.jumped) || track.dist(Rb.hayIt) < T.HIDE - 0.6) { if (Rb.hayIt && !Rb.hayIt.gone && !Rb.hayIt.jumped) rabbit.hop(0.8, 0.5); Rb.mode = 'pace'; Rb.hayIt = null; rabbit.mood('idle'); }
   } else if (Rb.mode === 'ride') {                                    // 건초에 실려 굴러가며 그 위에서 통통 뛴다
     const it = Rb.hayIt; gait = 'idle'; if (!it || it.gone || track.dist(it) < -5.5) { Rb.mode = 'pace'; Rb.hayIt = null; Rb.lead = -4.5; rabbit.mood('idle'); } else { Rb.lead = track.dist(it); zTo = it.off.z; Rb.z = zTo; yTo = it.off.y + T.HAY_R - 0.04; Rb.y = yTo; head = HALF; if (!st.air && st.hopT < 0) { rabbit.hop(0.42, 0.34); if (Rb.lead > -3) sfx.bounce(0.5); } }
-  }
+  } else if (Rb.mode === 'burrow' || Rb.mode === 'perch') { const o = rabbit2(dt); gait = o.gait; head = o.head; zTo = o.zTo; yTo = o.yTo; }   // 2판: 굴에 들어갔다 나온다 · 앉은 고고 옆에 앉는다
   Rb.z += (zTo - Rb.z) * (1 - Math.exp(-6 * dt)); Rb.y += (yTo - Rb.y) * (1 - Math.exp(-14 * dt)); Rb.head += (head - Rb.head) * (1 - Math.exp(-10 * dt));
   st.pos.set(Rb.lead, 0, Rb.z); st.y = Rb.y; st.heading = Rb.head; rabbit.setGait(gait); rabbit.update(dt);
   if (Rb.roll) { rabbit.root.quaternion.setFromAxisAngle(vC.set(0, 0, 1), -Rb.roll).multiply(qYaw); rabbit.root.position.y += 0.26 * st.size * (1 - Math.cos(Rb.roll)); }
@@ -338,6 +366,7 @@ function onDown(e) {
   const p = { x: e.clientX, y: e.clientY }, unit = px(stage.screenOf(vA.set(0, 0, 0)), stage.screenOf(vB.set(1, 0, 0))); R.idle = 0;
   if (R.demo) { brain.stop(); R.demo = false; }
   if (R.mode === 'sniff') { R.mode = 'go'; gogo.pose('lean', 0); }
+  if (N2 && down2(p, unit)) return;                                                                                                  // 2판: 그루터기 · 징검돌 · 앉은 고고
   if (px(p, stage.screenOf(gogoMid())) < 0.72 * s.size * unit) { jump(); C.act(); return; }                                   // 고고 → 뛴다
   if (px(p, stage.screenOf(rabbit.head(vA).setY(rabbit.state.y + 0.4))) < 0.5 * unit) { C.name('rabbit', () => rabbit.head(vB)); rabbit.hop(0.4, 0.35); rabbit.flap(0.7); rabbit.mood('joy'); chirp('giggle', 1.7); C.act(); return; }
   for (const k of ducks) if (k.root.visible && px(p, stage.screenOf(k.head(vA).setY(0.3 * k.state.size))) < 0.4 * unit) { k.hop(0.3, 0.3); k.flap(0.7); quack(1 / k.state.size ** 0.5); return; }
@@ -353,6 +382,7 @@ const first = {
   /** 토끼가 울타리를 폴짝 넘는다 → 고고가 따라 넘는다 "Jump!" → 토끼가 앞서 달려 나간다 → 고고가 달린다 "Run!" → 다시 걸으며 아이를 본다. (짝수 번째는 달리기부터) */
   show(n) {
     F.ok = false; if (R.quiet) { F.ok = true; return; }
+    if (N2 && show2(n)) return;                                       // 2판: 새 것(징검돌 → 그루터기)을 먼저 해 보인다
     brain.run(async tok => {
       R.demo = true; const near = () => { const it = obsAhead(['fence', 'puddle', 'hay']); return it && track.dist(it) < (T.CROUCH + 0.3) * (Math.max(R.v, T.LEAP) + (it.kind === 'hay' ? T.HAY_V : 0)); };
       const doJump = async () => { await brain.until(tok, () => going() && !R.air && (near() || !obsAhead(['fence', 'puddle', 'hay']) || track.dist(obsAhead(['fence', 'puddle', 'hay'])) > 5), 9); if (going()) jump(); await brain.until(tok, () => R.air, 0.6); await brain.until(tok, () => !R.air, 2); };
@@ -361,7 +391,7 @@ const first = {
       await brain.until(tok, () => R.gait === 'walk' && going(), 6); gogo.lookAt(camera.position); R.demo = false; await brain.wait(tok, 0.6);
     });
   },
-  ready: () => F.ok, ring: () => going() || R.mode === 'sniff' ? gogoMid(vC) : null, r: () => T.RING_R * s.size,
+  ready: () => F.ok, ring: () => (N2 && ring2()) || (going() || R.mode === 'sniff' ? gogoMid(vC) : null), r: () => N2 && N2.ringIs === 'stump' ? T2.RING_R : T.RING_R * s.size,
 };
 
 // ───────────────────────── 자동 확인 ─────────────────────────
@@ -382,7 +412,214 @@ const auto = {
 const play = { first, step, onDown, onUp, cueSt, auto,
   after() { if (R.ant > 0.01 || (R.gait === 'run' && R.mode === 'go')) { const a = R.mode === 'stuck' ? 24 * Math.sin(R.clock * 17) : -30 * clamp(R.v / D.RUN, 0, 1); for (const n of ['L', 'R']) { gogo.nudge('ant1_' + n, a, 0, R.mode === 'stuck' ? 14 * Math.cos(R.clock * 13) : 0); gogo.nudge('ant2_' + n, a * 0.8); } R.ant *= 0.9; } },   // 달리면 더듬이가 뒤로 눕는다 · 꽂히면 더듬이만 파닥인다
   spots: { gogo: () => gogoMid(V()), rabbit: () => rabbit.head(V()).setY(rabbit.state.y + 0.4), road: () => V(4.2, 0.05, 0.3), back: () => V(-1.6, 0.05, 0.3) },
-  summary: () => ({ gait: R.gait, air: R.air ? 1 : 0, mode: R.mode, v: +R.v.toFixed(2), rabbit: Rb.mode + '@' + Rb.lead.toFixed(1), track: track.summary() }),
+  summary: () => ({ gait: R.gait, air: R.air ? 1 : 0, mode: R.mode, v: +R.v.toFixed(2), rabbit: Rb.mode + '@' + Rb.lead.toFixed(1), track: track.summary(), ...(N2 ? { r2: sum2() } : {}) }),
 };
+
+// ───────────────────────── 2판(판이 2 일 때만 부른다) ─────────────────────────
+const w2a = V(), w2b = V();
+const brookAhead = () => { let best = null; for (const it of track.items) { if (it.kind !== 'brook' || it.done) continue; const d = track.dist(it); if (d >= -0.5 && (!best || d < track.dist(best))) best = it; } return best; };
+const stumpAhead = () => { let best = null; for (const it of track.items) { if (it.kind !== 'stump' || it.used || !it.popped) continue; const d = track.dist(it); if (d >= -0.3 && (!best || d < track.dist(best))) best = it; } return best; };
+const stumpTop = (it, out) => track.where(it, out).setY(T2.SEAT + 0.04);
+/** 그 물건을 눌렀나(그루터기 = 앉는 면 가운데 · 실개울 = 물 가운데). */
+function hit2(p, it, unit) { const q = stage.screenOf(it.kind === 'stump' ? track.where(it, w2b).setY(T2.SEAT * 0.6) : track.where(it, w2b).setY(0.06)); return px(p, q) < Math.max(34, (it.kind === 'stump' ? T2.TAP : 0.9) * unit); }
+/** 길에 2판의 것을 놓는다 — 실개울(징검돌 셋) · 그루터기(+ 그 앞의 낮은 굴). 처음에는 납작하게 숨어 있다가 다가오면(또는 popAt 에) 「퐁」 솟는다. */
+function add2(kind, at, popAt = null) {
+  const base = (k = T2.K) => ({ r2: true, k, g: 0, gv: 0, popped: false, sq: 0, sqV: 0 }), hush = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; } }); o.scale.setScalar(0.001); return o; };
+  if (kind === 'brook') { const g = new THREE.Group(); g.add(N2.q.brook.clone()); T2.STONES.forEach((x, i) => { const o = N2.q['stone' + i].clone(); o.position.set(x, 0, 0); g.add(o); }); return track.add('brook', at, hush(g), { ...base(T2.BK), popAt, off: V(0, 0.004, 0) }); }
+  const it = track.add('stump', at, hush(N2.q.stump.clone()), { ...base(), popAt: popAt === null ? null : popAt, off: V(0, 0, T2.STUMP_Z) });
+  it.burrow = track.add('burrow', at + T2.BURROW[0], hush(N2.q.burrow.clone()), { ...base(), popAt: popAt === null ? null : popAt - 0.25, off: V(0, 0, T2.BURROW[1]) });
+  return it;
+}
+function plan2(at) { const k = R.force || T2.SEQ[N2.seq++ % T2.SEQ.length]; R.force = null; if (k === 'brook' || k === 'stump') add2(k, at); else obstacle(k, at); }
+/** 앞의 L 안을 비운다(걸릴 것 · 아직 안 쓴 2판의 것) — 해 보이기 · 부탁이 제 것을 놓기 전에. */
+function clearAhead(L) {
+  for (const it of [...track.items]) { const d = track.dist(it); if (d < -0.3 || d > L || (it.kind === 'ducks' && R.line === it) || (N2.sit && N2.sit.it === it)) continue;
+    if ((OBS.includes(it.kind) && !it.done) || (it.kind === 'pile' && it !== R.pileIt) || (it.r2 && !it.used)) track.remove(it); }
+  if (track.nextAt < track.x + L + 2) track.planAt(track.x + L + 2);
+}
+/** 부탁 때: 그 물건이 앞에 알맞게 있으면 그것, 없으면 앞에 놓는다. */
+function ensure2(kind) {
+  const near = kind === 'brook' ? T2.WAIT_BROOK : T2.WAIT_STUMP;
+  for (const it of track.items) { if (it.kind !== kind || it.done || it.used) continue; const d = track.dist(it); if (d > near - 0.1 && d < 7) return it; }
+  const at = kind === 'brook' ? T2.ASK_AT[0] : T2.ASK_AT[1]; clearAhead(at + 2.5); return add2(kind, track.x + at);
+}
+/** 해 보이기 때: 앞의 실개울과 그 뒤 그루터기(없으면 놓는다). */
+function group2() {
+  let b = null, st = null;
+  for (const it of track.items) { const d = track.dist(it); if (it.kind === 'brook' && !it.done && d > T2.HOP_START + 0.2 && d < 6.5 && (!b || d < track.dist(b))) b = it; }
+  if (!b) { clearAhead(T2.DEMO_AT[1] + 2); return [add2('brook', track.x + T2.DEMO_AT[0]), add2('stump', track.x + T2.DEMO_AT[1])]; }
+  for (const it of track.items) { const d = track.dist(it) - track.dist(b); if (it.kind === 'stump' && !it.used && d > 1 && d < 5 && (!st || d < track.dist(st) - track.dist(b))) st = it; }
+  return [b, st || add2('stump', b.s + T2.DEMO_AT[1] - T2.DEMO_AT[0])];
+}
+/** 한 발로 콩콩 건넌다(징검돌마다 한 번 — "Hop!" 은 첫 발이 뜰 때). b 가 없으면 길 위에서 세 번. */
+function startHop(b) {
+  if (R.mode === 'line') leaveLine(false);
+  const d = b ? track.dist(b) : T2.HOP_START, n = b ? Math.max(1, Math.round((d + T2.HOP_END) / T2.HOP_D)) : 3;
+  if (b) b.done = true; N2.wantHop = null; if (N2.wait && N2.wait.it === b) N2.wait = null;
+  if (R.flag) { track.remove(R.flag); R.flag = null; } R.hold = false; R.wantRun = 0; R.gait = 'walk'; if (s.act && s.act.name === 'run') s.act = null;
+  R.mode = 'hop'; R.t = 0; R.v = 0; R.pause = 0; N2.hop = { n, b, said: false, dist: b ? (d + T2.HOP_END) / n : T2.HOP_D }; gogo.act('hopOne'); gogo.setMood('joy', 2); return true;
+}
+/** 그루터기로 걸어가 앉는다(지금 못 가면 갈 수 있을 때). */
+function startSit(st) {
+  if (!going() || R.air || R.crouch >= 0) { N2.wantSit = st; return false; }
+  if (R.mode === 'line') leaveLine(false);
+  if (R.flag) { track.remove(R.flag); R.flag = null; } R.hold = false; R.wantRun = 0; R.gait = 'walk'; if (s.act && s.act.name === 'run') s.act = null;
+  N2.wantSit = null; N2.wait = null; N2.ringOn = null; st.used = true; R.mode = 'sit'; R.t = 0; R.v = 0; R.pause = 0;
+  N2.sit = { it: st, ph: 'walk', t: 0, x0: R.x, z0: R.z, said2: false, standNext: false }; gogo.setMood('smile', 1.5); return true;
+}
+/** 일어선다(앉는 중이면 앉고 나서 바로). */
+function stand2() { const S2 = N2.sit; if (R.mode !== 'sit' || !S2 || S2.ph === 'up') return false; if (S2.ph !== 'seat') { S2.standNext = true; return true; } S2.ph = 'up'; S2.t = 0; S2.said2 = false; gogo.act('standUp'); return true; }
+function endSit() { const S2 = N2.sit; R.mode = 'go'; R.y = 0; R.pause = 0.25; N2.headTo = null; N2.walkV = 0; N2.pose = 'stand'; if (S2 && S2.it) S2.it.done = true; N2.sit = null; if (s.act && s.act.name === 'sit') s.act = null; }
+/** 2판의 고고 차례(step 이 부른다 — 때는 R.t 로). */
+function mode2(dt) {
+  const o = { want: 0, zTo: 0, xTo: 0, yTo: null }; R.t += dt; N2.walkV = 0;
+  if (R.mode === 'hop') {
+    const h = N2.hop, P = T2.HOP_T, c0 = Math.floor((R.t - dt) / P), cyc = Math.floor(R.t / P), u = (R.t / P) % 1;
+    if (cyc > c0) { tone(520 + 70 * c0, 380, 0.06, { type: 'triangle', g: 0.08 }); s.sizeV -= 0.5; if (h.b && c0 < h.n - 1) fx.spark(vA.set(0, 0.12, 0), '#d7eefa', 5, 0.1, 0.9, { life: [0.25, 0.45] }); else dust(feet(), 3); }   // 돌에 내려앉음
+    if (cyc >= h.n) { R.mode = 'go'; R.y = 0; R.v = D.WALK * 0.5; if (s.act && s.act.name === 'hopOne') s.act = null; gogo.setMood('smile', 1.2); N2.hop = null; o.want = D.WALK; return o; }
+    const air = u >= 0.5, a = (u - 0.5) / 0.5;
+    if (air && !h.said) { h.said = true; C.shout('hop'); N2.said.hop++; N2.did = 'hop'; N2.didT = T2.DID; tone(420, 820, 0.12, { type: 'triangle', g: 0.1 }); }
+    R.y = air ? T2.HOP_H * s.size * Math.sin(Math.PI * a) : 0; R.v = air ? h.dist / (P * 0.5) : 0; o.want = R.v; o.yTo = R.y;
+  } else if (R.mode === 'wobble') {                                   // 안 누르고 걸어 들어갔다 — 첫 돌에서 휘청, 발이 물에 빠져 턴다
+    const t0 = R.t - dt, at = k => t0 < T2.WOB[k] && R.t >= T2.WOB[k]; R.v = 0; gogo.pose('fluster', R.t < T2.WOB[1] ? 1 : 0);
+    if (at(0)) { splash(feet(), 10); sfx.splat(); gogo.setMood('wow', 1); chirp('oops', 1); s.sizeV -= 0.8; }
+    if (at(1)) { gogo.act('shake'); gogo.setMood('smile', 1.2); chirp('giggle', 1); }
+    if (R.t >= T2.WOB[2]) { R.mode = 'go'; gogo.pose('fluster', 0); }
+  } else if (R.mode === 'sit') {
+    const S2 = N2.sit, it = S2 && S2.it; R.v = 0; if (!it || it.gone) { endSit(); return o; } S2.t += dt;
+    const sx = track.dist(it), sz = T2.STUMP_Z + T2.SEAT_DZ, zf = T2.STUMP_Z + T2.FRONT, sm2 = u => u * u * (3 - 2 * u);      // 앉는 자리 · 그루터기 바로 앞(서 있는 자리 — 발이 그루터기에 박히지 않게)
+    if (S2.ph === 'walk') { const dd = Math.hypot(sx - S2.x0, zf - S2.z0), dur = clamp(dd / T2.SIT_WALK, 0.3, 1.4), u = clamp(S2.t / dur, 0, 1), e = sm2(u); R.x = S2.x0 + (sx - S2.x0) * e; R.z = S2.z0 + (zf - S2.z0) * e; N2.headTo = HALF; N2.walkV = u < 1 ? dd / dur : 0; if (u >= 1) { S2.ph = 'turn'; S2.t = 0; } }
+    else if (S2.ph === 'turn') { N2.headTo = T2.SIT_HEAD; if (S2.t >= T2.TURN) { S2.ph = 'down'; S2.t = 0; gogo.act('sit', { hold: 999 }); } }
+    else if (S2.ph === 'down') { const u = clamp(S2.t / T2.SIT_DOWN, 0, 1); R.y = T2.SEAT * sm2(u); R.z = zf + (sz - zf) * sm2(clamp(u * 1.3, 0, 1));
+      if (u >= 1) { S2.ph = 'seat'; S2.t = 0; N2.pose = 'sit'; N2.said.sit++; C.shout('sit'); it.sqV = -5; dust(vA.set(R.x, 0.05, R.z + 0.3), 6); sfx.thud(0.5); gogo.setMood('joy', 1.4); if (S2.standNext) stand2(); } }     // 엉덩이가 닿는 순간 "Sit!"
+    else if (S2.ph === 'seat') { R.y = T2.SEAT; if (S2.t > T2.SIT_MAX && !C.req.active && !brain.busy && !cue.active) stand2(); }
+    else if (S2.ph === 'up') { const u = clamp((S2.t - 0.08) / T2.STAND_UP, 0, 1); R.y = T2.SEAT * (1 - sm2(u)); R.z = sz + (zf - sz) * sm2(clamp(u * 1.3, 0, 1));
+      if (!S2.said2 && S2.t >= T2.STAND_SAY) { S2.said2 = true; N2.pose = 'stand'; N2.said.stand++; C.shout('stand'); gogo.setMood('joy', 1.2); chirp('wow', 1); }                       // 일어서는 순간 "Stand!"
+      if (S2.t >= T2.STAND_UP + 0.2) endSit(); }
+    o.xTo = R.x; o.zTo = R.z; o.yTo = R.y;
+  }
+  return o;
+}
+/** 서서 기다리는 고고(부탁 · 해 보이기): 그 물건까지 남은 만큼만 간다. 아이가 누르면 기다림은 풀린다. */
+function wait2(want) {
+  const w = N2.wait; if (!w) return want; const it = w.it;
+  if (!it || it.gone || it.done || it.used) { N2.wait = null; return want; }
+  if (N2.wantHop === it || N2.wantSit === it) return want;
+  const left = track.dist(it) - w.at; return left <= 0.03 ? 0 : Math.min(want, Math.max(0.3, left * 1.5));
+}
+/** 매 장면(다가오는 것 다음): 솟기 · 징검돌에 닿음 · 그루터기 · 토끼. */
+function items2(dt) {
+  for (const it of track.items) { if (!it.r2) continue;
+    if (!it.popped && (it.popAt !== null ? R.clock >= it.popAt : track.dist(it) < T2.SHOW_AT)) { it.popped = true; it.gv = 7; fx.spark(track.where(it, vA).setY(0.35), '#fff3b0', 12, 0.3, 1.1, { life: [0.4, 0.8] }); tone(660, 990, 0.08, { type: 'triangle', g: 0.05 }); }
+    if (it.popped) { it.gv += (140 * (1 - it.g) - 10 * it.gv) * dt; it.g += it.gv * dt; }
+    if (it.kind === 'stump') { it.sqV += (-90 * it.sq - 9 * it.sqV) * dt; it.sq += it.sqV * dt; }
+    const g = Math.max(0.001, it.g), q = it.sq; it.obj.scale.set(g * it.k * (1 + q * 0.1), g * it.k * (1 - q * 0.14), g * it.k * (1 + q * 0.1));
+    if (it.kind === 'brook' && !it.rhop && (Rb.mode === 'pace' || Rb.mode === 'dash') && Math.abs(track.dist(it) - Rb.lead) < 0.75) { it.rhop = true; rabbit.hop(0.42, 0.6); }
+    if (it.kind === 'burrow' && !it.dived && it.popped && Rb.mode === 'pace' && R.mode !== 'sit' && Math.abs(track.dist(it) - Rb.lead) < 0.25) { it.dived = true; Rb.mode = 'burrow'; Rb.t = 0; Rb.bur = it; rabbit.hop(0.35, 0.35); chirp('giggle', 1.7); }
+  }
+  // 징검돌에 닿았다: 눌러 뒀으면 한 발로 · 아니면 휘청(걷다가만)
+  const b = brookAhead();
+  if (b && track.dist(b) <= T2.HOP_START + 0.02) {
+    if (going() && !R.air && R.crouch < 0) { if (N2.wantHop === b) startHop(b); else if (!(N2.wait && N2.wait.it === b)) { b.done = true; if (R.mode === 'go' && R.gait === 'walk') { R.mode = 'wobble'; R.t = 0; R.v = 0; } } }
+    else if (R.air || track.dist(b) < 0) b.done = true;
+  }
+  if (N2.wantHop && (N2.wantHop.gone || N2.wantHop.done)) N2.wantHop = null;
+  const st = N2.wantSit; if (st) { if (st.gone || st.used || track.dist(st) < -0.3) N2.wantSit = null; else if (going() && !R.air && R.crouch < 0 && track.dist(st) <= T2.SIT_REACH) startSit(st); }
+  if (R.mode === 'sit' && N2.sit && N2.sit.ph === 'seat' && Rb.mode === 'pace') Rb.mode = 'perch';
+  if (N2.didT > 0 && (N2.didT -= dt) <= 0) N2.did = '';
+}
+/** 2판의 토끼: 굴에 쏙 들어갔다 귀부터 내밀고 튀어나온다 · 앉은 고고 옆에 와 앉는다. */
+function rabbit2(dt) {
+  const o = { gait: 'idle', head: HALF, zTo: T.RABBIT_Z, yTo: 0 };
+  if (Rb.mode === 'burrow') {
+    const it = Rb.bur, t = Rb.t, t0 = t - dt, B = T2.BUR; if (!it || it.gone) { Rb.mode = 'pace'; return o; }
+    const bx = track.dist(it); Rb.lead += (bx - Rb.lead) * (1 - Math.exp(-10 * dt)); o.zTo = T2.BURROW[1] - 0.05;
+    o.yTo = t < B[0] ? 0 : t < B[1] ? -0.75 : t < B[2] ? -0.45 : 0; o.head = t < B[0] ? HALF : 0;
+    if (t0 < B[0] && t >= B[0]) { dust(vA.set(bx, 0.15, T2.BURROW[1] + 0.35), 5); sfx.bounce(0.5); if (R.mode === 'go' && !brain.busy) { gogo.act('peekBehind'); gogo.lookAt(vA.set(bx, 0.2, T2.BURROW[1])); } }
+    if (t0 < B[2] && t >= B[2]) { rabbit.hop(0.45, 0.35); rabbit.flap(1); rabbit.mood('joy'); chirp('wow', 1.8); dust(vA.set(bx, 0.2, T2.BURROW[1] + 0.35), 6); seen.add('burrowPeek'); gogo.setMood('joy', 1.2); }
+    if (t >= B[3]) { Rb.mode = 'pace'; Rb.bur = null; rabbit.mood('idle'); }
+  } else if (Rb.mode === 'perch') {
+    const S2 = N2.sit; if (!S2 || R.mode !== 'sit') { Rb.mode = 'pace'; return o; }
+    const tx = track.dist(S2.it) + 0.75, far = Math.abs(tx - Rb.lead) > 0.05; Rb.lead += clamp(tx - Rb.lead, -1.6 * dt, 1.6 * dt);
+    o.zTo = T2.STUMP_Z + 0.5; o.gait = far ? 'walk' : 'idle'; o.head = far ? (tx > Rb.lead ? HALF : -HALF) : -0.6;
+  }
+  return o;
+}
+/** 2판의 손: 앉은 고고(일어난다) · 그루터기(앉는다) · 징검돌이 가까울 때 고고나 돌(한 발로 건넌다). 2판의 것이 아니면 false(1판의 손으로). */
+function down2(p, unit) {
+  N2.wait = null; if (N2.wantHop && N2.wantHop === N2.demoHop) N2.wantHop = null; N2.demoHop = null;      // 아이가 손을 대면 해 보이기가 걸어 둔 기다림 · 한 발 뛰기는 거둔다(아이의 손이 먼저)
+  const hitG = px(p, stage.screenOf(gogoMid(w2a))) < 0.72 * s.size * unit;
+  if (R.mode === 'sit') {
+    if (px(p, stage.screenOf(rabbit.head(w2a).setY(rabbit.state.y + 0.4))) < 0.5 * unit) return false;
+    const it = N2.sit.it, hitS = it && hit2(p, it, unit), w = stage.worldOn(planeZ, p.x, p.y, w2a);
+    stand2(); if (!hitG && !hitS && w && w.x > R.x + 0.7) R.wantRun = Math.max(w.x, T.RUN_MIN); C.act(); return true;      // 길 앞쪽을 눌렀으면 일어나서 거기까지 달린다
+  }
+  for (const it of track.items) if (it.kind === 'stump' && !it.used && it.popped && track.dist(it) > -0.3 && hit2(p, it, unit)) {
+    it.sqV = 4; tone(700, 900, 0.05, { type: 'triangle', g: 0.06 });
+    if (track.dist(it) <= T2.SIT_REACH && startSit(it)) {} else { N2.wantSit = it; gogo.lookAt(stumpTop(it, w2b)); chirp('wow', 1); s.sizeV -= 0.6; }
+    C.act(); return true;
+  }
+  if (R.mode === 'hop' || R.mode === 'wobble') return false;
+  const b = brookAhead(), ob = obsAhead();
+  if (b && b.popped && track.dist(b) <= T2.HOP_REACH && (!ob || track.dist(ob) > track.dist(b)) && going() && !R.air && R.crouch < 0 && (hitG || hit2(p, b, unit))) {
+    if (track.dist(b) <= T2.HOP_START + 0.02) startHop(b); else { N2.wantHop = b; gogo.setMood('joy', 0.8); s.sizeV -= 0.6; chirp('wow', 1); R.pause = 0; }
+    C.act(); return true;
+  }
+  return false;
+}
+/** 2판의 해 보이기: 앉아 있으면 일어선다 "Stand!" · 짝수 번째는 징검돌 "Hop!" → 그루터기 앞에서 기다린다(빛 고리 = 그루터기) · 홀수 번째는 1판의 것(false). */
+function show2(n) {
+  N2.ringOn = null;
+  if (R.mode === 'sit') { brain.run(async tok => { R.demo = true; await brain.wait(tok, 0.4); stand2(); await brain.until(tok, () => N2.pose === 'stand', 3); F.ok = true; await brain.until(tok, () => R.mode === 'go', 2); gogo.lookAt(camera.position); R.demo = false; }); return true; }
+  if (n % 2 === 1) return false;
+  brain.run(async tok => {
+    R.demo = true; const [b, st] = group2(); N2.wantHop = N2.demoHop = b; const h0 = N2.said.hop;
+    await brain.until(tok, () => N2.said.hop > h0, 8); F.ok = true; N2.ringOn = st;
+    await brain.until(tok, () => R.mode === 'go', 3);
+    if (st && !st.gone && !st.used) { N2.wait = { it: st, at: T2.WAIT_STUMP }; await brain.until(tok, () => !N2.wait || (R.v < 0.05 && track.dist(st) - T2.WAIT_STUMP < 0.12), 6);
+      if (N2.wait) { gogo.lookAt(stumpTop(st, w2b)); gogo.act('palmWait'); await brain.wait(tok, 0.9); gogo.lookAt(camera.position); } }
+    R.demo = false;
+  });
+  return true;
+}
+function ring2() {
+  N2.ringIs = null;
+  if (R.mode === 'sit' && N2.sit && N2.sit.ph === 'seat') return gogoMid(vC);
+  const st = N2.ringOn; if (st && !st.gone && !st.used && track.dist(st) > -0.3 && track.dist(st) < T2.SHOW_AT) { N2.ringIs = 'stump'; return stumpTop(st, vC); }
+  return null;
+}
+/** 확인 명령이 1판의 것을 돌리기 전에: 2판의 기다림 · 앉기 · 길의 2판 것을 치운다(1판의 발견 거리가 2판에서도 그대로 되게). */
+function tidy2() {
+  N2.wait = null; N2.wantHop = null; N2.wantSit = null; N2.mime = null; N2.ringOn = null;
+  if (R.mode === 'sit') endSit();
+  if (R.mode === 'hop' || R.mode === 'wobble') { R.mode = 'go'; R.y = 0; N2.hop = null; gogo.pose('fluster', 0); }
+  if (s.act && /^(hopOne|sit|standUp)$/.test(s.act.name)) s.act = null;
+  if (Rb.mode === 'burrow' || Rb.mode === 'perch') Rb.mode = 'pace';
+  for (const it of [...track.items]) if (it.r2 && track.dist(it) > -2 && track.dist(it) < 16) track.remove(it);
+}
+const sum2 = () => ({ arrived: ['stones', 'stump', 'burrow'], pose: N2.pose, did: N2.did, hop: N2.said.hop, sit: N2.said.sit, stand: N2.said.stand, wait: N2.wait ? N2.wait.it.kind : '', items: track.items.filter(it => it.r2).map(it => it.kind + '@' + track.dist(it).toFixed(1)) });
+const calm2 = () => { const ob = obsAhead(); return R.mode === 'go' && R.gait === 'walk' && !R.air && R.crouch < 0 && !N2.wantHop && !N2.wantSit && (!ob || track.dist(ob) > 5); };
+if (N2) {
+  const b0 = add2('brook', T2.BROOK0, T2.POP0[0]); add2('stump', T2.STUMP0, T2.POP0[2]); if (!C.nofirst) N2.wait = { it: b0, at: T2.WAIT_BROOK };   // 첫 손길이 켜져 있으면 고고가 실개울 앞에서 해 보이기를 기다린다 ·                                                  // 들어가면 이미 와 있다(첫 화면에서 차례로 솟는다)
+  for (const k of ['until', 'run', 'jump', 'walk']) { const f = auto[k]; auto[k] = (a, b, tick) => { tidy2(); return f(a, b, tick); }; }
+  play.asks2 = [N2.hopAsk, N2.sitAsk, N2.standAsk].filter(Boolean);
+  play.askSt = {
+    read: k => k === 'did' ? N2.did : k === 'pose' ? N2.pose : k === 'calm' ? calm2() : undefined,
+    at: (thing, out) => { if (thing === 'stones') { const b = brookAhead(); return b ? track.where(b, out).setY(0.3) : gogoMid(out); } if (thing === 'stump') { const st = stumpAhead(); return st ? stumpTop(st, out) : gogoMid(out); } return gogoMid(out); },
+    mime: (w, on) => { N2.mime = on ? w : null; if (on) { if (w === 'hop') gogo.act('hopOne'); else if (w === 'sit') gogo.act('sit', { hold: 0.3 }); else gogo.act('reachHigh'); } else if (s.act && R.mode !== 'hop' && R.mode !== 'sit' && /^(hopOne|sit)$/.test(s.act.name)) s.act = null; },
+    self: a => { N2.wait = null; const w = a.words[0]; seen.add('self');
+      if (w === 'hop') { const b = brookAhead(); if (b && track.dist(b) <= T2.HOP_START + 0.6 && going()) startHop(b); else if (b && track.dist(b) <= T2.HOP_REACH) N2.wantHop = b; else if (going()) startHop(null); }
+      else if (w === 'sit') { const st = stumpAhead(); if (st && track.dist(st) <= T2.SIT_REACH + 1) startSit(st); else { gogo.act('shrug'); gogo.setMood('smile', 1.2); } }
+      else stand2(); },
+    begin: a => { const w = a.words[0]; if (w === 'hop') N2.wait = { it: ensure2('brook'), at: T2.WAIT_BROOK }; else if (w === 'sit') N2.wait = { it: ensure2('stump'), at: T2.WAIT_STUMP }; },
+    done: () => { N2.wait = null; },
+  };
+  play.spots.stump = () => { const st = stumpAhead(); return st ? track.where(st, V()).setY(T2.SEAT * 0.6) : (R.mode === 'sit' && N2.sit ? track.where(N2.sit.it, V()).setY(T2.SEAT * 0.6) : V(0, -60, 0)); };
+  play.spots.stones = () => { const b = brookAhead(); return b ? track.where(b, V()).setY(0.06) : V(0, -60, 0); };
+  /** 확인용(끊김 검사): drag:가는곳:놓는곳 — 진짜 손가락처럼 캔버스에 누르고 · 끌고 · 뗀다. */
+  auto.drag = async (a, b, tick) => { const f = play.spots[a], g = play.spots[b]; if (!f || !g) { C.errors.push('drag: 모르는 곳 ' + a + ' ' + b); return; }
+    const p = { ...stage.screenOf(f()) }, q = { ...stage.screenOf(g()) }, ev = (k, x, y) => stage.st && C.canvas.dispatchEvent(new PointerEvent(k, { clientX: x, clientY: y, pointerId: 7, bubbles: true }));
+    ev('pointerdown', p.x, p.y); for (let i = 1; i <= 12; i++) { await tick(); ev('pointermove', p.x + (q.x - p.x) * i / 12, p.y + (q.y - p.y) * i / 12); } ev('pointerup', q.x, q.y); };
+}
 layScenery();
 C.start(play);
