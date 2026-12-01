@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>기차 배달부 · 영어 놀이터</title>
+<script type="importmap">{ "imports": { "three": "/labs/vendor/three185/three.module.min.js", "three/addons/": "/labs/vendor/three185/addons/" } }</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../world.css?v=5">
+<style>
+/* 기차 배달부만의 화면 — 손님 얼굴 칸 · 말풍선 · 오늘의 말 · 장부 · 빛 고리(글자는 영어 낱말뿐) */
+#faces{position:fixed;z-index:5;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(60,40,90,.32)}
+#faces i{display:block;width:clamp(40px,6.4vmin,64px);height:clamp(40px,6.4vmin,64px);border-radius:50%;background:#ffffff55 center/86% no-repeat;filter:grayscale(1) brightness(1.15);opacity:.55;transition:all .4s}
+#faces i.on{filter:none;opacity:1;background-color:#fff6c8;box-shadow:0 0 0 3px #ffd24a}
+#faces i.now{filter:none;opacity:1;background-color:#ffffffcc;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.bubble{position:fixed;z-index:6;left:0;top:0;transform:translate(-30%,-100%);display:none;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:22px;background:#fffdf6;box-shadow:0 6px 18px #0003;font-family:Nunito,sans-serif;font-weight:900;color:#4a3a6a;font-size:clamp(1.2rem,3.4vmin,2.2rem);white-space:nowrap;cursor:pointer}
+.bubble:after{content:'';position:absolute;left:28px;bottom:-14px;border:9px solid transparent;border-top:14px solid #fffdf6}
+.bubble img{width:clamp(64px,10vmin,110px);height:auto;border-radius:14px;background:#e8f4ff;transition:opacity .3s}
+.bubble.nopic img{display:none}
+.bubble.nopic{padding-left:18px}
+#ring{position:fixed;z-index:4;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:5px solid #fff3c4;box-shadow:0 0 18px #ffe58a;pointer-events:none;display:none;animation:ring 1.2s ease-in-out infinite}
+@keyframes ring{50%{transform:scale(1.25);opacity:.55}}
+.sheet{position:fixed;inset:0;z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vmin,30px);background:radial-gradient(ellipse at 50% 40%,#fff8e6ee,#f3dcb8f2);font-family:Nunito,sans-serif;font-weight:900;color:#5a4030}
+.sheet.on{display:flex}
+.cards{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,2.4vmin,24px);max-width:94vw}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 14px 10px;border-radius:20px;background:#fff;box-shadow:0 5px 0 #e2c9a3,0 8px 18px #0002;cursor:pointer;transition:transform .15s}
+.card.lit{transform:translateY(-8px) scale(1.06);box-shadow:0 5px 0 #ffd24a,0 10px 24px #ffb84a66}
+.card img{width:clamp(110px,17vmin,190px);border-radius:14px;background:#e8f4ff}
+.card .who{position:absolute;left:-12px;top:-12px;width:clamp(44px,7vmin,70px);height:clamp(44px,7vmin,70px);border-radius:50%;background:#fff6c8 center/86% no-repeat;box-shadow:0 2px 6px #0003}
+.card b{font-size:clamp(1.1rem,3vmin,1.9rem)}
+.stamp{position:absolute;right:-10px;top:-10px;width:clamp(40px,6.4vmin,62px);height:clamp(40px,6.4vmin,62px);border-radius:50%;border:4px solid;transform:rotate(-14deg) scale(0);transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+.stamp.gold{border-color:#e0a400;background:radial-gradient(#ffe27a,#f5b800)}
+.stamp.silver{border-color:#9aa4b2;background:radial-gradient(#f3f6fa,#c4ccd6)}
+.stamp.in{transform:rotate(-14deg) scale(1)}
+.go{width:clamp(90px,14vmin,140px);height:clamp(90px,14vmin,140px);border-radius:50%;border:0;background:#6cc070;box-shadow:0 6px 0 #3f8f48;cursor:pointer;position:relative}
+.go:after{content:'';position:absolute;left:54%;top:50%;transform:translate(-40%,-50%);border:clamp(18px,2.8vmin,28px) solid transparent;border-left:clamp(28px,4.2vmin,42px) solid #fff;border-right:0}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #3f8f48}
+.town{display:flex;gap:8px;align-items:flex-end}
+.town i{display:block;width:clamp(56px,9vmin,96px);height:clamp(42px,7vmin,72px);background:center/contain no-repeat}
+</style>
+<script src="/kedu_scope.js"></script>
+<script src="/english/play/core/evidence.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<a id="back" class="pill" href="../intro/index.html?village=1">← 마을</a>
+<button id="snd" class="pill" aria-label="소리">♪</button>
+<button id="again" class="pill" aria-label="다시 듣기">↻</button>
+<div id="faces"></div>
+<div id="ring"></div>
+<div id="word"></div>
+<div id="today" class="sheet"><div class="cards"></div><button class="go" aria-label="출발"></button></div>
+<div id="book" class="sheet"><div class="cards"></div><div class="town"></div><button class="go" aria-label="다음"></button></div>
+<script type="module" src="./trainq.js?v=1"></script>
+</body>
+</html>
