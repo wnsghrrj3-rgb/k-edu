@@ -3,56 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>기차 배달부 · 영어 놀이터</title>
-<script type="importmap">{ "imports": { "three": "/labs/vendor/three185/three.module.min.js", "three/addons/": "/labs/vendor/three185/addons/" } }</script>
+<title>기차 배달부 · 노선도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../world.css?v=5">
 <style>
-/* 기차 배달부만의 화면 — 손님 얼굴 칸 · 말풍선 · 오늘의 말 · 장부 · 빛 고리(글자는 영어 낱말뿐) */
-#faces{position:fixed;z-index:5;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(60,40,90,.32)}
-#faces i{display:block;width:clamp(40px,6.4vmin,64px);height:clamp(40px,6.4vmin,64px);border-radius:50%;background:#ffffff55 center/86% no-repeat;filter:grayscale(1) brightness(1.15);opacity:.55;transition:all .4s}
-#faces i.on{filter:none;opacity:1;background-color:#fff6c8;box-shadow:0 0 0 3px #ffd24a}
-#faces i.now{filter:none;opacity:1;background-color:#ffffffcc;animation:bob 1.2s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-4px)}}
-.bubble{position:fixed;z-index:6;left:0;top:0;transform:translate(-30%,-100%);display:none;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:22px;background:#fffdf6;box-shadow:0 6px 18px #0003;font-family:Nunito,sans-serif;font-weight:900;color:#4a3a6a;font-size:clamp(1.2rem,3.4vmin,2.2rem);white-space:nowrap;cursor:pointer}
-.bubble:after{content:'';position:absolute;left:28px;bottom:-14px;border:9px solid transparent;border-top:14px solid #fffdf6}
-.bubble img{width:clamp(64px,10vmin,110px);height:auto;border-radius:14px;background:#e8f4ff;transition:opacity .3s}
-.bubble.nopic img{display:none}
-.bubble.nopic{padding-left:18px}
-#ring{position:fixed;z-index:4;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:5px solid #fff3c4;box-shadow:0 0 18px #ffe58a;pointer-events:none;display:none;animation:ring 1.2s ease-in-out infinite}
-@keyframes ring{50%{transform:scale(1.25);opacity:.55}}
-.sheet{position:fixed;inset:0;z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vmin,30px);background:radial-gradient(ellipse at 50% 40%,#fff8e6ee,#f3dcb8f2);font-family:Nunito,sans-serif;font-weight:900;color:#5a4030}
-.sheet.on{display:flex}
-.cards{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,2.4vmin,24px);max-width:94vw}
-.card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 14px 10px;border-radius:20px;background:#fff;box-shadow:0 5px 0 #e2c9a3,0 8px 18px #0002;cursor:pointer;transition:transform .15s}
-.card.lit{transform:translateY(-8px) scale(1.06);box-shadow:0 5px 0 #ffd24a,0 10px 24px #ffb84a66}
-.card img{width:clamp(110px,17vmin,190px);border-radius:14px;background:#e8f4ff}
-.card .who{position:absolute;left:-12px;top:-12px;width:clamp(44px,7vmin,70px);height:clamp(44px,7vmin,70px);border-radius:50%;background:#fff6c8 center/86% no-repeat;box-shadow:0 2px 6px #0003}
-.card b{font-size:clamp(1.1rem,3vmin,1.9rem)}
-.stamp{position:absolute;right:-10px;top:-10px;width:clamp(40px,6.4vmin,62px);height:clamp(40px,6.4vmin,62px);border-radius:50%;border:4px solid;transform:rotate(-14deg) scale(0);transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
-.stamp.gold{border-color:#e0a400;background:radial-gradient(#ffe27a,#f5b800)}
-.stamp.silver{border-color:#9aa4b2;background:radial-gradient(#f3f6fa,#c4ccd6)}
-.stamp.in{transform:rotate(-14deg) scale(1)}
-.go{width:clamp(90px,14vmin,140px);height:clamp(90px,14vmin,140px);border-radius:50%;border:0;background:#6cc070;box-shadow:0 6px 0 #3f8f48;cursor:pointer;position:relative}
-.go:after{content:'';position:absolute;left:54%;top:50%;transform:translate(-40%,-50%);border:clamp(18px,2.8vmin,28px) solid transparent;border-left:clamp(28px,4.2vmin,42px) solid #fff;border-right:0}
-.go:active{transform:translateY(4px);box-shadow:0 2px 0 #3f8f48}
-.town{display:flex;gap:8px;align-items:flex-end}
-.town i{display:block;width:clamp(56px,9vmin,96px);height:clamp(42px,7vmin,72px);background:center/contain no-repeat}
+/* 기차 배달부 v2 · 노선도(집 화면)와 낱말 수첩 — 3D 없이 종이 지도. 글자는 수첩의 영어 낱말뿐 */
+html,body{background:#f3e6cc}
+body{background:radial-gradient(ellipse at 30% 20%,#fbf3e2 0,#f3e6cc 55%,#e9d6b2 100%)}
+#map{position:fixed;inset:0;display:block;touch-action:manipulation}
+#map [data-id]{cursor:pointer}
+.st{transform-box:fill-box;transform-origin:center}
+.st.bounce{animation:bounce .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bounce{0%{transform:scale(1)}25%{transform:scale(1.16,.84)}55%{transform:scale(.9,1.14) translateY(-6px)}100%{transform:scale(1)}}
+.st.shake{animation:shake .42s ease-in-out}
+@keyframes shake{20%{transform:translateX(-6px) rotate(-4deg)}45%{transform:translateX(5px) rotate(3deg)}70%{transform:translateX(-3px)}100%{transform:none}}
+.st.now{animation:nowbob 1.6s ease-in-out infinite}
+.st.now.bounce{animation:bounce .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes nowbob{50%{transform:translateY(-4px) scale(1.05)}}
+.halo{transform-box:fill-box;transform-origin:center;animation:halo 1.4s ease-in-out infinite}
+.halo2{transform-box:fill-box;transform-origin:center;animation:halo2 1.4s ease-in-out infinite}
+@keyframes halo{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.35);opacity:0}}
+@keyframes halo2{0%,100%{opacity:.25}50%{opacity:.6}}
+.soon .build{transform-box:fill-box;transform-origin:50% 100%}
+.soon.bounce .build{animation:wig .5s ease-in-out}
+@keyframes wig{30%{transform:rotate(-10deg)}65%{transform:rotate(8deg)}}
+.seal{animation:sealIn .5s cubic-bezier(.3,1.8,.5,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes sealIn{0%{transform:scale(0)}100%{transform:scale(1)}}
+.wave{animation:wave 1.8s ease-in-out infinite}
+@keyframes wave{50%{transform:skewY(-6deg) scaleX(.94)}}
+.bob{animation:tbob .9s ease-in-out infinite}
+@keyframes tbob{50%{transform:translateY(-2px)}}
+/* 수첩 단추 — 왼쪽 아래 빈 칸 */
+#bookbtn{position:fixed;z-index:4;border:0;padding:0;background:none;cursor:pointer;filter:drop-shadow(0 5px 6px #5a3a1a44);transition:transform .15s}
+#bookbtn:active{transform:scale(.92)}
+#bookbtn svg{width:100%;height:100%;display:block}
+/* 수첩 겹 화면 */
+#bookov{position:fixed;inset:0;z-index:7;display:none;align-items:center;justify-content:center;background:#3c285a66;padding:clamp(10px,3vmin,30px)}
+#bookov.on{display:flex}
+.book{position:relative;background:#fffaf0;border-radius:22px;box-shadow:0 0 0 clamp(6px,1.2vmin,12px) #c0563f,0 12px 30px #0005;padding:clamp(14px,3vmin,34px) clamp(14px,3vmin,34px) clamp(14px,3vmin,30px);max-width:100%;max-height:100%;animation:bookIn .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes bookIn{0%{transform:scale(.7) rotate(-3deg);opacity:0}100%{transform:none;opacity:1}}
+.book:before{content:'';position:absolute;inset:0;border-radius:22px;pointer-events:none;background:repeating-linear-gradient(#fffaf0 0 calc(var(--ln,34px) - 2px),#e6eef8 calc(var(--ln,34px) - 2px) var(--ln,34px));opacity:.8}
+#pages{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(20px,5vmin,64px);row-gap:clamp(10px,2.4vmin,26px);--cell:min(17vmin,9vw,150px)}
+#pages:after{content:'';position:absolute;left:50%;top:-8px;bottom:-8px;width:2px;background:#e3c9a8}
+.row{display:flex;align-items:center;gap:clamp(6px,1.4vmin,14px)}
+.row .dot{flex:none;width:calc(var(--cell)*.18);height:calc(var(--cell)*.18);border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c)}
+.cell{width:var(--cell);height:calc(var(--cell)*1.18);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px 4px;position:relative}
+.cell.off{background:#f1ebe0;border:3px dashed #ddd0bc;opacity:.75}
+.cell.on{background:#fff;border:3px solid #e8dcc8;box-shadow:0 4px 0 #e2c9a3;cursor:pointer;font:inherit}
+.cell.on.gold{border:4px solid #f0b400;box-shadow:0 4px 0 #c99300,0 0 14px #ffd24a88;background:linear-gradient(#fffbe6,#fff)}
+.cell img{width:82%;height:auto;aspect-ratio:1;object-fit:contain;pointer-events:none}
+.cell .fall{display:block;width:62%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 12%,color-mix(in srgb,var(--c) 55%,#fff) 14% 100%);border:4px solid var(--c)}
+.cell b{font-family:Nunito,"Arial Rounded MT Bold",sans-serif;font-weight:900;color:#4a3a6a;font-size:calc(var(--cell)*.17);line-height:1.1;pointer-events:none}
+.cell.pop{animation:pop .4s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{40%{transform:scale(1.14) rotate(-3deg)}}
+.book .x{position:absolute;right:-18px;top:-18px;width:52px;height:52px;border-radius:50%;border:0;background:#c0563f;box-shadow:0 4px 0 #8a3626;cursor:pointer;z-index:2}
+.book .x:before,.book .x:after{content:'';position:absolute;left:50%;top:50%;width:24px;height:5px;border-radius:3px;background:#fff;transform:translate(-50%,-50%) rotate(45deg)}
+.book .x:after{transform:translate(-50%,-50%) rotate(-45deg)}
+@media (orientation:portrait){#pages{grid-template-columns:1fr;--cell:min(17vw,12vh,150px)}#pages:after{display:none}}
 </style>
 <script src="/kedu_scope.js"></script>
-<script src="/english/play/core/evidence.js"></script>
 </head>
 <body>
-<canvas id="c"></canvas>
-<a id="back" class="pill" href="../intro/index.html?village=1">← 마을</a>
-<button id="snd" class="pill" aria-label="소리">♪</button>
-<button id="again" class="pill" aria-label="다시 듣기">↻</button>
-<div id="faces"></div>
-<div id="ring"></div>
-<div id="word"></div>
-<div id="today" class="sheet"><div class="cards"></div><button class="go" aria-label="출발"></button></div>
-<div id="book" class="sheet"><div class="cards"></div><div class="town"></div><button class="go" aria-label="다음"></button></div>
-<script type="module" src="./trainq.js?v=1"></script>
+<svg id="map" xmlns="http://www.w3.org/2000/svg" aria-label="map"></svg>
+<a id="back" class="pill" href="../intro/index.html?village=1" aria-label="back">←</a>
+<button id="snd" class="pill" aria-label="sound">♪</button>
+<button id="bookbtn" aria-label="word book"><svg viewBox="0 0 100 100"><rect x="14" y="10" width="72" height="82" rx="12" fill="#a8432f"/><rect x="18" y="8" width="68" height="80" rx="11" fill="#d8644b"/><rect x="18" y="8" width="13" height="80" rx="6" fill="#b84d38"/><rect x="38" y="22" width="38" height="30" rx="7" fill="#fff6dc"/><circle cx="50" cy="35" r="6" fill="#6cc070"/><path d="M58 44 l7 -12 l7 12 z" fill="#4e9be8"/><circle cx="66" cy="30" r="4" fill="#ffd24a"/><rect x="40" y="60" width="34" height="5" rx="2.5" fill="#fff6dc" opacity=".8"/><rect x="40" y="70" width="24" height="5" rx="2.5" fill="#fff6dc" opacity=".8"/><path d="M70 6 v20 l5 -4 l5 4 v-20 z" fill="#ffd24a"/></svg></button>
+<div id="bookov"><div class="book"><button class="x" aria-label="close"></button><div id="pages"></div></div></div>
+<script type="module" src="./map.js?v=4"></script>
 </body>
 </html>

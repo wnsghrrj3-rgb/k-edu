@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>trainq 그림 확인</title>
+<style>
+  body { margin: 0; padding: 14px; background: #e9eef3; font: 700 11px/1.2 system-ui, sans-serif; color: #445; }
+  h2 { margin: 6px 0 6px; font-size: 13px; }
+  .g { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .c { width: 112px; text-align: center; }
+  .c div { width: 112px; height: 112px; border-radius: 10px; background: repeating-conic-gradient(#fff 0 25%, #f1f3f6 0 50%) 0 0 / 16px 16px; display: grid; place-items: center; }
+  .c img { width: 104px; height: 104px; }
+  .c.miss div { background: #f6c9c3; }
+</style>
+</head>
+<body>
+<h2>w_ (낱말 열여섯)</h2><div class="g" id="w"></div>
+<h2>k_ (고를 것)</h2><div class="g" id="k"></div>
+<script>
+/* make_trainq.py 의 keys() 와 같은 규칙으로 파일 이름을 만든다(꾸밈은 알파벳 차례). 없는 그림은 붉은 칸. */
+const W = ['go', 'stop', 'house', 'farm', 'red', 'blue', 'yellow', 'green', 'big', 'small', 'tree', 'pond', 'school', 'shop', 'park', 'bridge'];
+const C = ['red', 'blue', 'yellow', 'green'], key = (p, ...m) => [p, ...m.filter(Boolean).sort()].join(':');
+const K = ['go', 'stop'];
+for (const c of [null, ...C]) for (const s of [null, 'big', 'small']) K.push(key('house', c, s));
+for (const c of [null, ...C]) K.push(key('farm', c));
+for (const p of ['tree', 'pond', 'school', 'shop', 'park', 'bridge']) for (const s of [null, 'big', 'small']) K.push(key(p, s));
+for (const p of ['shop', 'park']) for (const c of C) K.push(key(p, c));
+const add = (id, file, label) => { const d = document.createElement('div'); d.className = 'c'; d.innerHTML = `<div><img src="../assets/trainq/${file}.png?v=${Date.now()}"></div>${label}`; d.querySelector('img').onerror = () => d.classList.add('miss'); document.getElementById(id).appendChild(d); };
+W.forEach(w => add('w', 'w_' + w, w)); K.forEach(k => add('k', 'k_' + k.replace(/:/g, '_'), k));
+let left = W.length + K.length; document.querySelectorAll('img').forEach(i => { const f = () => { if (--left === 0) document.title = 'READY ' + JSON.stringify({ n: W.length + K.length, miss: document.querySelectorAll('.miss').length }); }; i.addEventListener('load', f); i.addEventListener('error', f); });
+</script>
+</body>
+</html>
