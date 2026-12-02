@@ -11,6 +11,7 @@ const T = {
   BUILT: ['R'],                       // 이번 묶음에 지어진 노선(play.html 이 여는 역)
   PIC: '../../assets/trainq/w_',      // 낱말 그림(models 도우미가 굽는다 — 없으면 색 동그라미)
   PLAY: 'play.html?lesson=',
+  V3: { R1: 'r1.html' },               // V3 로 다시 지은 역(준호 2026-12-03) — 나머지는 옛 판 그대로
   BACK: '../intro/index.html?village=1',
   SLIDE: 0.75,                        // 기차가 역으로 미끄러지는 초
   PITCH: 1.15, RATE: 0.95,            // 기기 음성(engine/voice.js 의 VOICE 와 같은 값)
@@ -197,7 +198,7 @@ function press(id) {
   if (!s.built) { if (g) bump(g, 'bounce'); sfx.boing(); tapResult = { id, did: 'soon' }; return ready(); }
   if (g) bump(g, 'bounce'); sfx.go();
   const tr = svg.querySelector('#train'), m = /translate\(([-\d.]+),([-\d.]+)\)/.exec(tr.getAttribute('transform')), from = { x: +m[1], y: +m[2] }, to = { x: s.x, y: s.y - G.r * 1.42 };
-  going = { s, from, to, cur: { ...from }, t: 0, face: to.x >= from.x ? 1 : -1 }; tapResult = { id, did: 'go', href: T.PLAY + id }; ready();
+  going = { s, from, to, cur: { ...from }, t: 0, face: to.x >= from.x ? 1 : -1 }; tapResult = { id, did: 'go', href: (T.V3[id] || T.PLAY + id) }; ready();
   let last = performance.now();
   const step = now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; going.t += dt / T.SLIDE;
@@ -207,7 +208,7 @@ function press(id) {
     if (k < 1) return requestAnimationFrame(step);
     arrive();
   };
-  let done = false; const arrive = () => { if (done) return; done = true; if (Q.has('tap')) { going = null; return; } location.href = T.PLAY + id; };   // 확인 중(?tap)에는 넘어가지 않는다
+  let done = false; const arrive = () => { if (done) return; done = true; if (Q.has('tap')) { going = null; return; } location.href = (T.V3[id] || T.PLAY + id); };   // 확인 중(?tap)에는 넘어가지 않는다
   setTimeout(arrive, (T.SLIDE + 0.4) * 1000);       // 창이 숨어 그림 장면이 멈춰도 넘어가게
   requestAnimationFrame(step);
 }
