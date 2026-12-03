@@ -7,7 +7,7 @@ import { createStage, clamp } from '../../engine/stage.js';
 import { createActor } from '../../engine/actor.js';
 import { createCritter } from '../../engine/critter.js?v=81';
 import { tone, hiss, unlock } from '../../engine/sound.js';
-import { FAST, $, chime, buzz } from '../../engine/v3.js?v=2';
+import { FAST, $, chime, buzz } from '../../engine/v3.js?v=3';
 
 export const T = { CAM: { AIM: [0.6, 1.5, -1.2], TILT: 13, FOV: 30, HALF_W: 7.4, MIN_DIST: 12 }, SKY: ['#8ccbee', '#bfe3f2', '#e9f6de'], TX: -1.6, SPEED: 2.8, ACCEL: 1.6, BRAKE: 3.2, LEN: 8, PZ: -3.3, AT: -3.6, WIN: 2.3, GAP: 10 };
 const OWN = ['wall', 'win', 'red', 'green', 'paint', 'water', 'cloth'];                              // 색 · 빛을 따로 바꾸는 조각(재질을 제 것으로 둔다)
@@ -53,7 +53,10 @@ export async function createRail(o = {}) {
   const pool = {}; for (const k of o.critters || ['rabbit', 'pig', 'duck', 'chicken']) { const c = await createCritter(scene, k, { size: 1.55 }); c.root.visible = false; pool[k] = c; }
   function setRider(kind, mode, x = 0) { const c = pool[kind]; c.root.visible = mode !== 'off'; const r = R.riders.find(q => q.kind === kind) || (R.riders.push({ kind, c }), R.riders[R.riders.length - 1]); r.mode = mode; r.x = x; return r; }
 
-  const onStep = [];                                                                        // 역이 얹는 매 장면의 일
+  /** 잠깐의 움직임(초, u 0→1) — 놀이의 시계로 흐른다. 역 파일이 같이 쓴다. */
+  const tweens = [], tw = (sec, f) => new Promise(res => tweens.push({ t: 0, sec: Math.max(0.01, sec * FAST), f, res }));
+  const onStep = [];
+  onStep.push(dt => { for (let i = tweens.length - 1; i >= 0; i--) { const q = tweens[i]; q.t += dt; const u = Math.min(1, q.t / q.sec); q.f(u); if (u >= 1) { tweens.splice(i, 1); q.res(); } } });                                                                        // 역이 얹는 매 장면의 일
   function step(dt) {
     R.t += dt; R.v += clamp(R.to - R.v, -T.BRAKE * dt, T.ACCEL * dt); if (R.to === 0 && R.v < 0.02) R.v = 0; R.scroll += R.v * dt;
     for (const { t, i } of tiles) t.position.x = i * T.LEN - (R.scroll % (T.LEN * 2));
@@ -78,7 +81,7 @@ export async function createRail(o = {}) {
   canvas.addEventListener('pointerdown', ev => { unlock(); let best = null, bd = 150; for (const h of R.hot) { const p = stage.screenOf(h.at()); const d = Math.hypot(p.x - ev.clientX, p.y - ev.clientY); if (d < bd) { bd = d; best = h; } } if (best) best.tap(); });
   const play = () => stage.play(FAST < 1 ? dt => { for (let i = 0; i < 8; i++) step(dt); } : step);   // 확인용 빨리 돌리기
   const home = k => stage.view({ AIM: T.CAM.AIM, TILT: T.CAM.TILT, HALF_W: T.CAM.HALF_W }, k || 3);
-  return { THREE, T, R, stage, scene, canvas, errors, pack, kit, cloneOf, mat, thing, pm, tint, glow, lamp, train, gogo, signal, cover, addPlace, xOf, clearPlaces, popP, pool, setRider, onStep, step, runTrain, stopTrain, until, driveTo, play, home, v1 };
+  return { THREE, T, R, stage, scene, canvas, errors, pack, kit, cloneOf, mat, thing, pm, tint, glow, lamp, train, gogo, signal, cover, addPlace, xOf, clearPlaces, popP, pool, setRider, onStep, tw, step, runTrain, stopTrain, until, driveTo, play, home, v1 };
 }
 
 /** 「그 앞에서 세우기」를 만든다 — 달리는 기차를 target 인 곳 앞에서 Stop 으로 세운다. 내릴 곳이 줄지어 지나가고, 지나치면 다시 온다.

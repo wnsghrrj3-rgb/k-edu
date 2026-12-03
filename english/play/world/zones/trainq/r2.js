@@ -13,8 +13,8 @@
  * 확인용: ?fast · ?part=A|B|C|D|E|F · ?mute · ?fresh · window.__v3 */
 import { tone, hiss, chirp } from '../../engine/sound.js';
 import { rand } from '../../engine/stage.js';
-import { createV3, wait, shuffle, pickOf, chime } from '../../engine/v3.js?v=2';
-import { createRail, makeStopAt, T } from './rail.js?v=2';
+import { createV3, wait, shuffle, pickOf, chime } from '../../engine/v3.js?v=3';
+import { createRail, makeStopAt, T } from './rail.js?v=3';
 
 // ───────────────────────── 자료(R2) ─────────────────────────
 const PIC = f => new URL('../../assets/trainq/' + f, import.meta.url).href, img = f => `<img src="${PIC(f)}" alt="">`;
@@ -104,19 +104,9 @@ const v3 = createV3({ id: 'R2', W, words: C4, R, gogo, art,
   },
   reteachLine: w => ({ red: '**Red** 는 빨간색. 빨간불이 켜지면 기차가 멈춰! 다시 같이 해 보자.', green: '**Green** 은 초록색. 초록불이 켜지면 기차가 가! 다시 같이 해 보자.', yellow: '**Yellow** 는 노란색. 해처럼 노란색이야! 다시 같이 해 보자.', blue: '**Blue** 는 파란색. 물처럼 파란색이야! 다시 같이 해 보자.' })[w] || null,
   answer(x, right) { if (x.kind === 'timing' && x.press) { const p = R.places.find(q => (right ? q.id === x.answer : q.id !== x.answer) && Math.abs(xOf(q) - T.AT) < 1.6); if (p && R.v > 0.5) { x.press(); return 'timing'; } return 'wait'; } } });
-const { log, tray, gogoSay, en, enWord, setStep, note, clearTray, optEl, tapOne, optWord, choose, sayAfter, extra, confetti } = v3;
+const { log, tray, gogoSay, en, enWord, setStep, note, clearTray, optEl, tapOne, optWord, choose, sayAfter, extra, confetti, hearOnly, explore, rounds } = v3;      // hearOnly · explore · rounds 는 engine/v3.js 로 옮겼다(R1 · R3 도 쓴다)
 const stopAtBase = makeStopAt(rail, v3);
 const optC = (w, look, extraO = {}) => optWord(w, look, extraO);
-const hearOnly = (w, sup) => slow => en(W[w].text + '!', { slow, hide: sup === 'none' && !slow, ko: '' });
-/** 눌러서 알아보기: 고를 것마다 need 번씩 눌러 본다(틀릴 일이 없다). order 가 있으면 그 차례로 반짝인다. */
-async function explore(opts, need, onTap, order) {
-  clearTray(); const els = opts.map(o => { const e = optEl(o, 'full'); tray.appendChild(e); return { e, id: o.id }; }), left = Object.fromEntries(opts.map(o => [o.id, need])); let k = 0;
-  for (;;) { const rest = Object.keys(left).filter(i => left[i] > 0); if (!rest.length) break; const want = order ? order[k] : rest[0];
-    els.forEach(x => x.e.classList.toggle('ring', order ? x.id === want : left[x.id] > 0)); R.expect = { kind: 'tap', answer: want };
-    const p = await tapOne(els); if (order && p.id !== want) { p.e.classList.add('no'); setTimeout(() => p.e.classList.remove('no'), 400); continue; }
-    els.forEach(x => x.e.classList.remove('ring')); R.expect = null; await onTap(p.id, need - left[p.id]); if (left[p.id] > 0) left[p.id]--; k++; }
-  clearTray();
-}
 
 // ───────────────────────── (12-03 준호: 「너무 길게 늘어진다 · 뭘 누르는지 모르겠다 · 유치원 아이가 혼자 놀 수 있게 아주 간결하고 쉽게」) ─────────────────────────
 // 손이 하는 일은 둘뿐이다: ① 반짝이는 것을 눌러 본다 ② 듣고 큰 그림 하나를 누른다(+ 기차 세우기). 소리 단추 고르기 · 글자 잇기 · 짝 잇기 · 가린 신호등은 뺐다.
@@ -126,9 +116,6 @@ const ALL = (look, extraO = { small: true }) => C4.map(w => optC(w, look, extraO
 /** 물음에 앞서 기차를 맞는 상태로: Red 를 물으려면 달리고 있어야 하고, Green 을 물으려면 서 있어야 한다. */
 async function ready(w) { if (w === 'red' && R.to === 0) { lightsOff(); runTrain(); await wait(0.8); } if (w === 'green' && R.to > 0) { stopTrain(); lightsOff(); await wait(0.5); } }
 const lit = w => async () => { light(w); await enWord(w); await wait(0.6); };
-/** 듣고 고르기 한 묶음: 처음 둘은 맞는 것이 반짝이고(같이), 뒤는 혼자. */
-async function rounds(seq, opts, onRight, before) { for (const [i, w] of seq.entries()) { if (before) await before(w); const sup = i < 2 ? 'full' : 'none';
-  await choose({ word: w, type: 'listen', support: sup, options: opts(i), ask: slow => en(W[w].text + '!', { slow, ko: sup === 'full' || slow ? W[w].ko : '' }), onRight: onRight && onRight(w) }); } }
 
 // ───────────────────────── 마디 A: Red · Green(신호등) ─────────────────────────
 async function partA() {

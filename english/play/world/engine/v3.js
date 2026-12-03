@@ -187,6 +187,21 @@ export function createV3(cfg) {
     if (x.kind === 'tap' && x.pick) { x.pick(x.answer); return 'tap'; }
     if (x.kind === 'link' && x.tap) { const p = x.pairs.find(q => !q[0].used); if (p) { await x.tap(p[0]); await x.tap(p[1]); } return 'link'; }
     return (cfg.answer && cfg.answer(x, right)) || x.kind; }
+  // ── 줄인 틀(준호 12-03 「유치원 아이가 혼자 · 누를 것이 바로 보이게」)에서 역마다 같이 쓰는 것 — R2 의 r2.js 에서 옮겼다(2026-12-04)
+  /** 귀로만 듣는 물음: 글씨 없이 소리만(천천히 다시 들을 때는 글씨가 보인다). */
+  const hearOnly = (w, sup) => slow => en(W[w].text + '!', { slow, hide: sup === 'none' && !slow, ko: '' });
+  /** 눌러서 알아보기: 고를 것마다 need 번씩 눌러 본다(틀릴 일이 없다). order 가 있으면 그 차례로 반짝인다. onTap(낱말, 몇 번째) = 그 낱말의 일이 무대에서 일어난다. */
+  async function explore(opts, need, onTap, order) {
+    clearTray(); const els = opts.map(o => { const e = optEl(o, 'full'); tray.appendChild(e); return { e, id: o.id }; }), left = Object.fromEntries(opts.map(o => [o.id, need])); let k = 0;
+    for (;;) { const rest = Object.keys(left).filter(i => left[i] > 0); if (!rest.length) break; const want = order ? order[k] : rest[0];
+      els.forEach(x => x.e.classList.toggle('ring', order ? x.id === want : left[x.id] > 0)); R.expect = { kind: 'tap', answer: want };
+      const p = await tapOne(els); if (order && p.id !== want) { p.e.classList.add('no'); setTimeout(() => p.e.classList.remove('no'), 400); continue; }
+      els.forEach(x => x.e.classList.remove('ring')); R.expect = null; await onTap(p.id, need - left[p.id]); if (left[p.id] > 0) left[p.id]--; k++; }
+    clearTray();
+  }
+  /** 듣고 고르기 한 묶음: 처음 둘은 맞는 것이 반짝이고(같이), 뒤는 혼자. opts(i) = 그 물음의 고를 것 · onRight(w) = 맞았을 때 무대에서 일어날 일 · before(w) = 물음에 앞서 무대를 맞춘다. */
+  async function rounds(seq, opts, onRight, before) { for (const [i, w] of seq.entries()) { if (before) await before(w); const sup = i < 2 ? 'full' : 'none';
+    await choose({ word: w, type: 'listen', support: sup, options: opts(i), ask: slow => en(W[w].text + '!', { slow, ko: sup === 'full' || slow ? W[w].ko : '' }), onRight: onRight && onRight(w) }); } }
   const counts = () => Object.fromEntries(WORDS.map(w => [w, { total: log.total(w), ...Object.fromEntries(TYPES.map(t => [t, (log.get(w) || { n: {} }).n[t] || 0])), wrong: (log.get(w) || {}).wrong || 0, status: log.status(w) }]));
-  return { W, WORDS, log, said, tray, showEl, gogoSay, capOff, en, enWord, setStep, note, clearTray, optEl, tapOne, optWord, show, showOff, teach, reteach, choose, sayAfter, link, extra, confetti, intro, notebook, run, answer, counts };
+  return { W, WORDS, log, said, tray, showEl, gogoSay, capOff, en, enWord, setStep, note, clearTray, optEl, tapOne, optWord, show, showOff, teach, reteach, choose, sayAfter, link, extra, confetti, intro, notebook, run, answer, counts, hearOnly, explore, rounds };
 }
