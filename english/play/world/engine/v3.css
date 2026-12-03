@@ -88,3 +88,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media (max-width:600px){#cap{bottom:84px;max-width:calc(100vw - 24px)}#tray{bottom:150px}}
 .art{display:block}.art svg{width:100%;height:100%;display:block}
+/* 누를 차례: 고를 것들이 번갈아 까딱이고 손가락이 가리킨다 */
+#tray.ask .opt:not(.ring):not(.yes):not(.no):not(.gone){animation:bob 1.2s ease-in-out infinite}
+#tray.ask .opt:nth-child(even){animation-delay:.3s}
+#tray.ask::before{content:'👇';position:absolute;left:50%;top:-1.25em;margin-left:-.5em;font-size:clamp(2rem,6vmin,3.2rem);animation:bob .8s ease-in-out infinite;pointer-events:none}

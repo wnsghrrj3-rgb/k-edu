@@ -7,13 +7,14 @@
  *   Blue   → 파란 비가 내려 연못에 파란 물이 찬다
  *   넷 다  → 물감 통을 누르면 흰 집이 그 색으로 칠해진다(색은 어디에나 입힐 수 있다 → Red house)
  * 같은 색이 물감 통 · 풍선 · 집 · 농장 · 가게 · 공원 · 물감 얼룩 · 자연물(사과 · 물방울 · 해 · 잎)로 바뀌어 나온다(그림 하나를 외워서는 못 고른다).
- * 마디: A Red · Green(신호등) → B Blue · Yellow(날씨) → C 넷을 섞어 칠하기 → D 문장(Red house, please! · Stop at the red house.) → E 기차 모험 → F 확인 · 수첩.
+ * 마디(짧게 — 유치원 아이가 혼자): A Red · Green(신호등) → B Blue · Yellow(날씨) → C 집 칠하기 → D 문장(Red house, please! · Stop at the red house.) → E 손님 둘 + 풍선 → F 확인 · 수첩.
+ * 손이 하는 일은 「반짝이는 것 눌러 보기」와 「듣고 큰 그림 하나 누르기」(+ 기차 세우기)뿐.
  * 틀(일곱 걸음 · 틀림 3단 · 기록 · 수첩)은 engine/v3.js, 무대는 ./rail.js — R1 과 같이 쓴다.
  * 확인용: ?fast · ?part=A|B|C|D|E|F · ?mute · ?fresh · window.__v3 */
 import { tone, hiss, chirp } from '../../engine/sound.js';
 import { rand } from '../../engine/stage.js';
-import { createV3, wait, shuffle, pickOf, chime } from '../../engine/v3.js?v=1';
-import { createRail, makeStopAt, T } from './rail.js?v=1';
+import { createV3, wait, shuffle, pickOf, chime } from '../../engine/v3.js?v=2';
+import { createRail, makeStopAt, T } from './rail.js?v=2';
 
 // ───────────────────────── 자료(R2) ─────────────────────────
 const PIC = f => new URL('../../assets/trainq/' + f, import.meta.url).href, img = f => `<img src="${PIC(f)}" alt="">`;
@@ -103,11 +104,9 @@ const v3 = createV3({ id: 'R2', W, words: C4, R, gogo, art,
   },
   reteachLine: w => ({ red: '**Red** 는 빨간색. 빨간불이 켜지면 기차가 멈춰! 다시 같이 해 보자.', green: '**Green** 은 초록색. 초록불이 켜지면 기차가 가! 다시 같이 해 보자.', yellow: '**Yellow** 는 노란색. 해처럼 노란색이야! 다시 같이 해 보자.', blue: '**Blue** 는 파란색. 물처럼 파란색이야! 다시 같이 해 보자.' })[w] || null,
   answer(x, right) { if (x.kind === 'timing' && x.press) { const p = R.places.find(q => (right ? q.id === x.answer : q.id !== x.answer) && Math.abs(xOf(q) - T.AT) < 1.6); if (p && R.v > 0.5) { x.press(); return 'timing'; } return 'wait'; } } });
-const { log, tray, gogoSay, en, enWord, setStep, note, clearTray, optEl, tapOne, optWord, show, showOff, choose, sayAfter, link, extra, confetti } = v3;
+const { log, tray, gogoSay, en, enWord, setStep, note, clearTray, optEl, tapOne, optWord, choose, sayAfter, extra, confetti } = v3;
 const stopAtBase = makeStopAt(rail, v3);
 const optC = (w, look, extraO = {}) => optWord(w, look, extraO);
-const sounds = ws => ws.map(x => ({ id: x, kind: 'sound', label: W[x].text }));
-const words = ws => ws.map(w => ({ id: w, kind: 'word', label: W[w].text }));
 const hearOnly = (w, sup) => slow => en(W[w].text + '!', { slow, hide: sup === 'none' && !slow, ko: '' });
 /** 눌러서 알아보기: 고를 것마다 need 번씩 눌러 본다(틀릴 일이 없다). order 가 있으면 그 차례로 반짝인다. */
 async function explore(opts, need, onTap, order) {
@@ -119,190 +118,106 @@ async function explore(opts, need, onTap, order) {
   clearTray();
 }
 
-// ───────────────────────── 마디 A: Red · Green(신호등) ─────────────────────────
+// ───────────────────────── (12-03 준호: 「너무 길게 늘어진다 · 뭘 누르는지 모르겠다 · 유치원 아이가 혼자 놀 수 있게 아주 간결하고 쉽게」) ─────────────────────────
+// 손이 하는 일은 둘뿐이다: ① 반짝이는 것을 눌러 본다 ② 듣고 큰 그림 하나를 누른다(+ 기차 세우기). 소리 단추 고르기 · 글자 잇기 · 짝 잇기 · 가린 신호등은 뺐다.
 const RG = (look, extraO = {}) => ['red', 'green'].map(w => optC(w, look, extraO));
+const BY = (look, extraO = {}) => ['blue', 'yellow'].map(w => optC(w, look, extraO));
+const ALL = (look, extraO = { small: true }) => C4.map(w => optC(w, look, extraO));
 /** 물음에 앞서 기차를 맞는 상태로: Red 를 물으려면 달리고 있어야 하고, Green 을 물으려면 서 있어야 한다. */
 async function ready(w) { if (w === 'red' && R.to === 0) { lightsOff(); runTrain(); await wait(0.8); } if (w === 'green' && R.to > 0) { stopTrain(); lightsOff(); await wait(0.5); } }
 const lit = w => async () => { light(w); await enWord(w); await wait(0.6); };
+/** 듣고 고르기 한 묶음: 처음 둘은 맞는 것이 반짝이고(같이), 뒤는 혼자. */
+async function rounds(seq, opts, onRight, before) { for (const [i, w] of seq.entries()) { if (before) await before(w); const sup = i < 2 ? 'full' : 'none';
+  await choose({ word: w, type: 'listen', support: sup, options: opts(i), ask: slow => en(W[w].text + '!', { slow, ko: sup === 'full' || slow ? W[w].ko : '' }), onRight: onRight && onRight(w) }); } }
+
+// ───────────────────────── 마디 A: Red · Green(신호등) ─────────────────────────
 async function partA() {
   setStep(1); clearPlaces(); calm(); showBuckets(false); stage.view({ AIM: [0.9, 1.6, -1], TILT: 12, HALF_W: 6.2 }, 4); signal.visible = true; cover.visible = false; lightsOff();
-  await gogoSay('기차는 신호등의 색을 보고 달려. 신호등의 색 이름부터 배워 보자!');
-  // A-1 눌러서 뜻 알기: Green → 초록불 + 기차가 간다 · Red → 빨간불 + 기차가 선다(두 번씩)
-  await gogoSay('**Green** 을 눌러 봐!');
-  await explore(RG('lamp'), 2, async (w, n) => { light(w); await enWord(w); note(w, 'manip'); note(w, 'hear'); await wait(w === 'green' ? 1.1 : 0.4);
-    await gogoSay(w === 'green' ? '초록불이야! 기차가 가네. 이번엔 **Red**!' : n === 0 ? '빨간불이야! 기차가 멈췄어. 한 번 더 — **Green**!' : '빨간불에는 멈추고, 초록불에는 가는 거야!'); }, ['green', 'red', 'green', 'red']);
-  await sayAfter('red'); await sayAfter('green');
-  // A-2 함께 연습: 고고가 먼저(색 이름 + R1 의 Go · Stop), 그다음 같이
-  setStep(2); await gogoSay('내가 먼저 해 볼게. 잘 봐!');
-  for (const [w, r1] of [['green', 'go'], ['red', 'stop']]) { await enWord(w); light(w); note(w, 'hear'); await wait(0.5); await en(W[r1].text + '!', { ko: W[r1].ko }); note(r1, 'hear'); await wait(0.8); }
-  await gogoSay('이번엔 같이 해 보자!');
-  for (const w of ['green', 'red']) { await ready(w); await choose({ word: w, type: 'listen', support: 'full', options: RG('lamp'), ask: slow => enWord(w, { slow }), onRight: lit(w) }); }
-  // A-3 듣고 불 켜기: 도움이 줄어들고(글자 → 그림만) 그림이 바뀐다(신호등 → 풍선 → 집)
-  setStep(3); await gogoSay('이제 잘 듣고 불을 켜 줘!');
-  const seq = ['red', 'green', 'green', 'red'], sup = ['label', 'label', 'none', 'none'], look = ['lamp', 'lamp', 'balloon', 'house'];
-  for (let i = 0; i < 4; i++) { const w = seq[i]; await ready(w); await choose({ word: w, type: 'listen', support: sup[i], options: RG(look[i]), ask: hearOnly(w, sup[i]), onRight: lit(w) }); }
-  // A-4 신호등을 보고 맞는 소리 고르기(그림 → 영어 떠올리기)
-  await gogoSay('신호등을 잘 봐. 어느 말일까? 눌러서 들어 보고 골라!');
-  for (const w of shuffle(['red', 'green']).concat(shuffle(['red', 'green']))) { await ready(w); light(w); await wait(0.9);
-    await choose({ word: w, type: 'recall', support: 'none', confirm: true, options: sounds(['red', 'green']), ask: async () => {}, onRight: async () => { await enWord(w); } }); }
-  stopTrain(); lightsOff();
-  // A-5 글자와 색 잇기
-  await gogoSay('글자와 색을 이어 봐!');
-  await link(words(['red', 'green']), RG('blob'), 'text', 'none');
-  // A-6 꼬마 기관사: 신호등을 가리고 색 이름만 들린다 → Go 일까 Stop 일까(색의 뜻으로 기차를 몬다 · R1 복습)
-  await gogoSay('이번엔 신호등을 가릴게. 색 이름을 듣고 기차를 몰아 봐!');
-  for (const [i, w] of ['red', 'green', pickOf(['red', 'green'])].entries()) { await ready(w); cover.visible = true; lightsOff(); const r1 = w === 'red' ? 'stop' : 'go';
-    const wr = await choose({ word: r1, type: 'listen', support: 'label', options: ['go', 'stop'].map(x => optWord(x, 0)), ask: slow => en(W[w].text + '!', { slow, ko: slow || i === 0 ? W[w].ko : '' }),
-      onRight: async () => { light(w); await enWord(w); await en(W[r1].text + '!', { ko: W[r1].ko }); await wait(0.5); } });
-    note(w, 'listen', wr || R.helped ? 'assisted' : 'independent'); }
-  stopTrain(); lightsOff(); cover.visible = false;
-  await extra(['red', 'green'], async w => { await ready(w); await choose({ word: w, type: 'listen', support: 'label', options: RG('lamp'), ask: slow => enWord(w, { slow }), onRight: lit(w) }); });
-  stopTrain(); lightsOff(); await gogoSay('**Red** 는 빨간색, **Green** 은 초록색이야!'); signal.visible = false;
+  await gogoSay('반짝이는 불을 눌러 봐!');
+  await explore(RG('lamp'), 1, async w => { light(w); await enWord(w); note(w, 'manip'); note(w, 'hear'); await wait(w === 'green' ? 1.2 : 0.5); await gogoSay(w === 'green' ? '초록불! 기차가 가네.' : '빨간불! 기차가 멈췄어.'); }, ['green', 'red']);
+  setStep(2); await sayAfter('red'); await sayAfter('green');
+  setStep(3); await gogoSay('잘 듣고 불을 켜 줘!');
+  await rounds(['green', 'red', 'red', 'green'], i => RG(i < 3 ? 'lamp' : 'balloon'), lit, ready);
+  await extra(['red', 'green'], async w => { await ready(w); await choose({ word: w, type: 'listen', support: 'full', options: RG('lamp'), ask: slow => enWord(w, { slow }), onRight: lit(w) }); });
+  stopTrain(); lightsOff(); signal.visible = false;
 }
 
 // ───────────────────────── 마디 B: Blue · Yellow(날씨) ─────────────────────────
-const BY = (look, extraO = {}) => ['blue', 'yellow'].map(w => optC(w, look, extraO));
 async function friend(kind, x) { const r = setRider(kind, 'ground', x); r.z = -1.9; r.world = false; r.c.hop(0.5, 0.5); chirp('joy', kind === 'duck' ? 1.2 : 1.5); await wait(0.9); setRider(kind, 'off'); }
-/** 날씨가 바뀌고(해 · 비) 동물이 반긴다. */
-async function sky(w, quiet) { weather(w); await wait(0.9); if (!quiet) await friend(w === 'yellow' ? 'chicken' : 'duck', w === 'yellow' ? 1.3 : 4.6); }
-const skyRight = w => async () => { weather(w); await enWord(w); await wait(0.7); };
+const skyRight = w => async () => { weather(w); await enWord(w); await wait(0.8); };
 async function partB() {
   setStep(1); stopTrain(); clearPlaces(); signal.visible = false; cover.visible = false; showBuckets(false); calm();
   addPlace('house', R.scroll + 0.9); const pond = addPlace('pond', R.scroll + 5.9); waterOf(pond).visible = false;   // 처음엔 물이 없다
-  stage.view({ AIM: [2.4, 2.3, -2.2], TILT: 8, HALF_W: 5.8 }, 4); await gogoSay('이번엔 하늘에서 색을 찾아보자!'); await wait(0.6);
-  // B-1 눌러서 알아보기: Yellow → 노란 해가 뜬다 · Blue → 파란 비가 내려 연못에 파란 물이 찬다(두 번씩)
-  await gogoSay('**Yellow** 를 눌러 봐!');
-  await explore(BY('blob'), 2, async (w, n) => { await sky(w, false); await enWord(w); note(w, 'manip'); note(w, 'hear');
-    await gogoSay(w === 'yellow' ? (n === 0 ? '노란 해가 떴어! 창문에도 노란 불이 켜졌네. 이번엔 **Blue**!' : '해가 뜨니 물이 말랐네. 해는 노란색 — **Yellow**!') : (n === 0 ? '파란 비가 와서 연못에 파란 물이 찼어! 해가 뜨면 어떻게 될까? — **Yellow**!' : '물은 파란색 — **Blue**!')); }, ['yellow', 'blue', 'yellow', 'blue']);
-  await sayAfter('blue'); await sayAfter('yellow');
-  // 함께 연습
-  setStep(2); await gogoSay('내가 먼저 해 볼게!');
-  for (const w of ['yellow', 'blue']) { await enWord(w); weather(w); note(w, 'hear'); await wait(1.3); }
-  await gogoSay('이번엔 같이 해 보자!');
-  for (const w of ['blue', 'yellow']) await choose({ word: w, type: 'listen', support: 'full', options: BY('blob'), ask: slow => enWord(w, { slow }), onRight: skyRight(w) });
-  // B-2 듣고 날씨 바꾸기(도움이 줄어들고 그림이 바뀐다)
+  stage.view({ AIM: [2.4, 2.3, -2.2], TILT: 8, HALF_W: 5.8 }, 4); await gogoSay('이번엔 하늘이야. 반짝이는 색을 눌러 봐!');
+  await explore(BY('blob'), 1, async w => { weather(w); await wait(0.9); await friend(w === 'yellow' ? 'chicken' : 'duck', w === 'yellow' ? 1.3 : 4.6); await enWord(w); note(w, 'manip'); note(w, 'hear'); await gogoSay(w === 'yellow' ? '노란 해가 떴어!' : '파란 비가 와서 파란 물이 찼어!'); }, ['yellow', 'blue']);
+  setStep(2); await sayAfter('blue'); await sayAfter('yellow');
   setStep(3); await gogoSay('잘 듣고 하늘을 바꿔 줘!');
-  const seq = ['yellow', 'blue', 'blue', 'yellow'], sup = ['label', 'label', 'none', 'none'], look = ['blob', 'bucket', 'balloon', 'house'];
-  for (let i = 0; i < 4; i++) { const w = seq[i]; await choose({ word: w, type: 'listen', support: sup[i], options: BY(look[i]), ask: hearOnly(w, sup[i]), onRight: skyRight(w) }); }
-  calm();
-  // B-3 물건이 달라도 색은 같다: 서로 다른 물건 셋(앞에서 배운 Red · Green 이 하나 끼어든다)
-  await gogoSay('물건이 달라도 색 이름은 같아. 잘 듣고 골라!');
-  for (const [i, w] of ['blue', 'yellow', 'yellow', 'blue'].entries()) { const other = w === 'blue' ? 'yellow' : 'blue', L3 = shuffle(['balloon', 'house', 'farm', 'shop', 'park', 'bucket']);
-    await choose({ word: w, type: 'listen', support: 'none', options: [optC(w, L3[0], { small: true }), optC(other, L3[1], { small: true }), optC(i % 2 ? 'red' : 'green', L3[2], { small: true })], ask: hearOnly(w, 'none') }); }
-  // B-4 같은 색끼리 짝 맞추기
-  await gogoSay('같은 색끼리 이어 봐!');
-  await link([optC('blue', 'balloon', { small: true, say: true }), optC('yellow', 'balloon', { small: true, say: true })], [optC('blue', 'house', { small: true }), optC('yellow', 'farm', { small: true })], 'hear', 'none');
-  // B-5 글자와 색 잇기
-  await gogoSay('글자와 색을 이어 봐!');
-  await link(words(['blue', 'yellow']), BY('blob', { small: true }), 'text', 'none');
-  // B-6 색이 빠진 것은?
-  await gogoSay('잘 봐. 색 하나가 빠질 거야!');
-  for (const w of shuffle(['blue', 'yellow'])) { show(['blue', 'yellow'].map(x => artC(x, 'balloon').replace('class="art"', `class="art" data-w="${x}"`)).join('')); await enWord('blue', { ko: '' }); await enWord('yellow', { ko: '' }); await wait(0.5);
-    v3.showEl.querySelector(`[data-w="${w}"]`).classList.add('gray'); tone(500, 200, 0.25, { g: 0.07 }); await gogoSay('무슨 색이 빠졌을까?');
-    await choose({ word: w, type: 'recall', support: 'label', confirm: true, options: sounds(['blue', 'yellow']), ask: async () => {}, onRight: async () => { v3.showEl.querySelector(`[data-w="${w}"]`).classList.remove('gray'); await enWord(w); } }); showOff(); }
-  // B-7 하늘을 보고 영어 떠올리기(글자 없이 소리만)
-  await gogoSay('하늘을 봐. 어느 색일까? 맞는 소리를 골라!');
-  for (const w of shuffle(['blue', 'yellow'])) { await sky(w, true);
-    await choose({ word: w, type: 'recall', support: 'none', confirm: true, options: sounds(['blue', 'yellow']), ask: async () => {}, onRight: async () => { await enWord(w); } }); }
-  calm();
-  // B-8 도움 없이
-  await gogoSay('이제 도움 없이 해 보자!');
-  for (const [i, w] of shuffle(['blue', 'yellow']).entries()) await choose({ word: w, type: 'listen', support: 'none', options: BY(i ? 'shop' : 'park'), ask: hearOnly(w, 'none') });
-  await extra(['blue', 'yellow'], w => choose({ word: w, type: 'listen', support: 'label', options: BY('blob'), ask: slow => enWord(w, { slow }), onRight: skyRight(w) }));
-  calm(); await gogoSay('**Blue** 는 파란색, **Yellow** 는 노란색이야!'); rail.home();
+  await rounds(['yellow', 'blue', 'blue', 'yellow'], i => BY(i < 3 ? 'blob' : 'balloon'), skyRight);
+  await extra(['blue', 'yellow'], w => choose({ word: w, type: 'listen', support: 'full', options: BY('blob'), ask: slow => enWord(w, { slow }), onRight: skyRight(w) }));
+  calm(); rail.home();
 }
 
-// ───────────────────────── 마디 C: 네 색을 섞어 칠하기 ─────────────────────────
-const ALL = (look, extraO = { small: true }) => C4.map(w => optC(w, look, extraO));
+// ───────────────────────── 마디 C: 네 색으로 집 칠하기 ─────────────────────────
 const setTarget = key => { clearPlaces(); return addPlace(key, R.scroll + 6.4); };
 async function partC() {
-  setStep(3); stopTrain(); calm(); signal.visible = false; await gogoSay('네 가지 색을 한 번씩 더 말해 보자!');
-  for (const w of C4) await sayAfter(w);
-  let p = setTarget('house'); showBuckets(true); stage.view({ AIM: [2.6, 1.6, -2.2], TILT: 10, HALF_W: 5.8 }, 4);
-  // C-1 눌러서 알아보기: 물감 통 → 흰 집이 그 색으로(색은 어디에나 입힐 수 있다)
-  await gogoSay('물감 통을 하나씩 눌러 봐. 흰 집이 그 색이 될 거야!');
-  await explore(ALL('bucket'), 1, async w => { await paint(p, w); await enWord(w); await en(named(w, 'house'), { ko: namedKo(w, 'house') }); note(w, 'manip'); note(w, 'hear'); note('house', 'hear'); });
-  // C-2 잘 듣고 칠하기: 넷이 섞여 두 바퀴(처음 둘만 글자가 보인다 · 뒤 바퀴는 농장)
-  await gogoSay('이번엔 잘 듣고 칠해 줘!');
-  const order = shuffle(C4).concat(shuffle(C4));
-  for (const [i, w] of order.entries()) { if (i === 4) { p = setTarget('farm'); await gogoSay('이번엔 농장을 칠해 보자!'); } const pl = i < 4 ? 'house' : 'farm', sup = i < 2 ? 'label' : 'none';
-    await choose({ word: w, type: 'listen', support: sup, options: ALL(i < 4 ? 'bucket' : 'blob'), ask: hearOnly(w, sup), onRight: async () => { await paint(p, w); await en(named(w, pl), { ko: namedKo(w, pl) }); note(pl, 'hear'); await wait(0.3); } }); }
-  // C-3 칠해진 색을 보고 영어 떠올리기
-  await gogoSay('고고가 칠할게. 무슨 색인지 소리를 골라 봐!');
-  for (const w of shuffle(C4)) { await paint(p, w); await wait(0.4);
-    await choose({ word: w, type: 'recall', support: 'none', confirm: true, options: sounds(C4), ask: async () => {}, onRight: async () => { await enWord(w); } }); }
-  // C-4 글자 넷과 색 넷 잇기
-  showBuckets(false); await gogoSay('글자 넷과 색 넷을 이어 봐!');
-  await link(words(C4), ALL('blob'), 'text', 'none');
-  showBuckets(true); await extra(C4, w => choose({ word: w, type: 'listen', support: 'label', options: ALL('bucket'), ask: slow => enWord(w, { slow }), onRight: async () => { await paint(p, w); await enWord(w); } }));
-  await gogoSay('네 가지 색을 다 칠할 수 있네!'); showBuckets(false); rail.home();
+  setStep(3); stopTrain(); calm(); signal.visible = false; const p = setTarget('house'); showBuckets(true); stage.view({ AIM: [2.6, 1.6, -2.2], TILT: 10, HALF_W: 5.8 }, 4);
+  await gogoSay('물감 통을 눌러 봐. 집이 그 색이 돼!');
+  await explore(ALL('bucket'), 1, async w => { await paint(p, w); await enWord(w); note(w, 'manip'); note(w, 'hear'); });
+  await gogoSay('잘 듣고 칠해 줘!');
+  for (const w of shuffle(C4)) await choose({ word: w, type: 'listen', support: 'none', options: ALL('bucket'), ask: hearOnly(w, 'none'), onRight: async () => { await paint(p, w); await en(named(w, 'house'), { ko: namedKo(w, 'house') }); note('house', 'hear'); await wait(0.3); } });
+  await extra(C4, w => choose({ word: w, type: 'listen', support: 'full', options: ALL('bucket'), ask: slow => enWord(w, { slow }), onRight: async () => { await paint(p, w); await enWord(w); } }));
+  showBuckets(false); rail.home();
 }
 
 // ───────────────────────── 마디 D: 짧은 문장 ─────────────────────────
 const STOP = () => optWord('stop', 0);
-/** 달리는 기차를 「그 색의 곳 앞에서」 세운다 — 색이 다른 집(농장)이 줄지어 지나간다. */
+/** 달리는 기차를 「그 색 집 앞에서」 세운다 — 색이 다른 집이 줄지어 지나간다. */
 function stopAt(c, pl, type, sayIt, support = 'none', gap = T.GAP) { const rest = shuffle(C4.filter(x => x !== c)), order = rest.slice(); order.splice(1 + Math.floor(Math.random() * 2), 0, c);
   return stopAtBase(c, type, sayIt, support, { gap, stopOpt: STOP(), spawn: (next, turn) => addPlace(pl, next, COL[order[turn % 4]], order[turn % 4]) }); }
 async function partD() {
-  setStep(4); clearPlaces(); stopTrain(); calm(); showBuckets(false); signal.visible = false; rail.home(); await gogoSay('손님은 색과 장소를 이어서 말해. 잘 들어 봐!');
-  // D-1 「Red house, please!」 시범 → 아이가(색과 장소를 둘 다 들어야 고른다)
-  for (const [who, c, pl] of [['rabbit', 'red', 'house'], ['pig', 'green', 'farm']]) { clearPlaces(); setRider(who, 'ride'); await en(req(c, pl), { ko: reqKo(c, pl), pitch: 1.4 }); await rail.driveTo(pl, COL[c], c); await en(req(c, pl), { ko: reqKo(c, pl) }); note(c, 'hear'); note(pl, 'hear'); await wait(0.6); setRider(who, 'off'); }
-  await gogoSay('이번엔 네가 골라. 어디로 갈까?');
-  const places = shuffle(['house', 'farm', 'house', 'farm']);
-  for (const [i, c] of shuffle(C4).entries()) { clearPlaces(); const pl = places[i], pl2 = pl === 'house' ? 'farm' : 'house', c2 = pickOf(C4.filter(x => x !== c)), sup = i === 0 ? 'label' : 'none';
-    const combo = (cc, pp) => ({ id: cc + '|' + pp, art: artC(cc, pp), label: `${W[cc].text} ${pp}`, ko: namedKo(cc, pp), small: true });
-    const wr = await choose({ word: c, answer: c + '|' + pl, type: 'sentence', support: sup, options: [combo(c, pl), combo(c, pl2), combo(c2, pl), combo(c2, pl2)],
-      ask: slow => en(req(c, pl), { slow, ko: i === 0 || slow ? reqKo(c, pl) : '' }),
-      onWrong: async pick => { const [cc, pp] = pick.id.split('|'); await gogoSay(`그건 **${W[cc].text} ${pp}**.`); await en(named(cc, pp), { ko: namedKo(cc, pp) }); note(cc, 'hear'); },
-      onRight: async () => { clearTray(); await rail.driveTo(pl, COL[c], c); await en(req(c, pl), { ko: reqKo(c, pl) }); } });
-    note(pl, 'sentence', wr || sup !== 'none' ? 'assisted' : 'independent'); }
-  // D-2 「Stop at the red house.」 시범 → 아이가(R1 의 Stop + 색 + 장소)
-  await gogoSay('이번엔 딱 그 색 집 앞에서 멈추는 거야. 잘 봐!');
-  { clearPlaces(); addPlace('house', R.scroll + 12, COL.blue, 'blue'); const b2 = addPlace('house', R.scroll + 22, COL.red, 'red'); await en(stopS('red', 'house'), { ko: stopKo('red', 'house') }); runTrain(); await until(() => xOf(b2) <= T.AT + 0.9); stopTrain(); await until(() => R.v === 0); popP(b2); glow(b2.g, true); await en(stopS('red', 'house'), { ko: stopKo('red', 'house') }); note('stop', 'hear'); note('red', 'hear'); await wait(0.6); }
-  await gogoSay('이번엔 네가 멈춰 봐!');
-  for (const [i, c] of shuffle(C4).entries()) { R.helped = false; const pl = i % 2 ? 'farm' : 'house';
-    const wr = await stopAt(c, pl, 'sentence', slow => en(stopS(c, pl), { slow, ko: i === 0 || slow ? stopKo(c, pl) : '' }), i === 0 ? 'label' : 'none', i < 2 ? T.GAP : 7);   // 뒤의 둘은 집들이 바짝 붙어 지나간다
-    const out = wr || R.helped || i === 0 ? 'assisted' : 'independent'; note(c, 'sentence', out); note('stop', 'sentence', out); note(pl, 'sentence', out); await en(stopS(c, pl), { ko: stopKo(c, pl) }); await wait(0.5); }
-  clearTray(); await gogoSay('색이 들어간 문장도 알아듣네!');
+  setStep(4); clearPlaces(); stopTrain(); calm(); showBuckets(false); signal.visible = false; rail.home();
+  const cs = shuffle(C4);
+  // D-1 「Red house, please!」 — 색이 다른 집 둘 가운데 고르면 기차가 그 집으로 간다
+  await gogoSay('손님이 어느 집에 가고 싶대. 잘 듣고 골라 줘!');
+  for (const [i, c] of cs.slice(0, 2).entries()) { clearPlaces(); const c2 = cs[2 + i], who = i ? 'pig' : 'rabbit'; setRider(who, 'ride');
+    const house = cc => ({ id: cc, art: artC(cc, 'house'), label: `${W[cc].text} house`, ko: namedKo(cc, 'house') });
+    await choose({ word: c, type: 'sentence', support: i === 0 ? 'full' : 'none', options: [house(c), house(c2)], ask: slow => en(req(c, 'house'), { slow, ko: i === 0 || slow ? reqKo(c, 'house') : '', pitch: 1.4 }),
+      onRight: async () => { clearTray(); await rail.driveTo('house', COL[c], c); await en(req(c, 'house'), { ko: reqKo(c, 'house') }); } });
+    note('house', 'sentence'); setRider(who, 'off'); }
+  // D-2 「Stop at the red house.」 — 그 색 집이 오면 Stop 을 누른다
+  await gogoSay('이번엔 그 색 집이 오면 멈춤을 눌러!');
+  for (const [i, c] of cs.slice(2).entries()) { R.helped = false;
+    const wr = await stopAt(c, 'house', 'sentence', slow => en(stopS(c, 'house'), { slow, ko: stopKo(c, 'house') }), 'label');
+    const out = wr || R.helped ? 'assisted' : 'independent'; note(c, 'sentence', out); note('stop', 'sentence', out); await en(named(c, 'house'), { ko: namedKo(c, 'house') }); await wait(0.5); }
+  clearTray();
 }
 
-// ───────────────────────── 마디 E: 기차 배달 모험 ─────────────────────────
-/** 모험 속의 신호: 색 이름만 듣고 신호등의 불을 켠다(Red → 선다 · Green → 간다). 틀리면 choose 의 사다리로 짧게 다시 배우고 돌아온다. */
-const gameLight = w => choose({ word: w, type: 'game', support: 'none', options: RG('lamp'), ask: hearOnly(w, 'none'), onRight: async () => { light(w); await enWord(w, { ko: false }); } });
+// ───────────────────────── 마디 E: 기차 배달 모험(손님 둘 + 잔치 풍선) ─────────────────────────
 async function partE() {
-  setStep(5); clearPlaces(); stopTrain(); calm(); showBuckets(false); setFlag(null); rail.home(); signal.visible = true; cover.visible = false; lightsOff();
-  await gogoSay('손님들을 색깔 집에 데려다주자. 신호등은 네가 켜는 거야!');
-  const who = ['rabbit', 'pig', 'duck', 'chicken'], cols = shuffle(C4), pls = ['house', 'farm', 'house', 'farm'];
-  for (let i = 0; i < 4; i++) { const c = cols[i], pl = pls[i];
-    clearPlaces(); lightsOff(); signal.visible = true; runTrain(); await wait(1.2);
-    const r = setRider(who[i], 'ground', R.scroll + 9); r.world = true; r.z = -1.3; r.c.hop(0.4, 0.4); await until(() => r.x - R.scroll < 4.5, 8);
-    await gogoSay(i === 0 ? '어, 저기 손님이 있어! 무슨 불을 켤까?' : '저기 손님이 또 있어!'); await gameLight('red');                // Red 를 듣고 빨간불 → 기차가 선다
-    await until(() => R.v === 0, 4); r.world = false; r.x = T.TX - 2.3; r.c.hop(0.7, 0.5); await wait(0.6); setRider(who[i], 'ride'); chime();
-    // 손님이 가고 싶은 곳을 말한다 → 그 색 깃발을 객차에 단다(가는 동안 색을 기억하는 표)
-    if (i === 0) await gogoSay('손님이 말한 색 깃발을 달아 주자!');
-    await choose({ word: c, type: 'game', support: 'none', options: ALL(pickOf(['blob', 'balloon', 'bucket'])), ask: slow => en(req(c, pl), { slow, ko: slow ? reqKo(c, pl) : '', pitch: 1.4 }), onRight: async () => { setFlag(c); await en(named(c, pl), { ko: false }); } });
-    await gameLight('green');                                                              // Green 을 듣고 초록불 → 출발
-    signal.visible = false; R.helped = false; const wr = await stopAt(c, pl, 'game', slow => en(stopS(c, pl), { slow, ko: slow ? stopKo(c, pl) : '' }), 'none', i < 2 ? T.GAP : 7.5);
-    const out = wr || R.helped ? 'assisted' : 'independent'; note(c, 'game', out); note('stop', 'game', out); note(pl, 'game', out); clearTray();
-    const p = R.places.find(q => q.id === c && Math.abs(xOf(q) - T.AT) < T.WIN + 0.5); setRider(who[i], 'ground', p ? xOf(p) + 0.3 : -3); r.world = false; r.z = -1.9; r.c.hop(0.6, 0.5); r.c.mood('joy'); setFlag(null);
+  setStep(5); clearPlaces(); stopTrain(); calm(); showBuckets(false); setFlag(null); rail.home(); signal.visible = false; cover.visible = false;
+  await gogoSay('손님을 색깔 집에 데려다주자!');
+  const who = ['duck', 'chicken'], cols = shuffle(C4);
+  for (let i = 0; i < 2; i++) { const c = cols[i];
+    clearPlaces(); setRider(who[i], 'ride'); chime(); await wait(0.5);
+    // 손님이 가고 싶은 집을 말한다 → 그 색 깃발을 단다 → 그 색 집 앞에 세운다
+    await choose({ word: c, type: 'game', support: 'none', options: ALL('blob'), ask: slow => en(req(c, 'house'), { slow, ko: slow ? reqKo(c, 'house') : '', pitch: 1.4 }), onRight: async () => { setFlag(c); await enWord(c); } });
+    R.helped = false; const wr = await stopAt(c, 'house', 'game', slow => en(stopS(c, 'house'), { slow, ko: slow ? stopKo(c, 'house') : '' }), 'label');
+    const out = wr || R.helped ? 'assisted' : 'independent'; note(c, 'game', out); note('stop', 'game', out); clearTray();
+    const p = R.places.find(q => q.id === c && Math.abs(xOf(q) - T.AT) < T.WIN + 0.5), r = setRider(who[i], 'ground', p ? xOf(p) + 0.3 : -3); r.world = false; r.z = -1.9; r.c.hop(0.6, 0.5); r.c.mood('joy'); setFlag(null);
     await en('Thank you!', { ko: '고마워!', pitch: 1.4 }); await wait(0.7); setRider(who[i], 'off');
   }
-  // 끝 장면: 네 색 집에 불이 켜지고, 잔치 풍선을 색 이름을 듣고 하나씩 띄운다
-  clearPlaces(); signal.visible = false; const order = shuffle(C4); order.forEach((c, k) => { const p = addPlace('house', R.scroll + 1.0 + k * 3.1, COL[c], c); glow(p.g, true); popP(p); });
-  stage.view({ AIM: [3.9, 2.2, -2], TILT: 10, HALF_W: 8.8 }, 3); await gogoSay('모두 집에 돌아왔어! 잔치 풍선을 띄우자. 잘 듣고 골라!');
+  // 끝 장면: 네 색 집에 불이 켜지고, 색 이름을 듣고 잔치 풍선을 하나씩 띄운다
+  clearPlaces(); const order = shuffle(C4); order.forEach((c, k) => { const p = addPlace('house', R.scroll + 1.0 + k * 3.1, COL[c], c); glow(p.g, true); popP(p); });
+  stage.view({ AIM: [3.9, 2.2, -2], TILT: 10, HALF_W: 8.8 }, 3); await gogoSay('잔치 풍선을 띄우자. 잘 듣고 골라!');
   for (const c of shuffle(C4)) await choose({ word: c, type: 'game', support: 'none', options: ALL('balloon'), ask: hearOnly(c, 'none'),
-    onRight: async () => { const b = balloons.find(q => q.c === c), p = R.places.find(q => q.id === c); b.x = p ? xOf(p) : 0; b.up = 0; b.g.visible = true; popP(p); tone(600, 1200, 0.25, { g: 0.06 }); await enWord(c, { ko: false }); } });
+    onRight: async () => { const b = balloons.find(q => q.c === c), p = R.places.find(q => q.id === c); b.x = p ? xOf(p) : 0; b.up = 0; b.g.visible = true; popP(p); tone(600, 1200, 0.25, { g: 0.06 }); await enWord(c); } });
   confetti(); chime(); await gogoSay('마을이 알록달록해졌어!'); await wait(1.2); for (const b of balloons) b.g.visible = false; rail.home();
 }
 
-// ───────────────────────── 마디 F: 오늘의 영어 확인 → 나의 영어 수첩 ─────────────────────────
-async function checkWord(w) {                                                             // 낱말 하나를 도움 없이 두 번(자리와 그림을 바꿔)
-  let pass = true;
-  for (let k = 0; k < 2; k++) { const wr = await choose({ word: w, type: 'listen', support: 'none', options: ALL(k ? pickOf(['house', 'farm', 'shop']) : pickOf(['balloon', 'blob'])), ask: hearOnly(w, 'none') }); if (wr || R.helped) pass = false; }
-  log.setCheck(w, pass); return pass;
-}
+// ───────────────────────── 마디 F: 확인(색마다 한 번) → 나의 영어 수첩 ─────────────────────────
+async function checkWord(w) { const wr = await choose({ word: w, type: 'listen', support: 'none', options: ALL(pickOf(['blob', 'bucket'])), ask: hearOnly(w, 'none') }), pass = !wr && !R.helped; log.setCheck(w, pass); return pass; }
 async function partF() {
-  setStep(6); clearPlaces(); stopTrain(); calm(); showBuckets(false); signal.visible = false; await gogoSay('오늘 배운 색을 하나씩 확인해 보자. 도움 없이!');
+  setStep(6); clearPlaces(); stopTrain(); calm(); showBuckets(false); signal.visible = false; await gogoSay('마지막! 혼자 해 보자.');
   for (const w of shuffle(C4)) await checkWord(w);
   await v3.notebook(checkWord);
 }

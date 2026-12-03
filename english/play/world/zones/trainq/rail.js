@@ -7,7 +7,7 @@ import { createStage, clamp } from '../../engine/stage.js';
 import { createActor } from '../../engine/actor.js';
 import { createCritter } from '../../engine/critter.js?v=81';
 import { tone, hiss, unlock } from '../../engine/sound.js';
-import { FAST, $, chime, buzz } from '../../engine/v3.js?v=1';
+import { FAST, $, chime, buzz } from '../../engine/v3.js?v=2';
 
 export const T = { CAM: { AIM: [0.6, 1.5, -1.2], TILT: 13, FOV: 30, HALF_W: 7.4, MIN_DIST: 12 }, SKY: ['#8ccbee', '#bfe3f2', '#e9f6de'], TX: -1.6, SPEED: 2.8, ACCEL: 1.6, BRAKE: 3.2, LEN: 8, PZ: -3.3, AT: -3.6, WIN: 2.3, GAP: 10 };
 const OWN = ['wall', 'win', 'red', 'green', 'paint', 'water', 'cloth'];                              // 색 · 빛을 따로 바꾸는 조각(재질을 제 것으로 둔다)
@@ -94,7 +94,7 @@ export function makeStopAt(rail, v3) {
     for (;;) {
       const pressed = await new Promise(res => { let live = true; b.onpointerdown = ev => { ev.preventDefault(); unlock(); if (live) { live = false; res(true); } };
         R.expect.press = () => { if (live) { live = false; res(true); } };
-        (async () => { while (live) { await new Promise(r => setTimeout(r, 40)); for (const p of R.places) if (p.id === target && !p.passed && xOf(p) < T.AT - T.WIN) { p.passed = true; live = false; res(false); } if (R.places[R.places.length - 1].s - R.scroll < 16) spawn(); while (R.places.length && xOf(R.places[0]) < -16) scene.remove(R.places.shift().g); } })(); });
+        (async () => { while (live) { await new Promise(r => setTimeout(r, 40)); if (o.hint || passes + wrongs > 0) b.classList.toggle('ring', R.places.some(p => p.id === target && Math.abs(xOf(p) - T.AT) < 1.8)); for (const p of R.places) if (p.id === target && !p.passed && xOf(p) < T.AT - T.WIN) { p.passed = true; live = false; res(false); } if (R.places[R.places.length - 1].s - R.scroll < 16) spawn(); while (R.places.length && xOf(R.places[0]) < -16) scene.remove(R.places.shift().g); } })(); });
       if (!pressed) { passes++; buzz(); await gogoSay(passes > 1 ? `**${W[target].text}** 가 오면 내가 알려 줄게!` : '앗, 지나쳤어! 다시 올 거야.'); await sayIt(true); if (passes > 1) { R.helped = true; b.classList.remove('nolabel'); } continue; }
       stopTrain(); await until(() => R.v === 0, 4); const p = near();
       if (p && p.id === target) { chime(); popP(p); glow(p.g, true); b.classList.add('yes'); return wrongs + passes; }

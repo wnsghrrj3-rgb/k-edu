@@ -54,7 +54,7 @@ export function createV3(cfg) {
 
   // ───────── 아래 단추 판 ─────────
   const tray = $('tray'), showEl = $('show');
-  const clearTray = () => { tray.innerHTML = ''; R.expect = null; };
+  const clearTray = () => { tray.innerHTML = ''; tray.classList.remove('ask'); R.expect = null; };
   function optEl(o, support) {
     const b = el('button', 'opt ' + (o.kind || 'pic') + (o.small ? ' small' : ''));
     if (o.kind === 'sound') { b.innerHTML = `<b class="en">${o.label || ''}</b>`; if (support === 'none') b.classList.add('nolabel'); }
@@ -91,13 +91,14 @@ export function createV3(cfg) {
       const els = opts.map(x => { const e = optEl(x, support); tray.appendChild(e); if (support === 'full' && x.id === ans) e.classList.add('ring'); return { e, id: x.id, o: x }; });
       R.expect = { kind: 'choose', answer: ans, type };
       await o.ask(wrongs === 1);
+      tray.classList.add('ask'); const idle = setInterval(() => { if (R.expect) o.ask(false); }, 8000);   // 이제 누를 차례: 고를 것들이 까딱이고, 가만히 있으면 다시 들려준다
       let pick;
       if (o.confirm) {                                                                     // 소리 단추: 눌러서 들어 보고 ✔ 로 정한다
         const ok = el('button', 'opt act', '✔'); ok.style.visibility = 'hidden'; tray.appendChild(ok); let sel = null;
         pick = await new Promise(res => { for (const x of els) x.e.onpointerdown = async ev => { ev.preventDefault(); unlock(); sel = x; els.forEach(q => q.e.classList.toggle('sel', q === x)); ok.style.visibility = 'visible'; en(W[x.id].text + '!', { hide: support === 'none' }); };
           ok.onpointerdown = () => sel && res(sel); R.expect.pick = id => res(els.find(q => q.id === id)); });
       } else pick = await tapOne(els);
-      R.expect = null; if (R.helped) helped = true;
+      clearInterval(idle); tray.classList.remove('ask'); R.expect = null; if (R.helped) helped = true;
       if (pick.id === ans) {
         pick.e.classList.add('yes'); chime(); els.forEach(x => { if (x !== pick) x.e.classList.add('gone'); x.e.classList.remove('nolabel', 'noko'); });
         note(word, type, helped || wrongs ? 'assisted' : 'independent'); if (o.onRight) await o.onRight(pick); else await enWord(word); await wait(0.35); clearTray(); return wrongs;

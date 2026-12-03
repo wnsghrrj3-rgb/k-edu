@@ -9,8 +9,8 @@
  * 확인용: ?fast(기다림을 줄인다) · ?part=A|B|C|D|E|F(그 마디부터) · ?mute · ?fresh(기록을 쓰지 않는다) · window.__v3 
  * 2026-12-03: 역마다 같은 것은 engine/v3.js(말 · 단추 판 · 고르기 · 잇기 · 따라 말하기 · 수첩)와 ./rail.js(무대 · 기차 · 내릴 곳 · 세우기)로 뺐다 — R2 와 같이 쓴다. */
 import { tone, chirp, unlock } from '../../engine/sound.js';
-import { createV3, wait, shuffle, pickOf, chime } from '../../engine/v3.js?v=1';
-import { createRail, makeStopAt, T } from './rail.js?v=1';
+import { createV3, wait, shuffle, pickOf, chime } from '../../engine/v3.js?v=2';
+import { createRail, makeStopAt, T } from './rail.js?v=2';
 
 // ───────────────────────── 자료(R1) ─────────────────────────
 const PIC = f => new URL('../../assets/trainq/' + f, import.meta.url).href;
