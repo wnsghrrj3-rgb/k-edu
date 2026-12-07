@@ -426,7 +426,9 @@
     setDim: function (v) { st.dim = !!v; document.body.classList.toggle('rest-dim', st.dim); },
     reduceMotion: function () { return !!(reduce && reduce.matches); },
     stats: function () {
-      return { scene: st.scene, still: st.still, speed: st.speed, items: SCENES[st.scene].count(), t: st.t, running: !!(st.raf || st.stillTimer) };
+      return { scene: st.scene, still: st.still, speed: st.speed, items: SCENES[st.scene].count(), t: st.t, running: !!(st.raf || st.stillTimer),
+        // 확인용: 물고기가 누른 자리로 가고 있는지(가장 가까운 물고기와 목표 사이 거리)
+        fishGoal: st.scene === 'fish' ? fish.list.filter(function (f) { return f.goal; }).map(function (f) { return Math.round(Math.hypot(f.goal.x - f.x, f.goal.y - f.y)); }) : null };
     }
   };
 })();

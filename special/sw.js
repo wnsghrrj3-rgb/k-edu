@@ -1,6 +1,6 @@
 // 인터넷이 끊겨도 화면이 열리도록 폴더 안 파일을 기기에 담아 둔다.
 // 먼저 담아 둔 것을 보여 주고, 연결되어 있으면 뒤에서 새것으로 바꿔 둔다.
-var CACHE = 'kedu-special-v10';
+var CACHE = 'kedu-special-v11';
 // 기본 그림 목록은 js/symbols.js 한 곳에서 가져온다
 self.window = self;
 importScripts('js/symbols.js');
