@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>일과표</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="child">
+
+<main class="child-wrap sched-wrap" id="schedView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="교사 메뉴 — 2초 동안 길게 누르세요">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg>
+    </button>
+  </div>
+
+  <section class="sched-now">
+    <p class="slot-label">지금</p>
+    <div class="card" id="nowCard"></div>
+    <div class="caption">
+      <p class="text" id="nowText"></p>
+      <button class="btn speak-btn" id="speakBtn" type="button" hidden>
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 15 H13 L22 7 V33 L13 25 H6 Z"/><path d="M28 14 Q32 20 28 26"/><path d="M32 9 Q39 20 32 31"/></svg>
+        듣기
+      </button>
+    </div>
+  </section>
+
+  <section class="sched-side">
+    <div class="sched-next" id="nextSlot">
+      <p class="slot-label">다음</p>
+      <div class="card" id="nextCard"></div>
+      <p class="text" id="nextText"></p>
+    </div>
+    <div class="controls">
+      <button class="btn done" id="doneBtn" type="button">다 했어요</button>
+    </div>
+  </section>
+
+  <section class="sched-strip" id="strip" aria-label="끝난 일">
+    <span class="strip-label">끝</span>
+  </section>
+</main>
+
+<main class="child-wrap end-wrap" id="endView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="교사 메뉴 — 2초 동안 길게 누르세요">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg>
+    </button>
+  </div>
+  <div class="end-body">
+    <img src="img/symbols/done.svg" alt="">
+    <p class="end-word">끝</p>
+  </div>
+  <div class="controls">
+    <button class="btn primary next" id="againBtn" type="button">한 번 더</button>
+  </div>
+</main>
+
+<div class="overlay" id="changedView" hidden>
+  <div class="overlay-card">
+    <img src="img/symbols/changed.svg" alt="">
+    <p class="text">바뀌었어요</p>
+    <button class="btn done" id="okBtn" type="button">알겠어요</button>
+  </div>
+</div>
+
+<!-- 교사 메뉴 -->
+<dialog id="tmenu" class="teacher-dlg">
+  <h2>교사 메뉴</h2>
+  <div class="thumb-acts">
+    <button class="tbtn" id="mChange" type="button">일정 바꾸기</button>
+    <button class="tbtn" id="mReset" type="button">처음부터</button>
+    <button class="tbtn" id="mHome" type="button">처음 화면으로</button>
+  </div>
+  <div class="dlg-foot"><button class="tbtn primary" id="mClose" type="button">닫기</button></div>
+</dialog>
+
+<dialog id="tedit" class="teacher-dlg">
+  <h2>일정 바꾸기</h2>
+  <p class="set-note" style="margin-top:-8px">남은 일의 차례를 바꾸거나 뺍니다. 묶음 자체는 바뀌지 않습니다.</p>
+  <ul class="tmenu-list" id="editList"></ul>
+  <div class="dlg-foot">
+    <button class="tbtn" id="eCancel" type="button">그만두기</button>
+    <button class="tbtn primary" id="eSave" type="button">이대로 바꾸기</button>
+  </div>
+</dialog>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/speak.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var set = null, settings = null, prog = null, voiceOK = false, byId = {};
+  var schedView = $('schedView'), endView = $('endView'), changedView = $('changedView');
+  var key = '';
+
+  document.querySelectorAll('.home-btn').forEach(function (b) {
+    UI.longPress(b, function () { Speak.stop(); $('tmenu').showModal(); });
+  });
+  UI.fullscreenOnFirstTouch();
+
+  function fresh() {
+    return { ver: set.updated || 0, order: set.cards.map(function (c) { return c.id; }), done: [], changed: false };
+  }
+  function save() { return Store.putKV(key, prog); }
+  function speakVisible() { return voiceOK && settings.speak !== 'off'; }
+
+  function render(autoSpeak) {
+    changedView.hidden = !prog.changed;
+    if (prog.changed) { schedView.hidden = true; endView.hidden = true; return; }
+    if (!prog.order.length) {
+      Speak.stop();
+      schedView.hidden = true;
+      endView.hidden = false;
+      UI.swap(endView.querySelector('.end-body'));
+      return;
+    }
+    endView.hidden = true;
+    schedView.hidden = false;
+
+    var now = byId[prog.order[0]];
+    var next = prog.order.length > 1 ? byId[prog.order[1]] : null;
+    $('nowText').textContent = now.text || '';
+    $('speakBtn').hidden = !speakVisible() || !now.text;
+
+    var jobs = [UI.cardMedia(now, settings)];
+    jobs.push(next ? UI.cardMedia(next, settings) : Promise.resolve(null));
+    prog.done.forEach(function (id) { jobs.push(UI.cardMedia(byId[id], settings)); });
+
+    Promise.all(jobs).then(function (m) {
+      var nc = $('nowCard');
+      nc.innerHTML = '';
+      nc.appendChild(m[0]);
+      UI.swap(nc);
+
+      var slot = $('nextSlot'), xc = $('nextCard');
+      xc.innerHTML = '';
+      // 남은 카드가 하나면 '다음' 자리를 비워 둔다
+      slot.classList.toggle('empty', !next);
+      if (next) xc.appendChild(m[1]);
+      $('nextText').textContent = next ? (next.text || '') : '';
+
+      var strip = $('strip');
+      strip.querySelectorAll('.done-item').forEach(function (n) { n.remove(); });
+      m.slice(2).forEach(function (media) {
+        var it = UI.el('div', 'done-item');
+        it.appendChild(media);
+        it.insertAdjacentHTML('beforeend',
+          '<svg class="check" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#3FBF9B" stroke="#1F2A44" stroke-width="2.5"/><path d="M9 15.5 L13.5 20 L21.5 11" fill="none" stroke="#1F2A44" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+        strip.appendChild(it);
+      });
+
+      if (autoSpeak && speakVisible() && settings.speak === 'auto') Speak.say(now.text);
+    });
+  }
+
+  $('doneBtn').addEventListener('click', function () {
+    if (!prog.order.length) return;
+    prog.done.push(prog.order.shift());
+    save();
+    render(true);
+  });
+  $('speakBtn').addEventListener('click', function () { Speak.say(byId[prog.order[0]].text); });
+  $('againBtn').addEventListener('click', function () { prog = fresh(); save(); render(true); });
+  $('okBtn').addEventListener('click', function () { prog.changed = false; save(); render(true); });
+
+  // ---- 교사 메뉴 ----
+  $('mClose').addEventListener('click', function () { $('tmenu').close(); });
+  $('mHome').addEventListener('click', function () { location.href = UI.homeURL(); });
+  $('mReset').addEventListener('click', function () {
+    $('tmenu').close();
+    Store.delKV(key).then(function () { prog = fresh(); save(); render(true); });
+  });
+
+  var editOrder = [];
+  function drawEdit() {
+    var ul = $('editList');
+    ul.innerHTML = '';
+    if (!editOrder.length) {
+      ul.innerHTML = '<li style="grid-template-columns:1fr">남은 일이 없습니다. 바꾸면 \'끝\' 화면이 나옵니다.</li>';
+      return;
+    }
+    editOrder.forEach(function (id, i) {
+      var c = byId[id];
+      var li = UI.el('li');
+      var mini = UI.el('div', 'mini');
+      UI.cardMedia(c, settings).then(function (m) { mini.appendChild(m); });
+      var label = UI.el('div');
+      if (i === 0) label.appendChild(UI.el('span', 'now-tag', '지금'));
+      label.appendChild(document.createTextNode(c.text || '(문구 없음)'));
+      var acts = UI.el('div', 'acts');
+      var up = UI.el('button', 'tbtn small icon', '▲'); up.type = 'button'; up.disabled = i === 0; up.setAttribute('aria-label', '위로');
+      var dn = UI.el('button', 'tbtn small icon', '▼'); dn.type = 'button'; dn.disabled = i === editOrder.length - 1; dn.setAttribute('aria-label', '아래로');
+      var rm = UI.el('button', 'tbtn small danger', '빼기'); rm.type = 'button';
+      up.onclick = function () { editOrder.splice(i - 1, 0, editOrder.splice(i, 1)[0]); drawEdit(); };
+      dn.onclick = function () { editOrder.splice(i + 1, 0, editOrder.splice(i, 1)[0]); drawEdit(); };
+      rm.onclick = function () { editOrder.splice(i, 1); drawEdit(); };
+      acts.append(up, dn, rm);
+      li.append(mini, label, acts);
+      ul.appendChild(li);
+    });
+  }
+  $('mChange').addEventListener('click', function () {
+    $('tmenu').close();
+    editOrder = prog.order.slice();
+    drawEdit();
+    $('tedit').showModal();
+  });
+  $('eCancel').addEventListener('click', function () { $('tedit').close(); });
+  $('eSave').addEventListener('click', function () {
+    $('tedit').close();
+    if (editOrder.join('|') === prog.order.join('|')) return;
+    prog.order = editOrder.slice();
+    prog.changed = true; // 돌아오면 '바뀌었어요' 카드가 먼저
+    save();
+    Speak.stop();
+    render(false);
+  });
+
+  Store.onSettings(function (s) { settings = s; UI.applySettings(s); render(false); });
+
+  Promise.all([UI.loadCurrentSet(), Store.getSettings()]).then(function (r) {
+    set = r[0]; settings = r[1];
+    UI.applySettings(settings);
+    if (!set || !set.cards || !set.cards.length) { location.replace('index.html'); return; }
+    document.title = set.title;
+    set.cards.forEach(function (c) { byId[c.id] = c; });
+    key = 'progress:' + set.id;
+    var first = UI.isPreview() ? Store.delKV(key).then(function () { return null; }) : Store.getKV(key);
+    return first.then(function (p) {
+      // 묶음을 고쳤으면 진행을 처음부터
+      if (!p || p.ver !== (set.updated || 0)) p = null;
+      if (p) {
+        p.order = p.order.filter(function (id) { return byId[id]; });
+        p.done = p.done.filter(function (id) { return byId[id]; });
+      }
+      prog = p || fresh();
+      save();
+      render(false);
+      Speak.available.then(function (ok) {
+        voiceOK = ok;
+        if (!prog.order.length) return;
+        var now = byId[prog.order[0]];
+        $('speakBtn').hidden = !speakVisible() || !now.text;
+        if (ok && settings.speak === 'auto' && !schedView.hidden) Speak.say(now.text);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

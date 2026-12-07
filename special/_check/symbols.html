@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기본 그림 한눈에</title>
+<style>
+  body { margin: 0; padding: 24px; background: #EEF1F6; color: #1F2A44; font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  figure { margin: 0; background: #FFF; border-radius: 20px; padding: 10px; text-align: center; }
+  img { width: 100%; aspect-ratio: 1; display: block; }
+  figcaption { font-weight: 800; font-size: 16px; }
+  code { font-weight: 400; font-size: 13px; opacity: .7; display: block; }
+</style>
+</head>
+<body>
+<h1>기본 그림 <span id="n"></span>장</h1>
+<div class="grid" id="g"></div>
+<script src="../js/symbols.js"></script>
+<script>
+  document.getElementById('n').textContent = SYMBOLS.length;
+  SYMBOLS.forEach(function (s) {
+    var f = document.createElement('figure');
+    f.innerHTML = '<img src="../img/symbols/' + s.name + '.svg" alt=""><figcaption>' + s.text + '<code>' + s.name + '</code></figcaption>';
+    document.getElementById('g').appendChild(f);
+  });
+</script>
+</body>
+</html>

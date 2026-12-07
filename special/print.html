@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인쇄</title>
+<link rel="stylesheet" href="css/special.css">
+<style id="pageSize">@page { size: A4 portrait; margin: 0; }</style>
+<style>
+  /* 인쇄물은 화면 색 설정과 상관없이 흰 종이에 */
+  body.print-page { background: #E5E8EE; color: #1F2A44; }
+  .p-bar { position: sticky; top: 0; z-index: 5; background: #E5E8EE; padding: 16px 24px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .p-bar h1 { font-size: 22px; margin: 0 auto 0 0; }
+  .p-bar .seg label { background: #FFF; }
+  .sheets { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 8px 16px 48px; }
+  .sheet { background: #FFF; box-shadow: 0 2px 12px rgba(31,42,68,.18); overflow: hidden; flex: none; }
+  .sheet.portrait { width: 210mm; height: 297mm; }
+  .sheet.landscape { width: 297mm; height: 210mm; }
+  /* 화면이 좁으면 종이를 줄여서 보여 준다(fitSheets) */
+
+  /* 낱장 카드: A4 한 장에 2 × 3 */
+  .grid6 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); width: 100%; height: 100%; }
+  .grid6 .cell { border-right: 0.4mm dashed #8A93A6; border-bottom: 0.4mm dashed #8A93A6; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6mm; gap: 3mm; }
+  .grid6 .cell:nth-child(2n) { border-right: none; }
+  .grid6 .cell:nth-child(n+5) { border-bottom: none; }
+  .grid6 .pic { width: 66mm; height: 66mm; }
+  .grid6 .txt { font-size: 17pt; font-weight: 800; text-align: center; word-break: keep-all; line-height: 1.2; }
+
+  /* 띠: 가로 한 줄에 다섯 장 */
+  .strips { padding: 12mm; display: flex; flex-direction: column; gap: 10mm; }
+  .strip-title { font-size: 16pt; font-weight: 800; margin: 0 0 -6mm; }
+  .strip { display: grid; grid-template-columns: repeat(5, 1fr); border: 0.6mm solid #1F2A44; border-radius: 4mm; overflow: hidden; }
+  .strip .cell { border-right: 0.4mm dashed #8A93A6; padding: 3mm; display: flex; flex-direction: column; align-items: center; gap: 2mm; min-height: 70mm; }
+  .strip .cell:last-child { border-right: none; }
+  .strip .cell.blank { background: #FFF; }
+  .strip .no { align-self: flex-start; font-size: 10pt; font-weight: 800; color: #6B748A; }
+  .strip .pic { width: 46mm; height: 46mm; }
+  .strip .txt { font-size: 12.5pt; font-weight: 800; text-align: center; word-break: keep-all; line-height: 1.2; }
+
+  .pic { position: relative; display: flex; align-items: center; justify-content: center; }
+  .pic .media .main { filter: none; }
+  .pic .media .main.symbol { border-radius: 2mm; }
+  .pic .media .main.photo { border-radius: 2mm; }
+  .pic .media .badge { border-width: 0.5mm; border-radius: 2mm; filter: none; }
+
+  @media print {
+    body.print-page { background: #FFF; }
+    .p-bar { display: none !important; }
+    .sheets { padding: 0; gap: 0; zoom: 1 !important; }
+    .sheet { box-shadow: none; break-after: page; }
+    /* 딱 맞으면 반올림으로 빈 쪽이 하나 더 생겨서 조금 줄인다 */
+    .sheet.portrait { height: 296mm; }
+    .sheet.landscape { height: 209mm; }
+    .sheet:last-child { break-after: auto; }
+  }
+</style>
+</head>
+<body class="print-page">
+<div class="p-bar">
+  <h1 id="pTitle">인쇄</h1>
+  <div class="seg" role="radiogroup" aria-label="인쇄 모양">
+    <label><input type="radio" name="layout" value="cards">낱장 카드 (한 장에 여섯)</label>
+    <label><input type="radio" name="layout" value="strip">띠 (한 줄에 다섯)</label>
+  </div>
+  <button class="tbtn primary" id="printBtn" type="button">인쇄하기</button>
+  <button class="tbtn" id="backBtn" type="button">처음 화면으로</button>
+</div>
+<main class="sheets" id="sheets"></main>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+  var set = null, settings = null;
+
+  function chunk(a, n) { var out = []; for (var i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; }
+
+  function cell(card, cls, no) {
+    var c = UI.el('div', 'cell ' + (cls || ''));
+    if (!card) { c.classList.add('blank'); return Promise.resolve(c); }
+    if (no) c.appendChild(UI.el('span', 'no', String(no)));
+    var pic = UI.el('div', 'pic');
+    c.append(pic, UI.el('div', 'txt', card.text || ''));
+    return UI.cardMedia(card, settings).then(function (m) { pic.appendChild(m); return c; });
+  }
+
+  function fitSheets() {
+    var box = $('sheets');
+    var sheetPx = (current === 'strip' ? 297 : 210) * 96 / 25.4;
+    box.style.zoom = Math.min(1, (document.documentElement.clientWidth - 32) / sheetPx);
+  }
+  window.addEventListener('resize', fitSheets);
+
+  function draw(layout) {
+    var box = $('sheets');
+    box.innerHTML = '';
+    fitSheets();
+    $('pageSize').textContent = '@page { size: A4 ' + (layout === 'strip' ? 'landscape' : 'portrait') + '; margin: 0; }';
+    var jobs = [];
+    if (layout === 'strip') {
+      // 한 쪽에 띠 두 줄
+      chunk(chunk(set.cards, 5), 2).forEach(function (rows, pageNo) {
+        var sh = UI.el('section', 'sheet landscape');
+        var wrap = UI.el('div', 'strips');
+        if (pageNo === 0) wrap.appendChild(UI.el('p', 'strip-title', set.title));
+        rows.forEach(function (row, r) {
+          var strip = UI.el('div', 'strip');
+          wrap.appendChild(strip);
+          for (var i = 0; i < 5; i++) {
+            (function (card, no) {
+              jobs.push(cell(card, '', card ? no : 0).then(function (c) { return [strip, c, no]; }));
+            })(row[i], pageNo * 10 + r * 5 + i + 1);
+          }
+        });
+        sh.appendChild(wrap);
+        box.appendChild(sh);
+      });
+    } else {
+      chunk(set.cards, 6).forEach(function (six) {
+        var sh = UI.el('section', 'sheet portrait');
+        var g = UI.el('div', 'grid6');
+        sh.appendChild(g);
+        for (var i = 0; i < 6; i++) {
+          (function (card, no) {
+            jobs.push(cell(card).then(function (c) { return [g, c, no]; }));
+          })(six[i], i);
+        }
+        box.appendChild(sh);
+      });
+    }
+    // 그림을 다 불러온 뒤 차례대로 붙인다
+    return Promise.all(jobs).then(function (rs) {
+      rs.forEach(function (r) { r[0].appendChild(r[1]); });
+      var imgs = Array.prototype.slice.call(box.querySelectorAll('img'));
+      return Promise.all(imgs.map(function (im) {
+        return im.complete ? null : new Promise(function (res) { im.onload = im.onerror = res; });
+      }));
+    });
+  }
+
+  var current = q.get('layout') === 'strip' ? 'strip' : 'cards';
+  document.querySelectorAll('input[name="layout"]').forEach(function (r) {
+    r.checked = r.value === current;
+    r.addEventListener('change', function () {
+      current = r.value;
+      history.replaceState(null, '', '?id=' + encodeURIComponent(set.id) + '&layout=' + current);
+      draw(current);
+    });
+  });
+  $('printBtn').addEventListener('click', function () { window.print(); });
+  $('backBtn').addEventListener('click', function () { location.href = 'index.html'; });
+
+  Promise.all([Store.getSet(q.get('id') || ''), Store.getSettings()]).then(function (r) {
+    set = r[0]; settings = r[1];
+    if (!set) { location.replace('index.html'); return; }
+    $('pTitle').textContent = '인쇄 — ' + set.title;
+    document.title = '인쇄 — ' + set.title;
+    draw(current);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>단계 안내와 일과표</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="teacher">
+<div class="t-wrap">
+  <header class="t-head">
+    <h1>단계 안내와 일과표<span class="sub">묶음을 누르면 아이 화면이 열립니다. 아이 화면에서 돌아올 때는 왼쪽 위 작은 버튼을 2초 동안 누르세요.</span></h1>
+    <button class="tbtn primary" id="newBtn" type="button">새로 만들기</button>
+    <button class="tbtn" id="settingsBtn" type="button">설정</button>
+  </header>
+  <main class="tiles" id="tiles" aria-label="묶음 목록"></main>
+</div>
+
+<div class="menu" id="menu" role="menu" hidden></div>
+
+<dialog id="settingsDlg">
+  <h2>설정</h2>
+  <div class="set-grid">
+    <form id="settingsForm">
+      <fieldset class="set-row">
+        <legend>보는 방식</legend>
+        <div class="seg">
+          <label><input type="radio" name="view" value="photo">사진</label>
+          <label><input type="radio" name="view" value="both">사진과 그림</label>
+          <label><input type="radio" name="view" value="symbol">그림</label>
+        </div>
+        <p class="set-note">고른 쪽이 없는 카드는 있는 쪽을 보여 줍니다.</p>
+      </fieldset>
+      <fieldset class="set-row">
+        <legend>읽어 주기</legend>
+        <div class="seg">
+          <label><input type="radio" name="speak" value="off">끄기</label>
+          <label><input type="radio" name="speak" value="tap">누르면 읽기</label>
+          <label><input type="radio" name="speak" value="auto">자동</label>
+        </div>
+        <p class="set-note" id="voiceNote"></p>
+      </fieldset>
+      <fieldset class="set-row">
+        <legend>움직임</legend>
+        <div class="seg">
+          <label><input type="radio" name="motion" value="false">끄기</label>
+          <label><input type="radio" name="motion" value="true">부드럽게 바뀌기</label>
+        </div>
+        <p class="set-note" id="motionNote">켜면 화면이 바뀔 때 0.15초 동안 부드럽게 바뀝니다.</p>
+      </fieldset>
+      <fieldset class="set-row">
+        <legend>화면 색</legend>
+        <div class="seg">
+          <label><input type="radio" name="theme" value="default">기본</label>
+          <label><input type="radio" name="theme" value="calm">차분한 색</label>
+          <label><input type="radio" name="theme" value="contrast">고대비</label>
+        </div>
+      </fieldset>
+    </form>
+    <aside class="sample" aria-label="예시 카드">
+      <p class="mini-label">이렇게 보여요</p>
+      <div class="card" id="sampleCard"></div>
+      <p class="text">손을 문질러요</p>
+    </aside>
+  </div>
+  <p class="set-note">이 기기에만 저장되고, 아이 화면에 바로 적용됩니다.</p>
+  <div class="dlg-foot"><button class="tbtn primary" id="settingsClose" type="button">닫기</button></div>
+</dialog>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/speak.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var settings = null;
+  var KIND = { steps: '단계 안내', schedule: '일과표' };
+  var CHILD = { steps: 'steps.html', schedule: 'schedule.html' };
+
+  function drawTiles() {
+    return Store.listSets().then(function (sets) {
+      var box = $('tiles');
+      box.innerHTML = '';
+      sets.forEach(function (s) {
+        var tile = UI.el('article', 'tile');
+        var open = UI.el('button', 'tile-open');
+        open.type = 'button';
+        open.setAttribute('aria-label', s.title + ' 열기');
+        var thumb = UI.el('div', 'thumb');
+        if (s.cards[0]) UI.cardMedia(s.cards[0], settings).then(function (m) { thumb.appendChild(m); });
+        var meta = UI.el('div', 'tile-meta');
+        meta.appendChild(UI.el('span', 'chip ' + s.kind, KIND[s.kind]));
+        meta.appendChild(UI.el('span', '', s.cards.length + '장'));
+        if (s.builtin) meta.appendChild(UI.el('span', 'chip builtin', '기본'));
+        open.append(thumb, UI.el('div', 'title', s.title), meta);
+        open.addEventListener('click', function () {
+          location.href = CHILD[s.kind] + '?id=' + encodeURIComponent(s.id) + '&fs=1';
+        });
+        var more = UI.el('button', 'tile-more', '⋯');
+        more.type = 'button';
+        more.setAttribute('aria-label', s.title + ' 더보기');
+        more.setAttribute('aria-haspopup', 'menu');
+        more.addEventListener('click', function (e) { e.stopPropagation(); openMenu(more, s); });
+        tile.append(open, more);
+        box.appendChild(tile);
+      });
+    });
+  }
+
+  // ---- 더보기 메뉴 ----
+  var menu = $('menu');
+  function closeMenu() { menu.hidden = true; menu.innerHTML = ''; }
+  function openMenu(anchor, s) {
+    menu.innerHTML = '';
+    var items = [];
+    if (!s.builtin) items.push(['고치기', function () { location.href = 'make.html?id=' + encodeURIComponent(s.id); }]);
+    items.push(['복사해서 고치기', function () { location.href = 'make.html?copy=' + encodeURIComponent(s.id); }]);
+    items.push(['인쇄', function () { location.href = 'print.html?id=' + encodeURIComponent(s.id); }]);
+    if (!s.builtin) items.push(['지우기', function () {
+      if (confirm('「' + s.title + '」 묶음을 지울까요? 되돌릴 수 없습니다.')) Store.deleteSet(s.id).then(drawTiles);
+    }, 'danger']);
+    items.forEach(function (it) {
+      var b = UI.el('button', it[2] || '', it[0]);
+      b.type = 'button';
+      b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', function () { closeMenu(); it[1](); });
+      menu.appendChild(b);
+    });
+    menu.hidden = false;
+    var r = anchor.getBoundingClientRect();
+    var w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+    var top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    menu.style.top = top + 'px';
+    menu.querySelector('button').focus();
+  }
+  document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+  window.addEventListener('resize', closeMenu);
+
+  // ---- 설정 ----
+  var form = $('settingsForm');
+  function fillForm() {
+    ['view', 'speak', 'theme'].forEach(function (k) {
+      var r = form.querySelector('input[name="' + k + '"][value="' + settings[k] + '"]');
+      if (r) r.checked = true;
+    });
+    form.querySelector('input[name="motion"][value="' + String(!!settings.motion) + '"]').checked = true;
+  }
+  function drawSample() {
+    UI.cardMedia({ symbol: 'rub', photo: 'sample' }, settings).then(function (m) {
+      var c = $('sampleCard');
+      c.innerHTML = '';
+      c.appendChild(m);
+    });
+  }
+  form.addEventListener('change', function () {
+    var fd = new FormData(form);
+    settings = { view: fd.get('view'), speak: fd.get('speak'), motion: fd.get('motion') === 'true', theme: fd.get('theme') };
+    UI.applySettings(settings);
+    Store.saveSettings(settings);
+    drawSample();
+    drawTiles();
+  });
+  $('settingsBtn').addEventListener('click', function () { fillForm(); drawSample(); $('settingsDlg').showModal(); });
+  $('settingsClose').addEventListener('click', function () { $('settingsDlg').close(); });
+  $('newBtn').addEventListener('click', function () { location.href = 'make.html'; });
+
+  Speak.available.then(function (ok) {
+    $('voiceNote').textContent = ok
+      ? '읽어 주기는 이 기기의 한국어 음성을 씁니다.'
+      : '이 기기에 한국어 음성이 없어 읽기 버튼이 나오지 않습니다.';
+  });
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('motionNote').textContent = '이 기기는 \'동작 줄이기\'가 켜져 있어 움직임이 항상 꺼집니다.';
+  }
+  Store.onSettings(function (s) { settings = s; UI.applySettings(s); drawTiles(); });
+
+  // 예시 카드용 사진: 실제 사진 대신, 만들어 둔 그림을 사진처럼 보여 주는 작은 바탕
+  var origPhotoURL = Store.photoURL;
+  Store.photoURL = function (key) {
+    if (key !== 'sample') return origPhotoURL(key);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#C9D6E8"/><rect y="200" width="400" height="100" fill="#AFC0D8"/><circle cx="200" cy="150" r="70" fill="#F6D2B0"/><rect x="120" y="190" width="160" height="110" rx="40" fill="#8FB0EE"/></svg>';
+    return Promise.resolve('data:image/svg+xml,' + encodeURIComponent(svg));
+  };
+
+  Store.getSettings().then(function (s) {
+    settings = s;
+    UI.applySettings(s);
+    return drawTiles();
+  });
+})();
+</script>
+</body>
+</html>

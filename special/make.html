@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>만들기</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="teacher">
+<div class="t-wrap">
+  <header class="t-head">
+    <h1 id="pageTitle">새로 만들기</h1>
+    <button class="tbtn" id="backBtn" type="button">처음 화면으로</button>
+  </header>
+
+  <section class="mk-section">
+    <h2>1. 종류와 제목</h2>
+    <div class="seg" role="radiogroup" aria-label="종류" style="margin-bottom:12px">
+      <label><input type="radio" name="kind" value="steps">단계 안내 <span class="set-note" style="margin:0 0 0 8px">한 장씩 '다음'</span></label>
+      <label><input type="radio" name="kind" value="schedule">일과표 <span class="set-note" style="margin:0 0 0 8px">'지금'과 '다음'</span></label>
+    </div>
+    <input class="mk-title" id="title" type="text" placeholder="제목 (예: 급식 먹기)" aria-label="제목" autocomplete="off">
+  </section>
+
+  <section class="mk-section">
+    <h2>2. 카드 넣기</h2>
+    <div class="mk-add">
+      <button class="tbtn primary" id="addPhotoBtn" type="button">사진 넣기</button>
+      <button class="tbtn" id="addSymbolBtn" type="button">기본 그림 넣기</button>
+      <input type="file" id="photoInput" accept="image/*" multiple hidden>
+      <input type="file" id="photoOne" accept="image/*" hidden>
+    </div>
+    <p class="set-note" id="busy" aria-live="polite"></p>
+  </section>
+
+  <section class="mk-section">
+    <h2>3. 카드 차례와 문구</h2>
+    <ol class="mk-list" id="list"></ol>
+  </section>
+
+  <div class="mk-foot">
+    <span class="reason" id="reason" aria-live="polite"></span>
+    <button class="tbtn" id="previewBtn" type="button">미리 보기</button>
+    <button class="tbtn done" id="saveBtn" type="button">저장</button>
+  </div>
+</div>
+
+<dialog id="symDlg">
+  <h2 id="symDlgTitle">기본 그림 넣기</h2>
+  <div class="sym-grid" id="symGrid"></div>
+  <p class="sym-count" id="symCount" aria-live="polite"></p>
+  <div class="dlg-foot"><button class="tbtn primary" id="symClose" type="button">닫기</button></div>
+</dialog>
+
+<dialog id="thumbDlg">
+  <h2>사진과 그림</h2>
+  <div class="thumb-acts" id="thumbActs"></div>
+  <div class="dlg-foot"><button class="tbtn primary" id="thumbClose" type="button">닫기</button></div>
+</dialog>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+  var draft = null, settings = null;
+  var MAX = 20;
+
+  // ---- 초안 저장(미리 보기와 다시 열기에 씀) ----
+  var saveTimer = 0;
+  function keepDraft(now) {
+    clearTimeout(saveTimer);
+    if (now) return Store.putKV('draft', draft);
+    saveTimer = setTimeout(function () { Store.putKV('draft', draft); }, 250);
+    return Promise.resolve();
+  }
+
+  function newCard(extra) {
+    return Object.assign({ id: Store.uid('c'), text: '', symbol: null, photo: null }, extra);
+  }
+
+  // ---- 사진 줄이기: 긴 변 1024px 이하 JPEG ----
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var k = Math.min(1, 1024 / Math.max(w, h));
+        w = Math.max(1, Math.round(w * k));
+        h = Math.max(1, Math.round(h * k));
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('jpeg')); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+  function storePhotos(files) {
+    files = Array.prototype.slice.call(files || []);
+    var keys = [], i = 0;
+    function nextOne() {
+      if (i >= files.length) return Promise.resolve(keys);
+      $('busy').textContent = '사진 ' + (i + 1) + ' / ' + files.length + ' 넣는 중…';
+      var f = files[i++];
+      return shrink(f).then(Store.putPhoto).then(function (k) { keys.push(k); }, function () {})
+        .then(nextOne);
+    }
+    return nextOne().then(function (k) {
+      var failed = files.length - k.length;
+      $('busy').textContent = failed ? ('사진 ' + failed + '장은 열 수 없어 빼었습니다.') : '';
+      return k;
+    });
+  }
+
+  // ---- 목록 그리기 ----
+  function drawList(focusIndex) {
+    var ol = $('list');
+    ol.innerHTML = '';
+    if (!draft.cards.length) {
+      var e = UI.el('li', 'mk-empty', '아직 카드가 없습니다. 위에서 사진이나 기본 그림을 넣으세요.');
+      ol.appendChild(e);
+    }
+    draft.cards.forEach(function (c, i) {
+      var li = UI.el('li', 'mk-row');
+      li.appendChild(UI.el('span', 'num', String(i + 1)));
+
+      var th = UI.el('button', 'mk-thumb');
+      th.type = 'button';
+      th.setAttribute('aria-label', (i + 1) + '번 카드 사진과 그림 바꾸기');
+      UI.cardMedia(c, { view: 'both' }).then(function (m) { th.appendChild(m); });
+      th.addEventListener('click', function () { openThumb(i); });
+      li.appendChild(th);
+
+      var tx = UI.el('div', 'mk-text');
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = c.text || '';
+      inp.placeholder = c.photo ? '문구를 쓰세요' : '';
+      inp.setAttribute('aria-label', (i + 1) + '번 카드 문구');
+      var warn = UI.el('p', 'warn');
+      function check() {
+        var n = inp.value.length;
+        warn.textContent = n > MAX ? (n + '자입니다. 20자 안으로 줄여 주세요.') : '';
+        warn.hidden = n <= MAX;
+      }
+      check();
+      inp.addEventListener('input', function () { c.text = inp.value; check(); keepDraft(); });
+      tx.append(inp, warn);
+      li.appendChild(tx);
+
+      var acts = UI.el('div', 'acts');
+      var up = UI.el('button', 'tbtn small icon', '▲'); up.type = 'button'; up.disabled = i === 0; up.setAttribute('aria-label', '위로');
+      var dn = UI.el('button', 'tbtn small icon', '▼'); dn.type = 'button'; dn.disabled = i === draft.cards.length - 1; dn.setAttribute('aria-label', '아래로');
+      var rm = UI.el('button', 'tbtn small danger', '지우기'); rm.type = 'button';
+      up.onclick = function () { move(i, -1); };
+      dn.onclick = function () { move(i, 1); };
+      rm.onclick = function () { draft.cards.splice(i, 1); changed(); };
+      acts.append(up, dn, rm);
+      li.appendChild(acts);
+      ol.appendChild(li);
+      if (focusIndex === i) inp.focus();
+    });
+    checkReason(false);
+  }
+  function move(i, d) {
+    var j = i + d;
+    if (j < 0 || j >= draft.cards.length) return;
+    draft.cards.splice(j, 0, draft.cards.splice(i, 1)[0]);
+    changed();
+  }
+  function changed(focusIndex) { keepDraft(); drawList(focusIndex); }
+
+  // ---- 사진 넣기(여러 장) ----
+  $('addPhotoBtn').addEventListener('click', function () { $('photoInput').value = ''; $('photoInput').click(); });
+  $('photoInput').addEventListener('change', function () {
+    var start = draft.cards.length;
+    storePhotos(this.files).then(function (keys) {
+      keys.forEach(function (k) { draft.cards.push(newCard({ photo: k })); });
+      changed(keys.length ? start : undefined);
+    });
+  });
+
+  // ---- 기본 그림 ----
+  var symMode = null; // null = 새 카드로 넣기, 숫자 = 그 카드의 그림 바꾸기
+  var symAdded = 0;
+  function openSymbols(forIndex) {
+    symMode = (typeof forIndex === 'number') ? forIndex : null;
+    symAdded = 0;
+    $('symDlgTitle').textContent = symMode === null ? '기본 그림 넣기' : '그림 고르기';
+    $('symCount').textContent = symMode === null ? '누를 때마다 카드가 한 장씩 들어갑니다.' : '';
+    var g = $('symGrid');
+    g.innerHTML = '';
+    SYMBOLS.filter(function (s) { return s.pick; }).forEach(function (s) {
+      var b = UI.el('button');
+      b.type = 'button';
+      var img = document.createElement('img');
+      img.src = symbolURL(s.name);
+      img.alt = '';
+      b.append(img, document.createTextNode(s.text));
+      b.addEventListener('click', function () {
+        if (symMode === null) {
+          draft.cards.push(newCard({ symbol: s.name, text: s.text }));
+          symAdded++;
+          $('symCount').textContent = symAdded + '장 넣었습니다.';
+          changed();
+        } else {
+          var c = draft.cards[symMode];
+          c.symbol = s.name;
+          if (!c.text) c.text = s.text;
+          $('symDlg').close();
+          changed();
+        }
+      });
+      g.appendChild(b);
+    });
+    $('symDlg').showModal();
+  }
+  $('addSymbolBtn').addEventListener('click', function () { openSymbols(); });
+  $('symClose').addEventListener('click', function () { $('symDlg').close(); });
+
+  // ---- 카드 줄의 작은 그림: 사진·그림 바꾸기와 더하기 ----
+  var thumbIndex = -1;
+  function openThumb(i) {
+    thumbIndex = i;
+    var c = draft.cards[i];
+    var box = $('thumbActs');
+    box.innerHTML = '';
+    function add(label, fn, cls) {
+      var b = UI.el('button', 'tbtn' + (cls ? ' ' + cls : ''), label);
+      b.type = 'button';
+      b.addEventListener('click', fn);
+      box.appendChild(b);
+    }
+    add(c.photo ? '사진 바꾸기' : '사진 더하기', function () {
+      $('thumbDlg').close();
+      $('photoOne').value = '';
+      $('photoOne').click();
+    });
+    add(c.symbol ? '그림 바꾸기' : '그림 더하기', function () { $('thumbDlg').close(); openSymbols(i); });
+    if (c.photo && c.symbol) {
+      add('사진 빼기', function () { c.photo = null; $('thumbDlg').close(); changed(); }, 'danger');
+      add('그림 빼기', function () { c.symbol = null; $('thumbDlg').close(); changed(); }, 'danger');
+    }
+    $('thumbDlg').showModal();
+  }
+  $('photoOne').addEventListener('change', function () {
+    var i = thumbIndex;
+    storePhotos(this.files).then(function (keys) {
+      if (keys[0] && draft.cards[i]) { draft.cards[i].photo = keys[0]; changed(); }
+    });
+  });
+  $('thumbClose').addEventListener('click', function () { $('thumbDlg').close(); });
+
+  // ---- 종류와 제목 ----
+  document.querySelectorAll('input[name="kind"]').forEach(function (r) {
+    r.addEventListener('change', function () { draft.kind = r.value; keepDraft(); });
+  });
+  $('title').addEventListener('input', function () { draft.title = this.value; keepDraft(); checkReason(false); });
+
+  // ---- 저장 조건 ----
+  var tried = false;
+  function checkReason(force) {
+    if (force) tried = true;
+    var why = [];
+    if (!draft.title.trim()) why.push('제목을 쓰세요');
+    if (!draft.cards.length) why.push('카드를 한 장 이상 넣으세요');
+    $('reason').textContent = tried && why.length ? why.join(' · ') : '';
+    return !why.length;
+  }
+
+  $('previewBtn').addEventListener('click', function () {
+    if (!draft.cards.length) { tried = true; checkReason(true); return; }
+    keepDraft(true).then(function () {
+      location.href = (draft.kind === 'schedule' ? 'schedule.html' : 'steps.html') + '?draft=1';
+    });
+  });
+  $('saveBtn').addEventListener('click', function () {
+    if (!checkReason(true)) return;
+    var set = {
+      id: draft.id,
+      kind: draft.kind,
+      title: draft.title.trim(),
+      builtin: false,
+      cards: draft.cards.map(function (c) {
+        return { id: c.id, text: (c.text || '').trim(), symbol: c.symbol || null, photo: c.photo || null };
+      })
+    };
+    Store.saveSet(set)
+      .then(function () { return Store.delKV('draft'); })
+      .then(function () { return Store.gcPhotos(); })
+      .then(function () { location.href = 'index.html'; });
+  });
+  $('backBtn').addEventListener('click', function () {
+    if (draft.cards.length && !confirm('저장하지 않고 처음 화면으로 갈까요?')) return;
+    Store.delKV('draft').then(function () { location.href = 'index.html'; });
+  });
+
+  // ---- 시작 ----
+  function load() {
+    if (q.get('draft') === '1') return Store.getKV('draft');
+    var id = q.get('id'), copy = q.get('copy');
+    if (id || copy) {
+      return Store.getSet(id || copy).then(function (s) {
+        if (!s) return null;
+        var d = JSON.parse(JSON.stringify(s));
+        d.mode = id && !s.builtin ? 'edit' : 'copy';
+        if (d.mode === 'copy') { d.id = Store.uid('set'); d.title = s.title + ' (복사)'; }
+        d.builtin = false;
+        return d;
+      });
+    }
+    return Promise.resolve(null);
+  }
+
+  Promise.all([Store.ready().then(load), Store.getSettings()]).then(function (r) {
+    settings = r[1];
+    UI.applySettings({ theme: settings.theme });
+    draft = r[0] || { id: Store.uid('set'), mode: 'new', kind: 'steps', title: '', cards: [] };
+    $('pageTitle').textContent = draft.mode === 'edit' ? '고치기' : draft.mode === 'copy' ? '복사해서 고치기' : '새로 만들기';
+    document.title = $('pageTitle').textContent;
+    document.querySelector('input[name="kind"][value="' + draft.kind + '"]').checked = true;
+    $('title').value = draft.title;
+    keepDraft(true);
+    drawList();
+  });
+})();
+</script>
+</body>
+</html>
