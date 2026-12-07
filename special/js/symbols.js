@@ -54,7 +54,14 @@ window.SYMBOLS = [
   { name: 'pick-draw',  text: '그림 그리기', pick: true, added: 3 },
   { name: 'blocks',     text: '블록 놀이',   pick: true, added: 3 },
   { name: 'pick-rest',  text: '쉬기',       pick: true, added: 3 },
-  { name: 'pick-none',  text: '다 싫어요',   pick: false, added: 3 }
+  { name: 'pick-none',  text: '다 싫어요',   pick: false, added: 3 },
+  // ---- 3차: 사회 상황 연습 ----
+  { name: 'friends',     text: '친구들',       pick: true, added: 3 },
+  { name: 'talk-friend', text: '친구에게 말해요', pick: true, added: 3 },
+  { name: 'watch',       text: '지켜봐요',     pick: true, added: 3 },
+  { name: 'teacher',     text: '선생님',       pick: true, added: 3 },
+  { name: 'wait-turn',   text: '차례를 기다려요', pick: true, added: 3 },
+  { name: 'toy-car',     text: '장난감 자동차', pick: true, added: 3 }
 ];
 
 window.symbolURL = function (name) {

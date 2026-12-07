@@ -282,7 +282,9 @@
       delete s.order;
       s.builtin = false;
       var photos = {};
-      return Promise.all(s.cards.map(function (c) {
+      // 사회 상황 연습은 cards 대신 nodes(장면)를 가진다
+      var items = (s.cards || []).concat(s.nodes ? Object.keys(s.nodes).map(function (k) { return s.nodes[k]; }) : []);
+      return Promise.all(items.map(function (c) {
         if (!c.photo) return null;
         if (!withPhotos) { c.photo = null; return null; }
         return get('photos', c.photo).then(function (b) {
@@ -300,7 +302,9 @@
   // 파일에서 읽은 것을 묶음으로 넣는다. 같은 id 가 있으면 새 id 의 복사본으로.
   function importData(obj) {
     var src = obj && obj.set;
-    if (!obj || obj.format !== FORMAT || !src || KINDS.indexOf(src.kind) < 0 || !Array.isArray(src.cards) || !src.cards.length) {
+    var isSocial = src && src.kind === 'social';
+    var okShape = isSocial ? validNodes(src) : (src && Array.isArray(src.cards) && src.cards.length);
+    if (!obj || obj.format !== FORMAT || !src || KINDS.indexOf(src.kind) < 0 || !okShape) {
       return Promise.reject(new Error('케이에듀 묶음 파일이 아닙니다.'));
     }
     var photos = (obj.photos && typeof obj.photos === 'object') ? obj.photos : {};
@@ -319,6 +323,7 @@
         set.question = cleanText(src.question || src.title, 60).trim() || set.title;
         set.noneCard = src.noneCard !== false;
       }
+      if (isSocial) return importNodes(src, set, photos, known);
       var seen = {};
       var i = 0;
       function nextCard() {
@@ -338,6 +343,46 @@
       }
       return nextCard().then(function () { return saveSet(set); }).then(function () { return set; });
     });
+  }
+
+  // 사회 상황 연습 파일 검사: 시작 장면이 있고, 모든 갈래가 있는 장면을 가리킨다
+  function validNodes(src) {
+    var n = src.nodes;
+    if (!n || typeof n !== 'object' || Array.isArray(n)) return false;
+    var ids = Object.keys(n);
+    if (!ids.length || ids.length > 60 || !n[src.start]) return false;
+    return ids.every(function (k) {
+      var x = n[k];
+      if (!x || typeof x !== 'object' || !/^[A-Za-z0-9_-]{1,40}$/.test(k)) return false;
+      if (x.next != null && !n[x.next]) return false;
+      if (x.choices != null) {
+        if (!Array.isArray(x.choices) || x.choices.length > 6) return false;
+        if (!x.choices.every(function (c) { return c && n[c.next]; })) return false;
+      }
+      return true;
+    });
+  }
+  function importNodes(src, set, photos, known) {
+    delete set.cards;
+    set.start = String(src.start);
+    set.nodes = {};
+    var ids = Object.keys(src.nodes), i = 0;
+    function nextNode() {
+      if (i >= ids.length) return Promise.resolve();
+      var k = ids[i++], x = src.nodes[k];
+      var node = {
+        text: cleanText(x.text, 200),
+        symbol: (typeof x.symbol === 'string' && known(x.symbol)) ? x.symbol : null,
+        photo: null
+      };
+      if (Array.isArray(x.choices) && x.choices.length) {
+        node.choices = x.choices.map(function (c) { return { text: cleanText(c.text, 60), next: String(c.next) }; });
+      } else if (x.next != null) node.next = String(x.next);
+      set.nodes[k] = node;
+      var blob = x.photo ? dataURLToBlob(photos[x.photo]) : null;
+      return (blob ? putPhoto(blob).then(function (key) { node.photo = key; }) : Promise.resolve()).then(nextNode);
+    }
+    return nextNode().then(function () { return saveSet(set); }).then(function () { return set; });
   }
 
   window.Store = {

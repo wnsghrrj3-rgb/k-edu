@@ -914,3 +914,27 @@ body.rest-dim .rest-card { border-color: #4A5262; background: #3A4250; }
 .rp-btns .btn.picked { background: var(--primary); color: var(--primary-ink); border-color: var(--ink); }
 .rp-note { font-size: 20px; margin: 0 0 12px; }
 .rp-foot { display: flex; justify-content: flex-end; }
+
+/* ---- 사회 상황 연습 ---- */
+.social-wrap { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.social-wrap .caption .text { font-size: clamp(32px, 3vw, 38px); }
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: 24px;
+}
+.choice-btn {
+  min-height: 96px;
+  padding: 10px 16px;
+  border: 4px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+  word-break: keep-all;
+  touch-action: manipulation;
+}
+.choice-btn:focus-visible { outline: 6px solid var(--primary); outline-offset: 4px; }
