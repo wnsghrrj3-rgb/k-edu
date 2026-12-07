@@ -19,6 +19,11 @@
       <label><input type="radio" name="kind" value="steps">단계 안내 <span class="set-note" style="margin:0 0 0 8px">한 장씩 '다음'</span></label>
       <label><input type="radio" name="kind" value="schedule">일과표 <span class="set-note" style="margin:0 0 0 8px">'지금'과 '다음'</span></label>
       <label><input type="radio" name="kind" value="story">상황 이야기 <span class="set-note" style="margin:0 0 0 8px">한 장씩, 두 줄까지</span></label>
+      <label><input type="radio" name="kind" value="choice">선택판 <span class="set-note" style="margin:0 0 0 8px">질문 하나와 카드 2~6장</span></label>
+    </div>
+    <div id="choiceBox" hidden>
+      <p class="hint">선택 하나를 돕는 도구입니다. 의사소통 전체에는 나의AAC 같은 전용 앱을 함께 쓰세요.</p>
+      <label class="check-line" style="margin-bottom:12px"><input type="checkbox" id="noneCard"> '다 싫어요' 카드 넣기 <span class="set-note" style="margin:0 0 0 8px">고를 것이 마음에 들지 않을 때 누르는 카드</span></label>
     </div>
     <p class="hint" id="storyHint" hidden>상황 이야기는 아이가 말하는 것처럼 '나'의 말로 씁니다. (예: 내 차례를 기다려요.) 그림 없이 글자만 있는 카드도 넣을 수 있습니다.</p>
     <input class="mk-title" id="title" type="text" placeholder="제목 (예: 급식 먹기)" aria-label="제목" autocomplete="off">
@@ -74,9 +79,17 @@
 
   function kindUI() {
     var story = draft.kind === 'story';
+    var choice = draft.kind === 'choice';
     $('storyHint').hidden = !story;
     $('addTextBtn').hidden = !story;
+    $('choiceBox').hidden = !choice;
+    // 선택판의 제목 = 아이 화면 위에 나오는 질문
+    $('title').placeholder = choice ? '질문 (예: 무엇을 먹을까요?)' : '제목 (예: 급식 먹기)';
+    $('title').setAttribute('aria-label', choice ? '질문' : '제목');
+    if (choice && typeof draft.noneCard !== 'boolean') draft.noneCard = true;
+    $('noneCard').checked = draft.noneCard !== false;
   }
+  $('noneCard').addEventListener('change', function () { draft.noneCard = this.checked; keepDraft(); });
 
   // ---- 초안 저장(미리 보기와 다시 열기에 씀) ----
   var saveTimer = 0;
@@ -272,14 +285,18 @@
   function checkReason(force) {
     if (force) tried = true;
     var why = [];
-    if (!draft.title.trim()) why.push('제목을 쓰세요');
-    if (!draft.cards.length) why.push('카드를 한 장 이상 넣으세요');
+    var choice = draft.kind === 'choice';
+    if (!draft.title.trim()) why.push(choice ? '질문을 쓰세요' : '제목을 쓰세요');
+    if (choice) {
+      if (draft.cards.length < 2) why.push('선택 카드를 두 장 이상 넣으세요');
+      if (draft.cards.length > 6) why.push('선택 카드는 여섯 장까지입니다');
+    } else if (!draft.cards.length) why.push('카드를 한 장 이상 넣으세요');
     $('reason').textContent = tried && why.length ? why.join(' · ') : '';
     return !why.length;
   }
 
   $('previewBtn').addEventListener('click', function () {
-    if (!draft.cards.length) { tried = true; checkReason(true); return; }
+    if (!draft.cards.length || (draft.kind === 'choice' && draft.cards.length < 2)) { tried = true; checkReason(true); return; }
     keepDraft(true).then(function () {
       location.href = (UI.CHILD_PAGE[draft.kind] || 'steps.html') + '?draft=1';
     });
@@ -295,6 +312,10 @@
         return { id: c.id, text: (c.text || '').trim(), symbol: c.symbol || null, photo: c.photo || null };
       })
     };
+    if (set.kind === 'choice') {
+      set.question = set.title;
+      set.noneCard = draft.noneCard !== false;
+    }
     Store.saveSet(set)
       .then(function () { return Store.delKV('draft'); })
       .then(function () { return Store.gcPhotos(); })

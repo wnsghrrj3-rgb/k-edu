@@ -48,7 +48,13 @@ window.SYMBOLS = [
   { name: 'calm-headphones', text: '헤드폰 쓰기',        pick: true, added: 3 },
   { name: 'calm-object',     text: '좋아하는 물건 만지기', pick: true, added: 3 },
   { name: 'calm-walk',       text: '걷기',              pick: true, added: 3 },
-  { name: 'calm-screen',     text: '쉬는 화면 보기',      pick: true, added: 3 }
+  { name: 'calm-screen',     text: '쉬는 화면 보기',      pick: true, added: 3 },
+  // ---- 3차: 선택판 ----
+  { name: 'pick-book',  text: '책 보기',     pick: true, added: 3 },
+  { name: 'pick-draw',  text: '그림 그리기', pick: true, added: 3 },
+  { name: 'blocks',     text: '블록 놀이',   pick: true, added: 3 },
+  { name: 'pick-rest',  text: '쉬기',       pick: true, added: 3 },
+  { name: 'pick-none',  text: '다 싫어요',   pick: false, added: 3 }
 ];
 
 window.symbolURL = function (name) {

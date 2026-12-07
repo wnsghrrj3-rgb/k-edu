@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>선택판</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="child">
+<!-- 선택판: 위에 질문, 아래에 카드. 한 화면 카드 수는 프로필(2·3·4). 더 있으면 '다른 것 보기'. -->
+<main class="child-wrap pick-wrap" id="listView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+  </div>
+  <h1 class="pick-title" id="question"></h1>
+  <div class="pick-grid" id="choiceGrid"></div>
+  <div class="controls">
+    <span class="slot"></span>
+    <button class="btn quiet" id="moreBtn" type="button" hidden>다른 것 보기</button>
+  </div>
+</main>
+
+<main class="child-wrap big-wrap" id="bigView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+  </div>
+  <div class="card" id="bigCard"></div>
+  <div class="caption">
+    <p class="text" id="bigText"></p>
+    <button class="btn speak-btn" id="speakBtn" type="button" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 15 H14 L22 8 V32 L14 25 H8 Z"/><path d="M27 14 Q31 20 27 26"/><path d="M31 10 Q38 20 31 30"/></svg>듣기</button>
+  </div>
+  <div class="controls">
+    <button class="btn quiet back-btn" id="againBtn" type="button">다시 고르기</button>
+    <span class="slot"></span>
+  </div>
+</main>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/speak.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pick.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var set = null, settings = null, voiceOK = false, page = 0, picked = null;
+  var NONE = { id: '__none', text: '다 싫어요', symbol: 'pick-none' };
+
+  document.querySelectorAll('.home-btn').forEach(function (b) {
+    UI.longPress(b, function () { Speak.stop(); location.href = UI.homeURL(); });
+  });
+  UI.fullscreenOnFirstTouch();
+  UI.addRestButton(function () { return { page: page, picked: picked ? picked.id : null }; });
+
+  function perPage() { return [2, 3, 4].indexOf(settings.choiceCount) >= 0 ? settings.choiceCount : 3; }
+  function pages() { return Math.max(1, Math.ceil(set.cards.length / perPage())); }
+  function canSpeak() { return voiceOK && settings.speak !== 'off'; }
+
+  function drawList() {
+    var n = perPage();
+    if (page >= pages()) page = 0;
+    var items = set.cards.slice(page * n, page * n + n).map(function (c) {
+      return { id: c.id, text: c.text, symbol: c.symbol, photo: c.photo };
+    });
+    // '다 싫어요'는 묶음에서 켰을 때 어느 화면에나 같이(한 화면 수에는 세지 않음)
+    if (set.noneCard !== false) items.push(NONE);
+    PICK.grid($('choiceGrid'), items, settings, pick);
+    $('moreBtn').hidden = pages() < 2;
+  }
+  function showList() {
+    Speak.stop();
+    picked = null;
+    $('bigView').hidden = true;
+    $('listView').hidden = false;
+    drawList();
+    UI.swap($('listView'));
+  }
+  function pick(item) {
+    picked = item;
+    $('listView').hidden = true;
+    $('bigView').hidden = false;
+    $('speakBtn').hidden = !canSpeak();
+    PICK.big($('bigCard'), $('bigText'), item, settings);
+    UI.swap($('bigView'));
+    if (canSpeak()) Speak.say(item.text);
+  }
+
+  $('moreBtn').addEventListener('click', function () { page = (page + 1) % pages(); drawList(); UI.swap($('choiceGrid')); });
+  $('againBtn').addEventListener('click', showList);
+  $('speakBtn').addEventListener('click', function () { if (picked) Speak.say(picked.text); });
+
+  Store.onSettings(function (s) { settings = s; UI.applySettings(s); if (!$('listView').hidden) drawList(); });
+
+  Promise.all([UI.loadCurrentSet(), Store.getSettings()]).then(function (r) {
+    set = r[0]; settings = r[1];
+    UI.applySettings(settings);
+    if (!set || !set.cards || set.cards.length < 1) { location.replace('index.html?area=choose'); return; }
+    document.title = set.question || set.title;
+    $('question').textContent = set.question || set.title;
+    Speak.available.then(function (ok) { voiceOK = ok; if (!$('bigView').hidden) $('speakBtn').hidden = !canSpeak(); });
+    var back = UI.takeRestore();
+    if (back) {
+      page = back.page || 0;
+      if (back.picked) {
+        var c = back.picked === NONE.id ? NONE : set.cards.find(function (x) { return x.id === back.picked; });
+        if (c) { pick(c); return; }
+      }
+    }
+    showList();
+  });
+})();
+</script>
+</body>
+</html>

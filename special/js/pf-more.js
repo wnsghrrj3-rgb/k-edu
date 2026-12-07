@@ -1,0 +1,25 @@
+// 프로필 화면의 영역별 설정: 고르기 · 쉬기 · 생각 · 몸 (단계마다 여기에 붙는다)
+(function () {
+  var el = UI.el;
+  var row = PFMIND.radioRow;
+  var box = document.getElementById('areaSections');
+
+  function section(id, title) {
+    var s = el('section', 'mk-section pf-card');
+    s.id = id;
+    box.appendChild(s);
+    return s;
+  }
+
+  // ---- 고르기: 선택판 ----
+  var choose = section('pfChoose');
+  PF.sections.push({ draw: function (s) {
+    choose.innerHTML = '';
+    choose.appendChild(el('h2', '', '고르기 · 선택판'));
+    choose.appendChild(row('한 화면의 선택 카드 수', 'choiceCount', [[2, '2장'], [3, '3장'], [4, '4장']], s.choiceCount,
+      '카드가 더 있으면 아이 화면에 \'다른 것 보기\'가 나옵니다. \'다 싫어요\' 카드는 이 수에 세지 않습니다.'));
+    choose.appendChild(el('p', 'hint', '선택 하나를 돕는 도구입니다. 의사소통 전체에는 나의AAC 같은 전용 앱을 함께 쓰세요.'));
+  } });
+
+  window.PFMORE = { section: section };
+})();

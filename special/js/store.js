@@ -315,6 +315,10 @@
         cards: []
       };
       if (existing) set.title += ' (복사)';
+      if (set.kind === 'choice') {
+        set.question = cleanText(src.question || src.title, 60).trim() || set.title;
+        set.noneCard = src.noneCard !== false;
+      }
       var seen = {};
       var i = 0;
       function nextCard() {
