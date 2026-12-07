@@ -9,7 +9,7 @@ window.AREAS = [
   { id: 'mind', title: '마음', sub: '기분 고르기 · 나만의 진정 방법', icon: 'mood-good',
     items: [
       { title: '기분 고르기', sub: '지금 기분과 하고 싶은 것', icon: 'mood-good', href: 'feelings.html', ready: true },
-      { title: '나만의 진정 방법', sub: '아이가 고른 방법 카드', icon: 'calm-breathe', href: 'calm.html', ready: false }
+      { title: '나만의 진정 방법', sub: '아이가 고른 방법 카드', icon: 'calm-breathe', href: 'calm.html', ready: true }
     ] },
   { id: 'choose', title: '고르기', sub: '선택판', icon: 'pick-blocks', kinds: ['choice'], ready: false,
     note: '선택 하나를 돕는 도구입니다. 의사소통 전체에는 나의AAC 같은 전용 앱을 함께 쓰세요.' },

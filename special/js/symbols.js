@@ -40,7 +40,15 @@ window.SYMBOLS = [
   { name: 'body-hurt',    text: '아파요',       pick: true, added: 3 },
   { name: 'body-hungry',  text: '배고파요',     pick: true, added: 3 },
   { name: 'body-toilet',  text: '화장실 가고 싶어요', pick: true, added: 3 },
-  { name: 'body-hot',     text: '더워요',       pick: true, added: 3 }
+  { name: 'body-hot',     text: '더워요',       pick: true, added: 3 },
+  // ---- 3차: 진정 방법 ----
+  { name: 'calm-water',      text: '물 마시기',          pick: true, added: 3 },
+  { name: 'calm-quiet',      text: '조용한 곳에 가기',    pick: true, added: 3 },
+  { name: 'calm-breathe',    text: '천천히 숨 쉬기',      pick: true, added: 3 },
+  { name: 'calm-headphones', text: '헤드폰 쓰기',        pick: true, added: 3 },
+  { name: 'calm-object',     text: '좋아하는 물건 만지기', pick: true, added: 3 },
+  { name: 'calm-walk',       text: '걷기',              pick: true, added: 3 },
+  { name: 'calm-screen',     text: '쉬는 화면 보기',      pick: true, added: 3 }
 ];
 
 window.symbolURL = function (name) {

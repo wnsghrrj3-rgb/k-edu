@@ -176,13 +176,15 @@
       if (!tb || tb.querySelector('.rest-btn')) return;
       var b = el('button', 'btn quiet rest-btn', '쉬고 싶어요');
       b.type = 'button';
-      b.addEventListener('click', function () {
-        if (window.Speak) Speak.stop();
-        ssSet(RETURN_KEY, { url: location.href, state: getState ? getState() : null });
-        location.href = 'rest.html?from=child';
-      });
+      b.addEventListener('click', function () { goRest(getState ? getState() : null); });
       tb.appendChild(b);
     });
+  }
+  // 감각 휴식으로 가면서 돌아올 자리를 잠깐 적어 둔다
+  function goRest(state) {
+    if (window.Speak) Speak.stop();
+    ssSet(RETURN_KEY, { url: location.href, state: state });
+    location.href = 'rest.html?from=child';
   }
   // 감각 휴식의 '돌아가기'
   function restReturn() {
@@ -207,6 +209,7 @@
     KIND_LABEL: { steps: '단계 안내', schedule: '일과표', story: '상황 이야기', choice: '선택판', social: '사회 상황 연습' },
     CHILD_PAGE: { steps: 'steps.html', schedule: 'schedule.html', story: 'story.html', choice: 'choice.html', social: 'social.html' },
     addRestButton: addRestButton,
+    goRest: goRest,
     restReturn: restReturn,
     hasRestReturn: hasRestReturn,
     takeRestore: takeRestore,

@@ -27,7 +27,34 @@ window.CARDS = {
     { id: 'hungry', text: '배고파요',           symbol: 'body-hungry' },
     { id: 'toilet', text: '화장실 가고 싶어요', symbol: 'body-toilet' },
     { id: 'hot',    text: '더워요',             symbol: 'body-hot' }
-  ]
+  ],
+  // 나만의 진정 방법 기본 카드. 프로필마다 셋에서 여섯 장을 고른다.
+  calm: [
+    { id: 'water',      text: '물 마시기',            symbol: 'calm-water' },
+    { id: 'quiet',      text: '조용한 곳에 가기',      symbol: 'calm-quiet' },
+    { id: 'breathe',    text: '천천히 숨 쉬기',        symbol: 'calm-breathe' },
+    { id: 'headphones', text: '헤드폰 쓰기',          symbol: 'calm-headphones' },
+    { id: 'object',     text: '좋아하는 물건 만지기',   symbol: 'calm-object' },
+    { id: 'walk',       text: '걷기',                symbol: 'calm-walk' },
+    { id: 'screen',     text: '쉬는 화면 보기',        symbol: 'calm-screen' }
+  ],
+  calmDefault: ['water', 'quiet', 'breathe', 'headphones']
+};
+
+// 프로필의 진정 방법 카드: 기본 카드(사진으로 바꿀 수 있음) + 교사가 더한 카드
+window.CARDS.calmAll = function (s) {
+  var photos = s.calmPhotos || {};
+  var base = CARDS.calm.map(function (c) { return Object.assign({}, c, { photo: photos[c.id] || null }); });
+  var custom = (s.calmCustom || []).map(function (c) { return { id: c.id, text: c.text, symbol: null, photo: c.photo || null, custom: true }; });
+  return base.concat(custom);
+};
+// 아이 화면에 보일 카드. 고른 카드가 없으면 기본 넷.
+window.CARDS.calmFor = function (s) {
+  var all = CARDS.calmAll(s);
+  var ids = (s.calmCards && s.calmCards.length) ? s.calmCards : CARDS.calmDefault;
+  var out = ids.map(function (id) { return all.find(function (c) { return c.id === id; }); }).filter(Boolean);
+  if (!out.length) out = CARDS.calmDefault.map(function (id) { return all.find(function (c) { return c.id === id; }); });
+  return out;
 };
 
 // 프로필 설정에 따라 첫 화면에 보일 기분 카드(모르겠어요 빼고)

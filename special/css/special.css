@@ -837,3 +837,33 @@ body.story .caption .text {
 .seg.checks { flex-wrap: wrap; }
 .check-line { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .check-line input { width: 22px; height: 22px; }
+
+/* ---- 나만의 진정 방법: 천천히 숨 쉬기 ---- */
+.breathe-box { position: relative; background: #FFFFFF; }
+.breathe-circle {
+  width: min(70%, 80vh);
+  max-height: 92%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #3FBF9B;
+  border: 8px solid var(--ink);
+  transform: scale(0.45);
+}
+/* 4초 동안 커지고 4초 동안 작아진다. 움직임을 켠 프로필에서만 */
+.breathe-circle.moving { animation: breathe 8s ease-in-out infinite; }
+@keyframes breathe { 0% { transform: scale(0.45); } 50% { transform: scale(1); } 100% { transform: scale(0.45); } }
+.breathe-still { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; height: 100%; padding: 16px; }
+.breathe-still figure { margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; align-items: center; justify-items: center; gap: 8px; min-height: 0; }
+.breathe-still .dot { aspect-ratio: 1; border-radius: 50%; background: #3FBF9B; border: 8px solid var(--ink); }
+.breathe-still .dot.big { height: 92%; }
+.breathe-still .dot.small { height: 44%; }
+.breathe-still figcaption { font-size: 32px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .breathe-circle.moving { animation: none; } }
+.pick-card.textonly { grid-template-rows: 1fr; align-items: center; }
+.pick-card.textonly .pick-art { display: none; }
+.pick-card.textonly .pick-text { font-size: clamp(32px, 3vw, 44px); }
+.calm-list .photo-row input.calm-check { width: 26px; height: 26px; }
+.pr-textthumb { width: 64px; height: 64px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 2px dashed var(--muted); font-weight: 700; color: var(--muted); }
+.calm-add { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.calm-add .field-label { width: 100%; margin: 0; }
+.calm-add .text-input { flex: 1 1 260px; }

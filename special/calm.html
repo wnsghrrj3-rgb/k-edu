@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>나는 이렇게 해요</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="child">
+<!-- 나만의 진정 방법: 프로필마다 고른 카드. 고른 카드가 없으면 기본 넷. -->
+<main class="child-wrap pick-wrap" id="listView">
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+  </div>
+  <h1 class="pick-title">나는 이렇게 해요</h1>
+  <div class="pick-grid" id="calmGrid"></div>
+  <div class="controls"><span class="slot"></span></div>
+</main>
+
+<main class="child-wrap big-wrap" id="bigView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+  </div>
+  <div class="card" id="bigCard"></div>
+  <div class="caption">
+    <p class="text" id="bigText"></p>
+    <button class="btn speak-btn" id="speakBtn" type="button" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 15 H14 L22 8 V32 L14 25 H8 Z"/><path d="M27 14 Q31 20 27 26"/><path d="M31 10 Q38 20 31 30"/></svg>듣기</button>
+  </div>
+  <div class="controls">
+    <button class="btn quiet back-btn" type="button">다시 고르기</button>
+    <span class="slot"></span>
+  </div>
+</main>
+
+<!-- 천천히 숨 쉬기: 움직임을 켠 프로필은 원이 4초 커지고 4초 작아진다. 끈 프로필은 정지 그림 두 장. -->
+<main class="child-wrap big-wrap" id="breatheView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+  </div>
+  <div class="card breathe-box" id="breatheCard"></div>
+  <div class="caption"><p class="text" id="breatheText">천천히 숨 쉬기</p></div>
+  <div class="controls">
+    <button class="btn quiet back-btn" type="button">다시 고르기</button>
+    <span class="slot"></span>
+  </div>
+</main>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/speak.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/pick.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var settings = null, voiceOK = false, item = null, breathTimer = 0;
+  var views = ['listView', 'bigView', 'breatheView'];
+  var reduce = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  document.querySelectorAll('.home-btn').forEach(function (b) {
+    UI.longPress(b, function () { Speak.stop(); location.href = 'index.html'; });
+  });
+  UI.fullscreenOnFirstTouch();
+  UI.addRestButton(function () { return { view: currentView(), item: item ? item.id : null }; });
+
+  function currentView() { return views.find(function (v) { return !$(v).hidden; }); }
+  function moving() { return !!settings.motion && !(reduce && reduce.matches); }
+  function show(id) {
+    Speak.stop();
+    clearInterval(breathTimer);
+    views.forEach(function (v) { $(v).hidden = v !== id; });
+    UI.swap($(id));
+  }
+  function canSpeak() { return voiceOK && settings.speak !== 'off'; }
+
+  function draw() {
+    PICK.grid($('calmGrid'), CARDS.calmFor(settings), settings, open);
+  }
+  function open(it) {
+    item = it;
+    if (it.id === 'screen') { UI.goRest({ view: 'listView', item: null }); return; }
+    if (it.id === 'breathe') { openBreathe(); return; }
+    $('speakBtn').hidden = !canSpeak();
+    show('bigView');
+    PICK.big($('bigCard'), $('bigText'), it, settings);
+    if (canSpeak()) Speak.say(it.text);
+  }
+  function openBreathe() {
+    show('breatheView');
+    var box = $('breatheCard');
+    box.innerHTML = '';
+    if (moving()) {
+      var c = UI.el('div', 'breathe-circle moving');
+      box.appendChild(c);
+      // 원이 커지는 4초 = 들이쉬어요, 작아지는 4초 = 내쉬어요 (애니메이션과 같은 시계)
+      var start = performance.now();
+      var tick = function () {
+        var half = Math.floor((performance.now() - start) / 4000) % 2;
+        $('breatheText').textContent = half === 0 ? '들이쉬어요' : '내쉬어요';
+      };
+      tick();
+      breathTimer = setInterval(tick, 100);
+    } else {
+      var st = UI.el('div', 'breathe-still');
+      [['big', '들이쉬어요'], ['small', '내쉬어요']].forEach(function (p) {
+        var f = UI.el('figure');
+        f.append(UI.el('div', 'dot ' + p[0]), UI.el('figcaption', '', p[1]));
+        st.appendChild(f);
+      });
+      box.appendChild(st);
+      $('breatheText').textContent = '천천히 숨 쉬기';
+    }
+    if (canSpeak()) Speak.say('천천히 숨 쉬어요');
+  }
+
+  document.querySelectorAll('.back-btn').forEach(function (b) {
+    b.addEventListener('click', function () { item = null; show('listView'); });
+  });
+  $('speakBtn').addEventListener('click', function () { if (item) Speak.say(item.text); });
+
+  Store.onSettings(function (s) {
+    settings = s;
+    UI.applySettings(s);
+    draw();
+    if (currentView() === 'breatheView') openBreathe();
+  });
+
+  Store.getSettings().then(function (s) {
+    settings = s;
+    UI.applySettings(s);
+    draw();
+    Speak.available.then(function (ok) { voiceOK = ok; if (!$('bigView').hidden) $('speakBtn').hidden = !canSpeak(); });
+    var back = UI.takeRestore();
+    if (back && back.item) {
+      var it = CARDS.calmFor(s).find(function (c) { return c.id === back.item; });
+      if (it) { open(it); return; }
+    }
+    show('listView');
+  });
+})();
+</script>
+</body>
+</html>

@@ -120,5 +120,128 @@
   }
 
   PF.sections.push({ draw: drawFeelings });
+
+  // ---- 나만의 진정 방법 (프로필마다 따로) ----
+  var calm = el('section', 'mk-section pf-card');
+  calm.id = 'pfCalm';
+  document.getElementById('areaSections').appendChild(calm);
+  var pendingPhoto = null;   // 새 카드에 넣을 사진(더하기 전)
+
+  function drawCalm(s) {
+    calm.innerHTML = '';
+    calm.appendChild(el('h2', '', '마음 · 나만의 진정 방법'));
+    calm.appendChild(el('p', 'set-note', '이 아이에게 보일 카드를 셋에서 여섯 장 고르세요. 하나도 고르지 않으면 기본 넷(물 마시기 · 조용한 곳에 가기 · 천천히 숨 쉬기 · 헤드폰 쓰기)이 나옵니다.'));
+    var chosen = (s.calmCards || []).slice();
+    var all = CARDS.calmAll(s);
+    var count = el('p', 'hint');
+    function setCount() {
+      var n = chosen.length;
+      count.className = 'hint' + (n > 0 && n < 3 ? ' warn' : '');
+      count.textContent = n === 0 ? '고른 카드 없음 — 기본 넷이 나옵니다.'
+        : (n < 3 ? '지금 ' + n + '장 — 셋 이상 고르세요.' : '지금 ' + n + '장');
+    }
+    var list = el('div', 'calm-list');
+    all.forEach(function (c) {
+      var row = photoRow(c, c.photo, function (key) {
+        var st = PF.get();
+        if (c.custom) {
+          var cu = (st.calmCustom || []).map(function (x) { return x.id === c.id ? Object.assign({}, x, { photo: key }) : x; });
+          PF.save({ calmCustom: cu }).then(function () { drawCalm(PF.get()); });
+        } else {
+          var p = Object.assign({}, st.calmPhotos || {});
+          p[c.id] = key;
+          PF.save({ calmPhotos: p }).then(function () { drawCalm(PF.get()); });
+        }
+      }, function () {
+        var st = PF.get();
+        if (c.custom) {
+          var cu = (st.calmCustom || []).map(function (x) { return x.id === c.id ? Object.assign({}, x, { photo: null }) : x; });
+          PF.save({ calmCustom: cu }).then(Store.gcPhotos).then(function () { drawCalm(PF.get()); });
+        } else {
+          var p = Object.assign({}, st.calmPhotos || {});
+          delete p[c.id];
+          PF.save({ calmPhotos: p }).then(Store.gcPhotos).then(function () { drawCalm(PF.get()); });
+        }
+      });
+      if (c.custom && !c.symbol) {
+        // 교사가 더한 카드는 그림 대신 글자. '그림으로 되돌리기' 대신 '사진 빼기'
+        var clr = row.querySelectorAll('.tbtn')[1];
+        if (clr) clr.textContent = '사진 빼기';
+        if (!c.photo) { var im = row.querySelector('img'); im.replaceWith(el('span', 'pr-textthumb', '글자')); }
+        var del = el('button', 'tbtn small danger', '카드 지우기');
+        del.type = 'button';
+        del.addEventListener('click', function () {
+          if (!confirm('「' + c.text + '」 카드를 지울까요?')) return;
+          var st = PF.get();
+          PF.save({
+            calmCustom: (st.calmCustom || []).filter(function (x) { return x.id !== c.id; }),
+            calmCards: (st.calmCards || []).filter(function (id) { return id !== c.id; })
+          }).then(Store.gcPhotos).then(function () { drawCalm(PF.get()); });
+        });
+        row.appendChild(del);
+      }
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'calm-check';
+      cb.value = c.id;
+      cb.checked = chosen.indexOf(c.id) >= 0;
+      cb.setAttribute('aria-label', c.text + ' 보이기');
+      cb.addEventListener('change', function () {
+        if (cb.checked && chosen.indexOf(c.id) < 0) chosen.push(c.id);
+        if (!cb.checked) chosen = chosen.filter(function (id) { return id !== c.id; });
+        PF.save({ calmCards: chosen.slice() });
+        setCount();
+        lockSix();
+      });
+      row.insertBefore(cb, row.firstChild);
+      list.appendChild(row);
+    });
+    function lockSix() {
+      list.querySelectorAll('.calm-check').forEach(function (x) { x.disabled = !x.checked && chosen.length >= 6; });
+    }
+    calm.appendChild(list);
+    calm.appendChild(count);
+    setCount();
+    lockSix();
+
+    // 새 카드 더하기: 글자(필수) + 사진(고르면)
+    var add = el('div', 'calm-add');
+    var label = el('label', 'field-label', '새 카드');
+    var txt = document.createElement('input');
+    txt.className = 'text-input';
+    txt.type = 'text';
+    txt.maxLength = 20;
+    txt.placeholder = '예: 선생님 옆에 앉기';
+    txt.id = 'calmNewText';
+    label.htmlFor = 'calmNewText';
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.hidden = true;
+    var photoBtn = el('button', 'tbtn small', pendingPhoto ? '사진 골랐음 ✓' : '사진 고르기 (없어도 됨)');
+    photoBtn.type = 'button';
+    photoBtn.addEventListener('click', function () { inp.value = ''; inp.click(); });
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      UI.shrinkPhoto(f).then(Store.putPhoto).then(function (k) { pendingPhoto = k; photoBtn.textContent = '사진 골랐음 ✓'; });
+    });
+    var addBtn = el('button', 'tbtn primary small', '카드 더하기');
+    addBtn.type = 'button';
+    var msg = el('p', 'hint');
+    addBtn.addEventListener('click', function () {
+      var t = txt.value.trim();
+      if (!t) { msg.className = 'hint warn'; msg.textContent = '카드 글자를 쓰세요.'; return; }
+      var st = PF.get();
+      var card = { id: Store.uid('c'), text: t, photo: pendingPhoto };
+      var ids = (st.calmCards || []).slice();
+      if (ids.length < 6) ids.push(card.id);
+      pendingPhoto = null;
+      PF.save({ calmCustom: (st.calmCustom || []).concat([card]), calmCards: ids }).then(function () { drawCalm(PF.get()); });
+    });
+    add.append(label, txt, photoBtn, inp, addBtn, msg);
+    calm.appendChild(add);
+  }
+  PF.sections.push({ draw: drawCalm });
   window.PFMIND = { radioRow: radioRow, photoRow: photoRow };
 })();

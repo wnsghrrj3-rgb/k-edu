@@ -23,7 +23,9 @@
     var art = el('span', 'pick-art');
     b.appendChild(art);
     b.appendChild(el('span', 'pick-text', item.text));
-    UI.cardMedia({ symbol: item.symbol, photo: item.photo }, settings).then(function (m) { art.appendChild(m); });
+    // 그림도 사진도 없는 카드(교사가 글자만 넣은 카드)는 글자만 크게
+    if (!item.symbol && !item.photo) b.classList.add('textonly');
+    else UI.cardMedia({ symbol: item.symbol, photo: item.photo }, settings).then(function (m) { art.appendChild(m); });
     if (onPick) b.addEventListener('click', function () { onPick(item, b); });
     return b;
   }
@@ -38,8 +40,10 @@
   // 가운데 크게: holder(.card) 안에 그림, 글자는 caption 에
   function big(holder, textEl, item, settings) {
     if (item.bg) holder.style.background = item.bg; else holder.style.background = '';
-    textEl.textContent = item.text;
-    return UI.cardMedia({ symbol: item.symbol, photo: item.photo }, settings).then(function (m) {
+    var textOnly = !item.symbol && !item.photo;
+    textEl.textContent = textOnly ? '' : item.text;
+    textEl.hidden = textOnly;
+    return UI.cardMedia({ symbol: item.symbol, photo: item.photo, text: item.text }, settings).then(function (m) {
       holder.innerHTML = '';
       holder.appendChild(m);
       UI.swap(holder);
