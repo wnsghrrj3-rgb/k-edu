@@ -1,6 +1,7 @@
 // 인터넷이 끊겨도 화면이 열리도록 폴더 안 파일을 기기에 담아 둔다.
-// 먼저 담아 둔 것을 보여 주고, 연결되어 있으면 뒤에서 새것으로 바꿔 둔다.
-var CACHE = 'kedu-special-v11';
+// 연결되어 있으면 늘 새것을 먼저 받아 보여 주고(올린 판이 바로 보이게), 끊겼거나 3초 넘게 늦으면 담아 둔 것을 보여 준다.
+var CACHE = 'kedu-special-v12';
+var SLOW_MS = 3000;
 // 기본 그림 목록은 js/symbols.js 한 곳에서 가져온다
 self.window = self;
 importScripts('js/symbols.js');
@@ -15,7 +16,8 @@ var FILES = [
 ].concat(self.SYMBOLS.map(function (s) { return 'img/symbols/' + s.name + '.svg'; }));
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  // 브라우저의 옛 사본을 거치지 않고 새로 받아 담는다
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (e) {
@@ -33,11 +35,25 @@ self.addEventListener('fetch', function (e) {
   var key = url.origin + url.pathname;
   e.respondWith(caches.open(CACHE).then(function (c) {
     return c.match(key).then(function (hit) {
-      var net = fetch(req).then(function (res) {
+      var net = fetch(req, { cache: 'no-cache' }).then(function (res) {
         if (res && res.ok) c.put(key, res.clone());
         return res;
-      }).catch(function () { return hit; });
-      return hit || net;
+      });
+      if (!hit) return net;
+      // 새것이 오면 새것, 끊겼거나 너무 늦으면 담아 둔 것
+      return new Promise(function (resolve) {
+        var done = false;
+        var t = setTimeout(function () { if (!done) { done = true; resolve(hit); } }, SLOW_MS);
+        net.then(function (res) {
+          if (done) return;
+          done = true; clearTimeout(t);
+          resolve(res && res.ok ? res : hit);
+        }, function () {
+          if (done) return;
+          done = true; clearTimeout(t);
+          resolve(hit);
+        });
+      });
     });
   }));
 });
