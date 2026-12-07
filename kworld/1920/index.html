@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>독립군의 1920년 — 봉오동 · 시간 탐험대</title>
+<title>독립군의 1920년 — 간도 · 봉오동 · 시간 탐험대</title>
 <script src="/kedu_scope.js"></script>
 <script type="importmap">
 { "imports": { "three": "/labs/vendor/three185/three.module.min.js" } }
@@ -20,7 +20,7 @@ body.titling #bands,body.titling #time,body.titling #mini,body.titling #todo,bod
 body:before,body:after{content:'';position:fixed;left:0;right:0;height:0;background:#07090a;z-index:7;transition:height .7s cubic-bezier(.6,0,.2,1);pointer-events:none}
 body:before{top:0}body:after{bottom:0}
 body.cine:before,body.cine:after{height:9vh}
-body.cine #bands,body.cine #time,body.cine #mini,body.cine #todo,body.cine #mis,body.cine #keys2,body.cine #lure,body.cine #vbar{opacity:0;transition:opacity .4s}
+body.cine #bands,body.cine #time,body.cine #mini,body.cine #todo,body.cine #mis,body.cine #keys2,body.cine #lure,body.cine #vbar,body.cine #ice,body.cine #gap{opacity:0;transition:opacity .4s}
 #bands,#time,#mini,#todo,#mis,#keys2{transition:opacity .4s}
 /* ───── 띠 다섯 ───── */
 #bands{z-index:5;position:fixed;left:14px;top:12px;display:flex;gap:5px;pointer-events:none;flex-wrap:wrap;max-width:calc(100vw - 260px)}
@@ -85,6 +85,18 @@ body #mis.all{border-left-color:#3fb46a}
 #lure .fb{margin-top:6px;height:7px;border-radius:4px;background:rgba(14,18,14,.7);overflow:hidden}#lure .fire{display:block;height:100%;width:0;background:linear-gradient(90deg,#e0a040,#e04a20)}
 #lure .fl{font-size:11.5px;color:#f2e2c0;font-weight:800;text-shadow:0 1px 2px #000;margin-top:2px}
 #lure.near .lt{color:#ff9a7a;animation:pul .5s infinite}#lure.far .lt{color:#ffd780}#lure.ok .lt{color:#b8f0b0}#lure.turned .lt{color:#ff8a6a}
+/* 1막: 금 간 얼음 · 사이 눈금(따라가기 · 줄 이끌기 · 줄 맞춰 걷기 — 장이 칸 이름을 정한다) */
+#ice{bottom:86px;width:min(360px,72vw)}
+#ice .tr{height:12px}#ice .tr i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#cfe2ee,#8ab4d0 50%,#e05030)}
+#ice.warn .lt{color:#ffd780}#ice.hot .lt{color:#ff8a6a;animation:pul .5s infinite}
+#gap{bottom:30px}
+#gap .tr{background:linear-gradient(90deg,rgba(200,64,46,.85) 0,rgba(200,64,46,.85) var(--a,20%),rgba(60,150,80,.85) var(--a,20%),rgba(60,150,80,.85) var(--b,62%),rgba(216,169,74,.8) var(--b,62%))}
+#gap .tr small{position:absolute;top:1px;font-size:11px;font-weight:900;color:rgba(255,255,255,.92)}
+#gap .mk{position:absolute;top:-7px;width:0;height:0;transform:translateX(-50%)}
+#gap .mk:before{content:var(--ic,'🏃');position:absolute;left:-12px;top:-4px;font-size:22px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+#gap .fb{margin-top:6px;height:7px;border-radius:4px;background:rgba(14,18,14,.7);overflow:hidden}#gap .fire{display:block;height:100%;width:0;background:linear-gradient(90deg,#e0c060,#e04a20)}
+#gap .fl{font-size:11.5px;color:#f2e2c0;font-weight:800;text-shadow:0 1px 2px #000;margin-top:2px}
+#gap.near .lt{color:#ff9a7a;animation:pul .5s infinite}#gap.far .lt{color:#ffd780}#gap.ok .lt{color:#b8f0b0}
 #vbar{bottom:86px}
 #vbar .tr{background:linear-gradient(90deg,rgba(80,90,70,.75),rgba(60,70,56,.75))}
 #vbar .span{position:absolute;top:3px;height:12px;border-radius:6px;background:linear-gradient(90deg,#b84030,#e06040);box-shadow:0 0 8px rgba(224,80,50,.6)}
@@ -198,7 +210,7 @@ body:not(.titling) #back2{display:none}
   .tag{font-size:13px}
   #title .tbox{padding:4vh 16px}#title:before{background:linear-gradient(180deg,rgba(10,16,12,.86),rgba(10,16,12,.72))}
   #title .acts{grid-template-columns:repeat(2,1fr)}#title .roles{grid-template-columns:1fr}
-  #lure{bottom:230px}#vbar{bottom:250px}#det{bottom:200px}
+  #lure{bottom:230px}#vbar{bottom:250px}#det{bottom:200px}#gap{bottom:230px}#ice{bottom:250px}
 }
 </style>
 </head>
@@ -206,7 +218,7 @@ body:not(.titling) #back2{display:none}
 <canvas id="c"></canvas>
 <div id="vig"></div>
 <div id="bands"></div>
-<div id="time" class="band">1920년 여름 <b><i></i></b></div>
+<div id="time" class="band">1920년 <b><i></i></b></div>
 <canvas id="mini" width="352" height="460"></canvas>
 <div id="todo"></div>
 <div id="right"><span id="rot"><button class="pill rb" id="bL">⟲</button><button class="pill rb" id="bR">⟳</button></span><button class="pill" id="bView">👁 위에서</button></div>
@@ -218,6 +230,8 @@ body:not(.titling) #back2{display:none}
 <div id="det"><div class="l">들킴</div><b><i></i></b></div>
 <div id="lure" class="gauge"><div class="lt">딱 좋다</div><div class="tr"><small style="left:6px">너무 가깝다</small><small style="left:34%">딱 좋다</small><small style="right:8px">너무 멀다</small><span class="mk"></span></div><div class="fb"><i class="fire"></i></div><div class="fl">🔥 적의 노여움 — 0이 되면 돌아선다</div></div>
 <div id="vbar" class="gauge"><div class="lt"></div><div class="tr"><span class="span"></span><span class="jang"></span><span class="exit"></span></div></div>
+<div id="ice" class="gauge"><div class="lt">금 간 얼음</div><div class="tr"><i></i></div></div>
+<div id="gap" class="gauge"><div class="lt"></div><div class="tr"><small class="z0" style="left:6px"></small><small class="z1" style="left:34%"></small><small class="z2" style="right:8px"></small><span class="mk"></span></div><div class="fb"><i class="fire"></i></div><div class="fl"></div></div>
 <div id="spot"></div>
 <div id="jobl"></div>
 <div id="pop"></div>
@@ -234,6 +248,6 @@ body:not(.titling) #back2{display:none}
 <button class="btn" id="bFlag">깃발</button>
 <a id="back2" href="/kworld/scenes.html">← 케이월드 장면</a>
 <div id="ov"><div class="box"></div></div>
-<script type="module" src="./main.js?v=1"></script>
+<script type="module" src="./main.js?v=2"></script>
 </body>
 </html>

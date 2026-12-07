@@ -1,7 +1,7 @@
 /* 독립군의 1920년 · 막 · 자리 · 값(2026-12-07, 설계 「큰판셋 v1」 ③ B-2 · B-3 · B-4)
-   지금 열린 것: 2막 「봉오동」 세 장 + 자리 「척후」. 나머지는 첫 화면에 회색으로 보이고 까닭을 한 줄 붙인다(설계 ① 2). */
+   지금 열린 것: 1막 「강을 건넌 사람들」 세 장(12-08 B 차례 2) + 2막 「봉오동」 세 장 + 자리 「척후」. 나머지는 첫 화면에 회색으로 보이고 까닭을 한 줄 붙인다(설계 ① 2). */
 export const ACTS = [
-  { n: 1, season: '봄', name: '강을 건넌 사람들', chs: 3, what: '간도 마을에 자리 잡고, 배우고, 무기를 나른다', open: false, why: '다음 차례에 만든다' },
+  { n: 1, season: '봄', name: '강을 건넌 사람들', chs: 3, what: '간도 마을에 자리 잡고, 배우고, 무기를 나른다', open: true },
   { n: 2, season: '여름', name: '봉오동', chs: 3, what: '적을 골짜기로 꾀어 들여 이긴다', open: true },
   { n: 3, season: '가을', name: '숲으로', chs: 2, what: '큰 군대가 온다. 마을을 떠나 숲으로', open: false, why: '다음 차례에 만든다' },
   { n: 4, season: '가을', name: '청산리 엿새', chs: 7, what: '백운평 · 완루구 · 천수평 · 어랑촌 · 고동하', open: false, why: '지금은 따로 해 볼 수 있다 — 2·3막과 잇는 것은 뒤 차례', link: '/kworld/cheongsan/' },
@@ -12,6 +12,9 @@ export const ROLES = [
   { k: 'runner', name: '연락원', who: '포수의 아이', can: '부대와 마을 사이를 뛴다 · 지름길 · 검문 넘기기', cant: '한곳에 머물지 못한다', open: false, why: '뒤 차례에 만든다' }];
 /* 장: 지금 만든 것만(차례대로). id 는 막·장 */
 export const CHS = [
+  { id: 'b11', act: 1, n: 1, title: '강을 건너는 밤', when: '1920년 봄 · 얼음이 풀리는 밤', place: '두만강 · 조선 쪽 강가' },
+  { id: 'b12', act: 1, n: 2, title: '간도 마을', when: '며칠 뒤 · 봄날 한낮', place: '봉오동 상촌' },
+  { id: 'b13', act: 1, n: 3, title: '훈련과 짐', when: '한 달 뒤 · 낮부터 밤까지', place: '상촌 학교 마당 · 북쪽 고개' },
   { id: 'b21', act: 2, n: 1, title: '꾀어내기', when: '1920년 여름 · 한낮', place: '두만강 가 나루' },
   { id: 'b22', act: 2, n: 2, title: '골짜기 준비', when: '그날 밤 · 새벽까지', place: '봉오동 상촌' },
   { id: 'b23', act: 2, n: 3, title: '봉오동 전투', when: '이튿날 · 한낮', place: '봉오동 상촌 골짜기' }];
@@ -19,9 +22,11 @@ export const CHS = [
 export const BANDS = [
   { k: 'troop', icon: '👥', name: '부대', bad: 'down', col: '#7ad07a' }, { k: 'ammo', icon: '🎯', name: '탄약', bad: 'down', col: '#e8c050' }, { k: 'hunger', icon: '🍚', name: '배고픔', bad: 'up', col: '#e8904a' },
   { k: 'village', icon: '🏘', name: '마을', bad: 'down', col: '#8ec8f0', tip: '우리를 돕는 마을의 믿음 — 밥 · 소식 · 숨을 곳' }, { k: 'trace', icon: '👣', name: '흔적', bad: 'up', col: '#c89870', tip: '우리가 다녀간 표시 — 5막에서 값을 치른다' }];
+/* 1막을 처음 할 때 값: 부대는 아직 다 모이지 않았고(사람이 모이면 오른다) 탄약은 거의 없다(3장에서 짐을 나르면 오른다) */
+export const BAND1 = { troop: 72, ammo: 18, hunger: 42, village: 40, trace: 0 };
 /* 2막을 처음 할 때 값(1막을 보통으로 한 셈) */
 export const BAND0 = { troop: 92, ammo: 56, hunger: 30, village: 55, trace: 12 };
 /* 장 골라서 할 때 처음 값 */
-export const PRESET = { b21: {}, b22: { troop: 88, ammo: 48, hunger: 44, village: 55, trace: 16 }, b23: { troop: 88, ammo: 48, hunger: 40, village: 64, trace: 14 } };
-export const PRESET_T = { b21: {}, b22: { lure: 2, anger: 60 }, b23: { lure: 2, anger: 60, grade: 'B', bigAt: 'west', stopAt: 'north', villUp: 1, upN: 10, upAll: 12 } };
-export const SAVE_KEY = 'kworld_1920_save_v1';
+export const PRESET = { b11: BAND1, b12: { troop: 76, ammo: 18, hunger: 50, village: 40, trace: 4 }, b13: { troop: 78, ammo: 20, hunger: 44, village: 50, trace: 8 }, b21: {}, b22: { troop: 88, ammo: 48, hunger: 44, village: 55, trace: 16 }, b23: { troop: 88, ammo: 48, hunger: 40, village: 64, trace: 14 } };
+export const PRESET_T = { b11: {}, b12: { cross: 'B', seok: 1 }, b13: { cross: 'B', seok: 1, rice: 6, peddler: 'no', tail: 'seen' }, b21: {}, b22: { lure: 2, anger: 60 }, b23: { lure: 2, anger: 60, grade: 'B', bigAt: 'west', stopAt: 'north', villUp: 1, upN: 10, upAll: 12 } };
+export const SAVE_KEY = 'kworld_1920_save_v2', SAVE_V1 = 'kworld_1920_save_v1', V1_ORDER = ['b21', 'b22', 'b23'];

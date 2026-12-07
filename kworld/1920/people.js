@@ -17,7 +17,17 @@ export const CAST = {
   kim: { name: '김 노인', role: '상촌 사람', shirt: 0xeeeadc, pants: 0xdcd6c6, hat: 'paeraengi', civ: true },
   vil: { name: '마을 사람', role: '상촌 사람', shirt: 0xf2ede0, pants: 0xe2dccc, hat: 'scarf', civ: true },
   vilw: { name: '마을 사람', role: '상촌 사람', shirt: 0xf4f0e4, pants: 0xe6e0d0, hat: 'bun', chima: true, civ: true },
-  kid: { name: '아이', role: '상촌 아이', shirt: 0xf0e8d4, pants: 0xd8d0bc, hat: 'braid', civ: true, small: 0.72 } };
+  kid: { name: '아이', role: '상촌 아이', shirt: 0xf0e8d4, pants: 0xd8d0bc, hat: 'braid', civ: true, small: 0.72 },
+  /* 1막(봄) 사람들 — 다 꾸민 이름 */
+  seok: { name: '석이', role: '함께 쫓긴 동무', shirt: 0xd8d2c4, pants: 0x8a8678, hat: 'scarf', civ: true, mood: 'soft' },
+  mun: { name: '문 서방', role: '강을 건네주는 사람', shirt: 0x8a7a62, pants: 0x5e584a, hat: 'satgat', civ: true, mood: 'stern', beard: true },
+  suni: { name: '순이', role: '간도에서 자란 열다섯 살', shirt: 0xf2ece0, pants: 0xb04a3a, hat: 'braid', chima: true, civ: true, small: 0.9 },
+  yun: { name: '윤 교관', role: '무관 학교를 나온 교관', shirt: 0x6e6a52, pants: 0x4e4a3c, hat: 'cap', mood: 'stern', belt: true },
+  teach: { name: '박 선생', role: '상촌 학교 선생님', shirt: 0xf2eee4, pants: 0x3e3a34, hat: 'crop', civ: true, coat: true },
+  ped: { name: '낯선 장사꾼', role: '봇짐장수', shirt: 0xc8b898, pants: 0x7a6e58, hat: 'scarf', civ: true, mood: 'soft' },
+  pol: { name: '순찰', role: '강가 순찰', shirt: 0x4a4a42, pants: 0x3a3a34, hat: 'jcap', civ: true },
+  porter: { name: '짐꾼', role: '상촌 젊은이', shirt: 0xe6e0d0, pants: 0xb8b2a2, hat: 'scarf', civ: true },
+  spy: { name: '양복 입은 사내', role: '낯선 사람', shirt: 0x3e3e42, pants: 0x2e2e32, hat: 'fedora', civ: true, coat: true, mood: 'stern' } };
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 /* 다가가면 처지에 맞는 한마디 — 띠(B)와 꼬리표(T)를 보고 고른다 */
@@ -31,7 +41,14 @@ export const LINES = {
   bok: () => ['장독은 묻었소. 솥은 엎어 두었고.', '우리 바깥양반도 저 산 어딘가에 있다오.'],
   bong: () => ['형, 무서운 사람들이 와요?', '저 골을 질러가면 금방이에요!'],
   kim: () => ['무릎이 시원찮아서… 천천히 가세.', '이 골짜기에서 예순 해를 살았네.'],
-  vil: () => ['몸조심하시오.', '불은 다 껐소.'], vilw: () => ['식은 밥이라도 드시오.', '애들은 먼저 올려 보냈소.'], kid: () => ['형, 총 쏴 봤어요?'] };
+  vil: () => ['몸조심하시오.', '불은 다 껐소.'], vilw: () => ['식은 밥이라도 드시오.', '애들은 먼저 올려 보냈소.'], kid: () => ['형, 총 쏴 봤어요?'],
+  seok: (B, T) => [T.wet ? '으… 발이 얼어 버렸어.' : '만세 부르던 날 생각나? 우리 이제 진짜 가는 거야.', '네 발자국만 밟고 갈게.'],
+  mun: () => ['얼음 풀리는 밤이 제일 위험하네. 그래도 배는 못 띄우지.', '불빛이 지나가면 그대로 엎드려 있게.'],
+  suni: (B, T) => [T.rice != null ? '우리 학교 아이들이 형 오기만 기다려요.' : '저도 다 커서 무언가 하고 싶어요.', '이 골짜기 길은 제가 눈 감고도 알아요.'],
+  yun: (B, T) => [(T.train || 0) >= 2 ? '잘했다. 척후는 먼저 보고, 먼저 알리는 사람이다.' : '천천히. 줄은 맨 끝 사람 걸음으로 걷는다.'],
+  teach: () => ['아이들에게 우리말과 우리 역사를 가르칩니다.', '쌀 한 됫박이 학교 한 달을 버티게 하지요.'],
+  ped: () => ['좋은 바늘 있수. 실도 있고.', '이 마을엔 젊은이가 많구먼?'],
+  pol: () => [''], spy: () => [''], porter: () => ['짐이 무거워도 쉬지 않고 가세.', '앞사람 발만 보고 가네.'] };
 
 export function makePeople(scene, { mute = false, getS = null } = {}) {
   const { person, walkAnim } = kitPeople(scene);
@@ -39,7 +56,7 @@ export function makePeople(scene, { mute = false, getS = null } = {}) {
   /* 사람 하나: o = { shirt, pants, hat, rifle, pack, belt, satchel, beard, jcap, cloak, chima, small } */
   function mk(o) {
     const kh = o.hat === 'jcap' ? 'crop' : o.hat;
-    const m = person({ shirt: o.shirt, pants: o.pants, hat: kh, mood: o.mood || 'soft', skin: o.skin || 0xf0c48e, style: o.coat ? 'coat' : null, chima: !!o.chima }); if (o.small) m.scale.setScalar(o.small);
+    const m = person({ shirt: o.shirt, pants: o.pants, hat: kh, mood: o.mood || 'soft', skin: o.skin || 0xf0c48e, style: o.coat ? 'coat' : null, chima: !!o.chima, lantern: !!o.lantern }); if (o.small) m.scale.setScalar(o.small);
     m.rotation.order = 'YXZ';
     const tn = { shirt: o.shirt, pants: o.pants, cloth: o.scarf || 0xb8a888 };
     const add = (n, to = m) => { if (!n || !ART[n]) return null; const a = art(n, tn); to.add(a); return a; };
@@ -58,7 +75,7 @@ export function makePeople(scene, { mute = false, getS = null } = {}) {
       const S = getS && getS(); p.cool = (p.cool || 0) - dt; if (S && S.mode === 'play' && p.cool <= 0 && LINES[p.key] && !p.quiet && dist(p.x, p.z, px, pz) < 3.6 && !(p.m._talk && p.m._talk.t > 0)) { p.cool = 14; talk(p, pick(LINES[p.key](S.band, S.tags)), 3.2); } const d = dist(p.x, p.z, p.tx, p.tz); let mv = false;
       if (d > 0.4) { const v = Math.min(d, p.speed * dt); p.x += (p.tx - p.x) / d * v; p.z += (p.tz - p.z) / d * v; p.ry = Math.atan2(p.tx - p.x, p.tz - p.z); mv = true; }
       else if (p.look === 'me' && dist(p.x, p.z, px, pz) < 9) { const to = Math.atan2(px - p.x, pz - p.z); p.ry += Math.atan2(Math.sin(to - p.ry), Math.cos(to - p.ry)) * Math.min(1, dt * 5); }
-      const prone = p.pose === 'prone', y = Hq(p.x, p.z);
+      const prone = p.pose === 'prone', y0 = p.yAt ? p.yAt(p.x, p.z) : null, y = y0 != null ? y0 : Hq(p.x, p.z);   /* yAt: 장이 정한 바닥(얼음장 위) */
       p.m.position.set(p.x, y + (prone ? 0.28 : 0), p.z); p.m.rotation.y = p.ry; p.m.rotation.x = prone ? 1.42 : p.pose === 'kneel' ? 0.15 : p.pose === 'bent' ? 0.22 : 0;
       walkAnim(p.m, t * (mv ? (p.speed < 2.4 ? 7 : 10) : 0) + p.x, mv); p.moving = mv;
       if (p.pose === 'cough') { p.m.rotation.x = 1.25 + Math.max(0, Math.sin(t * 9)) * 0.15; p.m.position.y = y + 0.32; } }

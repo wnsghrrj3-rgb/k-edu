@@ -5,6 +5,8 @@ import { ART, artGeo, artMat, rng, dist, canvasTex } from '../scene/kit.js';
 import { MAP_W, MAP_H, Hq, slopeAt, mainD, floorAt, VILLAGES, SCHOOL, PEAKS, WATER_Y } from './map.js';
 
 const F = (...n) => n.find((x) => ART[x]) || null;
+/* 여름 밭(옥수수 · 조 · 콩)과 허수아비 — 1막(이른 봄)에는 감춘다 */
+export const SUMMER_FIELDS = [];
 export const HOUSE = (k) => [F('bo_house', 'cs_loghouse'), F('bo_house_b', 'cs_loghouse_b', 'cs_loghouse'), F('bo_house_c', 'cs_loghouse_c', 'cs_loghouse')][k % 3];
 
 export function dressWorld({ scene, forest, avoid = () => false, lite = false }) {
@@ -39,10 +41,10 @@ export function dressVillage(putArt, houses, { seed = 1, well = null, fields = t
     if (i % 2 === 0) { const stk = F('bo_stack', 'cs_haystack'); if (stk) putArt(stk, x + c * 5 - s * 2.6, z - s * 5 - c * 2.6, q() * 6, 0.9 + q() * 0.3); }
     if (i % 3 === 1) { const j = F('bo_jars'); if (j) putArt(j, x + c * 2.6 - s * 3.2, z - s * 2.6 - c * 3.2, ry, 1); }
     if (i % 4 === 2) { const jg = F('bo_jige'); if (jg) putArt(jg, x + s * 3.3, z + c * 3.3, ry + 0.4, 1); }
-    if (fields) { const fn = [F('bo_field_corn'), F('bo_field_millet'), F('bo_field_bean')].filter(Boolean); if (fn.length) for (let f = 0; f < 2; f++) { const a = ry + (f ? 2.4 : -2.2) + (q() - 0.5) * 0.6, rr = 13 + q() * 6, fx = x + Math.cos(a) * rr, fz = z + Math.sin(a) * rr; if (Math.abs(Hq(fx, fz) - floorAt(fx, fz)) < 1.5 && Math.abs(mainD(fx, fz)[0]) > 5) putArt(fn[(i + f) % fn.length], fx, fz, ry, 1); } } });
+    if (fields) { const fn = [F('bo_field_corn'), F('bo_field_millet'), F('bo_field_bean')].filter(Boolean); if (fn.length) for (let f = 0; f < 2; f++) { const a = ry + (f ? 2.4 : -2.2) + (q() - 0.5) * 0.6, rr = 13 + q() * 6, fx = x + Math.cos(a) * rr, fz = z + Math.sin(a) * rr; if (Math.abs(Hq(fx, fz) - floorAt(fx, fz)) < 1.5 && Math.abs(mainD(fx, fz)[0]) > 5) SUMMER_FIELDS.push(putArt(fn[(i + f) % fn.length], fx, fz, ry, 1)); } } });
   const cx = sx / houses.length, cz = sz / houses.length, wl = F('bo_well', 'cs_well'); if (wl) putArt(wl, well ? well[0] : cx + 1.5, well ? well[1] : cz + 4.5, q() * 3);
   const cart = F('bo_cart', 'cs_cart'); if (cart) putArt(cart, cx - 5, cz + 6, 0.6 + q());
-  const sc = F('bo_scarecrow'); if (sc && fields) putArt(sc, cx + 16, cz - 12, q() * 3);
+  const sc = F('bo_scarecrow'); if (sc && fields) SUMMER_FIELDS.push(putArt(sc, cx + 16, cz - 12, q() * 3));
   return out;
 }
 /* 나루: 나룻배 · 널 · 버드나무 대신 큰 나무 */
