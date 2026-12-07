@@ -97,29 +97,8 @@
     return Object.assign({ id: Store.uid('c'), text: '', symbol: null, photo: null }, extra);
   }
 
-  // ---- 사진 줄이기: 긴 변 1024px 이하 JPEG ----
-  function shrink(file) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        var w = img.naturalWidth, h = img.naturalHeight;
-        var k = Math.min(1, 1024 / Math.max(w, h));
-        w = Math.max(1, Math.round(w * k));
-        h = Math.max(1, Math.round(h * k));
-        var c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        var ctx = c.getContext('2d');
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, 0, 0, w, h);
-        URL.revokeObjectURL(url);
-        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('jpeg')); }, 'image/jpeg', 0.85);
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
-      img.src = url;
-    });
-  }
+  // ---- 사진 줄이기: 긴 변 1024px 이하 JPEG (ui.js) ----
+  function shrink(file) { return UI.shrinkPhoto(file); }
   function storePhotos(files) {
     files = Array.prototype.slice.call(files || []);
     var keys = [], i = 0;

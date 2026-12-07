@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기분 고르기</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="child">
+<!-- 정답이 없는 화면. 고른 기분은 어디에도 저장하지 않는다. -->
+<main class="child-wrap pick-wrap" id="moodView">
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+  </div>
+  <h1 class="pick-title">지금 기분이 어때요?</h1>
+  <div class="pick-grid" id="moodGrid"></div>
+  <div class="controls">
+    <span class="slot"></span>
+    <button class="btn quiet" id="bodyBtn" type="button" hidden>몸이 불편해요</button>
+  </div>
+</main>
+
+<main class="child-wrap pick-wrap" id="wantView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+    <div class="mood-chip" hidden></div>
+  </div>
+  <h1 class="pick-title">어떻게 하고 싶어요?</h1>
+  <div class="pick-grid" id="wantGrid"></div>
+  <div class="controls">
+    <button class="btn quiet back-btn" type="button">다시 고르기</button>
+    <span class="slot"></span>
+  </div>
+</main>
+
+<main class="child-wrap pick-wrap" id="bodyView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+  </div>
+  <h1 class="pick-title">무엇이 불편해요?</h1>
+  <div class="pick-grid" id="bodyGrid"></div>
+  <div class="controls">
+    <button class="btn quiet back-btn" type="button">다시 고르기</button>
+    <span class="slot"></span>
+  </div>
+</main>
+
+<!-- 고른 카드를 가운데 크게: 교사에게 보여 주는 화면 -->
+<main class="child-wrap big-wrap" id="bigView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+    <div class="mood-chip" hidden></div>
+  </div>
+  <div class="card" id="bigCard"></div>
+  <div class="caption">
+    <p class="text" id="bigText"></p>
+    <button class="btn speak-btn" id="speakBtn" type="button" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 15 H14 L22 8 V32 L14 25 H8 Z"/><path d="M27 14 Q31 20 27 26"/><path d="M31 10 Q38 20 31 30"/></svg>듣기</button>
+  </div>
+  <div class="controls">
+    <button class="btn quiet back-btn" type="button">다시 고르기</button>
+    <button class="btn primary next" id="goRestBtn" type="button" hidden>쉬러 가기</button>
+  </div>
+</main>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/speak.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/pick.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var settings = null, voiceOK = false;
+  var mood = null;          // 지금 고른 기분: 화면에만 있고 저장하지 않는다
+  var bigFrom = 'want', bigItem = null;
+  var views = ['moodView', 'wantView', 'bodyView', 'bigView'];
+
+  document.querySelectorAll('.home-btn').forEach(function (b) {
+    UI.longPress(b, function () { Speak.stop(); location.href = 'index.html'; });
+  });
+  UI.fullscreenOnFirstTouch();
+  // 쉬고 싶어요에서 돌아올 자리: 화면과 하고 싶은 것/불편한 것만(기분은 남기지 않는다)
+  UI.addRestButton(function () {
+    var v = views.find(function (id) { return !$(id).hidden; });
+    return { view: v, from: bigFrom, item: bigItem ? bigItem.id : null };
+  });
+
+  function show(id) {
+    Speak.stop();
+    views.forEach(function (v) { $(v).hidden = v !== id; });
+    UI.swap($(id));
+  }
+  function moodItem(m) {
+    var photo = settings.moodPhotos && settings.moodPhotos[m.id];
+    return Object.assign({}, m, { photo: photo || null });
+  }
+  function drawChips() {
+    document.querySelectorAll('.mood-chip').forEach(function (c) {
+      c.innerHTML = '';
+      c.hidden = !mood;
+      if (!mood) return;
+      var img = document.createElement('img');
+      img.src = symbolURL(mood.symbol);
+      img.alt = '';
+      c.style.background = mood.bg;
+      c.append(img, UI.el('span', '', mood.text));
+    });
+  }
+
+  function drawMoods() {
+    var items = CARDS.moodsFor(settings).concat([CARDS.moodUnknown]).map(moodItem);
+    PICK.grid($('moodGrid'), items, settings, function (m) {
+      mood = m;
+      drawChips();
+      show('wantView');
+    });
+    $('bodyBtn').hidden = !settings.bodyCards;
+  }
+  function drawWants() {
+    PICK.grid($('wantGrid'), CARDS.wants, settings, function (w) { openBig('want', w); });
+  }
+  function drawBody() {
+    PICK.grid($('bodyGrid'), CARDS.body, settings, function (b) { openBig('body', b); });
+  }
+  function openBig(from, item) {
+    bigFrom = from;
+    bigItem = item;
+    $('goRestBtn').hidden = !(from === 'want' && item.id === 'rest');
+    $('speakBtn').hidden = !voiceOK || settings.speak === 'off';
+    show('bigView');
+    PICK.big($('bigCard'), $('bigText'), item, settings);
+    if (voiceOK && settings.speak !== 'off') Speak.say(item.text);
+  }
+
+  $('bodyBtn').addEventListener('click', function () { show('bodyView'); });
+  $('wantView').querySelector('.back-btn').addEventListener('click', function () { mood = null; drawChips(); show('moodView'); });
+  $('bodyView').querySelector('.back-btn').addEventListener('click', function () { show('moodView'); });
+  $('bigView').querySelector('.back-btn').addEventListener('click', function () {
+    bigItem = null;
+    show(bigFrom === 'body' ? 'bodyView' : 'wantView');
+  });
+  $('goRestBtn').addEventListener('click', function () { Speak.stop(); location.href = 'calm.html'; });
+  $('speakBtn').addEventListener('click', function () { if (bigItem) Speak.say(bigItem.text); });
+
+  function drawAll() { drawMoods(); drawWants(); drawBody(); }
+  Store.onSettings(function (s) { settings = s; UI.applySettings(s); drawAll(); });
+
+  Store.getSettings().then(function (s) {
+    settings = s;
+    UI.applySettings(s);
+    drawAll();
+    Speak.available.then(function (ok) { voiceOK = ok; });
+    var back = UI.takeRestore();
+    if (back && back.view === 'bigView' && back.item) {
+      var list = back.from === 'body' ? CARDS.body : CARDS.wants;
+      var it = list.find(function (x) { return x.id === back.item; });
+      if (it) { openBig(back.from, it); return; }
+    }
+    if (back && views.indexOf(back.view) >= 0 && back.view !== 'bigView') { show(back.view); return; }
+    show('moodView');
+  });
+})();
+</script>
+</body>
+</html>

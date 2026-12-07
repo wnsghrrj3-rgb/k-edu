@@ -8,7 +8,7 @@ window.AREAS = [
     kinds: ['schedule', 'steps', 'story'], ready: true },
   { id: 'mind', title: '마음', sub: '기분 고르기 · 나만의 진정 방법', icon: 'mood-good',
     items: [
-      { title: '기분 고르기', sub: '지금 기분과 하고 싶은 것', icon: 'mood-good', href: 'feelings.html', ready: false },
+      { title: '기분 고르기', sub: '지금 기분과 하고 싶은 것', icon: 'mood-good', href: 'feelings.html', ready: true },
       { title: '나만의 진정 방법', sub: '아이가 고른 방법 카드', icon: 'calm-breathe', href: 'calm.html', ready: false }
     ] },
   { id: 'choose', title: '고르기', sub: '선택판', icon: 'pick-blocks', kinds: ['choice'], ready: false,

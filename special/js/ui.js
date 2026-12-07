@@ -52,6 +52,30 @@
     });
   }
 
+  // 사진 줄이기: 긴 변 1024px 이하 JPEG (만들기·프로필이 같이 씀)
+  function shrinkPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var k = Math.min(1, 1024 / Math.max(w, h));
+        w = Math.max(1, Math.round(w * k));
+        h = Math.max(1, Math.round(h * k));
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('jpeg')); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+
   // 2초 동안 길게 눌러야 동작하는 버튼. 누르는 동안 테두리가 차오른다.
   function longPress(btn, onDone, ms) {
     ms = ms || 2000;
@@ -188,6 +212,7 @@
     takeRestore: takeRestore,
     applySettings: applySettings,
     cardMedia: cardMedia,
+    shrinkPhoto: shrinkPhoto,
     longPress: longPress,
     swap: swap,
     el: el,

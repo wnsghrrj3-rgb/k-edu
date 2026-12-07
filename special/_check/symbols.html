@@ -19,9 +19,10 @@
 <div class="grid" id="g"></div>
 <script src="../js/symbols.js"></script>
 <script>
-  // ?new=1 이면 2차에 새로 그린 그림만
-  var list = new URLSearchParams(location.search).get('new') === '1'
-    ? SYMBOLS.filter(function (s) { return s.added === 2; }) : SYMBOLS;
+  // ?new=2 · ?new=3 이면 그 차례에 새로 그린 그림만 (?new=1 은 2차)
+  var nw = new URLSearchParams(location.search).get('new');
+  var wantAdded = nw === '1' ? 2 : Number(nw);
+  var list = nw ? SYMBOLS.filter(function (s) { return s.added === wantAdded; }) : SYMBOLS;
   document.getElementById('n').textContent = list.length;
   list.forEach(function (s) {
     var f = document.createElement('figure');

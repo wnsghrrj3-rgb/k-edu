@@ -22,7 +22,25 @@ window.SYMBOLS = [
   { name: 'home',       text: '집에 가요',          pick: true, added: 2 },
   { name: 'calendar',   text: '오늘 할 일이 있어요',  pick: true, added: 2 },
   { name: 'changed',    text: '바뀌었어요',         pick: false },
-  { name: 'done',       text: '끝',                pick: false }
+  { name: 'done',       text: '끝',                pick: false },
+  // ---- 3차: 기분(얼굴은 기분 그림만) ----
+  { name: 'mood-good',    text: '좋아요',       pick: true, added: 3 },
+  { name: 'mood-okay',    text: '괜찮아요',     pick: true, added: 3 },
+  { name: 'mood-upset',   text: '속상해요',     pick: true, added: 3 },
+  { name: 'mood-angry',   text: '화나요',       pick: true, added: 3 },
+  { name: 'mood-scared',  text: '무서워요',     pick: true, added: 3 },
+  { name: 'mood-tired',   text: '피곤해요',     pick: true, added: 3 },
+  { name: 'mood-unknown', text: '모르겠어요',   pick: true, added: 3 },
+  { name: 'want-rest',    text: '쉬고 싶어요',  pick: true, added: 3 },
+  { name: 'want-help',    text: '도와주세요',   pick: true, added: 3 },
+  { name: 'want-alone',   text: '혼자 있고 싶어요', pick: true, added: 3 },
+  { name: 'want-talk',    text: '이야기하고 싶어요', pick: true, added: 3 },
+  { name: 'body-noisy',   text: '시끄러워요',   pick: true, added: 3 },
+  { name: 'body-bright',  text: '눈이 부셔요',  pick: true, added: 3 },
+  { name: 'body-hurt',    text: '아파요',       pick: true, added: 3 },
+  { name: 'body-hungry',  text: '배고파요',     pick: true, added: 3 },
+  { name: 'body-toilet',  text: '화장실 가고 싶어요', pick: true, added: 3 },
+  { name: 'body-hot',     text: '더워요',       pick: true, added: 3 }
 ];
 
 window.symbolURL = function (name) {
