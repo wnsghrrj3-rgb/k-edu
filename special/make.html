@@ -18,7 +18,9 @@
     <div class="seg" role="radiogroup" aria-label="종류" style="margin-bottom:12px">
       <label><input type="radio" name="kind" value="steps">단계 안내 <span class="set-note" style="margin:0 0 0 8px">한 장씩 '다음'</span></label>
       <label><input type="radio" name="kind" value="schedule">일과표 <span class="set-note" style="margin:0 0 0 8px">'지금'과 '다음'</span></label>
+      <label><input type="radio" name="kind" value="story">상황 이야기 <span class="set-note" style="margin:0 0 0 8px">한 장씩, 두 줄까지</span></label>
     </div>
+    <p class="hint" id="storyHint" hidden>상황 이야기는 아이가 말하는 것처럼 '나'의 말로 씁니다. (예: 내 차례를 기다려요.) 그림 없이 글자만 있는 카드도 넣을 수 있습니다.</p>
     <input class="mk-title" id="title" type="text" placeholder="제목 (예: 급식 먹기)" aria-label="제목" autocomplete="off">
   </section>
 
@@ -27,6 +29,7 @@
     <div class="mk-add">
       <button class="tbtn primary" id="addPhotoBtn" type="button">사진 넣기</button>
       <button class="tbtn" id="addSymbolBtn" type="button">기본 그림 넣기</button>
+      <button class="tbtn" id="addTextBtn" type="button" hidden>글자 카드 넣기</button>
       <input type="file" id="photoInput" accept="image/*" multiple hidden>
       <input type="file" id="photoOne" accept="image/*" hidden>
     </div>
@@ -66,7 +69,14 @@
   var $ = function (id) { return document.getElementById(id); };
   var q = new URLSearchParams(location.search);
   var draft = null, settings = null;
-  var MAX = 20;
+  // 문구 길이 안내: 단계 안내·일과표는 한 줄(20자), 상황 이야기는 두 줄(40자)
+  function maxLen() { return draft && draft.kind === 'story' ? 40 : 20; }
+
+  function kindUI() {
+    var story = draft.kind === 'story';
+    $('storyHint').hidden = !story;
+    $('addTextBtn').hidden = !story;
+  }
 
   // ---- 초안 저장(미리 보기와 다시 열기에 씀) ----
   var saveTimer = 0;
@@ -149,8 +159,9 @@
       var warn = UI.el('p', 'warn');
       function check() {
         var n = inp.value.length;
-        warn.textContent = n > MAX ? (n + '자입니다. 20자 안으로 줄여 주세요.') : '';
-        warn.hidden = n <= MAX;
+        var max = maxLen();
+        warn.textContent = n > max ? (n + '자입니다. ' + max + '자 안으로 줄여 주세요.' + (max > 20 ? ' (두 줄까지)' : '')) : '';
+        warn.hidden = n <= max;
       }
       check();
       inp.addEventListener('input', function () { c.text = inp.value; check(); keepDraft(); });
@@ -225,6 +236,11 @@
     $('symDlg').showModal();
   }
   $('addSymbolBtn').addEventListener('click', function () { openSymbols(); });
+  // 그림 없이 글자만 있는 카드(상황 이야기)
+  $('addTextBtn').addEventListener('click', function () {
+    draft.cards.push(newCard({}));
+    changed(draft.cards.length - 1);
+  });
   $('symClose').addEventListener('click', function () { $('symDlg').close(); });
 
   // ---- 카드 줄의 작은 그림: 사진·그림 바꾸기와 더하기 ----
@@ -246,10 +262,10 @@
       $('photoOne').click();
     });
     add(c.symbol ? '그림 바꾸기' : '그림 더하기', function () { $('thumbDlg').close(); openSymbols(i); });
-    if (c.photo && c.symbol) {
-      add('사진 빼기', function () { c.photo = null; $('thumbDlg').close(); changed(); }, 'danger');
-      add('그림 빼기', function () { c.symbol = null; $('thumbDlg').close(); changed(); }, 'danger');
-    }
+    // 상황 이야기는 그림을 다 빼서 글자 카드로 만들 수 있다. 다른 종류는 하나는 남긴다.
+    var canEmpty = draft.kind === 'story';
+    if (c.photo && (c.symbol || canEmpty)) add('사진 빼기', function () { c.photo = null; $('thumbDlg').close(); changed(); }, 'danger');
+    if (c.symbol && (c.photo || canEmpty)) add('그림 빼기', function () { c.symbol = null; $('thumbDlg').close(); changed(); }, 'danger');
     $('thumbDlg').showModal();
   }
   $('photoOne').addEventListener('change', function () {
@@ -262,7 +278,7 @@
 
   // ---- 종류와 제목 ----
   document.querySelectorAll('input[name="kind"]').forEach(function (r) {
-    r.addEventListener('change', function () { draft.kind = r.value; keepDraft(); });
+    r.addEventListener('change', function () { draft.kind = r.value; kindUI(); keepDraft(); drawList(); });
   });
   $('title').addEventListener('input', function () { draft.title = this.value; keepDraft(); checkReason(false); });
 
@@ -280,7 +296,7 @@
   $('previewBtn').addEventListener('click', function () {
     if (!draft.cards.length) { tried = true; checkReason(true); return; }
     keepDraft(true).then(function () {
-      location.href = (draft.kind === 'schedule' ? 'schedule.html' : 'steps.html') + '?draft=1';
+      location.href = (UI.CHILD_PAGE[draft.kind] || 'steps.html') + '?draft=1';
     });
   });
   $('saveBtn').addEventListener('click', function () {
@@ -328,6 +344,7 @@
     $('pageTitle').textContent = draft.mode === 'edit' ? '고치기' : draft.mode === 'copy' ? '복사해서 고치기' : '새로 만들기';
     document.title = $('pageTitle').textContent;
     document.querySelector('input[name="kind"][value="' + draft.kind + '"]').checked = true;
+    kindUI();
     $('title').value = draft.title;
     keepDraft(true);
     drawList();

@@ -650,3 +650,79 @@ dialog h2 { margin: 0 0 16px; font-size: 24px; }
   font-weight: 700;
   z-index: 40;
 }
+
+/* ---------------- 2차: 상황 이야기 · 글자 카드 · 프로필 ---------------- */
+
+/* 상황 이야기: 문구는 두 줄까지 */
+body.story .caption .text {
+  font-size: clamp(32px, 3vw, 38px);
+  max-width: min(100%, 22em);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* 그림 없이 글자만 있는 카드 */
+.media.textonly-box { padding: 4%; }
+.media .main.textonly {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 900;
+  font-size: clamp(36px, 5.2vw, 72px);
+  line-height: 1.35;
+  text-align: center;
+  word-break: keep-all;
+  overflow: hidden;
+}
+/* 작은 자리(타일·만들기 줄·끝 칸·교사 메뉴)에서는 글자를 작게 */
+.tile .media .main.textonly, .mk-thumb .media .main.textonly,
+.done-item .media .main.textonly, .tmenu-list .media .main.textonly,
+.sample .media .main.textonly {
+  font-size: 15px;
+  line-height: 1.3;
+  padding: 4px;
+  background: var(--card);
+}
+.tile .media .main.textonly { font-size: 20px; padding: 12px; }
+.sched-next .media .main.textonly { font-size: clamp(24px, 2.6vw, 36px); }
+
+.chip.story { background: #DCE6FA; color: #1F2A44; }
+:root[data-theme="contrast"] .chip.story { background: #333; color: #FFF; }
+
+/* 처음 화면 위쪽: 프로필 고르기 */
+.profile-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: -8px 0 24px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+.profile-bar .pb-label { font-weight: 800; }
+.profile-bar .seg label { min-height: 44px; }
+.field-label { display: block; font-weight: 800; margin: 0 0 6px; }
+.text-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 20px;
+}
+.hint { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--ink); opacity: 0.8; }
+.hint.warn { color: var(--danger); opacity: 1; }
+.export-choices { display: flex; flex-direction: column; gap: 10px; }
+.export-choices .tbtn { text-align: left; min-height: 60px; }
+.export-choices .tbtn small { display: block; font-weight: 500; font-size: 14px; opacity: 0.75; }

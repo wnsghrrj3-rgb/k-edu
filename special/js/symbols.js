@@ -14,6 +14,13 @@ window.SYMBOLS = [
   { name: 'rest',       text: '쉬는 시간이에요',    pick: true },
   { name: 'toothbrush', text: '이를 닦아요',        pick: true },
   { name: 'line',       text: '줄을 서요',          pick: true },
+  // 상황 이야기용 (2차)
+  { name: 'hospital',   text: '오늘은 병원에 가요',   pick: true, added: 2 },
+  { name: 'wait',       text: '내 차례를 기다려요',   pick: true, added: 2 },
+  { name: 'doctor',     text: '의사 선생님이 나를 살펴봐요', pick: true, added: 2 },
+  { name: 'raisehand',  text: '손을 들 수 있어요',    pick: true, added: 2 },
+  { name: 'home',       text: '집에 가요',          pick: true, added: 2 },
+  { name: 'calendar',   text: '오늘 할 일이 있어요',  pick: true, added: 2 },
   { name: 'changed',    text: '바뀌었어요',         pick: false },
   { name: 'done',       text: '끝',                pick: false }
 ];

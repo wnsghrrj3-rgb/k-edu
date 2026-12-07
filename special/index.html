@@ -3,25 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>단계 안내와 일과표</title>
+<title>단계 안내 · 일과표 · 상황 이야기</title>
 <link rel="stylesheet" href="css/special.css">
 </head>
 <body class="teacher">
 <div class="t-wrap">
   <header class="t-head">
-    <h1>단계 안내와 일과표<span class="sub">묶음을 누르면 아이 화면이 열립니다. 아이 화면에서 돌아올 때는 왼쪽 위 작은 버튼을 2초 동안 누르세요.</span></h1>
+    <h1>단계 안내 · 일과표 · 상황 이야기<span class="sub">묶음을 누르면 아이 화면이 열립니다. 아이 화면에서 돌아올 때는 왼쪽 위 작은 버튼을 2초 동안 누르세요.</span></h1>
     <button class="tbtn primary" id="newBtn" type="button">새로 만들기</button>
+    <button class="tbtn" id="importBtn" type="button">가져오기</button>
     <button class="tbtn" id="settingsBtn" type="button">설정</button>
+    <input type="file" id="importInput" accept=".json,application/json" hidden>
   </header>
+
+  <!-- 프로필 고르기(교사용) -->
+  <section class="profile-bar" aria-label="프로필 고르기">
+    <span class="pb-label">누가 쓰나요?</span>
+    <div class="seg" id="profileChips" role="radiogroup" aria-label="프로필"></div>
+    <button class="tbtn small" id="addProfileBtn" type="button">＋ 프로필 더하기</button>
+  </section>
+
   <main class="tiles" id="tiles" aria-label="묶음 목록"></main>
 </div>
 
 <div class="menu" id="menu" role="menu" hidden></div>
 
 <dialog id="settingsDlg">
-  <h2>설정</h2>
+  <h2 id="settingsTitle">설정</h2>
   <div class="set-grid">
-    <form id="settingsForm">
+    <form id="settingsForm" onsubmit="return false">
+      <div class="set-row">
+        <label class="field-label" for="profileName">별명</label>
+        <input class="text-input" id="profileName" type="text" maxlength="20" autocomplete="off">
+        <p class="hint">실명 대신 별명을 쓰세요. (예: 별님, 3번)</p>
+      </div>
       <fieldset class="set-row">
         <legend>보는 방식</legend>
         <div class="seg">
@@ -63,8 +78,35 @@
       <p class="text">손을 문질러요</p>
     </aside>
   </div>
-  <p class="set-note">이 기기에만 저장되고, 아이 화면에 바로 적용됩니다.</p>
-  <div class="dlg-foot"><button class="tbtn primary" id="settingsClose" type="button">닫기</button></div>
+  <p class="set-note">이 프로필에만 저장되고(이 기기 안), 아이 화면에 바로 적용됩니다.</p>
+  <div class="dlg-foot">
+    <button class="tbtn danger" id="deleteProfileBtn" type="button" style="margin-right:auto">이 프로필 지우기</button>
+    <button class="tbtn primary" id="settingsClose" type="button">닫기</button>
+  </div>
+</dialog>
+
+<dialog id="profileDlg">
+  <h2>프로필 더하기</h2>
+  <form id="profileForm" method="dialog">
+    <label class="field-label" for="newProfileName">별명</label>
+    <input class="text-input" id="newProfileName" type="text" maxlength="20" autocomplete="off" required>
+    <p class="hint" id="newProfileHint">실명 대신 별명을 쓰세요. (예: 별님, 3번)</p>
+    <p class="set-note">새 프로필은 기본 설정으로 시작합니다. 일과표 진행도 프로필마다 따로 저장됩니다.</p>
+    <div class="dlg-foot">
+      <button class="tbtn" id="profileCancel" type="button">그만두기</button>
+      <button class="tbtn primary" id="profileCreate" type="submit">만들기</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="exportDlg">
+  <h2 id="exportTitle">파일로 내보내기</h2>
+  <p class="set-note" style="margin-top:-8px">JSON 파일 하나로 이 기기에 저장됩니다. 다른 기기나 브라우저의 '가져오기'로 넣을 수 있습니다. 서버로는 아무것도 보내지 않습니다.</p>
+  <div class="export-choices">
+    <button class="tbtn primary" id="exportWith" type="button">사진 넣어 내보내기<small id="exportWithNote"></small></button>
+    <button class="tbtn" id="exportWithout" type="button">사진 빼고 내보내기<small>사진 없이 그림과 문구만. 파일이 작습니다.</small></button>
+  </div>
+  <div class="dlg-foot"><button class="tbtn" id="exportCancel" type="button">그만두기</button></div>
 </dialog>
 
 <script src="js/symbols.js"></script>
@@ -75,8 +117,13 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var settings = null;
-  var KIND = { steps: '단계 안내', schedule: '일과표' };
-  var CHILD = { steps: 'steps.html', schedule: 'schedule.html' };
+
+  function toast(msg) {
+    var t = UI.el('div', 'toast', msg);
+    t.setAttribute('role', 'status');
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3200);
+  }
 
   function drawTiles() {
     return Store.listSets().then(function (sets) {
@@ -90,12 +137,12 @@
         var thumb = UI.el('div', 'thumb');
         if (s.cards[0]) UI.cardMedia(s.cards[0], settings).then(function (m) { thumb.appendChild(m); });
         var meta = UI.el('div', 'tile-meta');
-        meta.appendChild(UI.el('span', 'chip ' + s.kind, KIND[s.kind]));
+        meta.appendChild(UI.el('span', 'chip ' + s.kind, UI.KIND_LABEL[s.kind]));
         meta.appendChild(UI.el('span', '', s.cards.length + '장'));
         if (s.builtin) meta.appendChild(UI.el('span', 'chip builtin', '기본'));
         open.append(thumb, UI.el('div', 'title', s.title), meta);
         open.addEventListener('click', function () {
-          location.href = CHILD[s.kind] + '?id=' + encodeURIComponent(s.id) + '&fs=1';
+          location.href = UI.CHILD_PAGE[s.kind] + '?id=' + encodeURIComponent(s.id) + '&fs=1';
         });
         var more = UI.el('button', 'tile-more', '⋯');
         more.type = 'button';
@@ -117,6 +164,7 @@
     if (!s.builtin) items.push(['고치기', function () { location.href = 'make.html?id=' + encodeURIComponent(s.id); }]);
     items.push(['복사해서 고치기', function () { location.href = 'make.html?copy=' + encodeURIComponent(s.id); }]);
     items.push(['인쇄', function () { location.href = 'print.html?id=' + encodeURIComponent(s.id); }]);
+    items.push(['파일로 내보내기', function () { openExport(s); }]);
     if (!s.builtin) items.push(['지우기', function () {
       if (confirm('「' + s.title + '」 묶음을 지울까요? 되돌릴 수 없습니다.')) Store.deleteSet(s.id).then(drawTiles);
     }, 'danger']);
@@ -140,7 +188,106 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
   window.addEventListener('resize', closeMenu);
 
-  // ---- 설정 ----
+  // ---- 파일로 내보내기 ----
+  var exportSetRef = null;
+  function fileName(title) {
+    return (title || '묶음').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 40) + '.kedu.json';
+  }
+  function download(obj, name) {
+    var blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function openExport(s) {
+    exportSetRef = s;
+    var n = s.cards.filter(function (c) { return c.photo; }).length;
+    $('exportTitle').textContent = '파일로 내보내기 — ' + s.title;
+    $('exportWithNote').textContent = n ? ('사진 ' + n + '장이 파일 안에 들어갑니다.') : '이 묶음에는 사진이 없습니다.';
+    $('exportDlg').showModal();
+  }
+  function doExport(withPhotos) {
+    var s = exportSetRef;
+    $('exportDlg').close();
+    Store.exportSet(s.id, withPhotos).then(function (obj) {
+      download(obj, fileName(s.title));
+      toast('「' + s.title + '」을 파일로 저장했어요.');
+    });
+  }
+  $('exportWith').addEventListener('click', function () { doExport(true); });
+  $('exportWithout').addEventListener('click', function () { doExport(false); });
+  $('exportCancel').addEventListener('click', function () { $('exportDlg').close(); });
+
+  // ---- 가져오기 ----
+  $('importBtn').addEventListener('click', function () { $('importInput').value = ''; $('importInput').click(); });
+  $('importInput').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (f.size > 60 * 1024 * 1024) { alert('파일이 너무 큽니다.'); return; }
+    f.text().then(function (txt) {
+      var obj;
+      try { obj = JSON.parse(txt); } catch (e) { throw new Error('파일을 읽을 수 없습니다.'); }
+      return Store.importData(obj);
+    }).then(function (set) {
+      return drawTiles().then(function () { toast('「' + set.title + '」을 가져왔어요.'); });
+    }).catch(function (e) {
+      alert((e && e.message) || '가져오지 못했습니다.');
+    });
+  });
+
+  // ---- 프로필 ----
+  function drawProfiles() {
+    return Promise.all([Store.listProfiles(), Store.currentProfile()]).then(function (r) {
+      var box = $('profileChips');
+      box.innerHTML = '';
+      r[0].forEach(function (p) {
+        var lab = UI.el('label');
+        var inp = document.createElement('input');
+        inp.type = 'radio';
+        inp.name = 'profile';
+        inp.value = p.id;
+        inp.checked = p.id === r[1].id;
+        inp.addEventListener('change', function () {
+          Store.setCurrentProfile(p.id).then(loadCurrent);
+        });
+        lab.append(inp, document.createTextNode(p.name));
+        box.appendChild(lab);
+      });
+    });
+  }
+  function loadCurrent() {
+    return Store.getSettings().then(function (s) {
+      settings = s;
+      UI.applySettings(s);
+      return Promise.all([drawProfiles(), drawTiles()]);
+    });
+  }
+
+  $('addProfileBtn').addEventListener('click', function () {
+    $('newProfileName').value = '';
+    $('newProfileHint').className = 'hint';
+    $('newProfileHint').textContent = '실명 대신 별명을 쓰세요. (예: 별님, 3번)';
+    $('profileDlg').showModal();
+  });
+  $('profileCancel').addEventListener('click', function () { $('profileDlg').close(); });
+  $('profileForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('newProfileName').value.trim();
+    if (!name) {
+      $('newProfileHint').className = 'hint warn';
+      $('newProfileHint').textContent = '별명을 쓰세요. 실명 대신 별명을 씁니다.';
+      return;
+    }
+    Store.addProfile(name).then(function (p) { return Store.setCurrentProfile(p.id); }).then(function () {
+      $('profileDlg').close();
+      return loadCurrent();
+    });
+  });
+
+  // ---- 설정(지금 프로필) ----
   var form = $('settingsForm');
   function fillForm() {
     ['view', 'speak', 'theme'].forEach(function (k) {
@@ -148,6 +295,9 @@
       if (r) r.checked = true;
     });
     form.querySelector('input[name="motion"][value="' + String(!!settings.motion) + '"]').checked = true;
+    $('profileName').value = settings.name || '';
+    $('settingsTitle').textContent = '설정 — ' + (settings.name || '');
+    Store.listProfiles().then(function (ps) { $('deleteProfileBtn').disabled = ps.length < 2; });
   }
   function drawSample() {
     UI.cardMedia({ symbol: 'rub', photo: 'sample' }, settings).then(function (m) {
@@ -156,13 +306,29 @@
       c.appendChild(m);
     });
   }
-  form.addEventListener('change', function () {
+  form.addEventListener('change', function (e) {
+    if (e.target.id === 'profileName') return;
     var fd = new FormData(form);
-    settings = { view: fd.get('view'), speak: fd.get('speak'), motion: fd.get('motion') === 'true', theme: fd.get('theme') };
+    var s = { view: fd.get('view'), speak: fd.get('speak'), motion: fd.get('motion') === 'true', theme: fd.get('theme') };
+    Object.assign(settings, s);
     UI.applySettings(settings);
-    Store.saveSettings(settings);
+    Store.saveSettings(s);
     drawSample();
     drawTiles();
+  });
+  $('profileName').addEventListener('input', function () {
+    var name = this.value.trim();
+    if (!name) return;
+    settings.name = name;
+    $('settingsTitle').textContent = '설정 — ' + name;
+    Store.updateProfile(settings.profile, { name: name }).then(drawProfiles);
+  });
+  $('deleteProfileBtn').addEventListener('click', function () {
+    if (!confirm('「' + settings.name + '」 프로필을 지울까요? 이 프로필의 설정과 일과표 진행이 지워집니다. 묶음은 그대로 남습니다.')) return;
+    Store.deleteProfile(settings.profile).then(function () {
+      $('settingsDlg').close();
+      return loadCurrent();
+    });
   });
   $('settingsBtn').addEventListener('click', function () { fillForm(); drawSample(); $('settingsDlg').showModal(); });
   $('settingsClose').addEventListener('click', function () { $('settingsDlg').close(); });
@@ -177,8 +343,9 @@
     $('motionNote').textContent = '이 기기는 \'동작 줄이기\'가 켜져 있어 움직임이 항상 꺼집니다.';
   }
   Store.onSettings(function (s) { settings = s; UI.applySettings(s); drawTiles(); });
+  Store.onProfile(function () { loadCurrent(); });
 
-  // 예시 카드용 사진: 실제 사진 대신, 만들어 둔 그림을 사진처럼 보여 주는 작은 바탕
+  // 예시 카드용 사진: 실제 사진 대신, 얼굴 없는 사람 모양을 그린 바탕
   var origPhotoURL = Store.photoURL;
   Store.photoURL = function (key) {
     if (key !== 'sample') return origPhotoURL(key);
@@ -186,11 +353,7 @@
     return Promise.resolve('data:image/svg+xml,' + encodeURIComponent(svg));
   };
 
-  Store.getSettings().then(function (s) {
-    settings = s;
-    UI.applySettings(s);
-    return drawTiles();
-  });
+  loadCurrent();
 })();
 </script>
 </body>

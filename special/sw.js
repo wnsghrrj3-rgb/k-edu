@@ -1,14 +1,15 @@
 // 인터넷이 끊겨도 화면이 열리도록 폴더 안 파일을 기기에 담아 둔다.
 // 먼저 담아 둔 것을 보여 주고, 연결되어 있으면 뒤에서 새것으로 바꿔 둔다.
-var CACHE = 'kedu-special-v2';
+var CACHE = 'kedu-special-v3';
 var FILES = [
-  './', 'index.html', 'steps.html', 'schedule.html', 'make.html', 'print.html',
+  './', 'index.html', 'steps.html', 'schedule.html', 'make.html', 'print.html', 'story.html',
   'css/special.css',
-  'js/store.js', 'js/speak.js', 'js/symbols.js', 'js/ui.js',
+  'js/store.js', 'js/speak.js', 'js/symbols.js', 'js/ui.js', 'js/stepper.js',
   'data/builtin.json'
 ].concat([
   'tap', 'wet', 'soap', 'rub', 'rinse', 'towel', 'shoes', 'bag', 'sit', 'book', 'rest',
-  'toothbrush', 'line', 'changed', 'done'
+  'toothbrush', 'line', 'changed', 'done',
+  'hospital', 'wait', 'doctor', 'raisehand', 'home', 'calendar'
 ].map(function (n) { return 'img/symbols/' + n + '.svg'; }));
 
 self.addEventListener('install', function (e) {

@@ -1,11 +1,20 @@
-// IndexedDB 읽기와 쓰기. 묶음(sets), 사진(photos), 설정·진행·초안(kv)을 한 DB 에 둔다.
+// IndexedDB 읽기와 쓰기. 묶음(sets), 사진(photos), 프로필·진행·초안(kv)을 한 DB 에 둔다.
 // 서버로 보내는 요청은 없다. builtin.json 은 같은 폴더 안 파일이다.
+//
+// kv 열쇠
+//   profiles                    [{ id, name, view, speak, motion, theme }]
+//   currentProfile              지금 고른 프로필 id
+//   progress:<프로필>:<묶음>      일과표 진행 { ver, order, done, changed }
+//   draft                       만들기 화면의 초안
+//   settings, progress:<묶음>    1차 판의 기기당 설정·진행 → 처음 열 때 '기본' 프로필로 옮긴다
 (function () {
   var DB_NAME = 'kedu-special';
   var DB_VER = 1;
   var dbPromise = null;
 
   var DEFAULT_SETTINGS = { view: 'both', speak: 'tap', motion: false, theme: 'default' };
+  var SETTING_KEYS = ['view', 'speak', 'motion', 'theme'];
+  var KINDS = ['steps', 'schedule', 'story'];
 
   function open() {
     if (!dbPromise) {
@@ -50,6 +59,34 @@
     return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
 
+  function pickSettings(o) {
+    var s = {};
+    SETTING_KEYS.forEach(function (k) { s[k] = (o && o[k] != null) ? o[k] : DEFAULT_SETTINGS[k]; });
+    return s;
+  }
+
+  // 1차 판의 기기당 설정과 진행을 '기본' 프로필로 옮긴다. 이미 프로필이 있으면 아무것도 안 한다.
+  function migrate() {
+    return get('kv', 'profiles').then(function (ps) {
+      if (ps && ps.length) return;
+      return Promise.all([get('kv', 'settings'), keys('kv')]).then(function (r) {
+        var base = Object.assign({ id: 'default', name: '기본' }, pickSettings(r[0]));
+        var jobs = [];
+        r[1].forEach(function (k) {
+          if (typeof k === 'string' && /^progress:[^:]+$/.test(k)) {
+            jobs.push(get('kv', k).then(function (v) {
+              return putKV('progress:default:' + k.slice('progress:'.length), v);
+            }).then(function () { return del('kv', k); }));
+          }
+        });
+        // 옛 'settings' 는 지우지 않고 남겨 둔다(되돌릴 때 쓸 수 있게)
+        return Promise.all(jobs).then(function () {
+          return putKV('profiles', [base]);
+        }).then(function () { return putKV('currentProfile', 'default'); });
+      });
+    });
+  }
+
   // 기본 묶음은 열 때마다 builtin.json 의 것으로 맞춘다(고칠 수 없으므로 덮어써도 된다).
   var readyPromise = null;
   function ready() {
@@ -57,35 +94,88 @@
       readyPromise = fetch('data/builtin.json', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (list) {
-          return Promise.all(list.map(function (s) {
+          return Promise.all(list.map(function (s, i) {
             s.builtin = true;
             s.updated = 0;
+            s.order = i; // 기본 묶음은 파일에 적힌 차례대로 보인다
             return putSet(s);
           }));
         })
         .catch(function () { /* 연결이 없어도 이미 넣어 둔 묶음으로 동작 */ })
+        .then(migrate)
         .then(function () { return open(); });
     }
     return readyPromise;
   }
 
-  // ---- 설정 ----
+  // ---- 프로필 ----
   var channel = ('BroadcastChannel' in window) ? new BroadcastChannel('kedu-special') : null;
+  function tell(msg) { if (channel) channel.postMessage(msg); }
 
-  function getSettings() {
-    return get('kv', 'settings').then(function (s) {
-      return Object.assign({}, DEFAULT_SETTINGS, s || {});
+  function listProfiles() {
+    return ready().then(function () { return get('kv', 'profiles'); }).then(function (ps) { return ps || []; });
+  }
+  function currentProfile() {
+    return Promise.all([listProfiles(), get('kv', 'currentProfile')]).then(function (r) {
+      var ps = r[0];
+      return ps.find(function (p) { return p.id === r[1]; }) || ps[0];
     });
   }
+  function setCurrentProfile(id) {
+    return putKV('currentProfile', id).then(function () { tell({ type: 'profile', id: id }); });
+  }
+  function updateProfile(id, patch) {
+    return listProfiles().then(function (ps) {
+      var p = ps.find(function (x) { return x.id === id; });
+      if (!p) return null;
+      Object.assign(p, patch);
+      return putKV('profiles', ps).then(function () { return p; });
+    });
+  }
+  function addProfile(name) {
+    return listProfiles().then(function (ps) {
+      var p = Object.assign({ id: uid('pf'), name: name }, DEFAULT_SETTINGS);
+      ps.push(p);
+      return putKV('profiles', ps).then(function () { return p; });
+    });
+  }
+  function deleteProfile(id) {
+    return Promise.all([listProfiles(), get('kv', 'currentProfile'), keys('kv')]).then(function (r) {
+      var ps = r[0].filter(function (p) { return p.id !== id; });
+      if (!ps.length) return null; // 마지막 하나는 지우지 않는다
+      var jobs = [putKV('profiles', ps)];
+      r[2].forEach(function (k) {
+        if (typeof k === 'string' && k.indexOf('progress:' + id + ':') === 0) jobs.push(del('kv', k));
+      });
+      if (r[1] === id) jobs.push(setCurrentProfile(ps[0].id));
+      return Promise.all(jobs).then(function () { return ps[0]; });
+    });
+  }
+
+  // 아이 화면이 쓰는 설정 = 지금 프로필의 설정
+  function getSettings() {
+    return currentProfile().then(function (p) { return Object.assign(pickSettings(p), { profile: p.id, name: p.name }); });
+  }
   function saveSettings(s) {
-    return putKV('settings', s).then(function () {
-      if (channel) channel.postMessage({ type: 'settings', settings: s });
+    return currentProfile().then(function (p) {
+      return updateProfile(p.id, pickSettings(s));
+    }).then(function (p) {
+      tell({ type: 'settings', settings: Object.assign(pickSettings(p), { profile: p.id, name: p.name }) });
     });
   }
   function onSettings(cb) {
     if (channel) channel.addEventListener('message', function (e) {
       if (e.data && e.data.type === 'settings') cb(Object.assign({}, DEFAULT_SETTINGS, e.data.settings));
     });
+  }
+  function onProfile(cb) {
+    if (channel) channel.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'profile') cb(e.data.id);
+    });
+  }
+  // 일과표 진행은 프로필마다 따로
+  function progressKey(setId) {
+    return currentProfile().then(function (p) { return 'progress:' + p.id + ':' + setId; });
   }
 
   // ---- 사진 ----
@@ -120,6 +210,7 @@
       // 기본 묶음 먼저, 그다음 최근에 고친 것부터
       return list.sort(function (a, b) {
         if (!!b.builtin !== !!a.builtin) return a.builtin ? -1 : 1;
+        if (a.builtin) return (a.order || 0) - (b.order || 0);
         return (b.updated || 0) - (a.updated || 0);
       });
     });
@@ -130,15 +221,113 @@
     return putSet(set);
   }
   function deleteSet(id) {
-    return del('sets', id).then(function () { return del('kv', 'progress:' + id); }).then(gcPhotos);
+    return del('sets', id).then(function () { return keys('kv'); }).then(function (ks) {
+      // 모든 프로필의 진행을 같이 지운다
+      return Promise.all(ks.filter(function (k) {
+        return typeof k === 'string' && /^progress:/.test(k) && k.slice(-(id.length + 1)) === ':' + id;
+      }).map(function (k) { return del('kv', k); }));
+    }).then(gcPhotos);
+  }
+
+  // ---- 파일로 내보내기와 가져오기 ----
+  var FORMAT = 'kedu-special-set';
+
+  function blobToDataURL(blob) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(fr.result); };
+      fr.onerror = function () { reject(fr.error); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  // data: 주소를 Blob 으로(네트워크를 거치지 않게 직접 푼다)
+  function dataURLToBlob(url) {
+    var m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/.exec(url || '');
+    if (!m) return null;
+    var bin = atob(m[2].replace(/\s/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: m[1] });
+  }
+
+  // 묶음 하나를 파일에 담을 꼴로. withPhotos 가 false 면 사진을 빼고(카드의 photo 를 비움).
+  function exportSet(id, withPhotos) {
+    return getSet(id).then(function (set) {
+      if (!set) throw new Error('없는 묶음');
+      var s = JSON.parse(JSON.stringify(set));
+      delete s.updated;
+      delete s.order;
+      s.builtin = false;
+      var photos = {};
+      return Promise.all(s.cards.map(function (c) {
+        if (!c.photo) return null;
+        if (!withPhotos) { c.photo = null; return null; }
+        return get('photos', c.photo).then(function (b) {
+          if (!b) { c.photo = null; return null; }
+          return blobToDataURL(b).then(function (u) { photos[c.photo] = u; });
+        });
+      })).then(function () {
+        return { format: FORMAT, version: 1, exported: new Date().toISOString(), set: s, photos: photos };
+      });
+    });
+  }
+
+  function cleanText(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B-\u001F]/g, '').slice(0, max); }
+
+  // 파일에서 읽은 것을 묶음으로 넣는다. 같은 id 가 있으면 새 id 의 복사본으로.
+  function importData(obj) {
+    var src = obj && obj.set;
+    if (!obj || obj.format !== FORMAT || !src || KINDS.indexOf(src.kind) < 0 || !Array.isArray(src.cards) || !src.cards.length) {
+      return Promise.reject(new Error('케이에듀 묶음 파일이 아닙니다.'));
+    }
+    var photos = (obj.photos && typeof obj.photos === 'object') ? obj.photos : {};
+    var known = window.symbolInfo || function () { return true; };
+    var srcId = /^[A-Za-z0-9_-]{1,60}$/.test(String(src.id || '')) ? String(src.id) : '';
+    return ready().then(function () { return srcId ? get('sets', srcId) : null; }).then(function (existing) {
+      var set = {
+        id: (!srcId || existing) ? uid('set') : srcId,
+        kind: src.kind,
+        title: cleanText(src.title, 60).trim() || '가져온 묶음',
+        builtin: false,
+        cards: []
+      };
+      if (existing) set.title += ' (복사)';
+      var seen = {};
+      var i = 0;
+      function nextCard() {
+        if (i >= src.cards.length || i >= 200) return Promise.resolve();
+        var c = src.cards[i++] || {};
+        var id = /^[A-Za-z0-9_-]{1,40}$/.test(String(c.id || '')) && !seen[c.id] ? String(c.id) : uid('c');
+        seen[id] = true;
+        var card = {
+          id: id,
+          text: cleanText(c.text, 200),
+          symbol: (typeof c.symbol === 'string' && known(c.symbol)) ? c.symbol : null,
+          photo: null
+        };
+        var blob = c.photo ? dataURLToBlob(photos[c.photo]) : null;
+        var p = blob ? putPhoto(blob).then(function (k) { card.photo = k; }) : Promise.resolve();
+        return p.then(function () { set.cards.push(card); return nextCard(); });
+      }
+      return nextCard().then(function () { return saveSet(set); }).then(function () { return set; });
+    });
   }
 
   window.Store = {
     ready: ready,
     uid: uid,
+    KINDS: KINDS,
     getSettings: getSettings,
     saveSettings: saveSettings,
     onSettings: onSettings,
+    onProfile: onProfile,
+    listProfiles: listProfiles,
+    currentProfile: currentProfile,
+    setCurrentProfile: setCurrentProfile,
+    updateProfile: updateProfile,
+    addProfile: addProfile,
+    deleteProfile: deleteProfile,
+    progressKey: progressKey,
     putPhoto: putPhoto,
     photoURL: photoURL,
     gcPhotos: gcPhotos,
@@ -146,7 +335,9 @@
     getSet: getSet,
     saveSet: saveSet,
     deleteSet: deleteSet,
-    getKV: function (k) { return get('kv', k); },
+    exportSet: exportSet,
+    importData: importData,
+    getKV: function (k) { return ready().then(function () { return get('kv', k); }); },
     putKV: putKV,
     delKV: function (k) { return del('kv', k); },
     DEFAULT_SETTINGS: DEFAULT_SETTINGS

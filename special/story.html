@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>상황 이야기</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="child story">
+
+<main class="child-wrap steps-wrap" id="stepView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg>
+    </button>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </div>
+  <div class="card" id="card"></div>
+  <div class="caption">
+    <p class="text" id="text"></p>
+    <button class="btn speak-btn" id="speakBtn" type="button" hidden>
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 15 H13 L22 7 V33 L13 25 H6 Z"/><path d="M28 14 Q32 20 28 26"/><path d="M32 9 Q39 20 32 31"/></svg>
+      듣기
+    </button>
+  </div>
+  <div class="controls">
+    <button class="btn quiet prev" id="prevBtn" type="button">이전</button>
+    <button class="btn primary next" id="nextBtn" type="button">다음</button>
+  </div>
+</main>
+
+<main class="child-wrap end-wrap" id="endView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg>
+    </button>
+  </div>
+  <div class="end-body">
+    <img src="img/symbols/done.svg" alt="">
+    <p class="end-word">끝</p>
+  </div>
+  <div class="controls">
+    <button class="btn primary next" id="againBtn" type="button">한 번 더</button>
+  </div>
+</main>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/speak.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/stepper.js"></script>
+</body>
+</html>

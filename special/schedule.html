@@ -229,9 +229,13 @@
     if (!set || !set.cards || !set.cards.length) { location.replace('index.html'); return; }
     document.title = set.title;
     set.cards.forEach(function (c) { byId[c.id] = c; });
-    key = 'progress:' + set.id;
-    var first = UI.isPreview() ? Store.delKV(key).then(function () { return null; }) : Store.getKV(key);
-    return first.then(function (p) {
+    // 교사 메뉴에 지금 프로필 별명을 보여 준다(아이 화면에는 보이지 않음)
+    if (settings.name) document.querySelector('#tmenu h2').textContent = '교사 메뉴 · ' + settings.name;
+    // 진행 상태는 프로필마다 따로 저장한다
+    return Store.progressKey(set.id).then(function (k) {
+      key = k;
+      return UI.isPreview() ? Store.delKV(key).then(function () { return null; }) : Store.getKV(key);
+    }).then(function (p) {
       // 묶음을 고쳤으면 진행을 처음부터
       if (!p || p.ver !== (set.updated || 0)) p = null;
       if (p) {

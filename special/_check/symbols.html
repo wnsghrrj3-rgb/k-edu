@@ -19,8 +19,11 @@
 <div class="grid" id="g"></div>
 <script src="../js/symbols.js"></script>
 <script>
-  document.getElementById('n').textContent = SYMBOLS.length;
-  SYMBOLS.forEach(function (s) {
+  // ?new=1 이면 2차에 새로 그린 그림만
+  var list = new URLSearchParams(location.search).get('new') === '1'
+    ? SYMBOLS.filter(function (s) { return s.added === 2; }) : SYMBOLS;
+  document.getElementById('n').textContent = list.length;
+  list.forEach(function (s) {
     var f = document.createElement('figure');
     f.innerHTML = '<img src="../img/symbols/' + s.name + '.svg" alt=""><figcaption>' + s.text + '<code>' + s.name + '</code></figcaption>';
     document.getElementById('g').appendChild(f);

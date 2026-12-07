@@ -37,7 +37,9 @@
         img.draggable = false;
         box.appendChild(img);
       } else {
-        box.appendChild(el('div', 'main empty'));
+        // 그림도 사진도 없는 카드(상황 이야기의 글자 카드): 카드 안에 글자를 크게
+        box.classList.add('textonly-box');
+        box.appendChild(el('div', 'main textonly', card.text || ''));
       }
       if (badge) {
         var b = el('img', 'badge');
@@ -135,7 +137,12 @@
 
   registerOffline();
 
+  // 프로필을 바꾸면 열려 있는 아이 화면은 새 프로필로 다시 연다
+  Store.onProfile(function () { if (document.body.classList.contains('child')) location.reload(); });
+
   window.UI = {
+    KIND_LABEL: { steps: '단계 안내', schedule: '일과표', story: '상황 이야기' },
+    CHILD_PAGE: { steps: 'steps.html', schedule: 'schedule.html', story: 'story.html' },
     applySettings: applySettings,
     cardMedia: cardMedia,
     longPress: longPress,
