@@ -23,3 +23,16 @@
 
   window.PFMORE = { section: section };
 })();
+
+// ---- 쉬기: 감각 휴식 (3차 4단계) ----
+(function () {
+  var el = UI.el;
+  var rest = PFMORE.section('pfRest');
+  PF.sections.push({ draw: function (s) {
+    rest.innerHTML = '';
+    rest.appendChild(el('h2', '', '쉬기 · 감각 휴식'));
+    rest.appendChild(PFMIND.radioRow('쉬는 화면 움직임', 'restMotion', [[true, '켬'], [false, '끔']], s.restMotion,
+      '끄면 정지 그림과 아주 느린 색 변화만 보입니다. 기기의 \'동작 줄이기\'가 켜져 있으면 이 설정과 상관없이 정지 그림입니다.'));
+    rest.appendChild(el('p', 'set-note', '장면 · 빠르기 · 밝기는 쉬는 화면의 \'바꾸기\'에서 고르면 이 프로필에 기억됩니다. 소리는 늘 꺼진 채로 시작합니다.'));
+  } });
+})();

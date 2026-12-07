@@ -20,7 +20,7 @@
     // 진정 방법: 고른 카드 id, 교사가 더한 카드, 기본 카드의 사진 바꾸기 { 카드: 사진 열쇠 }
     calmCards: [], calmCustom: [], calmPhotos: {},
     // 고르기 · 쉬기 · 생각 · 몸
-    choiceCount: 3, restMotion: true, matchCount: 3,
+    choiceCount: 3, restMotion: true, restScene: 'water', restSpeed: 'slow', restDim: false, matchCount: 3,
     moveRange: 'mid', moveSensitivity: 'mid', moveMirror: false
   };
   var SETTING_KEYS = Object.keys(DEFAULT_SETTINGS);
