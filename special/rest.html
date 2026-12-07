@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>쉬기</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="child rest-page">
+<main class="child-wrap" style="grid-template-rows:auto 1fr auto">
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg>
+    </button>
+  </div>
+  <div class="card" style="background:#DCE3EA"></div>
+  <div class="controls" style="justify-content:flex-end">
+    <button class="btn primary next" id="backBtn" type="button">돌아가기</button>
+  </div>
+</main>
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  document.querySelectorAll('.home-btn').forEach(function (b) { UI.longPress(b, function () { location.href = 'index.html'; }); });
+  document.getElementById('backBtn').addEventListener('click', function () {
+    if (!UI.restReturn()) location.href = 'index.html';
+  });
+  Store.getSettings().then(UI.applySettings);
+</script>
+</body>
+</html>

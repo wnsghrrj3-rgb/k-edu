@@ -137,12 +137,55 @@
 
   registerOffline();
 
+  // ---- '쉬고 싶어요': 모든 아이 화면 오른쪽 위 ----
+  // 누르면 감각 휴식으로 가고, 거기서 '돌아가기'를 누르면 하던 자리로 돌아온다.
+  // 하던 자리는 이 탭의 sessionStorage 에만 잠깐 둔다. 쉬기를 눌렀다는 사실은 어디에도 남기지 않는다.
+  var RETURN_KEY = 'kedu-special-rest-return';
+  var RESTORE_KEY = 'kedu-special-restore';
+  function ssGet(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function ssSet(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  function addRestButton(getState) {
+    var bar = document.querySelector('.child-wrap .topbar') || document.querySelector('.topbar');
+    var bars = document.querySelectorAll('.child-wrap .topbar');
+    (bars.length ? bars : [bar]).forEach(function (tb) {
+      if (!tb || tb.querySelector('.rest-btn')) return;
+      var b = el('button', 'btn quiet rest-btn', '쉬고 싶어요');
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        if (window.Speak) Speak.stop();
+        ssSet(RETURN_KEY, { url: location.href, state: getState ? getState() : null });
+        location.href = 'rest.html?from=child';
+      });
+      tb.appendChild(b);
+    });
+  }
+  // 감각 휴식의 '돌아가기'
+  function restReturn() {
+    var r = ssGet(RETURN_KEY);
+    ssSet(RETURN_KEY, null);
+    if (r && r.url) { ssSet(RESTORE_KEY, r); location.href = r.url; return true; }
+    return false;
+  }
+  function hasRestReturn() { return !!ssGet(RETURN_KEY); }
+  // 돌아온 화면이 하던 자리를 꺼낸다(같은 주소일 때만, 한 번만)
+  function takeRestore() {
+    var r = ssGet(RESTORE_KEY);
+    if (!r || r.url !== location.href) return null;
+    ssSet(RESTORE_KEY, null);
+    return r.state;
+  }
+
   // 프로필을 바꾸면 열려 있는 아이 화면은 새 프로필로 다시 연다
   Store.onProfile(function () { if (document.body.classList.contains('child')) location.reload(); });
 
   window.UI = {
-    KIND_LABEL: { steps: '단계 안내', schedule: '일과표', story: '상황 이야기' },
-    CHILD_PAGE: { steps: 'steps.html', schedule: 'schedule.html', story: 'story.html' },
+    KIND_LABEL: { steps: '단계 안내', schedule: '일과표', story: '상황 이야기', choice: '선택판', social: '사회 상황 연습' },
+    CHILD_PAGE: { steps: 'steps.html', schedule: 'schedule.html', story: 'story.html', choice: 'choice.html', social: 'social.html' },
+    addRestButton: addRestButton,
+    restReturn: restReturn,
+    hasRestReturn: hasRestReturn,
+    takeRestore: takeRestore,
     applySettings: applySettings,
     cardMedia: cardMedia,
     longPress: longPress,

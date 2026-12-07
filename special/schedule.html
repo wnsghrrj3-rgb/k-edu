@@ -102,6 +102,7 @@
     UI.longPress(b, function () { Speak.stop(); $('tmenu').showModal(); });
   });
   UI.fullscreenOnFirstTouch();
+  UI.addRestButton(); // 진행 상태는 이미 저장되므로 돌아오면 그대로 이어진다
 
   function fresh() {
     return { ver: set.updated || 0, order: set.cards.map(function (c) { return c.id; }), done: [], changed: false };

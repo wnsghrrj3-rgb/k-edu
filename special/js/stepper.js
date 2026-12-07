@@ -9,6 +9,7 @@
     UI.longPress(b, function () { Speak.stop(); location.href = UI.homeURL(); });
   });
   UI.fullscreenOnFirstTouch();
+  UI.addRestButton(function () { return { idx: idx, end: !endView.hidden }; });
 
   function speakVisible() { return voiceOK && settings.speak !== 'off'; }
   function textOnly(card) { return !card.symbol && !card.photo; }
@@ -67,6 +68,10 @@
     UI.applySettings(settings);
     if (!set || !set.cards || !set.cards.length) { location.replace('index.html'); return; }
     document.title = set.title;
+    // '쉬고 싶어요'에서 돌아왔으면 보던 카드(또는 끝 화면)로
+    var back = UI.takeRestore();
+    if (back && typeof back.idx === 'number' && back.idx < set.cards.length) idx = back.idx;
+    if (back && back.end) { showEnd(); return; }
     stepView.hidden = false;
     render(false);
     // 한국어 음성이 있을 때만 읽기 버튼을 보인다

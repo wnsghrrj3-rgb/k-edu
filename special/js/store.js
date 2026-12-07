@@ -12,9 +12,19 @@
   var DB_VER = 1;
   var dbPromise = null;
 
-  var DEFAULT_SETTINGS = { view: 'both', speak: 'tap', motion: false, theme: 'default' };
-  var SETTING_KEYS = ['view', 'speak', 'motion', 'theme'];
-  var KINDS = ['steps', 'schedule', 'story'];
+  // 프로필 하나가 가지는 설정. 3차에서 영역별 설정이 더해졌다(없는 값은 이 기본값으로 채운다).
+  var DEFAULT_SETTINGS = {
+    view: 'both', speak: 'tap', motion: false, theme: 'default',
+    // 마음: 기분 카드 수(2·4·6), 2·4 일 때 보일 기분, 몸과 주변 버튼, 아이 표정 사진 { 기분: 사진 열쇠 }
+    moodCount: 6, moodCards: ['good', 'okay', 'upset', 'angry'], bodyCards: false, moodPhotos: {},
+    // 진정 방법: 고른 카드 id, 교사가 더한 카드, 기본 카드의 사진 바꾸기 { 카드: 사진 열쇠 }
+    calmCards: [], calmCustom: [], calmPhotos: {},
+    // 고르기 · 쉬기 · 생각 · 몸
+    choiceCount: 3, restMotion: true, matchCount: 3,
+    moveRange: 'mid', moveSensitivity: 'mid', moveMirror: false
+  };
+  var SETTING_KEYS = Object.keys(DEFAULT_SETTINGS);
+  var KINDS = ['steps', 'schedule', 'story', 'choice', 'social'];
 
   function open() {
     if (!dbPromise) {
@@ -61,7 +71,10 @@
 
   function pickSettings(o) {
     var s = {};
-    SETTING_KEYS.forEach(function (k) { s[k] = (o && o[k] != null) ? o[k] : DEFAULT_SETTINGS[k]; });
+    SETTING_KEYS.forEach(function (k) {
+      var v = (o && o[k] != null) ? o[k] : DEFAULT_SETTINGS[k];
+      s[k] = (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
+    });
     return s;
   }
 
@@ -158,7 +171,9 @@
   }
   function saveSettings(s) {
     return currentProfile().then(function (p) {
-      return updateProfile(p.id, pickSettings(s));
+      var patch = {};
+      SETTING_KEYS.forEach(function (k) { if (s[k] !== undefined) patch[k] = s[k]; });
+      return updateProfile(p.id, patch);
     }).then(function (p) {
       tell({ type: 'settings', settings: Object.assign(pickSettings(p), { profile: p.id, name: p.name }) });
     });
@@ -195,10 +210,18 @@
   }
   // 어느 묶음이나 초안에서도 쓰지 않는 사진을 지운다.
   function gcPhotos() {
-    return Promise.all([all('sets'), get('kv', 'draft'), keys('photos')]).then(function (r) {
+    return Promise.all([all('sets'), get('kv', 'draft'), keys('photos'), get('kv', 'profiles')]).then(function (r) {
       var used = {};
       r[0].concat(r[1] ? [r[1]] : []).forEach(function (s) {
         (s.cards || []).forEach(function (c) { if (c.photo) used[c.photo] = true; });
+        // 사회 상황 연습은 장면(nodes)에 사진이 있을 수 있다
+        Object.keys(s.nodes || {}).forEach(function (n) { if (s.nodes[n].photo) used[s.nodes[n].photo] = true; });
+      });
+      // 프로필의 표정 사진 · 진정 방법 사진
+      (r[3] || []).forEach(function (p) {
+        Object.keys(p.moodPhotos || {}).forEach(function (k) { used[p.moodPhotos[k]] = true; });
+        Object.keys(p.calmPhotos || {}).forEach(function (k) { used[p.calmPhotos[k]] = true; });
+        (p.calmCustom || []).forEach(function (c) { if (c.photo) used[c.photo] = true; });
       });
       return Promise.all(r[2].filter(function (k) { return !used[k]; }).map(function (k) { return del('photos', k); }));
     });

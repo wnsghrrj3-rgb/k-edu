@@ -117,19 +117,23 @@ body.child {
 .home-btn .icon { fill: none; stroke: var(--muted); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
 .home-btn.holding .icon { stroke: var(--ink); }
 
+/* 위 띠: 왼쪽 길게 누르기 버튼 · 가운데 진행 점 · 오른쪽 '쉬고 싶어요' (3차) */
 .topbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 200px 1fr 200px;
   align-items: center;
   gap: 24px;
   min-height: 56px;
 }
+.topbar .home-btn { grid-column: 1; justify-self: start; }
+.topbar .dots { grid-column: 2; }
+.topbar .rest-btn { grid-column: 3; justify-self: end; }
 
 .dots {
   flex: 1;
   display: flex;
   justify-content: center;
   gap: 16px;
-  padding-right: 56px; /* 왼쪽 버튼만큼 비워 가운데 맞춤 */
 }
 .dots span {
   width: 22px;
@@ -726,3 +730,46 @@ body.story .caption .text {
 .export-choices { display: flex; flex-direction: column; gap: 10px; }
 .export-choices .tbtn { text-align: left; min-height: 60px; }
 .export-choices .tbtn small { display: block; font-weight: 500; font-size: 14px; opacity: 0.75; }
+
+/* ---------------- 3차: 영역 · 쉬고 싶어요 ---------------- */
+
+.rest-btn {
+  font-size: 26px;
+  padding: 0 16px;
+  border-color: var(--muted);
+  background: var(--card);
+}
+
+/* 처음 화면: 영역 타일 여덟 */
+.areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+}
+.area-tile {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 16px;
+  align-items: center;
+  min-height: 132px;
+  padding: 18px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+  text-align: left;
+  box-shadow: 0 2px 0 rgba(31, 42, 68, 0.08);
+}
+.area-tile img { width: 96px; height: 96px; border-radius: 18px; filter: var(--img-filter); }
+.area-tile .a-title { display: block; font-size: 26px; font-weight: 900; }
+.area-tile .a-sub { display: block; font-size: 15px; font-weight: 600; opacity: 0.75; margin-top: 4px; word-break: keep-all; }
+.area-tile:focus-visible { outline: 4px solid var(--primary); outline-offset: 2px; }
+.crumb { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; flex-wrap: wrap; }
+.crumb h2 { font-size: 26px; margin: 0; flex: 1; }
+.area-note { margin: -8px 0 18px; padding: 12px 16px; border-radius: 14px; background: var(--soft); font-weight: 600; }
+.pf-card { padding: 20px; border-radius: 20px; background: var(--card); border: 2px solid var(--line); }
+.pf-card h2 { margin-top: 0; }
+/* 크롬북처럼 낮은 가로 화면: '쉬고 싶어요'(88px)가 윗줄에 들어가도 카드가 화면 절반 이상이 되게 위아래 틈만 줄인다 */
+@media (max-height: 700px) and (orientation: landscape) {
+  .child-wrap { padding-top: 4px; padding-bottom: 4px; }
+  .child-wrap > .topbar { margin-bottom: -10px; }
+}

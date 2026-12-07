@@ -87,6 +87,12 @@
     return Promise.resolve();
   }
 
+  // 저장하거나 나가면 그 종류가 있는 영역 목록으로
+  function areaURL() {
+    var area = draft && draft.kind === 'choice' ? 'choose' : 'day';
+    return 'index.html?area=' + area;
+  }
+
   function newCard(extra) {
     return Object.assign({ id: Store.uid('c'), text: '', symbol: null, photo: null }, extra);
   }
@@ -313,11 +319,11 @@
     Store.saveSet(set)
       .then(function () { return Store.delKV('draft'); })
       .then(function () { return Store.gcPhotos(); })
-      .then(function () { location.href = 'index.html'; });
+      .then(function () { location.href = areaURL(); });
   });
   $('backBtn').addEventListener('click', function () {
     if (draft.cards.length && !confirm('저장하지 않고 처음 화면으로 갈까요?')) return;
-    Store.delKV('draft').then(function () { location.href = 'index.html'; });
+    Store.delKV('draft').then(function () { location.href = areaURL(); });
   });
 
   // ---- 시작 ----
@@ -340,7 +346,9 @@
   Promise.all([Store.ready().then(load), Store.getSettings()]).then(function (r) {
     settings = r[1];
     UI.applySettings({ theme: settings.theme });
-    draft = r[0] || { id: Store.uid('set'), mode: 'new', kind: 'steps', title: '', cards: [] };
+    // 영역의 '새로 만들기'로 왔으면 그 종류로 시작
+    var startKind = ['steps', 'schedule', 'story', 'choice'].indexOf(q.get('kind')) >= 0 ? q.get('kind') : 'steps';
+    draft = r[0] || { id: Store.uid('set'), mode: 'new', kind: startKind, title: '', cards: [] };
     $('pageTitle').textContent = draft.mode === 'edit' ? '고치기' : draft.mode === 'copy' ? '복사해서 고치기' : '새로 만들기';
     document.title = $('pageTitle').textContent;
     document.querySelector('input[name="kind"][value="' + draft.kind + '"]').checked = true;
