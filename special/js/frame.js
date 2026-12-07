@@ -12,6 +12,7 @@
 //
 // 틀이 내보내는 신호 (frame.on(이름, fn)):
 //   'screen'  { kind: 'start' | 'activity' | 'done' | 'end', activity }
+//   'now'     { now, kind }                 순서 띠의 「지금」이 바뀜
 //   'pause'   { why: 'rest' | 'panel' }     'resume' { why }
 //   'rest'    { on, at }                    쉬기를 누른 자리(활동 id 와 그때의 「지금」)
 //   'finish'  { activity, info }
@@ -27,7 +28,9 @@ const h = (tag, cls, html) => {
 };
 
 export function createFrame(root, opts = {}) {
-  const after = opts.after || { icon: 'teacher', label: '선생님께 가요' };
+  // 글자는 표현 방식(그림만 · 그림과 낱말 · 문장)에 따라 달라진다. label 과 done 은 문자열이거나 { w: 낱말, s: 문장 }.
+  const text = opts.text || ((x) => (x == null ? '' : typeof x === 'string' ? x : x.w || x.s));
+  const afterOf = () => (typeof opts.after === 'function' ? opts.after() : opts.after) || { icon: 'teacher', label: '선생님께 가요' };
   const listeners = {};
   const on = (name, fn) => ((listeners[name] ||= []).push(fn), frame);
   const emit = (name, data) => (listeners[name] || []).forEach((fn) => fn(data));
@@ -70,12 +73,13 @@ export function createFrame(root, opts = {}) {
     stripNow = now;
     const fill = (c, item) => {
       c.querySelector('.pic').innerHTML = icon(item ? item.icon : 'none');
-      c.querySelector('.word').textContent = item ? item.label : '';
+      c.querySelector('.word').textContent = item ? text(item.label) : '';
     };
     fill(cNow, now);
     fill(cNext, next);
     cNow.classList.toggle('here', !atEnd);
     cEnd.classList.toggle('here', atEnd);
+    emit('now', { now, kind: where.kind });
   }
 
   // ── 가운데 화면 바꾸기 ──
@@ -92,8 +96,9 @@ export function createFrame(root, opts = {}) {
     return view;
   }
   const button = (ic, word, fn) => {
-    const b = h('button', 'btn', `${ic ? `<span class="pic">${icon(ic)}</span>` : ''}<span>${word}</span>`);
+    const b = h('button', 'btn', `${ic ? `<span class="pic">${icon(ic)}</span>` : ''}<span class="txt">${text(word)}</span>`);
     b.type = 'button';
+    b.setAttribute('aria-label', text(word));
     b.addEventListener('click', fn);
     return b;
   };
@@ -120,7 +125,7 @@ export function createFrame(root, opts = {}) {
     bRest.querySelector('.word').textContent = resting ? '돌아가기' : '쉬기';
     bRest.setAttribute('aria-pressed', String(resting));
     bRest.setAttribute('aria-label', resting ? '돌아가기' : '쉬기');
-    emit('rest', { on: resting, at: { activity: where.activity ? where.activity.id : where.kind, now: stripNow && stripNow.label } });
+    emit('rest', { on: resting, at: { activity: where.activity ? where.activity.id : where.kind, now: stripNow && text(stripNow.label) } });
     emit(resting ? 'pause' : 'resume', { why: 'rest' });
   }
   bRest.addEventListener('click', () => setRest(!resting));
@@ -176,8 +181,11 @@ export function createFrame(root, opts = {}) {
     finished = [];
     go('start', null);
     setStrip({ icon: 'start', label: '시작' }, flow[0] || null);
+    const begin = () => runActivity(0);
     show((view) => {
-      view.append(h('div', 'big-pic', icon('start')), button(null, '시작', () => runActivity(0)));
+      // 시작 화면의 안쪽은 바꿔 끼울 수 있다(아이 그림을 눌러 들어오기).
+      if (opts.startView) opts.startView(view, begin);
+      else view.append(h('div', 'big-pic', icon('start')), button('next', '시작', begin));
       if (opts.note) view.append(h('p', 'note', opts.note));
     });
   }
@@ -201,13 +209,14 @@ export function createFrame(root, opts = {}) {
     show((view) => a.mount(view, ctx));
   }
 
-  // 해낸 것을 그대로 말해 준다. 칭찬 방식(소리, 좋아하는 주제 그림)은 2단계에서 'screen' 신호를 듣고 더한다.
+  // 해낸 것을 그대로 말해 준다. 칭찬 방식에 따라 그림이 달라지고(opts.praisePic), 소리는 'screen' 신호를 듣는 쪽에서 낸다.
   function praise(i) {
     const a = flow[i];
     go('done', a);
     setStrip({ icon: 'check', label: a.done }, flow[i + 1] || null);
     show((view) => {
-      view.append(h('div', 'big-pic', icon('check')), h('p', 'say', a.done), button(null, '다음', () => runActivity(i + 1)));
+      const pic = (opts.praisePic && opts.praisePic(a)) || 'check';
+      view.append(h('div', 'big-pic', icon(pic)), h('p', 'say', text(a.done)), button('next', '다음', () => runActivity(i + 1)));
     });
   }
 
@@ -219,11 +228,12 @@ export function createFrame(root, opts = {}) {
       tokens.setAttribute('aria-label', '해낸 것');
       finished.forEach((a) => {
         const t = h('div', 'token', icon(a.icon));
-        t.title = a.done;
+        t.title = text(a.done);
         tokens.append(t);
       });
-      const aft = h('div', 'after', `<span class="tag">다음</span><span class="pic">${icon(after.icon)}</span><span class="word">${after.label}</span>`);
-      view.append(h('p', 'say', '끝'), tokens, aft, button(null, '처음으로', () => start()));
+      const after = afterOf();
+      const aft = h('div', 'after', `<span class="tag">다음</span><span class="pic">${icon(after.icon)}</span><span class="word">${text(after.label)}</span>`);
+      view.append(h('div', 'big-pic small', icon('end')), h('p', 'say', '끝'), tokens, aft, button('home', '처음으로', () => (opts.restart ? opts.restart() : start())));
     });
   }
 
@@ -233,7 +243,7 @@ export function createFrame(root, opts = {}) {
     setRestView: (build) => { restBuild = build; },
     where: () => where,
     finished: () => finished.slice(),
-    ui: { h, button, icon },
+    ui: { h, button, icon, text },
   };
   return frame;
 }

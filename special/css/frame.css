@@ -16,6 +16,19 @@
   --gap: clamp(10px, 2vmin, 20px);
 }
 
+/* 색 세기: 낮음(위의 값) / 보통 / 선명 */
+:root[data-color="1"] {
+  --bg: #f6f0df; --surface: #fffdf6; --ink: #24333a; --ink-soft: #55636a; --line: #b9b19c;
+  --accent: #2f8a83; --now: #d3ecd0;
+}
+:root[data-color="2"] {
+  --bg: #fff6d8; --surface: #ffffff; --ink: #12222a; --ink-soft: #3f4f57; --line: #8c98a0;
+  --accent: #008577; --now: #b9f0b4;
+}
+/* 움직임: 정지 화면 넘김(0) / 느린 이동 / 보통 */
+:root[data-motion="1"] { --move: 900ms; }
+:root[data-motion="2"] { --move: 400ms; }
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; }
 body {
@@ -41,7 +54,7 @@ button { font: inherit; color: inherit; }
   grid-template-areas:
     "strip strip thermo"
     "stage stage stage"
-    "rest  .     board";
+    "rest  bar   board";
   gap: var(--gap);
   padding: var(--gap);
   padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right))
@@ -120,6 +133,7 @@ button { font: inherit; color: inherit; }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 
 .big-pic { width: min(36vmin, 240px); height: min(36vmin, 240px); color: var(--accent); }
+.big-pic.small { width: min(16vmin, 110px); height: min(16vmin, 110px); }
 .say { font-size: 1.5em; font-weight: 800; margin: 0; }
 .sub { margin: 0; color: var(--ink-soft); }
 
@@ -142,6 +156,46 @@ button { font: inherit; color: inherit; }
 .btn .pic { width: 52px; height: 52px; }
 .btn:active, .tool:not([aria-disabled="true"]):active { filter: brightness(.94); }
 .btn:focus-visible, .tool:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+.btn.ghost { background: var(--surface); color: var(--ink-soft); border: 3px solid var(--line); min-width: 0; font-size: .8em; min-height: 72px; }
+.btn.ghost .pic { width: 36px; height: 36px; }
+
+/* 시작 화면: 내 그림을 눌러 들어온다 */
+.avatars { display: flex; gap: calc(var(--gap) * 1.5); flex-wrap: wrap; justify-content: center; }
+.avatar {
+  width: min(26vmin, 190px); min-width: var(--tap);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 16px 12px;
+  background: var(--surface);
+  border: 3px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.avatar .pic { width: 70%; aspect-ratio: 1; color: var(--accent); }
+.avatar .txt { font-weight: 800; }
+.avatar:active { filter: brightness(.94); }
+.avatar:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+/* 표현: 그림만(0)일 때는 글자를 모두 감춘다. 그림이 뜻을 전한다. */
+:root[data-express="0"] :is(.cell .word, .cell .tag, .tool .word, .say, .after .word, .after .tag, .avatar .txt),
+:root[data-express="0"] .btn:not(.keep) .txt { display: none; }
+:root[data-express="0"] .cell { justify-content: center; }
+:root[data-express="0"] .btn:not(.keep) { min-width: calc(var(--tap) * 1.6); }
+:root[data-express="0"] .btn:not(.keep) .pic { width: 64px; height: 64px; }
+
+/* 시연용 「한 번에 바꾸기」 막대: 아래 가운데 */
+.sensebar {
+  grid-area: bar; justify-self: center; align-self: center;
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 18px;
+  background: var(--surface);
+  border: 3px solid var(--line);
+  border-radius: var(--radius);
+  font-size: .6em; color: var(--ink-soft);
+  max-width: 100%;
+}
+.sensebar input { width: min(36vw, 320px); height: 44px; accent-color: var(--accent); }
+.resting .sensebar { visibility: hidden; }
 
 /* 「끝」 화면 */
 .tokens { display: flex; gap: var(--gap); flex-wrap: wrap; justify-content: center; }
