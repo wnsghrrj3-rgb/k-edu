@@ -1,0 +1,49 @@
+/* 공통 엔진 · 판 진행기 play2 의 화면(engine/v3.js 의 createPlay2 가 쓴다 — 다섯 구역 V3 · 2026-12-07). 글 없음: 집 단추 · 도장 길 · 누를 것 둘 · 고고의 손가락. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe3f2;font-family:Nunito,system-ui,sans-serif;color:#3d2f5a}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.en{font-family:Nunito,sans-serif;font-weight:900}
+#p2home{position:fixed;z-index:6;left:12px;top:calc(10px + env(safe-area-inset-top,0px));width:clamp(48px,8vmin,64px);height:clamp(48px,8vmin,64px);border-radius:50%;background:#6b5aa8;box-shadow:0 4px 0 #4a3d80,0 6px 12px #0003;display:grid;place-items:center}
+#p2home svg{width:62%;height:62%}
+#p2home.ring{box-shadow:0 0 0 5px #ffd24a,0 4px 0 #4a3d80,0 0 24px #ffe58a;animation:p2bob 1s ease-in-out infinite}
+/* 도장 길: 한 역의 판 셋 */
+#p2road{position:fixed;z-index:5;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:clamp(18px,4vmin,34px);padding:6px 14px;border-radius:999px;background:#ffffffb0}
+#p2road i{position:relative;width:clamp(26px,4.6vmin,40px);height:clamp(26px,4.6vmin,40px);border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px #d9cfee}
+#p2road i+i:before{content:'';position:absolute;right:100%;top:50%;width:clamp(18px,4vmin,34px);border-top:4px dotted #c9bde6}
+#p2road i.now{box-shadow:inset 0 0 0 4px #6b5aa8}
+#p2road i.got{background:#ffd24a;box-shadow:inset 0 0 0 4px #e09a1a}
+#p2road i.got:after{content:'';position:absolute;inset:22%;background:#fff;clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,38% 36%)}
+#p2road i.pop{animation:p2stamp .7s cubic-bezier(.3,1.7,.5,1)}
+@keyframes p2stamp{0%{transform:scale(5);opacity:0}60%{transform:scale(.8);opacity:1}100%{transform:scale(1)}}
+/* 지금 들리는 영어 */
+#p2big{position:fixed;z-index:4;left:50%;top:clamp(70px,13vh,120px);transform:translateX(-50%) scale(.6);opacity:0;transition:all .22s cubic-bezier(.3,1.6,.5,1);pointer-events:none;white-space:nowrap}
+#p2big.on{opacity:1;transform:translateX(-50%) scale(1)}
+#p2big b{font-size:clamp(2.4rem,9vmin,5.2rem);color:#fff;-webkit-text-stroke:2px #5a3fb0;text-shadow:0 4px 0 #5a3fb0,0 8px 18px #0003;line-height:1.05}
+/* 누를 것 둘: 크고, 서로 멀다 */
+.p2t{position:fixed;z-index:6;border:0;padding:0;margin:0;cursor:pointer;font:inherit;touch-action:none}
+.p2t.pic{bottom:calc(18px + env(safe-area-inset-bottom,0px));width:clamp(132px,27vmin,240px);height:clamp(132px,27vmin,240px);border-radius:30px;background:#fff;box-shadow:0 8px 0 #d9cfee,0 12px 24px #0003;transition:transform .12s,box-shadow .12s,opacity .25s,filter .25s}
+.p2t.pic.left{left:max(16px,4vw)}.p2t.pic.right{right:max(16px,4vw)}
+.p2t.pic svg,.p2t.pic img{width:100%;height:100%;display:block;pointer-events:none;border-radius:30px}
+.p2t.hot{background:none;border-radius:50%}
+.p2t.hot:after{content:'';position:absolute;inset:0;border-radius:50%;border:6px solid #ffd24a;box-shadow:0 0 26px #ffe58a,inset 0 0 26px #ffe58a88;opacity:0;transition:opacity .2s}
+.p2t.turn.pic{animation:p2bob 1.1s ease-in-out infinite}
+.p2t.turn.pic.right{animation-delay:.35s}
+.p2t.glow.pic{box-shadow:0 0 0 7px #ffd24a,0 8px 0 #d9cfee,0 0 34px #ffe58a;animation:p2bob .8s ease-in-out infinite}
+.p2t.glow.hot:after{opacity:1;animation:p2ring .8s ease-in-out infinite}
+.p2t.dim.pic{opacity:.38;filter:grayscale(.6)}
+.p2t.dn.pic{transform:translateY(7px) scale(.95);box-shadow:0 1px 0 #d9cfee;animation:none}
+@keyframes p2bob{50%{transform:translateY(-10px)}}
+@keyframes p2ring{50%{transform:scale(1.12)}}
+/* 고고의 손가락 */
+#p2fing{position:fixed;z-index:9;left:0;top:0;width:clamp(64px,12vmin,110px);margin:-6px 0 0 calc(clamp(64px,12vmin,110px) * -.49);pointer-events:none;opacity:0;transition:opacity .25s;filter:drop-shadow(0 6px 8px #0004);transform-origin:49% 6%}
+#p2fing.on{opacity:1}
+#p2fing svg{display:block;width:100%}
+/* 시작 · 다시 · 다음 */
+#p2go{position:fixed;z-index:10;left:50%;top:50%;width:clamp(120px,26vmin,200px);height:clamp(120px,26vmin,200px);margin:calc(clamp(120px,26vmin,200px) * -.5) 0 0 calc(clamp(120px,26vmin,200px) * -.5);border:0;border-radius:50%;background:#6cc070;box-shadow:0 0 0 8px #ffffffcc,0 10px 0 #3f8f48,0 16px 30px #0004;cursor:pointer;animation:p2bob 1s ease-in-out infinite}
+#p2go svg{width:70%;height:70%}
+#p2again,#p2next{position:fixed;z-index:8;top:calc(10px + env(safe-area-inset-top,0px));width:clamp(48px,8vmin,64px);height:clamp(48px,8vmin,64px);border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 0 #0003,0 6px 12px #0003}
+#p2again{right:12px;background:#4e9be8}#p2next{right:calc(24px + clamp(48px,8vmin,64px));background:#6cc070;animation:p2bob 1s ease-in-out infinite}
+#p2again svg,#p2next svg{width:62%;height:62%}
+#p2conf{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+#p2conf i{position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;animation:p2fall 2.6s linear forwards}
+@keyframes p2fall{to{transform:translateY(110vh) rotate(720deg)}}

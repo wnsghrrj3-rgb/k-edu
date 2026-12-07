@@ -205,3 +205,131 @@ export function createV3(cfg) {
   const counts = () => Object.fromEntries(WORDS.map(w => [w, { total: log.total(w), ...Object.fromEntries(TYPES.map(t => [t, (log.get(w) || { n: {} }).n[t] || 0])), wrong: (log.get(w) || {}).wrong || 0, status: log.status(w) }]));
   return { W, WORDS, log, said, tray, showEl, gogoSay, capOff, en, enWord, setStep, note, clearTray, optEl, tapOne, optWord, show, showOff, teach, reteach, choose, sayAfter, link, extra, confetti, intro, notebook, run, answer, counts, hearOnly, explore, rounds };
 }
+
+/* ───────────────────────── 판 진행기 play2 (다섯 구역 V3 · 2026-12-07) ─────────────────────────
+ * 설계 = handoff kedu/영어_플레이_원더랜드_다섯구역_V3_설계_v1.md 1장. 한 판 = 낱말 둘 · 누르기 열 번 · 화면이 바뀌지 않는다.
+ *   들어가면 고고의 손가락이 둘을 한 번씩 눌러 보인다 → 눌러 보기 2(번갈아 반짝) → 부탁 6(앞 둘은 맞는 것만 반짝 · 뒤 넷은 혼자) → 끝 잔치(둘을 한 번씩 더) → 도장.
+ *   틀린 것을 누르면 그것이 제 이름을 말하며 제 일을 한다 → 고고가 갸웃 → 같은 부탁을 다시, 맞는 것이 반짝. 벌 · 소리 · 점수 · 우리말 안내 · 글자 읽기 · 끌기 · 시간제한 없음.
+ * 위의 createV3(기차 R1 · R2)와 따로 돈다 — 화면 뼈대도 다르다(engine/play2.css · 페이지에는 <canvas id="c"> 만 있으면 된다. 나머지는 여기서 만든다).
+ * 판 파일이 넘기는 것:
+ *   createPlay2({ id:'L1a', words:['big', 'small'], W:{ big:{ text:'Big' }, … }, stage, gogo(없어도 됨), home, next(다음 판 주소 · 없으면 null), pitch,
+ *     targets:{ big:{ art:'<svg…>' }  ← 아래 왼쪽 · 오른쪽의 큰 그림 단추   또는   { at:() => Vector3(무대의 그것), r:반지름(px) } ← 무대의 물건 위에 얹는 투명한 누름 자리 },
+ *     line(w) → 부탁의 말(기본 "Big!") · wrongLine(w) → 틀린 것이 하는 말(기본 "Small!"),
+ *     act(w, c) → 그 낱말의 일이 무대에서 일어난다(async · 끝나면 다음 누르기를 받을 수 있는 모습으로 되돌려 둔다). c = { phase:'demo'|'try'|'ask'|'wrong'|'party', n, want },
+ *     before(w, n) → 부탁에 앞서 무대를 맞춘다 · gain(n, w) → 맞을 때마다 쌓이는 것(n = 1~6) · party() → 끝 잔치의 장면을 연다 · finale() → 둘을 한 번씩 더 누른 뒤,
+ *     from() → 고고의 손가락이 나오는 화면 자리 { x, y } })
+ *   돌려주는 것: P.loop(stage, step)(돌리기 — 판의 매 장면 일 step(dt)) · P.wait(초) · P.tw(초, u => …)(놀이의 시계로 흐르는 움직임) · P.pulse(w)(누를 차례인 무대의 물건이 들썩이는 값 0~1) · P.say(말) · P.run()
+ * 확인용: ?auto=right(다 맞게) · ?auto=wrong(혼자 하는 부탁마다 한 번씩 틀리게) → 끝나면 제목이 "DONE {…}" · &until=ask:3(그 누르기를 기다리는 데서 멈춤) · &until=try:0:act&hold=1.2(그 일이 일어나고 1.2초 뒤 멈춤) → 제목 "SHOT …"
+ *   · ?mute · ?fresh(기록을 읽지도 쓰지도 않는다) · window.__p2 */
+export function createPlay2(cfg) {
+  const { id: PID, words, W, gogo, stage } = cfg, MODE = Q.get('auto'), auto = !!MODE, UNTIL = Q.get('until') || '', HOLD = +(Q.get('hold') || 0);
+  if (Q.has('mute')) setMuted(true);
+  const errors = []; addEventListener('error', e => errors.push('error: ' + (e.message || e))); addEventListener('unhandledrejection', e => errors.push('rejection: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
+  const log = createWordLog({ volatile: auto || Q.has('fresh') }), KEY = 'v3z.' + PID;
+  const S = { phase: 'load', n: 0, taps: 0, wrongs: 0, heard: Object.fromEntries(words.map(w => [w, 0])), said: [], trail: [], expect: null, frozen: false, done: false, clock: 0, idle: 0 };
+  // ── 화면 뼈대(글 없음): 집 단추 · 도장 길 · 지금 들리는 영어 · 고고의 손가락 · 누를 것 둘 · 시작 단추
+  const add = (tag, idv, cls, html) => { const e = el(tag, cls, html); if (idv) e.id = idv; document.body.appendChild(e); return e; };
+  const homeEl = add('a', 'p2home', '', '<svg viewBox="0 0 48 48"><path d="M24 7 5 24h6v16h10V29h6v11h10V24h6z" fill="#fff"/></svg>'); homeEl.href = cfg.home || '../intro/index.html?village=1'; homeEl.setAttribute('aria-label', 'home');
+  const roadEl = add('div', 'p2road', '', '<i></i><i></i><i></i>'), slot = roadEl.children[(cfg.slot || 1) - 1]; slot.classList.add('now'); if (log.flag(KEY) === 'done') slot.classList.add('got');
+  const bigEl = add('div', 'p2big', '', '<b class="en"></b>'), confEl = add('div', 'p2conf');
+  const fing = add('div', 'p2fing', '', '<svg viewBox="0 0 100 130"><path d="M38 12a11 11 0 0 1 22 0v40l18 4c9 2 14 9 13 18l-4 30c-1 9-8 15-17 15H45c-8 0-14-4-18-11L10 78c-3-6 4-12 10-8l18 14z" fill="#8fdc8a" stroke="#2f6b3a" stroke-width="5" stroke-linejoin="round"/></svg>');
+  const T = {}; words.forEach((w, i) => { const t = cfg.targets[w], e = add('button', '', 'p2t ' + (t.at ? 'hot' : 'pic ' + (i ? 'right' : 'left')), t.art || ''); e.dataset.w = w; e.setAttribute('aria-label', W[w].text); T[w] = { e, t, state: '' };
+    e.addEventListener('pointerdown', ev => { ev.preventDefault(); unlock(); press(w); }); });
+  // ── 놀이의 시계(자동 확인에서는 빨리 흐른다)
+  const timers = [], tweens = [];
+  const wait = sec => new Promise(r => timers.push({ t: sec, r }));
+  const tw = (sec, f) => new Promise(r => tweens.push({ t: 0, sec: Math.max(0.01, sec), f, r }));
+  const never = () => new Promise(() => {});
+  function freeze(key) { S.frozen = true; document.title = 'SHOT ' + key + ' ' + JSON.stringify(summary()); return never(); }
+  async function gate(key) { S.trail.push(key); if (UNTIL !== key) return; if (HOLD) await wait(HOLD); return freeze(key); }
+  const center = w => { const r = T[w].e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  function setStates(allowed, glow) { for (const w of words) { const st = glow === w ? 'glow' : allowed.includes(w) ? 'turn' : allowed.length ? 'dim' : ''; T[w].state = st; T[w].e.className = T[w].e.className.replace(/ (glow|turn|dim)\b/g, '') + (st ? ' ' + st : ''); } }
+  function tick(dt) {
+    S.clock += dt; S.idle += dt;
+    for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].r();
+    for (let i = tweens.length - 1; i >= 0; i--) { const q = tweens[i]; q.t += dt; const u = Math.min(1, q.t / q.sec); try { q.f(u); } catch (e) { errors.push('tw: ' + (e.stack || e)); } if (u >= 1) { tweens.splice(i, 1); q.r(); } }
+    for (const w of words) { const x = T[w]; if (!x.t.at) continue; const p = stage.screenOf(x.t.at()), r = typeof x.t.r === 'function' ? x.t.r() : x.t.r || 90; x.e.style.cssText = `left:${p.x - r}px;top:${p.y - r}px;width:${r * 2}px;height:${r * 2}px`; }
+    const x = S.expect; if (!x) return;
+    if (auto) { if ((x.t += dt) > 0.35) { const other = x.allowed.find(w => w !== x.want); press(MODE === 'wrong' && x.want && !x.glow && other && !x.fooled ? other : x.want || x.glow || x.allowed[0]); } }
+    else if (S.idle > 7 && x.again) { S.idle = 0; x.again(); }                                // 가만히 있으면 부탁을 다시 들려준다(재촉하지 않는다 — 같은 말 한 번)
+  }
+  /** 누를 차례인 무대의 물건이 들썩이는 값(0~1) — 판이 그 물건의 높이 · 크기에 얹는다. */
+  const pulse = w => { const st = T[w].state; return st === 'glow' ? 0.5 + 0.5 * Math.sin(S.clock * 7) : st === 'turn' ? 0.5 + 0.5 * Math.sin(S.clock * 5 + (words.indexOf(w) ? 1.6 : 0)) : 0; };
+  function press(w) { const x = S.expect; if (!x || !x.allowed.includes(w) || S.frozen) return; S.expect = null; S.idle = 0; S.taps++; setStates([], null); T[w].e.classList.add('dn'); setTimeout(() => T[w].e.classList.remove('dn'), 220); x.res(w); }
+  /** 누르기 하나를 기다린다. allowed = 지금 누를 수 있는 것 · glow = 반짝이는 것 · want = 맞는 것(확인용) */
+  function tapOf(allowed, glow, o = {}) { setStates(allowed, glow); S.idle = 0; return new Promise(res => { S.expect = { allowed, glow, want: o.want, fooled: o.fooled, again: o.again, t: 0, res }; if (UNTIL === S.phase + ':' + S.n) freeze(UNTIL); }); }
+  // ── 영어 한마디(큰 글씨가 잠깐 뜨고 목소리 — 읽으라는 글이 아니다)
+  let bigT = 0;
+  function tts(text) {
+    const est = 0.4 + text.length * 0.075;
+    if (isMuted() || auto || !('speechSynthesis' in window)) return wait(est * 0.6);
+    return new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      try { const u = new SpeechSynthesisUtterance(text.replace(/[!~]/g, '')); u.lang = 'en-US'; u.rate = 0.9; u.pitch = cfg.pitch || 1.15; u.onend = u.onerror = fin; speechSynthesis.speak(u); } catch (_) { fin(); }
+      setTimeout(fin, (est + 2.5) * 1000); });
+  }
+  async function say(text) {
+    S.said.push(text); for (const w of words) if (new RegExp('\\b' + W[w].text + '\\b', 'i').test(text)) { S.heard[w]++; log.log(w, 'hear', 'seen'); }
+    bigEl.firstChild.textContent = text; bigEl.classList.add('on'); const my = ++bigT; wait(1.5).then(() => { if (bigT === my) bigEl.classList.remove('on'); });
+    await tts(text);
+  }
+  const shout = w => W[w].text + '!', lineOf = w => (cfg.line && cfg.line(w)) || shout(w);
+  /** 그 낱말의 일이 일어난다(말과 함께). twice = 끝난 뒤 한 번 더 말한다. */
+  async function happen(w, c, twice) { const p = Promise.resolve(cfg.act(w, c)).catch(e => errors.push('act ' + w + ': ' + (e && e.stack || e))); await gate(c.phase + ':' + c.n + ':act'); await say(c.phase === 'wrong' && cfg.wrongLine ? cfg.wrongLine(w) : shout(w)); await p; if (twice) await say(shout(w)); }
+  /** 고고의 손가락이 그것을 누른다. */
+  async function fingerPress(w) {
+    const a = (cfg.from && cfg.from()) || { x: innerWidth / 2, y: innerHeight * 0.55 }, b = center(w), put = (x, y, k = 1) => { fing.style.transform = `translate(${x}px,${y}px) scale(${k})`; };
+    fing.classList.add('on'); put(a.x, a.y); if (gogo) { gogo.act(b.x < innerWidth / 2 ? 'pointRight' : 'pointLeft'); gogo.setMood('smile', 2); }       // 고고가 화면을 보고 서 있다 — 화면의 왼쪽은 고고의 오른손
+    await tw(0.7, u => { const e = u * u * (3 - 2 * u); put(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e - Math.sin(u * Math.PI) * 40); });
+    await tw(0.16, u => put(b.x, b.y + u * 10, 1 - u * 0.14)); T[w].e.classList.add('dn'); tone(520, 700, 0.06, { type: 'triangle', g: 0.07 });
+    await tw(0.16, u => put(b.x, b.y + 10 - u * 10, 0.86 + u * 0.14)); T[w].e.classList.remove('dn'); wait(0.5).then(() => fing.classList.remove('on'));
+  }
+  const mark = (phase, n) => { S.phase = phase; S.n = n; document.body.dataset.phase = phase; };
+  function askOrder() { for (;;) { const s = [...shuffle(words), ...shuffle([words[0], words[0], words[1], words[1]])]; if (!s.some((w, i) => i > 1 && s[i - 1] === w && s[i - 2] === w)) return s; } }
+  function confetti() { for (let i = 0; i < 40; i++) { const e = el('i'); e.style.left = Math.random() * 100 + 'vw'; e.style.background = pickOf(['#E8574E', '#FFD24A', '#6CC070', '#4E9BE8', '#9B6AD4']); e.style.animationDelay = Math.random() * 0.8 + 's'; confEl.appendChild(e); setTimeout(() => e.remove(), 3600); } }
+  const summary = () => ({ id: PID, phase: S.phase, n: S.n, taps: S.taps, wrongs: S.wrongs, heard: S.heard, said: S.said.length, done: S.done, errors });
+
+  async function run() {
+    // 시작: 브라우저는 손길 뒤에만 소리를 낸다 — 큰 단추 하나(자동 확인에서는 건너뛴다)
+    mark('start', 0);
+    if (!auto) { const go = add('button', 'p2go', '', '<svg viewBox="0 0 100 100"><path d="M36 24v52l42-26z" fill="#fff"/></svg>'); await new Promise(r => go.addEventListener('pointerdown', ev => { ev.preventDefault(); unlock(); r(); }, { once: true })); go.remove(); }
+    await wait(0.4);
+    // ① 고고가 먼저 해 보인다
+    for (const [i, w] of words.entries()) { mark('demo', i); await fingerPress(w); await happen(w, { phase: 'demo', n: i }, true); await wait(0.3); }
+    // ② 눌러 보기: 번갈아 반짝인다(반짝이는 것만 눌린다)
+    for (const [i, w] of words.entries()) { mark('try', i); await tapOf([w], w, { want: w }); log.log(w, 'manip', 'seen'); await happen(w, { phase: 'try', n: i }, true); await wait(0.25); }
+    // ③ 부탁 여섯: 앞 둘은 맞는 것만 반짝(틀릴 수 없다) · 뒤 넷은 혼자
+    const seq = askOrder(); let gained = 0;
+    for (const [i, w] of seq.entries()) {
+      mark('ask', i); if (cfg.before) await cfg.before(w, i); let helped = i < 2, fooled = false;
+      for (;;) {
+        if (gogo) gogo.setMood('ask', 1.5); await say(lineOf(w));
+        const pick = await tapOf(helped && !fooled ? [w] : words, helped ? w : null, { want: w, fooled, again: () => say(lineOf(w)) });
+        if (pick === w) break;
+        S.wrongs++; fooled = true; helped = true; log.log(w, 'listen', 'wrong', { confused: pick });
+        await happen(pick, { phase: 'wrong', n: i, want: w }, false); if (gogo) gogo.act('shrug'); await wait(0.7);            // 틀린 것도 제 이름을 말하며 제 일을 한다 → 고고가 갸웃 → 같은 부탁을 다시
+      }
+      log.log(w, 'listen', helped ? 'assisted' : 'independent'); chime(); if (gogo) gogo.act('cheer', { mood: 'joy' });
+      await happen(w, { phase: 'ask', n: i }, false); if (cfg.gain) await cfg.gain(++gained, w); await wait(0.3);
+    }
+    // ④ 끝 잔치: 둘을 한 번씩 더
+    mark('party', 0); if (cfg.party) await cfg.party();
+    for (let rest = words.slice(), n = 0; rest.length; n++) { mark('party', n); const w = await tapOf(rest, null, { want: rest[0] }); rest.splice(rest.indexOf(w), 1); log.log(w, 'game', 'independent'); await happen(w, { phase: 'party', n }, true); }
+    if (cfg.finale) await cfg.finale();
+    // ⑤ 도장
+    mark('stamp', 0); log.setFlag(KEY, 'done'); slot.classList.add('got', 'pop'); confetti(); chime(); if (gogo) gogo.act('cheer', { mood: 'joy' }); await gate('stamp'); await wait(1.2);
+    const again = add('button', 'p2again', '', '<svg viewBox="0 0 48 48"><path d="M24 8a16 16 0 1 0 15.5 20h-5.3A11 11 0 1 1 24 13c3 0 5.800 1.200 7.800 3.200L26 22h14V8l-4.600 4.600A16 16 0 0 0 24 8z" fill="#fff"/></svg>'); again.addEventListener('pointerdown', () => location.reload());
+    if (cfg.next) { const nx = add('a', 'p2next', '', '<svg viewBox="0 0 48 48"><path d="M16 8l18 16-18 16z" fill="#fff"/></svg>'); nx.href = cfg.next; } else homeEl.classList.add('ring');
+    S.done = true; mark('done', 0); document.title = 'DONE ' + JSON.stringify(summary());
+  }
+  /** 돌리기. step(dt) = 판의 매 장면 일(무대 · 캐릭터). 자동 확인에서는 놀이의 시계를 빨리 돌린다. */
+  function loop(stg, step) {
+    const all = dt => { if (S.frozen) return; tick(dt); try { step(dt); } catch (e) { if (errors.length < 5) errors.push('step: ' + (e.stack || e)); } };
+    if (auto) {                                                                             // 자동 확인: 창이 가려져 있어도(타이머가 느려져도) 제 빠르기로 돌게 메시지로 돌린다. 멈추거나 끝나면 그리기만 한다
+      stg.st.ready = true; const ch = new MessageChannel(); let k = 0;
+      ch.port1.onmessage = () => { if (S.frozen || S.done) { stg.render(); setInterval(() => stg.render(), 250); return; } all(1 / 30); stg.tick(1 / 30); if (++k % 30 === 0) stg.render(); ch.port2.postMessage(0); }; ch.port2.postMessage(0); }
+    else stg.play(all);
+    run().catch(e => { errors.push('run: ' + (e && e.stack || e)); document.title = 'FAIL ' + JSON.stringify(summary()); });
+  }
+  const P = { S, T, W, words, log, errors, wait, tw, pulse, say, center, loop, summary, confetti, get clock() { return S.clock; } };
+  window.__p2 = P; return P;
+}
