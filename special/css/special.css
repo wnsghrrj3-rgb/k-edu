@@ -938,3 +938,78 @@ body.rest-dim .rest-card { border-color: #4A5262; background: #3A4250; }
   touch-action: manipulation;
 }
 .choice-btn:focus-visible { outline: 6px solid var(--primary); outline-offset: 4px; }
+
+/* ---- 생각: 같은 그림 찾기 ---- */
+.match-wrap { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
+.match-top { display: flex; justify-content: center; align-items: stretch; gap: 24px; min-height: 0; }
+.match-sample, .match-slot {
+  height: 100%;
+  aspect-ratio: 1;
+  min-height: 0;
+  border-radius: var(--r-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.match-sample { background: var(--card); border: 4px solid var(--ink); }
+.match-slot { border: 4px dashed var(--muted); background: transparent; }
+.match-slot.filled { border: 4px solid var(--ink); background: var(--card); }
+.match-sample img, .match-slot img { width: 92%; height: 92%; object-fit: contain; filter: var(--img-filter); }
+.match-opt {
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  border: 4px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.match-opt img { height: 100%; max-width: 100%; aspect-ratio: 1; object-fit: contain; filter: var(--img-filter); }
+.match-opt.gone { visibility: hidden; }
+/* 힌트: 테두리만 조금 굵게(색 · 깜빡임 없음) */
+.match-opt.nudge { box-shadow: inset 0 0 0 4px var(--line); }  /* 4px 테두리 + 안쪽 4px = 8px, 자리는 그대로 */
+.btn.wait { visibility: hidden; }
+
+/* ---- 생각: 나누기 ---- */
+.rule-art { gap: 16px; }
+.rule-art img { height: 100%; max-height: 200px; aspect-ratio: 1; }
+.sort-wrap { grid-template-rows: auto minmax(0, 1fr) clamp(180px, 34vh, 320px); }
+.sort-center { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 8px; min-height: 0; }
+.sort-card {
+  height: 100%;
+  aspect-ratio: 1;
+  min-height: 0;
+  border: 4px solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sort-card img { width: 90%; height: 90%; object-fit: contain; filter: var(--img-filter); }
+.sort-name { margin: 0; font-size: 32px; font-weight: 800; }
+.baskets { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; min-height: 0; }
+.basket-btn {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 10px;
+  border: 4px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  touch-action: manipulation;
+}
+.basket-btn > img { height: 100%; min-height: 0; aspect-ratio: 1; filter: var(--img-filter); }
+.basket-label { display: flex; align-items: center; gap: 10px; font-size: 32px; font-weight: 800; }
+.basket-mark { width: 40px; height: 40px; }
+.basket-btn.nudge { box-shadow: inset 0 0 0 4px var(--line); }
+:root[data-theme="contrast"] .match-opt, :root[data-theme="contrast"] .basket-btn { border-color: var(--ink); }
+:root[data-theme="contrast"] .match-opt.nudge, :root[data-theme="contrast"] .basket-btn.nudge { box-shadow: inset 0 0 0 4px var(--ink); }

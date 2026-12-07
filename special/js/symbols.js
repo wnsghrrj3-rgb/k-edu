@@ -61,7 +61,13 @@ window.SYMBOLS = [
   { name: 'watch',       text: '지켜봐요',     pick: true, added: 3 },
   { name: 'teacher',     text: '선생님',       pick: true, added: 3 },
   { name: 'wait-turn',   text: '차례를 기다려요', pick: true, added: 3 },
-  { name: 'toy-car',     text: '장난감 자동차', pick: true, added: 3 }
+  { name: 'toy-car',     text: '장난감 자동차', pick: true, added: 3 },
+  // ---- 3차: 생각 ----
+  { name: 'shape-blue-circle',   text: '파란 동그라미', pick: true, added: 3 },
+  { name: 'shape-yellow-circle', text: '노란 동그라미', pick: true, added: 3 },
+  { name: 'shape-blue-square',   text: '파란 네모',    pick: true, added: 3 },
+  { name: 'shape-yellow-square', text: '노란 네모',    pick: true, added: 3 },
+  { name: 'basket',              text: '바구니',      pick: true, added: 3 }
 ];
 
 window.symbolURL = function (name) {

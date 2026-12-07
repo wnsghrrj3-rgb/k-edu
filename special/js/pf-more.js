@@ -36,3 +36,15 @@
     rest.appendChild(el('p', 'set-note', '장면 · 빠르기 · 밝기는 쉬는 화면의 \'바꾸기\'에서 고르면 이 프로필에 기억됩니다. 소리는 늘 꺼진 채로 시작합니다.'));
   } });
 })();
+
+// ---- 생각: 같은 그림 찾기 (3차 6단계) ----
+(function () {
+  var el = UI.el;
+  var think = PFMORE.section('pfThink');
+  PF.sections.push({ draw: function (s) {
+    think.innerHTML = '';
+    think.appendChild(el('h2', '', '생각 · 같은 그림 찾기'));
+    think.appendChild(PFMIND.radioRow('한 화면의 선택 카드 수', 'matchCount', [[2, '2장'], [3, '3장'], [4, '4장']], s.matchCount,
+      '한 번에 다섯 문제. 다른 카드를 누르면 아무 일도 없고, 두 번 누르면 같은 카드 테두리가 조금 굵어집니다. 맞힌 수와 틀린 수는 세지 않습니다.'));
+  } });
+})();

@@ -16,10 +16,10 @@ window.AREAS = [
   { id: 'rest', title: '쉬기', sub: '감각 휴식', icon: 'calm-screen', href: 'rest.html', ready: true },
   { id: 'together', title: '함께', sub: '사회 상황 연습', icon: 'friends', kinds: ['social'], ready: true,
     note: '갈래가 있는 짧은 이야기입니다. 어느 선택도 해도 괜찮은 일입니다. 기본 이야기 문장은 특수교사 검토 전 초안입니다.' },
-  { id: 'think', title: '생각', sub: '같은 그림 찾기 · 나누기', icon: 'basket',
+  { id: 'think', title: '생각', sub: '같은 그림 찾기 · 나누기', icon: 'shape-blue-circle',
     items: [
-      { title: '같은 그림 찾기', sub: '견본과 같은 카드 누르기', icon: 'tap', href: 'match.html', ready: false },
-      { title: '나누기', sub: '색과 모양으로 바구니에', icon: 'basket', href: 'sort.html', ready: false }
+      { title: '같은 그림 찾기', sub: '견본과 같은 카드 누르기', icon: 'shape-yellow-square', href: 'match.html', ready: true },
+      { title: '나누기', sub: '색과 모양으로 바구니에', icon: 'basket', href: 'sort.html', ready: true }
     ] },
   { id: 'body', title: '몸', sub: '몸 움직임', icon: 'raisehand', href: 'move.html', ready: false, hideUntilReady: true },
   { id: 'setup', title: '만들기와 설정', sub: '새로 만들기 · 프로필 · 가져오기', icon: 'changed', ready: true,

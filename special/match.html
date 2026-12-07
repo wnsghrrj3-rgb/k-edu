@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>같은 그림 찾기</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="child">
+<!--
+  같은 그림 찾기: 위에 견본, 아래에 선택 카드(프로필 2·3·4). 한 번에 다섯 문제.
+  다른 카드를 누르면 아무 일도 없다(틀림 표시 없음). 다른 카드를 두 번 누르면 같은 카드의 테두리만 조금 굵어진다.
+  맞힌 수 · 틀린 수는 세지도 보여 주지도 않는다.
+-->
+<main class="child-wrap match-wrap" id="playView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+    <div class="dots" id="dots"></div>
+  </div>
+  <div class="match-top">
+    <div class="match-sample" id="sample"></div>
+    <div class="match-slot" id="slot"></div>
+  </div>
+  <div class="pick-grid match-opts" id="opts"></div>
+  <div class="controls">
+    <span class="slot"></span>
+    <button class="btn primary next" id="nextBtn" type="button">다음</button>
+  </div>
+</main>
+
+<main class="child-wrap end-wrap" id="endView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+  </div>
+  <div class="end-body">
+    <img src="img/symbols/done.svg" alt="">
+    <p class="end-word">끝</p>
+  </div>
+  <div class="controls">
+    <span class="slot"></span>
+    <button class="btn primary next" id="againBtn" type="button">다시 하기</button>
+  </div>
+</main>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/speak.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pick.js"></script>
+<script src="js/think.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var settings = null, round = [], idx = 0, wrong = 0, solved = false;
+  var ROUND = 5;
+  // 서로 잘 구별되는 기본 그림(얼굴 그림은 뺌)
+  var POOL = ['blocks', 'toy-car', 'pick-book', 'calm-water', 'calm-headphones', 'body-hungry', 'home', 'calendar',
+    'pick-draw', 'shoes', 'towel', 'bag', 'rest', 'body-toilet', 'calm-quiet', 'hospital', 'body-hot', 'basket'];
+
+  document.querySelectorAll('.home-btn').forEach(function (b) {
+    UI.longPress(b, function () { location.href = 'index.html?area=think'; });
+  });
+  UI.fullscreenOnFirstTouch();
+  UI.addRestButton(function () { return { round: round, idx: idx, end: !$('endView').hidden }; });
+
+  function count() { return [2, 3, 4].indexOf(settings.matchCount) >= 0 ? settings.matchCount : 3; }
+  function makeRound() {
+    var n = count();
+    var targets = THINK.shuffle(POOL.slice()).slice(0, ROUND);
+    return targets.map(function (t) {
+      var others = THINK.shuffle(POOL.filter(function (x) { return x !== t; })).slice(0, n - 1);
+      return { target: t, options: THINK.shuffle(others.concat([t])) };
+    });
+  }
+  function img(name) {
+    var i = document.createElement('img');
+    i.src = symbolURL(name);
+    i.alt = '';
+    i.draggable = false;
+    return i;
+  }
+  function render() {
+    var q = round[idx];
+    wrong = 0;
+    solved = false;
+    THINK.dots($('dots'), ROUND, idx);
+    $('sample').innerHTML = '';
+    $('sample').appendChild(img(q.target));
+    $('slot').innerHTML = '';
+    $('slot').classList.remove('filled');
+    $('nextBtn').classList.add('wait');
+    $('nextBtn').disabled = true;
+    var box = $('opts');
+    box.innerHTML = '';
+    q.options.forEach(function (name) {
+      var b = UI.el('button', 'match-opt');
+      b.type = 'button';
+      b.dataset.name = name;
+      b.setAttribute('aria-label', (symbolInfo(name) || {}).text || name);
+      b.appendChild(img(name));
+      b.addEventListener('click', function () { tap(b, name); });
+      box.appendChild(b);
+    });
+    PICK.layout(box, q.options.length);
+    UI.swap($('playView'));
+  }
+  function tap(btn, name) {
+    if (solved) return;
+    var q = round[idx];
+    if (name === q.target) {
+      // 같은 카드는 견본 옆으로 가서 나란히. 카드가 있던 자리는 비워 두어 다른 카드 자리가 바뀌지 않게.
+      solved = true;
+      btn.classList.add('gone');
+      $('slot').appendChild(img(name));
+      $('slot').classList.add('filled');
+      UI.swap($('slot'));
+      $('nextBtn').classList.remove('wait');
+      $('nextBtn').disabled = false;
+      return;
+    }
+    // 다른 카드: 화면에 아무 변화 없음. 두 번째부터 같은 카드 테두리를 조금 굵게.
+    wrong++;
+    if (wrong >= 2) {
+      var right = $('opts').querySelector('[data-name="' + q.target + '"]');
+      if (right) right.classList.add('nudge');
+    }
+  }
+  function showEnd() {
+    $('playView').hidden = true;
+    $('endView').hidden = false;
+    UI.swap($('endView'));
+  }
+  function start(r, i) {
+    round = r || makeRound();
+    idx = i || 0;
+    $('endView').hidden = true;
+    $('playView').hidden = false;
+    render();
+  }
+
+  $('nextBtn').addEventListener('click', function () {
+    if (!solved) return;
+    if (idx < ROUND - 1) { idx++; render(); } else showEnd();
+  });
+  $('againBtn').addEventListener('click', function () { start(); });
+
+  Store.onSettings(function (s) { settings = s; UI.applySettings(s); });
+  Store.getSettings().then(function (s) {
+    settings = s;
+    UI.applySettings(s);
+    var back = UI.takeRestore();
+    if (back && back.end) { round = back.round || makeRound(); showEnd(); return; }
+    if (back && Array.isArray(back.round) && back.round.length === ROUND) { start(back.round, back.idx || 0); return; }
+    start();
+  });
+})();
+</script>
+</body>
+</html>

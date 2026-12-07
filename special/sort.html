@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>나누기</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="child">
+<!--
+  나누기: 아래 바구니 둘, 가운데 카드 한 장. 맞는 바구니를 누르면 카드가 들어가고 다음 카드.
+  끌어다 놓지 않는다(누르기만). 다른 바구니를 누르면 아무 일도 없고, 두 번이면 맞는 바구니 테두리가 조금 굵어진다.
+  맞힌 수 · 틀린 수는 세지도 보여 주지도 않는다. 바구니에 카드가 쌓여 보이지도 않는다.
+-->
+<main class="child-wrap pick-wrap" id="ruleView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+  </div>
+  <h1 class="pick-title">무엇으로 나눌까요?</h1>
+  <div class="pick-grid" id="ruleGrid" style="--cols:2;--rows:1">
+    <button class="pick-card rule-card" type="button" data-rule="color">
+      <span class="pick-art rule-art"><img src="img/symbols/shape-blue-circle.svg" alt=""><img src="img/symbols/shape-yellow-circle.svg" alt=""></span>
+      <span class="pick-text">색으로 나누기</span>
+    </button>
+    <button class="pick-card rule-card" type="button" data-rule="shape">
+      <span class="pick-art rule-art"><img src="img/symbols/shape-blue-circle.svg" alt=""><img src="img/symbols/shape-blue-square.svg" alt=""></span>
+      <span class="pick-text">모양으로 나누기</span>
+    </button>
+  </div>
+  <div class="controls"><span class="slot"></span></div>
+</main>
+
+<main class="child-wrap sort-wrap" id="playView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+    <div class="dots" id="dots"></div>
+  </div>
+  <div class="sort-center">
+    <div class="sort-card" id="item"></div>
+    <p class="sort-name" id="itemName"></p>
+  </div>
+  <div class="baskets" id="baskets"></div>
+</main>
+
+<main class="child-wrap end-wrap" id="endView" hidden>
+  <div class="topbar">
+    <button class="home-btn" type="button" aria-label="처음 화면으로 — 2초 동안 길게 누르세요"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fill" cx="32" cy="32" r="28"/><path class="icon" d="M21 33 L32 23 L43 33 M25 30 V42 H39 V30"/></svg></button>
+  </div>
+  <div class="end-body">
+    <img src="img/symbols/done.svg" alt="">
+    <p class="end-word">끝</p>
+  </div>
+  <div class="controls">
+    <span class="slot"></span>
+    <button class="btn primary next" id="againBtn" type="button">다시 하기</button>
+  </div>
+</main>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/speak.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/think.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var settings = null, rule = null, items = [], idx = 0, wrong = 0;
+  var COLORS = { blue: '파란', yellow: '노란' }, SHAPES = { circle: '동그라미', square: '네모' };
+  // 바구니 둘: 색(파랑 · 노랑) 또는 모양(동그라미 · 네모)
+  var BASKETS = {
+    color: [{ key: 'blue', text: '파랑', mark: 'shape-blue-circle' }, { key: 'yellow', text: '노랑', mark: 'shape-yellow-circle' }],
+    shape: [{ key: 'circle', text: '동그라미', mark: 'shape-blue-circle' }, { key: 'square', text: '네모', mark: 'shape-blue-square' }]
+  };
+
+  document.querySelectorAll('.home-btn').forEach(function (b) {
+    UI.longPress(b, function () { location.href = 'index.html?area=think'; });
+  });
+  UI.fullscreenOnFirstTouch();
+  UI.addRestButton(function () {
+    var v = ['ruleView', 'playView', 'endView'].find(function (id) { return !$(id).hidden; });
+    return { view: v, rule: rule, items: items, idx: idx };
+  });
+
+  function show(id) {
+    ['ruleView', 'playView', 'endView'].forEach(function (v) { $(v).hidden = v !== id; });
+    UI.swap($(id));
+  }
+  // 한 판 여섯 장: 네 가지(파랑·노랑 × 동그라미·네모)를 한 번씩 + 두 장 더, 섞어서
+  function makeItems() {
+    var all = [];
+    ['blue', 'yellow'].forEach(function (c) { ['circle', 'square'].forEach(function (s) { all.push({ color: c, shape: s }); }); });
+    var extra = THINK.shuffle(all.slice()).slice(0, 2);
+    return THINK.shuffle(all.concat(extra)).map(function (x) { return { color: x.color, shape: x.shape }; });
+  }
+  function symbolOf(it) { return 'shape-' + it.color + '-' + it.shape; }
+  function img(name) { var i = document.createElement('img'); i.src = symbolURL(name); i.alt = ''; i.draggable = false; return i; }
+
+  function drawBaskets() {
+    var box = $('baskets');
+    box.innerHTML = '';
+    BASKETS[rule].forEach(function (b) {
+      var btn = UI.el('button', 'basket-btn');
+      btn.type = 'button';
+      btn.dataset.key = b.key;
+      var lab = UI.el('span', 'basket-label');
+      var mk = img(b.mark);
+      mk.className = 'basket-mark';
+      lab.append(mk, UI.el('span', '', b.text));
+      btn.append(img('basket'), lab);
+      btn.addEventListener('click', function () { tap(btn, b.key); });
+      box.appendChild(btn);
+    });
+  }
+  function render() {
+    var it = items[idx];
+    wrong = 0;
+    THINK.dots($('dots'), items.length, idx);
+    document.querySelectorAll('.basket-btn').forEach(function (b) { b.classList.remove('nudge'); });
+    $('item').innerHTML = '';
+    $('item').appendChild(img(symbolOf(it)));
+    $('itemName').textContent = COLORS[it.color] + ' ' + SHAPES[it.shape];
+    UI.swap($('item'));
+  }
+  function tap(btn, key) {
+    var it = items[idx];
+    var want = rule === 'color' ? it.color : it.shape;
+    if (key === want) {
+      // 카드가 바구니에 들어가고 다음 카드
+      if (idx < items.length - 1) { idx++; render(); } else show('endView');
+      return;
+    }
+    // 다른 바구니: 아무 변화 없음. 두 번째부터 맞는 바구니 테두리를 조금 굵게.
+    wrong++;
+    if (wrong >= 2) {
+      var right = $('baskets').querySelector('[data-key="' + want + '"]');
+      if (right) right.classList.add('nudge');
+    }
+  }
+  function startRule(r, its, i) {
+    rule = r;
+    items = its || makeItems();
+    idx = i || 0;
+    drawBaskets();
+    show('playView');
+    render();
+  }
+
+  document.querySelectorAll('.rule-card').forEach(function (b) {
+    b.addEventListener('click', function () { startRule(b.dataset.rule); });
+  });
+  $('againBtn').addEventListener('click', function () { show('ruleView'); });
+
+  Store.onSettings(function (s) { settings = s; UI.applySettings(s); });
+  Store.getSettings().then(function (s) {
+    settings = s;
+    UI.applySettings(s);
+    var back = UI.takeRestore();
+    if (back && back.view === 'playView' && BASKETS[back.rule] && Array.isArray(back.items) && back.items.length) {
+      startRule(back.rule, back.items, back.idx || 0);
+      return;
+    }
+    if (back && back.view === 'endView') { show('endView'); return; }
+    show('ruleView');
+  });
+})();
+</script>
+</body>
+</html>
