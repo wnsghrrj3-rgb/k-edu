@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>특수교육</title>
+<link rel="stylesheet" href="css/special.css">
+</head>
+<body class="teacher">
+<div class="t-wrap">
+  <header class="t-head">
+    <h1 id="pageTitle">특수교육<span class="sub" id="pageSub">영역을 고르세요. 아이 화면에서 돌아올 때는 왼쪽 위 작은 버튼을 2초 동안 누르세요.</span></h1>
+    <input type="file" id="importInput" accept=".json,application/json" hidden>
+  </header>
+
+  <!-- 프로필 고르기(교사용) -->
+  <section class="profile-bar" aria-label="프로필 고르기">
+    <span class="pb-label">누가 쓰나요?</span>
+    <div class="seg" id="profileChips" role="radiogroup" aria-label="프로필"></div>
+    <a class="tbtn small" href="profiles.html" style="display:inline-flex;align-items:center;text-decoration:none">프로필 설정</a>
+  </section>
+
+  <!-- 영역 여덟 -->
+  <main class="areas" id="areas" aria-label="영역"></main>
+
+  <!-- 영역 안: 하위 타일이나 묶음 목록 -->
+  <section id="areaView" hidden>
+    <div class="crumb">
+      <button class="tbtn" id="backBtn" type="button">← 처음으로</button>
+      <h2 id="areaTitle"></h2>
+      <button class="tbtn primary" id="newInArea" type="button" hidden>새로 만들기</button>
+    </div>
+    <p class="area-note" id="areaNote" hidden></p>
+    <div class="areas" id="subTiles"></div>
+    <div class="tiles" id="tiles" aria-label="묶음 목록"></div>
+  </section>
+</div>
+
+<div class="menu" id="menu" role="menu" hidden></div>
+
+<dialog id="exportDlg">
+  <h2 id="exportTitle">파일로 내보내기</h2>
+  <p class="set-note" style="margin-top:-8px">JSON 파일 하나로 이 기기에 저장됩니다. 다른 기기나 브라우저의 '가져오기'로 넣을 수 있습니다. 서버로는 아무것도 보내지 않습니다.</p>
+  <div class="export-choices">
+    <button class="tbtn primary" id="exportWith" type="button">사진 넣어 내보내기<small id="exportWithNote"></small></button>
+    <button class="tbtn" id="exportWithout" type="button">사진 빼고 내보내기<small>사진 없이 그림과 문구만. 파일이 작습니다.</small></button>
+  </div>
+  <div class="dlg-foot"><button class="tbtn" id="exportCancel" type="button">그만두기</button></div>
+</dialog>
+
+<script src="js/symbols.js"></script>
+<script src="js/store.js"></script>
+<script src="js/speak.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/areas.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var settings = null;
+  var q = new URLSearchParams(location.search);
+  var area = AREAS.find(function (a) { return a.id === q.get('area'); }) || null;
+
+  function toast(msg) {
+    var t = UI.el('div', 'toast', msg);
+    t.setAttribute('role', 'status');
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3200);
+  }
+
+  function areaTile(t, onClick) {
+    var b = UI.el('button', 'area-tile');
+    b.type = 'button';
+    var img = document.createElement('img');
+    img.src = areaIcon(t.icon);
+    img.alt = '';
+    var tx = UI.el('span');
+    tx.append(UI.el('span', 'a-title', t.title), UI.el('span', 'a-sub', t.sub || ''));
+    b.append(img, tx);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // ---- 처음 화면: 영역 여덟 ----
+  function drawAreas() {
+    var box = $('areas');
+    box.innerHTML = '';
+    AREAS.forEach(function (a) {
+      if (a.hideUntilReady && !areaReady(a)) return;
+      box.appendChild(areaTile(a, function () {
+        if (a.href && !a.items && !a.kinds) { location.href = a.href; return; }
+        location.href = 'index.html?area=' + a.id;
+      }));
+    });
+  }
+
+  // ---- 영역 안 ----
+  function drawArea() {
+    $('areas').hidden = true;
+    $('areaView').hidden = false;
+    $('areaTitle').textContent = area.title;
+    document.title = area.title + ' — 특수교육';
+    $('pageSub').textContent = area.sub;
+    if (area.note) { $('areaNote').hidden = false; $('areaNote').textContent = area.note; }
+    var sub = $('subTiles');
+    sub.innerHTML = '';
+    (area.items || []).forEach(function (it) {
+      if (!it.ready) return;
+      sub.appendChild(areaTile(it, function () {
+        if (it.action === 'import') { $('importInput').value = ''; $('importInput').click(); return; }
+        location.href = it.href;
+      }));
+    });
+    if (area.kinds) {
+      // 선택판처럼 만들기에서 고칠 수 있는 종류만 '새로 만들기'
+      var makeable = area.kinds.filter(function (k) { return k !== 'social'; });
+      $('newInArea').hidden = !makeable.length;
+      $('newInArea').onclick = function () { location.href = 'make.html?kind=' + makeable[0]; };
+      return drawTiles();
+    }
+  }
+  $('backBtn').addEventListener('click', function () { location.href = 'index.html'; });
+
+  function drawTiles() {
+    return Store.listSets().then(function (sets) {
+      var box = $('tiles');
+      box.innerHTML = '';
+      sets.filter(function (s) { return area.kinds.indexOf(s.kind) >= 0; }).forEach(function (s) {
+        var tile = UI.el('article', 'tile');
+        var open = UI.el('button', 'tile-open');
+        open.type = 'button';
+        open.setAttribute('aria-label', s.title + ' 열기');
+        var thumb = UI.el('div', 'thumb');
+        var first = s.kind === 'social' && s.nodes ? s.nodes[s.start] : s.cards && s.cards[0];
+        if (first) UI.cardMedia(first, settings).then(function (m) { thumb.appendChild(m); });
+        var meta = UI.el('div', 'tile-meta');
+        meta.appendChild(UI.el('span', 'chip ' + s.kind, UI.KIND_LABEL[s.kind]));
+        meta.appendChild(UI.el('span', '', s.kind === 'social' ? Object.keys(s.nodes || {}).length + '장면' : s.cards.length + '장'));
+        if (s.builtin) meta.appendChild(UI.el('span', 'chip builtin', '기본'));
+        open.append(thumb, UI.el('div', 'title', s.title), meta);
+        open.addEventListener('click', function () {
+          location.href = UI.CHILD_PAGE[s.kind] + '?id=' + encodeURIComponent(s.id) + '&fs=1';
+        });
+        var more = UI.el('button', 'tile-more', '⋯');
+        more.type = 'button';
+        more.setAttribute('aria-label', s.title + ' 더보기');
+        more.setAttribute('aria-haspopup', 'menu');
+        more.addEventListener('click', function (e) { e.stopPropagation(); openMenu(more, s); });
+        tile.append(open, more);
+        box.appendChild(tile);
+      });
+    });
+  }
+
+  // ---- 더보기 메뉴 ----
+  var menu = $('menu');
+  function closeMenu() { menu.hidden = true; menu.innerHTML = ''; }
+  function openMenu(anchor, s) {
+    menu.innerHTML = '';
+    var items = [];
+    var editable = s.kind !== 'social'; // 사회 상황 연습의 갈래 편집은 아직 없다
+    if (!s.builtin && editable) items.push(['고치기', function () { location.href = 'make.html?id=' + encodeURIComponent(s.id); }]);
+    if (editable) items.push(['복사해서 고치기', function () { location.href = 'make.html?copy=' + encodeURIComponent(s.id); }]);
+    if (editable) items.push(['인쇄', function () { location.href = 'print.html?id=' + encodeURIComponent(s.id); }]);
+    items.push(['파일로 내보내기', function () { openExport(s); }]);
+    if (!s.builtin) items.push(['지우기', function () {
+      if (confirm('「' + s.title + '」 묶음을 지울까요? 되돌릴 수 없습니다.')) Store.deleteSet(s.id).then(drawTiles);
+    }, 'danger']);
+    items.forEach(function (it) {
+      var b = UI.el('button', it[2] || '', it[0]);
+      b.type = 'button';
+      b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', function () { closeMenu(); it[1](); });
+      menu.appendChild(b);
+    });
+    menu.hidden = false;
+    var r = anchor.getBoundingClientRect();
+    var w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+    var top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    menu.style.top = top + 'px';
+    menu.querySelector('button').focus();
+  }
+  document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+  window.addEventListener('resize', closeMenu);
+
+  // ---- 파일로 내보내기 ----
+  var exportSetRef = null;
+  function fileName(title) {
+    return (title || '묶음').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 40) + '.kedu.json';
+  }
+  function download(obj, name) {
+    var blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function photoCount(s) {
+    var n = (s.cards || []).filter(function (c) { return c.photo; }).length;
+    Object.keys(s.nodes || {}).forEach(function (k) { if (s.nodes[k].photo) n++; });
+    return n;
+  }
+  function openExport(s) {
+    exportSetRef = s;
+    var n = photoCount(s);
+    $('exportTitle').textContent = '파일로 내보내기 — ' + s.title;
+    $('exportWithNote').textContent = n ? ('사진 ' + n + '장이 파일 안에 들어갑니다.') : '이 묶음에는 사진이 없습니다.';
+    $('exportDlg').showModal();
+  }
+  function doExport(withPhotos) {
+    var s = exportSetRef;
+    $('exportDlg').close();
+    Store.exportSet(s.id, withPhotos).then(function (obj) {
+      download(obj, fileName(s.title));
+      toast('「' + s.title + '」을 파일로 저장했어요.');
+    });
+  }
+  $('exportWith').addEventListener('click', function () { doExport(true); });
+  $('exportWithout').addEventListener('click', function () { doExport(false); });
+  $('exportCancel').addEventListener('click', function () { $('exportDlg').close(); });
+
+  // ---- 가져오기 ----
+  $('importInput').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (f.size > 60 * 1024 * 1024) { alert('파일이 너무 큽니다.'); return; }
+    f.text().then(function (txt) {
+      var obj;
+      try { obj = JSON.parse(txt); } catch (e) { throw new Error('파일을 읽을 수 없습니다.'); }
+      return Store.importData(obj);
+    }).then(function (set) {
+      // 가져온 묶음이 들어간 영역으로 간다
+      var dest = AREAS.find(function (a) { return a.kinds && a.kinds.indexOf(set.kind) >= 0; });
+      toast('「' + set.title + '」을 가져왔어요.');
+      if (dest && (!area || area.id !== dest.id)) setTimeout(function () { location.href = 'index.html?area=' + dest.id; }, 900);
+      else if (area && area.kinds) drawTiles();
+    }).catch(function (e) {
+      alert((e && e.message) || '가져오지 못했습니다.');
+    });
+  });
+
+  // ---- 프로필 고르기 ----
+  function drawProfiles() {
+    return Promise.all([Store.listProfiles(), Store.currentProfile()]).then(function (r) {
+      var box = $('profileChips');
+      box.innerHTML = '';
+      r[0].forEach(function (p) {
+        var lab = UI.el('label');
+        var inp = document.createElement('input');
+        inp.type = 'radio';
+        inp.name = 'profile';
+        inp.value = p.id;
+        inp.checked = p.id === r[1].id;
+        inp.addEventListener('change', function () { Store.setCurrentProfile(p.id).then(loadCurrent); });
+        lab.append(inp, document.createTextNode(p.name));
+        box.appendChild(lab);
+      });
+    });
+  }
+  function loadCurrent() {
+    return Store.getSettings().then(function (s) {
+      settings = s;
+      UI.applySettings(s);
+      var jobs = [drawProfiles()];
+      if (area) jobs.push(drawArea()); else drawAreas();
+      return Promise.all(jobs);
+    });
+  }
+  Store.onSettings(function (s) { settings = s; UI.applySettings(s); if (area && area.kinds) drawTiles(); });
+  Store.onProfile(function () { loadCurrent(); });
+
+  loadCurrent();
+})();
+</script>
+</body>
+</html>
