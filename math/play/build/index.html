@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>다리 놓아 건너기 · 수학 놀이터</title>
+<script src="/kedu_scope.js"></script>
+<script type="importmap">{ "imports": { "three": "/labs/vendor/three185/three.module.min.js", "three/addons/": "/labs/vendor/three185/addons/" } }</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+html{background:#9fd8f0}html,body{height:100%;overflow:hidden;font-family:"Jua","Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;touch-action:manipulation}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+.back{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));z-index:6;background:rgba(40,60,90,.55);color:#fff;border-radius:999px;padding:8px 16px;font-size:1rem;text-decoration:none}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:40;background:#9fd8f0;color:#1d4a63;font-size:1.4rem;transition:opacity .5s;pointer-events:none}
+#fade{position:fixed;inset:0;z-index:20;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+/* 위 구슬 다섯 — 딱 맞으면 별 · 아니면 빈 채 */
+#dots{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:10px;z-index:5;pointer-events:none}
+#dots i{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.45);border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:0;line-height:1;transition:background .3s,transform .3s}
+#dots i.now{box-shadow:0 0 0 4px rgba(255,255,255,.45)}
+#dots i.off{background:rgba(255,255,255,.12)}
+#dots i.on{background:#ffd23f;box-shadow:0 0 0 4px rgba(255,210,63,.4);font-size:17px;animation:dotpop .5s}
+#dots i img.art{height:1em;width:auto}
+@keyframes dotpop{45%{transform:scale(1.5)}}
+/* 말 한 줄 */
+#say{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:#fffdf4;color:#4a2f12;border:4px solid #9a5f1e;border-radius:26px;padding:8px 26px;font-size:clamp(1.1rem,3.4vw,1.8rem);white-space:nowrap;max-width:94vw;box-shadow:0 6px 0 rgba(0,0,0,.18);z-index:7;opacity:0;transition:opacity .3s;pointer-events:none}
+#say.on{opacity:1}
+#tell{top:calc(60px + env(safe-area-inset-top,0px))!important;background:#fffdf4!important;color:#4a2f12!important;border-color:#9a5f1e!important;border-radius:26px!important;font-weight:400!important;z-index:7!important}
+/* 틈 위의 수(빈 칸 수) · 이미 놓인 수 — 화면 위 2D 큰 글자 */
+.num{position:fixed;z-index:3;transform:translate(-50%,-50%);min-width:1.5em;height:1.5em;padding:0 .28em;border-radius:.42em;display:flex;align-items:center;justify-content:center;font-size:64px;line-height:1;color:#5a3310;background:#ffe9b8;border:.07em solid #9a5f1e;box-shadow:0 .09em 0 rgba(90,50,10,.45);pointer-events:none;opacity:0;transition:opacity .3s}
+.num.on{opacity:1}
+.num::after{content:"";position:absolute;left:50%;top:100%;width:.09em;height:.34em;margin-left:-.045em;background:#9a5f1e;border-radius:0 0 .05em .05em}
+#had{color:#6b5a48;background:#e9e2d6;border-color:#8a7a68}#had::after{background:#8a7a68}
+/* 놓인 판자 위 넓은 누름 자리(물리기) */
+#undo{position:fixed;z-index:4;background:transparent;border-radius:16px;display:none}
+#undo.on{display:block}
+/* 아래 띠 — 재료 쟁반 + 「건너기」 */
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;padding:12px calc(16px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));background:linear-gradient(#f0bf7c,#d99a4c);border-top:6px solid #9a5f1e;box-shadow:inset 0 5px 0 rgba(255,255,255,.4)}
+#shelf{flex:1;min-width:0;height:92px;display:flex;align-items:center;gap:12px}
+#shelf.packs{justify-content:center}
+.pack{flex:0 1 132px;min-width:0;height:92px;border-radius:22px;background:radial-gradient(circle at 50% 30%,#fff8e2,#ffe2a6);border:4px solid #9a5f1e;box-shadow:0 6px 0 #6e4514;padding:6px 4px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#5a3310;position:relative;transition:opacity .25s,filter .25s}
+.pack:active,#go:active{transform:translateY(5px);box-shadow:0 1px 0 #6e4514}
+.pack.used{opacity:.32;filter:grayscale(.5);box-shadow:0 2px 0 #6e4514;transform:translateY(4px)}
+.pack.bump,#go.bump{animation:bump .4s}@keyframes bump{30%{transform:translateY(-7px)}60%{transform:translateY(2px)}}
+.pack .pl{display:flex;flex-direction:column;align-items:center;gap:3px}
+.pack .pl span{display:flex;gap:3px;justify-content:center}
+.pack .pl b{display:block;width:11px;height:24px;border-radius:3px;background:linear-gradient(90deg,#e0a35a,#c27f35 70%,#9b5f22);border:1.5px solid #6e4514}
+.pack .pl.two b{height:15px}
+.pack em{font-style:normal;font-size:1.7rem;line-height:1}
+.pack.one{flex:0 0 132px}
+.pack.one .pl{gap:0}.pack.one .pl b{width:84px;height:15px;border-radius:5px;background:linear-gradient(#e9b269,#c27f35 70%,#9b5f22);margin-top:-2px}
+.pack.one .pl b:nth-child(2){width:92px}.pack.one .pl b:nth-child(3){width:86px}
+#go{flex:0 0 auto;height:92px;padding:0 30px;border-radius:22px;background:linear-gradient(#ffb04a,#ff7a2e);color:#fff;font-size:1.9rem;box-shadow:0 6px 0 #b5501a;border:4px solid #fff;text-shadow:0 2px 0 rgba(0,0,0,.2);transition:filter .25s,opacity .25s}
+#go.wait{filter:grayscale(.6);opacity:.7}
+/* 끝 화면 */
+#end{position:fixed;inset:0;background:rgba(20,40,70,.6);display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;color:#fff;z-index:30;text-align:center;padding:16px}
+#end.on{display:flex}
+#end .stars{display:flex;gap:12px}
+#end .stars i{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.15);border:4px solid #fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:0;line-height:1}
+#end .stars i.on{background:#ffd23f;font-size:32px;box-shadow:0 0 0 5px rgba(255,210,63,.4);animation:dotpop .5s backwards}
+#end .stars i img.art{height:1em;width:auto}
+#end .title{font-size:clamp(1.8rem,6vw,2.6rem);text-shadow:0 3px 0 rgba(0,0,0,.3)}
+#end .btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+#end button,#end a{font:inherit;text-decoration:none;border-radius:22px;padding:14px 36px;font-size:1.7rem}
+#again{background:#ffd23f;color:#3b2408;box-shadow:0 6px 0 #c79a12}
+#out{background:#fffdf4;color:#3b2408;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+#end .note{font-size:.95rem;opacity:.9}
+@media (max-width:600px){#bar{gap:8px;padding-left:10px;padding-right:10px}#shelf{gap:6px}#go{padding:0 12px;font-size:1.3rem}.pack{border-radius:16px;border-width:3px}.pack .pl b{width:7px;height:20px}.pack .pl.two b{height:13px}.pack .pl span{gap:2px}.pack em{font-size:1.5rem}.pack.one{flex-basis:100px}.pack.one .pl b{width:62px}.pack.one .pl b:nth-child(2){width:70px}.pack.one .pl b:nth-child(3){width:64px}
+  #dots{top:calc(58px + env(safe-area-inset-top,0px))}#say,#tell{top:calc(100px + env(safe-area-inset-top,0px))!important}#end .stars i{width:46px;height:46px}#end .stars i.on{font-size:25px}}
+@media (max-height:520px){#say,#tell{top:calc(9px + env(safe-area-inset-top,0px))!important;left:auto!important;right:calc(10px + env(safe-area-inset-right,0px));transform:none!important;font-size:1rem!important;padding:5px 14px!important;border-width:3px!important;max-width:34vw!important;white-space:normal!important;line-height:1.2!important;text-align:center}
+  #end{gap:10px}#end .stars i{width:44px;height:44px}#end .stars i.on{font-size:24px}#end button,#end a{padding:10px 28px;font-size:1.4rem}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<a class="back" href="/math/play/">← 수학 놀이터</a>
+<div id="dots"></div>
+<div id="say"></div>
+<div id="num" class="num"></div>
+<div id="had" class="num"></div>
+<button id="undo" type="button" aria-label="놓은 판자 되돌리기"></button>
+<div id="bar"><div id="shelf"></div><button id="go" type="button">건너기!</button></div>
+<div id="end"><div class="stars" id="endStars"></div><div class="title" id="endTitle"></div><div class="btns"><button id="again" type="button">한 번 더</button><a id="out" href="/math/play/">나가기</a></div><div class="note" id="endNote" hidden>지금은 구경 중이에요 · 화면을 나가면 별이 처음으로 돌아가요</div></div>
+<div id="fade"></div>
+<div id="loading">벼랑으로 가는 중…</div>
+<script type="module" src="./build.js?v=1"></script>
+</body>
+</html>
