@@ -38,7 +38,7 @@
 <script>
 /* S11 족보 잇기: 장면 끝 화면의 「남긴 흔적」(kworld/scene/kit.js remember → kworld_scene_trail) 한 줄씩 — 최근 것이 위 */
 (function () {
-  const ERA = { hunt: '구석기', winter: '신석기', dolmen: '청동기', law: '고조선', fort: '삼국·가야', gate: '통일신라·발해', port: '고려', night: '조선 전기', market: '조선 후기', manse: '개항·일제', refuge: '대한민국' };
+  const ERA = { hunt: '구석기', winter: '신석기', dolmen: '청동기', law: '고조선', fort: '삼국·가야', gate: '통일신라·발해', port: '고려', night: '조선 전기', market: '조선 후기', manse: '개항·일제', refuge: '대한민국', farm: '조선 후기 · 큰 판', 1920: '일제 강점기 · 큰 판', namhan: '병자호란 · 큰 판', cheongsan: '일제 강점기 · 큰 판' };
   let list = []; try { list = JSON.parse(localStorage.getItem('kworld_scene_trail') || '[]'); } catch (e) { list = []; }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const day = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
