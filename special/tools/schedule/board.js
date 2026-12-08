@@ -8,7 +8,8 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { makeTextures, drawFace, drawTag } from './textures.js?v=1';
+import { makeTextures, drawFace, drawTag } from './textures.js?v=2';
+import { createWait } from './wait.js?v=2';
 
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const easeOut = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3));
@@ -32,7 +33,6 @@ const POCKET = { x: -0.63, w: 0.28, top: -0.05, h: 0.22 };
 const REST_Z = 0.012;                                     // 카드가 천에서 떠 있는 높이
 const CARD_T = 0.013;                                     // 카드 두께(너비 1 일 때)
 const PEEK0 = 0.03, DZ = 0.0042;                          // 주머니 위로 보이는 높이, 주머니 안 카드 사이
-const SHELF = { x: 1.10, y: -0.20, w: 0.34, d: 0.13 };
 const PEG = { y: 0.61 };
 
 function roundRect(w, h, r) {
@@ -49,6 +49,10 @@ function fitUV(geo, w, h) { const p = geo.attributes.position, uv = geo.attribut
 function loadImage(src) { return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; }); }
 
 export async function createBoard(canvas, opt = {}) {
+  // 혼자 쓰기: 판 없이 기다리기 그릇만 크게. 같은 벽, 같은 빛, 넓은 선반 위
+  const solo = opt.only === 'wait';
+  const SHELF = solo ? { x: 0.06, y: -0.36, w: 1.56, d: 0.3, t: 0.026, k: 2.6 } : { x: 1.15, y: -0.2, w: 0.42, d: 0.16, t: 0.014, k: 1 };
+  const SHELF_TOP = SHELF.y + SHELF.t + 0.008;
   let qName = QUALITY[opt.quality] ? opt.quality : 'high', Q = QUALITY[qName];
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.shot });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -65,7 +69,7 @@ export async function createBoard(canvas, opt = {}) {
   // ── 받아 오기: 카드 목록과 그림
   const base = opt.cardsBase || '../../cards/';
   const all = await fetch(base + 'cards.json').then((r) => r.json()).catch(() => []);
-  const want = (opt.cards && opt.cards.length ? opt.cards : ['arrive', 'study', 'break', 'lunch', 'home']);
+  const want = solo ? [] : (opt.cards && opt.cards.length ? opt.cards : ['arrive', 'study', 'break', 'lunch', 'home']);
   const picked = want.map((k) => all.find((c) => c.key === k)).filter(Boolean);
   const images = await Promise.all(picked.map((c) => loadImage(base + c.img)));
   const list = picked.filter((_, i) => images[i]).map((c) => ({ key: c.key, name: c.name, img: images[picked.indexOf(c)] }));
@@ -80,7 +84,8 @@ export async function createBoard(canvas, opt = {}) {
   const shadowed = (m, cast = true, recv = true) => { m.castShadow = cast; m.receiveShadow = recv; return m; };
 
   // ── 판: 틀 네 가닥(모서리는 맞대어 깎았다) + 천
-  const board = new THREE.Group(); scene.add(board);
+  const board = new THREE.Group(); scene.add(board); board.visible = !solo;
+  const hang = new THREE.Group(); scene.add(hang); hang.visible = !solo;
   {
     const piece = (len, off) => {
       const s = new THREE.Shape(); s.moveTo(-len / 2, 0); s.lineTo(len / 2, 0); s.lineTo(len / 2 - FW, FW); s.lineTo(-len / 2 + FW, FW); s.closePath();
@@ -102,23 +107,24 @@ export async function createBoard(canvas, opt = {}) {
   // 걸이: 벽의 나무못 하나와 끈
   {
     const peg = shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.05, 6, 20), woodMat(0.2, 0xe9d3b0)));
-    peg.rotation.x = Math.PI / 2; peg.position.set(0, PEG.y, 0.03); scene.add(peg);
+    peg.rotation.x = Math.PI / 2; peg.position.set(0, PEG.y, 0.03); hang.add(peg);
     const cordMat = new THREE.MeshStandardMaterial({ color: 0xc9b48e, roughness: 0.95 });
     const top = BH / 2 - 0.012;
     const path = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.52, top, 0.01), new THREE.Vector3(-0.26, top + (PEG.y + 0.014 - top) * 0.5, 0.022), new THREE.Vector3(-0.012, PEG.y + 0.012, 0.034), new THREE.Vector3(0, PEG.y + 0.02, 0.036), new THREE.Vector3(0.012, PEG.y + 0.012, 0.034), new THREE.Vector3(0.26, top + (PEG.y + 0.014 - top) * 0.5, 0.022), new THREE.Vector3(0.52, top, 0.01)], false, 'catmullrom', 0.05);
-    scene.add(shadowed(new THREE.Mesh(new THREE.TubeGeometry(path, 80, 0.0042, 8, false), cordMat)));
-    for (const x of [-0.52, 0.52]) { const eye = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.003, 8, 20), new THREE.MeshStandardMaterial({ color: 0xb9a37a, roughness: 0.4, metalness: 0.75 }))); eye.position.set(x, top + 0.004, 0.012); eye.rotation.y = Math.PI / 2; scene.add(eye); }
+    hang.add(shadowed(new THREE.Mesh(new THREE.TubeGeometry(path, 80, 0.0042, 8, false), cordMat)));
+    for (const x of [-0.52, 0.52]) { const eye = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.003, 8, 20), new THREE.MeshStandardMaterial({ color: 0xb9a37a, roughness: 0.4, metalness: 0.75 }))); eye.position.set(x, top + 0.004, 0.012); eye.rotation.y = Math.PI / 2; hang.add(eye); }
   }
-  // 작은 선반(기다리기 그릇이 놓일 자리. 지금은 비어 있다)
+  // 작은 선반: 기다리기 그릇이 놓이는 자리
   {
-    const g = new THREE.ExtrudeGeometry(roundRect(SHELF.w, SHELF.d, 0.014), { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 3, curveSegments: 8 });
+    const g = new THREE.ExtrudeGeometry(roundRect(SHELF.w, SHELF.d, 0.014), { depth: SHELF.t, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 3, curveSegments: 8 });
     g.translate(0, 0, 0.004); g.rotateX(-Math.PI / 2); g.translate(0, 0, SHELF.d / 2 + 0.002);
     const plank = shadowed(new THREE.Mesh(g, woodMat(0.62))); plank.position.set(SHELF.x, SHELF.y, 0); scene.add(plank);
     const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.098, 0); s.lineTo(0.098, -0.012); s.quadraticCurveTo(0.03, -0.022, 0.014, -0.09); s.lineTo(0, -0.09); s.closePath();
-    for (const dx of [-0.105, 0.105]) {
+    const bk = solo ? 1.9 : 1.25;
+    for (const dx of solo ? [-0.56, 0, 0.56] : [-0.14, 0.14]) {
       const bg = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelOffset: -0.003, bevelSegments: 2, curveSegments: 10 });
       bg.translate(0, 0, -0.006); bg.rotateY(-Math.PI / 2);
-      const br = shadowed(new THREE.Mesh(bg, woodMat(0.15 + dx))); br.position.set(SHELF.x + dx, SHELF.y, 0.002); scene.add(br);
+      const br = shadowed(new THREE.Mesh(bg, woodMat(0.15 + dx * 0.3))); br.scale.setScalar(bk); br.position.set(SHELF.x + dx, SHELF.y, 0.002); scene.add(br);
     }
   }
 
@@ -178,16 +184,17 @@ export async function createBoard(canvas, opt = {}) {
   const faceGeo = fitUV(new THREE.ShapeGeometry(roundRect(1 - BV * 2, 0.75 - BV * 2, R - BV), 10), 1 - BV * 2, 0.75 - BV * 2);
   const paper = new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.7 });
   const backMat = new THREE.MeshStandardMaterial({ map: T.back, roughness: 0.8 });
-  const cards = list.map((c, i) => {
+  const makeCard = (c, i, parent) => {
     const g = new THREE.Group(), cv = document.createElement('canvas');
     const map = new THREE.CanvasTexture(drawFace(cv, c.img, '')); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
     const body = shadowed(new THREE.Mesh(bodyGeo, paper));
     const face = new THREE.Mesh(faceGeo, new THREE.MeshStandardMaterial({ map, roughness: 0.5, envMapIntensity: 0.8 })); face.position.z = CARD_T + 0.0003; face.receiveShadow = true;
     const back = new THREE.Mesh(faceGeo, backMat); back.rotation.y = Math.PI; back.position.z = -0.0003; back.receiveShadow = true;
-    g.add(body, face, back); body.userData.card = i; face.userData.card = i; onCloth.add(g);
-    const p = slot(i);
+    g.add(body, face, back); body.userData.card = i; face.userData.card = i; parent.add(g);
+    const p = i >= 0 ? slot(i) : { x: 0, y: 0, s: 1 };
     return { ...c, i, g, cv, map, body, pose: { x: p.x, y: p.y, z: REST_Z, s: p.s, ry: 0, rz: 0 }, place: 'board', order: -1 };
-  });
+  };
+  const cards = list.map((c, i) => makeCard(c, i, onCloth));
   const put = (c) => { const p = c.pose; c.g.position.set(p.x, p.y, p.z); c.g.scale.setScalar(p.s); c.g.rotation.set(0, p.ry, p.rz); };
   cards.forEach(put);
   const hits = cards.flatMap((c) => [c.body]);
@@ -196,6 +203,20 @@ export async function createBoard(canvas, opt = {}) {
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(T.haloSize[0], T.haloSize[1]), new THREE.MeshBasicMaterial({ map: T.halo, color: 0xfff1c4, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
   halo.visible = false; halo.renderOrder = 2; onCloth.add(halo);
   const glow = { v: 0, to: 0, hold: 0 };
+  // 기다린 뒤에 할 일(「다음」 카드)의 가장자리 빛: 꽃이 핀 뒤에 켜져 그대로 머문다. 카드에 붙어 함께 움직인다
+  const halo2 = new THREE.Mesh(halo.geometry, halo.material.clone()); halo2.renderOrder = 2; halo2.position.z = -0.004; halo2.visible = false;
+  const glow2 = { v: 0, to: 0, card: null };
+
+  // 혼자 쓰기: 기다린 뒤에 할 일의 카드 한 장이 그릇 옆에 벽에 기대어 선다
+  let after = null;
+  if (solo) {
+    const c = all.find((x) => x.key === opt.after), img = c ? await loadImage(base + c.img) : null;
+    if (img) { after = makeCard({ key: c.key, name: c.name, img }, -1, scene); const s = 0.46, lean = 0.2; after.g.scale.setScalar(s); after.g.rotation.x = -lean; after.g.position.set(0.56, SHELF_TOP + 0.002 + s * 0.375 * Math.cos(lean), 0.085 + s * 0.375 * Math.sin(lean) - 0.01); }
+  }
+
+  // ── 기다리기 그릇
+  const wait = createWait({ k: SHELF.k, onDone: () => { glow2.to = 1; if (opt.onBloom) opt.onBloom(); } });
+  wait.group.position.set(solo ? -0.2 : SHELF.x + 0.012, SHELF_TOP, 0.002 + SHELF.d / 2); scene.add(wait.group);
 
   // ── 빛: 창으로 비스듬히 드는 낮 빛(창살 모양 그대로 벽에 떨어진다) + 방 안의 고른 빛
   const hemi = new THREE.HemisphereLight(0xffffff, 0xe6e2da, 0.9); scene.add(hemi);
@@ -203,6 +224,8 @@ export async function createBoard(canvas, opt = {}) {
   const SUN = new THREE.Vector3(-3.6, 2.9, 3.6), AIM = new THREE.Vector3(0.12, 0.06, 0);
   sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.camera.near = 3.5; sun.shadow.camera.far = 9; sun.shadow.bias = -0.00035; sun.shadow.normalBias = 0.0015; sun.shadow.radius = 2;
   scene.add(sun, sun.target);
+  // 물이 얼마 남지 않으면 선반에 닿는 빛이 아주 조금 밝아진다
+  const lamp = new THREE.PointLight(0xffe6c0, 0, 1.3 * SHELF.k, 1.6); lamp.position.set(wait.group.position.x, SHELF_TOP + 0.3 * SHELF.k, 0.34 * SHELF.k); scene.add(lamp);
   let lt = 0;
   const aimLight = () => { const dx = Math.sin(lt * 0.042) * 0.26, dy = Math.sin(lt * 0.027 + 0.8) * 0.07; sun.position.set(SUN.x + dx, SUN.y + dy, SUN.z); sun.target.position.set(AIM.x + dx, AIM.y + dy, 0); sun.target.updateMatrixWorld(); };
   aimLight();
@@ -214,20 +237,22 @@ export async function createBoard(canvas, opt = {}) {
   const gtao = new GTAOPass(scene, camera, 4, 4); gtao.output = GTAOPass.OUTPUT.Default;
   gtao.updateGtaoMaterial({ radius: 0.06, distanceExponent: 1.2, thickness: 1.0, scale: 1.0, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
+  // 유리 · 가는 싹 · 가장자리 빛은 그늘 계산에서 뺀다(속이 찬 덩어리처럼 둘레가 어두워지지 않게)
+  { const r0 = gtao.render.bind(gtao); gtao.render = (...a) => { const gl = [...wait.group.userData.glass, wait.group.userData.thin, halo, halo2], was = gl.map((m) => m.visible); gl.forEach((m) => { m.visible = false; }); r0(...a); gl.forEach((m, i) => { m.visible = was[i]; }); }; }
   composer.addPass(gtao);
   composer.addPass(new OutputPass());
   // 색: 연출 설정의 「색과 빛」이 채도와 밝기를 정한다. 형태와 재질은 건드리지 않는다
   const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, sat: { value: 1 }, gain: { value: 1 } },
+    uniforms: { tDiffuse: { value: null }, sat: { value: 1 }, gain: { value: 1 }, warm: { value: new THREE.Vector3(1, 1, 1) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'uniform sampler2D tDiffuse; uniform float sat, gain; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 g = mix(vec3(l), c.rgb, sat) * gain; gl_FragColor = vec4(g, c.a); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform float sat, gain; uniform vec3 warm; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 g = mix(vec3(l), c.rgb, sat) * gain * warm; gl_FragColor = vec4(g, c.a); }',
   });
   composer.addPass(grade);
   const smaa = new SMAAPass(4, 4); composer.addPass(smaa);
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
 
   // ── 카메라: 판과 걸이, 선반이 모두 들어오게 물러선다. 넓은 화면에서는 판이 가운데에 온다
-  const BOUND = { x0: -BW / 2 - 0.07, x1: SHELF.x + SHELF.w / 2 + 0.12, y0: -BH / 2 - 0.07, y1: PEG.y + 0.06 };
+  const BOUND = solo ? { x0: -0.8, x1: 0.92, y0: SHELF.y - 0.24, y1: SHELF_TOP + 0.64 } : { x0: -BW / 2 - 0.07, x1: SHELF.x + SHELF.w / 2 + 0.1, y0: -BH / 2 - 0.07, y1: PEG.y + 0.06 };
   let W = 0, H = 0;
   function resize(w, h, dpr = 1) {
     const px = Math.min(dpr, Q.px) * (Q.px < 1 ? Q.px : 1);
@@ -240,7 +265,7 @@ export async function createBoard(canvas, opt = {}) {
     const d = Math.max(bh / 2 / tan, bw / 2 / (tan * asp)) + 0.14;      // 앞으로 나온 것(선반)만큼 조금 더
     const hw = d * tan * asp, hh = d * tan;
     const cx = Math.min(BOUND.x0 + hw, Math.max(BOUND.x1 - hw, 0)), cy = Math.min(BOUND.y0 + hh, Math.max(BOUND.y1 - hh, 0.02));
-    camera.aspect = asp; camera.position.set(cx, cy, d); camera.lookAt(cx, cy, 0); camera.updateProjectionMatrix();
+    camera.aspect = asp; camera.position.set(cx, cy + (solo ? 0.3 : 0), d + (solo ? 0.12 : 0)); camera.lookAt(cx, cy, 0); camera.updateProjectionMatrix();   // 혼자 쓰기에서는 조금 위에서 내려다본다(수면이 보이게)
   }
 
   // ── 연출 설정
@@ -249,10 +274,11 @@ export async function createBoard(canvas, opt = {}) {
     S.motion = v.motion | 0; S.color = v.color | 0; S.speed = v.speed | 0; S.express = v.express | 0;
     S.pace = [1.3, 1][S.speed] ?? 1; if (S.motion === 1) S.pace *= 1.12;
     S.drift = [0, 0.5, 1][S.motion] ?? 0;
-    grade.uniforms.sat.value = [0.55, 0.8, 1.0][S.color] ?? 1; grade.uniforms.gain.value = [1.02, 1.0, 1.02][S.color] ?? 1;
+    grade.uniforms.sat.value = [0.55, 0.8, 1.0][S.color] ?? 1; grade.uniforms.gain.value = [1.025, 1.0, 1.02][S.color] ?? 1;
+    if (S.color === 0) grade.uniforms.warm.value.set(1.006, 1.0, 0.984); else grade.uniforms.warm.value.set(1, 1, 1);   // 채도를 낮춰도 벽은 따뜻한 흰색으로 남는다
     sun.intensity = [2.5, 2.6, 2.8][S.color] ?? 2.6;                                 // 창의 빛
     const words = S.express > 0;
-    if (words !== S.words) { S.words = words; for (const c of cards) { drawFace(c.cv, c.img, words ? c.name : ''); c.map.needsUpdate = true; } }
+    if (words !== S.words) { S.words = words; for (const c of after ? [...cards, after] : cards) { drawFace(c.cv, c.img, words ? c.name : ''); c.map.needsUpdate = true; } }
   }
 
   // ── 움직임: 시간표에 올린 조각들을 차례로 돌린다
@@ -269,7 +295,7 @@ export async function createBoard(canvas, opt = {}) {
 
   function next() {
     const c = now(); if (!c || st.busy) return false;
-    st.busy = true; glow.to = 0; glow.hold = 0;
+    st.busy = true; glow.to = 0; glow.hold = 0; glow2.to = 0;
     const P = S.pace, flip = S.motion > 0, from = { ...c.pose }, order = st.pocketed, n0 = st.index;
     const tLift = 0.5 * P, tFly = 1.7 * P, tDrop = 0.95 * P;
     const liftZ = flip ? 0.07 : 0.035;
@@ -322,7 +348,7 @@ export async function createBoard(canvas, opt = {}) {
     return null;
   }
 
-  function tick(dt) {
+  function tick(dt, real = dt) {
     for (let i = 0; i < tweens.length; i++) {
       const a = tweens[i]; a.t += dt; if (a.t < 0) continue;
       const raw = Math.min(1, a.t / a.dur); a.fn(ease(raw), raw);
@@ -338,6 +364,14 @@ export async function createBoard(canvas, opt = {}) {
     glow.v += Math.sign(glow.to - glow.v) * Math.min(Math.abs(glow.to - glow.v), dt / (glow.to ? 0.7 : 1.1));
     const c = now();
     if (c && glow.v > 0.002) { halo.visible = true; halo.position.set(c.pose.x, c.pose.y, 0.0022); halo.scale.setScalar(c.pose.s); halo.material.opacity = 0.5 * ease(glow.v); } else halo.visible = false;
+    // 기다리기 그릇(시간은 멈춘 화면에서도 흐르도록 실제로 지난 시간을 쓴다)
+    wait.tick(real, S);
+    wait.group.position.y = SHELF_TOP + (wait.group.userData.lift || 0) * SHELF.k; wait.group.scale.setScalar(SHELF.k * (wait.group.userData.grow || 1));
+    lamp.intensity = wait.near * 0.09 * SHELF.k * SHELF.k;
+    const tc = after || (st.busy ? null : cards[st.index + 1]) || null;
+    if (glow2.to && tc && tc !== glow2.card) { glow2.card = tc; tc.g.add(halo2); }
+    glow2.v += Math.sign(glow2.to - glow2.v) * Math.min(Math.abs(glow2.to - glow2.v), dt / (glow2.to ? 1.4 : 0.8));
+    halo2.visible = glow2.v > 0.002 && !!glow2.card; halo2.material.opacity = (after ? 0.85 : 0.55) * ease(glow2.v);
   }
   function render() { composer.render(); }
 
@@ -351,7 +385,9 @@ export async function createBoard(canvas, opt = {}) {
   }
 
   return {
-    scene, camera, renderer, tick, render, next, hint, tap, pick, applySense, lower, cards, pocket,
+    scene, camera, renderer, tick, render, next, hint, tap, pick, applySense, lower, cards, pocket, after,
+    // 기다리기: start(ms) · pause() · resume() · more(ms) · stop() · state { on, left, total, done, paused }
+    wait: { start: (ms) => { glow2.to = 0; return wait.start(ms); }, pause: wait.pause, resume: wait.resume, more: wait.more, stop: () => { glow2.to = 0; return wait.stop(); }, state: wait.state, get near() { return wait.near; }, get bloom() { return wait.bloom; } },
     state: st, get quality() { return qName; },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };
