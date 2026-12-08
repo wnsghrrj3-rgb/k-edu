@@ -34,6 +34,7 @@ mat('x_visor', '#1b1e20', 0.6, 0.2); mat('x_lens', '#101214', 0.15); mat('x_yell
 mat('x_bollard', '#3f4a4f', 0.45, 0.6); mat('x_reflect', '#f2e9c8', 0.3, emit='#f2e9c8', estr=0.15)
 mat('x_bark', '#6b5441', 0.9); mat('x_leaf_a', '#6f9a4a', 0.8); mat('x_leaf_b', '#58853c', 0.8); mat('x_leaf_c', '#86ad5c', 0.8); mat('x_soil', '#4a3b2f', 0.95); mat('x_grate', '#3a3f43', 0.4, 0.9)
 mat('x_bldg_a', '#c9bfae', 0.85); mat('x_bldg_b', '#aeb6ba', 0.85); mat('x_win', '#1d2a33', 0.06); mat('x_alu', '#c9ccd0', 0.3, 0.95); mat('x_cap', '#3c4a4f', 0.55)
+mat('x_asphalt', '#3b3d40', 0.9); mat('x_sidewalk', '#a39d92', 0.85); mat('x_curb', '#9c9890', 0.8); mat('x_line', '#e8e4d6', 0.7)
 mat('x_button', '#d8b33a', 0.5); mat('x_box', '#8f979b', 0.45, 0.7)
 mat('car_glass', '#141b20', 0.04, 0.0); mat('car_dark', '#17191b', 0.7); mat('car_tire', '#1a1b1d', 0.86); mat('car_rim', '#cfd3d6', 0.22, 1.0); mat('car_rim_dark', '#2a2d30', 0.4, 0.8)
 mat('car_head', '#f7f4ea', 0.12, emit='#fff4dc', estr=0.5); mat('car_tail', '#8e1f1c', 0.18, emit='#c22a22', estr=0.35); mat('car_plate', '#eeeeea', 0.5); mat('car_chrome', '#e3e6e8', 0.12, 1.0)
@@ -127,18 +128,35 @@ def tree(x, y, s, seed):
         tube(g, 'x_bark', (x, y, top - 0.5), (x + math.cos(a) * ln * 0.6, y + math.sin(a) * ln * 0.6, top + 0.5), 0.045 * s, 7)
     blob('leaves_x', x, y, top + 0.9 * s, 1.4 * s, 0.7 * s, ('x_leaf_a', 'x_leaf_b', 'x_leaf_c'), 10, seed)
 
-def building(x0, x1, y0, y1, h, m):
+def building(x0, x1, y0, y1, h, m, front=-1, bv=0.01):
     """창이 줄지어 난 건물 한 채(편의점 거리의 건물과 같은 짜임). 길 쪽(−Y) 면에 창이 난다."""
-    g = 'xing'; box(g, m, x0, x1, y0, y1, -0.12, h, 0.03, 1)
+    g = 'xing'; box(g, m, x0, x1, y0, y1, -0.12, h, 0.03, 1); y0 = y0 if front < 0 else y1
     n = max(2, int((x1 - x0) / 1.9)); w = (x1 - x0) / n; z = 0.9
     while z + 1.5 < h:
         for i in range(n):
             cx = x0 + (i + 0.5) * w
-            box(g, 'x_alu', cx - 0.62, cx + 0.62, y0 - 0.04, y0 + 0.04, z - 0.04, z + 1.24, 0.01)
+            box(g, 'x_alu', cx - 0.62, cx + 0.62, y0 - 0.04, y0 + 0.04, z - 0.04, z + 1.24, bv)
             box(g, 'x_win', cx - 0.56, cx + 0.56, y0 - 0.05, y0 + 0.05, z + 0.02, z + 1.18, 0)
             box(g, 'x_alu', cx - 0.02, cx + 0.02, y0 - 0.055, y0 + 0.055, z + 0.02, z + 1.18, 0)
         z += 2.3
-    box(g, 'x_cap', x0 - 0.05, x1 + 0.05, y0 - 0.05, y1 + 0.05, h, h + 0.25, 0.02)
+    box(g, 'x_cap', x0 - 0.05, x1 + 0.05, min(y0, y1) - 0.05 - (6 if front > 0 else 0), max(y0, y1) + 0.05, h, h + 0.25, 0.02)
+
+def extend(sx):
+    """편의점 모델의 길은 X ±16 에서 끝난다. 왼쪽 · 오른쪽을 살필 때 길 끝이 보이지 않게 같은 짜임으로 잇는다."""
+    g = 'xing'; a, b = (16, 52) if sx > 0 else (-52, -16)
+    box(g, 'x_sidewalk', a, b, -4.2, -0.2, -0.12, 0.0, 0); box(g, 'x_curb', a, b, -4.42, -4.2, -0.12, 0.02, 0.02); box(g, 'x_asphalt', a, b, -11.5, -4.42, -0.2, -0.12, 0)
+    for i in range(6, 17): c = sx * i * 3.0; box(g, 'x_line', c - 0.9, c + 0.9, -8.05, -7.9, -0.121, -0.117, 0)
+    box(g, 'x_curb', a, b, -11.72, -11.5, -0.12, 0.02, 0.02); box(g, 'x_sidewalk', a, b, -15, -11.72, -0.12, 0.0, 0); box(g, 'x_sidewalk', a, b, -0.2, 0.0, -0.12, 0.0, 0)
+    hs = (8.2, 10.4, 7.0, 9.2, 11.0); ms = ('x_bldg_a', 'x_bldg_b')
+    x = 21.0 if sx > 0 else -21.5; k = 0
+    while abs(x) < 52:                                  # 가게 쪽 줄
+        w = 7.5 + (k % 3); x2 = x + sx * w; building(min(x, x2), max(x, x2), 0, 9, hs[k % 5], ms[k % 2], -1, 0); x = x2; k += 1
+    x = 16.0 * sx; k = 2
+    while abs(x) < 52:                                  # 이쪽 줄
+        w = 7.0 + (k % 3); x2 = x + sx * w; building(min(x, x2), max(x, x2), -21, -15, hs[k % 5], ms[(k + 1) % 2], +1, 0); x = x2; k += 1
+    for tx in (14.5, 25.0, 37.0):           # 가로수가 길을 따라 이어진다
+        if tx > 12: tree(sx * tx, -3.4, 0.95, int(tx * 3 + sx))
+        if tx > 10: tree(sx * (tx + 3.2), -12.8, 0.97, int(tx * 5 + sx * 2))
 
 # ───────────────────────── 길의 치수 (편의점 모델에서 온 값)
 ROAD_Y0, ROAD_Y1, MID_Y, ROAD_Z = -11.5, -4.42, -7.975, -0.12
@@ -348,8 +366,12 @@ def build(a, sharp=True):
         if f[1] not in used: used.append(f[1])
     me.from_pydata(a.v, [], [f[0] for f in a.f])
     for m in used: me.materials.append(MAT[m])
+    uvl = me.uv_layers.new(name='UVMap')
     for pi, p in enumerate(me.polygons):
         f = a.f[pi]; p.material_index = used.index(f[1]); p.use_smooth = f[2]
+        n = p.normal; ax = max(range(3), key=lambda k: abs(n[k]))
+        for k, vi in enumerate(p.vertices):
+            co = me.vertices[vi].co; uvl.data[p.loop_start + k].uv = (co.x, co.y) if ax == 2 else (co.x, co.z) if ax == 1 else (co.y, co.z)
     me.validate(); me.update()
     if sharp:
         try: me.set_sharp_from_angle(angle=math.radians(38))
@@ -373,6 +395,7 @@ CS_NEAR = car_signal(CX0 - 5.1, NEAR_Y - 0.3, LANE_NEAR + 0.9, -1)
 for bx in (CX0 - 0.22, CX1 + 0.22):
     bollard(bx, NEAR_Y - 0.16); bollard(bx, FAR_Y + 0.16)
 building(-21.5, -12.55, 0, 9, 8.6, 'x_bldg_b'); building(11.55, 21, 0, 9, 9.4, 'x_bldg_a')      # 가게 줄의 양 끝을 잇는 건물(화면 가장자리가 비지 않게)
+extend(-1); extend(+1)
 tree(-4.3, -12.75, 1.0, 11); tree(6.1, -12.9, 0.94, 23)
 
 tris = 0
@@ -389,6 +412,12 @@ SPOTS = {
     'waiting': [1.95, -3.62, 0.22],
     # 화면 「나」: 인도 끝. 아이의 어깨 뒤에서 횡단보도와 건너편 신호등, 편의점을 본다
     'cam_na': [1.75, -14.9, 2.35], 'cam_na_look': [0.75, -6.5, 0.85],
+    # 화면 「가」: 인도를 걸어 횡단보도로 다가가는 길
+    'kid_start': [3.6, -13.25, math.pi / 2], 'cam_ga': [5.6, -14.6, 2.35], 'cam_ga_look': [0.4, -11.9, 0.7],
+    # 화면 「다」 「라」: 아이의 눈을 따라 왼쪽 · 오른쪽으로 돈다
+    'cam_look_left': [-13.0, -9.2, 0.6], 'cam_look_right': [15.0, -6.8, 0.6], 'cam_side': [0.35, -11.85, 1.75],
+    # 화면 「바」: 건너편 인도. 뒤돌아본 길
+    'kid_far': [0.35, -3.55, 0.0], 'cam_ba': [-0.95, -1.45, 2.2], 'cam_ba_look': [0.9, -9.5, 0.7],
 }
 json.dump(SPOTS, open(os.path.join(OUT, 'crossing.json'), 'w'), separators=(',', ':'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'crossing.glb'), export_format='GLB', export_yup=True, export_apply=True, export_animations=False)
