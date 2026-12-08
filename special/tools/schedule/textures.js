@@ -69,6 +69,8 @@ export function makeTextures() {
   T.cloth = cloth([52, 131, 138], 31);              // 판의 천: 차분한 청록
   T.pocketCloth = cloth([214, 196, 160], 47);       // 주머니: 모래빛 삼베
   T.tagCloth = cloth([236, 228, 210], 53);          // 글자 표: 삼베빛
+  T.coverCloth = cloth([74, 150, 156], 59);         // 덮개: 판의 천보다 한 톤 밝게
+  T.markCloth = cloth([236, 190, 120], 67);         // 「바뀌어요」 표: 따뜻한 빛깔의 천
 
   { // 주머니 앞판: 천 위에 접어 박은 윗단과 박음질
     const W = 540, H = 400, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
@@ -132,8 +134,8 @@ export function drawFace(canvas, img, word) {
 }
 
 // 「지금」 「다음」 글자 표: 삼베빛 천 조각에 글자
-export function drawTag(T, word) {
-  const W = 300, H = 120, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+export function drawTag(T, word, W = 300) {
+  const H = 120, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   g.fillStyle = g.createPattern(T.tagCloth.c, 'repeat'); g.fillRect(0, 0, W, H);
   g.strokeStyle = 'rgba(47, 127, 134, 0.55)'; g.lineWidth = 3; g.setLineDash([9, 7]); g.lineCap = 'round'; g.beginPath(); g.roundRect(10, 10, W - 20, H - 20, 14); g.stroke();
   g.fillStyle = '#23555b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 62px ${FONT}`; g.fillText(word, W / 2, H / 2 + 4);

@@ -33,8 +33,8 @@ function glassMaterial() {
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
       float gFr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.2);
-      float gA = clamp(0.045 + gFr * 0.32, 0.0, 1.0);
-      gl_FragColor = vec4(totalSpecular * (0.35 + 0.65 * gFr) + diffuseColor.rgb * gA * 0.35, gA);`);
+      float gA = clamp(0.05 + gFr * 0.52, 0.0, 1.0);
+      gl_FragColor = vec4(totalSpecular * (0.35 + 0.65 * gFr) + diffuseColor.rgb * gA * 0.22, gA);   // 흰 벽 앞에서도 둘레가 남도록 가장자리는 조금 어둡게 비친다`);
   };
   return m;
 }
@@ -53,28 +53,43 @@ export function createWait(opt = {}) {
   {
     const prof = [[0, 0], [0.036, 0], [0.0405, 0.0025], [0.043, 0.009], [0.043, 0.097], [0.0438, 0.102], [0.0448, 0.1055], [0.0436, 0.1078], [0.0415, 0.1062], [0.0403, 0.101], [0.04, 0.097], [0.04, 0.013], [0.0385, 0.0095], [0.035, 0.008], [0, 0.008]].map(([r, y]) => new THREE.Vector2(r, y));
     const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 72), glass); body.renderOrder = 3; can.add(body); group.userData.glass = [body];
-    const handle = new THREE.Mesh(sweep(new THREE.CatmullRomCurve3([V(-0.041, 0.09), V(-0.062, 0.099), V(-0.08, 0.086), V(-0.083, 0.06), V(-0.07, 0.036), V(-0.042, 0.027)]), 40, 14, () => 0.0046), glass); handle.renderOrder = 3; can.add(handle); group.userData.glass.push(handle);
+    const handle = new THREE.Mesh(sweep(new THREE.CatmullRomCurve3([V(-0.041, 0.09), V(-0.062, 0.099), V(-0.08, 0.086), V(-0.083, 0.06), V(-0.07, 0.036), V(-0.042, 0.027)]), 40, 14, () => 0.0046), glass); handle.renderOrder = 3; handle.castShadow = true; can.add(handle); group.userData.glass.push(handle);
     const spoutPath = new THREE.CatmullRomCurve3([V(0.039, 0.02), V(0.066, 0.04), V(0.103, 0.088), V(0.133, 0.116), V(0.155, 0.116), V(0.168, 0.102)]);
-    const spout = new THREE.Mesh(sweep(spoutPath, 56, 20, (t) => lerp(0.0105, 0.0052, sm(t)) + (t > 0.94 ? (t - 0.94) * 0.02 : 0)), glass); spout.renderOrder = 3; can.add(spout); group.userData.glass.push(spout);
+    const spout = new THREE.Mesh(sweep(spoutPath, 56, 20, (t) => lerp(0.0105, 0.0052, sm(t)) + (t > 0.94 ? (t - 0.94) * 0.02 : 0)), glass); spout.renderOrder = 3; spout.castShadow = true; can.add(spout); group.userData.glass.push(spout);
+    // 유리의 옅은 그림자: 테두리와 바닥의 두꺼운 곳만 그림자를 드리운다
+    const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.0435, 0.0016, 6, 48), ghost); r1.rotation.x = Math.PI / 2; r1.position.y = 0.105; const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.04, 0.007, 40), ghost); r2.position.y = 0.0045;
+    for (const m of [r1, r2]) { m.castShadow = true; can.add(m); group.userData.glass.push(m); }
+    // 창 빛이 유리에 맺힌 긴 반짝임(물 앞에서 잘 보인다)
+    const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'), im = g.createImageData(32, 64);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 32; x++) { const a = Math.pow(Math.sin(Math.PI * (x + 0.5) / 32), 1.5) * Math.pow(Math.sin(Math.PI * (y + 0.5) / 64), 0.6) * 255, i = (y * 32 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = a; im.data[i + 3] = 255; }
+    g.putImageData(im, 0, 0); const am = new THREE.CanvasTexture(c);
+    for (const [t0, tl, op] of [[-1.02, 0.26, 0.42], [-0.66, 0.05, 0.3], [0.78, 0.07, 0.26]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0433, 0.0433, 0.084, 12, 1, true, t0, tl), new THREE.MeshBasicMaterial({ color: 0xffffff, alphaMap: am, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); m.position.y = 0.054; m.renderOrder = 4; can.add(m); group.userData.glass.push(m); }
   }
   const TIP = V(CAN.x + 0.168, 0.1, 0);
 
   // ── 물: 뒤가 굴절되어 비치는 덩어리 + 수면 둘레의 가는 테
-  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, transmission: 1, ior: 1.333, thickness: 0.07, attenuationColor: new THREE.Color(0x8fd2e2), attenuationDistance: (opt.k || 1) > 1.5 ? 0.3 : 0.14, envMapIntensity: 4, specularIntensity: 1 });
+  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, transmission: 1, ior: 1.333, thickness: 0.07, attenuationColor: new THREE.Color(0x8fd2e2), attenuationDistance: (opt.k || 1) > 1.5 ? 0.3 : 0.14, envMapIntensity: 4, specularIntensity: 1, vertexColors: true });
   // 둥근 물은 가장자리로 갈수록 짙다
   waterMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float wN = clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0);
     outgoingLight = (outgoingLight - totalSpecular) * mix(vec3(0.46, 0.74, 0.84), vec3(1.0), smoothstep(0.0, 0.8, wN)) + totalSpecular;
     #include <opaque_fragment>`); };
   const water = cast(new THREE.Mesh(new THREE.BufferGeometry(), waterMat)); water.renderOrder = 1; can.add(water);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(CAN.r - 0.0002, 0.00085, 8, 72), new THREE.MeshStandardMaterial({ color: 0xf2fbfc, roughness: 0.15, emissive: 0x9fd4dc, emissiveIntensity: 0.25, transparent: true, opacity: 0.85 }));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(CAN.r - 0.0004, 0.0013, 8, 72), new THREE.MeshStandardMaterial({ color: 0xf2fbfc, roughness: 0.15, emissive: 0xcfeef2, emissiveIntensity: 0.45, transparent: true, opacity: 0.95 }));
   rim.rotation.x = Math.PI / 2; rim.renderOrder = 2; can.add(rim);
+  // 수면: 위에서 보면 둘레의 빛이 얇게 비치는 판, 옆에서 보면 밝은 선
+  const top = new THREE.Mesh(new THREE.CircleGeometry(CAN.r - 0.0003, 56), new THREE.MeshPhysicalMaterial({ color: 0xdff4f8, roughness: 0.04, envMapIntensity: 7, transparent: true, opacity: 0.5, depthWrite: false })); top.rotation.x = -Math.PI / 2; top.renderOrder = 2; can.add(top);
+  const SHALLOW = new THREE.Color(1, 1, 1), DEEP = new THREE.Color(0.55, 0.8, 0.9);
   let shownLevel = -1;
   function setLevel(level) {
     level = Math.min(1, Math.max(0, level)); if (Math.abs(level - shownLevel) < 0.0004) return; shownLevel = level;
-    const on = level > 0.004; water.visible = on; rim.visible = on; if (!on) return;
+    const on = level > 0.004; water.visible = on; rim.visible = on; top.visible = on; if (!on) return;
     const y = CAN.y0 + level * CAN.h, r = CAN.r, low = Math.min(y - 0.0006, CAN.y0 + 0.0035);
     const pts = [[0, CAN.y0], [r - 0.0035, CAN.y0], [r - 0.001, CAN.y0 + 0.0012], [r, low], [r, y - 0.0005], [r - 0.0006, y], [r * 0.6, y - 0.0002], [0, y - 0.0003]].map(([a, b]) => new THREE.Vector2(a, Math.max(CAN.y0, b)));
-    water.geometry.dispose(); water.geometry = new THREE.LatheGeometry(pts, 64); rim.position.y = y;
+    const geo = new THREE.LatheGeometry(pts, 64), pp = geo.attributes.position, cols = new Float32Array(pp.count * 3), col = new THREE.Color();
+    for (let i = 0; i < pp.count; i++) { col.copy(SHALLOW).lerp(DEEP, sm(((y - pp.getY(i)) / CAN.h) * 1.5)); cols.set([col.r, col.g, col.b], i * 3); }     // 아래로 갈수록 조금 짙다
+    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    water.geometry.dispose(); water.geometry = geo; rim.position.y = y + 0.0004; top.position.y = y + 0.0002;
   }
 
   // 「조금 더」: 위에서 떨어지는 물줄기
