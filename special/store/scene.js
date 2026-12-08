@@ -1,0 +1,288 @@
+// 햇살 편의점 장면. 블렌더로 만든 모델(assets/store.glb · people.glb)을 띄우고 빛 · 반사 · 카메라를 맡는다.
+// 좌표: 블렌더(X 오른쪽 · Y 가게 안쪽 · Z 위)를 three(X · Y 위 · −Z 안쪽)로 옮겨 쓴다. B(x, y, z) 가 그 일을 한다.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { makeTextures } from './textures.js';
+
+const B = (x, y, z) => new THREE.Vector3(x, z, -y);
+const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+// 그리는 수준. 느린 기기에서는 스스로 한 단계씩 내려간다. 형태 · 재질 · 빛은 그대로 두고 덧칠(그늘 · 번짐 · 흐림)과 해상도만 줄인다.
+const QUALITY = {
+  high: { px: 1.5, shadow: 2048, ao: true, bloom: true, dof: true, smaa: true },
+  mid: { px: 1.0, shadow: 1024, ao: true, bloom: true, dof: false, smaa: true },
+  low: { px: 0.8, shadow: 1024, ao: false, bloom: false, dof: false, smaa: false },
+};
+
+export async function createScene(canvas, opt = {}) {
+  const base = opt.base || './assets/';
+  let qName = QUALITY[opt.quality] ? opt.quality : 'high', Q = QUALITY[qName];
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.shot });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.NoToneMapping;               // 톤 매핑은 마지막 단계(OutputPass)에서 한 번만 한다
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 120);
+
+  // ── 받아 오기
+  const loader = new GLTFLoader();
+  const [gltf, data, people] = await Promise.all([
+    loader.loadAsync(base + 'store.glb'),
+    fetch(base + 'store.json').then((r) => r.json()),
+    loader.loadAsync(base + 'people.glb').catch(() => null),
+  ]);
+  const SP = data.spots;
+  const tex = makeTextures(renderer);
+
+  // ── 하늘
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 24, 12), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(0x5f9fdc) }, mid: { value: new THREE.Color(0xbfdcf2) }, low: { value: new THREE.Color(0xf3ece0) } },
+    vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 top, mid, low; varying vec3 d; void main(){ float h = d.y; vec3 c = mix(low, mid, smoothstep(-0.02, 0.22, h)); c = mix(c, top, smoothstep(0.2, 0.9, h)); gl_FragColor = vec4(c, 1.0); }',
+  }));
+  scene.add(sky);
+
+  // ── 재질 손보기
+  const root = gltf.scene; scene.add(root);
+  const mats = new Map();
+  root.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => mats.set(m.name, m)); });
+  const M = (n) => mats.get(n);
+  const setMap = (n, t, rep, extra = {}) => { const m = M(n); if (!m) return; m.map = t.map || null; m.normalMap = t.normal || null; m.roughnessMap = t.rough || null; if (t.rough) m.roughness = 1; if (t.map) m.color.set(extra.tint || 0xffffff); Object.assign(m, extra.set || {}); [t.map, t.normal, t.rough].forEach((x) => { if (x) { x.repeat.set(rep, rep); } }); m.needsUpdate = true; };
+  setMap('floor_tile', tex.tile, 1 / 1.2, { set: { envMapIntensity: 1.7 } });
+  setMap('sidewalk', tex.paver, 1 / 1.6);
+  setMap('asphalt', tex.asphalt, 1 / 3);
+  setMap('wood', tex.wood, 1 / 1.2); setMap('wood_dark', tex.wood, 1 / 1.2, { tint: 0xa98a6c });
+  setMap('facade', tex.panel, 1 / 1.2); setMap('ceiling', tex.ceil, 1 / 1.2);
+  for (const n of ['wall_in', 'bldg_a', 'bldg_b', 'bldg_c', 'bldg_d']) { const m = M(n); if (m) { m.normalMap = tex.plaster; m.normalScale.set(0.25, 0.25); } }
+  for (const n of ['led_panel', 'cold_led']) { const m = M(n); if (m) { m.emissiveIntensity = n === 'led_panel' ? 1.5 : 1.8; } }
+  { const m = M('cold_in'); if (m) m.emissiveIntensity = 0.55; }
+  { const m = M('signs'); if (m) { m.alphaTest = 0.5; m.transparent = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.map.anisotropy = 8; } }
+  { const m = M('signs_lit'); if (m) { m.alphaTest = 0.5; m.transparent = false; m.emissiveIntensity = 0.75; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.map.anisotropy = 8; } }
+  { const m = M('labels'); if (m) { m.map.anisotropy = 4; m.roughness = 0.42; m.envMapIntensity = 0.9; } }
+  { const m = M('win_dark'); if (m) { m.roughness = 0.06; m.metalness = 0.0; m.envMapIntensity = 2.2; m.color.set(0x1d2a33); } }
+
+  // 유리: 바깥 풍경이 비치고(비스듬히 볼수록 더), 안이 들여다보인다
+  const glassMat = (cube, tint, baseA, k) => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { env: { value: cube }, tint: { value: new THREE.Color(tint) }, baseA: { value: baseA }, k: { value: k } },
+    vertexShader: 'varying vec3 wp; varying vec3 wn; void main(){ vec4 w = modelMatrix * vec4(position,1.0); wp = w.xyz; wn = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform samplerCube env; uniform vec3 tint; uniform float baseA, k; varying vec3 wp; varying vec3 wn;
+      void main(){ vec3 v = normalize(wp - cameraPosition); vec3 n = normalize(wn); if (dot(n, v) > 0.0) n = -n;
+        float f = 0.09 + 0.91 * pow(1.0 - max(dot(-v, n), 0.0), 5.0); vec3 r = reflect(v, n);
+        vec3 e = textureCube(env, vec3(-r.x, r.y, r.z)).rgb;
+        float a = clamp(baseA + f * k, 0.0, 0.95); gl_FragColor = vec4(mix(tint * 0.25, e, clamp(f * k / max(a, 0.001), 0.0, 1.0)), a); }`,
+  });
+
+  // ── 상품 본을 여러 번 찍어 진열대를 채운다
+  const dummy = new THREE.Object3D();
+  const coldLabels = M('labels').clone(); coldLabels.name = 'labels_cold'; coldLabels.emissive = new THREE.Color(0xffffff); coldLabels.emissiveMap = coldLabels.map; coldLabels.emissiveIntensity = 0.22;
+  const coldPlain = {};
+  function instances(table, cold) {
+    for (const [name, arr] of Object.entries(table)) {
+      const proto = root.getObjectByName('proto_' + name); if (!proto) continue;
+      const meshes = []; proto.traverse((o) => { if (o.isMesh) meshes.push(o); });
+      for (const pm of meshes) {
+        let mat = pm.material;
+        if (cold) { if (mat.name === 'labels') mat = coldLabels; else { coldPlain[mat.name] ||= Object.assign(mat.clone(), { emissive: mat.color.clone(), emissiveIntensity: 0.25 }); mat = coldPlain[mat.name]; } }
+        const im = new THREE.InstancedMesh(pm.geometry, mat, arr.length / 4);
+        for (let i = 0; i < arr.length; i += 4) { dummy.position.set(arr[i], arr[i + 2], -arr[i + 1]); dummy.rotation.set(0, arr[i + 3], 0); dummy.updateMatrix(); im.setMatrixAt(i / 4, dummy.matrix); }
+        im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+      }
+    }
+  }
+  instances(data.inst, false); instances(data.inst_cold, true);
+  root.traverse((o) => { if (o.name && o.name.startsWith('proto_')) o.visible = false; });
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const n = o.material.name;
+    o.receiveShadow = !/glass|signs|led|sky/.test(n);
+    o.castShadow = !/glass|signs|led_panel|cold_led|ceiling/.test(n) && !/^(Mesh_)?ceil/.test(o.parent?.name || '') && o.parent?.name !== 'ceil' && o.name !== 'ceil';
+  });
+
+  // ── 빛: 창으로 드는 낮 빛, 천장 조명, 냉장고 안의 빛
+  const hemi = new THREE.HemisphereLight(0xdcecff, 0xa89c8a, 0.42); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+  sun.position.copy(B(-5.5, -9.5, 11)); sun.target.position.copy(B(0, 1, 0)); scene.add(sun, sun.target);
+  sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 12, bottom: -8, near: 1, far: 40 }); sun.shadow.radius = 3;
+  const lamps = [];
+  for (const [x, y, i] of [[-3.8, 2.4, 2.0], [-1.4, 4.8, 2.2], [1.0, 2.4, 2.4], [1.0, 6.4, 2.1], [3.3, 3.4, 2.2], [-3.6, 7.0, 1.8]]) {
+    const p = new THREE.PointLight(0xfff3e2, i, 7.5, 1.6); p.position.copy(B(x, y, 2.55)); scene.add(p); lamps.push(p);
+  }
+  for (const x of [-3.4, -0.4]) { const p = new THREE.PointLight(0xdcefff, 1.1, 3.6, 1.8); p.position.copy(B(x, 7.7, 1.3)); scene.add(p); lamps.push(p); }
+
+  // ── 주변이 비치는 그림(반사): 가게 안 한가운데에서 한 번, 가게 앞에서 한 번 찍어 둔다
+  const cubeIn = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cubeOut = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const glassA = glassMat(cubeOut.texture, 0xcfe6e6, 0.05, 1.0), glassC = glassMat(cubeIn.texture, 0xdff2f6, 0.04, 0.6);
+  const glassMeshes = [];
+  root.traverse((o) => { if (o.isMesh && /^glass/.test(o.material.name)) { o.material = o.material.name === 'glass_cold' ? glassC : glassA; o.renderOrder = 5; glassMeshes.push(o); } });
+  function bakeEnv() {
+    const pm = new THREE.PMREMGenerator(renderer);
+    glassMeshes.forEach((g) => (g.visible = false));
+    const c1 = new THREE.CubeCamera(0.1, 100, cubeIn); c1.position.copy(B(-0.3, 4.2, 1.5)); c1.update(renderer, scene);
+    scene.environment = pm.fromCubemap(cubeIn.texture).texture; scene.environmentIntensity = 0.4;
+    const c2 = new THREE.CubeCamera(0.1, 100, cubeOut); c2.position.copy(B(0.6, -2.2, 1.5)); c2.update(renderer, scene);
+    glassMeshes.forEach((g) => (g.visible = true)); pm.dispose();
+  }
+
+  // ── 문
+  const doorL = root.getObjectByName('door_L'), doorR = root.getObjectByName('door_R');
+  const doorX = [doorL.position.x, doorR.position.x];
+  const doorFrame = M('alu');
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.3, 0.3), new THREE.MeshBasicMaterial({ visible: false })); hit.position.copy(B(0.6, 0.0, 1.15)); hit.name = 'door'; scene.add(hit);
+  // 눌러야 할 곳: 문 가장자리가 은은하게 밝아진 채로 있다(깜빡이지 않는다)
+  const rim = new THREE.Group(); scene.add(rim);
+  { const rm = new THREE.MeshBasicMaterial({ color: 0xfff0c2, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+    const bar = (x0, x1, z0, z1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0), 0.02), rm); m.position.copy(B((x0 + x1) / 2, -0.17, (z0 + z1) / 2)); rim.add(m); };
+    bar(-0.31, -0.275, 0.0, 2.33); bar(1.475, 1.51, 0.0, 2.33); bar(-0.31, 1.51, 2.3, 2.335); rim.userData.mat = rm; }
+
+  // ── 사람
+  const actors = {};
+  if (people) {
+    for (const name of ['kid', 'clerk', 'customer']) {
+      const o = people.scene.getObjectByName(name); if (!o) continue;
+      const holder = new THREE.Group(); holder.add(o); o.position.set(0, 0, 0); scene.add(holder);
+      o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; } });
+      const mixer = new THREE.AnimationMixer(o); const clips = {};
+      for (const c of people.animations) if (c.name.startsWith(name + '_')) clips[c.name.slice(name.length + 1)] = mixer.clipAction(c);
+      actors[name] = { holder, mixer, clips, now: null };
+    }
+  }
+  // 블렌더의 자리와 방향(z 둘레 각. 0 이면 −Y 를 본다)에 세운다
+  const place = (a, x, y, yaw) => { if (!a) return; a.holder.position.copy(B(x, y, 0)); a.holder.rotation.y = yaw; };
+  const play = (a, clip, fade = 0.35) => { if (!a || !a.clips[clip] || a.now === clip) return; const next = a.clips[clip]; next.reset().play(); if (a.now) a.clips[a.now].crossFadeTo(next, fade, false); a.now = clip; };
+  place(actors.kid, SP.kid[0], SP.kid[1], Math.PI); play(actors.kid, 'idle', 0);
+  place(actors.clerk, SP.clerk[0], SP.clerk[1], SP.clerk[2]); play(actors.clerk, 'idle', 0);
+  place(actors.customer, SP.customer[0], SP.customer[1], SP.customer[2]); play(actors.customer, 'idle', 0);
+  if (actors.clerk) actors.clerk.mixer.setTime(1.3); if (actors.customer) actors.customer.mixer.setTime(2.1);
+
+  // ── 덧칠: 맞닿는 곳의 그늘, 먼 곳 흐림, 빛 번짐, 색
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(4, 4) });
+  const composer = new EffectComposer(renderer, rt);
+  const pass = new RenderPass(scene, camera); composer.addPass(pass);
+  let sceneBuffer = null; { const r0 = pass.render.bind(pass); pass.render = (r, w, rd, ...rest) => { sceneBuffer = rd; return r0(r, w, rd, ...rest); }; }
+  const gtao = new GTAOPass(scene, camera, 4, 4); gtao.output = GTAOPass.OUTPUT.Default;
+  gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
+  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+  const dof = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, near: { value: 0.1 }, far: { value: 120 }, focus: { value: 5 }, range: { value: 9 }, maxR: { value: 2.2 }, px: { value: new THREE.Vector2(1, 1) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform float near, far, focus, range, maxR; uniform vec2 px; varying vec2 vUv;
+      float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
+      void main(){ float z = lin(texture2D(tDepth, vUv).x); float r = clamp((z - focus) / range, 0.0, 1.0) * maxR;
+        vec4 c = texture2D(tDiffuse, vUv); if (r < 0.15) { gl_FragColor = c; return; }
+        vec3 s = c.rgb; float w = 1.0;
+        for (int i = 0; i < 10; i++) { float a = float(i) * 2.399963; float q = sqrt((float(i) + 0.5) / 10.0); vec2 o = vec2(cos(a), sin(a)) * q * r * px;
+          float zz = lin(texture2D(tDepth, vUv + o).x); float k = step(focus, zz); s += texture2D(tDiffuse, vUv + o).rgb * k; w += k; }
+        gl_FragColor = vec4(s / w, c.a); }`,
+  });
+  { const r0 = dof.render.bind(dof); dof.render = (...a) => { dof.uniforms.tDepth.value = sceneBuffer ? sceneBuffer.depthTexture : null; return r0(...a); }; }
+  composer.addPass(dof); composer.addPass(gtao);      // 흐림을 먼저(장면의 깊이를 바로 읽어야 한다), 그늘은 그 뒤에
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.16, 0.4, 1.15); composer.addPass(bloom);
+  const out = new OutputPass(); composer.addPass(out);
+  // 색: 연출 설정의 「색과 빛」이 채도와 밝기를 정한다. 형태와 재질은 건드리지 않는다
+  const grade = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, sat: { value: 1 }, gain: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform float sat, gain; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 g = mix(vec3(l), c.rgb, sat) * gain; gl_FragColor = vec4(g, c.a); }',
+  });
+  composer.addPass(grade);
+  const smaa = new SMAAPass(4, 4); composer.addPass(smaa);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+
+  // ── 카메라: 아이의 어깨 뒤, 조금 위
+  const cam = { pos: B(...SP.cam), look: B(...SP.cam_look) };
+  let W = 0, Hh = 0;
+  function resize(w, h, dpr = 1) {
+    const px = Math.min(dpr, Q.px) * (Q.px < 1 ? Q.px : 1);
+    const pw = Math.max(2, Math.round(w * px)), ph = Math.max(2, Math.round(h * px));
+    if (pw === W && ph === Hh) return; W = pw; Hh = ph;
+    renderer.setPixelRatio(1); renderer.setSize(W, Hh, false); composer.setSize(W, Hh); gtao.setSize(W, Hh);
+    camera.aspect = W / Hh; camera.fov = camera.aspect >= 1.5 ? 50 : camera.aspect >= 1 ? 58 : 72; camera.updateProjectionMatrix();
+    dof.uniforms.px.value.set(1 / W, 1 / Hh); dof.uniforms.near.value = camera.near; dof.uniforms.far.value = camera.far;
+    gtao.enabled = Q.ao; bloom.enabled = Q.bloom; dof.enabled = Q.dof; smaa.enabled = Q.smaa;
+  }
+
+  // ── 연출 설정
+  const S = { sat: 1, gain: 1, camMs: 1300, cut: false, people: 1 };
+  function applySense(d) {
+    S.sat = [0.5, 0.8, 1.0][d.color] ?? 1; S.gain = [0.96, 1.0, 1.04][d.color] ?? 1;
+    S.camMs = [0, 2600, 1300][d.motion] ?? 1300; S.cut = d.motion === 0; S.people = [0.35, 0.7, 1][d.motion] ?? 1;
+    grade.uniforms.sat.value = S.sat; grade.uniforms.gain.value = S.gain;
+  }
+
+  // ── 흐름: 문을 누르면 열리고, 아이가 들어가고, 카메라가 따라 들어간다
+  const st = { t: 0, hint: 0, hintOn: false, door: 0, doorTo: 0, phase: 'front', walk: 0 };
+  const A = B(...SP.kid), Z = B(...SP.kid_in), camA = B(...SP.cam), camZ = B(...SP.cam_in), lookA = B(...SP.cam_look), lookZ = B(...SP.cam_in_look), camC = B(0.85, -1.2, 1.66);
+  function enter() {
+    if (st.phase !== 'front') return false;
+    st.phase = 'opening'; st.doorTo = 1; st.hintOn = false;
+    if (S.cut) { st.door = 1; st.walk = 1; st.phase = 'inside'; play(actors.kid, 'idle', 0); }
+    return true;
+  }
+  function tick(dt) {
+    st.t += dt;
+    for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? 1 : S.people));
+    // 문 가장자리 빛: 천천히 밝아지고 그대로 있다
+    st.hint += ((st.hintOn ? 1 : 0) - st.hint) * Math.min(1, dt * 1.2);
+    rim.userData.mat.opacity = st.hint * 0.55;
+    // 문짝
+    const sp = S.cut ? 99 : 0.75; st.door += Math.sign(st.doorTo - st.door) * Math.min(Math.abs(st.doorTo - st.door), dt * sp);
+    const e = ease(st.door) * SP.door_slide; doorL.position.x = doorX[0] - e; doorR.position.x = doorX[1] + e;
+    if (st.phase === 'opening' && st.door > 0.75) { st.phase = 'walking'; play(actors.kid, 'walk', 0.25); }
+    if (st.phase === 'walking') {
+      const dur = A.distanceTo(Z) / 0.82; st.walk = Math.min(1, st.walk + dt / dur);
+      if (st.walk >= 1) { st.phase = 'inside'; play(actors.kid, 'idle', 0.4); st.doorTo = 0; }
+    }
+    if (actors.kid) actors.kid.holder.position.lerpVectors(A, Z, st.walk);
+    const k = ease(Math.max(0, (st.walk - 0.12) / 0.88));
+    // 카메라는 문 가운데를 지나는 굽은 길로 들어간다(문설주를 스치지 않게)
+    { const u = 1 - k; cam.pos.set(0, 0, 0).addScaledVector(camA, u * u).addScaledVector(camC, 2 * u * k).addScaledVector(camZ, k * k); }
+    cam.look.lerpVectors(lookA, lookZ, k);
+    // 가만히 있을 때의 아주 작은 흔들림(움직임 설정이 낮으면 없다)
+    const sway = S.cut ? 0 : 0.012 * (S.people);
+    camera.position.set(cam.pos.x + Math.sin(st.t * 0.31) * sway, cam.pos.y + Math.sin(st.t * 0.23 + 1) * sway * 0.6, cam.pos.z);
+    camera.lookAt(cam.look);
+    dof.uniforms.focus.value = 7.5; dof.uniforms.range.value = 9;
+  }
+  function render() { composer.render(); }
+  // 장면을 작게 찍은 그림(순서 띠와 쉬기 버튼에 쓴다). 선 그림 대신 같은 3D 그림을 쓴다
+  function snapshot(v, w = 160, h = 120) {
+    const keep = [camera.position.clone(), camera.quaternion.clone(), camera.aspect, camera.fov, rim.visible];
+    camera.position.copy(B(v[0], v[1], v[2])); camera.lookAt(B(v[3], v[4], v[5])); camera.fov = 52; rim.visible = false; camera.updateProjectionMatrix();
+    composer.render();
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    const sw = renderer.domElement.width, sh = renderer.domElement.height, a = w / h; let cw = sw, ch = sw / a; if (ch > sh) { ch = sh; cw = sh * a; }
+    g.drawImage(renderer.domElement, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, w, h);
+    camera.position.copy(keep[0]); camera.quaternion.copy(keep[1]); camera.fov = keep[3]; rim.visible = keep[4]; camera.updateProjectionMatrix();
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+
+  // 화면의 한 점이 문인지
+  const ray = new THREE.Raycaster();
+  function pick(nx, ny) { ray.setFromCamera(new THREE.Vector2(nx, ny), camera); return ray.intersectObject(hit, false).length > 0 ? 'door' : null; }
+
+  resize(opt.width || 1280, opt.height || 720, opt.dpr || 1);
+  tick(0); bakeEnv();
+
+  // 느리면 한 단계 내린다
+  function lower() {
+    if (qName === 'low') return false; qName = qName === 'high' ? 'mid' : 'low'; Q = QUALITY[qName];
+    sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    const w = W, h = Hh; W = 0; resize(opt.width || w, opt.height || h, opt.dpr || 1); return true;
+  }
+  return {
+    scene, camera, renderer, tick, render, resize, pick, enter, applySense, lower, actors, spots: SP, snapshot,
+    hint(on) { st.hintOn = on && st.phase === 'front'; }, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam,
+    setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
+  };
+}

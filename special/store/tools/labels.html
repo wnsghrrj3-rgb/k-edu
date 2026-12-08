@@ -1,0 +1,139 @@
+<!doctype html><meta charset="utf-8"><title>labels</title>
+<body style="margin:0;background:#888">
+<canvas id="labels" width="2048" height="2048"></canvas>
+<canvas id="signs" width="2048" height="1024"></canvas>
+<script>
+/* 상품 포장과 간판 그림. 모두 새로 만든 디자인이다(실제 상표와 포장을 쓰지 않는다).
+   labels: 가로 4칸 × 세로 8칸, 한 칸 512×256. 왼쪽 반 = 앞면, 오른쪽 반 = 뒷면(둘러 감는 상품은 한 칸 전체가 한 바퀴).
+   signs : 간판 · 포스터 · 스티커 · 바닥 표시. 자리는 SIGNS 표에. */
+const F = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+const L = document.getElementById('labels').getContext('2d');
+const CW = 512, CH = 256;
+const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+const text = (c, s, x, y, px, col, o = {}) => { c.font = `${o.w || 900} ${px}px ${F}`; c.textAlign = o.a || 'center'; c.textBaseline = 'middle'; if (o.stroke) { c.lineWidth = o.sw || px / 6; c.strokeStyle = o.stroke; c.lineJoin = 'round'; c.strokeText(s, x, y); } c.fillStyle = col; c.fillText(s, x, y); };
+const grad = (c, x, y, w, h, a, b, horiz) => { const g = horiz ? c.createLinearGradient(x, 0, x + w, 0) : c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+function barcode(c, x, y, w, h) { c.fillStyle = '#fff'; c.fillRect(x - 4, y - 4, w + 8, h + 8); c.fillStyle = '#222'; let p = x, i = 0; while (p < x + w) { const bw = 1 + ((i * 7 + 3) % 4); if (i % 2 === 0) c.fillRect(p, y, bw, h); p += bw; i++; } }
+function lines(c, x, y, w, n, col) { c.fillStyle = col; for (let i = 0; i < n; i++) c.fillRect(x, y + i * 9, w * (0.6 + 0.4 * ((i * 37) % 10) / 10), 4); }
+// 그림 조각
+const PIC = {
+  drop(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - s); c.bezierCurveTo(x + s * .9, y, x + s * .7, y + s, x, y + s); c.bezierCurveTo(x - s * .7, y + s, x - s * .9, y, x, y - s); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(x - s * .25, y + s * .3, s * .12, s * .25, .3, 0, 7); c.fill(); },
+  cow(c, x, y, s, col) { c.fillStyle = col; [[-.5, -.3, .5, .35], [.4, .1, .45, .3], [-.1, .5, .4, .25], [.7, -.6, .3, .2], [-.9, .4, .3, .25]].forEach(([a, b, w, h]) => { c.beginPath(); c.ellipse(x + a * s, y + b * s, w * s, h * s, a, 0, 7); c.fill(); }); },
+  berry(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y + s); c.bezierCurveTo(x - s * 1.2, y, x - s * .8, y - s, x, y - s * .7); c.bezierCurveTo(x + s * .8, y - s, x + s * 1.2, y, x, y + s); c.fill(); c.fillStyle = '#4c9a4a'; c.beginPath(); c.ellipse(x, y - s * .8, s * .5, s * .18, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(x + Math.cos(i * 2.4) * s * .4, y + Math.sin(i * 1.7) * s * .35, s * .05, 0, 7); c.fill(); } },
+  banana(c, x, y, s, col) { c.strokeStyle = col; c.lineWidth = s * .45; c.lineCap = 'round'; c.beginPath(); c.arc(x, y - s * .6, s, .5, 2.6); c.stroke(); },
+  choco(c, x, y, s, col) { c.fillStyle = col; rr(c, x - s, y - s * .7, s * 2, s * 1.4, s * .15); c.fill(); c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 2; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x - s + i * s / 2, y - s * .7); c.lineTo(x - s + i * s / 2, y + s * .7); c.stroke(); } c.beginPath(); c.moveTo(x - s, y); c.lineTo(x + s, y); c.stroke(); },
+  bubbles(c, x, y, s, col) { c.fillStyle = col; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(x + Math.cos(i * 2.1) * s * (0.2 + i * .09), y + Math.sin(i * 1.3) * s * .8, s * (.1 + (i % 3) * .06), 0, 7); c.fill(); } },
+  orange(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 3; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(i * 1.047) * s * .85, y + Math.sin(i * 1.047) * s * .85); c.stroke(); } },
+  bean(c, x, y, s, col) { c.fillStyle = col; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(x + d * s * .45, y, s * .4, s * .65, d * .4, 0, 7); c.fill(); } },
+  wave(c, x, y, s, col) { c.strokeStyle = col; c.lineWidth = s * .16; c.lineCap = 'round'; for (let k = -1; k <= 1; k++) { c.beginPath(); for (let i = 0; i <= 20; i++) { const px = x - s + i * s / 10, py = y + k * s * .45 + Math.sin(i * .9) * s * .14; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); } },
+  leaf(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x - s, y + s * .6); c.quadraticCurveTo(x - s * .2, y - s * 1.2, x + s, y - s * .6); c.quadraticCurveTo(x + s * .2, y + s * 1.1, x - s, y + s * .6); c.fill(); },
+  apple(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.arc(x - s * .3, y, s * .7, 0, 7); c.arc(x + s * .3, y, s * .7, 0, 7); c.fill(); c.fillStyle = '#5a8f3c'; c.beginPath(); c.ellipse(x + s * .25, y - s * .85, s * .3, s * .13, -.6, 0, 7); c.fill(); },
+  shrimp(c, x, y, s, col) { c.strokeStyle = col; c.lineWidth = s * .42; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, s * .7, 1.2, 5.6); c.stroke(); c.lineWidth = s * .1; c.strokeStyle = 'rgba(255,255,255,.5)'; for (let a = 1.6; a < 5.4; a += .55) { c.beginPath(); c.moveTo(x + Math.cos(a) * s * .5, y + Math.sin(a) * s * .5); c.lineTo(x + Math.cos(a) * s * .9, y + Math.sin(a) * s * .9); c.stroke(); } },
+  chips(c, x, y, s, col) { for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? col : '#f3d27a'; c.beginPath(); c.ellipse(x + (i - 1.5) * s * .42, y + (i % 2 ? .2 : -.15) * s, s * .5, s * .36, i * .7, 0, 7); c.fill(); } },
+  corn(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, s * .45, s, .5, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) { c.beginPath(); c.arc(x + j * s * .2 - i * s * .09, y + i * s * .24, s * .07, 0, 7); c.fill(); } },
+  ring(c, x, y, s, col) { c.strokeStyle = col; c.lineWidth = s * .32; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(x + (i - 1) * s * .62, y + (i % 2 ? -.2 : .2) * s, s * .38, 0, 7); c.stroke(); } },
+  honey(c, x, y, s, col) { c.fillStyle = col; for (let i = 0; i < 3; i++) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * 1.047 + .52, px = x + (i - 1) * s * .75 + Math.cos(a) * s * .4, py = y + (i % 2 ? .35 : -.3) * s + Math.sin(a) * s * .4; k ? c.lineTo(px, py) : c.moveTo(px, py); } c.fill(); } },
+  cookie(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, s * .85, 0, 7); c.fill(); c.fillStyle = '#4a2c1a'; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(x + Math.cos(i * 2.3) * s * .5, y + Math.sin(i * 1.9) * s * .5, s * .11, 0, 7); c.fill(); } },
+  square(c, x, y, s, col) { c.fillStyle = col; rr(c, x - s * .8, y - s * .8, s * 1.6, s * 1.6, s * .12); c.fill(); c.fillStyle = 'rgba(0,0,0,.18)'; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { c.beginPath(); c.arc(x + i * s * .42, y + j * s * .42, s * .05, 0, 7); c.fill(); } },
+  pie(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, s, s * .6, 0, 0, 7); c.fill(); c.fillStyle = '#fff6e0'; c.fillRect(x - s * .9, y - s * .08, s * 1.8, s * .16); },
+  noodle(c, x, y, s, col) { c.strokeStyle = col; c.lineWidth = s * .09; for (let k = 0; k < 5; k++) { c.beginPath(); for (let i = 0; i <= 24; i++) { const px = x - s + i * s / 12, py = y + (k - 2) * s * .22 + Math.sin(i * 1.1 + k) * s * .1; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); } },
+  bowl(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y - s * .1, s, 0, Math.PI); c.fill(); c.fillStyle = '#f6e3b0'; c.beginPath(); c.ellipse(x, y - s * .1, s, s * .28, 0, 0, 7); c.fill(); },
+  tri(c, x, y, s, col) { c.fillStyle = '#fbfaf5'; c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s, y + s * .8); c.lineTo(x - s, y + s * .8); c.closePath(); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(x - s * .55, y + s * .8); c.lineTo(x + s * .55, y + s * .8); c.lineTo(x + s * .4, y + s * .2); c.lineTo(x - s * .4, y + s * .2); c.fill(); },
+  bear(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, s * .7, 0, 7); c.arc(x - s * .55, y - s * .6, s * .28, 0, 7); c.arc(x + s * .55, y - s * .6, s * .28, 0, 7); c.fill(); },
+  box(c, x, y, s, col) { c.fillStyle = col; rr(c, x - s, y - s * .6, s * 2, s * 1.2, s * .15); c.fill(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y - s * .6); c.lineTo(x, y + s * .6); c.moveTo(x - s, y); c.lineTo(x + s, y); c.stroke(); },
+  cloud(c, x, y, s, col) { c.fillStyle = col; [[-.5, .1, .45], [0, -.2, .55], [.5, .1, .45], [0, .25, .5]].forEach(([a, b, r]) => { c.beginPath(); c.arc(x + a * s, y + b * s, r * s, 0, 7); c.fill(); }); },
+};
+// 한 칸 그리기. style: 'half' 앞면/뒷면, 'wrap' 한 바퀴
+function label(i, d) {
+  const x0 = (i % 4) * CW, y0 = Math.floor(i / 4) * CH, c = L;
+  c.save(); c.beginPath(); c.rect(x0, y0, CW, CH); c.clip();
+  c.fillStyle = grad(c, x0, y0, CW, CH, d.bg, d.bg2 || d.bg); c.fillRect(x0, y0, CW, CH);
+  const face = (fx, fw, front) => {
+    const cx = fx + fw / 2;
+    if (d.band) { c.fillStyle = d.band; c.fillRect(fx, y0 + CH * (d.bandY ?? .62), fw, CH * (d.bandH ?? .22)); }
+    if (front) {
+      if (d.pic) PIC[d.pic](c, cx, y0 + CH * (d.picY ?? .36), CH * (d.picS ?? .2), d.picC || '#fff');
+      text(c, d.name, cx, y0 + CH * (d.nameY ?? .73), d.px || 44, d.ink || '#fff', { stroke: d.stroke, sw: 8 });
+      if (d.sub) text(c, d.sub, cx, y0 + CH * (d.subY ?? .9), 17, d.subC || d.ink || '#fff', { w: 700 });
+      text(c, '햇살', fx + 34, y0 + 22, 17, d.brandC || 'rgba(255,255,255,.9)', { w: 800 });
+    } else {
+      text(c, d.name, cx, y0 + 34, 22, d.ink2 || d.ink || '#fff');
+      lines(c, fx + 26, y0 + 66, fw - 52, 9, d.fine || 'rgba(255,255,255,.55)');
+      barcode(c, cx - 50, y0 + CH - 70, 100, 40);
+    }
+  };
+  if (d.style === 'wrap') { face(x0, CW / 2, true); face(x0 + CW / 2, CW / 2, false); }
+  else { face(x0, CW / 2, true); face(x0 + CW / 2, CW / 2, false); }
+  c.restore();
+}
+const D = [
+  // 0~4 우유
+  { name: '우유', sub: '200mL', bg: '#f7fbff', bg2: '#e8f1fb', band: '#2d6fb8', ink: '#fff', pic: 'cow', picC: '#2d6fb8', picS: .2, brandC: '#2d6fb8', ink2: '#2d6fb8', fine: 'rgba(45,111,184,.4)' },
+  { name: '초코 우유', sub: '200mL', bg: '#6b4530', bg2: '#4d2f1f', band: '#f1dcb6', ink: '#4d2f1f', pic: 'choco', picC: '#3a2216', px: 36, ink2: '#f1dcb6' },
+  { name: '딸기 우유', sub: '200mL', bg: '#f9c9d2', bg2: '#f3a9b8', band: '#fff', ink: '#d9506e', pic: 'berry', picC: '#e0506b', px: 36, brandC: '#c6405d', ink2: '#b53a57', fine: 'rgba(181,58,87,.35)' },
+  { name: '바나나 우유', sub: '200mL', bg: '#fbe89a', bg2: '#f5d968', band: '#fff', ink: '#a8780c', pic: 'banana', picC: '#fff7c9', px: 33, brandC: '#a8780c', ink2: '#8a620a', fine: 'rgba(138,98,10,.35)' },
+  { name: '우유', sub: '1L · 신선한 하루', bg: '#f7fbff', bg2: '#dfeaf8', band: '#2d6fb8', ink: '#fff', pic: 'drop', picC: '#2d6fb8', picS: .22, px: 52, brandC: '#2d6fb8', ink2: '#2d6fb8', fine: 'rgba(45,111,184,.4)' },
+  // 5~7 캔
+  { name: '톡톡 사이다', style: 'wrap', bg: '#2f9b62', bg2: '#1f7a4a', pic: 'bubbles', picC: 'rgba(255,255,255,.75)', px: 34, band: '#fff', ink: '#1f7a4a' },
+  { name: '오렌지 톡', style: 'wrap', bg: '#f39a2b', bg2: '#e77d12', pic: 'orange', picC: '#ffd27a', px: 36, band: '#fff', ink: '#d96a08' },
+  { name: '라떼 커피', style: 'wrap', bg: '#3a2a22', bg2: '#57402f', pic: 'bean', picC: '#c9a57a', px: 36, band: '#c9a57a', ink: '#2c1f18' },
+  // 8~11 페트
+  { name: '맑은 물', sub: '500mL', style: 'wrap', bg: '#d9efff', bg2: '#a9d4f5', pic: 'wave', picC: '#3b8fd0', px: 40, ink: '#1f5f9c', brandC: '#1f5f9c', ink2: '#1f5f9c', fine: 'rgba(31,95,156,.4)' },
+  { name: '보리차', sub: '500mL', style: 'wrap', bg: '#c8a765', bg2: '#a98443', pic: 'leaf', picC: '#f3e3b8', px: 42, band: '#5b4320', ink: '#f3e3b8' },
+  { name: '사과 주스', sub: '500mL', style: 'wrap', bg: '#e9f3c9', bg2: '#cfe39a', pic: 'apple', picC: '#d94b3d', px: 36, band: '#d94b3d', ink: '#fff', brandC: '#62792a', ink2: '#62792a', fine: 'rgba(98,121,42,.4)' },
+  { name: '이온 음료', sub: '500mL', style: 'wrap', bg: '#ffffff', bg2: '#e6eef8', pic: 'cloud', picC: '#5aa9e6', px: 36, band: '#2c5aa0', ink: '#fff', brandC: '#2c5aa0', ink2: '#2c5aa0', fine: 'rgba(44,90,160,.4)' },
+  // 12~16 봉지 과자
+  { name: '새우 과자', bg: '#e8553a', bg2: '#c93c26', pic: 'shrimp', picC: '#ffd9b0', px: 38, band: '#fff', ink: '#c93c26', picS: .24 },
+  { name: '감자칩', bg: '#f6c63c', bg2: '#eaa91c', pic: 'chips', picC: '#e9b54a', px: 44, band: '#7a3d12', ink: '#fff', picS: .24, brandC: '#7a3d12', ink2: '#7a3d12', fine: 'rgba(122,61,18,.4)' },
+  { name: '옥수수 과자', bg: '#3f7fc4', bg2: '#2a5f9f', pic: 'corn', picC: '#ffd84a', px: 34, band: '#ffd84a', ink: '#2a5f9f', picS: .22 },
+  { name: '꿀 과자', bg: '#f2a43a', bg2: '#d98312', pic: 'honey', picC: '#fff0b8', px: 44, band: '#5a3508', ink: '#ffe9a8', picS: .24 },
+  { name: '양파 링', bg: '#6aa84f', bg2: '#4a8a33', pic: 'ring', picC: '#f6e7b4', px: 42, band: '#fff', ink: '#3d7628', picS: .24 },
+  // 17~19 상자 과자
+  { name: '초코 쿠키', bg: '#7a4a2b', bg2: '#5c3520', pic: 'cookie', picC: '#d9a066', px: 38, band: '#f4e3c3', ink: '#5c3520' },
+  { name: '크래커', bg: '#e8483f', bg2: '#c5332b', pic: 'square', picC: '#f6d28c', px: 42, band: '#fff', ink: '#c5332b' },
+  { name: '폭신 파이', bg: '#2e4a7d', bg2: '#213861', pic: 'pie', picC: '#b97a43', px: 38, band: '#f2c94c', ink: '#213861' },
+  // 20~22 컵라면
+  { name: '매운 라면', style: 'wrap', bg: '#d8362c', bg2: '#a82018', pic: 'noodle', picC: '#ffd27a', px: 40, band: '#1d1d1d', ink: '#ffd27a' },
+  { name: '순한 라면', style: 'wrap', bg: '#f4ead6', bg2: '#e6d5b3', pic: 'noodle', picC: '#e2a53a', px: 40, band: '#e2a53a', ink: '#fff', brandC: '#8a5a12', ink2: '#8a5a12', fine: 'rgba(138,90,18,.4)' },
+  { name: '튀김 우동', style: 'wrap', bg: '#2f6f5e', bg2: '#1f5446', pic: 'bowl', picC: '#f3f0e6', px: 38, band: '#f3d27a', ink: '#1f5446' },
+  // 23~25 삼각김밥
+  { name: '참치 마요', sub: '삼각김밥', bg: '#f4f1e8', bg2: '#e4dfd0', pic: 'tri', picC: '#1e2a25', px: 34, band: '#2d8a6b', ink: '#fff', brandC: '#2d8a6b', ink2: '#2d8a6b', fine: 'rgba(45,138,107,.4)', subC: '#fff' },
+  { name: '김치 볶음', sub: '삼각김밥', bg: '#f4f1e8', bg2: '#e4dfd0', pic: 'tri', picC: '#1e2a25', px: 34, band: '#d6452f', ink: '#fff', brandC: '#d6452f', ink2: '#d6452f', fine: 'rgba(214,69,47,.4)', subC: '#fff' },
+  { name: '불고기', sub: '삼각김밥', bg: '#f4f1e8', bg2: '#e4dfd0', pic: 'tri', picC: '#1e2a25', px: 38, band: '#7a4a2b', ink: '#fff', brandC: '#7a4a2b', ink2: '#7a4a2b', fine: 'rgba(122,74,43,.4)', subC: '#fff' },
+  // 26~31
+  { name: '초코 바', bg: '#3b2a55', bg2: '#2a1d40', pic: 'choco', picC: '#8a5a3a', px: 40, band: '#e9c46a', ink: '#2a1d40' },
+  { name: '곰 젤리', bg: '#f08fb0', bg2: '#e56a95', pic: 'bear', picC: '#ffe27a', px: 42, band: '#fff', ink: '#d94f80' },
+  { name: '요구르트', style: 'wrap', bg: '#fff7ea', bg2: '#fbe6c4', pic: 'drop', picC: '#f2994a', px: 36, band: '#f2994a', ink: '#fff', brandC: '#c56a1a', ink2: '#c56a1a', fine: 'rgba(197,106,26,.4)' },
+  { name: '든든 도시락', bg: '#2b2b2b', bg2: '#1c1c1c', pic: 'box', picC: '#e2a53a', px: 34, band: '#e2a53a', ink: '#1c1c1c' },
+  { name: '샌드위치', bg: '#fbf6e8', bg2: '#efe4c8', pic: 'leaf', picC: '#6aa84f', px: 38, band: '#6aa84f', ink: '#fff', brandC: '#4a8a33', ink2: '#4a8a33', fine: 'rgba(74,138,51,.4)' },
+  { name: '부드러운 휴지', bg: '#cfe6f3', bg2: '#a9cfe6', pic: 'cloud', picC: '#fff', px: 30, band: '#fff', ink: '#3f7ba5', brandC: '#3f7ba5', ink2: '#3f7ba5', fine: 'rgba(63,123,165,.4)' },
+];
+D.forEach((d, i) => label(i, d));
+
+// ── 간판 · 포스터 · 스티커
+const G = document.getElementById('signs').getContext('2d');
+const SIGNS = {
+  sign: [0, 0, 2048, 256], header_snack: [0, 256, 512, 96], header_drink: [512, 256, 512, 96], header_ramen: [1024, 256, 512, 96], header_fresh: [1536, 256, 512, 96],
+  poster_milk: [0, 352, 384, 512], poster_gimbap: [384, 352, 384, 512], poster_snack: [768, 352, 384, 512],
+  sticker_door: [1152, 352, 256, 256], sticker_hours: [1408, 352, 256, 256], foot: [1664, 352, 256, 256], counter_sign: [1152, 608, 512, 128], screen: [1152, 736, 384, 128],
+  tags: [0, 864, 2048, 64], mat: [0, 928, 1024, 96], screen2: [1536, 736, 384, 128],
+};
+const TEAL = '#2F7F86', CREAM = '#FFF6E0', SUN = '#F6B93B';
+function sun(c, x, y, r) { c.fillStyle = SUN; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = SUN; c.lineWidth = r * .22; c.lineCap = 'round'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.beginPath(); c.moveTo(x + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 1.35); c.lineTo(x + Math.cos(a) * r * 1.75, y + Math.sin(a) * r * 1.75); c.stroke(); } }
+{ const [x, y, w, h] = SIGNS.sign; G.fillStyle = grad(G, x, y, w, h, '#348b92', '#27727a'); G.fillRect(x, y, w, h); G.fillStyle = CREAM; G.fillRect(x, y + h - 26, w, 26); G.fillStyle = SUN; G.fillRect(x, y + h - 26, w, 6);
+  sun(G, x + 560, y + 112, 46); text(G, '햇살 편의점', x + 1060, y + 112, 150, CREAM, { w: 900 }); text(G, '매일 가까운 가게', x + 1690, y + 126, 44, 'rgba(255,246,224,.85)', { w: 700 }); }
+[['header_snack', '과자'], ['header_drink', '음료 · 우유'], ['header_ramen', '라면'], ['header_fresh', '김밥 · 도시락']].forEach(([k, t]) => { const [x, y, w, h] = SIGNS[k]; G.fillStyle = TEAL; G.fillRect(x, y, w, h); G.fillStyle = SUN; G.fillRect(x, y + h - 8, w, 8); text(G, t, x + w / 2, y + h / 2 - 2, 52, CREAM); });
+function poster(k, bg, bg2, title, sub, pic, picC, ink) { const [x, y, w, h] = SIGNS[k]; G.fillStyle = grad(G, x, y, w, h, bg, bg2); G.fillRect(x, y, w, h); G.fillStyle = 'rgba(255,255,255,.18)'; G.beginPath(); G.arc(x + w / 2, y + h * .42, w * .42, 0, 7); G.fill(); PIC[pic](G, x + w / 2, y + h * .42, w * .26, picC); text(G, title, x + w / 2, y + h * .78, 64, ink); text(G, sub, x + w / 2, y + h * .9, 30, ink, { w: 700 }); G.fillStyle = SUN; G.beginPath(); G.arc(x + w - 70, y + 70, 52, 0, 7); G.fill(); text(G, '오늘', x + w - 70, y + 70, 34, '#5a3508'); }
+poster('poster_milk', '#dcecfb', '#a9cdef', '신선한 우유', '아침마다 들어와요', 'drop', '#2d6fb8', '#1f4f8c');
+poster('poster_gimbap', '#f4f1e8', '#d9d2bd', '삼각김밥', '든든한 한 끼', 'tri', '#1e2a25', '#2d6b55');
+poster('poster_snack', '#fbe3a1', '#f3c458', '새 과자', '바삭바삭', 'chips', '#e08a1e', '#7a3d12');
+{ const [x, y, w, h] = SIGNS.sticker_door; G.fillStyle = TEAL; G.beginPath(); G.arc(x + w / 2, y + h / 2, 120, 0, 7); G.fill(); G.strokeStyle = CREAM; G.lineWidth = 8; G.beginPath(); G.arc(x + w / 2, y + h / 2, 104, 0, 7); G.stroke(); text(G, '자동문', x + w / 2, y + h / 2 - 16, 62, CREAM); G.strokeStyle = CREAM; G.lineWidth = 10; G.lineCap = 'round'; G.lineJoin = 'round'; for (const d of [-1, 1]) { G.beginPath(); G.moveTo(x + w / 2 + d * 20, y + 182); G.lineTo(x + w / 2 + d * 70, y + 182); G.moveTo(x + w / 2 + d * 52, y + 166); G.lineTo(x + w / 2 + d * 70, y + 182); G.lineTo(x + w / 2 + d * 52, y + 198); G.stroke(); } }
+{ const [x, y, w, h] = SIGNS.sticker_hours; G.fillStyle = CREAM; rr(G, x + 8, y + 28, w - 16, h - 56, 22); G.fill(); G.strokeStyle = TEAL; G.lineWidth = 8; G.stroke(); text(G, '여는 시간', x + w / 2, y + 82, 40, TEAL); text(G, '아침 7시', x + w / 2, y + 138, 34, '#33474b', { w: 700 }); text(G, '~ 밤 11시', x + w / 2, y + 182, 34, '#33474b', { w: 700 }); }
+{ const [x, y, w, h] = SIGNS.foot; G.clearRect(x, y, w, h); G.fillStyle = SUN; G.beginPath(); G.arc(x + w / 2, y + h / 2, 118, 0, 7); G.fill(); G.fillStyle = '#fff8e2'; G.beginPath(); G.arc(x + w / 2, y + h / 2, 100, 0, 7); G.fill(); G.fillStyle = TEAL; for (const d of [-1, 1]) { G.beginPath(); G.ellipse(x + w / 2 + d * 34, y + h / 2 + 14, 22, 44, d * .12, 0, 7); G.fill(); G.beginPath(); G.ellipse(x + w / 2 + d * 36, y + h / 2 - 50, 19, 15, 0, 0, 7); G.fill(); } }
+{ const [x, y, w, h] = SIGNS.counter_sign; G.fillStyle = TEAL; G.fillRect(x, y, w, h); text(G, '계산하는 곳', x + w / 2, y + h / 2, 64, CREAM); }
+{ const [x, y, w, h] = SIGNS.screen; G.fillStyle = '#0f2a33'; G.fillRect(x, y, w, h); text(G, '어서 오세요', x + w / 2, y + 44, 44, '#9fe3d8'); text(G, '햇살 편의점', x + w / 2, y + 96, 26, '#5fb7ab', { w: 700 }); }
+{ const [x, y, w, h] = SIGNS.screen2; G.fillStyle = '#12303a'; G.fillRect(x, y, w, h); G.fillStyle = '#1d4a57'; for (let i = 0; i < 4; i++) G.fillRect(x + 16, y + 16 + i * 26, w - 130, 16); G.fillStyle = '#9fe3d8'; rr(G, x + w - 100, y + 16, 84, 96, 10); G.fill(); }
+{ const [x, y, w, h] = SIGNS.tags; G.fillStyle = '#f4f4f0'; G.fillRect(x, y, w, h); for (let i = 0; i < 16; i++) { const tx = x + i * 128 + 10; G.fillStyle = i % 5 === 2 ? '#ffe9a8' : '#fff'; G.fillRect(tx, y + 8, 108, 48); G.fillStyle = '#333'; G.fillRect(tx + 8, y + 16, 50 + (i * 13) % 30, 6); text(G, String(900 + ((i * 37) % 12) * 100), tx + 70, y + 40, 22, '#222', { w: 800 }); } }
+{ const [x, y, w, h] = SIGNS.mat; G.fillStyle = '#3a4a4d'; G.fillRect(x, y, w, h); G.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 64; i++) G.fillRect(x + i * 16, y, 8, h); text(G, '어서 오세요', x + w / 2, y + h / 2, 54, 'rgba(255,246,224,.85)'); }
+window.__meta = { cell: [CW, CH], cols: 4, labels: D.map((d, i) => ({ i, name: d.name, style: d.style || 'half' })), signs: SIGNS, signSize: [2048, 1024] };
+document.title = 'ready';
+</script>

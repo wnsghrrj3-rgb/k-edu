@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>편의점에서 우유 사기</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #dfe7ea; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #veil { position: fixed; inset: 0; background: #dfe7ea; transition: opacity 1.2s ease; pointer-events: none; }
+  #veil.off { opacity: 0; }
+  /* 장면 위에 얹는 것: 위 가운데의 순서 띠, 왼쪽 아래의 쉬기. 모두 반투명 유리 판 위에 놓는다 */
+  .glass { background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px; box-shadow: 0 8px 24px rgba(31, 42, 48, 0.16); }
+  #strip { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 8px; height: 8vh; min-height: 44px; max-height: 76px; box-sizing: border-box; max-width: calc(100vw - 16px); }
+  #strip img { height: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; opacity: 0.42; min-width: 0; flex: 0 1 auto; }
+  #strip img.now { opacity: 1; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95); }
+  #rest { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); height: 11vh; min-height: 56px; aspect-ratio: 4 / 3; padding: 6px; box-sizing: border-box; cursor: pointer; font: inherit; }
+  #rest img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; display: block; }
+  #strip, #rest { transition: opacity 1.2s ease; opacity: 0; }
+  .on #strip, .on #rest { opacity: 1; }
+</style>
+<script type="importmap">{ "imports": { "three": "../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../labs/vendor/three185/addons/" } }</script>
+</head>
+<body>
+<canvas id="view" aria-label="편의점 앞. 유리문을 누르면 열리고 안으로 들어갑니다."></canvas>
+<div id="strip" class="glass" role="img" aria-label="순서: 여덟 단계 가운데 첫 단계"></div>
+<button id="rest" class="glass" type="button" aria-label="쉬기"></button>
+<div id="veil"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
