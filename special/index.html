@@ -43,6 +43,8 @@
   .soon span { white-space: nowrap; }
   .soon span + span::before { content: '·'; margin: 0 10px; color: rgba(31, 42, 48, 0.4); }
   .soon i { font-style: normal; font-weight: 700; color: var(--ink); margin-right: 6px; }
+  .trust a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  header nav a:focus-visible, .trust a:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
   .trust { margin: clamp(22px, 4vh, 40px) 0 0; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
   footer { margin-top: clamp(22px, 4vh, 40px); border-top: 1px solid rgba(31, 42, 48, 0.12); }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 16px 0 26px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
@@ -55,14 +57,14 @@
 <body>
 <header class="wrap">
   <a class="name" href="./">특수교육 영역</a>
-  <nav aria-label="홈"><span>소개</span><span>선생님</span></nav>
+  <nav aria-label="홈"><a href="about/">소개</a><span>선생님</span></nav>
 </header>
 <section id="hero" aria-label="편의점 앞 거리">
   <canvas id="view" aria-hidden="true"></canvas>
   <div class="say">
     <b>특수교육 영역</b>
     <p>진짜 가게에 가기 전에,<br>미리 가 보는 곳</p>
-    <a href="scenes/store/?mode=explain">하루 둘러보기</a>
+    <a href="tour/">하루 둘러보기</a>
   </div>
 </section>
 <main class="wrap">
@@ -73,7 +75,7 @@
     </a>
   </div>
   <p class="soon"><b>곧 열리는 문</b><span><i>교실 도구</i>하루 종일 켜 두고 써요</span><span><i>몸과 조절</i>몸을 움직여 마음을 가라앉혀요</span><span><i>선생님</i>아이를 더 잘 알게 돼요</span><span><i>가정</i>집에서도 이어 가요</span></p>
-  <p class="trust">수업 보조 도구 · 현장 검증 예정 · 검증된 지도법에 근거</p>
+  <p class="trust"><a href="about/">수업 보조 도구 · 현장 검증 예정 · 검증된 지도법에 근거</a></p>
 </main>
 <footer><div class="wrap"><span>만든 곳 케이에듀</span><a href="/">케이에듀로 가기</a><a href="/privacy/">개인정보 안내</a></div></footer>
 <script type="module" src="home.js?v=2"></script>

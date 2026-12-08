@@ -52,14 +52,14 @@
   footer { margin-top: clamp(22px, 4vh, 40px); border-top: 1px solid rgba(31, 42, 48, 0.12); }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 16px 0 26px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
   footer a { text-decoration: underline; text-underline-offset: 3px; }
-  @media (max-width: 900px) { .pieces { grid-template-columns: 1fr; } .todo ul { columns: 1; } }
+  @media (max-width: 900px) { .head::before { background: linear-gradient(to top, rgba(247, 245, 240, 0.96) 0%, rgba(247, 245, 240, 0.86) 46%, rgba(247, 245, 240, 0) 92%); } .pieces { grid-template-columns: 1fr; } .todo ul { columns: 1; } }
   @media (prefers-reduced-motion: reduce) { .piece img { transition: none; } }
 </style>
 </head>
 <body>
 <header class="wrap">
   <a class="name" href="../">특수교육 영역</a>
-  <nav aria-label="홈"><span>소개</span><span>선생님</span></nav>
+  <nav aria-label="홈"><a href="../about/">소개</a><span>선생님</span></nav>
 </header>
 <section class="head">
   <div class="wrap">

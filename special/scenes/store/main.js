@@ -31,7 +31,7 @@ window.addEventListener('resize', () => s.setSize(...size()));
     if (n > 8) {
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
       again.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.thumbs[0], 240, 180), alt: '' })); back.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.rest_view, 240, 180), alt: '' }));
-      again.onclick = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }; back.onclick = () => { location.href = '../'; };
+      again.onclick = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }; back.onclick = () => { const up = new URL(q.get('from') === 'tour' ? '../../' : '../', location.href).href; try { window.top.location.href = up; } catch (_) { location.href = up; } };
       end.hidden = false; requestAnimationFrame(() => end.classList.add('on'));
     }
   });
