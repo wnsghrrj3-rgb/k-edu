@@ -172,7 +172,8 @@ export function plantForest(scene, { avoid = () => false, seed = 1920, lite = fa
     const up = h - floorAt(x, z), nm = up > 6 ? (r() < 0.5 ? 'fern' : r() < 0.5 ? 'bush' : 'bush2') : r() < 0.58 ? 'grass' : r() < 0.45 ? 'flowers' : r() < 0.5 ? 'bush' : 'fern'; const g = GROUND[nm]; if (!g) continue;
     tileOf(x, z).ground.push([g, [x, h - 0.05, z, 0.7 + r() * 0.7, r() * 6.28], nm]); i++; }
   if (GROUND.reed) for (let x = -80; x < 440; x += lite ? 4 : 2.2) for (const side of [-1, 1]) { if (r() < 0.35) continue; const z0 = 656 + side * (14 + r() * 5) + Math.sin(x / 40) * 6, h = Hq(x, z0); if (h > WATER_Y + 1.8 || avoid(x, z0)) continue; tileOf(x, z0).ground.push([GROUND.reed, [x, h - 0.05, z0, 0.8 + r() * 0.6, r() * 6.28]]); }
-  function addExtra(list) { for (const e of list) { const g = artGeo(e[0], e[7] || SUMMER); if (!g) continue; const y = Hq(e[1], e[2]) - 0.06 + (e[6] || 0); tileOf(e[1], e[2])[e[5] || 'prop'].push([g, [e[1], y, e[2], e[3] || 1, e[4] || 0]]); } }
+  function addExtra(list) { for (const e of list) { const g = artGeo(e[0], e[7] || SUMMER); if (!g) continue; const y = Hq(e[1], e[2]) - 0.06 + (e[6] || 0); tileOf(e[1], e[2])[e[5] || 'prop'].push([g, [e[1], y, e[2], e[3] || 1, e[4] || 0], kindOf(e[0])]); } }
+  function kindOf(nm) { const t = String(nm); for (const [re, k] of [[/birch_b/, 'birch2'], [/birch/, 'birch'], [/larch/, 'larch'], [/oak/, 'oak'], [/pine|spruce/, 'pine'], [/fern/, 'fern'], [/flower/, 'flowers'], [/reed/, 'reed'], [/bush/, 'bush'], [/grass/, 'grass']]) if (re.test(t)) return k; return ''; }
   function batch(items, shadow) { if (!items.length) return null; const ids = new Map(); let nv = 0, ni = 0; for (const [g] of items) if (!ids.has(g)) { ids.set(g, -1); nv += g.attributes.position.count; ni += g.index.count; }
     let m; try { m = new THREE.BatchedMesh(items.length, nv, ni, artMat); m.perObjectFrustumCulled = false; m.sortObjects = false; for (const g of ids.keys()) ids.set(g, m.addGeometry(g)); for (const [g, t] of items) { const id = m.addInstance(ids.get(g)); _o.position.set(t[0], t[1], t[2]); _o.scale.setScalar(t[3]); _o.rotation.set(0, t[4], 0); _o.updateMatrix(); m.setMatrixAt(id, _o.matrix); } m.computeBoundingSphere(); }
     catch (e) { console.warn('batch', e); return null; }
@@ -183,11 +184,12 @@ export function plantForest(scene, { avoid = () => false, seed = 1920, lite = fa
       if (T.mTree) T.mTree.visible = nearT; if (T.mMid) T.mMid.visible = midR && !nearT; if (T.mFar) T.mFar.visible = !midR; if (T.mGround) T.mGround.visible = d < 46 * k; if (T.mDeco) T.mDeco.visible = d < 130 * k; } }
   /* 철 바꾸기(나무 · 풀): 낱개마다 색을 곱한다 — 0 · 1 그대로 · 2 가을(자작 · 잎갈 노랗게, 참나무 붉게, 솔은 그대로) · 3 겨울(잎 진 나무는 잿빛, 솔은 어둡게) */
   const SEA = { 2: { birch: [1.75, 1.2, 0.42], birch2: [1.7, 1.1, 0.4], larch: [1.65, 1.15, 0.45], oak: [1.9, 0.85, 0.38], pine: [0.92, 0.95, 0.9], cone: [1.5, 1.0, 0.5], grass: [1.55, 1.15, 0.55], flowers: [1.5, 1.1, 0.55], fern: [1.6, 0.95, 0.5], bush: [1.7, 0.9, 0.45], bush2: [1.6, 1.0, 0.45], reed: [1.4, 1.15, 0.7] },
-    3: { birch: [1.15, 0.85, 0.85], birch2: [1.1, 0.85, 0.85], larch: [1.1, 0.8, 0.75], oak: [1.1, 0.75, 0.7], pine: [0.82, 0.88, 0.9], cone: [1.05, 0.9, 0.9], grass: [1.5, 1.3, 1.25], flowers: [1.5, 1.3, 1.25], fern: [1.4, 1.2, 1.2], bush: [1.3, 1.1, 1.1], bush2: [1.3, 1.1, 1.1], reed: [1.4, 1.25, 1.1] } };
+    3: { birch: [1.35, 0.95, 0.85], birch2: [1.35, 0.95, 0.85], larch: [1.55, 0.88, 0.8], oak: [1.6, 0.85, 0.75], pine: [0.72, 0.84, 1.0], cone: [1.25, 1.0, 1.1], bush: [1.35, 0.75, 0.85], bush2: [1.35, 0.75, 0.85] } };
+  const HIDE = { 3: { grass: 1, flowers: 1, fern: 1, reed: 1 } };   /* 겨울엔 풀 · 꽃 · 고사리 · 갈대가 눈에 묻힌다(곱하기 색으로는 하얗게 못 만든다) */
   let seaK = 0; const _c = new THREE.Color();
   function season(k = 0) { if (k === seaK) return; seaK = k; const tab = SEA[k];
-    for (const T of tiles.values()) for (const m of [T.mTree, T.mMid, T.mFar, T.mGround]) { if (!m || !m.setColorAt) continue; const ks = m.userData.kinds || [];
-      for (let i = 0; i < ks.length; i++) { const c = tab && tab[ks[i]]; if (c) { const v = 0.9 + ((i * 2654435761) % 1000) / 5000; _c.setRGB(c[0] * v, c[1] * (0.95 + (v - 0.9) * 0.5), c[2]); } else _c.setRGB(1, 1, 1); try { m.setColorAt(i, _c); } catch (e) { break; } } } }
+    for (const T of tiles.values()) for (const m of [T.mTree, T.mMid, T.mFar, T.mGround, T.mDeco]) { if (!m || !m.setColorAt) continue; const ks = m.userData.kinds || [];
+      for (let i = 0; i < ks.length; i++) { const c = tab && tab[ks[i]]; if (c) { const v = 0.9 + ((i * 2654435761) % 1000) / 5000; _c.setRGB(c[0] * v, c[1] * (0.95 + (v - 0.9) * 0.5), c[2]); } else _c.setRGB(1, 1, 1); try { m.setColorAt(i, _c); if (m.setVisibleAt) m.setVisibleAt(i, !(HIDE[k] && HIDE[k][ks[i]])); } catch (e) { break; } } } }
   return { put, tiles, addExtra, build, lod, season };
 }
 

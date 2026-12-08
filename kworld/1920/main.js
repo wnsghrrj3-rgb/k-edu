@@ -6,12 +6,12 @@
 import * as THREE from 'three';
 import { $, clamp, lerp, dist, stage, sunLight, sayLine, controls, overBar, missions, loadArt, ART, art, artInst, tone, noise, resumeAudio, remember } from '../scene/kit.js';
 import { MAP_W, MAP_H, H, Hq, floorAt, mainD, losClear, slopeAt, ZONES, VILLAGES, PEAKS, VALLEYS, WATER_Y, SCHOOL, buildTerrain, buildWater, farRing, plantForest, shadeForestFloor, mapImage, groundRing, groundFan } from './map.js';
-import { seasonTint } from './season.js?v=2';
+import { seasonTint } from './season.js?v=3';
 import { makeArmy, makeFx, smokeColumn, path, crowd, firstArt } from './enemy.js';
 import { makePeople } from './people.js?v=2';
 import { makeWeather } from './weather.js';
 import { dressWorld, dressVillage, dressRiver, dressSchool, jangseung, chimney, HOUSE, SUMMER_FIELDS } from './dress.js?v=2';
-import { ACTS, ROLES, CHS, BANDS, BAND0, BAND1, BAND3, PRESET, PRESET_T, SAVE_KEY, SAVE_V1, V1_ORDER } from './acts.js?v=3';
+import { ACTS, ROLES, CHS, BANDS, BAND0, BAND1, BAND3, BAND5, PRESET, PRESET_T, SAVE_KEY, SAVE_V1, V1_ORDER } from './acts.js?v=4';
 import b11 from './b11.js';
 import b12 from './b12.js';
 import b13 from './b13.js';
@@ -20,11 +20,14 @@ import b22 from './b22.js';
 import b23 from './b23.js';
 import b31 from './b31.js';
 import b32 from './b32.js';
+import b51 from './b51.js';
+import b52 from './b52.js';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.get('mute') === '1', SEED = +(Q.get('seed') || 1920), LITE = Q.get('lite') === '1' || (navigator.hardwareConcurrency || 8) <= 4;
-const MODS = { b11, b12, b13, b21, b22, b23, b31, b32 };
-const BASEOF = (act) => act === 1 ? BAND1 : act === 3 ? BAND3 : BAND0;   /* 막마다 처음 값 */
+const MODS = { b11, b12, b13, b21, b22, b23, b31, b32, b51, b52 };
+const BASEOF = (act) => act === 1 ? BAND1 : act === 3 ? BAND3 : act === 5 ? BAND5 : BAND0;
+const I5 = Math.max(0, CHS.findIndex((c) => c.act === 5));   /* 5막 첫 장의 자리 */   /* 막마다 처음 값 */
 const I3 = Math.max(0, CHS.findIndex((c) => c.act === 3));   /* 3막 첫 장의 자리 */
 const IDX = (id) => Math.max(0, CHS.findIndex((c) => c.id === id)), I2 = IDX('b21');   /* 2막 첫 장의 자리 */
 
@@ -223,7 +226,7 @@ function startChapter(i, fromSave) {
   army.reset(); ppl.clear(); clearPads(); targets = []; $('spot').style.display = 'none'; S.mode = 'play'; if (CH && CH.dispose) CH.dispose();
   if (!BASE) BASE = new Set(scene.children); else for (const o of [...scene.children]) if (!BASE.has(o)) scene.remove(o);
   $('cmd').style.opacity = 0; cmdT = 0; $('say').style.opacity = 0; S.sayT = 0; $('title').classList.remove('on'); $('title').innerHTML = ''; document.body.classList.remove('titling');
-  S.frozen = false; weather.clear(); setLight(DAY); for (const c of chimneys) c.on = true; seasonTint(terrain.mesh, terrain.grid, CHS[i].act === 1 ? 1 : CHS[i].act === 3 ? 2 : 0); water.mesh.visible = true; for (const m of SUMMER_FIELDS) if (m) m.visible = CHS[i].act === 2; if (forest.season) forest.season(CHS[i].act === 3 ? 2 : CHS[i].act === 5 ? 3 : 0);
+  S.frozen = false; weather.clear(); setLight(DAY); for (const c of chimneys) c.on = true; seasonTint(terrain.mesh, terrain.grid, CHS[i].act === 1 ? 1 : CHS[i].act === 3 ? 2 : CHS[i].act === 5 ? 3 : 0); water.mesh.visible = true; for (const m of SUMMER_FIELDS) if (m) m.visible = CHS[i].act === 2; if (forest.season) forest.season(CHS[i].act === 3 ? 2 : CHS[i].act === 5 ? 3 : 0);
   const C0 = CHS[i]; CH = MODS[C0.id](ctxFor()); CH.start(fromSave);
   S.yaw = S.yawT = CH.yaw != null ? CH.yaw : 0; $('time').firstChild.textContent = CH.when + ' ';
   card(`${C0.act}막 ${C0.n}장 · ${CH.title}`, CH.place + ' — ' + CH.when, 4, `${ACTS[C0.act - 1].season} · ${ACTS[C0.act - 1].name}`); refreshTasks(); hud(); place(0);
@@ -238,7 +241,7 @@ let LAST = null;
 const bandRow = (b, b0) => `<div class="bands">${BANDS.map((x) => { const v = Math.round(b[x.k]), d = b0 ? Math.round(b[x.k] - b0[x.k]) : 0, bad = x.bad === 'down' ? d < 0 : d > 0; return `<span>${x.icon} ${x.name} <b>${v}</b>${d ? `<em class="${bad ? 'dn' : 'up'}">${d > 0 ? '+' : ''}${d}</em>` : ''}</span>`; }).join('')}</div>`;
 function endChapter(res) {
   if (S.mode !== 'play') return; S.mode = 'result'; $('spot').style.display = 'none'; setScope(false); setCrouch(false); closeChoice(); $('det').style.display = 'none'; LAST = res; cinemaOn(false);
-  const next = S.ci + 1, more = next < CHS.length && !res.lose, C0 = CHS[S.ci], actEnd = more && CHS[next].act !== C0.act;   /* 막의 마지막 장(다음 막이 있다) */
+  const C0 = CHS[S.ci], next = S.ci + 1, term = C0.act === 3 && (next >= CHS.length || CHS[next].act !== 3), more = next < CHS.length && !res.lose && !term, actEnd = more && CHS[next].act !== C0.act;   /* 3막 끝은 청산리 판(4막)으로 나간다 */   /* 막의 마지막 장(다음 막이 있다) */
   const b0 = { ...S.band }, night1 = more && res.night !== false && !CH.sameDay; if (night1) { S.band.hunger = clamp(S.band.hunger + 14, 0, 100); }
   if (more || res.lose) saveGame(more ? next : Math.max(0, CHS.findIndex((q) => q.act === C0.act)));
   else saveAt(S.ci, res.b0 || S.band, res.t0 || S.tags);   /* 판 마지막 장: 끝 화면 전에 나가면 이 장 처음부터 */
@@ -249,7 +252,7 @@ function endChapter(res) {
   setTimeout(() => {
     const o = $('ov'); o.firstElementChild.innerHTML = html + `<div class="row">${actEnd || !more ? `<button id="go">${C0.act}막을 마치며 →</button>` : `<button id="go">다음 장 — ${CHS[next].n}장 ${CHS[next].title}</button>`}<button id="re1" class="sec">이 장만 다시</button></div>`;
     o.style.display = 'flex'; o.scrollTop = 0;
-    $('go').onclick = () => { resumeAudio(); if (actEnd) { if (C0.act === 1) showAct1End(next); else showActEnd(res, next); } else if (more) { o.style.display = 'none'; startChapter(next); } else if (C0.act === 3) showAct3End(res); else showActEnd(res); };
+    $('go').onclick = () => { resumeAudio(); if (actEnd) { if (C0.act === 1) showAct1End(next); else showActEnd(res, next); } else if (more) { o.style.display = 'none'; startChapter(next); } else if (C0.act === 3) showAct3End(res); else if (C0.act === 5) showYearEnd(res); else showActEnd(res); };
     const thisCh = S.ci; $('re1').onclick = () => { resumeAudio(); o.style.display = 'none'; S.band = { ...BASEOF(C0.act), ...(LAST.b0 || {}) }; S.tags = { ...(LAST.t0 || S.tags) }; startChapter(thisCh); };
   }, res.delay != null ? res.delay * 1000 : 1800);
 }
@@ -281,6 +284,10 @@ function showActEnd(res, next) {
 const a2 = () => { try { return JSON.parse(localStorage.getItem('kworld_1920_act2_v1') || 'null'); } catch (e) { return null; } };
 const a2Band = () => { const d = a2(); return d && d.band ? { ...d.band, hunger: Math.min(d.band.hunger, BAND3.hunger) } : null; }, a2Tags = () => { const d = a2(); return d && d.tags ? d.tags : null; };
 const a3 = () => { try { return JSON.parse(localStorage.getItem('kworld_1920_act3_v1') || 'null'); } catch (e) { return null; } };
+const a4 = () => { try { return JSON.parse(localStorage.getItem('kworld_1920_act4_v1') || 'null'); } catch (e) { return null; } };
+/* 5막을 시작할 때: 4막(청산리) 끝 값 + 3막까지의 꼬리표. 엿새를 못 넘겼으면(흩어졌다가 다시 모임) 부대는 25 에서 */
+const a5Start = () => { const d = a4(), t3 = (a3() && a3().pass && a3().pass.tags) || {}; if (!d || !d.pass) return null; const b = d.pass.band || {};
+  return { band: { troop: Math.max(25, Math.round(b.troop || 0)), ammo: Math.round(b.ammo || 20), hunger: Math.min(80, Math.round(b.hunger || 60)), village: Math.round(b.village == null ? 55 : b.village), trace: Math.round(b.trace || 30) }, tags: { ...t3, a4: { star: d.star || 0, lose: d.lose || 0, tags: d.pass.tags || {} } } }; };
 /* ───── 3막 끝 화면 → 4막(청산리 판)으로 ───── */
 const CARRY = { rice: '쌀', coat: '겨울옷', ammo: '탄약' };
 function showAct3End(res) {
@@ -305,6 +312,48 @@ function showAct3End(res) {
   try { localStorage.setItem('kworld_1920_act3_v1', JSON.stringify({ v: 1, star, pass, at: Date.now() })); } catch (e) { /* 그대로 */ }
   $('go').onclick = () => { resumeAudio(); location.href = '../cheongsan/?from=1920' + (MUTE ? '&mute=1' : ''); };
   $('re').onclick = () => { resumeAudio(); o.style.display = 'none'; S.band = { ...BAND3, ...(a2Band() || {}) }; S.tags = { ...(a2Tags() || {}) }; startChapter(I3); };
+}
+/* ───── 한 해 끝 화면(설계 B-9) — 5막을 마치면 ───── */
+const VNAME = { sang: '상촌', jung: '중촌', ha: '하촌', gang: '강가 마을' };
+function yearLines(T) {
+  const g = (o, k) => (o && o[k] != null ? o[k] : null), A1 = (a1() && a1().pass && a1().pass.tags) || {}, A2 = (a2() && a2().tags) || {}, A3 = (a3() && a3().pass && a3().pass.tags) || {}, A4 = (T.a4 && T.a4.tags) || ((a4() && a4().pass && a4().pass.tags) || {});
+  const X = { ...A1, ...A2, ...A3, ...T }, none = '— (이 장은 하지 않았다)', CN = { rice: '쌀', coat: '겨울옷', ammo: '탄약' };
+  return [
+    ['1막 1장', '강을 건너는 밤', X.cross ? `${{ A: '넓은 얼음길', B: '갈대 여울', C: '금 간 지름길' }[X.cross] || '얼음'}로 두만강을 건넜다.${X.seok ? ' 석이와 함께.' : ''}` : none],
+    ['1막 2장', '간도 마을', X.rice != null && typeof X.rice === 'number' ? `집집이 쌀 ${X.rice}됫박을 모았다.${X.peddler === 'talk' ? ' 낯선 장사꾼에게 말이 새어 나갔다.' : ''}` : none],
+    ['1막 3장', '훈련과 짐', X.train != null ? `훈련 ${X.train}/3 · 밤에 짐 ${X.loads || 0}짐을 날랐다. 「이제 너는 척후다.」` : none],
+    ['2막 1장', '꾀어내기', X.lure != null ? ['적이 따라오지 않았다.', '적이 머뭇거리며 따라왔다.', '적이 골짜기 어귀까지 쫓아왔다.', '적이 미끼를 꽉 물었다.'][X.lure] || none : none],
+    ['2막 2장', '골짜기 준비', X.upN != null ? `상촌 사람 ${X.upAll || 12}명 가운데 ${X.upN}명이 피난 골로 올라갔다.` : none],
+    ['2막 3장', '봉오동 전투', X.win != null ? `세 봉우리에서 한꺼번에 쳤다 — 이긴 크기 ${Math.round(X.win * 100)}%. 그리고 비가 쏟아졌다.` : none],
+    ['3막 1장', '떠나는 마을', X.carry ? `${X.carry.map((k) => CN[k] || k).join(' · ')}을(를) 지고 떠났다. 흔적 ${X.eraseAll || 4}곳 가운데 ${X.erased || 0}곳을 지웠다.` : none],
+    ['3막 2장', '긴 행군', X.council ? `${X.routeName || '숲길'}로 숲까지. 회의에서 ${X.council === 'avoid' ? '피하기로' : '싸우기로'} 했다 — 적이 먼저 따라잡았다.` : none],
+    ['4막', '앞날 · 백운평', g(A4, 'grade') ? `연기 ${A4.smokes || 0}개, 비탈 자리 ${A4.grade}등급.${A4.caught != null ? ` 백운평에서 ${A4.caught >= 0.95 ? '골짜기를 닫았다' : '꼬리가 빠져나갔다'}.` : ''}` : none],
+    ['4막', '완루구', g(A4, 'msgOk') != null ? (A4.msgOk ? '틈을 찾아 전갈을 전했다.' : '전갈이 늦었다.') : none],
+    ['4막', '천수평', g(A4, 'missed') != null ? `기병 ${A4.missed}갈래를 놓쳤다.${A4.trace_gapsan ? ' 갑산촌에 흔적이 남았다.' : ' 갑산촌의 흔적을 지웠다.'}` : none],
+    ['4막', '어랑촌', g(A4, 'eorangKept') != null ? `능선 ${A4.eorangKept}/3을 지켰다.${A4.hongCame ? ' 홍범도 부대가 왔다.' : ''}${A4.warn_eorang === 0 ? ' 마을에 알리지 못했다.' : ''}` : none],
+    ['4막', '쫓기는 길', g(A4, 'escaped5') != null ? `포위망을 ${A4.escaped5 ? '따돌렸다' : '겨우 빠져나왔다'}.${A4.trace_shigu ? ' 쉬구에 흔적이 남았다.' : ''}` : none],
+    ['4막', '고동하', g(A4, 'counter') != null ? (A4.counter ? '밤 기습을 되쳤다.' : '밤을 넘겼다.') : (T.a4 && T.a4.lose ? '엿새를 다 넘기지 못하고 흩어졌다.' : none)],
+    ['4막', '엿새를 마치며', T.a4 ? (T.a4.lose ? '흩어졌다가, 겨울이 오기 전에 다시 모였다.' : `엿새를 넘겼다(${'★'.repeat(T.a4.star || 1)}).`) : none],
+    ['5막 1장', '마을로 달려가다', T.saved != null ? `${(T.order || []).map((k) => VNAME[k] || k).join(' → ') || '마을'} — ${T.saved}곳에 제때 알렸다.${T.helped ? ` ${T.helped}명을 업고 이끌었다.` : ''}` : none],
+    ['5막 2장', '북쪽으로', T.farewell ? `${T.farewellName || '남는 사람'}와(과) 인사하고, ${T.north ? `${T.north}명과 ` : ''}눈 덮인 숲을 지나 북쪽으로 떠났다.` : none]];
+}
+function showYearEnd(res) {
+  const T = S.tags, B = S.band, lose4 = T.a4 ? !!T.a4.lose : false, saved = T.saved || 0, unitOk = B.troop >= 45 && !lose4, vilOk = saved >= 3;
+  const star = lose4 ? 0 : unitOk && vilOk ? 3 : unitOk || vilOk ? 2 : 1;
+  const head = star === 3 ? '부대도 마을도 지켰다' : star === 2 ? (unitOk ? '부대는 지켰지만, 마을을 다 지키지는 못했다' : '마을은 지켰지만, 부대가 많이 줄었다') : star === 1 ? '청산리는 넘겼다' : '엿새를 못 넘겼다 — 그래도 겨울을 넘겼다';
+  const vil = ['sang', 'jung', 'ha'].map((k) => { const ok = (T.savedNames || []).includes(VNAME[k]); return `<span class="${ok ? 'ok' : ''}">${ok ? '🏘' : '🌫'} ${VNAME[k]} — ${ok ? '제때 알려 사람들이 산으로 올라갔다' : '늦었다. 빈 마을에서 연기가 올랐다(사람은 먼저 피해 있었다)'}</span>`; }).join('');
+  const L = yearLines(T);
+  const html = `<div class="kick">독립군의 1920년 · 한 해를 마치며 · ${star ? '★'.repeat(star) + '☆'.repeat(3 - star) : '별 없음'}</div><h1>${head}</h1>
+    <div class="marks"><span class="${unitOk ? 'ok' : ''}">👥 부대에 남은 사람 ${Math.round(B.troop)}</span><span class="${vilOk ? 'ok' : ''}">🏘 지켜 낸 마을 ${saved}/3</span><span>👣 흔적 ${Math.round(B.trace)}</span><span>🏘 마을의 믿음 ${Math.round(B.village)}</span></div>
+    <div class="pass"><b>🏘 지켜 낸 마을</b>${vil}</div>
+    <div class="why"><b>✍ 내 한 해 열일곱 줄</b><ol class="yl">${L.map((l) => `<li><em>${l[0]} · ${l[1]}</em> ${l[2]}</li>`).join('')}</ol></div>
+    <div class="hist"><b>진짜 역사는</b><br>3·1 운동 이후 국외에서는 만주와 연해주를 중심으로 무장 독립 투쟁이 활발하게 벌어졌다. <b>홍범도를 중심으로 한 여러 독립군 부대는 봉오동에서 일본군을 물리쳤고, 김좌진과 홍범도 등이 이끄는 독립군 연합 부대가 청산리 일대에서 크게 이겼다.</b> 그때의 『독립신문』(1921)은 군량이 끊겨 감자 몇 덩이로 버티고, 싸움 뒤에 눈 덮인 숲을 지나며 동상에 걸린 사람이 많았어도 원망하지 않았다고 썼다(사회 5-2 지도서 287쪽). 독립군은 그 뒤에도 싸움을 이어 갔다.<br><small>나 · 석이 · 봉이 · 구장 · 순이 등 사람과 마을 이름, 흔적과 마을 값, 마을로 달려간 일과 고른 길은 놀이로 꾸민 것이다. 싸움 뒤 간도의 마을들이 겪은 일은 교과서에 나오지 않아, 놀이에서는 멀리서 · 사람이 다치지 않게만 보여 주었다.</small></div>
+    <div class="hist" style="color:#cfe6c8"><b>너라면?</b> 배고픈 부대를 위해 마을에 밥을 얻으러 들어갔겠는가? 그 밥이 마을에 남긴 흔적까지 생각하면?</div>
+    <div class="row"><button id="go">처음 화면으로</button><button id="re" class="sec">5막 처음부터 다시</button></div>`;
+  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; remember(o.firstElementChild); S.mode = 'end'; clearSave();
+  try { localStorage.setItem('kworld_1920_year_v1', JSON.stringify({ v: 1, star, saved, troop: Math.round(B.troop), trace: Math.round(B.trace), lines: L.map((l) => l[2]), at: Date.now() })); } catch (e) { /* 그대로 */ }
+  $('go').onclick = () => { o.style.display = 'none'; showTitle(); };
+  $('re').onclick = () => { resumeAudio(); o.style.display = 'none'; const s5 = a5Start(); S.band = { ...BAND5, ...((s5 && s5.band) || {}) }; S.tags = { ...((s5 && s5.tags) || PRESET_T.b51) }; startChapter(I5); };
 }
 /* 1막을 마치고 넘긴 값(2막을 다시 할 때 그 값에서) */
 const a1 = () => { try { return JSON.parse(localStorage.getItem('kworld_1920_act1_v1') || 'null'); } catch (e) { return null; } };
@@ -393,21 +442,21 @@ function showTitle() {
   S.mode = 'title'; if (CH && CH.dispose) CH.dispose(); CH = null; seasonTint(terrain.mesh, terrain.grid, 0); for (const m of SUMMER_FIELDS) if (m) m.visible = true; if (forest.season) forest.season(0); army.reset(); ppl.clear(); clearPads(); weather.clear(); setLight({ ...DAY, sun: [0xffd9a0, 2.2], sky: [0x5a96d8, 0xf2dcc0, 0xffd090, [-0.7, 0.18, 0.2], 0.7], fog: [0xe6d8c4, 160, 700] }); S.px = 180; S.pz = 600;
   if (BASE) for (const o of [...scene.children]) if (!BASE.has(o)) scene.remove(o);
   document.body.classList.add('titling'); $('ov').style.display = 'none';
-  const d = readSave(), A2 = a2(), A3 = a3(), d1 = a1();
-  const where = d ? `📍 지금 — ${CHS[d.ci].act}막 ${CHS[d.ci].n}장 「${CHS[d.ci].title}」 앞 · 부대 ${Math.round(d.band.troop)} · 👣 흔적 ${Math.round(d.band.trace)}` : A3 ? `📍 3막을 마쳤다(${'★'.repeat(A3.star || 1)}) — 4막 「청산리 엿새」는 청산리 판에서 이 값으로 이어진다` : A2 ? `📍 2막을 마쳤다(${'★'.repeat(A2.star || 1)}) — 3막 「숲으로」가 기다린다` : d1 ? `📍 1막을 마쳤다(${'★'.repeat(d1.star || 1)}) — 2막 「봉오동」이 기다린다` : '📍 처음 — 1막 「강을 건넌 사람들」부터';
+  const d = readSave(), A2 = a2(), A3 = a3(), A4 = a4(), AY = (() => { try { return JSON.parse(localStorage.getItem('kworld_1920_year_v1') || 'null'); } catch (e) { return null; } })(), d1 = a1();
+  const where = d ? `📍 지금 — ${CHS[d.ci].act}막 ${CHS[d.ci].n}장 「${CHS[d.ci].title}」 앞 · 부대 ${Math.round(d.band.troop)} · 👣 흔적 ${Math.round(d.band.trace)}` : AY ? `📍 한 해를 마쳤다(${AY.star ? '★'.repeat(AY.star) : '별 없음'}) — 다른 길로 다시 걸어 보자` : A4 ? `📍 4막 「청산리 엿새」를 마쳤다 — 5막 「그 뒤」가 기다린다` : A3 ? `📍 3막을 마쳤다(${'★'.repeat(A3.star || 1)}) — 4막 「청산리 엿새」는 청산리 판에서 이 값으로 이어진다` : A2 ? `📍 2막을 마쳤다(${'★'.repeat(A2.star || 1)}) — 3막 「숲으로」가 기다린다` : d1 ? `📍 1막을 마쳤다(${'★'.repeat(d1.star || 1)}) — 2막 「봉오동」이 기다린다` : '📍 처음 — 1막 「강을 건넌 사람들」부터';
   const el = $('title');
   el.innerHTML = `<div class="tbox"><div class="kick">시간 탐험대 · 일제 강점기</div><h1>독립군의 1920년</h1>
     <p class="lead">3·1 운동 이듬해, 두만강 건너 간도. <b>봄에 강을 건너 모이고</b>, <b>여름에 봉오동에서 이기고</b>, 가을에 청산리에서 엿새를 싸운다.<br>그리고 겨울 — <b>이긴 뒤에 무엇이 남았는지</b>까지가 이 판이다.</p>
     <p class="where">${where}</p>
-    <div class="sh">다섯 막</div><div class="acts">${ACTS.map((a) => `<div class="act ${a.open ? 'open' : 'off'}${a.n === (d ? CHS[d.ci].act : A3 ? 4 : A2 ? 3 : d1 ? 2 : 1) ? ' now' : ''}"><em>${a.n}막 · ${a.season}</em><b>${a.name}</b><small>${a.what}</small>${a.open ? '' : `<i>${a.link ? `<a href="${a.link}">${a.why}</a>` : a.why}</i>`}</div>`).join('')}</div>
+    <div class="sh">다섯 막</div><div class="acts">${ACTS.map((a) => `<div class="act ${a.open ? 'open' : 'off'}${a.n === (d ? CHS[d.ci].act : A4 ? 5 : A3 ? 4 : A2 ? 3 : d1 ? 2 : 1) ? ' now' : ''}"><em>${a.n}막 · ${a.season}</em><b>${a.name}</b><small>${a.what}</small>${a.open ? '' : `<i>${a.link ? `<a href="${a.link}">${a.why}</a>` : a.why}</i>`}</div>`).join('')}</div>
     <div class="sh">누구로 할까 — 자리 셋</div><div class="roles">${ROLES.map((r) => `<div class="role ${r.open ? 'open sel' : 'off'}"><b>${r.name}${r.first ? ' · 첫 판' : ''}</b><small>${r.who}</small><span>할 수 있는 일 — ${r.can}</span><span>못 하는 일 — ${r.cant}</span>${r.open ? '' : `<i>${r.why}</i>`}</div>`).join('')}</div>
     <p class="keys">${ctl.isTouch ? '왼쪽 동그라미로 걷기 · 뛰기 · 숙이기 · 보기(꾹) · 깃발' : '방향키 걷기 · Shift 뛰기 · <b>C</b> 엎드리기 · <b>Space 꾹</b> 살피기 · <b>F</b> 신호 · V 시점 · Q/E 돌려 보기'}<br>노란 고리 안에 <b>가만히 서면</b> 그 일을 한다 · 장이 끝날 때마다 저장(로그인한 자리)</p>
-    <div class="tbtn">${d ? `<button id="cont">이어서 하기 — ${CHS[d.ci].act}막 ${CHS[d.ci].n}장 ${CHS[d.ci].title}</button>` : ''}<button id="go" class="${d ? 'sec' : ''}">${d ? '1막 처음부터' : '1막 「강을 건넌 사람들」 시작'}</button><button id="go2" class="sec">2막 「봉오동」부터</button><button id="go3" class="sec">3막 「숲으로」부터</button>${A3 ? '<button id="go4" class="sec">4막 「청산리 엿새」로 →</button>' : ''}</div>
-    <p class="foot">2막부터 하면 1막을 보통으로 한 값(${d1 ? '이 기기에서는 1막을 마친 값' : '부대 92 · 탄약 56'}), 3막부터 하면 ${A2 ? '이 기기에서 2막을 마친 값' : '2막을 보통으로 한 값'}으로 시작한다.</p></div>`;
+    <div class="tbtn">${d ? `<button id="cont">이어서 하기 — ${CHS[d.ci].act}막 ${CHS[d.ci].n}장 ${CHS[d.ci].title}</button>` : ''}<button id="go" class="${d ? 'sec' : ''}">${d ? '1막 처음부터' : '1막 「강을 건넌 사람들」 시작'}</button><button id="go2" class="sec">2막 「봉오동」부터</button><button id="go3" class="sec">3막 「숲으로」부터</button>${A3 ? '<button id="go4" class="sec">4막 「청산리 엿새」로 →</button>' : ''}<button id="go5" class="sec">5막 「그 뒤」부터</button></div>
+    <p class="foot">5막은 ${A4 ? '이 기기에서 청산리 엿새를 마친 값' : '청산리를 보통으로 넘긴 값'}으로 시작한다. 2막부터 하면 1막을 보통으로 한 값(${d1 ? '이 기기에서는 1막을 마친 값' : '부대 92 · 탄약 56'}), 3막부터 하면 ${A2 ? '이 기기에서 2막을 마친 값' : '2막을 보통으로 한 값'}으로 시작한다.</p></div>`;
   el.classList.add('on');
-  const begin = (i) => { resumeAudio(); el.classList.remove('on'); const id = CHS[i].id, base = BASEOF(CHS[i].act), c2 = i === I2 && !Q.get('ch'), c3 = i === I3 && !Q.get('ch'); S.band = { ...base, ...(PRESET[id] || {}), ...(c2 ? a1Band() || {} : {}), ...(c3 ? a2Band() || {} : {}) }; S.tags = { ...(PRESET_T[id] || {}), ...(c2 ? a1Tags() || {} : {}), ...(c3 ? a2Tags() || {} : {}) }; startChapter(i); };
+  const begin = (i) => { resumeAudio(); el.classList.remove('on'); const id = CHS[i].id, base = BASEOF(CHS[i].act), c2 = i === I2 && !Q.get('ch'), c3 = i === I3 && !Q.get('ch'), s5 = i === I5 && !Q.get('ch') ? a5Start() : null; S.band = { ...base, ...(PRESET[id] || {}), ...(c2 ? a1Band() || {} : {}), ...(c3 ? a2Band() || {} : {}), ...((s5 && s5.band) || {}) }; S.tags = { ...(PRESET_T[id] || {}), ...(c2 ? a1Tags() || {} : {}), ...(c3 ? a2Tags() || {} : {}), ...((s5 && s5.tags) || {}) }; startChapter(i); };
   $('go').onclick = () => begin(Q.get('ch') ? IDX(Q.get('ch')) : 0);
-  $('go2').onclick = () => begin(I2); $('go3').onclick = () => begin(I3); if ($('go4')) $('go4').onclick = () => { location.href = '../cheongsan/?from=1920' + (MUTE ? '&mute=1' : ''); };
+  $('go2').onclick = () => begin(I2); $('go3').onclick = () => begin(I3); $('go5').onclick = () => begin(I5); if ($('go4')) $('go4').onclick = () => { location.href = '../cheongsan/?from=1920' + (MUTE ? '&mute=1' : ''); };
   const cb = $('cont'); if (cb) cb.onclick = () => { resumeAudio(); el.classList.remove('on'); S.band = { ...BASEOF(CHS[d.ci].act), ...d.band }; S.tags = { ...d.tags }; startChapter(d.ci, true); };
 }
 canvas.addEventListener('pointerdown', () => { if (cardT > 0) cardT = 0.01; });
@@ -425,6 +474,6 @@ window.__scene = { S, ctl, cam, scene, army, fx, ppl, pads, forest, weather, chi
   step(sec, dt = 1 / 30) { for (let i = 0; i < sec / dt; i++) { update(dt); army.update(dt, S.t); view(dt); mis.update(dt, S.mode === 'play'); } },
   frame(n = 1) { for (let i = 0; i < n; i++) step(1 / 30); },
   settle() { for (let i = 0; i < 60; i++) view(1 / 30); },
-  next() { const b = document.querySelector('#ov #go'); if (b && $('ov').style.display !== 'none') b.click(); }, gy, CHS_IDX: IDX, get I2() { return I2; }, get I3() { return I3; }, act3End: (r) => showAct3End(r || LAST || {}), seasonTint: (k) => seasonTint(terrain.mesh, terrain.grid, k),
+  next() { const b = document.querySelector('#ov #go'); if (b && $('ov').style.display !== 'none') b.click(); }, gy, CHS_IDX: IDX, get I2() { return I2; }, get I3() { return I3; }, get I5() { return I5; }, a5Start, yearEnd: (r) => showYearEnd(r || LAST || {}), act3End: (r) => showAct3End(r || LAST || {}), seasonTint: (k) => seasonTint(terrain.mesh, terrain.grid, k),
   key(code, down) { ctl.keys[code] = down; }, crouch: setCrouch, scope: setScope, signal: doSignal, pick, refreshTasks, saveGame, readSave, clearSave, H: Hq, losClear, exposure, showTitle,
   view(n) { S.view = n; } };
