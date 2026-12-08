@@ -43,6 +43,16 @@ export function gesture(name, a = 1, t = 0, opt = {}) {
   } else if (name === 'squat') {
     const k = ease(a); P.squat = k; P.lean = 0.30 * k; both(mix3(REST.u, [0.20, -0.72, 0.62], k), mix3(REST.f, [0.02, -0.30, 0.95], k));
   }
+  else if (name === 'hold') { const k = ease(a); both(mix3(REST.u, [0.20, -0.66, 0.62], k), mix3(REST.f, [-0.30, 0.10, 0.95], k)); P.lean = 0.08 * k; }
+  // 감정 온도계와 의사소통판의 그림에 쓰는 몸짓
+  else if (name === 't2') both([0.16, -0.86, 0.34], [-0.62, -0.28, 0.74]);
+  else if (name === 't3' || name === 'no') both([0.20, -0.74, 0.58], [-0.84, 0.46, 0.28]);
+  else if (name === 't4') both([0.62, 0.30, 0.62], [-0.72, 0.66, -0.20]);
+  else if (name === 't5') { both([0.62, 0.30, 0.62], [-0.72, 0.66, -0.20]); P.squat = 0.8; P.lean = 0.3; }
+  else if (name === 'more') both([0.31, -0.82, 0.49], [-0.79, 0.30, 0.53]);
+  else if (name === 'stop') { P.R = { u: [0.22, -0.30, 0.92], f: [0.04, 0.62, 0.78] }; }
+  else if (name === 'help') { P.R = { u: side(150, 0.08), f: side(165, 0.05) }; }
+  else if (name === 'sit') { const k = ease(a); P.sit = k; both(mix3(REST.u, [0.26, -0.80, 0.50], k), mix3(REST.f, [0.02, -0.42, 0.90], k)); }
   return P;
 }
 export const rest = restPose;
@@ -94,14 +104,21 @@ function makeActor(src, idle, look = {}) {
     dq.setFromUnitVectors(pc, dir); b.getWorldQuaternion(wq).premultiply(dq); b.parent.getWorldQuaternion(pq).invert().multiply(wq); b.quaternion.copy(pq); b.updateWorldMatrix(false, true);
   }
   function tick(dt, t) {
+    for (const n of BONES) B[n].quaternion.copy(bind[n]);      // 움직임에 값이 없는 뼈(정강이 등)가 앞 장의 모습으로 남지 않게
     mixer.update(dt * A.pace);
     // 몸짓을 조금씩 따라간다(끊기지 않게, 그러나 늦지 않게)
     const k = A.follow <= 0 ? 1 : 1 - Math.exp(-dt / A.follow), C = A.cur, T = A.target;
     for (const sd of ['L', 'R']) { C[sd].u = mix3(C[sd].u, T[sd].u, k); C[sd].f = mix3(C[sd].f, T[sd].f, k); }
-    C.squat += ((T.squat || 0) - C.squat) * k; C.lean += ((T.lean || 0) - C.lean) * k;
+    C.squat += ((T.squat || 0) - C.squat) * k; C.lean += ((T.lean || 0) - C.lean) * k; C.sit = (C.sit || 0) + ((T.sit || 0) - (C.sit || 0)) * k;
     // 앉기: 골반을 내리고, 무릎을 앞으로 굽히고, 발은 땅에 그대로
     const sq = clamp01(C.squat), al = sq * 68 * D, be = sq * 27 * D;      // 넓적다리는 앞으로, 정강이는 조금 앞으로 기울고, 엉덩이는 뒤로 빠진다
     B.hips.position.y -= L1 * (1 - Math.cos(al)) + L2 * (1 - Math.cos(be)); B.hips.position.z -= L1 * Math.sin(al) - L2 * Math.sin(be);
+    // 풀밭에 앉기: 엉덩이를 땅에 대고 무릎을 세운다
+    const si = clamp01(C.sit || 0);
+    if (si > 0.002) { const td = mix3([0, -1, 0], [0.22, 0.34, 0.90], si), sd2 = mix3([0, -1, 0], [-0.10, -0.80, 0.58], si);
+      B.hips.position.y -= L1 * (1 + td[1]) + L2 * (1 + sd2[1]) - 0.02 * si; B.hips.position.z -= 0.5 * (L1 * td[2] + L2 * sd2[2]);
+      for (const [sd, s] of [['L', -1], ['R', 1]]) { const th = B['thigh.' + sd], sh = B['shin.' + sd], ft = B['foot.' + sd];
+        aim(th, sh, A.dir(td, s, tv)); aim(sh, ft, A.dir(sd2, s, tv)); holder.getWorldQuaternion(q1).multiply(bindW['foot.' + sd]); sh.getWorldQuaternion(pq).invert().multiply(q1); ft.quaternion.copy(pq); } }
     if (C.lean > 0.002) aim(B.spine, B.chest, tv.copy(UP).multiplyScalar(Math.cos(C.lean * 1.3)).addScaledVector(A.fwd, Math.sin(C.lean * 1.3)).normalize());
     if (sq > 0.002) for (const [sd, s] of [['L', -1], ['R', 1]]) {
       const th = B['thigh.' + sd], sh = B['shin.' + sd], ft = B['foot.' + sd], o = 0.16 * Math.sin(al);
@@ -143,7 +160,7 @@ export function createPerformer(opt = {}) {
     if (P.name === 'clap') { let beat = 0; if (P.a > 0.9) { const before = P.ph; P.ph += dt / (1.7 * sl); beat = 0.5 - 0.5 * Math.cos(P.ph * Math.PI * 2); if (Math.floor(P.ph + 0.5) > Math.floor(before + 0.5)) { P.events.push('clap'); P.reps++; } } L.clap = P.a; pose = gesture('clap', P.a, 0, { beat }); }
     else if (P.name === 'wave') { if (P.a > 0.8) { P.ph += dt / sl; P.waving = true; } L.wave = P.a; pose = gesture('wave', P.a, P.ph, { arm: P.arm, period: 1.5 }); }
     else if (P.name === 'squat') { let dep = 0; if (P.a > 0.9) { const before = P.ph; P.ph += dt / (4.4 * sl); const f = P.ph - Math.floor(P.ph); dep = f < 0.34 ? ease(f / 0.34) : f < 0.46 ? 1 : f < 0.80 ? 1 - ease((f - 0.46) / 0.34) : 0; if (f >= 0.80 && before - Math.floor(before) < 0.80 && Math.floor(before) === Math.floor(P.ph)) { P.events.push('stand'); P.reps++; } } L.squat = dep; pose = gesture('squat', dep); }
-    else if (P.name) { L[P.name] = P.a; pose = gesture(P.name, P.a, P.t); if (P.name === 'push' && full && P.holdT - dt < 0.01) P.events.push('pushed'); }
+    else if (P.name) { if (P.name in L) L[P.name] = P.a; pose = gesture(P.name, P.a, P.t); if (P.name === 'push' && full && P.holdT - dt < 0.01) P.events.push('pushed'); }
     else pose = restPose(P.t, P.phase);
     P.pose = pose; return pose;
   };

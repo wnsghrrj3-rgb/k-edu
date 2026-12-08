@@ -81,13 +81,13 @@ export function createEffects(scene, S, ground = () => 0) {
 
   // ── 새싹 → 작은 나무
   const sproutG = new THREE.Group(); sproutG.visible = false; scene.add(sproutG);
-  const stemMat = new THREE.MeshStandardMaterial({ color: 0x5d8a3a, roughness: 0.9 }), barkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: 1 }), leafMat = new THREE.MeshStandardMaterial({ color: 0x79b44a, roughness: 0.85, side: THREE.DoubleSide }), crownMat = new THREE.MeshStandardMaterial({ color: 0x6aa23c, roughness: 1, vertexColors: true });
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x5d8a3a, roughness: 0.9 }), barkMat = new THREE.MeshStandardMaterial({ color: 0x8a6748, roughness: 1 }), leafMat = new THREE.MeshStandardMaterial({ color: 0x79b44a, roughness: 0.85, side: THREE.DoubleSide }), crownMat = new THREE.MeshStandardMaterial({ color: 0x6aa23c, roughness: 1, vertexColors: true });
   const leafGeo = (() => { const g = new THREE.PlaneGeometry(0.11, 0.2, 2, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) + 0.1; p.setY(i, y); p.setX(i, x * Math.sin(Math.PI * Math.min(1, y / 0.2 * 0.95 + 0.04))); p.setZ(i, -0.03 * (x / 0.055) ** 2 + 0.05 * (y / 0.2) ** 2); } g.computeVertexNormals(); return g; })();
-  const crownGeo = clumpGeometry(46, 0.42, 0.20, 21, 0.75);
+  const crownGeo = clumpGeometry(46, 0.29, 0.145, 21, 0.75);
   function makeTree() { const g = new THREE.Group(), trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1, 1, 8, 4), stemMat.clone()); trunk.geometry.translate(0, 0.5, 0); g.add(trunk); const leaves = []; for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(leafGeo, leafMat); l.rotation.order = 'YXZ'; g.add(l); leaves.push(l); } const crown = new THREE.Mesh(crownGeo, crownMat); g.add(crown); const st = { g, trunk, leaves, crown, s: 0 };
-    st.shape = (s, t = 0) => { const h = 0.10 + 1.02 * ss(0, 1, s) * (0.4 + 0.6 * s), r = 0.010 + 0.036 * s * s; trunk.scale.set(r, h, r); trunk.material.color.lerpColors(stemMat.color, barkMat.color, ss(0.45, 0.9, s));
+    st.shape = (s, t = 0) => { const h = 0.10 + 0.66 * ss(0, 1, s) * (0.4 + 0.6 * s), r = 0.012 + 0.034 * s * s; trunk.scale.set(r, h, r); trunk.material.color.lerpColors(stemMat.color, barkMat.color, ss(0.45, 0.9, s));
       for (let i = 0; i < 6; i++) { const l = leaves[i], born = i < 2 ? 0 : i < 4 ? 0.22 : 0.42, k = ss(born, born + 0.3, s) * (1 - ss(0.62, 0.92, s)), up = (i < 2 ? 1 : i < 4 ? 0.72 : 0.48); l.visible = k > 0.01; l.position.set(0, h * up, 0); l.scale.setScalar(k * (0.9 + 0.9 * s)); l.rotation.set(0.85 + 0.05 * Math.sin(t * 0.8 + i), i * Math.PI + (i >> 1) * 1.15, 0); }
-      const ck = ss(0.5, 1, s); crown.visible = ck > 0.01; crown.position.set(0, h + 0.16 * ck, 0); crown.scale.setScalar(0.25 + 0.75 * ck); crown.rotation.y = 0.6; };
+      const ck = ss(0.5, 1, s); crown.visible = ck > 0.01; crown.position.set(0, h + 0.10 * ck, 0); crown.scale.setScalar(0.25 + 0.75 * ck); crown.rotation.y = 0.6; };
     return st; }
   const sprout = makeTree(); sproutG.add(sprout.g);
   const kept = [];      // 남은 나무들
@@ -108,7 +108,8 @@ export function createEffects(scene, S, ground = () => 0) {
   const FCOL = [0xFFFFFF, 0xFBD3DD, 0xFFE9A8, 0xD9C9F5].map((c) => new THREE.Color(c)); const FL = []; for (let i = 0; i < NFL; i++) { trail.setMatrixAt(i, zero); trail.setColorAt(i, FCOL[i % 4]); }
   const O = { on: false, p: V(), from: V(), to: V(), k: 1, dur: 3, spin: 0, lift: 0, liftTo: 0, lastDrop: V(1e9, 0, 0), onArrive: null, glow: 0 };
   fx.orb = { state: O, pos: orb.position, rolling: false, show(p) { O.on = true; O.p.copy(p); O.k = 1; O.lastDrop.set(1e9, 0, 0); }, hide() { O.on = false; }, lift(v) { O.liftTo = v; },
-    roll(a, b, dur = 3.2, fn = null) { O.on = true; O.from.copy(a); O.to.copy(b); O.k = 0; O.dur = dur; O.onArrive = fn; fx.orb.rolling = true; O.liftTo = 0; },
+    roll(a, b, dur = 3.2, fn = null, trail = true) { O.on = true; O.from.copy(a); O.to.copy(b); O.k = 0; O.dur = dur; O.onArrive = fn; fx.orb.rolling = true; O.trail = trail; if (trail) O.liftTo = 0; },
+    hold(p, h, dur = 0.9) { fx.orb.roll(O.p.clone(), p, dur, null, false); O.liftTo = h; }, fade: 1,
     flowers: 0, clearTrail() { FL.length = 0; fx.orb.flowers = 0; for (let i = 0; i < NFL; i++) trail.setMatrixAt(i, zero); trail.instanceMatrix.needsUpdate = true; } };
 
   // ── 발밑의 차례 빛
@@ -123,6 +124,12 @@ export function createEffects(scene, S, ground = () => 0) {
   const NM = 40, motes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.05), new THREE.MeshBasicMaterial({ map: softDisc(), color: new THREE.Color(1.0, 0.98, 0.9), transparent: true, opacity: 0.85, depthWrite: false }), NM); motes.frustumCulled = false; motes.renderOrder = 6; scene.add(motes);
   const M = []; for (let i = 0; i < NM; i++) { M.push({ on: false, p: V(), v: V(), age: 0, life: 0 }); motes.setMatrixAt(i, zero); }
   fx.motes = { count: 0, puff(p, n = 7) { n = Math.max(3, Math.round(n * many())); let k = 0; for (const o of M) { if (o.on || k >= n) continue; k++; o.on = true; o.age = 0; o.life = 5 + 3 * R(); o.p.copy(p).add(V((R() - 0.5) * 0.5, (R() - 0.5) * 0.3, (R() - 0.5) * 0.4)); o.v.set((R() - 0.3) * 0.25, 0.12 + 0.2 * R(), (R() - 0.5) * 0.2); } fx.motes.count++; } };
+
+  // ── 길잡이 빛(도움 2단계): 팔이 가야 할 쪽으로 부드러운 빛의 띠가 천천히 움직인다
+  const NG = 28, guide = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshBasicMaterial({ map: softDisc(), color: new THREE.Color(1.0, 0.88, 0.55), transparent: true, opacity: 0.55, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }), NG); guide.frustumCulled = false; guide.renderOrder = 7; scene.add(guide);
+  for (let i = 0; i < NG; i++) guide.setMatrixAt(i, zero);
+  fx.guide = { paths: null, on: 0, ph: 0, set(paths) { fx.guide.paths = paths; } };
+  fx.clear = () => { fx.rainbow.amount = fx.rainbow.now = fx.rainbow.reveal = 0; fx.kite.amount = fx.kite.now = fx.kite.on = 0; for (const o of P) o.on = false; for (let i = 0; i < NP; i++) petals.setMatrixAt(i, zero); petals.instanceMatrix.needsUpdate = true; for (const f of flies) { f.on = false; f.g.visible = false; } fx.sprout.reset(); O.on = false; O.lift = O.liftTo = 0; fx.orb.rolling = false; O.onArrive = null; fx.orb.clearTrail(); fx.turn.want = false; fx.turn.next = null; fx.turn.to = null; fx.turn.now = 0; for (const o of M) o.on = false; for (let i = 0; i < NM; i++) motes.setMatrixAt(i, zero); motes.instanceMatrix.needsUpdate = true; fx.guide.paths = null; fx.guide.on = 0; };
 
   let camQ = new THREE.Quaternion();
   function tick(dt, t, camera) {
@@ -161,8 +168,8 @@ export function createEffects(scene, S, ground = () => 0) {
     { const s = fx.sprout; s.now += (s.stage - s.now) * (1 - Math.exp(-dt / 1.3)); sproutG.visible = s.now > 0.004; if (sproutG.visible) sprout.shape(s.now, t); for (const k of kept) if (k.s < k.to) { k.s = Math.min(k.to, k.s + dt / 6); k.shape(k.s, t); } }
     // 빛 구슬
     { orb.visible = O.on; pool.visible = O.on; O.glow += ((O.on ? 1 : 0) - O.glow) * (1 - Math.exp(-dt / 0.8));
-      if (O.on) { if (O.k < 1) { O.k = Math.min(1, O.k + dt / O.dur); const e = ss(0, 1, O.k), px = O.p.x, pz = O.p.z; O.p.lerpVectors(O.from, O.to, e); O.p.x += 0.10 * Math.sin(Math.PI * e); O.spin += Math.hypot(O.p.x - px, O.p.z - pz) / 0.12;
-            if (O.p.distanceTo(O.lastDrop) > 0.24 && O.k > 0.06 && O.k < 0.95 && FL.length < NFL) { O.lastDrop.copy(O.p); const side2 = (FL.length % 2 ? 1 : -1) * (0.07 + 0.10 * R()); const fp = V(O.p.x + side2 * 0.6, 0, O.p.z + side2); fp.y = ground(fp.x, fp.z) + 0.15; FL.push({ p: fp, s: 0, to: 0.9 + 0.7 * R(), ry: R() * 6 }); fx.orb.flowers = FL.length; }
+      if (O.on) { if (O.k < 1) { O.k = Math.min(1, O.k + dt / O.dur); const e = ss(0, 1, O.k), px = O.p.x, pz = O.p.z; O.p.lerpVectors(O.from, O.to, e); O.spin += Math.hypot(O.p.x - px, O.p.z - pz) / 0.12;
+            if (O.trail && O.p.distanceTo(O.lastDrop) > 0.15 && O.k > 0.05 && O.k < 0.96 && FL.length < NFL) { O.lastDrop.copy(O.p); const side2 = (FL.length % 2 ? 1 : -1) * (0.06 + 0.22 * R()); const fp = V(O.p.x + side2 * 0.45, 0, O.p.z + side2); fp.y = ground(fp.x, fp.z) + 0.15; FL.push({ p: fp, s: 0, to: 0.9 + 0.7 * R(), ry: R() * 6 }); fx.orb.flowers = FL.length; }
             if (O.k >= 1) { fx.orb.rolling = false; const fn = O.onArrive; O.onArrive = null; if (fn) fn(); } }
         O.lift += (O.liftTo - O.lift) * (1 - Math.exp(-dt / 0.5)); const gy0 = ground(O.p.x, O.p.z);
         orb.position.set(O.p.x, gy0 + 0.14 + O.lift, O.p.z); core.rotation.x = O.spin; const br = 0.9 + 0.06 * Math.sin(t * 1.1); core.scale.setScalar(br); halo.material.opacity = (0.16 + 0.14 * sf) * br; halo.scale.setScalar(0.50 + 0.10 * sf);
@@ -171,6 +178,11 @@ export function createEffects(scene, S, ground = () => 0) {
     // 차례 빛: 한쪽에서 천천히 꺼지고 다른 쪽에서 천천히 켜진다
     { const T = fx.turn; const moving = T.next && (!T.to || T.to.distanceTo(T.next) > 0.05); const want = T.want && !moving ? 1 : 0; T.now += (want - T.now) * (1 - Math.exp(-dt / 0.6)); if (moving && T.now < 0.04) { T.to = T.next.clone(); } if (!T.want && T.now < 0.01) T.to = null;
       turn.visible = !!T.to && T.now > 0.008; if (turn.visible) { turn.position.set(T.to.x, T.to.y + 0.03, T.to.z); turn.material.uniforms.uA.value = T.now * (0.30 + 0.22 * sf) * T.level; } T.level += (1 - T.level) * (1 - Math.exp(-dt / 1.5)); }
+    // 길잡이 빛
+    { const g = fx.guide; g.on += ((g.paths ? 1 : 0) - g.on) * (1 - Math.exp(-dt / 0.8)); g.ph = (g.ph + dt / (4.2 + 1.5 * S.calm)) % 1; let n = 0;
+      if (g.on > 0.01 && g.paths) { const head = Math.min(1, g.ph / 0.72), gate = ss(0, 0.08, g.ph) * (1 - ss(0.80, 1.0, g.ph));
+        for (const path of g.paths) { const K = Math.floor(NG / g.paths.length); for (let i = 0; i < K && n < NG; i++, n++) { const u = i / (K - 1), d = (u - head), w = Math.exp(-d * d / 0.018) + 0.10 * (u < head ? 1 : 0), x = u * (path.length - 1), i0 = Math.min(path.length - 2, Math.floor(x)), f = x - i0; s4.setScalar(Math.max(0.0001, (0.45 + 0.9 * w) * g.on * gate * (0.6 + 0.4 * sf))); m4.compose(V().lerpVectors(path[i0], path[i0 + 1], f), camQ, s4); guide.setMatrixAt(n, m4); } } }
+      for (; n < NG; n++) guide.setMatrixAt(n, zero); guide.instanceMatrix.needsUpdate = true; }
     // 민들레 씨
     { let any = false; for (let i = 0; i < NM; i++) { const o = M[i]; if (!o.on) continue; any = true; o.age += dt; o.p.addScaledVector(o.v, dt); o.p.x += 0.05 * Math.sin(t * 1.1 + i) * dt; const k = ss(0, 0.8, o.age) * (1 - ss(o.life - 2, o.life, o.age)); if (o.age >= o.life) { o.on = false; motes.setMatrixAt(i, zero); continue; } s4.setScalar(k * (0.9 + 0.5 * Math.sin(i))); m4.compose(o.p, camQ, s4); motes.setMatrixAt(i, m4); } if (any || fx.motes._d) motes.instanceMatrix.needsUpdate = true; fx.motes._d = any; }
   }

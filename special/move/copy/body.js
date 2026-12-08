@@ -57,9 +57,11 @@ export function createBody() {
     // 두 팔 옆으로 벌리기: 손목이 어깨 바깥으로 나간 만큼(높이 든 것은 빼고)
     const rawOpen = lenient((a) => c01((a.out - 0.42) / 0.85) * (1 - c01((a.up - 0.45) / 0.5)));
     // 두 손 앞으로 밀기: 손이 가슴 높이에서 몸 앞으로 나온 만큼(팔이 화면에서 짧아 보인다)
-    const rawPush = arms.length === 2 ? Math.min(...arms.map((a) => (Math.abs(a.up) < 0.55 && Math.abs(a.out) < 0.75 ? Math.max(c01((a.z - 0.35) / 0.75), 0.75 * c01((1.25 - a.ext) / 0.6)) : 0))) : 0;
-    L.up = fit('up', rawUp, dt); L.open = fit('open', rawOpen * (1 - c01(rawPush * 2 - 0.6)), dt); L.push = fit('push', rawPush, dt);
-    if (L.push > 0.55 && st.pushArmed) { st.pushArmed = false; st.ev.push('pushed'); } if (L.push < 0.25) st.pushArmed = true;
+    const apart = arms.length === 2 ? Math.hypot(arm.L.x - arm.R.x, arm.L.y - arm.R.y) : 0;      // 손뼉(두 손이 붙는다)과 가르려고: 미는 손은 어깨너비쯤 떨어져 있다
+    const rawPush = arms.length === 2 && apart > 0.6 && t - st.clapT > 1500 ? Math.min(...arms.map((a) => (Math.abs(a.up) < 0.55 && Math.abs(a.out) < 0.75 ? Math.max(c01((a.z - 0.35) / 0.75), 0.7 * c01((1.25 - a.ext) / 0.6)) : 0))) : 0;
+    L.up = fit('up', rawUp, dt); L.push = c01(rawPush / 0.85); L.open = fit('open', rawOpen * (1 - c01(L.push * 2 - 0.6)), dt);
+    st.pushHold = L.push > 0.55 ? (st.pushHold || 0) + dt : 0;
+    if (st.pushHold > 0.25 && st.pushArmed) { st.pushArmed = false; st.ev.push('pushed'); } if (L.push < 0.25) st.pushArmed = true;
     // 손뼉: 두 손목이 가까워졌다 멀어지는 것(소리는 듣지 않는다)
     if (arms.length === 2) { const d = Math.hypot(arm.L.x - arm.R.x, arm.L.y - arm.R.y), front = arm.L.up > -1.15 && arm.R.up > -1.15;
       if (d < 0.55 && front && st.clapApart) { st.clapApart = false; st.clapT = t; st.ev.push('clap'); } if (d > 0.80) st.clapApart = true; }
