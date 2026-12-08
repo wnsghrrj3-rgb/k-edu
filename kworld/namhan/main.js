@@ -9,7 +9,7 @@ import { MAP_W, MAP_H, C, R, GATES, SIDES, PLACES, FIRES, CAMPS, ROAD, HOUSES, T
 import { dressFort, ryOut } from './dress.js';
 import { makePeople, avg } from './people.js';
 import { makeSnow, makeFire, glow, path, torchField } from './fx.js';
-import { BIG, ROLES, CHS, VALS, SIEGE, V0, PRESET, PRESET_T, SAVE_KEY, KING_KEY, RATION, dayName } from './days.js';
+import { BIG, ROLES, CHS, VALS, SIEGE, V0, PRESET, PRESET_T, SAVE_KEY, KING_KEY, GENTLE_KEY, RATION, dayName } from './days.js';
 import d00 from './d00.js';
 import d01 from './d01.js';
 import d03 from './d03.js';
@@ -19,10 +19,15 @@ import d15 from './d15.js';
 import d19 from './d19.js';
 import d25 from './d25.js';
 import d29 from './d29.js';
+import d35 from './d35.js';
+import d38 from './d38.js';
+import d42 from './d42.js';
+import d45 from './d45.js';
+import d47 from './d47.js';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.get('mute') === '1', LITE = Q.get('lite') === '1' || (navigator.hardwareConcurrency || 8) <= 4;
-const MODS = { d00, d01, d03, d05, d09, d15, d19, d25, d29 };
+const MODS = { d00, d01, d03, d05, d09, d15, d19, d25, d29, d35, d38, d42, d45, d47 };
 const IDX = (id) => Math.max(0, CHS.findIndex((c) => c.id === id));
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -38,6 +43,9 @@ try { await loadArt('people', 'nature', 'props'); } catch (e) { console.warn('ar
 try { await loadArt('cheongsan'); } catch (e) { console.warn('cheongsan art', e); }
 try { await loadArt('namhan'); } catch (e) { console.warn('namhan art (아직 없음 — 네모로 대신)', e.message || e); }
 try { await loadArt('namhan2'); } catch (e) { console.warn('namhan2 art (아직 없음 — 네모로 대신)', e.message || e); }
+try { await loadArt('namhan3'); } catch (e) { console.warn('namhan3 art (아직 없음 — 네모로 대신)', e.message || e); }
+/* 낮은 학년 설정(설계 ⑥ 6): 막동이를 잃는 대신 「크게 다쳤다」 */
+const gentle = () => { try { return Q.get('gentle') === '1' || localStorage.getItem(GENTLE_KEY) === '1'; } catch (e) { return false; } };
 
 /* ───── 땅 · 숲 · 성 ───── */
 const terrain = buildTerrain(scene, { cs: LITE ? 3 : 2.5 });
@@ -96,6 +104,7 @@ function val(k, d, why, quiet) {
   const v0 = V[k]; V[k] = clamp(Math.round((v0 + d) * 10) / 10, lim[0], lim[1]); const real = V[k] - v0; if (!real) return;
   const bad = k === 'siege' ? real > 0 : k === 'voice' ? false : real < 0; flash('v_' + k, bad);
   if (!quiet) popText(k === 'voice' ? `⚖ ${real > 0 ? '「싸우자」 쪽으로' : '「화친하자」 쪽으로'}` : k === 'siege' ? `⛺ 포위 — ${SIEGE[Math.round(V.siege) - 1] || ''}` : `${VNAME[k]} ${real > 0 ? '+' : ''}${Math.round(real)}${k === 'rice' ? '날' : ''}`, k === 'voice' ? '#ffe08a' : bad ? '#ff9a7a' : '#a8f0a0');
+  if (k === 'voice' && Math.abs(real) >= 4) { const vc = S.tags.vc || (S.tags.vc = { f: 0, p: 0 }); if (real > 0) vc.f++; else vc.p++; }   /* 너라면? — 내가 「싸우자」 · 「화친하자」 쪽을 고른 횟수 */
   S.chLog.push({ k, d: real, why }); hud(); }
 function flash(id, bad) { const e = $(id); if (!e) return; e.classList.remove('hit', 'gain'); void e.offsetWidth; e.classList.add(bad ? 'hit' : 'gain'); }
 let popT = 0; function popText(t, col) { const p = $('pop'); p.textContent = t; p.style.color = col; p.style.transition = 'none'; p.style.top = '42%'; p.style.opacity = 1; void p.offsetWidth; p.style.transition = 'opacity .5s, top 1.2s'; p.style.top = '36%'; popT = 1.2; }
@@ -207,14 +216,14 @@ function drawTodo() { const el = $('todo'); if (!CH) { el.innerHTML = ''; return
   if (el._h !== html) { el.innerHTML = html; el._h = html; } }
 const proxy = { get t() { return curTask ? curTask.t : (CH && CH.idle) || '기다린다'; }, how: () => touchKeys(curTask ? (typeof curTask.how === 'function' ? curTask.how() : curTask.how) : '') + '<i hidden>' + (curTask ? curTask.id + S.ci : '') + '</i>', n: () => (curTask && curTask.n ? curTask.n() : null), done: () => false, at: () => (curTask && !S.scoping ? curTask.at() : null), tag: () => { const g = curTask && curTask.tag; return typeof g === 'function' ? g() : g || '여기!'; } };
 const mis = missions(scene, cam, [proxy], { groundY: (x, z) => Hq(x, z), sound: !MUTE });
-function misHead() { const h = mis.card.firstElementChild, req = TL.filter((t) => t.req), C0 = CHS[S.ci], txt = CH ? `${dayName(C0.day)} · ${CH.place} · ${curTask && !curTask.req ? '골라서 할 일' : `꼭 할 일 ${req.filter((t) => t.ok).length}/${req.length}`}` : ''; if (h.textContent !== txt) h.textContent = txt; }
+function misHead() { const h = mis.card.firstElementChild, req = TL.filter((t) => t.req), C0 = CHS[S.ci], txt = CH ? `${dayName(S.v.day)} · ${CH.place} · ${curTask && !curTask.req ? '골라서 할 일' : `꼭 할 일 ${req.filter((t) => t.ok).length}/${req.length}`}` : ''; if (h.textContent !== txt) h.textContent = txt; }
 
 /* ───── 날 넘기기 · 저장 ───── */
 const fires = [];
 function setGates(o) { Object.assign(S.gates, o); for (const k in o) if (fort.doors[k]) fort.doors[k].set(o[k] ? 1 : 0); }
 function ctxFor() { return { THREE, scene, cam, S, H: Hq, say, cmd, card, val, pad, pads, put, choose, closeChoice, SFX, ppl, me, path, groundRing, art, artInst, ART, sky, sun, hemi, snow, fort, glow, torchField, MUTE, LITE,
   makeFire: (x, z, o) => { const f = makeFire(scene, x, z, o); fires.push(f); return f; }, C, R, GATES, SIDES, PLACES, FIRES, CAMPS, ROAD, HOUSES, TENTS, WALL_H, polar, ringAt, angD, wallD, gateAt, sideOf, ryOut, avg, gy, setGates,
-  mini: () => drawMini(), refreshTasks: () => refreshTasks(), get CH() { return CH; }, addTarget: (g) => { targets.push(g); return g; }, later: (sec, fn) => { timers.push({ t: S.cht + sec, fn }); }, endChapter, choosing: () => !!choiceFns, setLight, setScope, mapImg: MIMG }; }
+  gentle: gentle(), ending: () => endingOf(), mini: () => drawMini(), refreshTasks: () => refreshTasks(), get CH() { return CH; }, addTarget: (g) => { targets.push(g); return g; }, later: (sec, fn) => { timers.push({ t: S.cht + sec, fn }); }, endChapter, choosing: () => !!choiceFns, setLight, setScope, mapImg: MIMG }; }
 /* 빛: 날마다 시각 — { sun:[색,세기], hemi:[색,세기,땅색], fog:[색,가까이,멀리], sky:[위,아래,해,해방향,세기], clouds:[색,짙기], exp, snow:[세기,바람] } */
 function setLight(o) { if (o.sun) { sun.color.set(o.sun[0]); sun.intensity = o.sun[1]; } if (o.hemi) { hemi.color.set(o.hemi[0]); hemi.intensity = o.hemi[1]; if (o.hemi[2] != null) hemi.groundColor.set(o.hemi[2]); } if (o.fog) { scene.fog.color.set(o.fog[0]); scene.fog.near = o.fog[1]; scene.fog.far = o.fog[2]; } if (o.sky) sky.paint(o.sky[0], o.sky[1], o.sky[2], o.sky[3] || [-0.5, 0.35, 0.4], o.sky[4] != null ? o.sky[4] : 0.45); if (o.clouds) sky.setClouds(o.clouds[0], o.clouds[1]); if (o.exp) renderer.toneMappingExposure = o.exp; if (o.snow) snow.set(o.snow[0], o.snow[1]); }
 const DAY = { sun: [0xfff0dc, 2.1], hemi: [0xeef4ff, 1.35, 0x8a96a6], fog: [0xd6dee6, 120, 560], sky: [0x8aa4bc, 0xe6ebf0, 0xfff4e0], clouds: [0xffffff, 0.9], exp: 1.05, snow: [0.15, 0.4] };
@@ -225,10 +234,10 @@ function startChapter(i, fromSave) {
   if (!BASE) BASE = new Set(scene.children); else for (const o of [...scene.children]) if (!BASE.has(o)) scene.remove(o);
   fort.unruin(); setGates({ S: false, E: false, N: false, W: false });
   $('cmd').style.opacity = 0; cmdT = 0; $('say').style.opacity = 0; S.sayT = 0; $('title').classList.remove('on'); $('title').innerHTML = ''; document.body.classList.remove('titling');
-  setLight(DAY); const C0 = CHS[i]; S.v.day = C0.day;
+  setLight(DAY); const C0 = CHS[i]; S.v.day = C0.id === 'd47' && S.tags.early ? S.tags.early + 1 : C0.day;
   CH = MODS[C0.id](ctxFor()); CH.id = C0.id; S.idleT = 0; S.hinted = false; CH.start(fromSave);
   S.yaw = S.yawT = CH.yaw != null ? CH.yaw : 0; $('time').firstChild.textContent = CH.when + ' '; snow.place(cam);
-  card(`${dayName(C0.day)} · ${CH.title}`, CH.place + ' — ' + CH.when, 4.2, '병자호란 · 남한산성'); refreshTasks(); hud(); place(0);
+  card(`${dayName(S.v.day)} · ${CH.title}`, CH.place + ' — ' + CH.when, 4.2, '병자호란 · 남한산성'); refreshTasks(); hud(); place(0);
 }
 function saveAt(ci, v, tg) { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, id: CHS[ci].id, val: v, tags: tg, at: Date.now() })); } catch (e) { /* 저장 못 해도 판은 그대로 */ } }
 function readSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!d || d.v !== 1 || !d.val) return null; const ci = CHS.findIndex((c) => c.id === d.id); return ci >= 0 ? { ...d, ci } : null; } catch (e) { return null; } }
@@ -248,23 +257,24 @@ function endChapter(res) {
   const morning = res.morning ? `<div class="morning"><small>이튿날 아침 보고</small>${res.morning}</div>` : '';
   const gap = more && C0.day > 0 ? CHS[next].day - C0.day : 0;   /* 떠나는 밤 → 첫날 밤은 이어진 밤이라 배급이 없다 */
   const ration = more && gap > 0 ? `<div class="ration"><b>⏩ ${gap === 2 ? '이틀' : gap + '일'}이 흐른다 — ${CHS[next].day}일째 아침까지 배급을 어떻게 할까?</b><div class="rr">${RATION.map((r, i) => `<button data-i="${i}" class="${i === 1 ? 'mid' : ''}"><span>${r.ic}</span><b>${r.t}</b><small>${r.s}</small><i class="g">${r.gain ? '＋ ' + r.gain : ''}</i><i class="l">${r.loss ? '－ ' + r.loss : ''}</i><em>쌀 ${(r.per * gap).toFixed(1).replace('.0', '')}날 치</em></button>`).join('')}</div></div>` : '';
-  const html = `<div class="kick">${dayName(C0.day)} · ${CH.title}</div><h1>${res.head}</h1>${marks}${valRow(S.v, res.v0)}<ul class="why">${res.lines.map((l) => `<li>${l}</li>`).join('')}</ul>${quotes}${passed}${morning}${ration}${res.hist ? `<div class="hist">${res.hist}</div>` : ''}`;
+  const html = `<div class="kick">${dayName(S.v.day)} · ${CH.title}</div><h1>${res.head}</h1>${marks}${valRow(S.v, res.v0)}<ul class="why">${res.lines.map((l) => `<li>${l}</li>`).join('')}</ul>${quotes}${passed}${morning}${ration}${res.hist ? `<div class="hist">${res.hist}</div>` : ''}`;
   clearTimeout(S.resT); S.resT = setTimeout(() => {
-    const o = $('ov'); o.firstElementChild.innerHTML = html + `<div class="row">${more ? (gap > 0 ? '' : `<button id="nx">${dayName(CHS[next].day)} 「${CHS[next].title}」 →</button>`) : `<button id="go">스무아흐레를 돌아보며 →</button>`}<button id="re1" class="sec">이 날만 다시</button></div>`;
+    const o = $('ov'); o.firstElementChild.innerHTML = html + `<div class="row">${more ? (gap > 0 ? '' : `<button id="nx">${dayName(CHS[next].day)} 「${CHS[next].title}」 →</button>`) : `<button id="go">마흔이레를 돌아보며 →</button>`}<button id="re1" class="sec">이 날만 다시</button>${EARLY.includes(C0.id) && !S.tags.early ? '<button id="early" class="sec">🚪 이대로 성문을 연다</button>' : ''}</div>`;
     o.style.display = 'flex'; o.scrollTop = 0;
     for (const b of o.querySelectorAll('.ration button')) b.onclick = () => { resumeAudio(); passDays(RATION[+b.dataset.i], gap); o.style.display = 'none'; saveAt(next, S.v, S.tags); startChapter(next); };
     const nx = $('nx'); if (nx) nx.onclick = () => { resumeAudio(); o.style.display = 'none'; saveAt(next, S.v, S.tags); startChapter(next); };
-    const go = $('go'); if (go) go.onclick = () => { resumeAudio(); showMidEnd(); };
+    const go = $('go'); if (go) go.onclick = () => { resumeAudio(); showFinalEnd(); };
+    const ea = $('early'); if (ea) ea.onclick = () => askEarly(C0.day);
     const thisCh = S.ci; $('re1').onclick = () => { resumeAudio(); o.style.display = 'none'; S.v = clone(LAST.v0 || S.v); S.tags = clone(LAST.t0 || S.tags); startChapter(thisCh); };
   }, res.delay != null ? res.delay * 1000 : 1600);
 }
 /* 큰 날 사이: 쌀은 배급대로, 땔감은 밤마다 탄다. 땔감이 모자라면 군사들이 언다 */
 function passDays(r, n) { const V = S.v; S.tags.rations = [...(S.tags.rations || []), r.k];
-  /* 땔감은 밤마다 4. 모자라면 성 안 나무를 베어 버티되 군사들이 언다(한 번에 8까지만 빠진다 — 긴 사이에 값이 무너지지 않게) · 배급 기운은 나흘 치까지만 */
-  V.rice = Math.max(0, V.rice - r.per * n); const burn = 4 * n; if (V.wood >= burn) V.wood -= burn; else { const lack = burn - V.wood; V.wood = 0; S.tags.cutTrees = (S.tags.cutTrees || 0) + lack; for (const s in V.mor) V.mor[s] = clamp(V.mor[s] - Math.min(8, lack * 0.35), 0, 100); }
+  /* 땔감은 밤마다 4. 모자라면 성 안 나무를 베어 버티되 군사들이 언다(한 번에 2 + 날수의 반까지만 빠진다 — 긴 사이에 값이 무너지지 않게) · 배급 기운은 나흘 치까지만 */
+  V.rice = Math.max(0, V.rice - r.per * n); const burn = 4 * n; if (V.wood >= burn) V.wood -= burn; else { const lack = burn - V.wood; V.wood = 0; S.tags.cutTrees = (S.tags.cutTrees || 0) + lack; for (const s in V.mor) V.mor[s] = clamp(V.mor[s] - Math.min(2 + n * 0.5, lack * 0.35), 0, 100); }
   const k = Math.min(n, 4) / 4; for (const s in V.mor) V.mor[s] = clamp(V.mor[s] + r.mor * k, 0, 100); V.folk = clamp(V.folk + r.folk * k, 0, 100); }
 
-/* ───── 차례 2 끝: 스무아흐레까지(임금 판 가운데) ─────
+/* ───── 일기 ─────
    날마다 일기 한 줄: 1 · 3 · 5일째는 꼬리표로 짓고, 나머지 날은 그 날 모듈이 S.tags.diary[id] 에 넣은 한 줄을 쓴다. */
 function diaryLines(Tg) {
   const carts = Tg.carts || [], fireOut = Tg.fireOut || [], D = Tg.diary || {};
@@ -274,22 +284,61 @@ function diaryLines(Tg) {
     d03: Tg.quilt ? `사흘째 — 성을 돌아보았다(${(Tg.seenList || []).join(' · ') || '곳간'}). 솜옷은 ${({ sol: '군사들에게 먼저', folk: '백성에게 먼저', half: '반씩 나누어', none: '없어서 대신들 옷을 걷어' })[Tg.quilt] || '?'} 주었다.` : '',
     d05: Tg.d5 ? `닷새째 밤 — ${({ robe: '임금의 옷과 이불을 군사들에게 내주었다', house: '빈 집을 헐어 땔감으로 썼다', endure: '참으라고 했다' })[Tg.d5] || ''}. 화톳불 넷 가운데 ${Tg.fireLeft != null ? Tg.fireLeft : '?'}개가 새벽까지 탔다.${fireOut.length ? ` (${fireOut.map((k) => SIDES.find((s) => s.k === k).name).join(' · ')} 불이 꺼졌다)` : ''}` : '' };
   return CHS.map((c) => fixed[c.id] != null ? fixed[c.id] : D[c.id] || '').filter(Boolean); }
-function showMidEnd() {
-  const Tg = S.tags, V = S.v, keep = Math.round((avg(V.mor) + V.folk) / 2);
-  const star = keep >= 76 && V.rice >= 8 ? 3 : keep >= 50 ? 2 : 1;
-  const head = star === 3 ? '성 안의 사람들이 아직 함께 있다' : star === 2 ? '스무아흐레를 버텼다' : '지친 성';
-  const voice = V.voice > 15 ? '「끝까지 싸우자」 쪽으로 기울었다' : V.voice < -15 ? '「화친하자」 쪽으로 기울었다' : '두 목소리 가운데에 서 있다';
-  const html = `<div class="kick">임금 판 · 스무아흐레째까지(차례 2) 끝 · ${'★'.repeat(star)}${'☆'.repeat(3 - star)}</div><h1>${head}</h1>
-    ${valRow(V)}
-    <div class="why"><b>✍ 내가 걸어온 길</b><ul>${diaryLines(Tg).map((d) => `<li>${d}</li>`).join('')}</ul></div>
-    <div class="pass"><b>지금 성 안</b><span>👥 군사들과 백성의 마음 ${keep} — 성문을 나서는 날 함께 나설 사람의 수가 된다</span><span>⚖ 저울은 ${voice}</span><span>🍚 쌀 앞으로 ${Math.round(V.rice)}날 · 🔥 땔감 ${Math.round(V.wood)}</span>
-      <span>💥 ${(Tg.carts || []).includes('powder') ? '화약 수레를 들였다 — 서른닷새째 기습에서 쓴다' : '화약 수레가 없다 — 서른닷새째 기습이 어렵다'}</span><span>🏚 ${Tg.d5 === 'house' ? '헐린 집 — 백성 판에서 닷새째에 헐리는 집이 분이네 집이다' : '헐리지 않은 집 — 백성 판의 분이네 집은 그대로 선다'}</span></div>
-    <div class="hist"><b>진짜 역사는</b><br>청군이 남한산성을 포위하자 성안의 신하들은 <b>청과 끝까지 싸우자는 쪽</b>과 <b>청에 항복하고 전쟁을 끝내자는 쪽</b>으로 의견이 나뉘었다(지도서: 김상헌 등 척화파 · 최명길 등 주화파). 추위와 배고픔으로 전쟁 상황은 점점 어려워졌고, 포위를 뚫을 가능성도 점점 사라졌다.<br><small>격문을 들고 나간 사람 · 구원군 장면의 세 선택 · 장터의 다툼 · 찢어진 편지를 맞추는 놀이 · 청의 답장에 적힌 말 · 모든 숫자는 놀이로 꾸민 것이다. 「마흔이레」 「쌀 쉰 날 치」 같은 숫자는 설계를 따랐고 지도서에서 찾지 못했다.</small></div>
-    <div class="hist" style="color:#3a5a3a"><b>너라면?</b> 김상헌 「죽더라도 떳떳하게 싸워야 합니다」 · 최명길 「백성이 살아야 나라도 있습니다」 — 너는 어느 신하의 말을 따르겠는가? 까닭도 한 줄.</div>
-    <p class="night">⏩ 다음 차례에 이어진다 — 서른닷새째 「말을 잡다」 · 서른여드레째 「떠나는 사람들」 · 마흔이틀째 「섬이 무너졌다」 · 마흔닷새째 「마지막 회의」 · 마흔이레째 「성문을 나서다」. 지금 값은 이 기기에 남겨 둔다(로그인한 자리).</p>
+/* ───── 차례 3 끝: 마흔이레(임금 판 끝) — 끝 넷(이야기설계 v1 「끝은 넷」) ─────
+   지켜 낸 사람들 ★★★ · 마흔이레 ★★ · 너무 늦은 문 ★ · 너무 이른 문(별 없음 — 꾸민 끝).
+   함께 나선 사람 = 백 명 가운데(군사 쉰 · 백성 쉰) — 놀이 숫자. 날마다 모듈이 S.tags.diary[id] 에 한 줄. */
+const EARLY = ['d03', 'd05', 'd09'];
+const ENDS = {
+  kept: { name: '지켜 낸 사람들', line: '땔감과 쌀을 나누고, 무리한 싸움을 피하고, 때를 놓치지 않았다. 가장 많은 사람이 함께 성문을 나섰다.' },
+  forty7: { name: '마흔이레', line: '역사와 비슷하게 — 많이 잃었지만 성은 무너지지 않았다.' },
+  late: { name: '너무 늦은 문', line: '끝까지 버티다 쌀이 떨어졌다. 성벽이 무너지고 가장 많이 잃었다.' },
+  early: { name: '너무 이른 문', line: '열흘도 안 돼 성문을 열었다. 사람은 살렸다. 그러나 군사들이 등을 돌리고, 김상헌이 떠났다. 「싸워 보지도 않았다.」' } };
+function endingOf() {
+  const Tg = S.tags, V = S.v, keep = Math.round((avg(V.mor) + V.folk) / 2), mak = Tg.mak || 'ok';
+  const late = !Tg.early && (Tg.d45 === 'hold' || (V.rice <= 0.5 && Tg.d42 === 'hold'));   /* 끝까지 버티다(45일째 「아직」 · 또는 42일째 「버틴다」로 쌀이 바닥) */
+  /* 함께 나서는 사람: 군사 = 기운의 반 − 38일째 성벽을 넘어간 무리(하나에 3) − 35일째 북문 밖에서 못 돌아온 몫 · 백성 = 마음의 반 */
+  const k = late ? 0.6 : 1, gone = ((Tg.d38 && Tg.d38.let) || 0) * 3 + (Tg.d35 === 'raid' ? Math.round((1 - (Tg.raidBack || 0.6)) * 12) : 0);
+  const sol = Math.round(clamp((avg(V.mor) / 2 - gone) * k * (Tg.early ? 0.45 : 1), 2, 50)), folk = Math.round(clamp(V.folk / 2 * k, 2, 50));
+  const key = Tg.early ? 'early' : late ? 'late' : sol + folk >= 72 && (mak === 'ok' || mak === 'hurt') ? 'kept' : 'forty7';
+  const star = { early: 0, late: 1, kept: 3, forty7: 2 }[key];
+  return { key, star, keep, sol, folk, mak, late, name: ENDS[key].name, line: ENDS[key].line }; }
+function whatIf(Tg) {
+  const W = [];
+  if (Tg.early) W.push(['열흘 안에 성문을 열지 않았다면?', '추위와 배고픔을 함께 견디며 「한 번은 버텨 봤다」는 마음이 남았을지도 모른다. 그 대신 더 많은 사람이 지쳤을 것이다.']);
+  if (Tg.d25 === 'kim') W.push(['스무닷새째에 최명길의 편지를 따랐다면?', '시간을 벌어 백성의 마음이 덜 꺾였을지도. 그러나 「싸우자」던 군사들은 고개를 떨궜을 것이다.']);
+  else if (Tg.d25 === 'letter') W.push(['스무닷새째에 김상헌의 말을 따랐다면?', '네 쪽 성벽의 기운은 올랐겠지만, 청의 답장은 더 거칠었을지도 모른다.']);
+  else if (Tg.d25) W.push(['스무닷새째에 누구 말이든 따랐다면?', '답하지 않은 밤 — 두 신하 모두 말이 줄었다.']);
+  if (Tg.d35 === 'raid') W.push(['서른닷새째에 말을 잡았다면?', '쌀이 며칠 늘고 북문 밖에서 잃은 사람도 없었을 것이다. 다만 「한 번은 싸워 봐야 한다」던 장수들의 마음은 식었을지도.']);
+  else if (Tg.d35) W.push(['서른닷새째에 성문을 열고 기습했다면?', '한 번은 이겨 보고 싶었던 마음 — 그러나 북문 밖은 함정이었다. 막동이가 돌아오지 못했을 수도 있다.']);
+  if (Tg.d42 === 'hold') W.push(['마흔이틀째에 성문을 나서기로 했다면?', '대포 아래서 버틴 날들만큼 쌀과 사람을 아꼈을 것이다.']);
+  else if (Tg.d42) W.push(['마흔이틀째에 그래도 버텼다면?', '대포는 날마다 성벽을 부쉈을 것이고, 쌀은 「앞으로 닷새」에서 바닥으로 갔을 것이다.']);
+  if (!(Tg.carts || []).includes('wood')) W.push(['첫날 땔감 수레를 끌고 왔다면?', '닷새째 성벽의 밤에 불이 더 오래 탔을 것이다.']);
+  return W.slice(0, 3); }
+function askEarly(day) {
+  const o = $('ov'), row = o.querySelector('.row'); if (!row || o.querySelector('.early')) return; row.style.display = 'none';
+  const d = document.createElement('div'); d.className = 'early';
+  d.innerHTML = `<b>🚪 ${dayName(day)} — 아직 열흘도 지나지 않았다.</b><span>지금 성문을 열고 청과 화친하면 사람은 살릴 수 있다. 그러나 군사들은 「싸워 보지도 않았다」고 할 것이다. 정말 열까?</span><div class="row"><button id="eyes">성문을 연다</button><button id="eno" class="sec">아니다 — 버틴다</button></div>`;
+  row.after(d); d.scrollIntoView({ block: 'nearest' });
+  $('eyes').onclick = () => { resumeAudio(); o.style.display = 'none'; S.tags.early = day; S.tags.diary = { ...(S.tags.diary || {}) }; startChapter(IDX('d47')); };
+  $('eno').onclick = () => { d.remove(); row.style.display = ''; }; }
+function showFinalEnd() {
+  const Tg = S.tags, V = S.v, E = endingOf(), W = whatIf(Tg), vc = Tg.vc || { f: 0, p: 0 };
+  const makIn = E.mak !== 'lost', mk = { ok: '🧒 막동이가 곁에 서 있다', hurt: '🧒 막동이가 다리를 절며 곁에 서 있다', hurt2: '🧒 막동이는 크게 다쳐 동무들이 들것에 실어 데리고 나왔다', lost: '🧒 막동이는 북문 밖에서 돌아오지 못했다' }[E.mak] || '';
+  const dots = (n, cls, mark) => Array.from({ length: 50 }, (_, i) => `<i class="${i < n ? cls : ''}${mark && i === 0 && i < n ? ' m' : ''}"></i>`).join('');
+  const stars = E.star ? '★'.repeat(E.star) + '☆'.repeat(3 - E.star) : '별 없음 · 꾸민 끝';
+  const lines = diaryLines(Tg);
+  const html = `<div class="kick">임금 판 끝 · ${Tg.early ? dayName(Tg.early + 1) : '마흔이레째'} · ${stars}</div><h1>${E.name}</h1><p class="lead2">${E.line}</p>
+    <div class="score"><b>👥 함께 성문을 나선 사람 — 백 명 가운데 ${E.sol + E.folk}명</b><div class="ppl"><em>🛡 군사</em><div>${dots(E.sol, 's', makIn)}</div><em>👥 백성</em><div>${dots(E.folk, 'f')}</div></div><small>🛡 군사 ${E.sol}/50 · 👥 백성 ${E.folk}/50 · ${mk}${E.mak === 'hurt2' ? '' : ''} <span class="note">(놀이 숫자 — 군사들과 백성의 마음으로 센다)</span></small></div>
+    <div class="why"><b>✍ 내 ${Tg.early ? "열흘" : "마흔이레"} — ${lines.length}줄</b><ol class="tl">${lines.map((d) => `<li>${d}</li>`).join('')}</ol></div>
+    ${W.length ? `<div class="pass"><b>🛤 가 보지 않은 길</b>${W.map((w) => `<span>${w[0]} <small>— ${w[1]}</small></span>`).join('')}</div>` : ''}
+    <div class="hist"><b>진짜 역사는</b><br>청은 조선에 임금과 신하의 관계를 요구했고, 조선이 거부하자 쳐들어왔다(병자호란). 인조는 남한산성으로 피했으나 곧 청군에 포위됐다. 성안의 신하들은 <b>끝까지 싸우자는 쪽</b>(김상헌 등)과 <b>항복하고 전쟁을 끝내자는 쪽</b>(최명길 등)으로 나뉘었다. 추위와 배고픔으로 전쟁 상황이 더욱 어려워지자 결국 인조는 청에 항복했다. 청과 조선은 임금과 신하의 관계를 맺었고, <b>왕자를 비롯한 많은 백성이 청에 인질과 포로로 끌려갔다.</b> 싸우자던 김상헌도, 화친하자던 최명길도 나라를 걱정한 사람이었다.<br><small>사회 5-2 지도서 198쪽. 「마흔이레」라는 날수 · 성문을 나선 날의 모습 · 왕자의 옷 보따리 · 막동이 · 모든 숫자는 놀이로 꾸민 것이다(지도서에서 찾지 못했다).${Tg.early ? ' 「너무 이른 문」은 실제로 없었던 일이다 — 빨리 항복하는 것이 정답이 아니라는 것을 보여 주려고 넣었다.' : ''}</small></div>
+    <div class="you"><b>너라면?</b><div class="vs"><span>⚔ 「싸우자」 쪽을 고른 날 <b>${vc.f}</b></span><span>🕊 「화친하자」 쪽을 고른 날 <b>${vc.p}</b></span></div>
+      <p>반 친구들은? 손을 들어 세어 보자 — 싸우자 <input type="number" min="0" max="60" id="cf"> 명 · 화친하자 <input type="number" min="0" max="60" id="cp"> 명</p>
+      <p>김상헌 「죽더라도 떳떳하게 싸워야 합니다」 · 최명길 「백성이 살아야 나라도 있습니다」 — 너는 어느 신하의 말을 따르겠는가? 까닭도 한 줄.</p></div>
+    <p class="night">🔒 다음 — 병사 판(막동이 · 동쪽 성벽)이 열린다: 임금이 고른 대로 겪는다.</p>
     <div class="row"><button id="go">처음 화면으로</button><button id="re" class="sec">처음부터 다시</button></div>`;
   const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; remember(o.firstElementChild); S.mode = 'end';
-  try { localStorage.setItem(KING_KEY, JSON.stringify({ v: 1, upto: CHS[CHS.length - 1].day, val: V, tags: Tg, star, at: Date.now() })); } catch (e) { /* 그대로 */ }
+  try { localStorage.setItem(KING_KEY, JSON.stringify({ v: 2, upto: 47, done: true, end: E.key, star: E.star, keep: E.keep, sol: E.sol, folk: E.folk, mak: E.mak, val: V, tags: Tg, at: Date.now() })); } catch (e) { /* 그대로 */ }
   clearSave();
   $('go').onclick = () => { o.style.display = 'none'; showTitle(); };
   $('re').onclick = () => { resumeAudio(); o.style.display = 'none'; S.v = clone(V0); S.tags = {}; startChapter(0); };
@@ -362,7 +411,7 @@ function showTitle() {
   setGates({ S: false, E: false, N: false, W: false });
   document.body.classList.add('titling'); $('ov').style.display = 'none';
   const d = readSave(), kg = king();
-  const where = d ? `📍 지금 — ${dayName(CHS[d.ci].day)} 「${CHS[d.ci].title}」 앞 · 쌀 앞으로 ${Math.round(d.val.rice)}날` : kg ? `📍 ${kg.upto >= 29 ? '스무아흐레째까지' : '첫 사흘을'} 마쳤다(${'★'.repeat(kg.star || 1)}) — ${kg.upto >= 29 ? '서른닷새째 「말을 잡다」는 다음 차례에 열린다' : '처음부터 다시 하면 아흐레째 「격문」까지 이어진다'}` : '📍 처음 — 「한양을 떠나는 밤」부터';
+  const where = d ? `📍 지금 — ${dayName(CHS[d.ci].day)} 「${CHS[d.ci].title}」 앞 · 쌀 앞으로 ${Math.round(d.val.rice)}날` : kg && kg.done ? `📍 임금 판을 마쳤다 — 「${(ENDS[kg.end] || ENDS.forty7).name}」 ${kg.star ? '★'.repeat(kg.star) : '(꾸민 끝)'} · 함께 나선 사람 ${(kg.sol || 0) + (kg.folk || 0)}명 · 병사 판은 다음 차례에 열린다` : kg ? `📍 ${kg.upto >= 29 ? '스무아흐레째까지' : '첫 사흘을'} 마쳤다 — 처음부터 다시 하면 마흔이레째 「성문을 나서다」까지 이어진다` : '📍 처음 — 「한양을 떠나는 밤」부터';
   const el = $('title');
   el.innerHTML = `<div class="tbox"><div class="kick">시간 탐험대 · 조선 · 병자호란</div><h1>남한산성<span>마흔이레</span></h1>
     <p class="lead">청나라 군대가 쳐들어와 임금과 군사와 백성이 남한산성에 갇혔다. 밖은 눈보라와 적이다.<br><b>이 판은 싸워서 이길 수 없다.</b> 이기는 것은 — 성문을 나서는 날, <b>얼마나 많은 사람이 함께 나서느냐</b>다.</p>
@@ -371,10 +420,12 @@ function showTitle() {
     <div class="sh">누구로 할까 — 자리 셋 · 내가 내린 명령을 내가 겪는다</div><div class="roles">${ROLES.map((r) => `<div class="role ${r.open ? 'open sel' : 'off'}"><b>${r.name}${r.first ? ' · 첫 판' : ''}</b><small>${r.who}</small><span>할 수 있는 일 — ${r.can}</span><span>못 하는 일 — ${r.cant}</span>${r.open ? '' : `<i>🔒 ${r.why}</i>`}</div>`).join('')}</div>
     <p class="keys">${ctl.isTouch ? '왼쪽 동그라미로 걷기 · 뛰기 · 보기(꾹)' : '방향키 걷기 · Shift 뛰기 · <b>Space 꾹</b> 멀리 보기 · V 시점 · Q/E 돌려 보기 · 숫자 1~3 카드 고르기'}<br>노란 고리 안에 <b>가만히 서면</b> 그 일을 한다 · 날이 끝날 때마다 저장(로그인한 자리)</p>
     <div class="tbtn">${d ? `<button id="cont">이어서 하기 — ${dayName(CHS[d.ci].day)} ${CHS[d.ci].title}</button>` : ''}<button id="go" class="${d ? 'sec' : ''}">${d ? '처음부터' : '「한양을 떠나는 밤」 시작'}</button></div>
+    <label class="gentle"><input type="checkbox" id="gentle"${gentle() ? ' checked' : ''}> 낮은 학년 — 막동이를 잃는 길 대신 「크게 다쳤다」로</label>
     <p class="foot">설계: 시간 탐험대 큰 판 셋 v1 ④ · 교과서에 나오는 역사(5학년 2학기 사회)를 바탕으로, 사람과 숫자는 놀이로 꾸몄다.</p></div>`;
   el.classList.add('on');
   const begin = (i) => { resumeAudio(); el.classList.remove('on'); const id = CHS[i].id; S.v = { ...clone(V0), ...clone(PRESET[id] || {}) }; S.tags = clone(PRESET_T[id] || {}); startChapter(i); };
   $('go').onclick = () => begin(Q.get('ch') ? IDX(Q.get('ch')) : 0);
+  $('gentle').onchange = (e) => { try { localStorage.setItem(GENTLE_KEY, e.target.checked ? '1' : '0'); } catch (er) { /* 그대로 */ } };
   const cb = $('cont'); if (cb) cb.onclick = () => { resumeAudio(); el.classList.remove('on'); S.v = clone(d.val); S.tags = clone(d.tags || {}); startChapter(d.ci, true); };
 }
 canvas.addEventListener('pointerdown', () => { if (cardT > 0) cardT = 0.01; });
@@ -391,6 +442,7 @@ window.__scene = { S, ctl, cam, scene, ppl, pads, forest, fort, snow, CHS, info:
   go(ci = 0, v, tg) { if (typeof ci === 'string') ci = IDX(ci); $('title').classList.remove('on'); $('ov').style.display = 'none'; const id = CHS[ci].id; S.v = { ...clone(V0), ...clone(PRESET[id] || {}), ...(v ? clone(v) : {}) }; S.tags = { ...clone(PRESET_T[id] || {}), ...(tg ? clone(tg) : {}) }; startChapter(ci); cardT = 0.01; },
   step(sec, dt = 1 / 30) { for (let i = 0; i < sec / dt; i++) { update(dt); view(dt); mis.update(dt, S.mode === 'play'); } },
   frame(n = 1) { for (let i = 0; i < n; i++) step(1 / 30); }, settle() { for (let i = 0; i < 60; i++) view(1 / 30); },
+  early(day = 9) { S.tags.early = day; startChapter(IDX('d47')); cardT = 0.01; }, ending: () => endingOf(), final: () => showFinalEnd(),
   next() { const b = document.querySelector('#ov #go'); if (b && $('ov').style.display !== 'none') b.click(); },
   ration(i = 1) { if ($('ov').style.display === 'none') return false; const b = document.querySelectorAll('#ov .ration button')[i] || document.querySelector('#ov #nx'); if (b) { b.click(); return true; } return false; },
   key(code, down) { ctl.keys[code] = down; }, scope: setScope, pick, refreshTasks, readSave, clearSave, H: Hq, gy, showTitle, blocked, val, hud,
