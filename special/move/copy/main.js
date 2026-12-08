@@ -7,6 +7,7 @@ import { createStage } from '../landscape/stage.js?v=2';
 import { sense } from '../../js/sense.js';
 import { loadCast } from './actors.js?v=1';
 import { createCopy } from './place.js?v=1';
+import { createBody, puppet } from './body.js?v=1';
 
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
@@ -21,9 +22,15 @@ sense.on((v) => stage.applySense(v));
 window.addEventListener('resize', () => stage.setSize(...size()));
 const place = stage.use('copy');
 
-const step = (dt) => { if (!(dt > 0)) return; stage.tick(dt); };
+// ── 몸 인식: 아이의 팔이 주인공의 팔이 된다. 쓸 수 없으면(카메라가 없거나 막혔으면) 누르기로 하는 길로 간다
+const body = createBody(); place.body = body;
+const wantBody = q.get('input') !== 'cards' && !shot;
+if (wantBody) body.start();
+
+let simT = 0, act = null;
+const step = (dt) => { if (!(dt > 0)) return; if (shot) { simT += dt * 1000; if (act) body.feed(act(simT / 1000), simT); body.tick(simT); } else body.tick(); stage.tick(dt); };
 if (shot) {
-  window.__s = { stage, sense, place, run(sec, d = 1 / 30) { for (let t = 0; t < sec - 1e-9; t += d) step(Math.min(d, sec - t)); stage.render(); } };
+  window.__s = { stage, sense, place, body, puppet, child(fn) { act = fn; }, run(sec, d = 1 / 30) { for (let t = 0; t < sec - 1e-9; t += d) step(Math.min(d, sec - t)); stage.render(); } };
   window.__s.run(0.1);
 } else {
   window.__copy = place;
