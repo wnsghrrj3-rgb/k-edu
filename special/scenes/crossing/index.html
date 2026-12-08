@@ -10,12 +10,62 @@
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #veil { position: fixed; inset: 0; background: #dfe7ea; transition: opacity 1.2s ease; pointer-events: none; }
   #veil.off { opacity: 0; }
+  .glass { background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px; box-shadow: 0 8px 24px rgba(31, 42, 48, 0.16); }
+  /* 안내 판과 단계별 설명(편의점과 같은 짜임) */
+  #intro { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(31, 42, 48, 0.18); transition: opacity 0.8s ease; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; user-select: text; -webkit-user-select: text; }
+  #intro.off { opacity: 0; pointer-events: none; }
+  #intro .panel { width: min(640px, 100%); max-height: 100%; overflow: auto; padding: clamp(16px, 3vh, 30px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.82); }
+  #intro h1 { margin: 0 0 clamp(6px, 1.2vh, 10px); font-size: clamp(20px, 3.2vh, 27px); word-break: keep-all; line-height: 1.25; }
+  #intro h2 { margin: clamp(10px, 1.8vh, 14px) 0 4px; font-size: clamp(13px, 1.9vh, 15px); color: #4d5f68; font-weight: 700; }
+  #intro p { margin: 0; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.55; word-break: keep-all; }
+  #intro .eye { font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; font-weight: 700; margin-bottom: 6px; }
+  #intro .do { margin: 0; padding: 0 0 0 1.4em; font-size: clamp(13.5px, 1.9vh, 16px); line-height: 1.6; word-break: keep-all; }
+  #intro .do b { font-weight: 700; }
+  #intro .go { display: flex; gap: 12px; margin-top: clamp(14px, 2.6vh, 22px); flex-wrap: wrap; }
+  #intro .go button { flex: 1 1 200px; min-height: 56px; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; color: #1f2a30; font: 700 clamp(16px, 2.3vh, 19px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  #intro .go button[data-m="explain"] { background: #1f2a30; color: #fff; border-color: #1f2a30; }
+  #intro .go button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  #intro small { display: block; margin-top: clamp(10px, 1.8vh, 16px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; line-height: 1.5; word-break: keep-all; }
+  #cap { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(860px, calc(100vw - 24px)); padding: 12px 18px; box-sizing: border-box; background: rgba(255, 255, 255, 0.84); font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+  #cap.on { opacity: 1; }
+  #cap.swap { opacity: 0; transition-duration: 0.25s; }
+  #cap.end { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
+  #cap .n { margin: 0 0 4px; font-size: clamp(12px, 1.8vh, 14px); font-weight: 700; color: #2f7f86; }
+  #cap p { margin: 0; display: flex; gap: 12px; align-items: baseline; font-size: clamp(14px, 2.1vh, 17px); line-height: 1.5; word-break: keep-all; }
+  #cap p + p { margin-top: 4px; color: #3b4a52; }
+  #cap b { flex: 0 0 auto; width: 9em; white-space: nowrap; font-size: 0.82em; color: #4d5f68; }
+  @media (max-width: 760px) { #cap { padding: 10px 12px; } #cap p { display: block; } #cap b { display: block; width: auto; } }
+  #end { position: fixed; z-index: 5; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 16px; opacity: 0; transition: opacity 1.2s ease; }
+  #end.on { opacity: 1; }
+  #end button { min-width: min(34vw, 200px); min-height: 60px; padding: 12px 20px; cursor: pointer; font: 700 clamp(16px, 2.4vh, 20px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; background: rgba(255, 255, 255, 0.82); }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
 </head>
 <body>
-<canvas id="view" aria-label="인도 끝에서 본 횡단보도. 건너편에 신호등과 편의점이 보입니다."></canvas>
+<canvas id="view" aria-label="횡단보도가 있는 동네 길. 장면 속 물체를 눌러 차례로 건넙니다."></canvas>
 <div id="veil"></div>
-<script type="module" src="main.js?v=1"></script>
+<div id="end" hidden><button class="glass" type="button" data-a="again">한 번 더</button><button class="glass" type="button" data-a="back">돌아가기</button></div>
+<div id="cap" class="glass" hidden aria-live="polite"><div class="n" data-k="n"></div><p><b>지금 할 일</b><span data-k="do"></span></p><p><b>이렇게 만든 까닭</b><span data-k="why"></span></p></div>
+<div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
+  <p class="eye">장면 · 지역사회</p>
+  <h1 id="intro-t">횡단보도 건너기</h1>
+  <h2>무엇인가</h2>
+  <p>신호등이 있는 동네 횡단보도를 건너는 차례를 3D 장면으로 미리 겪어 봅니다. 화면에서는 몇 번이든 안전하게, 똑같은 길에서 연습할 수 있습니다.</p>
+  <h2>하는 방법</h2>
+  <p>장면 속의 물체를 손가락이나 마우스로 한 번 누르면 아이가 움직입니다. 끌거나 길게 누르지 않습니다. 어디를 눌러야 할지 모르면 잠깐 기다리세요. 눌러야 할 곳이 노랗게 밝아집니다.</p>
+  <ol class="do">
+    <li><b>발자국 자리</b>를 누르면 인도 끝 멈춤선 앞에 섭니다.</li>
+    <li><b>건너편 신호등</b>을 누르면 신호등이 크게 보입니다.</li>
+    <li>빨간불 동안은 <b>누르지 않고 기다립니다.</b> 신호등 옆 막대가 줄어듭니다.</li>
+    <li>초록불이 되면 <b>신호등</b>을 한 번 더 누릅니다.</li>
+    <li><b>왼쪽 찻길</b>을 눌러 차가 멈췄는지 봅니다.</li>
+    <li><b>오른쪽 찻길</b>을 눌러 차가 멈췄는지 봅니다.</li>
+    <li><b>횡단보도</b>를 누르면 손을 들고 끝까지 걸어갑니다.</li>
+    <li><b>건너편 인도</b>를 누르면 인도로 올라서고 끝납니다.</li>
+  </ol>
+  <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
+  <small>「설명과 함께 보기」는 단계마다 화면 아래에 지금 누를 곳을 알려 줍니다. 「아이처럼 해 보기」는 글 없이 장면만 나옵니다. 틀림이나 시간 제한은 없습니다. 화면에서 해냈어도 진짜 길에서는 반드시 어른과 함께 건넙니다.</small>
+</div></div>
+<script type="module" src="main.js?v=2"></script>
 </body>
 </html>

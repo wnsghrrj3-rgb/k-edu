@@ -12,6 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from '../store/textures.js';
+import { createFlow } from './flow.js?v=2';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -126,7 +127,8 @@ export async function createScene(canvas, opt = {}) {
   });
   const carGlass = new THREE.MeshPhysicalMaterial({ name: 'car_glass', color: 0x0c1114, roughness: 0.04, metalness: 0, ior: 2.3, envMapIntensity: 2.4 });   // 안은 어둡게만 보이고 겉에 하늘과 건물이 비친다
   xr.traverse((o) => { if (o.isMesh && o.material.name === 'car_glass') o.material = carGlass; });
-  for (const n of ['x_bldg_a', 'x_bldg_b']) { const m = xm.get(n); if (m) { m.normalMap = tex.plaster; m.normalScale.set(0.25, 0.25); } }
+  { const same = { x_asphalt: 'asphalt', x_sidewalk: 'sidewalk', x_curb: 'curb', x_line: 'road_line', x_bldg_a: 'bldg_d', x_bldg_b: 'bldg_c' };      // 이어 붙인 길과 건물은 편의점 거리의 재질을 그대로 쓴다
+    xr.traverse((o) => { if (o.isMesh && same[o.material.name] && M(same[o.material.name])) o.material = M(same[o.material.name]); }); }
   { const m = xm.get('x_win'); if (m) { m.roughness = 0.06; m.metalness = 0; m.envMapIntensity = 2.2; } }
   { const m = xm.get('car_head'); if (m) m.emissiveIntensity = 0.12; }
   { const m = xm.get('car_rim'); if (m) m.envMapIntensity = 1.4; }
@@ -169,10 +171,10 @@ export async function createScene(canvas, opt = {}) {
     decal(ln.stop - 0.22, ln.stop + 0.22, ya, yb, RZ + 0.006, 110, (x, y) => worn(x, y, Math.min(x - ln.stop + 0.22, ln.stop + 0.22 - x, y - ya, yb - y)));
   // 길 가장자리의 노란 줄(횡단보도 앞에서 끊긴다)
   for (const ye of [X.road.y0 + 0.32, X.road.y1 - 0.32])
-    for (const [xa, xb] of [[-15.5, XW.x0 - 0.5], [XW.x1 + 0.5, 15.5]])
+    for (const [xa, xb] of [[-51, -25], [-25, XW.x0 - 0.5], [XW.x1 + 0.5, 25], [25, 51]])
       decal(xa, xb, ye - 0.075, ye + 0.075, RZ + 0.006, 60, (x, y) => { const r = worn(x, y * 3, Math.min(y - ye + 0.075, ye + 0.075 - y, x - xa, xb - x)); return [r[0] * 0.95, r[1] * 0.78, r[2] * 0.26, r[3] * 0.9]; });
   // 찻길의 바퀴 자국과 얼룩(아스팔트가 한 가지 색으로 보이지 않게)
-  decal(-15.5, 15.5, X.road.y0 + 0.02, X.road.y1 - 0.02, RZ + 0.003, 28, (x, y) => {
+  for (const [xa, xb] of [[-51, -17], [-17, 17], [17, 51]]) decal(xa, xb, X.road.y0 + 0.02, X.road.y1 - 0.02, RZ + 0.003, 24, (x, y) => {
     const t = track(y), big = nA(x * 0.5 + 9, y * 0.9), mid = nB(x * 2.2, y * 5);
     let a = t * (0.1 + 0.16 * mid) + 0.12 * sm(0.5, 0.85, big);
     for (const ln of [LN.near, LN.far]) { const dx = (x - (ln.stop - ln.dir * 1.6)) / 2.2, dy = (y - ln.y) / 0.5; a += 0.2 * Math.exp(-dx * dx - dy * dy) * (0.5 + mid); }   // 멈춤선 앞, 차가 서던 자리의 얼룩
@@ -241,27 +243,20 @@ export async function createScene(canvas, opt = {}) {
     carLamps.push(set);
   }
 
-  // ── 차. 걷는 사람이 빨간불이면 차가 지나가고(지금은 멈춘 그림 한 장), 초록불이면 멈춤선 앞에 서 있다
+  // ── 차와 신호. 움직임은 flow.js 가 맡는다
   const cars = {};
   for (const name of Object.keys(X.cars)) cars[name] = xr.getObjectByName(name);
-  const putCar = (name, lane, cx) => { const c = cars[name]; if (!c) return; c.position.copy(B(cx, lane.y, RZ)); c.rotation.y = lane.dir > 0 ? 0 : Math.PI; };
-  const st = { t: 0, light: 'red' };
-  function setLight(v, left = 0.6) {
-    st.light = v === 'green' ? 'green' : 'red'; const red = st.light === 'red';
+  const st = { t: 0 }; let pedNow = '', barNow = -1;
+  // 걷는 사람 신호: v = 'red' | 'green', left = 남은 시간(0~1), bright = 알아본 순간 더 밝게, nudge = 빨간불에 횡단보도를 눌렀을 때 은은하게
+  function setPed(v, left = 1, bright = 0, nudge = 0) {
+    const red = v !== 'green', k = Math.sin(Math.min(1, nudge) * Math.PI);
     for (const s of signals) {
-      s.lamps.red.m.material.color.setScalar(red ? 1.5 : 0.07); s.lamps.green.m.material.color.setScalar(red ? 0.07 : 1.45);
-      s.lamps.red.h.material.opacity = red ? 0.5 : 0; s.lamps.green.h.material.opacity = red ? 0 : 0.5;
-      drawBar(s, left, red ? '#ff5a44' : '#3cf0a8');
+      s.lamps.red.m.material.color.setScalar(red ? 1.5 + 0.5 * k : 0.07); s.lamps.green.m.material.color.setScalar(red ? 0.07 : 1.45 + 0.5 * bright);
+      s.lamps.red.h.material.opacity = red ? 0.5 + 0.4 * k : 0; s.lamps.green.h.material.opacity = red ? 0 : 0.5 + 0.4 * bright;
     }
-    for (const set of carLamps) { set[0].material.color.set(red ? 0x1a0d0c : 0xff4534); set[1].material.color.set(0x191508); set[2].material.color.set(red ? 0x3cf09a : 0x0c1a12); }
-    const C = X.cars, gap = 0.45;
-    if (red) {   // 차의 차례. 횡단보도를 막 지난 차 둘
-      putCar('car2', LN.far, XW.x0 - 0.7 + C.car2.rear); putCar('car3', LN.far, XW.x1 + 3.5 + C.car3.front);
-      putCar('car1', LN.near, 9.6); putCar('car4', LN.near, -12.5);
-    } else {     // 멈춤선 앞에 선 차
-      putCar('car1', LN.near, LN.near.stop - gap - C.car1.front); putCar('car4', LN.near, LN.near.stop - gap - C.car1.len - 1.6 - C.car4.front);
-      putCar('car2', LN.far, LN.far.stop + gap + C.car2.front); putCar('car3', LN.far, LN.far.stop + gap + C.car2.len + 1.6 + C.car3.front);
-    }
+    const bar = Math.round(left * 10);
+    if (v !== pedNow || bar !== barNow) { for (const s of signals) drawBar(s, left, red ? '#ff5a44' : '#3cf0a8'); barNow = bar; }
+    if (v !== pedNow) { for (const set of carLamps) { set[0].material.color.set(red ? 0x1a0d0c : 0xff4534); set[1].material.color.set(0x191508); set[2].material.color.set(red ? 0x3cf09a : 0x0c1a12); } pedNow = v; }
   }
 
   // ── 빛: 맑은 낮. 해는 왼쪽 뒤 높은 곳에 있어 이쪽 가로수의 그림자가 인도 끝과 횡단보도에 드리운다
@@ -297,8 +292,8 @@ export async function createScene(canvas, opt = {}) {
     actors[name] = { holder, mixer, clips, now: null };
   }
   const place = (a, x, y, yaw) => { if (!a) return; a.holder.position.copy(B(x, y, 0)); a.holder.rotation.y = yaw; };
-  const play = (a, clip) => { if (!a || !a.clips[clip]) return; a.clips[clip].reset().play(); a.now = clip; };
-  place(actors.kid, ...X.kid); play(actors.kid, 'idle');
+  const play = (a, clip, fade = 0.35) => { if (!a || !a.clips[clip] || a.now === clip) return; const next = a.clips[clip]; next.reset().play(); if (a.now) a.clips[a.now].crossFadeTo(next, fade, false); a.now = clip; };
+  play(actors.kid, 'idle', 0);
   place(actors.customer, ...X.waiting); play(actors.customer, 'idle');
   place(actors.clerk, SP.clerk[0], SP.clerk[1], SP.clerk[2]); play(actors.clerk, 'idle');
   if (actors.clerk) actors.clerk.mixer.setTime(1.3); if (actors.customer) actors.customer.mixer.setTime(2.1);
@@ -337,35 +332,48 @@ export async function createScene(canvas, opt = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 
   // ── 카메라. 화면 「나」: 인도 끝, 아이의 어깨 뒤
-  const cam = { pos: B(...X.cam_na), look: B(...X.cam_na_look) };
+  const cam = { pos: B(...X.cam_na), look: B(...X.cam_na_look), zoom: 1, to: { pos: B(...X.cam_na), look: B(...X.cam_na_look), zoom: 1 }, follow: null, baseFov: 54 };
   let W = 0, Hh = 0;
   function resize(w, h, dpr = 1) {
     const px = Math.min(dpr, Q.px) * (Q.px < 1 ? Q.px : 1);
     const pw = Math.max(2, Math.round(w * px)), ph = Math.max(2, Math.round(h * px));
     if (pw === W && ph === Hh) return; W = pw; Hh = ph;
     renderer.setPixelRatio(1); renderer.setSize(W, Hh, false); composer.setSize(W, Hh); gtao.setSize(W, Hh);
-    camera.aspect = W / Hh; camera.fov = camera.aspect >= 1.5 ? 54 : camera.aspect >= 1 ? 62 : 76; camera.updateProjectionMatrix();
+    camera.aspect = W / Hh; cam.baseFov = camera.aspect >= 1.5 ? 54 : camera.aspect >= 1 ? 62 : 76; camera.fov = cam.baseFov * cam.zoom; camera.updateProjectionMatrix();
     dof.uniforms.px.value.set(1 / W, 1 / Hh); dof.uniforms.near.value = camera.near; dof.uniforms.far.value = camera.far;
     gtao.enabled = Q.ao; bloom.enabled = Q.bloom; dof.enabled = Q.dof; smaa.enabled = Q.smaa;
   }
 
   // ── 연출 설정: 채도와 움직임만 바뀐다. 형태 · 재질 · 빛은 그대로다
-  const S = { calm: false, people: 1 };
+  const S = { calm: false, people: 1, pace: 1 };
   function applySense(d) {
     grade.uniforms.sat.value = [0.5, 0.8, 1.0][d.color] ?? 1; grade.uniforms.gain.value = [0.96, 1.0, 1.04][d.color] ?? 1;
-    S.calm = d.motion === 0; S.people = [0.35, 0.7, 1][d.motion] ?? 1;
+    S.calm = d.motion === 0; S.people = [0.35, 0.7, 1][d.motion] ?? 1; S.pace = [0.72, 0.88, 1][d.motion] ?? 1;
   }
 
+  const flow = createFlow({ B, scene, X, cars, actors, play, cam, S, setPed, haloTex });
+  const bone = (re) => { let r = null; if (actors.kid) actors.kid.holder.traverse((o) => { if (!r && re.test(o.name)) r = o; }); return r; };      // 세 사람의 뼈 이름이 같아 뒤에 번호가 붙는다
+  const armR = bone(/^upperarm\.?R/), foreR = bone(/^forearm\.?R/);
+  const RAISE = { axis: new THREE.Vector3(1, 0, 0), ang: 2.45, q: new THREE.Quaternion() };
   function tick(dt) {
     st.t += dt;
-    for (const a of Object.values(actors)) a.mixer.update(dt * S.people);
-    const sway = S.calm ? 0 : 0.012 * S.people;
+    flow.tick(dt);
+    for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));
+    if (armR && flow.state.raise > 0.01) { armR.quaternion.multiply(RAISE.q.setFromAxisAngle(RAISE.axis, RAISE.ang * flow.state.raise)); if (foreR) foreR.quaternion.slerp(RAISE.q.identity(), 0.7 * flow.state.raise); }
+    // 카메라: 움직임이 가장 낮으면 미끄러지지 않고 정지 화면으로 넘어간다
+    const k = S.calm ? (cam.follow ? Math.min(1, dt * 2.2) : 1) : 1 - Math.exp(-dt * 1.7 * S.pace);
+    cam.pos.lerp(cam.to.pos, k); cam.look.lerp(cam.to.look, k); cam.zoom += (cam.to.zoom - cam.zoom) * k;
+    if (Math.abs(camera.fov - cam.baseFov * cam.zoom) > 0.01) { camera.fov = cam.baseFov * cam.zoom; camera.updateProjectionMatrix(); }
+    const sway = S.calm ? 0 : 0.012 * S.people * cam.zoom;
     camera.position.set(cam.pos.x + Math.sin(st.t * 0.31) * sway, cam.pos.y + Math.sin(st.t * 0.23 + 1) * sway * 0.6, cam.pos.z);
     camera.lookAt(cam.look);
   }
+  // 누르기: 그 점 아래에 있는 누르는 곳들을 모아 흐름에 넘긴다
+  const ray = new THREE.Raycaster();
+  function tap(nx, ny) { ray.setFromCamera(new THREE.Vector2(nx, ny), camera); return flow.tap(ray.intersectObjects(flow.hits, false).map((h) => h.object.name)); }
   function render() { composer.render(); }
 
-  setLight(opt.light || 'red');
+  setPed('red', 1);
   resize(opt.width || 1280, opt.height || 720, opt.dpr || 1);
   tick(0); bakeEnv();
 
@@ -375,7 +383,7 @@ export async function createScene(canvas, opt = {}) {
     const w = W, h = Hh; W = 0; resize(opt.width || w, opt.height || h, opt.dpr || 1); return true;
   }
   return {
-    scene, camera, renderer, tick, render, resize, applySense, lower, setLight, actors, spots: X, cam, state: st,
+    scene, camera, renderer, tick, render, resize, applySense, lower, setPed, tap, flow, RAISE, actors, spots: X, cam, state: st,
     get quality() { return qName; },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };
