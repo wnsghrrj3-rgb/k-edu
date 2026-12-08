@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=4';
+import { createFlow } from './flow.js?v=5';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -330,14 +330,16 @@ export async function createScene(canvas, opt = {}) {
     goal.material.opacity += (kid.goalOn * 0.5 - goal.material.opacity) * Math.min(1, dt * 4);
     kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' ? 0 : kid.spots * 0.42;
     // 카메라: 어깨 뒤. 진열대나 벽에 막히면 그 앞까지만 물러난다
-    const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), sd = (kid.sideNow = (kid.sideNow ?? 0.36) + ((kid.side ?? 0.36) - (kid.sideNow ?? 0.36)) * Math.min(1, dt * 1.5 * S.pace)), bx = -hx * 2.0 + hy * sd, by = -hy * 2.0 - hx * sd, BL = Math.hypot(bx, by);
+    let bx, by, BL; const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), sd = (kid.sideNow = (kid.sideNow ?? 0.36) + ((kid.side ?? 0.36) - (kid.sideNow ?? 0.36)) * Math.min(1, dt * 1.5 * S.pace)); bx = -hx * 2.0 + hy * sd; by = -hy * 2.0 - hx * sd; BL = Math.hypot(bx, by);
     let far = 0.3; for (let t = 0.3; t <= BL + 0.25; t += 0.05) { if (!nav.clear(kid.x + bx / BL * t, kid.y + by / BL * t)) break; far = t; }
+    if (far < 1.5) { let f2 = 0.3; for (let t = 0.3; t <= 2.25; t += 0.05) { if (!nav.clear(kid.x - hx * t, kid.y - hy * t)) break; f2 = t; } if (f2 > far + 0.2) { bx = -hx * 2.0; by = -hy * 2.0; BL = 2.0; far = f2; } }   // 옆으로 비킨 자리가 막히면 바로 뒤로
     const dist = Math.max(0.55, Math.min(BL, far - 0.22)), k = 1 - Math.exp(-dt * 2.6 * S.pace);
+    if (kid.camFix) { cam.pos.lerp(B(...kid.camFix.pos), k); cam.look.lerp(B(...kid.camFix.look), k); return; }   // 단계가 정한 자리(예: 냉장고 앞 옆모습)
     cam.pos.lerp(B(kid.x + bx / BL * dist, kid.y + by / BL * dist, 1.62 + (BL - dist) * 0.14), k);
     cam.look.lerp(B(kid.x + hx * (2.6 - sd) , kid.y + hy * (2.6 - sd), 0.92), k);
   }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
-  const flow = createFlow({ B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
+  const flow = createFlow({ say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
   function tick(dt) {
     st.t += dt;
     for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));

@@ -2,6 +2,7 @@
 //   1 살 것 보기(쪽지) → 2 들어가기 → 3 냉장고로 → 4 우유 집기 → 5 줄 서기 → 6 기다리기 → 7 올려놓기 → 8 계산하고 인사하고 나가기 → 끝
 // 틀림은 없다. 다른 곳을 누르면 눌러야 할 곳이 은은하게 밝아질 뿐이다.
 import * as THREE from 'three';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 export function createFlow(c) {
   const { B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam } = c;
@@ -16,12 +17,13 @@ export function createFlow(c) {
   const tw = (d, on, end) => q.push({ d, t: 0, on, end });
   const wait = (d) => tw(d, null, null);
   const then = (fn) => tw(0, null, fn);
-  function runQ(dt) {
+  function runList(list, dt) {
     let left = dt * S.pace, guard = 0;
-    while (q.length && guard++ < 20) { const a = q[0]; if (a.d <= 0) { q.shift(); a.end && a.end(); continue; }
-      const use = Math.min(left, a.d - a.t); a.t += use; left -= use; a.on && a.on(ease(a.t / a.d)); if (a.t >= a.d - 1e-6) { q.shift(); a.end && a.end(); } if (left <= 1e-6) break; }
-    F.busy = q.length > 0;
+    while (list.length && guard++ < 20) { const a = list[0]; if (a.d <= 0) { list.shift(); a.end && a.end(); continue; }
+      const use = Math.min(left, a.d - a.t); a.t += use; left -= use; a.on && a.on(ease(a.t / a.d)); if (a.t >= a.d - 1e-6) { list.shift(); a.end && a.end(); } if (left <= 1e-6) break; }
+    return list.length > 0;
   }
+  const runQ = (dt) => { F.busy = runList(q, dt); };
 
   // ── 뼈를 한쪽으로 돌리는 손짓(걷기 · 숨쉬기 위에 덧입힌다)
   // 뼈 이름은 세 사람이 같아서 불러올 때 뒤에 _1, _2 가 붙는다. 그 사람 뼈대 안에서 찾는다
@@ -48,7 +50,7 @@ export function createFlow(c) {
   }
 
   // ── 물건
-  const milk = c.protoGroup('milk_white'); milk.visible = false; scene.add(milk);
+  const milk = c.protoGroup('milk_white'); milk.visible = false; milk.scale.setScalar(1.3); scene.add(milk);   // 손에 든 것이 보이게 조금 크게
   const M = { at: 'shelf' };                       // shelf | hand | free
   const card = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.004, 0.054), new THREE.MeshStandardMaterial({ color: 0x2f7f86, roughness: 0.35 })); card.visible = false; scene.add(card);
   { const st2 = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.0045, 0.012), new THREE.MeshStandardMaterial({ color: 0xf3e6c0, roughness: 0.4 })); st2.position.z = 0.012; card.add(st2); }
@@ -73,8 +75,8 @@ export function createFlow(c) {
 
   // ── 눌러야 할 곳의 은은한 빛(깜빡이지 않는다. 잠깐 기다린 뒤 천천히 밝아져 그대로 있다)
   const haloTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 8, 64, 64, 64);
-    g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); gr.addColorStop(0, '#000'); gr.addColorStop(0.45, 'rgb(150,132,92)'); gr.addColorStop(0.7, 'rgb(74,64,42)'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv); })();
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));   // 빛만 더한다 halo.renderOrder = 9; scene.add(halo);
+    gr.addColorStop(0, 'rgba(255,214,110,0.10)'); gr.addColorStop(0.5, 'rgba(255,208,96,0.75)'); gr.addColorStop(0.72, 'rgba(255,214,120,0.35)'); gr.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv); })();
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false })); halo.renderOrder = 9; scene.add(halo);
   const H = { on: 0, at: null, size: 0.4 };
   const near = (p, nx, ny, r) => { const s = V().copy(p).project(camera); return s.z < 1 && Math.hypot((s.x - nx) * camera.aspect, s.y - ny) < r; };
 
@@ -181,13 +183,13 @@ export function createFlow(c) {
     if (s === 1) { if (near(note.position, nx, ny, 0.2)) return act(); return false; }      // 문을 바로 눌러도 된다(장면이 받는다)
     if (s === 3 || s === 5) return false;                                                      // 걸어 다니는 단계: 장면에 맡긴다(정한 곳이든 아무 데나든)
     if (s === 4) ok = spotName === 'milk' || near(milkAt, nx, ny, 0.2);
-    else if (s === 6) { H.on = 1; F.idle = 99; return true; }
+    else if (s === 6) { F.poke = 3; return true; }
     else if (s === 7) ok = spotName === 'counter' || near(CT, nx, ny, 0.22);
     else if (s === 8 && F.sub === 'card') ok = near(card.position, nx, ny, 0.2) || spotName === 'counter' || near(CC, nx, ny, 0.2);
     else if (s === 8 && F.sub === 'take') ok = near(milk.position, nx, ny, 0.22) || spotName === 'counter';
     else if (s === 8 && F.sub === 'bye') ok = spotName === 'door' || near(DOORC, nx, ny, 0.3);
     else if (s === 8) return true;
-    if (ok) act(); else F.idle = 99;                    // 다른 곳을 누르면 바로 밝혀 준다
+    if (ok) act(); else F.idle = Math.max(F.idle, WAIT);    // 다른 곳을 누르면 기다리지 않고 바로 도와준다
     return s >= 6 || ok || (s === 4 && at(SP.milk_stand, 0.45));
   }
 
@@ -213,6 +215,8 @@ export function createFlow(c) {
     if (wi === 99 && !out && (cu.gone || cu.y < -1.0) && st.doorTo === 1 && F.step < 8) st.doorTo = 0;
 
     kid.side = F.step === 4 ? 0.15 : F.step >= 7 && F.step <= 8 && F.sub !== 'leave' ? 1.05 : 0.36;
+    // 우유를 집을 때는 냉장고 앞 통로에서 옆으로 본다(아이 몸이 우유를 가리지 않게)
+    kid.camFix = F.step === 4 && at(SP.milk_stand, 0.5) ? { pos: [SP.milk_stand[0] + 1.25, 7.72, 1.32], look: [SP.milk_stand[0] - 0.35, 8.3, 0.8] } : null;
     // 손짓
     pose(actors.kid, G.kid, t); pose(actors.clerk, G.clerk, t); pose(actors.customer, G.customer, t);
     // 손에 든 것
@@ -228,16 +232,93 @@ export function createFlow(c) {
         note.position.lerpVectors(hp, big, z); note.quaternion.copy(camera.quaternion); note.scale.setScalar(1 + z * 1.1);
       }
     }
-    // 밝힘
-    F.idle += dt; let target = null, size = 0.42;
-    const s = F.step;
-    if (s === 1) { target = note.position; size = 0.5; } else if (s === 3) { target = FRIDGE; size = 1.3; } else if (s === 4) { target = milkAt; size = 0.36; }
-    else if (s === 5) { target = B(LINE2[0], LINE2[1], 0.05); size = 0.9; } else if (s === 6) { target = B(kid.x, kid.y, 0.05); size = 0.9; }
-    else if (s === 7) { target = CT; size = 0.55; } else if (s === 8 && F.sub === 'card') { target = card.position; size = 0.34; } else if (s === 8 && F.sub === 'take') { target = milk.position; size = 0.36; } else if (s === 8 && F.sub === 'bye') { target = DOORC; size = 1.6; }
-    const want = target && !F.busy && !kid.path && !out && (s === 6 ? F.idle > 90 : F.idle > 2.5) && !(s === 1 && N.zoom > 0) ? 1 : 0;
-    if (s === 6 && F.idle > 93) F.idle = 0;
-    H.on += (want - H.on) * Math.min(1, dt * 1.2); if (target) { halo.position.copy(target); halo.scale.setScalar(size); halo.quaternion.copy(camera.quaternion); } halo.material.opacity = H.on * 0.85;
+    help(dt, t);
   }
 
-  return { shoot: shootNote, tick, tap, act, state: F, on: (f) => listeners.push(f), gestures: G };
+  // ── 도움 4단계: 0 기다림 → 1 밝힘 → 2 발자국과 짧은 말 → 3 본보기 친구. 틀림은 없고, 도움만 한 칸씩 늘어난다.
+  //    혼자 해내면 다음번에는 한 칸 낮은 도움에서 시작한다(이 기기에만 적어 둔다)
+  const WAIT = 3, GAP = 9, HKEY = 'kedu-sp:help:v1';
+  let stored = {}; try { stored = JSON.parse(localStorage.getItem(HKEY) || '{}') || {}; } catch (_) {}
+  const HP = { key: '', base: 1, max: 0, level: 0, said: false, demoAt: -99 };
+  const TARGETS = {
+    1: () => ({ pos: note.position, size: 0.5, say: '쪽지를 봐요' }),
+    2: () => ({ pos: B(0.6, -0.12, 1.2), size: 1.6, stand: [0.6, -0.45], say: '문을 눌러요' }),
+    3: () => ({ pos: FRIDGE, size: 1.3, stand: SP.milk_stand, say: '냉장고로 가요' }),
+    4: () => ({ pos: milkAt, size: 0.36, say: '우유를 집어요' }),
+    5: () => ({ pos: B(LINE2[0], LINE2[1], 0.05), size: 0.9, stand: LINE2, say: '줄 끝에 서요' }),
+    '8card': () => ({ pos: card.position, size: 0.34, say: '카드를 내요' }),
+    7: () => ({ pos: CT, size: 0.55, say: '우유를 올려놓아요' }),
+    '8take': () => ({ pos: milk.position, size: 0.36, say: '우유를 받아요' }),
+    '8bye': () => ({ pos: DOORC, size: 1.6, stand: DOORIN, say: '인사하고 문으로 가요' }),
+  };
+  // 발자국
+  const fpMat = new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  const fpGeo = new THREE.CircleGeometry(0.06, 20); fpGeo.scale(1, 1.75, 1); fpGeo.rotateX(-Math.PI / 2);
+  const steps = Array.from({ length: 44 }, () => { const m = new THREE.Mesh(fpGeo, fpMat); m.visible = false; m.renderOrder = 4; scene.add(m); return m; });
+  const FP = { on: 0, key: '' };
+  function layFootprints(tg) {
+    steps.forEach((m) => { m.visible = false; }); if (!tg.stand) return;
+    let pts = null; if (st.phase === 'inside') { const a = nav.nearest(kid.x, kid.y, 1.5), b = nav.nearest(tg.stand[0], tg.stand[1], 1.5); pts = a && b && nav.path(a, b); }
+    const from = st.phase === 'inside' ? [kid.x, kid.y] : [SP.kid[0], SP.kid[1]]; pts = [from, ...(pts && pts.length ? pts : [tg.stand])];
+    let n = 0, carry = 0.3;
+    for (let i = 0; i < pts.length - 1 && n < steps.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay); if (L < 1e-3) continue; const ux = (bx - ax) / L, uy = (by - ay) / L;
+      for (let d = carry; d <= L && n < steps.length; d += 0.3) { const sd = n % 2 ? 0.075 : -0.075, m = steps[n++]; m.position.copy(B(ax + ux * d + uy * sd, ay + uy * d - ux * sd, 0.016)); m.rotation.y = Math.atan2(ux, -uy) + Math.PI; m.visible = true; carry = d + 0.3 - L; } }
+  }
+  // 본보기 친구: 주인공과 같은 모습인데 몸이 살짝 비쳐 보인다. 해 보이고 사라진다
+  let friend = null; const fq = [], GF = { reach: 0, T: V(), carry: 0, bow: 0, wave: 0 }, FR = { x: 0, y: 0, yaw: 0, want: 0, path: null, seg: 0, op: 0, on: false, end: null };
+  function makeFriend() {
+    const k = actors.kid; if (!k) return null; const root = SkeletonUtils.clone(k.root), holder = new THREE.Group(); holder.add(root); scene.add(holder);
+    const mats = []; root.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0; o.castShadow = false; o.frustumCulled = false; mats.push(o.material); } });
+    const mixer = new THREE.AnimationMixer(root), clips = {}; for (const n of ['idle', 'walk']) if (k.clips[n]) clips[n] = mixer.clipAction(k.clips[n].getClip());
+    return { holder, root, mixer, clips, now: null, mats };
+  }
+  function demo(tg) {
+    friend ||= makeFriend(); if (!friend) return; fq.length = 0; FR.on = true; GF.reach = 0;
+    const f = fwdOf(actors.kid), base = [kid.x, kid.y], inside = st.phase === 'inside'; if (!inside) { base[0] = SP.kid[0]; base[1] = SP.kid[1]; }
+    // 주인공 옆(빈 쪽)에 선다. three 의 (x, z) → 블렌더 (x, −z)
+    let side = [base[0] + f.z * 0.55, base[1] + f.x * 0.55]; if (inside && !nav.free(side[0], side[1])) side = [base[0] - f.z * 0.55, base[1] - f.x * 0.55]; if (inside && !nav.free(side[0], side[1])) side = nav.nearest(base[0], base[1], 1.5) || base;
+    FR.x = side[0]; FR.y = side[1]; FR.yaw = FR.want = actors.kid.holder.rotation.y; FR.path = null; play(friend, 'idle', 0);
+    const ftw = (d, on, end) => fq.push({ d, t: 0, on, end });
+    ftw(0.7, (k) => { FR.op = k; });
+    if (tg.stand) fq.push({ d: 0, t: 0, end: () => { let pts = null; if (inside) { const a = nav.nearest(FR.x, FR.y, 1.5), b = nav.nearest(tg.stand[0], tg.stand[1], 1.5); pts = a && b && nav.path(a, b); } FR.path = pts && pts.length ? pts : [tg.stand]; FR.seg = 0; play(friend, 'walk', 0.25); } });
+    fq.push({ d: 600, t: 0, on: () => { if (!FR.path) { fq[0].t = fq[0].d; } } });                // 다 걸을 때까지
+    fq.push({ d: 0, t: 0, end: () => { GF.T.copy(tg.pos); const p = friend.holder.position, dx = tg.pos.x - p.x, dz = tg.pos.z - p.z; if (Math.hypot(dx, dz) > 0.15) FR.want = Math.atan2(dx, dz); } });
+    ftw(0.8, (k) => { GF.reach = k * 0.95; }); ftw(1.1, null); ftw(0.7, (k) => { GF.reach = 0.95 * (1 - k); }); ftw(0.7, (k) => { FR.op = 1 - k; }, () => { FR.on = false; });
+  }
+  function friendTick(dt, t) {
+    if (!friend) return; if (!FR.on && FR.op <= 0.001) { friend.holder.visible = false; return; }
+    friend.holder.visible = true; runList(fq, dt); friend.mixer.update(dt * S.pace);
+    if (FR.path) { let d = 0.9 * S.pace * dt; while (d > 0 && FR.path) { const [tx, ty] = FR.path[FR.seg], dx = tx - FR.x, dy = ty - FR.y, L = Math.hypot(dx, dy);
+      if (L <= d) { FR.x = tx; FR.y = ty; d -= L; if (++FR.seg >= FR.path.length) { FR.path = null; play(friend, 'idle', 0.4); } } else { FR.x += dx / L * d; FR.y += dy / L * d; FR.want = Math.atan2(dx, -dy); d = 0; } } }
+    FR.yaw = c.turn(FR.yaw, FR.want, dt * 4.5); friend.holder.position.copy(B(FR.x, FR.y, 0)); friend.holder.rotation.y = FR.yaw;
+    pose(friend, GF, t); for (const m of friend.mats) m.opacity = FR.op * 0.5;
+  }
+  const stopDemo = () => { if (!FR.on) return; fq.length = 0; FR.path = null; FR.on = false; GF.reach = 0; fq.push({ d: 0.4, t: 0, on: (k) => { FR.op = Math.min(FR.op, 1 - k); } }); };
+
+  function help(dt, t) {
+    const s = F.step, key = String(s === 8 ? s + F.sub : s), mk = TARGETS[key];
+    if (key !== HP.key) {                                  // 단계가 바뀜: 앞 단계에서 쓴 도움을 적어 두고 새로 시작
+      if (HP.key && TARGETS[HP.key]) { stored[HP.key] = Math.max(1, (HP.max || HP.base) - 1); try { localStorage.setItem(HKEY, JSON.stringify(stored)); } catch (_) {} }
+      HP.key = key; HP.base = Math.min(3, Math.max(1, stored[key] ?? 1)); HP.max = 0; HP.said = false; HP.demoAt = -99; F.idle = 0; stopDemo();
+    }
+    F.idle += dt; F.poke = Math.max(0, (F.poke || 0) - dt);
+    const quiet = F.busy || kid.path || out || F.done || !mk || (s === 1 && N.zoom > 0) || (s === 2 && st.phase !== 'front');
+    if (quiet && !FR.on) F.idle = Math.min(F.idle, 0.5);
+    const tg = mk ? mk() : null;
+    const level = quiet || F.idle < WAIT ? 0 : Math.min(3, HP.base + Math.floor((F.idle - WAIT) / GAP));
+    HP.level = level; HP.max = Math.max(HP.max, level);
+    // 1 밝힘
+    let hOn = level >= 1 ? 1 : 0, hPos = tg && tg.pos, hSize = tg ? tg.size : 0.4;
+    if (s === 6 && F.poke > 0) { hOn = 1; hPos = B(kid.x, kid.y, 0.05); hSize = 0.9; }
+    H.on += (hOn - H.on) * Math.min(1, dt * 1.2); if (hPos) { halo.position.copy(hPos); halo.scale.setScalar(hSize); halo.quaternion.copy(camera.quaternion); } halo.material.opacity = H.on * 0.85;
+    // 2 발자국과 짧은 말(한 번)
+    if (level >= 2 && tg) { if (FP.key !== key + '|' + HP.said) { layFootprints(tg); FP.key = key + '|' + HP.said; } if (!HP.said) { HP.said = true; layFootprints(tg); FP.key = key + '|true'; c.say && c.say(tg.say); } }
+    FP.on += ((level >= 2 ? 1 : 0) - FP.on) * Math.min(1, dt * 1.5); fpMat.opacity = FP.on * 0.8; if (FP.on < 0.01 && level < 2) steps.forEach((m) => { m.visible = false; });
+    // 3 본보기 친구(해 보이고 사라진다. 그래도 가만히 있으면 얼마 뒤 한 번 더)
+    if (level >= 3 && tg && !FR.on && t - HP.demoAt > 16) { HP.demoAt = t; demo(tg); }
+    if (quiet && FR.on) stopDemo();
+    friendTick(dt, t);
+  }
+
+  return { shoot: shootNote, tick, tap, act, state: F, help: HP, on: (f) => listeners.push(f), gestures: G };
 }

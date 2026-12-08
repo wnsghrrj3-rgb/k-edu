@@ -1,7 +1,8 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=4';
-import { createMotion } from './motion.js?v=4';
+import { createScene } from './scene.js?v=5';
+import { createMotion } from './motion.js?v=5';
 import { sense } from '../js/sense.js';
+import { sound } from '../js/sound.js';
 
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
@@ -11,7 +12,7 @@ const canvas = document.getElementById('view');
 if (q.get('sense') === 'high') sense.set(sense.HIGH); else if (q.get('sense') === 'mid') sense.set({ sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 0 }); else sense.set(sense.LOW);
 
 const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2)];
-const s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), width: size()[0], height: size()[1], dpr: size()[2] });
+const s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), say: (t) => (q.has('mute') || shot ? false : sound.say(t)), width: size()[0], height: size()[1], dpr: size()[2] });
 s.applySense(sense.get());
 sense.on((v) => s.applySense(v));
 window.addEventListener('resize', () => s.setSize(...size()));
