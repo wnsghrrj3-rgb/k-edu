@@ -22,8 +22,8 @@ export default function f03(c) {
   const home = HOUSES[byAlley[0][0]], hh = HOUSES[byAlley[1][0]], at = (b, dx, dz) => [b[0] + dx, b[1] + dz];
   const WELL = [P.well.x, P.well.z], padW = [WELL[0] + 2.2, WELL[1] + 1.3], padH = [WELL[0] - 1.2, WELL[1] + 2.4];
   const JAR = at(home, -2.7, 5.0), padJ = at(home, -4.0, 6.2), HJAR = at(hh, -2.8, 4.5), padHJ = at(hh, -4.0, 5.6);
-  const BOW = at(home, -7.5, 6.8), BRZ = at(home, 0.3, 6.2), SEAT = at(home, -1.3, 7.7), YARD = at(home, -3, 7.5);
-  const PR = [[300, 230], [284, 221], [266, 217.5], [255, 211], [242, 208], [228, 210], [214, 218], [204, 226]], SP = 3;
+  const BOW = at(home, -7.5, 6.8), BRZ = at(home, 0.3, 6.2), SEAT = at(home, -1.2, 7.1), YARD = at(home, -3, 7.5);
+  const PR = [[198, 234], [210, 222], [228, 211], [242, 208], [255, 211], [266, 217.5], [284, 221], [300, 230]], SP = 4;
   pad('ice', padW[0], padW[1], 0xffcf4d, 2.2); pad('jar', padJ[0], padJ[1], 0xffcf4d, 2.2); pad('h', padH[0], padH[1], 0x8ad0ff, 1.9); pad('hj', padHJ[0], padHJ[1], 0x8ad0ff, 2.0);
   pad('bow', BOW[0], BOW[1], 0xffcf4d, 2.2); pad('seat', SEAT[0], SEAT[1], 0xff9a4d, 2.1);
   S.px = YARD[0] - 1; S.pz = YARD[1] + 1.4; S.pdir2 = -Math.PI / 2; ch.yaw = Math.PI / 2;
@@ -35,7 +35,7 @@ export default function f03(c) {
     const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.03, 16), M(0xf4f6fa)); lid.position.set(0.5, 0.02, 0.3); lid.rotation.z = 0.2; jarG.add(lid); }
   const water = new THREE.Mesh(new THREE.CircleGeometry(0.4, 16), M(0x4a6a8e, { roughness: 0.2, metalness: 0.1 })); water.rotation.x = -Math.PI / 2; water.position.y = 0.12; jarG.add(water);
   jarG.position.set(JAR[0], H(JAR[0], JAR[1]), JAR[1]); scene.add(jarG);
-  const setWater = (n) => { const k = Math.min(1, n / TRIPS); water.position.y = 0.12 + k * 0.72; water.scale.setScalar(0.75 + Math.sin(Math.min(1, k) * 2.4) * 0.3); };
+  const setWater = (n) => { const y = 0.12 + Math.min(1, n / TRIPS) * 0.7, r = y < 0.3 ? 0.32 + ((y - 0.03) / 0.27) * 0.14 : y < 0.55 ? 0.46 + ((y - 0.3) / 0.25) * 0.04 : 0.5 - ((y - 0.55) / 0.27) * 0.08; water.position.y = y; water.scale.setScalar((r * 0.95) / 0.4); };
   const hjar = jarG.clone(); hjar.position.set(HJAR[0], H(HJAR[0], HJAR[1]), HJAR[1]); hjar.scale.setScalar(0.8); scene.add(hjar);
   const brz = fort.put('nh_brazier', BRZ[0], BRZ[1], 0, 1.2, () => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.24, 0.42, 12), M(0x3a3632)); b.position.y = 0.3; const coal = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 12), new THREE.MeshBasicMaterial({ color: 0xff6a2a })); coal.position.y = 0.52; g.add(b, coal); return g; });
   const brzL = new THREE.PointLight(0xff9a50, 3, 7, 1.6); brzL.position.set(BRZ[0], H(BRZ[0], BRZ[1]) + 1.0, BRZ[1]); scene.add(brzL); const brzG = glow(scene, BRZ[0], H(BRZ[0], BRZ[1]) + 0.8, BRZ[1], 1.3, 0xff9a50);
@@ -50,11 +50,11 @@ export default function f03(c) {
   /* 우물 얼음: 금이 가는 둥근 판 */
   const iceCv = document.createElement('canvas'); iceCv.width = iceCv.height = 128; const iceTex = new THREE.CanvasTexture(iceCv), ig = iceCv.getContext('2d');
   const cracks = Array.from({ length: 6 }, (_, i) => { const a0 = i * 1.05 + 0.3, pts = [[64, 64]]; let a = a0, r = 0; while (r < 60) { r += 9 + (i * 7 % 5); a += ((i * 13 + r) % 7 - 3) * 0.06; pts.push([64 + Math.cos(a) * r, 64 + Math.sin(a) * r]); } return pts; });
-  function drawIce(k) { ig.clearRect(0, 0, 128, 128); const gr = ig.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, '#d8eaf6'); gr.addColorStop(1, '#a8c4da'); ig.fillStyle = gr; ig.beginPath(); ig.arc(64, 64, 63, 0, 6.29); ig.fill();
-    ig.strokeStyle = 'rgba(255,255,255,.95)'; ig.lineWidth = 3; const n = Math.round((k / ICE) * cracks.length); for (let i = 0; i < n; i++) { ig.beginPath(); cracks[i].forEach((p, j) => (j ? ig.lineTo(p[0], p[1]) : ig.moveTo(p[0], p[1]))); ig.stroke(); }
+  function drawIce(k) { ig.clearRect(0, 0, 128, 128); const gr = ig.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, '#b8d4ea'); gr.addColorStop(1, '#7ea4c4'); ig.fillStyle = gr; ig.beginPath(); ig.arc(64, 64, 63, 0, 6.29); ig.fill();
+    ig.strokeStyle = 'rgba(255,255,255,.95)'; ig.lineWidth = 3; const n = Math.min(cracks.length, Math.round((Math.min(k, ICE) / ICE) * cracks.length)); for (let i = 0; i < n; i++) { ig.beginPath(); cracks[i].forEach((p, j) => (j ? ig.lineTo(p[0], p[1]) : ig.moveTo(p[0], p[1]))); ig.stroke(); }
     if (k >= ICE) { ig.fillStyle = '#20384e'; ig.beginPath(); ig.arc(64, 64, 26, 0, 6.29); ig.fill(); ig.fillStyle = 'rgba(120,170,210,.6)'; ig.beginPath(); ig.arc(58, 58, 9, 0, 6.29); ig.fill(); } iceTex.needsUpdate = true; }
   const wBase = Math.min(H(WELL[0], WELL[1]), H(WELL[0] + 2.2, WELL[1]), H(WELL[0] - 2.2, WELL[1]), H(WELL[0], WELL[1] + 2.2), H(WELL[0], WELL[1] - 2.2)) - 0.08;
-  const ice = new THREE.Mesh(new THREE.CircleGeometry(0.6, 24), new THREE.MeshStandardMaterial({ map: iceTex, roughness: 0.25 })); ice.rotation.x = -Math.PI / 2; ice.position.set(WELL[0], wBase + (ART.nh_well ? 0.74 : 0.82), WELL[1]); scene.add(ice); drawIce(seen.well ? 2 : 0);
+  const ice = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshStandardMaterial({ map: iceTex, roughness: 0.25 })); ice.rotation.x = -Math.PI / 2; ice.position.set(WELL[0], wBase + (ART.nh_well ? 0.8 : 0.82), WELL[1]); scene.add(ice); drawIce(seen.well ? 2 : 0);
   const chips = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.06), M(0xe8f4ff, { roughness: 0.2 })); m.visible = false; scene.add(m); return { m, v: [0, 0, 0], t: 0 }; });
   function chipBurst() { for (const q of chips) { q.m.visible = true; q.t = 0.8; q.m.position.copy(ice.position); q.m.position.y += 0.05; const a = Math.random() * 6.28, s = 1 + Math.random() * 1.6; q.v = [Math.cos(a) * s, 2 + Math.random() * 1.5, Math.sin(a) * s]; } }
   /* 물동이 둘(분이 손에) */
@@ -71,11 +71,11 @@ export default function f03(c) {
   const bro = ppl.cast('bbro', YARD[0] - 0.4, YARD[1] + 2.2, -Math.PI / 2, { name: '순돌이' }); bro.quiet = true; bro.speed = 4.4;
   const halmi = ppl.cast('halmi', padH[0] - 0.6, padH[1] + 0.8, Math.PI, { name: '옆집 할머니' }); halmi.quiet = true; halmi.look = 'me'; halmi.pose = 'bent'; halmi.speed = 1.5;
   const hpot = bucket(); hpot.scale.setScalar(1.25); scene.add(hpot); const putHpot = (x, z) => hpot.position.set(x, H(x, z), z); putHpot(padH[0] + 0.4, padH[1] - 0.2);
-  const wellF = [[2.8, -1.4, 'folkw', '물 긷는 아주머니'], [-2.2, -1.8, 'folk', '이웃 아저씨'], [0.6, -2.8, 'folkw', '물 긷는 아주머니']].map(([dx, dz, k, n]) => { const p = ppl.cast(k, WELL[0] + dx, WELL[1] + dz, 0, { name: n }); p.quiet = true; p.look = 'me'; return p; });
+  const wellF = [[3.8, -2.6, 'folkw', '물 긷는 아주머니'], [-3.4, -2.4, 'folk', '이웃 아저씨'], [1.0, -4.4, 'folkw', '물 긷는 아주머니']].map(([dx, dz, k, n]) => { const p = ppl.cast(k, WELL[0] + dx, WELL[1] + dz, 0, { name: n }); p.quiet = true; p.look = 'me'; return p; });
   wellF[0].pose = 'bent';
   const nbrs = [[-3, 14, 'folk'], [10, 12, 'folkw'], [-12, -4, 'folkw'], [2, -9, 'folk'], [-14, 8, 'folk']].map(([dx, dz, k], i) => { const p = ppl.cast(k, home[0] + dx, home[1] + dz, i * 1.3, { name: '골목 사람' }); p.quiet = true; p.home = [p.x, p.z]; return p; });
   const crier = ppl.cast('run', PR[SP][0] - 6, PR[SP][1] + 1, Math.PI / 2, { name: '군사' }); crier.quiet = true; crier.speed = 4.2;
-  const PROC = [['run', { name: '앞잡이 군사', spear: true }], ['sol', { spear: true }], ['gen', { name: '장수' }], ['king', {}], ['nae', { name: '내관' }], ['sol', { spear: true }], ['sol', { spear: true }]].map(([k, o], i) => { const p = ppl.cast(k, PR[0][0], PR[0][1], 0, o); p.quiet = true; p.speed = 2.0; p.m.visible = false; p.i = i; p.seg = 0; return p; });
+  const PROC = [['run', { name: '앞잡이 군사', spear: true }], ['sol', { spear: true }], ['gen', { name: '장수' }], ['king', {}], ['nae', { name: '내관' }], ['sol', { spear: true }], ['sol', { spear: true }]].map(([k, o], i) => { const p = ppl.cast(k, PR[0][0], PR[0][1], 0, o); p.quiet = true; p.speed = 2.2; p.m.visible = false; p.i = i; p.seg = 0; p.lat = [1.5, -1.2, 1.2, 0, 0.9, -1.1, 1.1][i]; return p; });
   const king = PROC[3], naeP = PROC[4];
   const runner = ppl.cast('run', PR[SP][0] - 10, PR[SP][1] + 2, 0, { name: '전령' }); runner.quiet = true; runner.speed = 3.6; runner.m.visible = false;
 
@@ -85,7 +85,7 @@ export default function f03(c) {
     later(0.6, () => { cmd('군사', '명령이 내려왔다! 오늘 임금님께서 성을 돌아보신다 — 길을 비우고, 행차가 지나가면 고개를 숙여라!', 4.4); ppl.talk(crier, '길을 비우고 고개를 숙여라!', 3); });
     later(5, () => ppl.talk(mom, '분이야, 우물에 가서 물 좀 길어 오너라. 물독이 바닥이다.', 3.6));
     later(8.6, () => ppl.talk(bro, '누나, 나도 갈래! 임금님 보러!', 2.8));
-    later(11.4, () => { st.cam = null; S.frozen = false; st.ph = 'ice'; crier.m.visible = false; setCarry('e'); for (const b of [bL, bR]) b.userData.w.visible = false; showHomeB(false); say('물동이 둘을 들고 — 언 우물로', 'w0', 3); });
+    later(11.4, () => { st.cam = null; S.frozen = false; st.ph = 'ice'; crier.m.visible = false; S.zoom = c.cam.aspect < 1 ? 0.82 : 0.68; setCarry('e'); for (const b of [bL, bR]) b.userData.w.visible = false; showHomeB(false); say('물동이 둘을 들고 — 언 우물로', 'w0', 3); });
   };
   const help = (why) => { st.help++; Tg.f03Help = st.help; val('cold', 3, why, true); };
   ch.assist = (lv) => {
@@ -110,18 +110,20 @@ export default function f03(c) {
   function N() { SFX.crunch(); }
   function pour(byHelp) { st.trips++; setWater(st.trips); setCarry(null); SFX.page(); if (!byHelp) { val('cold', -1, '집 앞', true); }
     ppl.talk(mom, ['옳지, 우리 분이 장하다.', '조금만 더. 저녁 죽 쑬 물이다.', '다 찼다! 손 좀 녹여라.'][Math.min(2, st.trips - 1)], 2.8);
-    if (st.trips >= TRIPS) later(2.4, maybeDusk); else setCarry('e'), bL.userData.w.visible = bR.userData.w.visible = false; }
+    if (st.trips >= TRIPS) later(2.4, maybeDusk); else { setCarry('e'); bL.userData.w.visible = bR.userData.w.visible = false; } }
   function pickH() { setCarry('h'); putHpot(0, 0); hpot.visible = false; halmi.pose = 'stand'; halmi.tx = padHJ[0] + 1.2; halmi.tz = padHJ[1] + 1.4; SFX.wood(); ppl.talk(halmi, '아이고, 우리 분이가? 고맙기도 하지.', 3); say('할머니 물동이 — 옆집 물독으로', 'ph', 2.4); }
   function deliverH() { if (st.hDone) return; st.hDone = true; setCarry('e'); bL.userData.w.visible = bR.userData.w.visible = false; hpot.visible = true; putHpot(HJAR[0] + 0.7, HJAR[1] - 0.3); SFX.page();
-    val('hands', 8, '할머니 물동이를 들어 드렸다'); val('fam', { halmi: 12 }, '할머니 물동이'); ppl.talk(halmi, '이 늙은이가 무슨 복이 있어서… 이따 화로 곁에 오너라.', 3.4); }
+    val('hands', 8, '할머니 물동이를 들어 드렸다'); val('fam', { halmi: 12 }, '할머니 물동이'); ppl.talk(halmi, '이 늙은이가 무슨 복이 있어서… 이따 화로 곁에 오너라.', 3.4); if (st.trips >= TRIPS) later(1.6, maybeDusk); }
 
   /* ───── 3. 임금님 행차 ───── */
   function procStart() { if (st.proc) return; st.proc = 1; st.procT = 0; SFX.drum(0.5); for (const p of PROC) { p.m.visible = true; p.seg = 1; const b = PR[0], d = [PR[0][0] - PR[1][0], PR[0][1] - PR[1][1]], l = Math.hypot(d[0], d[1]); p.x = p.tx = b[0] + (d[0] / l) * p.i * 1.9; p.z = p.tz = b[1] + (d[1] / l) * p.i * 1.9; }
     cmd('군사', '물렀거라 — 임금님 행차시다!', 3.2); ppl.talk(mom, '분이야! 이리 와. 고개 숙여라.', 3); say('식구 곁으로 — 골목 끝 노란 고리에서 고개를 숙인다', 'pr0', 3.4);
     mom.tx = BOW[0] + 0.4; mom.tz = BOW[1] + 1.6; bro.tx = BOW[0] + 1.3; bro.tz = BOW[1] + 0.9; halmi.tx = BOW[0] + 1.4; halmi.tz = BOW[1] + 2.6; halmi.speed = 2.4;
-    nbrs.forEach((p, i) => { const q = [[PR[3][0] - 2, PR[3][1] - 4.2], [PR[3][0] + 3, PR[3][1] - 4.4], [PR[2][0] - 4, PR[2][1] + 4.6], [PR[4][0] + 1, PR[4][1] - 4.4], [PR[2][0] + 2, PR[2][1] + 4.4]][i]; p.tx = q[0]; p.tz = q[1]; }); }
+    nbrs.forEach((p, i) => { const q = [[PR[4][0] - 1.5, PR[4][1] - 4.4], [PR[4][0] + 3, PR[4][1] - 4.6], [PR[3][0] + 1, PR[3][1] - 4.2], [PR[5][0] - 3, PR[5][1] + 4.4], [PR[3][0] - 3, PR[3][1] + 4.2]][i]; p.tx = q[0]; p.tz = q[1]; }); }
   function bow() { if (st.bowed || st.proc !== 1) return; st.bowed = true; SFX.page(); S.pdir2 = Math.atan2(PR[SP][0] - S.px, PR[SP][1] - S.pz); say('식구 곁에 서서 — 고개를 숙인다', 'bw', 2.4); }
   function procCine() { st.proc = 2; S.frozen = true; st.cam = 'king'; st.kWait = 0; const close = near(BOW, 3.6);
+    if (!close && !near(BOW, 30)) { S.px = BOW[0] - 0.6; S.pz = BOW[1] - 1.2; setCarry(st.carry === 'w' ? 'w' : st.carry); say('어머니가 달려와 분이 손을 잡아끌었다', 'pull', 2.6); }
+    S.pdir2 = Math.atan2(PR[SP][0] - S.px, PR[SP][1] - S.pz);
     for (const p of [mom, bro, halmi, ...nbrs]) { p.look = null; p.ry = Math.atan2(PR[SP][0] - p.x, PR[SP][1] - p.z); }
     later(1.2, () => { for (const p of [mom, halmi, ...nbrs]) p.pose = 'bent'; bro.pose = 'stand'; if (close) me.rotation.x = 0.32; });
     later(1.6, () => ppl.talk(nbrs[0], seen.well ? '아까 우물에 들르셨던 그 행차야!' : seenL.length ? `${seenL.slice(0, 2).join('이랑 ')}을 보시고 오시는 길이래.` : '임금님이 성을 다 돌아보신대.', 3.4));
@@ -138,18 +140,17 @@ export default function f03(c) {
     for (const p of [mom, bro, halmi, ...nbrs]) { p.pose = 'stand'; p.look = p === bro ? null : 'me'; } halmi.pose = 'bent'; mom.tx = YARD[0] + 1.6; mom.tz = YARD[1] + 0.4; halmi.tx = HJAR[0] + 0.6; halmi.tz = HJAR[1] + 1.2; nbrs.forEach((p) => { p.tx = p.home[0]; p.tz = p.home[1]; });
     say(st.trips >= TRIPS ? '행차가 지나갔다' : '행차가 지나갔다 — 남은 물을 마저 긷는다', 'pe', 2.6); if (st.trips >= TRIPS) later(1.6, maybeDusk); }
   function procStep(dt) { st.procT += dt;
-    for (const p of PROC) { if (!p.m.visible) continue; if (st.kWait > 0 && p.seg > SP) { p.tx = p.x; p.tz = p.z; continue; }
-      if (p.seg >= PR.length) { p.m.visible = false; continue; } const q = PR[p.seg], lag = (p.i - 3) * 1.9; let tx = q[0], tz = q[1];
-      if (p.seg > 0) { const a = PR[p.seg - 1], l = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1; tx -= ((q[0] - a[0]) / l) * lag * 0; tz -= ((q[1] - a[1]) / l) * lag * 0; }
-      p.tx = tx; p.tz = tz; if (Math.hypot(p.x - q[0], p.z - q[1]) < 0.7) { p.seg++; if (p === king && p.seg === SP + 1 && st.proc === 2) atStop(); } }
+    for (const p of PROC) { if (!p.m.visible) continue; if (st.kWait > 0) { p.tx = p.x; p.tz = p.z; continue; }
+      if (p.seg >= PR.length) { p.m.visible = false; continue; } const q = PR[p.seg], a = PR[Math.max(0, p.seg - 1)], dl = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, ox = (-(q[1] - a[1]) / dl) * p.lat, oz = ((q[0] - a[0]) / dl) * p.lat;
+      p.tx = q[0] + ox; p.tz = q[1] + oz; if (Math.hypot(p.x - p.tx, p.z - p.tz) < 0.7) { p.seg++; if (p === king && p.seg === SP + 1 && st.proc === 2) atStop(); } }
     if (st.kWait > 0) { st.kWait -= dt; }
-    if (st.proc === 1 && (king.seg >= SP || st.procT > 24)) procCine(); }
+    if (st.proc === 1 && (king.seg >= SP || st.procT > 26)) procCine(); }
 
   /* ───── 4. 해 질 녘 — 솜옷 소식 · 화로 곁 ───── */
   function maybeDusk() { if (st.ph !== 'carry' || st.trips < TRIPS || st.carry === 'h' || (st.proc && st.proc < 3) ) return; if (!st.proc) { procStart(); return; } toDusk(); }
   function toDusk() { st.ph = 'dusk'; c.setLight(DUSK); for (const l of lamps) { l.L.intensity = 9; l.g.visible = true; } brzL.intensity = 9; brzG.scale.setScalar(2);
-    setCarry(null); showHomeB(true); halmi.tx = BRZ[0] + 1.3; halmi.tz = BRZ[1] - 1.0; halmi.look = 'me'; mom.tx = BRZ[0] + 1.2; mom.tz = BRZ[1] + 1.4; bro.tx = BRZ[0] - 0.6; bro.tz = BRZ[1] + 1.6;
-    runner.m.visible = true; runner.x = PR[SP][0] - 6; runner.z = PR[SP][1] + 1; runner.tx = YARD[0] - 2; runner.tz = YARD[1] + 0.6; S.frozen = true; st.cam = 'news'; say('해가 진다 — 골목에 전령이 온다', 'd0', 2.6);
+    setCarry(null); showHomeB(true); halmi.tx = BRZ[0] + 0.2; halmi.tz = BRZ[1] - 1.4; halmi.look = 'me'; mom.tx = BRZ[0] + 1.4; mom.tz = BRZ[1] - 0.4; bro.tx = BRZ[0] - 1.2; bro.tz = BRZ[1] - 0.7;
+    runner.m.visible = true; runner.x = PR[SP][0] - 6; runner.z = PR[SP][1] + 1; runner.tx = YARD[0] - 1.5; runner.tz = YARD[1] + 0.4; S.frozen = true; st.cam = 'news'; say('해가 진다 — 골목에 전령이 온다', 'd0', 2.6);
     const L = { sol: '명령이오 — 솜옷은 성벽 군사들에게 먼저 간다 하오.', folk: '명령이오 — 솜옷은 아이와 늙은이 먼저! 이 골목에 한 벌이오.', half: '명령이오 — 솜옷은 군사와 백성이 반씩 나눈다 하오. 이 골목에도 한 벌 왔소.', none: '명령이오 — 솜옷이 모자라 대신들 옷을 걷어 군사들에게 보낸다 하오.' }[quilt] || '명령이오 — 솜옷은 성벽 군사들에게 먼저 간다 하오.';
     later(4.4, () => { cmd('전령', L, 4.2); ppl.talk(runner, L.replace('명령이오 — ', ''), 3.6); });
     if (quilt === 'folk' || quilt === 'half') later(8.4, () => { S.frozen = false; st.cam = null; choose('솜옷 한 벌 — 누구에게 줄까?', [
@@ -172,20 +173,20 @@ export default function f03(c) {
 
   /* ───── 할 일 ───── */
   ch.tasks = () => {
-    if (st.ph === 'intro') return [{ id: 'water', t: '언 우물에서 물을 긷는다', req: true, done: () => false, at: () => null, wait: true }];
+    if (st.ph === 'intro') return [{ id: 'water', t: '언 우물에서 물을 긷는다', req: true, done: () => false, at: () => null, how: '', wait: true }];
     if (st.ph === 'ice') return [{ id: 'ice', t: '우물 얼음을 깬다', req: true, done: () => st.crack >= ICE, at: () => padW, how: '우물가 노란 고리에 가만히 서기 — 톡, 톡', n: () => [st.crack, ICE], tag: '🧊 언 우물' }];
     const L = [];
     if (st.ph === 'carry') {
       if (st.proc === 1) return [{ id: 'bow', t: '행차 — 식구 곁에서 고개를 숙인다', req: true, done: () => st.bowed || st.proc > 1, at: () => (!st.bowed ? BOW : null), how: '골목 끝 노란 고리에 가만히 서기', tag: '🙇 식구 곁', wait: st.bowed }];
-      if (st.proc === 2) return [{ id: 'king', t: '임금님 행차가 지나간다', req: true, done: () => false, at: () => null, wait: true }];
+      if (st.proc === 2) return [{ id: 'king', t: '임금님 행차가 지나간다', req: true, done: () => false, at: () => null, how: '', wait: true }];
       L.push({ id: 'trip', t: '물을 길어 집 물독에 붓는다', req: true, done: () => st.trips >= TRIPS, at: () => (st.carry === 'h' ? null : st.carry === 'w' ? padJ : padW), how: () => (st.carry === 'w' ? '집 앞 물독 — 노란 고리에 가만히 서서 붓는다' : '우물가 노란 고리 — 두레박으로 뜬다'), n: () => [st.trips, TRIPS], tag: () => (st.carry === 'w' ? '🫙 우리 집 물독' : '💧 우물') });
       L.push({ id: 'halmi', t: '할머니 물동이를 들어 드린다', req: false, done: () => st.hDone, gone: () => !st.hDone && st.trips >= TRIPS && st.carry !== 'h', at: () => (st.carry === 'h' ? padHJ : !st.carry || st.carry === 'e' ? padH : null), can: () => st.hMet && st.carry !== 'w', how: () => (st.carry === 'h' ? '옆집 물독 — 파란 고리' : '우물가 할머니 곁 파란 고리'), tag: () => (st.carry === 'h' ? '🫙 할머니네 물독' : '👵 할머니 물동이') });
-      if (st.trips >= TRIPS && st.proc === 3) L.push({ id: 'wait', t: '해가 진다', req: true, done: () => false, at: () => null, wait: true });
+      if (st.trips >= TRIPS && st.proc === 3) L.push({ id: 'wait', t: '해가 진다', req: true, done: () => false, at: () => null, how: '', wait: true });
       return L; }
-    if (st.ph === 'dusk') return [{ id: 'news', t: '솜옷 소식을 듣는다', req: true, done: () => st.news, at: () => null, wait: true }, { id: 'sit', t: '화로 곁에 앉는다', req: true, done: () => st.sat, at: () => (st.news && !st.sat ? SEAT : null), how: '화로 곁 주황 고리에 가만히 서기', tag: '🔥 화로', wait: !st.news || st.sat }];
-    return [{ id: 'end', t: '하루가 저문다', req: true, done: () => false, at: () => null, wait: true }]; };
+    if (st.ph === 'dusk') return [{ id: 'news', t: '솜옷 소식을 듣는다', req: true, done: () => st.news, at: () => null, how: '전령의 말을 듣는다', wait: true }, { id: 'sit', t: '화로 곁에 앉는다', req: true, done: () => st.sat, at: () => (st.news && !st.sat ? SEAT : null), how: '화로 곁 주황 고리에 가만히 서기', tag: '🔥 화로', wait: !st.news || st.sat }];
+    return [{ id: 'end', t: '하루가 저문다', req: true, done: () => false, at: () => null, how: '', wait: true }]; };
   ch.job = () => { if (S.frozen) return null;
-    if (st.ph === 'ice' && near(padW, 2.3)) return { key: 'ice' + st.crack, label: '🧊 얼음을 톡톡 깬다', need: 0.55, fn: tap };
+    if (st.ph === 'ice' && st.crack < ICE && near(padW, 2.3)) return { key: 'ice' + st.crack, label: '🧊 얼음을 톡톡 깬다', need: 0.55, fn: tap };
     if (st.ph === 'carry') {
       if (st.proc === 1) return !st.bowed && near(BOW, 2.3) ? { key: 'bow', label: '🙇 고개를 숙인다', need: 0.6, fn: bow } : null;
       if (st.proc === 2) return null;
@@ -203,21 +204,21 @@ export default function f03(c) {
     for (const s of smokes) { s.t += dt; if (s.t > s.life) s.t -= s.life; const k = s.t / s.life; s.sp.position.set(s.x + k * 2.6, s.y + k * 5, s.z + k * 0.9); s.sp.scale.setScalar(0.7 + k * 2.8); s.sp.material.opacity = Math.sin(k * Math.PI) * (st.ph === 'dusk' ? 0.42 : 0.55); }
     for (const q of chips) if (q.t > 0) { q.t -= dt; q.v[1] -= 9 * dt; q.m.position.x += q.v[0] * dt; q.m.position.y = Math.max(wBase + 0.1, q.m.position.y + q.v[1] * dt); q.m.position.z += q.v[2] * dt; q.m.rotation.x += dt * 9; if (q.t <= 0) q.m.visible = false; }
     brzL.intensity = (st.ph === 'dusk' ? 9 : 3) * (1 + Math.sin(S.t * 13) * 0.08);
-    if (st.ph === 'intro' || st.ph === 'dusk') {} else if (!S.frozen) { const dB = Math.hypot(S.px - BRZ[0], S.pz - BRZ[1]); st.acc += (dB < 3.5 ? -0.9 : 0.1 + (st.carry === 'w' ? 0.12 : 0)) * dt; st.accT += dt; if (st.accT >= 1) { st.accT = 0; if (Math.abs(st.acc) >= 0.5) { val('cold', st.acc, dB < 3.5 ? '화로 곁' : '찬 바람', true); st.acc = 0; } } }
+    if (st.ph !== 'intro' && st.ph !== 'dusk' && !S.frozen) { const dB = Math.hypot(S.px - BRZ[0], S.pz - BRZ[1]); st.acc += (dB < 3.5 ? -0.9 : 0.1 + (st.carry === 'w' ? 0.12 : 0)) * dt; st.accT += dt; if (st.accT >= 1) { st.accT = 0; if (Math.abs(st.acc) >= 0.5) { val('cold', st.acc, dB < 3.5 ? '화로 곁' : '찬 바람', true); st.acc = 0; } } }
     if (st.proc === 0 && st.ph === 'carry' && ((st.trips >= 2 && st.carry !== 'w' && st.carry !== 'h') || S.cht > 175)) procStart();
-    if (st.proc >= 1 && st.proc < 3) procStep(dt); else if (st.proc === 3) procStep(dt);
+    if (st.proc) procStep(dt);
     /* 순돌이는 누나 뒤를 졸졸 — 행차 · 저녁엔 어머니 곁 */
     if ((st.ph === 'ice' || st.ph === 'carry') && st.proc !== 1 && st.proc !== 2) { const d = Math.hypot(bro.x - S.px, bro.z - S.pz); if (d > 2.4) { const a = Math.atan2(bro.x - S.px, bro.z - S.pz); bro.tx = S.px + Math.sin(a) * 1.7; bro.tz = S.pz + Math.cos(a) * 1.7; } st.broT = (st.broT || 0) - dt; if (st.broT <= 0 && !S.frozen) { st.broT = 16; ppl.talk(bro, ['누나, 눈 밟는 소리 좋다!', '임금님은 언제 와?', '내 눈사람 봤어?', '손 시려…'][Math.floor(S.cht / 16) % 4], 2.4); } }
-    pads.ice.m.visible = st.ph === 'ice'; pads.jar.m.visible = st.ph === 'carry' && st.carry === 'w' && !st.proc % 2; pads.h.m.visible = st.ph === 'carry' && st.hMet && !st.hDone && st.carry === 'e' && st.proc !== 1 && st.proc !== 2; pads.hj.m.visible = st.carry === 'h';
+    pads.ice.m.visible = st.ph === 'ice'; pads.h.m.visible = st.ph === 'carry' && st.hMet && !st.hDone && st.carry === 'e' && st.proc !== 1 && st.proc !== 2; pads.hj.m.visible = st.carry === 'h';
     pads.jar.m.visible = st.ph === 'carry' && st.carry === 'w' && st.proc !== 1 && st.proc !== 2; if (st.ph === 'carry' && st.carry === 'e' && st.trips < TRIPS && st.proc !== 1 && st.proc !== 2) pads.ice.m.visible = true;
     pads.bow.m.visible = st.proc === 1 && !st.bowed; pads.seat.m.visible = st.ph === 'dusk' && st.news && !st.sat;
   };
   const fv = (f) => (c.cam.aspect < 1 ? Math.min(70, f * 1.45) : f), cy = (p, y0, up) => Math.max(H(p[0], p[1]) + 1.6, y0 + up);
   ch.cine = () => {
     if (st.cam === 'intro') { const p = at(YARD, -8.5, 9.5), y0 = H(YARD[0], YARD[1]); return { pos: [p[0], cy(p, y0, 5.2), p[1]], look: [YARD[0] + 1.2, y0 + 1.3, YARD[1] - 1.2], fov: fv(46) }; }
-    if (st.cam === 'king') { const k = [king.x, king.z], dx = k[0] - S.px, dz = k[1] - S.pz, l = Math.hypot(dx, dz) || 1, p = [S.px - (dx / l) * 4.6 + (dz / l) * 1.6, S.pz - (dz / l) * 4.6 - (dx / l) * 1.6], y0 = H(S.px, S.pz); return { pos: [p[0], cy(p, y0, 2.5), p[1]], look: [k[0], H(k[0], k[1]) + 1.4, k[1]], fov: fv(40) }; }
-    if (st.cam === 'news') { const p = at(BRZ, -7.5, 6.5), y0 = H(BRZ[0], BRZ[1]); return { pos: [p[0], cy(p, y0, 3.6), p[1]], look: [YARD[0], y0 + 1.2, YARD[1]], fov: fv(48) }; }
-    if (st.cam === 'dusk') { const p = at(BRZ, -4.6, 4.4), y0 = H(BRZ[0], BRZ[1]); return { pos: [p[0], cy(p, y0, 2.2), p[1]], look: [BRZ[0], y0 + 0.7, BRZ[1]], fov: fv(46) }; }
+    if (st.cam === 'king') { const k = [king.x, king.z], dx = BOW[0] - PR[SP][0], dz = BOW[1] - PR[SP][1], l = Math.hypot(dx, dz) || 1, p = [BOW[0] + (dx / l) * 5.6 - (dz / l) * 2.4, BOW[1] + (dz / l) * 5.6 + (dx / l) * 2.4], y0 = H(BOW[0], BOW[1]); return { pos: [p[0], cy(p, y0, 4.6), p[1]], look: [(k[0] + PR[SP][0]) / 2, H(k[0], k[1]) + 1.0, (k[1] + PR[SP][1]) / 2], fov: fv(42) }; }
+    if (st.cam === 'news') { const m = [(YARD[0] + BRZ[0]) / 2, (YARD[1] + BRZ[1]) / 2], p = at(m, 0, 8.2), y0 = H(m[0], m[1]); return { pos: [p[0], cy(p, y0, 3.2), p[1]], look: [m[0], y0 + 1.2, m[1] - 0.6], fov: fv(48) }; }
+    if (st.cam === 'dusk') { const p = at(BRZ, 2.6, 4.6), y0 = H(BRZ[0], BRZ[1]); return { pos: [p[0], cy(p, y0, 2.3), p[1]], look: [BRZ[0] - 0.3, y0 + 0.75, BRZ[1] - 0.2], fov: fv(48) }; }
     return null; };
   ch.tags = (put) => {
     const hy = (p) => H(p.x, p.z) + (p === bro ? 1.8 : 2.4), intro = st.ph === 'intro' || (st.ph === 'ice' && S.cht < 40);
@@ -251,6 +252,6 @@ export default function f03(c) {
       pass: [`🏠 식구 — 어머니 · 순돌이 · 옆집 할머니`, `📜 임금이 고른 것 — ${QL} · 닷새째 밤으로 이어진다`],
       hist: '<b>진짜 역사는</b> — 청군에게 남한산성이 포위되면서 성안에서는 식량과 땔감이 모자라고, 추운 날씨를 견디기 어려웠다(사회 5-2 지도서).<br><small>분이네 식구 · 언 우물 · 임금의 행차와 그날 한 말 · 솜옷 소식은 놀이로 꾸민 것이다.</small>' });
   }
-  ch.dispose = () => { me.remove(hands); me.rotation.x = 0; S.frozen = false; };
+  ch.dispose = () => { me.remove(hands); me.rotation.x = 0; S.frozen = false; S.zoom = 1; };
   return ch;
 }

@@ -420,11 +420,13 @@ function showThree(kg, sg, fg) {
   const cut = (t, n = 46) => { if (!t) return ''; const i = t.indexOf('— '); let u = i >= 0 ? t.slice(i + 2) : t; return u.length > n ? u.slice(0, n - 1) + '…' : u; };
   const cols = KCHS.map((c) => { const sid = SCHS.find((x) => x.day === c.day), fid = FCHS.find((x) => x.day === c.day), sk = sid && SK[sid.id], fk = fid && FK[fid.id];
     return { day: c.day, title: c.title, king: (sk && sk[0]) || (fk && fk[0]) || cut(diaryOf(kg.tags || {}, c.id)), sol: sk ? sk[1] : '', folk: fk ? fk[1] : '', st: sid ? sid.title : '', ft: fid ? fid.title : '' }; });
+  const NW = (n) => ['아무도 없이', '하나가', '둘이', '셋이 다'][Math.max(0, Math.min(3, n | 0))], strip = (t) => (t || '').replace(/^(임금|나)\s*:\s*/, '');
+  cols.forEach((c) => { c.king = strip(c.king); c.sol = strip(c.sol); c.folk = strip(c.folk); });
   const cell = (t, cls, sub) => t ? `<div class="c ${cls}">${sub ? `<em>${sub}</em>` : ''}${t}</div>` : `<div class="c none"></div>`;
   const html = `<div class="kick">세 자리를 다 했다 · 같은 마흔이레</div><h1>세 줄 그림</h1>
     <p class="lead2">맨 위가 임금이 고른 것, 그 아래가 같은 날 막동이와 분이가 겪은 것이다. 선으로 이어진 칸을 하나 골라 이야기해 보자.</p>
     <div class="three"><div class="rowh"><i></i><b>👑 임금</b><b>🛡 막동이</b><b>👥 분이</b></div><div class="grid">${cols.map((c) => `<div class="col${c.sol || c.folk ? ' link' : ''}"><div class="d">${dayName(c.day)}<small>${c.title}</small></div>${cell(c.king, 'k')}${cell(c.sol, 's', c.st)}${cell(c.folk, 'f', c.ft)}</div>`).join('')}</div></div>
-    <div class="pass"><b>세 자리의 끝</b><span>👑 임금 — 「${(ENDS[kg.end] || ENDS.forty7).name}」 · 함께 나선 사람 ${(kg.sol || 0) + (kg.folk || 0)}명</span><span>🛡 막동이 — 동무 셋 가운데 ${sg.n}이 곁에</span><span>👥 분이 — 식구 셋 가운데 ${fg.n}이 곁에</span></div>
+    <div class="pass"><b>세 자리의 끝</b><span>👑 임금 — 「${(ENDS[kg.end] || ENDS.forty7).name}」 · 함께 나선 사람 ${(kg.sol || 0) + (kg.folk || 0)}명</span><span>🛡 막동이 — ${(sg.tags || {}).meFled ? '성 밖에서 성문을 보았다' : '동무 셋 가운데 ' + NW(sg.n) + ' 곁에'}</span><span>👥 분이 — 식구 셋 가운데 ${NW(fg.n)} 곁에</span></div>
     <div class="you"><b>너라면?</b> 임금이 고른 날 하나를 골라, 그날 막동이와 분이에게 무슨 일이 있었는지 말해 보자. 임금은 그 일을 알았을까? 알았다면 다르게 골랐을까?</div>
     <div class="hist"><small>세 줄의 일은 놀이에서 내가 한 판들(임금 · 병사 · 백성)로 짜였다. 막동이 · 분이 · 동무 · 식구와 날마다의 일은 꾸민 것이다. 역사 — 청과 조선은 임금과 신하의 관계를 맺었고, 왕자를 비롯한 많은 백성이 청에 인질과 포로로 끌려갔다(사회 5-2 지도서 198쪽).</small></div>
     <div class="row"><button id="go">처음 화면으로</button><button id="pr" class="sec">🖨 인쇄</button></div>`;
