@@ -31,7 +31,7 @@ window.addEventListener('resize', () => s.setSize(...size()));
     if (n > 8) {
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
       again.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.thumbs[0], 240, 180), alt: '' })); back.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.rest_view, 240, 180), alt: '' }));
-      again.onclick = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }; back.onclick = () => { const up = new URL(q.get('from') === 'tour' ? '../../' : '../', location.href).href; try { window.top.location.href = up; } catch (_) { location.href = up; } };
+      again.onclick = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }; back.onclick = () => { const up = new URL(q.get('with') === 'family' ? '../../family/' : q.get('from') === 'tour' ? '../../' : '../', location.href).href; try { window.top.location.href = up; } catch (_) { location.href = up; } };
       end.hidden = false; requestAnimationFrame(() => end.classList.add('on'));
     }
   });
@@ -64,6 +64,25 @@ let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '', in
   if (mode) pick(mode);
   else if (!shot || q.has('intro')) { intro = true; panel.hidden = false; panel.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => pick(b.dataset.m); }); panel.querySelector('[data-m="explain"]').focus({ preventScroll: true }); }
 }
+// 집에서 같이 하기(?with=family): 아래 가운데에 보호자를 위한 작은 한 줄. 아이의 화면을 가리지 않고, 누를 수 없다.
+// 학교와 집에서 어른이 같은 방식으로 돕게 하려는 줄이다. 재촉하지 않기, 대신해 주지 않기, 한 것을 그대로 말해 주기.
+const family = q.get('with') === 'family';
+const famTick = (() => {
+  if (!family) return () => {};
+  const el = document.getElementById('fam'); el.hidden = false; let cur = '', acc = 1;
+  const pick = () => {
+    const F = s.flow.state, lv = s.flow.help.level || 0;
+    if (window.innerHeight > window.innerWidth * 1.1) return '전화기를 가로로 돌려 주세요.';
+    if (F.step > 8) return '한 것을 그대로 말해 주세요. 「우유를 골랐네.」';
+    if (lv >= 3) return '친구가 먼저 해 보여요. 같이 봐 주세요.';
+    if (F.step === 7 && !F.busy) return '말, 카드, 손짓 어느 것으로 해도 돼요.';
+    if (!F.busy && F.idle > 1.5) return '조금 있으면 눌러야 할 곳이 밝아져요. 기다려 주세요.';
+    if (F.step === 1) return '아이가 누를 때까지 기다려 주세요. 대신 눌러 주지 않아도 돼요.';
+    return '';
+  };
+  return (dt) => { acc += dt; if (acc < 0.4) return; acc = 0; const t = pick(); if (t === cur) return; cur = t; el.classList.toggle('end', s.flow.state.step > 8); el.classList.remove('on'); setTimeout(() => { if (cur !== t) return; el.textContent = t; el.classList.toggle('on', !!t); }, 280); };
+})();
+
 // 소개 판이 떠 있는 동안에는 장면이 기다린다(도움이 먼저 나오지 않게)
 const hold = () => { if (intro) s.flow.state.idle = 0; };
 
@@ -75,13 +94,13 @@ if (q.has('hand')) motion.start();
 
 if (shot) {
   // 확인용: 시간을 손으로 돌린다
-  window.__s = { scene: s, motion, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); s.tick(step); } s.render(); }, sense };
+  window.__s = { scene: s, motion, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); s.tick(step); famTick(step); } s.render(); }, sense };
   window.__s.run(0.1);
 } else {
   let last = performance.now(), slow = 0, frames = 0, acc = 0;
   (function loop(now) {
     const dt = Math.min(0.25, (now - last) / 1000); last = now;
-    hold(); s.tick(dt); s.render();
+    hold(); s.tick(dt); famTick(dt); s.render();
     // 끊기면 그리는 수준을 한 단계 내린다(형태 · 재질 · 빛은 그대로)
     frames++; acc += dt; if (acc > 2.5) { const fps = frames / acc; frames = 0; acc = 0; slow = fps < 26 ? slow + 1 : 0; if (slow >= 2) { s.lower(); slow = 0; } }
     requestAnimationFrame(loop);

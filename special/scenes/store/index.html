@@ -58,6 +58,11 @@
   #cap p + p { margin-top: 4px; color: #3b4a52; }
   #cap b { flex: 0 0 auto; width: 8.4em; white-space: nowrap; font-size: 0.82em; color: #4d5f68; }
   @media (max-width: 760px) { #cap { width: calc(100vw - 24px); } #cap:not(.end) { bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 10px); padding: 10px 12px; } #cap p { display: block; } #cap b { display: block; width: auto; } }
+  /* 집에서 같이 하기: 보호자를 위한 작은 한 줄. 쉬기와 손 단추 사이, 맨 아래 */
+  #fam { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); max-width: calc(100vw - 2 * (max(11vh, 56px) * 4 / 3 + 30px)); padding: 7px 14px; box-sizing: border-box; border-radius: 999px; background: rgba(255, 255, 255, 0.78); font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: clamp(12px, 3.4vh, 15px); line-height: 1.4; color: #1f2a30; text-align: center; word-break: keep-all; pointer-events: none; opacity: 0; transition: opacity 0.28s ease; }
+  #fam.on { opacity: 1; }
+  @media (orientation: portrait) { #fam:not(.end) { max-width: calc(100vw - 32px); bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 12px); } #fam.end { max-width: calc(100vw - 32px); } }
+  #fam.end { bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + min(max(8vh, 44px), 76px) + 10px); }
   .child #end button { font-size: 0; gap: 0; padding-bottom: 8px; }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
@@ -69,6 +74,7 @@
 <button id="hand" class="glass" type="button" aria-label="손으로 하기" aria-pressed="false">✋</button>
 <div id="handbox" class="glass" hidden><canvas width="320" height="240" aria-label="손 윤곽"></canvas><p class="note" hidden></p></div>
 <div id="end" hidden><button class="glass" type="button" data-a="again">한 번 더</button><button class="glass" type="button" data-a="back">돌아가기</button></div>
+<div id="fam" hidden aria-live="polite"></div>
 <div id="cap" class="glass" hidden aria-live="polite"><p><b>지금 하는 일</b><span data-k="do"></span></p><p><b>이렇게 만든 이유</b><span data-k="why"></span></p></div>
 <div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
   <p class="eye">장면 · 지역사회</p>
@@ -82,6 +88,6 @@
 </div></div>
 <div id="cursor"></div>
 <div id="veil"></div>
-<script type="module" src="main.js?v=10"></script>
+<script type="module" src="main.js?v=11"></script>
 </body>
 </html>
