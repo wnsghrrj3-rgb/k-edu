@@ -45,7 +45,7 @@ export default function s03(c) {
 
   /* ───── 꾸밈: 돌무더기 · 무너진 곳의 쌓인 돌 · 보초 자리 · 군막 둘레 ───── */
   const stoneG = new THREE.BoxGeometry(0.72, 0.42, 0.52), stoneM = new THREE.MeshStandardMaterial({ color: 0x9c968a, roughness: 0.95 });
-  const mkStone = () => { const m = new THREE.Mesh(stoneG, stoneM); m.castShadow = true; m.receiveShadow = true; return m; };
+  const mkStone = () => { if (ART.nh_stone) return art('nh_stone'); /* 다듬은 성돌(블렌더) — 크기 · 원점은 예전 상자와 같다 */ const m = new THREE.Mesh(stoneG, stoneM); m.castShadow = true; m.receiveShadow = true; return m; };
   fort.put('nh_rubble', pile[0] + 1.2, pile[1] + 0.6, 0.4, 1, () => { const g = new THREE.Group(); for (let i = 0; i < 9; i++) { const s = mkStone(); s.position.set((i % 3 - 1) * 0.8, 0.21 + Math.floor(i / 3) * 0.3, ((i * 7) % 3 - 1) * 0.5); s.rotation.y = i * 0.7; g.add(s); } return g; });
   fort.put('nh_rubble', brk[0] + 1.4, brk[1] - 0.6, 1.2, 0.8, [1.8, 0.6, 1.2, 0x9c968a]);
   const brOut = ringAt(brkTh, 0.982), brLat = [-(brOut[1] - c.C[1]), brOut[0] - c.C[0]], bl = Math.hypot(...brLat); brLat[0] /= bl; brLat[1] /= bl;
@@ -62,7 +62,7 @@ export default function s03(c) {
   /* 솜옷 더미(해 질 녘) */
   const coatPile = new THREE.Group(); coatPile.visible = false; scene.add(coatPile);
   { const cols = Q === 'none' ? [0x9a3a30, 0x34486a, 0x4a6050, 0x6a4a6a, 0x9a3a30] : [0xece4d0, 0xe0d6be, 0xd8ccb2, 0xece4d0, 0xe4dac4, 0xd8ccb2]; const n = Q === 'half' ? 2 : Q === 'folk' ? 0 : cols.length;
-    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, 0.8), new THREE.MeshStandardMaterial({ color: cols[i % cols.length], roughness: 1 })); m.position.set((i % 2) * 0.3 - 0.15, 0.12 + i * 0.24, (i % 3) * 0.08); m.rotation.y = i * 0.35; m.castShadow = true; coatPile.add(m); }
+    for (let i = 0; i < n; i++) { const AR = !!ART.nh_coat_fold, m = AR ? art('nh_coat_fold', { cloth: cols[i % cols.length] }) : new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, 0.8), new THREE.MeshStandardMaterial({ color: cols[i % cols.length], roughness: 1 })); m.position.set((i % 2) * 0.3 - 0.15, (AR ? 0 : 0.12) + i * 0.24, (i % 3) * 0.08); m.rotation.y = i * 0.35; m.castShadow = true; coatPile.add(m); }
     coatPile.position.set(coatAt[0] + 1.2, H(coatAt[0], coatAt[1]), coatAt[1] - 1); }
   const robes = [];   /* 대신들의 헌 옷(사람에게 입힌 것 — 날이 끝나면 벗긴다) */
   const wear = (p, col) => { if (!ART.nh_robe_official) return; const a = art('nh_robe_official', { robe: col }); (p.m || p).add(a); robes.push([p.m || p, a]); };

@@ -65,6 +65,10 @@ export function dressFort(scene, { lite = false } = {}) {
   put('nh_stable', ST.x, ST.z, Math.PI, 1, [10, 3.6, 5, 0x8a6a48]);
   const horses = []; for (let i = 0; i < 4; i++) horses.push(put('nh_horse', ST.x - 3.6 + i * 2.4, ST.z + 0.6, Math.PI, 1, [0.7, 1.7, 2.2, 0x7a5232]));
 
+  /* 구유(마구간 처마 밑) · 화살통(군막 곁) — namhan4 그림만, 막는 것 없음 */
+  if (has('nh_trough')) artInst(scene, 'nh_trough', [-3.75, 1.25].map((dx) => [ST.x + dx, Hq(ST.x + dx, ST.z - 1.6) - 0.03, ST.z - 1.6, 1, Math.PI]), {}, { shadow: !lite });
+  if (has('nh_arrow_tub')) artInst(scene, 'nh_arrow_tub', TENTS.map((t, i) => { const lx = i % 2 ? -2.9 : 3.0, lz = 2.6, x = t[0] + lx * Math.cos(t[2]) + lz * Math.sin(t[2]), z = t[1] - lx * Math.sin(t[2]) + lz * Math.cos(t[2]); return [x, Hq(x, z) - 0.03, z, 1, t[2] + i]; }), {}, { shadow: !lite });
+
   /* ───── 땔감 더미(값에 따라 크기) ───── */
   const W = PLACES.woodpile, woodBig = put('nh_wood_pile', W.x, W.z, 0.3, 1, [3, 1.6, 2, 0x8a6440]), woodS = put('nh_wood_pile_s', W.x + 1, W.z + 2.4, 1.1, 1, [1.6, 0.9, 1.2, 0x8a6440]);
   function setWood(v) { if (woodBig) woodBig.visible = v > 30; if (woodS) woodS.visible = v > 4; }

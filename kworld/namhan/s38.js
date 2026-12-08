@@ -44,9 +44,9 @@ export default function s38(c) {
   for (const cp of CAMPS) { c.makeFire(cp.x, cp.z, { light: false, s: cp.big ? 2.4 : 1.6 }); glow(scene, cp.x, H(cp.x, cp.z) + 7, cp.z, cp.big ? 30 : 20, 0xff8a40); glow(scene, cp.x, H(cp.x, cp.z) + 2.5, cp.z, cp.big ? 12 : 8, 0xffb060); }
   const stickPile = (n, col, len) => () => { const g = new THREE.Group(); for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, len, 5), M(col)); m.rotation.z = Math.PI / 2; m.rotation.y = i * 0.9; m.position.y = 0.06 + (i % 3) * 0.07; g.add(m); } return g; };
   const KM = {};
-  KM.arrow = fort.put('nh_arrows_broken', KIND[0].at[0], KIND[0].at[1], 0.4, 1, stickPile(7, 0x8a6a44, 0.9));
-  KM.peg = fort.put('nh_tent_pegs', KIND[1].at[0], KIND[1].at[1], 1.1, 1, stickPile(4, 0x6a4a2a, 0.7));
-  KM.pine = fort.put('nh_pine_twigs', KIND[2].at[0], KIND[2].at[1], 2.2, 1, () => { const g = stickPile(6, 0x5a4026, 1.2)(); const nd = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.5, 6), M(0x3a4a34)); nd.position.set(0.2, 0.18, 0.1); nd.rotation.z = 1.2; g.add(nd); return g; });
+  const kY = (q) => (ART.nh_arrows_broken ? H(q.at[0], q.at[1]) - 0.01 : null); /* 납작한 그림은 비탈에서 눈에 묻히지 않게 제자리 높이에 */ KM.arrow = fort.put('nh_arrows_broken', KIND[0].at[0], KIND[0].at[1], 0.4, 1, stickPile(7, 0x8a6a44, 0.9), null, kY(KIND[0]));
+  KM.peg = fort.put('nh_tent_pegs', KIND[1].at[0], KIND[1].at[1], 1.1, 1, stickPile(4, 0x6a4a2a, 0.7), null, kY(KIND[1]));
+  KM.pine = fort.put('nh_pine_twigs', KIND[2].at[0], KIND[2].at[1], 2.2, 1, () => { const g = stickPile(6, 0x5a4026, 1.2)(); const nd = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.5, 6), M(0x3a4a34)); nd.position.set(0.2, 0.18, 0.1); nd.rotation.z = 1.2; g.add(nd); return g; }, null, kY(KIND[2]));
   const kLight = new THREE.PointLight(0xffd090, 0, 7, 1.6); scene.add(kLight);
   const seg = fort.segs.reduce((b, q) => (Math.abs(c.angD(q.th, ropeA)) < Math.abs(c.angD(b.th, ropeA)) ? q : b)), topY = seg.y + WALL_H;
   const lad = (() => { const y0 = H(foot[0], foot[1]), h = topY + 0.4 - y0; let m = null;
@@ -59,7 +59,7 @@ export default function s38(c) {
   const wTorch = [-0.05, 0.05].map((d) => { const q = ringAt(ropeA + d, 1.0); return glow(scene, q[0], topY + 1.3, q[1], 2.6, 0xffb060); }); wTorch.forEach((g) => { g.visible = false; });
   const wLight = new THREE.PointLight(0xffa860, 0, 26, 1.4); { const q = ringAt(ropeA, 1.02); wLight.position.set(q[0], topY + 1.6, q[1]); } scene.add(wLight);
   const hidT = []; function hideTrees(cx, cz, r) { const mm = new THREE.Matrix4(), v = new THREE.Vector3(); scene.traverse((o) => { if (!o.isBatchedMesh) return; const n = o.instanceCount || 0; for (let i = 0; i < n; i++) { try { if (!o.getVisibleAt(i)) continue; o.getMatrixAt(i, mm); v.setFromMatrixPosition(mm); if (Math.hypot(v.x - cx, v.z - cz) < r) { o.setVisibleAt(i, false); hidT.push([o, i]); } } catch (e) { /* 지운 자리 — 건너뛴다 */ } } }); }
-  const coil = (() => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.22 - i * 0.02, 0.035, 5, 14), M(0xc8b890)); t.rotation.x = Math.PI / 2; t.position.y = 0.04 + i * 0.05; g.add(t); } g.visible = false; scene.add(g); return g; })();
+  const coil = (() => { if (ART.nh_rope_coil) { const g = c.art('nh_rope_coil'); g.visible = false; scene.add(g); return g; } const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.22 - i * 0.02, 0.035, 5, 14), M(0xc8b890)); t.rotation.x = Math.PI / 2; t.position.y = 0.04 + i * 0.05; g.add(t); } g.visible = false; scene.add(g); return g; })();
 
   /* ───── 사람: 동무 셋(강 포수 · 돌쇠 · 석이 형) · 초관 · 임금의 등불 행렬 ───── */
   const dol = ppl.cast('sol', seatD[0], seatD[1], 0, { spear: false, name: '돌쇠', shirt: 0x7a6a50, small: 0.92 }); dol.quiet = true; dol.look = 'me'; dol.pose = 'shiver'; dol.speed = 3;

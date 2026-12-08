@@ -32,7 +32,7 @@ export default function d19(c) {
   add(ART.nh_ration_table ? art('nh_ration_table') : box(2.4, 0.7, 0.7, 0x8a6440), table[0], table[1], tRy);
   add(ART.nh_sack_open ? art('nh_sack_open') : box(0.9, 0.6, 0.6, 0xd8c08a), table[0] - qDir[1] * 1.8 - qDir[0] * 0.8, table[1] + qDir[0] * 1.8 - qDir[1] * 0.8, 0.4);
   if (ART.nh_rice_pile) add(art('nh_rice_pile'), table[0] + qDir[1] * 2.6 - qDir[0] * 1.6, table[1] - qDir[0] * 2.6 - qDir[1] * 1.6, 0.2);
-  const pot = add(box(1.0, 0.7, 1.0, 0x3a3430), table[0] - qDir[0] * 1.6 + qDir[1] * 1.4, table[1] - qDir[1] * 1.6 - qDir[0] * 1.4, 0); pot.visible = false;
+  const pot = add(ART.nh_pot ? art('nh_pot') : box(1.0, 0.7, 1.0, 0x3a3430), table[0] - qDir[0] * 1.6 + qDir[1] * 1.4, table[1] - qDir[1] * 1.6 - qDir[0] * 1.4, 0); pot.visible = false;
   if (ART.nh_crowd) { add(art('nh_crowd'), P.market.x + 6, P.market.z - 5, 0.6); add(art('nh_crowd'), P.market.x - 7, P.market.z - 3, 2.2); }
   if (ART.nh_brazier) add(art('nh_brazier'), P.market.x + 1, P.market.z + 1, 0);
   const steam = c.glow(scene, pot.position.x, pot.position.y + 1.4, pot.position.z, 2.2, 0xfff4e8); steam.visible = false; own.push(steam);

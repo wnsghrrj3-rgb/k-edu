@@ -55,7 +55,7 @@ export default function f35(c) {
   const fires = [];
   const steamAt = [];
   const tRy = Math.atan2(qDir[0], qDir[1]) + Math.PI / 2;
-  const mats = (p, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 1.6), M(0xb89a5a, { roughness: 1 })); m.position.set(p[0], H(p[0], p[1]) + 0.04, p[1]); m.rotation.y = ry; m.receiveShadow = true; scene.add(m); return m; };
+  const mats = (p, ry) => { const m = ART.nh_mungseok ? art('nh_mungseok') : new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 1.6), M(0xb89a5a, { roughness: 1 })); m.position.set(p[0], H(p[0], p[1]) + (ART.nh_mungseok ? 0.01 : 0.04), p[1]); m.rotation.y = ry; m.receiveShadow = true; scene.add(m); return m; };
   if (KD === 'half') {
     fort.put('nh_ration_table', table[0], table[1], tRy, 1, [2.4, 0.7, 0.7, 0x8a6440]); fort.put('nh_pot', ...add2(table, side, -1.9, qDir, -0.6), 0.4, 0.8, potFb()); steamAt.push(add2(table, side, -1.9, qDir, -0.6));
     mats(home, Math.atan2(toS[0], toS[1])); fort.put('nh_pot', homePot[0], homePot[1], 0.2, 0.72, potFb()); const f = c.makeFire(homePot[0], homePot[1], { s: 0.45, light: false }); f.level = 0.25; fires.push(f); st.homeFire = f;
@@ -76,13 +76,13 @@ export default function f35(c) {
   /* 주먹밥(멍석 위 · 바구니) */
   const riceM = M(0xf6f2e6, { roughness: 0.75 }), riceG = new THREE.SphereGeometry(0.075, 8, 6);
   const ballsG = new THREE.Group(); if (KD === 'raid') { ballsG.position.set(matP[0], H(matP[0], matP[1]) + 0.1, matP[1]); ballsG.rotation.y = Math.atan2(perp[0], perp[1]); scene.add(ballsG); }
-  function drawBalls() { const n = Math.min(40, st.balls + st.team); while (ballsG.children.length > n) ballsG.remove(ballsG.children[ballsG.children.length - 1]); for (let i = ballsG.children.length; i < n; i++) { const m = new THREE.Mesh(riceG, riceM); m.scale.set(1, 0.8, 1); m.position.set(-0.8 + (i % 10) * 0.18, 0.05 + Math.floor(i / 30) * 0.12, -0.4 + Math.floor((i % 30) / 10) * 0.2); ballsG.add(m); } }
+  function drawBalls() { const n = Math.min(40, st.balls + st.team); while (ballsG.children.length > n) ballsG.remove(ballsG.children[ballsG.children.length - 1]); for (let i = ballsG.children.length; i < n; i++) { const m = ART.nh_riceball ? art('nh_riceball') : new THREE.Mesh(riceG, riceM); if (!ART.nh_riceball) m.scale.set(1, 0.8, 1); m.position.set(-0.8 + (i % 10) * 0.18, 0.05 + Math.floor(i / 30) * 0.12, -0.4 + Math.floor((i % 30) / 10) * 0.2); ballsG.add(m); } }
   /* 손에 든 것 */
   const handG = new THREE.Group(); handG.position.set(0, 0.95, 0.42); me.add(handG);
   function drawHand() { while (handG.children.length) handG.remove(handG.children[0]);
     if (st.carry === 'bowl' || st.carry === 'half' || st.carry === 'ours') { const b = ART.nh_bowl ? art('nh_bowl') : grp(cyl(0.16, 0.1, 0.12, 0x6a5a48), cyl(0.15, 0.15, 0.03, st.carry === 'half' ? 0xd8d0b8 : 0xe8dcc0, 0.1)); b.scale.multiplyScalar(ART.nh_bowl ? 2.4 : 1); handG.add(b); }
-    if (st.carry === 'snow') handG.add(grp(cyl(0.2, 0.16, 0.22, 0x6a5040, -0.1), ball(0.17, 0xf6f8fc, 0.14)));
-    if (st.carry === 'basket') { const b = grp(cyl(0.34, 0.26, 0.26, 0xa88a52, -0.15)); for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(riceG, riceM); m.position.set(Math.cos(i) * 0.16, 0.14, Math.sin(i) * 0.16); b.add(m); } handG.add(b); } }
+    if (st.carry === 'snow') { if (ART.nh_snow_tub) { const k = art('nh_snow_tub'); k.position.y = -0.1; handG.add(grp(k)); } else handG.add(grp(cyl(0.2, 0.16, 0.22, 0x6a5040, -0.1), ball(0.17, 0xf6f8fc, 0.14))); }
+    if (st.carry === 'basket') { const AR = ART.nh_basket && ART.nh_riceball; let b; if (AR) { const k = art('nh_basket'); k.scale.setScalar(1.13); k.position.y = -0.18; b = grp(k); for (let i = 0; i < 7; i++) { const m = art('nh_riceball'); m.position.set(Math.cos(i * 0.9 + 0.4) * 0.2, 0.06, Math.sin(i * 0.9 + 0.4) * 0.2); b.add(m); } const t = art('nh_riceball'); t.position.set(0, 0.15, 0); b.add(t); } else b = grp(cyl(0.34, 0.26, 0.26, 0xa88a52, -0.15)); for (let i = 0; i < 6; i++) { const m = AR ? art('nh_riceball') : new THREE.Mesh(riceG, riceM); m.position.set(Math.cos(i) * 0.16, 0.14, Math.sin(i) * 0.16); b.add(m); } handG.add(b); } }
   /* 김 */
   const puffTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
   const puffs = [];

@@ -46,6 +46,7 @@ export default function d45(c) {
   const mats = {}; const mat = (col, map, rep) => { const k = col + '|' + (map ? rep : ''); if (!mats[k]) { const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 }); if (map) { m.map = map.clone(); m.map.needsUpdate = true; m.map.repeat.set(rep[0], rep[1]); } mats[k] = m; } return mats[k]; };
   const bx = (w, h, d, col, x, y, z, map, rep) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(col, map, rep)); m.position.set(x, y + h / 2, z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
   const WH = 2.7, WOOD = 0x5a3424;
+  if (ART.nh_room && ART.nh_room_base && ART.nh_room_steps) { /* 블렌더 방(창호 벽 · 기둥 · 장판) + 돌 기단 + 섬돌 — 자리 · 크기는 예전 상자와 같다 */ const rm = art('nh_room'), rb = art('nh_room_base'), rs = art('nh_room_steps'); rm.position.set(X, Yf, MZ); rb.position.set(X, Yf, MZ); rs.position.set(X, Yf, RZ1); rs.scale.y = Math.max(0.12, Yf - H(X, RZ1 + RAMP)); scene.add(rm, rb, rs); } else {
   bx(14.6, Yf - Ymin + 0.5, 10.6, 0x8e887c, X, Ymin - 0.5, MZ);
   bx(14, 0.05, 10, 0xc8a464, X, Yf - 0.04, MZ);
   bx(14, WH, 0.16, 0xffffff, X, Yf, RZ0, paperTex, [7, 1.4]);
@@ -56,6 +57,7 @@ export default function d45(c) {
   for (let z = RZ0 + 2.5; z < RZ1; z += 2.5) { bx(0.26, WH + 0.1, 0.24, WOOD, RX0, Yf, z); bx(0.26, WH + 0.1, 0.24, WOOD, RX1, Yf, z); }
   bx(14.4, 0.24, 0.3, WOOD, X, Yf + WH, RZ0); bx(14.4, 0.24, 0.3, WOOD, X, Yf + WH, RZ1); bx(0.3, 0.24, 10.4, WOOD, RX0, Yf + WH, MZ); bx(0.3, 0.24, 10.4, WOOD, RX1, Yf + WH, MZ);
   for (let i = 0; i < 4; i++) { const z = RZ1 + 0.35 + i * (RAMP / 4), y0 = H(X, z); bx(2 * DOOR + 0.6, Math.max(0.06, Yf - (Yf - y0) * ((i + 0.5) / 4) - y0 + 0.02), RAMP / 4, 0x9a948a, X, y0 - 0.02, z); }
+  }
   /* 병풍 · 서안 · 촛불 · 화로 · 상 둘 */
   const SEAT = [X, Z + 17.3], ACC = [X - 2.7, Z + 24.1], KEEP = [X + 2.7, Z + 24.1], MID = [X, Z + 24.1];
   fort.put('nh_screen', X, Z + 16.3, 0, 1.15, [2.6, 1.6, 0.12, 0xd8c8a0], null, Yf);
@@ -66,10 +68,10 @@ export default function d45(c) {
   for (const x of [X - 5.6, X + 5.6]) { fort.put('nh_brazier', x, Z + 17.6, 0, 1, [0.8, 0.5, 0.7, 0x3a3230], null, Yf); c.makeFire(x, Z + 17.6, { s: 0.28, light: false, y: Yf + 0.4 }); }
   const tbl = (x) => fort.put('nh_desk', x, Z + 24.1, Math.PI / 2, 1.7, [0.95, 0.32, 0.46, 0x6a4a30], null, Yf);
   tbl(X - 4.3); tbl(X + 4.3);
-  const clothA = bx(0.5, 0.02, 1.2, 0xc8642a, X - 4.3, Yf + 0.52, Z + 24.1), clothK = bx(0.5, 0.02, 1.2, 0x3a8a4a, X + 4.3, Yf + 0.52, Z + 24.1); void clothA; void clothK;
+  if (ART.nh_runner) { for (const [x, col] of [[X - 4.3, 0xc8642a], [X + 4.3, 0x3a8a4a]]) { const r = art('nh_runner', { cloth: col }); r.position.set(x, Yf + 0.52, Z + 24.1); scene.add(r); } } else { bx(0.5, 0.02, 1.2, 0xc8642a, X - 4.3, Yf + 0.52, Z + 24.1); bx(0.5, 0.02, 1.2, 0x3a8a4a, X + 4.3, Yf + 0.52, Z + 24.1); }
   pad('seat', SEAT[0], SEAT[1], 0xffcf4d, 1.6); pad('acc', ACC[0], ACC[1], 0xf0a060, 1.4); pad('keep', KEEP[0], KEEP[1], 0x7ad07a, 1.4);
   for (const k of ['seat', 'acc', 'keep']) { const m = pads[k].m, p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Yf + 0.08); p.needsUpdate = true; }
-  function addPaper(side) { const n = st.papers[side]++, x = side === 'acc' ? X - 4.3 : X + 4.3; const m = bx(0.34, 0.015, 0.24, 0xf4ecd8, x + (n % 2 ? 0.08 : -0.06), Yf + 0.54 + n * 0.018, Z + 23.7 + (n % 3) * 0.32); m.rotation.y = (n % 3 - 1) * 0.2; return m; }
+  function addPaper(side) { const n = st.papers[side]++, x = side === 'acc' ? X - 4.3 : X + 4.3; const px = x + (n % 2 ? 0.08 : -0.06), py = Yf + 0.54 + n * 0.018, pz = Z + 23.7 + (n % 3) * 0.32; let m; if (ART.nh_paper) { m = art('nh_paper'); m.scale.setScalar(0.68); m.position.set(px, py, pz); scene.add(m); } else m = bx(0.34, 0.015, 0.24, 0xf4ecd8, px, py, pz); m.rotation.y = (n % 3 - 1) * 0.2; return m; }
   /* 부러진 기둥(마흔이틀째) */
   fort.put('nh_pillar_broken', X + 4.6, Z + 9.4, 0.5, 1, [0.5, 1.5, 0.5, 0xa8382a]);
 

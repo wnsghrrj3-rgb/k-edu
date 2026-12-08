@@ -22,7 +22,7 @@ export default function d09(c) {
 
   /* ───── 행궁 마루 앞 — 붓 · 벼루 · 종이 · 촛불 · 병풍 ───── */
   const D = [P.x, P.z + 10.6], K = [P.x, P.z + 12.1], hD = H(D[0], D[1]);
-  add(grp(box(2.6, 0.04, 2.2, 0x8a6a3a)), D[0], D[1] + 0.5);   /* 돗자리 */
+  add(prop('nh_mat', () => grp(box(2.6, 0.04, 2.2, 0x8a6a3a))), D[0], D[1] + 0.5);   /* 돗자리 */
   add(prop('nh_desk', () => grp(box(0.92, 0.06, 0.44, 0x5a3a24, 0.26), box(0.08, 0.26, 0.4, 0x4a3020, 0))), D[0], D[1], 0);
   const top = hD + 0.32;
   add(prop('nh_paper', () => grp(box(0.5, 0.01, 0.36, 0xf0e6c8))), D[0] - 0.06, D[1] + 0.02, 0, top);

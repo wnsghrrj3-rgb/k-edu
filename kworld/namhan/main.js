@@ -4,37 +4,37 @@
    날마다 다른 것은 d01.js … 에. 날은 ctx 를 받아 { start, update, tasks, job, tags, cine, eye, mini, dispose } 를 돌려준다.
    기준: 이 판은 싸워서 이길 수 없다. 싸움은 멀리서, 다치는 장면 없이. 한 줄 가운데 슬래시 두 개 주석 금지(블록 주석만). */
 import * as THREE from 'three';
-import { $, clamp, lerp, dist, stage, sunLight, sayLine, controls, overBar, missions, loadArt, ART, art, artInst, tone, noise, resumeAudio, remember } from '../scene/kit.js';
+import { $, clamp, lerp, dist, stage, sunLight, sayLine, controls, overBar, missions, loadArt, ART, art, artOwn, artInst, tone, noise, resumeAudio, remember } from '../scene/kit.js';
 import { MAP_W, MAP_H, C, R, GATES, SIDES, PLACES, FIRES, CAMPS, ROAD, HOUSES, TENTS, WALL_H, Hq, losClear, slopeAt, polar, ringAt, angD, wallD, gateAt, sideOf, buildTerrain, farRing, plantForest, shadeFloor, mapImage, groundRing } from './map.js';
-import { dressFort, ryOut } from './dress.js';
-import { makePeople, avg, CAST } from './people.js';
+import { dressFort, ryOut } from './dress.js?v=9';
+import { makePeople, avg, CAST } from './people.js?v=9';
 import { SCHS, FCHS, FRIENDS, FAMILY, SV0, FV0, KING_HIST, WORLD, SOLDIER_KEY, FOLK_KEY } from './roles.js';
 import { makeSnow, makeFire, glow, path, torchField } from './fx.js';
 import { BIG, ROLES, CHS as KCHS, VALS, SIEGE, V0, PRESET, PRESET_T, SAVE_KEY, KING_KEY, GENTLE_KEY, RATION, dayName } from './days.js';
-import d00 from './d00.js';
-import d01 from './d01.js';
+import d00 from './d00.js?v=9';
+import d01 from './d01.js?v=9';
 import d03 from './d03.js';
 import d05 from './d05.js';
-import d09 from './d09.js';
+import d09 from './d09.js?v=9';
 import d15 from './d15.js';
-import d19 from './d19.js';
+import d19 from './d19.js?v=9';
 import d25 from './d25.js';
 import d29 from './d29.js';
 import d35 from './d35.js';
-import d38 from './d38.js';
-import d42 from './d42.js';
-import d45 from './d45.js';
-import d47 from './d47.js';
-import s03 from './s03.js';
-import s05 from './s05.js';
+import d38 from './d38.js?v=9';
+import d42 from './d42.js?v=9';
+import d45 from './d45.js?v=9';
+import d47 from './d47.js?v=9';
+import s03 from './s03.js?v=9';
+import s05 from './s05.js?v=9';
 import s09 from './s09.js';
 import s35 from './s35.js';
-import s38 from './s38.js';
+import s38 from './s38.js?v=9';
 import s47 from './s47.js';
-import f03 from './f03.js';
-import f05 from './f05.js';
-import f19 from './f19.js';
-import f35 from './f35.js';
+import f03 from './f03.js?v=9';
+import f05 from './f05.js?v=9';
+import f19 from './f19.js?v=9';
+import f35 from './f35.js?v=9';
 import f42 from './f42.js';
 import f47 from './f47.js';
 
@@ -60,6 +60,7 @@ try { await loadArt('cheongsan'); } catch (e) { console.warn('cheongsan art', e)
 try { await loadArt('namhan'); } catch (e) { console.warn('namhan art (아직 없음 — 네모로 대신)', e.message || e); }
 try { await loadArt('namhan2'); } catch (e) { console.warn('namhan2 art (아직 없음 — 네모로 대신)', e.message || e); }
 try { await loadArt('namhan3'); } catch (e) { console.warn('namhan3 art (아직 없음 — 네모로 대신)', e.message || e); }
+try { await loadArt('namhan4'); } catch (e) { console.warn('namhan4 art (아직 없음 — 예전 도형으로 대신)', e.message || e); }
 /* 낮은 학년 설정(설계 ⑥ 6): 막동이를 잃는 대신 「크게 다쳤다」 */
 const gentle = () => { try { return Q.get('gentle') === '1' || localStorage.getItem(GENTLE_KEY) === '1'; } catch (e) { return false; } };
 
@@ -250,7 +251,7 @@ function misHead() { const h = mis.card.firstElementChild, req = TL.filter((t) =
 /* ───── 날 넘기기 · 저장 ───── */
 const fires = [];
 function setGates(o) { Object.assign(S.gates, o); for (const k in o) if (fort.doors[k]) fort.doors[k].set(o[k] ? 1 : 0); }
-function ctxFor() { return { THREE, scene, cam, S, H: Hq, say, cmd, card, val, pad, pads, put, choose, closeChoice, SFX, ppl, me, path, groundRing, art, artInst, ART, sky, sun, hemi, snow, fort, glow, torchField, MUTE, LITE,
+function ctxFor() { return { THREE, scene, cam, S, H: Hq, say, cmd, card, val, pad, pads, put, choose, closeChoice, SFX, ppl, me, path, groundRing, art, artOwn, artInst, ART, sky, sun, hemi, snow, fort, glow, torchField, MUTE, LITE,
   makeFire: (x, z, o) => { const f = makeFire(scene, x, z, o); fires.push(f); return f; }, C, R, GATES, SIDES, PLACES, FIRES, CAMPS, ROAD, HOUSES, TENTS, WALL_H, polar, ringAt, angD, wallD, gateAt, sideOf, ryOut, avg, gy, setGates,
   gentle: gentle(), ending: () => endingOf(), role: ROLE, K: S.tags.K || {}, FRIENDS, FAMILY, kingCmd: (t) => { S.kcmd = t; hud(); }, mini: () => drawMini(), refreshTasks: () => refreshTasks(), get CH() { return CH; }, addTarget: (g) => { targets.push(g); return g; }, later: (sec, fn) => { timers.push({ t: S.cht + sec, fn }); }, endChapter, choosing: () => !!choiceFns, setLight, setScope, mapImg: MIMG }; }
 /* 빛: 날마다 시각 — { sun:[색,세기], hemi:[색,세기,땅색], fog:[색,가까이,멀리], sky:[위,아래,해,해방향,세기], clouds:[색,짙기], exp, snow:[세기,바람] } */

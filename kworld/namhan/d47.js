@@ -41,7 +41,7 @@ export default function d47(c) {
   const deskTop = deskM ? new THREE.Box3().setFromObject(deskM).max.y : gyy(desk) + 0.4;
   fort.put('nh_screen', desk[0], desk[1] - 1.3, 0, 1, [3, 1.8, 0.12, 0x9a7a58]);
   if (ART.nh_brazier) fort.put('nh_brazier', desk[0] + 2.2, desk[1] + 0.4, 0, 1);
-  const folded = grp(box(0.62, 0.1, 0.46, 0x3a5a8a), box(0.58, 0.07, 0.42, 0x34507c, 0, 0.1, 0.01), box(0.64, 0.03, 0.06, 0xb8c8a0, 0, 0.17, 0.05));
+  const folded = ART.nh_robe_folded ? art('nh_robe_folded') : grp(box(0.62, 0.1, 0.46, 0x3a5a8a), box(0.58, 0.07, 0.42, 0x34507c, 0, 0.1, 0.01), box(0.64, 0.03, 0.06, 0xb8c8a0, 0, 0.17, 0.05));
   folded.position.set(desk[0], deskTop + 0.005, desk[1]); folded.rotation.y = 0.08; scene.add(folded);
   /* 임금의 옷: 붉은 곤룡포를 감추고 푸른 옷(nh_robe_blue)을 입힌다 — 없으면 저고리 색만 푸르게. 날을 떠날 때 되돌린다 */
   const U = me.userData, keep = { shirt: U.tm ? U.tm.shirt : null, pants: U.tm ? U.tm.pants : null };
@@ -82,15 +82,15 @@ export default function d47(c) {
   const NAMED = {}; for (const [k, s, o] of named) { const kind = k === 'doli' ? 'folk' : k, q = SLOT(s, -1, 2.7 + o); const p = ppl.cast(kind, q[0], q[1], q[2], k === 'doli' ? { name: '돌이', small: 0.7, shirt: 0xe8dcc0, pants: 0x9a8a6a } : {}); p.quiet = true; p.look = 'me'; if (late) p.m.scale.x *= 0.88; NAMED[k] = p; }
   /* 막동이: 군사들 사이 · 다리를 절며 · 들것에 · 빈자리(동무가 전립을 든다) */
   let makP = null, makF = null, makLie = null, bearers = [];
-  const hat = () => { const g = new THREE.Group(), hm = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.8 }); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.03, 16), hm), cr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.17, 12), hm), ki = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 4), new THREE.MeshStandardMaterial({ color: 0xc8402e })); cr.position.y = 0.1; ki.position.y = 0.2; g.add(b, cr, ki); return g; };
+  const hat = () => { if (ART.nh_hat_held) return art('nh_hat_held'); const g = new THREE.Group(), hm = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.8 }); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.03, 16), hm), cr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.17, 12), hm), ki = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 4), new THREE.MeshStandardMaterial({ color: 0xc8402e })); cr.position.y = 0.1; ki.position.y = 0.2; g.add(b, cr, ki); return g; };
   const fSlot = SLOT(makS + 1.6, 1, 2.9);
   if (makIn) { makP = ppl.cast('mak', makSlot[0], makSlot[1], makSlot[2]); makP.quiet = true; makP.look = 'me';
-    if (mak === 'hurt') { const stick = box(0.06, 1.05, 0.06, 0x7a5a38, 0.42, 0, 0.22); stick.rotation.z = -0.12; makP.m.add(stick); makP.pose = 'bent'; } }
+    if (mak === 'hurt') { const stick = ART.nh_staff ? art('nh_staff') : box(0.06, 1.05, 0.06, 0x7a5a38, 0.42, 0, 0.22); if (ART.nh_staff) stick.position.set(0.42, 0, 0.22); stick.rotation.z = -0.12; makP.m.add(stick); makP.pose = 'bent'; } }
   if (mak === 'hurt2') { const [x, z, , an] = makSlot, ry = an;
     const y0 = H(x, z), str = fort.put('nh_stretcher', x, z, ry, 1, () => grp(box(0.07, 0.07, 2.4, 0x7a5a38, -0.32, 0.72, 0), box(0.07, 0.07, 2.4, 0x7a5a38, 0.32, 0.72, 0), box(0.6, 0.04, 1.8, 0xd8ccb0, 0, 0.74, 0))), bb = str ? new THREE.Box3().setFromObject(str) : null;
     if (str) str.position.y = y0 + 0.02; const top = Math.max(0.15, Math.min(1.1, bb ? bb.max.y - bb.min.y : 0.78));
     makLie = ppl.mk({ shirt: 0x8a7a5a, pants: 0x5e5446, hat: 'guard', small: 0.93 }); makLie.rotation.set(-Math.PI / 2, ry, 0); makLie.position.set(x + Math.sin(ry) * 1.05, y0 + top + 0.2, z + Math.cos(ry) * 1.05);
-    const q = box(0.66, 0.12, 1.05, 0x5a6a8e, x + Math.sin(ry) * 0.42, y0 + top + 0.28, z + Math.cos(ry) * 0.42); q.rotation.y = ry; scene.add(q);
+    const q = ART.nh_blanket ? art('nh_blanket') : box(0.66, 0.12, 1.05, 0x5a6a8e, 0, 0, 0); q.position.set(x + Math.sin(ry) * 0.42, y0 + top + 0.28, z + Math.cos(ry) * 0.42); q.rotation.y = ry; scene.add(q);
     bearers = [-1.45, 1.45].map((d, i) => { const p = ppl.cast('sol', x + Math.sin(ry) * d, z + Math.cos(ry) * d, ry + (i ? Math.PI : 0), { spear: false, name: '막동이 동무' }); p.quiet = true; return p; }); makF = bearers[0]; }
   if (mak === 'lost') { makF = ppl.cast('sol', makSlot[0], makSlot[1], makSlot[2], { spear: false, name: '막동이 동무' }); makF.quiet = true; makF.look = 'me';
     const u = makF.m.userData; u.lantern = true; u.armR.rotation.x = -1.05; const h = hat(); h.position.set(0, -0.6, 0.12); h.rotation.x = 1.0; u.armR.add(h); }
@@ -128,7 +128,7 @@ export default function d47(c) {
     const part = (geo, col) => { const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 }), list.length), o = new THREE.Object3D();
       list.forEach((q, i) => { o.position.set(q[0], H(q[0], q[1]), q[1]); o.rotation.set(0, Math.atan2(-pp[0] * q[2], -pp[1] * q[2]), 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = !c.LITE; im.receiveShadow = true; scene.add(im); };
     const gB = new THREE.BoxGeometry(0.62, 1.3, 0.44); gB.translate(0, 0.65, 0); const gH = new THREE.BoxGeometry(0.4, 0.4, 0.4); gH.translate(0, 1.5, 0); const gC = new THREE.ConeGeometry(0.34, 0.36, 8); gC.translate(0, 1.84, 0);
-    part(gB, 0x34405e); part(gH, 0xe2bc92); part(gC, 0x5a2a22);
+    if (ART.nh_qing_far) artInst(scene, 'nh_qing_far', list.map((q) => [q[0], H(q[0], q[1]), q[1], 0.95, Math.atan2(-pp[0] * q[2], -pp[1] * q[2])]), {}, { shadow: !c.LITE }); else { part(gB, 0x34405e); part(gH, 0xe2bc92); part(gC, 0x5a2a22); }
     for (const k of [134, 122, 110]) for (const side of [-1, 1]) { const q = at(k, side * 14.5); fort.put('nh_banner', q[0], q[1], faceIn, 1.2, () => grp(box(0.15, 7, 0.15, 0x5a3a2a), box(1.6, 2.2, 0.05, 0xd8b23a, 0.8, 4.6, 0)), { banner: 0xd8b23a }); } })();
   /* 나무 걷기: 강가의 높은 단 둘레 · 다가가는 길 · 산길 고리 둘레(숲 묶음의 그 그루만 감춘다 — 날을 떠날 때 되돌린다) */
   const hidT = [];

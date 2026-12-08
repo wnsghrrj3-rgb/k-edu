@@ -52,7 +52,7 @@ export function makePeople(scene, { mute = false, getS = null } = {}) {
     const add = (n, tints = {}, to = m) => { if (!n || !ART[n]) return null; const a = art(n, tints); to.add(a); return a; };
     if (iks) add('nh_hat_iksun'); if (samo) add('nh_hat_samo');
     if (o.robe === 'king') m.userData.robe = add('nh_robe_king'); else if (o.robe === 'off') m.userData.robe = add('nh_robe_official', { robe: o.robeC || o.shirt });
-    if (o.beard) add('cs_mustache');
+    if (o.beard) add(ART.nh_beard ? 'nh_beard' : 'cs_mustache', { hair: o.hairC != null ? o.hairC : 0x2b2118 });
     m.userData.quilt = add('nh_quilt'); if (m.userData.quilt) m.userData.quilt.visible = false;
     return m;
   }

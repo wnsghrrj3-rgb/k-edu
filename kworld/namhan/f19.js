@@ -45,7 +45,7 @@ export default function f19(c) {
   fort.put('nh_brazier', ...add2(famSpot, side, 1.2, qDir, -1.1), 0, 1, () => grp(cyl(0.42, 0.3, 0.5, 0x3a3430), cyl(0.36, 0.36, 0.08, 0xff7a30, 0.5)));
   const braz = add2(famSpot, side, 1.2, qDir, -1.1); glow(scene, braz[0], H(braz[0], braz[1]) + 0.8, braz[1], 1.6, 0xffa050);
   fort.put('nh_jar_group', ...add2(famSpot, side, 2.4, qDir, 0.8), 0.6, 0.9, [1.4, 0.9, 1, 0x6a4a3a]);
-  const mat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 1.6), M(0xb89a5a, { roughness: 1 })); mat.position.set(famSpot[0], H(famSpot[0], famSpot[1]) + 0.04, famSpot[1]); mat.rotation.y = ryS; mat.receiveShadow = true; scene.add(mat);
+  const mat = ART.nh_mungseok ? art('nh_mungseok') : new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 1.6), M(0xb89a5a, { roughness: 1 })); mat.position.set(famSpot[0], H(famSpot[0], famSpot[1]) + (ART.nh_mungseok ? 0.01 : 0.04), famSpot[1]); mat.rotation.y = ryS; mat.receiveShadow = true; scene.add(mat);
   const snowman = grp(ball(0.55, 0xf4f6fa, 0.5), ball(0.38, 0xf4f6fa, 1.25), ball(0.06, 0x2a2420, 1.35)); snowman.children[2].position.set(0.12, 1.36, 0.34); const sm = snowman.children[2].clone(); sm.position.x = -0.12; snowman.add(sm);
   const sp0 = SPOT[0].at; snowman.position.set(sp0[0] - side[0] * 1.4, H(sp0[0], sp0[1]), sp0[1] - side[1] * 1.4); scene.add(snowman);
   const bundleM = fort.put('nh_bundle', oldP[0] - qDir[0] * 0.4, oldP[1] - qDir[1] * 0.4, 0.5, 1, () => grp(ball(0.26, 0x6a7aa8, 0.2)), { cloth: 0x6a7aa8 }); if (bundleM) bundleM.visible = false;
@@ -58,13 +58,13 @@ export default function f19(c) {
   const puffs = [];
   function puff(x, y, z, s, op, life, rise) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: 0xffffff, transparent: true, opacity: op, depthWrite: false })); sp.position.set(x, y, z); sp.scale.set(s, s, 1); scene.add(sp); puffs.push({ sp, op, life, t: 0, s, rise }); }
   /* 멀리 사람들 머리 위로 보이는 붉은 양산(임금은 보이지 않는다) */
-  const canopy = grp(cyl(0.04, 0.04, 3.8, 0x5a4030), (() => { const m = new THREE.Mesh(new THREE.ConeGeometry(1.1, 0.5, 14, 1, true), M(0xb8302a, { side: THREE.DoubleSide })); m.position.y = 3.95; return m; })(), cyl(1.1, 1.1, 0.28, 0xd8a040, 3.55, 14));
+  const canopy = ART.nh_ilsan ? grp(art('nh_ilsan')) : grp(cyl(0.04, 0.04, 3.8, 0x5a4030), (() => { const m = new THREE.Mesh(new THREE.ConeGeometry(1.1, 0.5, 14, 1, true), M(0xb8302a, { side: THREE.DoubleSide })); m.position.y = 3.95; return m; })(), cyl(1.1, 1.1, 0.28, 0xd8a040, 3.55, 14));
   const canP = add2(table, side, -1.2, qDir, -3.2); canopy.position.set(canP[0], H(canP[0], canP[1]), canP[1]); canopy.visible = false; scene.add(canopy);
   /* 손에 든 것(밥그릇 · 물동이) */
   const handG = new THREE.Group(); handG.position.set(0, 0.95, 0.42); me.add(handG);
   function drawHand() { while (handG.children.length) handG.remove(handG.children[0]);
     if (st.carry) { const b = ART.nh_bowl ? art('nh_bowl') : grp(cyl(0.16, 0.1, 0.12, 0x6a5a48), cyl(0.15, 0.15, 0.03, 0xf4f0e4, 0.1)); b.scale.multiplyScalar(ART.nh_bowl ? 2.4 : 1); handG.add(b); }
-    if (st.bucket) { const b = grp(cyl(0.2, 0.17, 0.32, 0x7a5a3a, -0.2), cyl(0.18, 0.18, 0.02, 0x9ac0d8, 0.08)); handG.add(b); } }
+    if (st.bucket) { let b; if (ART.nh_bucket) { const k = art('nh_bucket'); k.scale.setScalar(1.3); k.position.y = -0.2; b = grp(k, cyl(0.17, 0.17, 0.02, 0x9ac0d8, 0.1)); } else b = grp(cyl(0.2, 0.17, 0.32, 0x7a5a3a, -0.2), cyl(0.18, 0.18, 0.02, 0x9ac0d8, 0.08)); handG.add(b); } }
 
   /* ───── 사람 ───── */
   const KINDS = ['folk', 'folkw', 'halmi', 'folk', 'folkw', 'folk', 'folkw', 'halmi', 'folk', 'folkw', 'folk', 'folkw', 'folk'];

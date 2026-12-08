@@ -45,7 +45,7 @@ export default function d01(c) {
   const jitter = Array.from({ length: NT }, () => [(Math.random() - 0.5) * 9, -Math.random() * 26]);
   function placeTorches() { for (let i = 0; i < NT; i++) { const s = st.sT + jitter[i][1], [x, z, ry] = road.at(Math.max(0, s)); chase.move(i, x + Math.cos(ry) * jitter[i][0], z - Math.sin(ry) * jitter[i][0]); } }
   chase.show(0); far.show(0);
-  const arrow = new THREE.Group(); { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 5), new THREE.MeshStandardMaterial({ color: 0x6a4a30 })); sh.rotation.x = Math.PI / 2; arrow.add(sh); const fe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.2), new THREE.MeshStandardMaterial({ color: 0xe8e2d4 })); fe.position.z = 0.42; arrow.add(fe); } arrow.visible = false; scene.add(arrow);
+  const arrow = new THREE.Group(); arrow.name = 'nh_arrow_stuck'; if (ART.nh_arrow) arrow.add(art('nh_arrow')); else { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 5), new THREE.MeshStandardMaterial({ color: 0x6a4a30 })); sh.rotation.x = Math.PI / 2; arrow.add(sh); const fe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.2), new THREE.MeshStandardMaterial({ color: 0xe8e2d4 })); fe.position.z = 0.42; arrow.add(fe); } arrow.visible = false; scene.add(arrow);
 
   /* ───── 고리 ───── */
   pad('msg', 0, 0); pad('carts', ...side(CARTS_S - 7, -2).slice(0, 2), 0xffcf4d, 2.4); pad('push', 0, 0, 0xff9a4d, 2); pad('fam', famPad[0], famPad[1], 0x8ad0ff, 2); pad('wall', G.ix, G.iz, 0xffcf4d, 2); pad('palace', PLACES.palace.x, PLACES.palace.z + 19, 0xffcf4d, 2.4);
@@ -154,7 +154,7 @@ export default function d01(c) {
     }
     if (st.ph === 'carts' || st.ph === 'msg') { st.sT += 0.6 * dt; placeTorches(); }
     if (st.closeT >= 0 && st.closeT < 6) { st.closeT += dt; const v = Math.max(0, 1 - st.closeT / 2.4); fort.doors.S.set(v); if (v === 0 && !S.gates.S === false) setGates({ S: false });
-      if (st.closeT > 2.5 && !arrow.visible) { arrow.visible = true; const ox = Math.cos(G.ang), oz = Math.sin(G.ang); arrow.position.set(G.x + ox * 0.9 + 0.4, H(G.x, G.z) + 2.2, G.z + oz * 0.9); arrow.lookAt(G.x - ox * 5, H(G.x, G.z) + 2.4, G.z - oz * 5); SFX.thunk(); say('탁! — 닫힌 문짝에 화살이 꽂혔다', 'arrow', 2.6); }
+      if (st.closeT > 2.5 && !arrow.visible) { arrow.visible = true; const ox = Math.cos(G.ang), oz = Math.sin(G.ang); const dS = fort.doors.S, ay = dS && dS.leaves[0] ? dS.leaves[0].hinge.parent.position.y + 2.75 : H(G.x, G.z) + 2.2; /* 문짝 높이에 맞춘다 — 땅 높이로 재면 무지개 돌 속에 묻혔다 */ arrow.position.set(G.x + ox * 0.9 + 0.4, ay, G.z + oz * 0.9); arrow.lookAt(G.x - ox * 5, ay + 0.2, G.z - oz * 5); SFX.thunk(); say('탁! — 닫힌 문짝에 화살이 꽂혔다', 'arrow', 2.6); }
       if (st.closeT > 5.2 && S.frozen && st.wallT < 0) { S.frozen = false; setGates({ S: false }); st.ph = 'in'; say('성벽에 올라 성 밖을 보자 — 문 안쪽 고리', 'w0', 2.6); }
       st.sT = Math.min(st.sT + dt * 3, sGate - 40); placeTorches(); }
     if (st.wallT >= 0) { st.wallT += dt; if (S.scoping) { st.count = Math.min(420, st.count + dt * 70); far.show(st.count); } }

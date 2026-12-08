@@ -55,7 +55,7 @@ export default function d38(c) {
   if (makAlive) { mak = ppl.cast('mak', m0[0], m0[1], 0); mak.quiet = true; mak.look = 'me'; mak.pose = T0.mak === 'hurt2' ? 'sit' : 'stand'; if (T0.mak === 'hurt2' && mak.m.userData.quilt) mak.m.userData.quilt.visible = true; }
   const empty = m0;
   if (!makAlive) { fort.put('nh_bowl', empty[0], empty[1], 0, 1, () => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.1, 10), M(0x6a5a48)); b.position.y = 0.05; g.add(b); return g; });
-    const bl = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.5), M(0x8a7a5a)); bl.position.set(empty[0] + 0.6, H(empty[0], empty[1]) + 0.09, empty[1]); scene.add(bl); }
+    if (ART.nh_bedroll) { const o = fort.put('nh_bedroll', empty[0] + 0.6, empty[1], 0.3, 1, null, null, H(empty[0], empty[1])); if (o) o.name = 'nh_bedroll_empty'; } else { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.5), M(0x8a7a5a)); bl.position.set(empty[0] + 0.6, H(empty[0], empty[1]) + 0.09, empty[1]); scene.add(bl); } }
 
   ch.start = () => {
     S.frozen = true; SFX.wind();

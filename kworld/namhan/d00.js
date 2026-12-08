@@ -39,6 +39,7 @@ export default function d00(c) {
   const sg = kp(2, -4); if (ART.nh_signpost) add(art('nh_signpost'), sg[0], sg[1], cry + 0.6);
   else { const g = grp(box(0.22, 2.4, 0.22, 0x6a4a30), box(1.4, 0.24, 0.08, 0x8a6a48, 1.9), box(1.2, 0.24, 0.08, 0x8a6a48, 1.5)); g.children[1].rotation.y = 0.5; g.children[2].rotation.y = -0.6; add(g, sg[0], sg[1], cry); }
   const palP = kp(-2, -9);
+  if (ART.nh_luggage) { add(art('nh_luggage'), cx + 8.3, cz - 5.8, 0.7).name = 'nh_luggage_a'; add(art('nh_luggage'), palP[0] + 1.8, palP[1] - 2.6, cry + 2.2).name = 'nh_luggage_b'; }   /* 피란 짐(궤 · 고리짝 · 보따리 · 말아 둔 자리) — 그림만 */
   const palq = add(ART.nh_palanquin ? art('nh_palanquin') : grp(box(1, 1.2, 1.4, 0x7a2a22, 0.5), box(1.2, 0.2, 1.6, 0x3a2a24, 1.7), box(0.12, 0.12, 3.4, 0x5a3a24, 0.8)), palP[0], palP[1], cry);
   const palq2 = add(ART.nh_palanquin ? art('nh_palanquin') : grp(box(1, 1.2, 1.4, 0x5a3a2a, 0.5), box(1.2, 0.2, 1.6, 0x3a2a24, 1.7), box(0.12, 0.12, 3.4, 0x5a3a24, 0.8)), palP[0] - 3, palP[1] + 2, cry + 0.3);
 
