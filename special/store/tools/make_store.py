@@ -387,10 +387,10 @@ def cold_wall():
             names = [plans[i][li]] if li % 2 else [plans[i][li], plans[(i + 3) % n][(li + 1) % 5]]
             stock(names, (dx0 + 0.04, yf + 0.1, 0), (1, 0, 0), (0, -1, 0), w - 0.08, 0.5, z, 0.33, cold=True, rows=4, jit=0.5)
         # 유리문: 틀 · 유리 · 손잡이
-        dg = 'cold_door'
+        dg = 'cold_door' if i != 2 else 'fdoor_milk'                 # 우유 칸의 문은 따로 둔다(열린다)
         for a, b in ((dx0 + 0.03, dx0 + 0.07), (dx1 - 0.07, dx1 - 0.03)): box(dg, 'metal_frame', a, b, yf - 0.03, yf + 0.01, 0.22, 2.06, 0.006)
         box(dg, 'metal_frame', dx0 + 0.03, dx1 - 0.03, yf - 0.03, yf + 0.01, 0.22, 0.26, 0.006); box(dg, 'metal_frame', dx0 + 0.03, dx1 - 0.03, yf - 0.03, yf + 0.01, 2.02, 2.06, 0.006)
-        box('glass', 'glass_cold', dx0 + 0.07, dx1 - 0.07, yf - 0.015, yf - 0.005, 0.26, 2.02, 0)
+        box('glass' if i != 2 else dg, 'glass_cold', dx0 + 0.07, dx1 - 0.07, yf - 0.015, yf - 0.005, 0.26, 2.02, 0)
         hx = dx1 - 0.11 if i % 2 == 0 else dx0 + 0.11
         tube(dg, 'chrome', (hx, yf - 0.065, 0.95), (hx, yf - 0.065, 1.4), 0.011, 8)
         for hz in (0.98, 1.37): tube(dg, 'chrome', (hx, yf - 0.065, hz), (hx, yf - 0.02, hz), 0.008, 6)
@@ -615,10 +615,15 @@ for name, a in ACC.items():
         cx = sum(v[0] for v in a.v) / len(a.v)
         for v in ob.data.vertices: v.co.x -= cx
         ob.location.x = cx
+    if name == 'fdoor_milk':              # 냉장고 문은 왼쪽 경첩을 원점으로(코드가 돌려서 연다)
+        hx = min(v[0] for v in a.v) + 0.02; hy = D - 0.78 - 0.01
+        for v in ob.data.vertices: v.co.x -= hx; v.co.y -= hy
+        ob.location.x = hx; ob.location.y = hy
     if name.startswith('proto_'): ob.location = (0, -40, 0)       # 본은 멀리 치워 둔다(코드가 감춘다)
 
 n_inst = sum(len(v) // 4 for v in INST.values()) + sum(len(v) // 4 for v in INST_COLD.values())
 SPOTS = {
+    'milk_stand': [-2.3, 7.82], 'milk_door': [W0 + 0.02 + (2.3 - W0 - 0.02) / 8 * 2, W0 + 0.02 + (2.3 - W0 - 0.02) / 8 * 3],
     'kid': [0.6, -1.5, 0.0], 'kid_in': [1.0, 2.5, 0.0], 'clerk': [3.62, 2.55, -1.5708], 'customer': [-1.42, 2.0, 2.9],
     'cam': [1.7, -5.5, 1.78], 'cam_look': [0.42, 1.2, 1.42], 'cam_in': [1.05, 0.72, 1.62], 'cam_in_look': [0.3, 6.2, 0.72],
     'door': [0.6, 0.0, 1.1], 'door_slide': 0.84, 'room': [W0, W1, 0, D, H],

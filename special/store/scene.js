@@ -10,6 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
+import { createFlow } from './flow.js?v=4';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -85,7 +86,7 @@ export async function createScene(canvas, opt = {}) {
   // ── 상품 본을 여러 번 찍어 진열대를 채운다
   const dummy = new THREE.Object3D();
   const coldLabels = M('labels').clone(); coldLabels.name = 'labels_cold'; coldLabels.emissive = new THREE.Color(0xffffff); coldLabels.emissiveMap = coldLabels.map; coldLabels.emissiveIntensity = 0.22;
-  const coldPlain = {};
+  const coldPlain = {}, instMap = {};
   function instances(table, cold) {
     for (const [name, arr] of Object.entries(table)) {
       const proto = root.getObjectByName('proto_' + name); if (!proto) continue;
@@ -95,11 +96,16 @@ export async function createScene(canvas, opt = {}) {
         if (cold) { if (mat.name === 'labels') mat = coldLabels; else { coldPlain[mat.name] ||= Object.assign(mat.clone(), { emissive: mat.color.clone(), emissiveIntensity: 0.25 }); mat = coldPlain[mat.name]; } }
         const im = new THREE.InstancedMesh(pm.geometry, mat, arr.length / 4);
         for (let i = 0; i < arr.length; i += 4) { dummy.position.set(arr[i], arr[i + 2], -arr[i + 1]); dummy.rotation.set(0, arr[i + 3], 0); dummy.updateMatrix(); im.setMatrixAt(i / 4, dummy.matrix); }
-        im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+        im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); (instMap[(cold ? 'c:' : '') + name] ||= []).push(im);
       }
     }
   }
   instances(data.inst, false); instances(data.inst_cold, true);
+  // 상품 한 개를 따로 꺼내 쓸 때(손에 든 우유, 계산대 위 물건)
+  function protoGroup(name) { const g = new THREE.Group(), proto = root.getObjectByName('proto_' + name); if (proto) proto.traverse((o) => { if (!o.isMesh) return; const m = new THREE.Mesh(o.geometry, o.material); if (o !== proto) { m.position.copy(o.position); m.quaternion.copy(o.quaternion); } m.castShadow = true; g.add(m); }); return g; }
+  function hideInst(name, cold, i) { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (const im of instMap[(cold ? 'c:' : '') + name] || []) { im.setMatrixAt(i, z); im.instanceMatrix.needsUpdate = true; } }
+  const fdoor = root.getObjectByName('fdoor_milk');
+  const fridge = (k) => { if (fdoor) fdoor.rotation.y = -1.25 * k; };
   root.traverse((o) => { if (o.name && o.name.startsWith('proto_')) o.visible = false; });
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -257,8 +263,6 @@ export async function createScene(canvas, opt = {}) {
       }
     });
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (i === 0 || j === 0 || i === NX - 1 || j === NY - 1) raw[j * NX + i] = 1;
-    // 서 있는 손님 둘레
-    for (let t = 0; t < 40; t++) for (const r of [0.1, 0.22]) mark(SP.customer[0] + Math.cos(t * 0.157) * r, SP.customer[1] + Math.sin(t * 0.157) * r);
     // 아이 몸 너비만큼 넓힌다
     const R = 0.25, K = Math.ceil(R / C);
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (raw[j * NX + i]) for (let dj = -K; dj <= K; dj++) for (let di = -K; di <= K; di++) if ((di * di + dj * dj) * C * C <= R * R + 1e-6 && ok(i + di, j + dj)) blk[(j + dj) * NX + i + di] = 1;
@@ -291,7 +295,7 @@ export async function createScene(canvas, opt = {}) {
   })();
   // 정한 곳: 누르는 덩어리(안 보임)와 서는 자리, 보는 쪽
   const SPOTS = [
-    { name: 'milk', x: -2.7, y: 7.85, face: Math.PI, box: [-2.705, 8.3, 1.15, 0.91, 0.5, 1.9] },
+    { name: 'milk', x: SP.milk_stand[0], y: SP.milk_stand[1], face: Math.PI + 0.24, box: [-2.705, 8.3, 1.15, 0.91, 0.5, 1.9] },
     { name: 'counter', x: 1.85, y: 2.55, face: Math.PI / 2, box: [2.75, 2.6, 0.75, 1.0, 1.7, 1.5] },
     { name: 'line2', x: 1.85, y: 3.65, face: 0, box: [1.85, 3.65, 0.03, 0.6, 0.6, 0.06] },
     { name: 'line3', x: 1.85, y: 4.75, face: 0, box: [1.85, 4.75, 0.03, 0.6, 0.6, 0.06] },
@@ -326,12 +330,14 @@ export async function createScene(canvas, opt = {}) {
     goal.material.opacity += (kid.goalOn * 0.5 - goal.material.opacity) * Math.min(1, dt * 4);
     kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' ? 0 : kid.spots * 0.42;
     // 카메라: 어깨 뒤. 진열대나 벽에 막히면 그 앞까지만 물러난다
-    const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), bx = -hx * 2.0 + hy * 0.36, by = -hy * 2.0 - hx * 0.36, BL = Math.hypot(bx, by);
+    const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), sd = (kid.sideNow = (kid.sideNow ?? 0.36) + ((kid.side ?? 0.36) - (kid.sideNow ?? 0.36)) * Math.min(1, dt * 1.5 * S.pace)), bx = -hx * 2.0 + hy * sd, by = -hy * 2.0 - hx * sd, BL = Math.hypot(bx, by);
     let far = 0.3; for (let t = 0.3; t <= BL + 0.25; t += 0.05) { if (!nav.clear(kid.x + bx / BL * t, kid.y + by / BL * t)) break; far = t; }
     const dist = Math.max(0.55, Math.min(BL, far - 0.22)), k = 1 - Math.exp(-dt * 2.6 * S.pace);
     cam.pos.lerp(B(kid.x + bx / BL * dist, kid.y + by / BL * dist, 1.62 + (BL - dist) * 0.14), k);
-    cam.look.lerp(B(kid.x + hx * 2.6, kid.y + hy * 2.6, 0.92), k);
+    cam.look.lerp(B(kid.x + hx * (2.6 - sd) , kid.y + hy * (2.6 - sd), 0.92), k);
   }
+  const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
+  const flow = createFlow({ B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
   function tick(dt) {
     st.t += dt;
     for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));
@@ -347,13 +353,14 @@ export async function createScene(canvas, opt = {}) {
       if (st.walk >= 1) { st.phase = 'inside'; play(actors.kid, 'idle', 0.4); st.doorTo = 0; }
     }
     if (st.phase === 'inside') roam(dt);
-    else {
+    else if (st.phase !== 'out') {
       if (actors.kid) actors.kid.holder.position.lerpVectors(A, Z, st.walk);
       const k = ease(Math.max(0, (st.walk - 0.12) / 0.88));
       // 카메라는 문 가운데를 지나는 굽은 길로 들어간다(문설주를 스치지 않게)
       { const u = 1 - k; cam.pos.set(0, 0, 0).addScaledVector(camA, u * u).addScaledVector(camC, 2 * u * k).addScaledVector(camZ, k * k); }
       cam.look.lerpVectors(lookA, lookZ, k);
     }
+    flow.tick(dt);
     // 가만히 있을 때의 아주 작은 흔들림(움직임 설정이 낮으면 없다)
     const sway = S.calm ? 0 : 0.012 * (S.people);
     camera.position.set(cam.pos.x + Math.sin(st.t * 0.31) * sway, cam.pos.y + Math.sin(st.t * 0.23 + 1) * sway * 0.6, cam.pos.z);
@@ -362,9 +369,9 @@ export async function createScene(canvas, opt = {}) {
   }
   function render() { composer.render(); }
   // 장면을 작게 찍은 그림(순서 띠와 쉬기 버튼에 쓴다). 선 그림 대신 같은 3D 그림을 쓴다
-  function snapshot(v, w = 160, h = 120) {
+  function snapshot(v, w = 160, h = 120, fov = 52) {
     const keep = [camera.position.clone(), camera.quaternion.clone(), camera.aspect, camera.fov, rim.visible];
-    camera.position.copy(B(v[0], v[1], v[2])); camera.lookAt(B(v[3], v[4], v[5])); camera.fov = 52; rim.visible = false; camera.updateProjectionMatrix();
+    camera.position.copy(B(v[0], v[1], v[2])); camera.lookAt(B(v[3], v[4], v[5])); camera.fov = fov; rim.visible = false; camera.updateProjectionMatrix();
     composer.render();
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
     const sw = renderer.domElement.width, sh = renderer.domElement.height, a = w / h; let cw = sw, ch = sw / a; if (ch > sh) { ch = sh; cw = sh * a; }
@@ -379,8 +386,9 @@ export async function createScene(canvas, opt = {}) {
   // 누르기 하나로 모은다. 밖: 문 → 들어간다. 안: 아이 → 뒤로 돈다 / 정한 곳 → 그 앞으로 / 그 밖의 곳 → 거기까지
   function tap(nx, ny) {
     ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
-    if (st.phase === 'front') return ray.intersectObject(hit, false).length > 0 && enter() ? 'door' : null;
+    if (st.phase === 'front') { if (flow.tap(nx, ny, null)) return 'flow'; return ray.intersectObject(hit, false).length > 0 && enter() ? 'door' : null; }
     if (st.phase !== 'inside') return null;
+    { const sh0 = ray.intersectObjects(spotHits, false)[0]; if (flow.tap(nx, ny, sh0 ? sh0.object.userData.spot.name : null)) return 'flow'; }
     const kp = B(kid.x, kid.y, 0.8).project(camera);
     if (kp.z < 1 && Math.hypot((kp.x - nx) * camera.aspect, kp.y - ny) < 0.2) { kid.path = null; kid.goalOn = 0; play(actors.kid, 'idle', 0.3); kid.want += Math.PI; kid.face = null; return 'turn'; }
     const wall = ray.intersectObjects(solid, false)[0], sh = ray.intersectObjects(spotHits, false)[0];
@@ -390,7 +398,7 @@ export async function createScene(canvas, opt = {}) {
   }
 
   resize(opt.width || 1280, opt.height || 720, opt.dpr || 1);
-  tick(0); bakeEnv();
+  tick(0); bakeEnv(); flow.shoot();
 
   // 느리면 한 단계 내린다
   function lower() {
@@ -400,7 +408,7 @@ export async function createScene(canvas, opt = {}) {
   }
   return {
     scene, camera, renderer, tick, render, resize, pick, tap, walkTo, nav, kid, move: MOVE, enter, applySense, lower, actors, spots: SP, snapshot,
-    hint(on) { st.hintOn = on && st.phase === 'front'; }, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam,
+    hint, flow, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam,
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };
 }

@@ -1,6 +1,6 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=3';
-import { createMotion } from './motion.js?v=3';
+import { createScene } from './scene.js?v=4';
+import { createMotion } from './motion.js?v=4';
 import { sense } from '../js/sense.js';
 
 const q = new URLSearchParams(location.search);
@@ -22,6 +22,18 @@ window.addEventListener('resize', () => s.setSize(...size()));
   s.spots.thumbs.forEach((v, i) => { const im = new Image(); im.src = s.snapshot(v); im.alt = ''; if (i === 0) im.className = 'now'; strip.append(im); });
   const im = new Image(); im.src = s.snapshot(s.spots.rest_view, 200, 150); im.alt = ''; document.getElementById('rest').append(im);
   document.body.classList.add('on');
+  // 순서 띠: 지금 단계만 밝고, 끝낸 단계는 채워진다. 끝나면 다음에 할 일 둘을 그림으로 보여 준다
+  const imgs = [...strip.querySelectorAll('img')];
+  s.flow.on((n) => {
+    imgs.forEach((im, i) => { im.className = i + 1 === n ? 'now' : i + 1 < n ? 'done' : ''; });
+    strip.setAttribute('aria-label', n > 8 ? '순서: 여덟 단계를 모두 마침' : `순서: 여덟 단계 가운데 ${n}째 단계`);
+    if (n > 8) {
+      const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
+      again.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.thumbs[0], 240, 180), alt: '' })); back.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.rest_view, 240, 180), alt: '' }));
+      again.onclick = () => location.reload(); back.onclick = () => { if (history.length > 1) history.back(); else location.href = '/'; };
+      end.hidden = false; requestAnimationFrame(() => end.classList.add('on'));
+    }
+  });
 }
 
 // 누르기: 손가락이든, 케이모션의 손이든 같은 길로 들어온다
@@ -33,10 +45,9 @@ if (q.has('hand')) motion.start();
 if (shot) {
   // 확인용: 시간을 손으로 돌린다
   window.__s = { scene: s, motion, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) s.tick(step); s.render(); }, sense };
-  s.hint(true); window.__s.run(0.1);
+  window.__s.run(0.1);
 } else {
   let last = performance.now(), slow = 0, frames = 0, acc = 0;
-  setTimeout(() => s.hint(true), 1800);
   (function loop(now) {
     const dt = Math.min(0.25, (now - last) / 1000); last = now;
     s.tick(dt); s.render();
