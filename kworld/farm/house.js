@@ -1,12 +1,14 @@
 /* 「한 집안 백 년」 틀(2026-12-07, 설계 「시간탐험대_큰판셋_깊고넓게_전체설계_v1」 ② A-14 차례 1)
    시절(대) · 출발 · 식구 일 나누기 · 물려주기 기록 — 놀이 규칙은 farm.js, 여기는 표와 화면 조각만. */
 
-/* ───── 시절 셋(A-2) — 지금은 1대만 열려 있다 ───── */
+/* ───── 시절 셋(A-2) — 1대는 처음부터, 2대는 1대를 끝내면 열린다(needGen) · 3대는 뒤 차례 ───── */
 export const GENS = [
   { n: 1, king: '영조 임금 때', short: '영조', q: '왜 어떤 집은 부자가 되고 어떤 집은 땅을 잃었을까', open: true,
     /* A-7 「지금 판에서 고칠 것」: 군포는 무겁다가 넷째 해에 반으로(균역법 — 두 필 → 한 필). 해마다 무거워지는 것은 3대로 옮김 */
     gunpo: [24, 24, 24, 12, 12], gunpoWhy: ['장정 몫 베 두 필', '장정 몫 베 두 필', '장정 몫 베 두 필', '균역법으로 한 필로 줄었다', '균역법으로 한 필로 줄었다'], injing: false },
-  { n: 2, king: '정조 임금 때', short: '정조', q: '농사 말고도 사는 길이 생겼다. 무엇으로 살까', open: false },
+  { n: 2, king: '정조 임금 때', short: '정조', q: '농사 말고도 사는 길이 생겼다. 무엇으로 살까', open: true, needGen: 1,
+    /* 균역법 뒤 — 해마다 한 필(12냥) */
+    gunpo: [12, 12, 12, 12, 12], gunpoWhy: ['균역법 뒤로 장정 몫 베 한 필', '균역법 뒤로 장정 몫 베 한 필', '균역법 뒤로 장정 몫 베 한 필', '균역법 뒤로 장정 몫 베 한 필', '균역법 뒤로 장정 몫 베 한 필'], injing: false },
   { n: 3, king: '세도 정치 때', short: '세도', q: '참을까, 떠날까, 일어날까', open: false,
     /* 예전 「다섯 해」의 갈수록 무거워지는 군포 — 3대에서 쓴다 */
     gunpo: [15, 25, 35, 45, 45], gunpoWhy: ['장정 한 몫', '갓난아기 몫까지', '돌아가신 할아버지 몫까지', '달아난 이웃 몫까지', '달아난 이웃 몫까지'], injing: true }];
@@ -44,7 +46,7 @@ export function jobWhy(m, j, c) { const a = ageOf(m, c.year), sn = c.season;
 /* 고르기 전에 무엇을 얻고 잃는지 */
 export function jobGain(m, j, c) { const a = ageOf(m, c.year), sn = c.season, kid = a < 15;
   if (j === 'non') return sn === 0 ? '우리 논에 심는다' : sn === 1 ? '우리 논 김을 맨다' : '우리 논을 거둔다';
-  if (j === 'bat') return sn === 0 ? (c.year >= 2 ? '밭에 담배를 심는다(팔 것)' : '밭에 콩을 심는다') : sn === 1 ? '밭 김을 맨다' : '밭을 거둔다';
+  if (j === 'bat') return sn === 0 ? ((c.open || c.year) >= 2 ? '밭에 담배를 심는다(팔 것)' : '밭에 콩을 심는다') : sn === 1 ? '밭 김을 맨다' : '밭을 거둔다';
   if (j === 'bae') return `베 +${sn === 3 ? 2 : 1}필 — 군포를 베로 낸다`;
   if (j === 'so') return `소를 빌려주고 +${sn < 2 ? 4 : 2}냥`;
   if (j === 'pum') return `+${(kid ? 4 : 6) / (sn === 3 ? 2 : 1)}냥`;
@@ -53,7 +55,8 @@ export function jobGain(m, j, c) { const a = ageOf(m, c.year), sn = c.season, ki
   return sn === 3 ? '아픈 식구를 돌본다' : '닭·텃밭 — 쌀 +1섬'; }
 /* 아무것도 고르지 않았을 때(가만히 눌러도) 이렇게 나눈다 */
 export function jobDefault(m, c) { const sn = c.season, ok = (j) => !jobWhy(m, j, c);
-  const want = m.id === 'sun' ? (sn < 3 ? ['non', 'bae'] : ['bae', 'jip']) : m.id === 'sam' ? (sn < 3 ? ['non', 'jip'] : ['seodang', 'jip']) : (sn < 3 ? ['jip'] : ['seodang', 'jip']);
+  const r = m.role || (m.id === 'sun' ? 'sp' : m.id === 'sam' ? 'son' : 'kid');   /* 2대 식구는 role 로(바깥양반은 베 대신 품팔이) */
+  const want = r === 'sp' ? (m.man ? (sn < 3 ? ['non', 'pum'] : ['pum', 'jip']) : sn < 3 ? ['non', 'bae'] : ['bae', 'jip']) : r === 'son' ? (sn < 3 ? ['non', 'jip'] : ['seodang', 'jip']) : (sn < 3 ? ['jip'] : ['seodang', 'jip']);
   if (m.mine && m.job && ok(m.job)) return m.job;   /* 내가 골라 준 일은 다음 철에도 그대로(그 철에 못 하는 일이면 다시 권함) */
   return want.find(ok) || 'jip'; }
 /* 클 때 한 일 → 물려받으면 첫 능력(A-10 3) */
@@ -63,12 +66,12 @@ export function heirSkill(m) { const d = m.did || {}, s = (k) => d[k] || 0;
   return s(best[0]) ? { k: best[0], t: best[1], why: `${best[2]} ${s(best[0])}철` } : { k: 'jip', t: '🤝 이웃과 잘 지낸다', why: `집 지키기 ${s('jip')}철` }; }
 
 /* ───── 식구 일 나누기 카드 ───── */
-export function famCard(el, { title, last, fam, ctx, onDone }) {
+export function famCard(el, { title, last, fam, ctx, onDone, me }) {
   const draw = () => {
     el.innerHTML = `<div class="fbox"><h2>🏠 식구 일 나누기 <small>${title}</small></h2>${last ? `<p class="flast">${last}</p>` : ''}` +
       fam.map((m, i) => `<div class="mem"><div class="who"><b>${m.name}</b> ${m.rel} · ${ageOf(m, ctx.year)}살${m.edu ? ` · 📖 ${Math.min(m.edu, EDU_NEED)}/${EDU_NEED}${m.edu >= EDU_NEED ? ' 글을 안다' : ''}` : ''}${m.ill ? ' · <span class="ill">🤒 앓아누웠다</span>' : ''}</div><div class="chips">` +
         JOB_ORDER.map((j) => { const why = jobWhy(m, j, ctx), on = m.job === j; return `<button data-i="${i}" data-j="${j}" class="${on ? 'on' : ''}${why ? ' off' : ''}" ${why ? 'disabled' : ''}>${JOBS[j].ic} ${JOBS[j].t}<small>${why || jobGain(m, j, ctx)}</small></button>`; }).join('') + '</div></div>').join('') +
-      `<p class="fme">🧑‍🌾 나 — 가장 급한 일에 직접 붙는다(위의 길잡이 카드)</p><button id="famGo">이대로 — ${title.split('·').pop().trim()} 시작</button></div>`;
+      `<p class="fme">🧑‍🌾 ${me || '나 — 가장 급한 일에 직접 붙는다(위의 길잡이 카드)'}</p><button id="famGo">이대로 — ${title.split('·').pop().trim()} 시작</button></div>`;
     el.querySelectorAll('.chips button:not(.off)').forEach((b) => { b.onclick = () => { fam[+b.dataset.i].job = b.dataset.j; fam[+b.dataset.i].mine = true; draw(); }; });
     el.querySelector('#famGo').onclick = () => { el.style.display = 'none'; onDone(); }; };
   draw(); el.style.display = 'flex'; }

@@ -16,7 +16,8 @@ import { BAKED, loadBaked, bakedMesh, bakedInst, tintMat, eachInst } from './mod
 /* 구워 입힌 모델(블렌더 kw_bake — 이엉 결·나뭇결·돌·회벽 무늬와 구석 그늘): 같은 이름이 있으면 그것으로 갈아 끼운다 */
 await loadBaked('fhouse', 'ftown', 'ffolk', 'fbeasts', 'fyard', 'fprops');
 import { folkKit } from './folk.js?v=3';
-import { GENS, CLOTH_GUNPO, STARTS, FAMILY0, EDU_NEED, ageOf, jobDefault, heirSkill, famCard, readLine, writeLine } from './house.js?v=3';   /* 「한 집안 백 년」 틀: 시절 · 출발 · 식구 · 집안 기록 */
+import { GENS, CLOTH_GUNPO, STARTS, FAMILY0, EDU_NEED, ageOf, jobDefault, heirSkill, famCard, readLine, writeLine } from './house.js?v=4';
+import { GEN2_OPEN_YEARS, FAMILY2, G2_IDS, SKILL2, NB2, PRICE2, GOODS, TRUST, JANG, JANG_NAME, JANG_DAYS, jangHtml, choiceCard } from './gen2.js?v=1';   /* 2대 · 정조 임금 때(A 차례 2) */   /* 「한 집안 백 년」 틀: 시절 · 출발 · 식구 · 집안 기록 */
 const art = (n, tints, o) => (typeof n === 'string' && BAKED[n] ? bakedMesh(n, o) : kitArt(n, tints, o));
 const artInst = (sc, n, list, tints, o) => (typeof n === 'string' && BAKED[n] ? bakedInst(sc, n, list, o) : kitInst(sc, n, list, tints, o));
 const geoOf = (n) => (BAKED[n] ? BAKED[n].geo : artGeo(n)), matOf = (n) => (BAKED[n] ? BAKED[n].mat : artMat);   /* 벼·볏단처럼 직접 InstancedMesh 를 짓는 것용 */
@@ -31,6 +32,9 @@ const DUTY = [104, 142.5]; const TOWN_PTS = [[242, 119], [250, 117], [258, 119],
 /* 값 */
 const YIELD = 8, FOOD = 8, CAP = 6, CAP_OX = 18, P_OX = 80, P_NB = 120, P_LORD = 160, P_PAPER = 200, HELP = 4, FIXED = 3;
 /* 군포는 시절(대)마다 다르다(house.js GENS) — 1대 영조 때는 무겁다가 넷째 해에 반으로(균역법), 해마다 무거워지는 것은 3대 몫 */
+/* 2대(포구 큰 장 · A 차례 2): 포구 큰 장 파는 자리 · 포구 큰 상인(배에 싣기) · 보리 씨 · 고개 앞 보부상 무리 */
+const PMKT = [247, 195.5], MERCH = [281, 196.5], BSEED = [55, 162], PASSG = [293, 128.5];
+const G2 = () => S.gen === 2, OPEN = () => (S.gen >= 2 ? 9 : S.year);   /* 1대에서 해마다 열리던 것(고갯길 · 담배 · 포구)은 2대엔 처음부터 열려 있다 */
 const GEN = () => GENS[(S.gen || 1) - 1], GUNPO_OF = (y) => (GEN().gunpo || GENS[0].gunpo)[y - 1], GUNPO_WHY_OF = (y) => (GEN().gunpoWhy || GENS[0].gunpoWhy)[y - 1];
 
 /* ───── 화면 ───── */
@@ -51,6 +55,7 @@ const v3 = new THREE.Vector3(), _o = new THREE.Object3D(), _c = new THREE.Color(
 const ROADS = [], YARDS = [];
 const road = (x0, z0, x1, z1) => ROADS.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]);
 road(40, 140.5, 96, 144.5); road(92, 30, 98, 200); road(96, 140.5, 214, 144.5); road(214, 126, 380, 131); road(210, 60, 216, 144.5); road(258, 131, 264, 208);
+road(228, 192.5, 298, 197.5); YARDS.push([226, 185, 300, 210, 0xd6c49a]);   /* 포구 큰 장 거리(2대) — 강가를 따라 동서로 */
 /* 판 밖 세 겹: 언덕 · 먼 마을 · 산 능선 */
 /* 먼 산(준호 11-23 「배경도 실감 나게」): 능선 세 겹 — 가까울수록 짙고 멀수록 하늘빛에 묻힌다. 밑자락은 안개빛(골짜기 안개). 하늘 둥근 지붕 안쪽 */
 const RIDGES = []; { const ridge = (r, h0, h1, col, seed, n = 128) => { const pos = [], colr = [], idx = [], c0 = new THREE.Color(col); let h = (h0 + h1) / 2;
@@ -80,6 +85,21 @@ artInst(scene, 'shop', [[234, 0, 128, 1, 1.57], [268, 0, 126, 1, -1.57]], {}, {}
 artInst(scene, 'thatch_b', [[232, 0, 150, 1, 0.3], [272, 0, 148, 1, -0.4], [284, 0, 130, 1, 1.2], [226, 0, 110, 1, 0.8], [290, 0, 150, 1, 0.2]], { wall: 0xd9c6a2 }, {});
 artInst(scene, 'stall', [[340, 0, 120, 1, 0], [350, 0, 120, 1, 0], [346, 0, 138, 1, 3.14]], {}, {}); artInst(scene, 'thatch_a', [[334, 0, 108, 1, 0.5], [360, 0, 112, 1, -0.3], [362, 0, 140, 1, 0.9], [332, 0, 148, 1, 0.2]], { wall: 0xd2bc94 }, {}); putArt('goods_tob', 350, 121.5); putArt('goods_cloth', 340, 121.5);
 putArt('dock', PORT[0], PORT[1] + 5); const ship = putArt('ferry', PORT[0] + 6, PORT[1] + 12, 0.3, 1.4); putArt('sack_pile', PORT[0] - 5, PORT[1] - 1); putArt('barrel', PORT[0] + 5, PORT[1] - 1);
+/* ───── 포구 큰 장(2대 — A-6 「포구 큰 장」 새 지역): 강가 장거리 · 가게 줄 · 쌀가마 더미 · 객주 · 배 셋. 1대에는 숨겨 둔다(포구는 2대에 커진다) ───── */
+const PORTG = [], BOATS = [];
+{ const P = (m) => { if (m) { PORTG.push(m); m.visible = false; } return m; };
+  P(artInst(scene, 'stall', [[237, 0, 188.6, 1, 0], [247, 0, 188.6, 1, 0], [275, 0, 188.6, 1, 0], [285, 0, 188.6, 1, 0], [237, 0, 201.2, 1, Math.PI], [247, 0, 201.2, 1, Math.PI], [275, 0, 201.6, 1, Math.PI]], {}, {}));
+  P(putArt('chail_w', 242, 188.2, 0)); P(putArt('chail_b', 280, 188.4, 0)); P(putArt('chail_b', 242, 201.6, Math.PI)); P(putArt('chail_w', 270, 201.8, Math.PI));
+  P(putArt('goods_rice', 247, 189.4)); P(putArt('goods_cloth', 237, 189.4)); P(putArt('goods_tob', 275, 189.4)); P(putArt('goods_rice', 285, 189.4)); P(putArt('goods_tob', 237, 200.4, Math.PI)); P(putArt('goods_rice', 247, 200.4, Math.PI)); P(putArt('goods_cloth', 275, 200.8, Math.PI));
+  for (const [x, z, r] of [[253, 205, 0.2], [269, 205.6, 1.1], [291, 203, 0.6], [232, 205, 2]]) P(putArt('sack_pile', x, z, r));
+  for (const [x, z] of [[256, 203.4], [272, 203.6], [289.5, 201], [235, 203.2], [266, 204.2]]) P(putArt(x % 2 ? 'barrel' : 'sack', x, z, x * 0.7));
+  P(putArt('tile_b', 292, 186, Math.PI, 0.82)); P(putArt('jangdok', 286.5, 190.6)); P(putArt('jangdok', 297.5, 190.4));   /* 객주(포구 큰 상인의 집) */
+  { const pole = new THREE.Group(); pole.add(at(cyl(0.12, 0.14, 7, 0x5a4630, 6), 0, 3.5, 0)); const fl = box(0.08, 1.6, 2.6, 0xc8402a); fl.castShadow = false; pole.add(at(fl, 0, 6.1, 1.3)); pole.position.set(257.5, 0, 189.5); scene.add(pole); P(pole); }   /* 장대 깃발: 포구 큰 장이 선다 */
+  /* 배 셋: 나룻배 둘 + 돛을 단 큰 짐배(나룻배 모델을 키우고 돛대와 돛을 우리가 세운다) */
+  for (const [x, z, r, s] of [[244, 219.5, 0.15, 1.25], [253, 225, -0.4, 1.1]]) { const b = P(putArt('ferry', x, z, r, s)); if (b) BOATS.push({ m: b, y0: b.position.y, ph: x }); }
+  { const g = new THREE.Group(), hull = art('ferry'); if (hull) { hull.scale.set(2.1, 1.9, 2.1); g.add(hull); } g.add(at(cyl(0.16, 0.2, 9.5, 0x6a4a2a, 6), 0, 4.9, 0)); const sail = box(0.1, 6.2, 4.4, 0xf0e4c8); sail.castShadow = true; g.add(at(sail, 0.3, 5.6, 0)); g.add(at(box(0.14, 0.14, 4.8, 0x6a4a2a), 0.3, 8.7, 0));
+    for (const [x, z] of [[-0.6, -1.6], [0.6, -1.2], [0, 1.4]]) { const s = art('sack'); if (s) { s.position.set(x, 0.9, z); s.scale.setScalar(1.2); g.add(s); } }
+    g.position.set(285, 0, 224); g.rotation.y = 0.12; scene.add(g); P(g); BOATS.push({ m: g, y0: 0, ph: 3, big: true, x0: 285 }); } }
 /* 나무(준호 11-23 「좀 더 정교하게」): 고르게 흩던 것을 숲 덩이로 모아 심는다 — 소나무 숲(가지·솔잎 구름이 보이는 farmtree 모델), 느티나무·떨기 섞임,
    개울가엔 버드나무 줄, 놀이 넓이 밖 산비탈엔 숲(멀어서 가벼운 모델·그림자 없음). 잎이 따로인 나무는 철마다 물들고 겨울엔 잎이 진다(LEAFS). */
 const treeAvoid = (x, z) => (x > 96 && x < 222 && z > 40 && z < 200) || (x > 14 && x < 96 && z > 96 && z < 206) || (x > 216 && x < 296 && z > 52 && z < 212) || (x > 324 && x < 372 && z > 98 && z < 156) || Math.abs(z - 128.5) < 7 || Math.abs(z - 142.5) < 5 || lineDist(x, z, STREAM)[0] < 6.5 || (Math.abs(x - 95) < 4);
@@ -161,6 +181,10 @@ plots.push({ id: plots.length, x0: 16, z0: 178, cx: 24, cz: 185, w: 16, d: 14, o
 /* 논에 서는 것(준호 11-20 「벼가 뿔 모양이다」 → 원뿔 대신 블렌더 모델): 자람새마다 한 겹씩, 그 철에 그 모습인 그루만 그린다(그리기 한 번씩) */
 const STAGES = ['rice_young', 'rice_grow', 'rice_ripe', 'rice_dead', 'rice_stub', 'tob_plant', 'bean'], stIM = {};
 for (const n of STAGES) { const im = new THREE.InstancedMesh(geoOf(n), matOf(n), plots.length * TUFTS); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; scene.add(im); stIM[n] = im; }
+/* 보리(2대): 벼 모델을 빌려 빛깔만 바꾼다 — 겨울 싹은 짙은 초록, 봄에 익으면 옅은 누런빛 */
+for (const [n, src, col] of [['barley_young', 'rice_young', 0x8ec060], ['barley_ripe', 'rice_ripe', 0xfff0b0]]) { const mt = matOf(src).clone(); mt.color = new THREE.Color(col); const im = new THREE.InstancedMesh(geoOf(src), mt, plots.length * TUFTS); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; scene.add(im); stIM[n] = im; }
+const ROWLEN = 13.5;   /* 보리 한 고랑 = 논 안을 13.5칸 걸으며 뿌리기(한 논에 네 고랑) */
+const rowsDone = (p) => (p.bRow ? p.bRow.filter((v) => v >= ROWLEN).length : 0);
 const SHEAF_N = 10, sheafIM = new THREE.InstancedMesh(geoOf('rice_sheaf'), matOf('rice_sheaf'), plots.length * SHEAF_N); sheafIM.count = 0; sheafIM.frustumCulled = false; sheafIM.castShadow = true; scene.add(sheafIM);
 let plotDirty = true;
 for (const p of plots) { p.w = p.w || PW; p.d = p.d || PD;
@@ -175,7 +199,8 @@ const dikeM = dikes(scene, plots.map((p) => [p.x0, p.z0, p.x0 + p.w, p.z0 + p.d]
 const paddyW = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), land.wPaddy, plots.length); paddyW.count = 0; paddyW.frustumCulled = false; paddyW.renderOrder = 2; scene.add(paddyW);
 const waterSky = new THREE.Color(0xcfe2f0);
 /* 이 배미가 지금 어떤 모습인가 → [모델, 높이 배율, 너비 배율] */
-function plotStage(p) { if (p.sow === 'none' && !p.stub) return null; const g = clamp(p.grow, 0.12, 1), wb = p.weedBad ? 0.8 : 1;
+function plotStage(p) { if (p.barley) return p.barley === 'ripe' ? ['barley_ripe', 0.92, 1.15] : ['barley_young', S.season === 3 ? 0.5 : 0.62, 0.95];
+  if (p.sow === 'none' && !p.stub) return null; const g = clamp(p.grow, 0.12, 1), wb = p.weedBad ? 0.8 : 1;
   if (p.cut) return ['rice_stub', 1, 1];
   if (p.sow === 'tob') return ['tob_plant', (0.35 + 0.75 * g) * wb, 0.55 + 0.5 * g];
   if (p.sow === 'bean') return ['bean', (0.5 + 0.6 * g) * wb, 0.8 + 0.3 * g];
@@ -184,8 +209,10 @@ function plotStage(p) { if (p.sow === 'none' && !p.stub) return null; const g = 
   if (g < 0.4) return ['rice_young', 0.55 + g * 1.2, 0.8 + g];
   return ['rice_grow', (0.45 + 0.55 * g) * wb, 0.95 + 0.35 * g]; }
 function flushPlots() { if (!plotDirty) return; plotDirty = false; const cnt = {}; for (const n in stIM) cnt[n] = 0; let sc = 0;
-  for (const p of plots) { const st = plotStage(p); if (!st) continue; const im = stIM[st[0]]; if (!im) continue; const neat = p.sow === 'mo' || p.sow === 'tob';
-    for (let i = 0; i < TUFTS; i++) { const q = p.pos[i]; _o.position.set(neat ? q.gx : q.rx, 0.08, neat ? q.gz : q.rz); _o.scale.set(q.s * st[2], q.s * st[1], q.s * st[2]); _o.rotation.set(0, q.ry, 0); _o.updateMatrix(); im.setMatrixAt(cnt[st[0]]++, _o.matrix); }
+  for (const p of plots) { const st = plotStage(p); if (!st) continue; const im = stIM[st[0]]; if (!im) continue; const neat = p.sow === 'mo' || p.sow === 'tob' || !!p.barley, part = !p.barley && p.bRow && p.cut ? p.bRow : null;   /* 보리를 뿌리는 중: 다 뿌린 고랑만 싹 */
+    for (let i = 0; i < TUFTS; i++) { const q = p.pos[i]; let nm = st[0], sx = st[2], sy = st[1], nt = neat;
+      if (part && part[clamp(Math.floor((q.gx - p.x0) / (p.w / 4)), 0, 3)] >= ROWLEN) { nm = 'barley_young'; sx = 0.95; sy = S.season === 3 ? 0.5 : 0.62; nt = true; }
+      _o.position.set(nt ? q.gx : q.rx, 0.08, nt ? q.gz : q.rz); _o.scale.set(q.s * sx, q.s * sy, q.s * sx); _o.rotation.set(0, q.ry, 0); _o.updateMatrix(); stIM[nm].setMatrixAt(cnt[nm]++, _o.matrix); }
     /* 벤 논에는 볏단을 두 줄로 세워 말린다 */
     if (p.cut && p.kind === 'paddy' && !p.dead && p.sow !== 'tob' && p.sow !== 'bean') for (let k = 0; k < SHEAF_N; k++) { const q = p.pos[(k * 37 + p.id * 11) % TUFTS]; _o.position.set(p.x0 + 3 + (k % 5) * (p.w - 6) / 4 + (q.s - 1) * 1.5, 0.08, p.z0 + (k < 5 ? p.d * 0.33 : p.d * 0.68) + (q.s - 1) * 2); _o.scale.setScalar(1.1 + (q.s - 1) * 0.4); _o.rotation.set(0, q.ry, 0); _o.updateMatrix(); sheafIM.setMatrixAt(sc++, _o.matrix); } }
   for (const n in stIM) { stIM[n].count = cnt[n]; stIM[n].instanceMatrix.needsUpdate = true; } sheafIM.count = sc; sheafIM.instanceMatrix.needsUpdate = true;
@@ -207,6 +234,7 @@ const boPile = putArt('stone_pile', BO[0] + 14, BO[1] + 5) || putArt('rock_big',
 const pads = {}; function pad(key, x, z, col = 0xffcf4d) { const m = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.7, 28), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.09, z); m.visible = false; scene.add(m); pads[key] = { m, x, z }; return pads[key]; }
 pad('seed', ...SEED); pad('nurs', ...NURS, 0x7ad65a); pad('tobs', ...TOBS, 0x6a9a3a); pad('gran', ...GRAN); pad('granT', GRAN[0] + 4, GRAN[1] + 3, 0x6a9a3a); pad('door', ...DOOR, 0xffffff);
 pad('bo', BO[0], BO[1] + 4, 0x7ac8ff); pad('town', ...TOWN); pad('next', ...NEXT); pad('port', ...PORT); pad('pedd', ...PEDD); pad('gwe', GWE[0], GWE[1] + 2.4, 0xff6a4a); pad('paper', ...PAPER, 0xc8a0ff);
+pad('pmkt', ...PMKT); pad('merch', ...MERCH, 0xc8a0ff); pad('bseed', ...BSEED, 0xe8c860); pad('passg', ...PASSG, 0xff9a4a); pad('trust', PEDD[0], PEDD[1] + 0.2, 0xffcf4d);   /* 2대 */
 pad('duty', ...DUTY, 0xff6a4a); pad('ox', ...OX); pad('cloth', ...CLOTH, 0x9ad0ff); pad('lordBuy', LORD[0], LORD[1] + 6, 0xc8a0ff); pad('work', LORD[0] - 8, LORD[1] + 6, 0xffffff);
 const nurseryM = (() => { const g = new THREE.Group(); g.add(at(box(6, 0.12, 5, 0x6f8f9a), 0, 0.07, 0)); const im = new THREE.InstancedMesh(geoOf('rice_young'), matOf('rice_young'), 15); im.castShadow = false; for (let i = 0; i < 15; i++) { _o.position.set(-2.2 + (i % 5) * 1.1, 0.12, -1.6 + Math.floor(i / 5) * 1.6); _o.scale.set(0.42, 0.6, 0.42); _o.rotation.set(0, i * 1.7, 0); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix); } g.add(im); g.userData.im = im; g.position.set(NURS[0], 0, NURS[1] + 4.6); scene.add(g); return g; })();   /* 못자리: 촘촘한 어린 모 */
 /* 움직이는 짐승(beasts.js): 개 한 마리 · 닭 넷(흰 둘·누런 둘) · 소 셋(우리 소 · 읍내 소 장수의 둘) */
@@ -215,7 +243,7 @@ const oxM = oxH.rigs[0].root; oxM.position.set(HOME[0] + 9, 0, HOME[1] + 2); oxM
 const cartLoad = cartM && art('sack_pile'); if (cartLoad) { cartLoad.position.set(0, 0.8, 0.1); cartLoad.scale.setScalar(0.75); cartLoad.visible = false; cartM.add(cartLoad); }   /* 소가 실어 가는 짐은 달구지 위에 */
 oxH.rigs[1].root.position.set(OX[0] + 3, 0, OX[1] + 2); oxH.rigs[1].root.rotation.y = 0.6; oxH.rigs[2].root.position.set(OX[0] + 5.5, 0, OX[1] - 1); oxH.rigs[2].root.rotation.y = 2;
 /* 지고 가는 것 */
-const carryM = { seed: art('sack'), mo: art('mo_bundle'), tob: art('pk_tob') || art('bundle'), rice: art('pk_rice') || art('sack'), tobl: art('goods_tob') || art('bundle'), cloth: art('pk_cloth') || art('bundle'), stone: art('rock_a'), coin: art('coins') };
+const carryM = { bseed: art('sack'), gochu: art('bundle'), seed: art('sack'), mo: art('mo_bundle'), tob: art('pk_tob') || art('bundle'), rice: art('pk_rice') || art('sack'), tobl: art('goods_tob') || art('bundle'), cloth: art('pk_cloth') || art('bundle'), stone: art('rock_a'), coin: art('coins') };
 for (const k in carryM) if (carryM[k]) { carryM[k].visible = false; scene.add(carryM[k]); }
 /* 눈 · 비 */
 const wx = (() => { const N = 700, p = new Float32Array(N * 3); for (let i = 0; i < N; i++) { p[i * 3] = drnd() * 120 - 60; p[i * 3 + 1] = drnd() * 40; p[i * 3 + 2] = drnd() * 120 - 60; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.42, transparent: true, opacity: 0.9, depthWrite: false })); m.visible = false; m.frustumCulled = false; scene.add(m); return { m, p, N }; })();
@@ -226,7 +254,7 @@ const mkP = (o, sc) => { const m = hipify(person({ pants: 0xe8e2d2, skin: 0xf0c4
 const pMesh = mkP({ shirt: 0xf2ead8, hat: 'scarf' });
 const pRing = new THREE.Mesh(new THREE.RingGeometry(0.66, 0.84, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false })); pRing.rotation.x = -Math.PI / 2; pRing.renderOrder = 5; scene.add(pRing);   /* 낮은 시점에서 집 뒤로 가도 발밑 고리는 보이게 */
 const NB = { A: { name: '김 서방', home: [30, 118], col: 0x4a8ad6 }, B: { name: '박 서방', home: [72, 108], col: 0xd6564a }, C: { name: '최 서방', home: [82, 156], col: 0x4ab07a } };
-for (const k in NB) { const n = NB[k]; n.k = k; n.mesh = mkP({ shirt: n.col, hat: k === 'B' ? 'paeraengi' : 'scarf' }); n.house = putArt(k === 'B' ? 'thatch_a' : 'thatch_b', n.home[0], n.home[1] - 5, 0, 1.05, { wall: 0xdcc8a2 }); n.x = n.home[0]; n.z = n.home[1]; n.tx = n.x; n.tz = n.z; n.wait = 0;
+for (const k in NB) { const n = NB[k]; n.k = k; n.name0 = n.name; n.mesh = mkP({ shirt: n.col, hat: k === 'B' ? 'paeraengi' : 'scarf' }); n.house = putArt(k === 'B' ? 'thatch_a' : 'thatch_b', n.home[0], n.home[1] - 5, 0, 1.05, { wall: 0xdcc8a2 }); n.x = n.home[0]; n.z = n.home[1]; n.tx = n.x; n.tz = n.z; n.wait = 0;
   n.sell = pad('sell' + k, n.home[0] - 3, n.home[1] + 3, 0xc8a0ff); n.help = pad('help' + k, n.home[0] + 3, n.home[1] + 3, 0x7ad65a); }
 /* 굴뚝 연기(air.js): 초가 낮은 굴뚝 자리(모델 오른쪽 뒤) — 우리 집 · 이웃 셋 · 읍내 · 이웃 고을 · 산비탈 먼 마을 · 주막 아궁이 */
 const air = airKit(scene);
@@ -241,6 +269,13 @@ const ajeon = mkP({ shirt: 0x2a3a6a, hat: 'gat' }); ajeon.visible = false;
 const pojol = [0, 1].map(() => { const m = mkP({ shirt: 0x2a2a30, pants: 0x3a3a40, hat: 'guard' }); m.visible = false; return m; });
 const ajMark = document.createElement('div'); ajMark.id = 'ajm'; ajMark.style.cssText = 'position:fixed;transform:translate(-50%,-50%);background:rgba(150,30,20,.94);color:#fff;font-weight:900;font-size:16px;padding:6px 12px;border-radius:14px;white-space:nowrap;width:max-content;pointer-events:none;display:none;z-index:4;box-shadow:0 3px 0 rgba(0,0,0,.3);animation:pul .8s ease-in-out infinite'; document.body.appendChild(ajMark);
 const servant = mkP({ shirt: 0xa89878, hat: 'scarf' }); servant.visible = false;
+/* 2대 포구 사람들: 포구 큰 상인 · 짐꾼 둘(하나는 1대에 땅을 잃은 이웃의 아들) · 장꾼 다섯 · 고개 앞 보부상 무리 둘 — 1대에는 숨긴다 */
+const merchant = mkP({ shirt: 0x46557e, hat: 'gat', beard: true, hair: 0x5e5a54 }); merchant.position.set(MERCH[0] + 1.6, 0, MERCH[1] - 2.6); merchant.rotation.y = 0.2;
+const porters = [0, 1].map((i) => { const m = mkP({ shirt: i ? 0xc8b896 : 0xb8a882, hat: 'scarf' }), sk = art('sack'); if (sk) { sk.position.set(0, 1.55, -0.42); sk.scale.setScalar(0.8); m.add(sk); } return { m, i, t: i * 7, from: [258 + i * 4, 206], to: [i ? 284 : 247, 192.5] }; });
+const portCrowd = Array.from({ length: 5 }, (_, i) => ({ m: mkP(i % 2 ? { shirt: [0xf0d8c8, 0xdce6d0][i % 2], pants: [0x8e2c3c, 0x34467e][(i >> 1) % 2], hat: 'bun', chima: true } : { shirt: [0xe8dcc4, 0xc8d4e0, 0xd8c4a4][i % 3], hat: i === 4 ? 'paeraengi' : 'scarf' }), i }));
+const PORT_PTS = [[236, 194.5], [246, 195], [256, 194.5], [268, 195.2], [284, 194.8], [262, 203]];
+const passGang = [0, 1].map((i) => { const m = mkP({ shirt: i ? 0x9a7a52 : 0xa8885a, hat: 'paeraengi', beard: !i, hair: i ? 0x241c16 : 0x8a8680 }), pk = art('bundle'); if (pk) { pk.position.set(0, 1.4, -0.45); pk.scale.setScalar(0.9); m.add(pk); } m.visible = false; return m; });
+const G2PEOPLE = [merchant, ...porters.map((p) => p.m), ...portCrowd.map((c) => c.m)]; for (const m of G2PEOPLE) m.visible = false;
 const tagBox = $('tags'), tags = Array.from({ length: 12 }, () => { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = '<span class="ic"></span>'; tagBox.appendChild(d); return d; });
 
 /* ───── 사람들이 살아 있게(준호 11-23 「다른 캐릭터들도 각자 역할·움직임·반응 — 재밌는 반응도」)
@@ -257,22 +292,27 @@ function nbLine(n) { const k = n.k, sn = S.season, my = paddies().length, his = 
   if (S.yangban && Math.random() < 0.5) return pick(['어이쿠, 양반 나리 납시었소?', '나리, 어제까지 같이 김매던 사이 아니오. 허허.']);
   if (S.ox && Math.random() < 0.3) return pick(['소 좋네! 한번 쓰다듬어 봐도 되오?', '그 소, 하루만 빌려주면 안 되겠나?']);
   if (S.duty && S.duty.nbT > 0) return pick(['양반댁은 오늘도 아무도 안 나왔구먼.', '품삯도 없는 일, 얼른 끝내고 논에 가야 하는데.', '내 논 풀은 누가 매 주나…']);
-  if (k === 'A') return pick(sn === 0 ? [n.method === 'mo' ? '나도 모내기를 해 보네. 허리는 아파도 풀이 덜 나!' : '올해도 볍씨나 뿌려야지. 모내기는 겁이 나서 원…', '봄볕이 좋소. 올해는 풍년이려나.'] : sn === 1 ? [S.drought ? '하늘도 무심하오. 비 한 방울을 안 주네.' : '김매다 허리가 부러지겠소.', S.bo >= 6 ? '자네가 쌓은 보 덕에 우리 논에도 물이 드오. 고맙소!' : '개울에 보라도 있으면 좋으련만.'] : sn === 2 ? [S.year < 4 ? '군포 베 두 필에 허리가 휘오.' : '군포가 한 필로 줄었다네! 이제 숨 좀 쉬겠소.', '아전 나리가 뜨기 전에 얼른 내야지.'] : ['긴 겨울이오. 새끼나 꼬아야지.', '내년엔 나도 못자리를 해 볼까…']);
+  if (k === 'A') return pick(sn === 0 ? [n.method === 'mo' ? '나도 모내기를 해 보네. 허리는 아파도 풀이 덜 나!' : '올해도 볍씨나 뿌려야지. 모내기는 겁이 나서 원…', '봄볕이 좋소. 올해는 풍년이려나.'] : sn === 1 ? [S.drought ? '하늘도 무심하오. 비 한 방울을 안 주네.' : '김매다 허리가 부러지겠소.', S.bo >= 6 ? '자네가 쌓은 보 덕에 우리 논에도 물이 드오. 고맙소!' : '개울에 보라도 있으면 좋으련만.'] : sn === 2 ? [S.gen === 1 && S.year < 4 ? '군포 베 두 필에 허리가 휘오.' : '군포가 한 필로 줄었다네! 이제 숨 좀 쉬겠소.', '아전 나리가 뜨기 전에 얼른 내야지.'] : ['긴 겨울이오. 새끼나 꼬아야지.', '내년엔 나도 못자리를 해 볼까…']);
   if (k === 'B') return pick([my > his ? '허, 자네가 나보다 넓게 짓다니… 내년엔 두고 보세.' : `자네 논이 몇 배미지? 나는 ${['영', '한', '두', '세', '네', '다섯', '여섯', '일곱'][his] || his} 배미일세. 세어 보게.`, sn === 0 ? '양반댁 논? 좋은 건 내가 먼저 찜했네!' : sn === 2 ? '쌀은 고개 너머가 값이 좋지. 아, 이건 비밀인데.' : sn === 3 ? '논 팔 사람 없나 둘러보는 중이네.' : '모내기를 하니 일손이 남아. 남는 손으로 논을 더 짓지!', '부지런한 놈이 땅을 갖는 걸세. 허허.']);
   return pick(sn === 0 ? ['모내기? 그거 하다 가물면 다 죽는다던데.', '씨 뿌리고 나면 낮잠이나 한숨 자야지.'] : sn === 1 ? ['잠깐 쉬는 중이오. 풀도 쉬어야 자라지.', S.drought ? '논바닥이 거북이 등짝 같소…' : '이놈의 풀은 뽑아도 뽑아도 나네.'] : sn === 2 ? ['아전 나리만 보면 다리가 후들거려.', '거둔 것의 반은 양반댁, 남은 건 관아… 내 몫은 어디 있나.'] : ['군불이나 때야지. 땔나무는 공짜니까.', '내년엔 좀 나아지려나.']); }
 const ACT = [
   { m: extras[0], r: 8, away: () => !S.yangban, line: () => (S.yangban ? pick(['…자네가 양반? 족보가 어디 있나, 족보가.', '돈 주고 산 갓이 머리에 맞던가?']) : paddies().some((p) => p.owner === 'lord') ? pick(['내 논 잘 짓고 있겠지? 반은 내 것이다.', '에헴. 올해 소출이 시원찮으면 논을 거둘 것이야.']) : pick(['에헴.', '어허, 길을 비켜라.', '부역? 그건 상것들 일이지.'])) },
-  { m: extras[1], line: () => (S.yangban ? '나리, 군포는 면제이옵니다.' : S.debt > 0 ? '빚 문서는 잘 있다. 이자도 무럭무럭 자라고.' : pick(['세금은 가을에. 한 푼도 깎아 줄 수 없다.', (S.year < 4 ? '군포는 베 두 필. 한 자도 모자라면 안 된다.' : '나라에서 군포를 한 필로 줄여 주셨다. 고마운 줄 알아라.'), '억울하면 양반으로 태어나든가.'])) },
-  { m: extras[2], line: () => (S.seizedOx && !S.ox ? '소를 뺏겼다고? 쯧쯧… 마침 한 마리 더 있는데.' : S.ox ? '그 녀석 잘 먹이고 있나? 내가 키운 소일세.' : pick([`소 한 마리 ${P_OX}냥! 이빨 좀 보게, 튼튼하지?`, '소가 있으면 달구지에 세 곱절을 싣는다네.', '겨울에 오게. 겨울에만 판다네.'])) },
+  { m: extras[1], line: () => (S.yangban ? '나리, 군포는 면제이옵니다.' : S.debt > 0 ? '빚 문서는 잘 있다. 이자도 무럭무럭 자라고.' : pick(['세금은 가을에. 한 푼도 깎아 줄 수 없다.', (S.gen === 1 && S.year < 4 ? '군포는 베 두 필. 한 자도 모자라면 안 된다.' : '나라에서 군포를 한 필로 줄여 주셨다. 고마운 줄 알아라.'), '억울하면 양반으로 태어나든가.'])) },
+  { m: extras[2], line: () => (S.seizedOx && !S.ox ? '소를 뺏겼다고? 쯧쯧… 마침 한 마리 더 있는데.' : S.ox ? '그 녀석 잘 먹이고 있나? 내가 키운 소일세.' : pick([`소 한 마리 ${pOx()}냥! 이빨 좀 보게, 튼튼하지?`, '소가 있으면 달구지에 세 곱절을 싣는다네.', '겨울에 오게. 겨울에만 판다네.'])) },
   { m: extras[3], line: () => pick([`쌀 사려! 읍내 쌀은 ${price('town')}냥!`, '저울은 속이지 않소. …많이는.', '오늘 장은 사람이 많구먼.']) },
   { m: extras[4], line: () => pick(['담배 한 대 피워 보시게. 요즘 다들 이것만 찾아.', '담배 농사가 쌀농사보다 낫다는 사람도 있소.']) },
   { m: extras[5], line: () => pick(['엿 사시오, 엿! 가위 소리 들리오?', '울릉도 호박엿은 아니지만 달기는 다오.', '베 한 필 6냥. 고개 너머 가면 11냥 받는다던데, 내가 왜 이걸 말하나.']) },
   { m: extras[6], line: () => pick(['고개 넘어오느라 애썼소. 값은 잘 쳐 주리다.', '저 고개에 호랑이가 나온다던데, 못 봤소?']) },
   { m: extras[7], line: () => pick(['여긴 담배가 귀하오. 있으면 다 주시오!', '읍내보다 값이 좋지? 소문내지는 마시오.']) },
-  { m: extras[8], line: () => (S.year < 3 ? '한양 배? 아직 물길이 안 열렸소.' : shipIn() ? '한양 가는 배요! 곧 닻을 올리니 서두르시오.' : pick(['배는 가을 한가운데 떠나오. 늦으면 헤엄쳐 오시게.', '한양 사람들은 쌀을 돈 주고 사 먹는다오. 신기하지?'])) },
-  { m: peddler, line: () => pick(['방방곡곡 안 가 본 장이 없지. 아랫녘에선 다들 모를 옮겨 심더이다.', '값은 좀 싸게 쳐도, 내가 여기까지 걸어온 값이오.', '짚신이 한 달에 세 켤레씩 닳는다오.']) },
+  { m: extras[8], line: () => (G2() ? pick(['큰 짐배는 한양까지 열흘 넘게 가오. 바람이 나쁘면 더 걸리고.', '배가 늦는 일은 흔하오. 그래도 돌아는 오지.', '포구가 커지니 뱃사공도 바쁘오.']) : S.year < 3 ? '한양 배? 아직 물길이 안 열렸소.' : shipIn() ? '한양 가는 배요! 곧 닻을 올리니 서두르시오.' : pick(['배는 가을 한가운데 떠나오. 늦으면 헤엄쳐 오시게.', '한양 사람들은 쌀을 돈 주고 사 먹는다오. 신기하지?'])) },
+  { m: peddler, line: () => G2() ? pick(['나는 보부상이오. 오늘은 읍내 장, 내일은 포구 큰 장, 모레는 고개 너머 장 — 장과 장을 잇는 게 내 일이오.', S.c2 === 'pedd' ? (S.trusted ? '맡긴 밑천은 가을에 불려서 돌려드리리다. 내 몫은 조금 떼고.' : '밑천을 맡기면 내가 이 장 저 장 돌며 불려 오리다.') : '장마다 장날이 엇갈려서, 닷새면 다섯 장을 다 돈다오.']) : pick(['방방곡곡 안 가 본 장이 없지. 아랫녘에선 다들 모를 옮겨 심더이다.', '값은 좀 싸게 쳐도, 내가 여기까지 걸어온 값이오.', '짚신이 한 달에 세 켤레씩 닳는다오.']) },
   { m: ajeon, r: 9, line: () => (S.taxPaid ? '흠, 냈군. 아쉽… 아니, 잘했다.' : '세금! 세금은 냈는가!') },
-  { m: servant, line: () => pick(['주인어른, 김은 제가 매겠습니다.', '…저 논이 원래 제 논이었지요.']) }];
+  { m: servant, line: () => pick(['주인어른, 김은 제가 매겠습니다.', '…저 논이 원래 제 논이었지요.']) },
+  /* 2대 포구(A-12: 땅을 잃은 이웃의 아들은 포구에서 짐을 진다) */
+  { m: merchant, r: 7, line: () => (S.c1 === 'ship' && S.shipped && !S.shipPaid ? '배는 아직이오. 한양까지 물길이 머니, 돌아오면 셈하리다.' : S.c1 === 'ship' || S.shipped ? '자네 쌀은 한양 사람들 밥상에 오를 걸세. 셈은 문서대로 하네.' : pick(['쌀을 배에 실으면 읍내보다 값을 더 쳐 주지. 다만 돈은 배가 돌아와야 주네.', '요즘은 다들 상평통보로 셈하오. 엽전 꾸러미가 쌀자루보다 가볍지!', '장은 닷새마다 서지만, 나는 날마다 사오.'])) },
+  { m: porters[0].m, line: () => (S.porter ? pick([`${S.porter.dad}네 아들 ${S.porter.son}이오. 아버지가 논을 내놓은 뒤로 나는 포구에서 짐을 지오.`, '품삯은 그날그날 엽전으로 받소. 땅은 없어도 굶지는 않소.', S.porter.rel < 0 ? '…그 논, 잘 짓고 계시오? 우리 아버지가 대대로 짓던 논이오.' : '고향 마을은 잘 있소?']) : pick(['영차! 쌀가마 하나에 엽전 한 푼이오.', '배가 들어오는 날은 허리가 휘오.'])) },
+  { m: porters[1].m, line: () => pick(['영차! 한양 가는 쌀이오, 비키시오!', '이 소금 배는 아랫녘에서 왔다오.', '포구 일은 장날이 따로 없소. 배 들어오는 날이 장날이지.']) },
+  { m: passGang[0], line: () => '고개 넘을 땐 여럿이 같이 가는 게 상책이오. 우리 보부상은 이 장 저 장을 돌며 장과 장을 잇는다오.' }];
 for (const a of ACT) { a.cool = 0; a.ry0 = a.m.rotation.y; }
 /* 개 한 마리 · 닭 네 마리 */
 const dog = { m: dogH.rigs[0].root, x: HOME[0] + 4, z: HOME[1] + 5, bark: 0, barkT: 0, sp: 0, idle: 0, sit: 0, lie: 0, face: 0 };
@@ -322,17 +362,25 @@ const ctl = controls(S, say, ['위에서', '가까이', '어깨 너머', '지도
 if (ctl.isTouch) $('keys').textContent = '왼쪽 동그라미로 걷기 · 뛰기 단추 · 노란 고리나 논 안에 가만히 서면 그 일을 한다 · 「시점」 ⟲⟳';
 let R = rng(seed0);
 const mine = () => plots.filter((p) => p.farmer === 'me'), owned = () => plots.filter((p) => p.owner === 'me');
-const cap = () => (S.ox ? CAP_OX : CAP), duro = () => (S.favor >= 3 ? 0.72 : 1) * (S.ox ? 0.8 : 1);
-const shipIn = () => S.year >= 3 && S.season === 2 && S.st < SLEN[2] * 0.6;
-const price = (where) => Math.round(([6, 5, 8, 6, 8][S.year - 1] || 6) * (where === 'next' ? 1.3 : where === 'port' ? 1.5 : where === 'pedd' ? 0.7 : 1));
-const tobPrice = (where) => (where === 'next' ? 11 : where === 'port' ? 9 : where === 'pedd' ? 4 : 6);
+const cap = () => (S.ox ? CAP_OX + (G2() && S.meSkill === 'so' ? 4 : 0) : CAP), duro = () => (S.favor >= 3 ? 0.72 : 1) * (S.ox ? 0.8 : 1) * (G2() && S.meSkill === 'non' ? 0.8 : 1);
+const pOx = () => (G2() && S.meSkill === 'so' ? 60 : P_OX);
+const shipIn = () => !G2() && S.year >= 3 && S.season === 2 && S.st < SLEN[2] * 0.6;   /* 1대의 「한양 배」(가을 한가운데까지) — 2대는 포구 큰 상인이 날마다 산다 */
+/* 장날(2대): 한 철 = 닷새. 그 장의 장날이면 제값, 아니면 가게에 헐값 */
+const jday = () => Math.min(4, Math.floor(clamp(S.st / SLEN[S.season], 0, 0.999) * 5)), isJang = (w) => G2() && jday() === JANG[w];
+const eye = () => (G2() && (S.meSkill === 'jang' || S.meSkill === 'pum') ? 1 : 0);   /* 첫 솜씨 「장사 눈」 */
+const price = (where) => { if (G2()) { const b = PRICE2[S.year - 1] || 6; return (where === 'ship' ? Math.round(b * 1.5) : where === 'next' ? (isJang('next') ? Math.round(b * 1.3) : b) : where === 'port' ? (isJang('port') ? b + 1 : b - 1) : where === 'pedd' ? Math.round(b * 0.7) : isJang('town') ? b : b - 1) + eye(); }
+  return Math.round(([6, 5, 8, 6, 8][S.year - 1] || 6) * (where === 'next' ? 1.3 : where === 'port' ? 1.5 : where === 'pedd' ? 0.7 : 1)); };
+const tobPrice = (where) => (where === 'next' ? 11 : where === 'port' ? 9 : where === 'pedd' ? 4 : 6) + eye();
+const goodsPrice = (buy) => (buy ? (isJang('port') ? GOODS.buy : GOODS.buyOff) : (isJang('next') ? GOODS.sell : GOODS.sellOff) + eye());   /* 고추 한 짐(2대 장사) */
 
 function newGame() { R = rng(seed0 * 7 + 11);
   S.gen = 1; S.start = STARTS[S.start] && !STARTS[S.start].later ? S.start : 'sojak'; const st0 = STARTS[S.start];
   for (const p of plots) { p.owner = p.owner0; p.farmer = p.owner0 === 'lord' ? null : p.owner0; p.rent = null; p.keep = false; resetPlot(p);
     if (S.start === 'sojak' && p.owner0 === 'me' && p.kind === 'paddy') { p.owner = 'lord'; p.farmer = 'me'; p.rent = 'half'; p.keep = true; } }   /* 남의 땅 짓는 집: 우리 논 둘이 양반댁 논(반씩)으로 — 텃밭은 그대로 */
-  for (const k in NB) { const n = NB[k]; n.coin = k === 'B' ? 80 : 20; n.method = 'jik'; n.gone = false; n.trouble = false; n.rel = 0; n.helpY = 0; n.chatT = 0; n.cheer = 0; n.mesh.visible = true; if (n.house) n.house.visible = true; n.x = n.home[0]; n.z = n.home[1]; }
+  for (const k in NB) { const n = NB[k]; n.name = n.name0; n.coin = k === 'B' ? 80 : 20; n.method = 'jik'; n.gone = false; n.trouble = false; n.rel = 0; n.helpY = 0; n.chatT = 0; n.cheer = 0; n.mesh.visible = true; if (n.house) n.house.visible = true; n.x = n.home[0]; n.z = n.home[1]; }
   Object.assign(S, { t: 0, st: 0, year: 1, season: 0, px: HOME[0], pz: HOME[1] + 2, rice: 2, coin: 10, tob: 0, debt: 0, favor: 1, ox: false, yangban: false, knowMo: false, nursery: false, bo: 0, carry: null, taxDue: 0, taxPaid: false, drought: false, good: false, workT: 0, log: [], lost: [], gone: [], goals: [], servant: null, labor: 0, nobi: false, fled: false, nobiNB: [], slow: 0, flogN: 0, dutyN: 0, seizedN: 0, seizedOx: false, hwan: 0, duty: null, aj: null, debtY: 0, seenTown: 0, clothY: 0, nextY: 0, portY: 0, tobY: 0, rentY: 0, boughtY: 0, stats: { rented: 0, bought: 0, helped: 0, mo: 0, farMarket: 0 } });
+  Object.assign(S, { meName: null, meGirl: false, meSkill: null, meSkillT: '', meAge: 0, label1: '', c1: null, c2: null, ships: [], seenPort: 0, trusted: 0, trustDue: 0, farmOnly: false, tradeGain: 0, tradeGainAll: 0, tradeBuy: 0, tradeSold: 0, tradeLost: 0, passedY: 0, crossed: 0, passPick: null, rainOn: false, boriSownY: 0, boriY: 0, boriAll: 0, porter: null, nbNames: null, y2: [] });
+  for (const p of plots) { p.barley = null; p.bRow = null; }
   S.rice = st0.rice; S.coin = st0.coin; S.cloth = 0; S.fam = FAMILY0(); S.famKey = null; S.famSettled = null; S.famLast = ''; S.famPrevJip = false; famPlace();
   S.droughtYears = R() < 0.5 ? [3, 5] : [3, 4]; S.goodYear = 2;
   boG.children.forEach((c) => (c.visible = false)); canal.visible = canalHead.visible = canal2.visible = canal3.visible = boFoam.visible = false; for (const m of mulkko) m.visible = false; if (oxM) oxM.visible = false; if (cartM) cartM.visible = false; servant.visible = false;
@@ -340,14 +388,16 @@ function newGame() { R = rng(seed0 * 7 + 11);
 function resetPlot(p) { p.sow = 'none'; p.weed = 0; p.grow = 0; p.ripe = false; p.cut = false; p.dead = false; p.stub = false; p.weedBad = false; p.yield = 0; }
 
 /* ───── 중간 저장(준호 11-19): 철이 바뀔 때마다 이 기기에 적어 둔다 → 첫 화면 「이어서 하기」 ───── */
-const SAVE_KEY = 'kworld_farm_save_v2', OLD_SAVE_KEY = 'kworld_farm_save_v1', S_KEYS = ['gen', 'start', 'cloth', 'fam', 'famLast', 'famPrevJip', 'year', 'season', 'rice', 'coin', 'tob', 'debt', 'favor', 'ox', 'yangban', 'knowMo', 'nursery', 'bo', 'taxDue', 'taxPaid', 'drought', 'good', 'droughtYears', 'goodYear', 'log', 'lost', 'gone', 'servant', 'labor', 'soldY', 'harvY', 'lordY', 'stats', 'clothY', 'nextY', 'portY', 'tobY', 'rentY', 'boughtY', 'goals', 'taxOnTime', 'boY', 'oxY', 'ybY', 'tripY', 'seenTown', 'debtY', 'nobi', 'fled', 'nobiNB', 'slow', 'flogN', 'dutyN', 'seizedN', 'seizedOx', 'hwan'];
-const P_KEYS = ['owner', 'farmer', 'rent', 'sow', 'weed', 'grow', 'ripe', 'cut', 'dead', 'stub', 'weedBad', 'yield', 'keep'];
+const SAVE_KEY = 'kworld_farm_save_v2', OLD_SAVE_KEY = 'kworld_farm_save_v1', S_KEYS = ['gen', 'start', 'cloth', 'fam', 'famLast', 'famPrevJip', 'year', 'season', 'rice', 'coin', 'tob', 'debt', 'favor', 'ox', 'yangban', 'knowMo', 'nursery', 'bo', 'taxDue', 'taxPaid', 'drought', 'good', 'droughtYears', 'goodYear', 'log', 'lost', 'gone', 'servant', 'labor', 'soldY', 'harvY', 'lordY', 'stats', 'clothY', 'nextY', 'portY', 'tobY', 'rentY', 'boughtY', 'goals', 'taxOnTime', 'boY', 'oxY', 'ybY', 'tripY', 'seenTown', 'debtY', 'nobi', 'fled', 'nobiNB', 'slow', 'flogN', 'dutyN', 'seizedN', 'seizedOx', 'hwan',
+  /* 2대 */ 'meName', 'meGirl', 'meSkill', 'meSkillT', 'meAge', 'label1', 'c1', 'c2', 'ships', 'seenPort', 'trusted', 'trustDue', 'farmOnly', 'tradeGain', 'tradeGainAll', 'tradeBuy', 'tradeSold', 'tradeLost', 'passedY', 'crossed', 'passPick', 'boriSownY', 'boriY', 'boriAll', 'porter', 'nbNames', 'y2'];
+const P_KEYS = ['owner', 'farmer', 'rent', 'sow', 'weed', 'grow', 'ripe', 'cut', 'dead', 'stub', 'weedBad', 'yield', 'keep', 'barley', 'bRow'];
 function saveGame() { if (S.mode === 'title') return; try { const d = { v: 2, at: Date.now(), S: {}, plots: plots.map((p) => P_KEYS.map((k) => p[k])), nb: {} }; for (const k of S_KEYS) d.S[k] = S[k]; for (const k in NB) { const n = NB[k]; d.nb[k] = [n.coin, n.method, n.gone, n.trouble, n.rel || 0, n.helpY || 0]; } localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {} }
 function readSave() { try { let d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!d) { d = JSON.parse(localStorage.getItem(OLD_SAVE_KEY) || 'null'); if (d && d.v === 1) { d.v = 2; d.S.gen = 1; d.S.start = 'jajak'; } }   /* 예전 「다섯 해」 저장 = 1대 · 제 땅 짓는 집 */
     return d && d.v === 2 && d.plots && d.plots.length === plots.length ? d : null; } catch (e) { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(OLD_SAVE_KEY); } catch (e) {} }
 function loadGame(d) { S.start = d.S.start; newGame(); Object.assign(S, JSON.parse(JSON.stringify(d.S))); if (!S.fam) S.fam = FAMILY0(); if (S.cloth === undefined) S.cloth = 0; S.famKey = null; S.famSettled = null; famPlace(); d.plots.forEach((a, i) => P_KEYS.forEach((k, j) => (plots[i][k] = a[j])));
-  for (const k in NB) { const n = NB[k], a = d.nb[k]; if (!a) continue; [n.coin, n.method, n.gone, n.trouble] = a; n.rel = a[4] || 0; n.helpY = a[5] || 0; n.mesh.visible = !n.gone; n.x = n.home[0]; n.z = n.home[1]; n.wait = 0; }
+  for (const k in NB) { const n = NB[k], a = d.nb[k]; if (!a) continue; [n.coin, n.method, n.gone, n.trouble] = a; n.rel = a[4] || 0; n.helpY = a[5] || 0; n.mesh.visible = !n.gone; n.x = n.home[0]; n.z = n.home[1]; n.wait = 0; if (S.nbNames && S.nbNames[k]) n.name = S.nbNames[k]; }
+  if (!S.ships) S.ships = []; if (!S.y2) S.y2 = [];
   R = rng(seed0 * 7 + 11 + S.year * 10 + S.season); boG.children.forEach((c, i) => (c.visible = i < S.bo)); canal.visible = canalHead.visible = canal2.visible = canal3.visible = boFoam.visible = S.bo >= 6; for (const m of mulkko) m.visible = S.bo >= 6; if (oxM) oxM.visible = S.ox; if (cartM) cartM.visible = S.ox;
   S.st = 0; S.workT = 0; S.said = {}; S.carry = null; S.px = HOME[0]; S.pz = HOME[1] + 2; skyKey = ''; for (const p of plots) drawPlot(p); refreshTasks(); hud();
   say(`${S.year}번째 해 ${SEASONS[S.season]} — 이어서 한다`, null, 3.4); }
@@ -358,27 +408,31 @@ function startSeason(sn, first) { if (S.famKey && S.famSettled !== S.famKey) fam
     for (const p of plots) { resetPlot(p); if (p.farmer && p.farmer !== 'me' && NB[p.farmer] && NB[p.farmer].gone) p.farmer = null; }
     /* 빌린 땅은 한 해 계약 — 봄마다 다시 */
     for (const p of plots) if (p.owner === 'lord') { if (p.farmer !== 'me' || !p.keep) { if (p.farmer === 'me') { /* 이어 짓기 */ p.keep = true; } } }
-    if (S.year >= 2) for (const k in NB) { const n = NB[k]; if (k === 'B') n.method = 'mo'; if (k === 'A' && S.year >= 4) n.method = 'mo'; }
+    if (OPEN() >= 2) for (const k in NB) { const n = NB[k]; if (k === 'B') n.method = 'mo'; if (k === 'A' && OPEN() >= 4) n.method = 'mo'; }
+    if (G2()) { S.boriSownY = 0; S.boriY = 0; S.boriPl = 0; S.passedY = 0; S.tradeGain = 0; S.tradeBuy = 0; S.tradeLost = 0; S.rainOn = false; for (const p of plots) if (p.barley === 'sown') p.barley = 'ripe'; shipPay(); }   /* 벼 벤 논에 심은 보리가 봄에 익는다 · 늦은 배 */
     if (S.hwan) say('봄 — 관아가 묵은 쌀을 억지로 꾸어 주고 갔다. 가을에 10냥을 더 내야 한다', 'hwan', 4.2);
     if (S.year === 4 && S.gen === 1) S.log.push('나라에서 장정이 내던 군포를 두 필에서 한 필로 줄였다(균역법)');
-    say(S.year === 4 && S.gen === 1 && !S.yangban ? '봄 — 나라에서 군포를 두 필에서 한 필로 줄였다(균역법)! 숨이 트인 돈으로 무엇을 할까 — 논 · 서당 · 빚 갚기' : S.year === 1 ? '봄 — 볍씨 자루를 지고 깃발 노란 우리 논 둘에 뿌리자' : S.drought ? '봄 — 지난겨울 눈이 적었다. 올해는 가물겠다는 말이 돈다' : `${S.year}번째 해의 봄 — ${S.nursery ? '못자리의 모가 자랐다. 모를 지고 논으로' : '씨를 뿌릴 철'}`, null, 4.2); }
+    if (G2()) say(S.year === 1 ? '봄 — 2대의 첫 봄. 식구와 모를 내고, 강가 포구 큰 장에 가 보자(남쪽 길 끝)' : plots.some((p) => p.farmer === 'me' && p.barley === 'ripe') ? '봄 — 지난가을 벼 벤 논에 심은 보리가 누렇게 익었다! 보리를 먼저 베고 모를 내자' : `${S.year}번째 해의 봄 — 모를 지고 논으로`, null, 4.4);
+    else say(S.year === 4 && S.gen === 1 && !S.yangban ? '봄 — 나라에서 군포를 두 필에서 한 필로 줄였다(균역법)! 숨이 트인 돈으로 무엇을 할까 — 논 · 서당 · 빚 갚기' : S.year === 1 ? '봄 — 볍씨 자루를 지고 깃발 노란 우리 논 둘에 뿌리자' : S.drought ? '봄 — 지난겨울 눈이 적었다. 올해는 가물겠다는 말이 돈다' : `${S.year}번째 해의 봄 — ${S.nursery ? '못자리의 모가 자랐다. 모를 지고 논으로' : '씨를 뿌릴 철'}`, null, 4.2); }
   S.duty = null; S.aj = null; ajeon.visible = false;
-  if (sn === 0 && S.year >= 3 && !S.yangban) { S.hwan = 10; S.rice += 1; S.log.push('관아가 겨 섞인 묵은 쌀 1섬을 억지로 꾸어 주었다 — 가을에 10냥으로 갚아야 한다'); } else if (sn === 0) S.hwan = 0;
-  if (sn === 1) { S.dutyAt = S.yangban ? 0 : 20 + R() * 16; for (const p of plots) if (p.sow !== 'none') p.grow = 0.45;
+  if (sn === 0 && S.year >= 3 && !S.yangban && S.gen === 1) { S.hwan = 10; S.rice += 1; S.log.push('관아가 겨 섞인 묵은 쌀 1섬을 억지로 꾸어 주었다 — 가을에 10냥으로 갚아야 한다'); } else if (sn === 0) S.hwan = 0;
+  if (sn === 1) { S.dutyAt = S.yangban || G2() ? 0 : 20 + R() * 16;   /* 2대에는 부역 대신 장사(셋째 해 화성 일은 품삯을 받는다 — 다음 차례) */ for (const p of plots) if (p.sow !== 'none') p.grow = 0.45;
     if (S.drought) say(S.bo >= 6 ? '여름 — 가뭄이다! 하지만 보의 물이 개울가 논을 적신다' : '여름 — 가뭄이다! 논바닥이 갈라진다. 보가 없으면 옮겨 심은 모는 말라 죽는다', null, 4.4); else say('여름 — 김을 매자. 논 안에 가만히 서 있으면 맨다' + (S.bo < 6 ? ' · 개울에 보를 쌓아 두면 가뭄에 버틴다' : ''), null, 4); }
   if (sn === 2) { for (const p of plots) if (p.sow !== 'none') { grade(p); p.grow = 1; p.ripe = true; }
     S.boY = 0; S.injing = S.yangban || !GEN().injing ? 0 : 15 * S.gone.length;
     { const g = S.yangban ? 0 : GUNPO_OF(S.year); S.clothPaid = Math.min(S.cloth || 0, Math.floor(g / CLOTH_GUNPO)); S.cloth = (S.cloth || 0) - S.clothPaid; S.gunpoNow = g - S.clothPaid * CLOTH_GUNPO; }   /* 집에서 짠 베로 군포를 먼저 낸다 */
     S.taxDue = S.gunpoNow + S.injing + (S.hwan || 0) + owned().filter((p) => p.kind === 'paddy').length * 5; S.taxPaid = S.taxDue === 0; if (S.taxPaid) S.taxOnTime = true;
+    if (G2() && S.trusted && S.trustDue) { S.coin += S.trustDue; S.tradeGain += S.trustDue - S.trusted; S.log.push(`보부상이 맡긴 밑천 ${S.trusted}냥을 ${S.trustDue}냥으로 불려 돌려주었다(보부상 몫은 떼고)`); say(`보부상이 돌아왔다 — 맡긴 ${S.trusted}냥이 ${S.trustDue}냥이 되었다`, null, 3.6); S.trustDue = 0; }
     say(`가을 — 거두자. 관아 북이 울리기 전에 낼 것 ${S.taxDue}냥${S.yangban ? '(양반이라 군포는 없다)' : ` (군포는 ${GUNPO_WHY_OF(S.year)}${S.clothPaid ? ` — 집에서 짠 베 ${S.clothPaid}필로 ${S.clothPaid * CLOTH_GUNPO}냥 몫을 냈다` : ''}${S.injing ? ` · 떠난 이웃 몫 ${S.injing}냥도 남은 집이 문다` : ''}${S.hwan ? ' · 억지로 꾼 쌀 값 10냥' : ''})`}`, null, 5.5); }
-  if (sn === 3) { for (const p of plots) if (p.sow !== 'none' && !p.cut) { p.dead = true; p.ripe = false; if (p.farmer === 'me') S.log.push('거두지 못한 논이 서리를 맞았다'); }
+  if (sn === 3) { if (G2()) shipPay(); for (const p of plots) if (p.sow !== 'none' && !p.cut) { p.dead = true; p.ripe = false; if (p.farmer === 'me') S.log.push('거두지 못한 논이 서리를 맞았다'); }
     settleTax(); neighborsYear(); if (S.year === 1 && !S.knowMo) { S.knowMo = true; }
-    say(S.year === 1 ? '겨울 — 보부상 말로는 아랫녘에서는 모를 길러 옮겨 심는단다. 못자리(초록 고리)를 만들어 두자' : '겨울 — 남은 것으로 무엇을 할까. 소 · 논 · 임명장 · 이웃 돕기', null, 5); }
+    if (G2()) say(plots.some((p) => p.farmer === 'me' && p.barley === 'sown') ? '겨울 — 벼 벤 논에 보리 싹이 올라왔다. 봄이면 한 번 더 거둔다' : '겨울 — 벼 벤 논에 아직 보리를 못 심었다. 겨울 첫머리까지는 심을 수 있다', null, 4.6);
+    else say(S.year === 1 ? '겨울 — 보부상 말로는 아랫녘에서는 모를 길러 옮겨 심는단다. 못자리(초록 고리)를 만들어 두자' : '겨울 — 남은 것으로 무엇을 할까. 소 · 논 · 임명장 · 이웃 돕기', null, 5); }
   for (const p of plots) drawPlot(p); refreshTasks(); hud(); saveGame(); }
 /* 한 해 농사 등급(여름이 끝날 때): 김매기 · 가뭄 · 모내기 */
-function grade(p) { if (p.sow === 'tob' || p.sow === 'bean') { p.yield = p.sow === 'tob' ? (p.weed >= 1 ? 5 : 3) : 3; return; }
+function grade(p) { if (p.sow === 'tob' || p.sow === 'bean') { p.yield = (p.sow === 'tob' ? (p.weed >= 1 ? 5 : 3) : 3) + (G2() && S.meSkill === 'bat' && p.farmer === 'me' ? 2 : 0); return; }
   const mo = p.sow === 'mo', wf = mo ? [0.7, 1][Math.min(1, p.weed)] : [0.45, 0.75, 1][Math.min(2, p.weed)], watered = p.wet && S.bo >= 6;
-  let y = YIELD * (mo ? 1.4 : 1) * wf; if (S.drought && !watered) y *= mo ? 0.3 : 0.75; if (S.good) y *= 1.2; p.weedBad = wf < 1; p.dead = S.drought && !watered && mo; p.yield = Math.round(y); }
+  let y = YIELD * (mo ? 1.4 : 1) * wf; if (S.drought && !watered) y *= mo ? 0.3 : 0.75; if (S.good) y *= 1.2; p.weedBad = wf < 1; p.dead = S.drought && !watered && mo; p.yield = Math.round(y) + (G2() && S.farmOnly && p.farmer === 'me' ? 1 : 0); }   /* 2대 둘째 해 「농사만 짓는다」: 논마다 +1섬 */
 /* 긴장(준호 11-20 「시간 안에 못 하면 곤장을 맞거나 가진 걸 뺏긴다 — 실제로 그랬고 불공평했다」)
    부역: 여름에 관아가 길 닦기에 불러낸다(양반은 안 나간다) · 아전: 가을에 세금을 안 낸 집으로 걸어온다 → 닿으면 소나 쌀을 헐값에 가져간다 · 곤장을 맞으면 한동안 느리다(때리는 모습은 없다) */
 function flog(why, sec) { for (const k in NB) { const n = NB[k]; if (!n.gone && dist(S.px, S.pz, n.x, n.z) < 80) { n.chatT = 3; n.cool = 10; talk(n.mesh, n.rel < 0 ? '…쌤통이오.' : pick(['아이고, 저런…', '쯧쯧, 남 일 같지 않구먼.', '엉덩이에 된장을 바르시오.', '저 나리는 사람을 왜 저리 치나.'])); } } S.slow = Math.max(S.slow || 0, sec); S.flogN = (S.flogN || 0) + 1; SFX.drum(0.5); SFX.bad(); $('vig').style.transition = 'none'; $('vig').style.background = 'rgba(160,20,10,.45)'; setTimeout(() => { $('vig').style.transition = 'background 1.2s'; $('vig').style.background = 'transparent'; }, 60); say(why, null, 4.6); S.log.push(why); }
@@ -397,31 +451,39 @@ function endYear() { if (S.famKey && S.famSettled !== S.famKey) famSettle();
   /* 먹을 것 · 빚 · 겨울의 뒷일 */
   const ate = Math.min(S.rice, FOOD); S.rice -= ate; if (ate < FOOD) { const lack = FOOD - ate; S.debt += lack * 9; S.log.push(`먹을 쌀이 ${lack}섬 모자라 장리쌀을 꾸었다`); }
   for (const k in NB) { const n = NB[k]; if (n.gone || !n.trouble) continue; const own = plots.filter((p) => p.owner === k);
-    if (own.length) { const p = own[0]; const b = NB.B; if (k !== 'B' && !b.gone && b.coin >= 60 && R() < 0.75) { p.owner = 'B'; b.coin -= 60; S.log.push(`${n.name}네 논 한 배미를 박 서방이 샀다`); } else { p.owner = 'lord'; S.log.push(`${n.name}네 논 한 배미가 양반댁으로 넘어갔다`); } p.farmer = k; n.coin = 10; n.trouble = false; }
+    if (own.length) { const p = own[0]; const b = NB.B; if (k !== 'B' && !b.gone && b.coin >= 60 && R() < 0.75) { p.owner = 'B'; b.coin -= 60; S.log.push(`${n.name}네 논 한 배미를 ${b.name}이 샀다`); } else { p.owner = 'lord'; S.log.push(`${n.name}네 논 한 배미가 양반댁으로 넘어갔다`); } p.farmer = k; n.coin = 10; n.trouble = false; }
     else { n.gone = true; n.mesh.visible = false; S.gone.push(n.name); for (const p of plots) if (p.farmer === k) p.farmer = null; const nobiN = k === 'A' || R() < 0.5; if (nobiN) { S.nobiNB = (S.nobiNB || []).concat(n.name); S.log.push(`빚을 못 갚은 ${n.name}네가 문서를 쓰고 양반댁 노비가 되었다`); } else S.log.push(`${n.name}네가 고을을 떠났다`); if (!S.servant && mine().length >= 5) { S.servant = n.name; S.gone.pop(); S.log.pop(); if (nobiN) S.nobiNB.pop(); S.log.push(`땅을 다 잃은 ${n.name}이 우리 집 머슴으로 들어왔다 — 김매기를 대신 한다`); } } }
-  if (S.debt > 0) { S.debt = Math.round(S.debt * 1.3); if (S.debt >= 70) { const o = owned().find((p) => p.kind === 'paddy'); if (!o) { S.mode = 'ledger'; hud(); sellSelf(); return; } if (o) { o.owner = 'lord'; o.rent = 'half'; S.debt = Math.max(0, S.debt - 90); S.lost.push(S.year); S.log.push('빚 때문에 우리 논 한 배미가 양반댁으로 넘어갔다 — 이제 그 논은 반씩 나눠야 한다'); } } }
+  if (S.debt > 0) { S.debt = Math.round(S.debt * 1.3); if (S.debt >= 70) { const o = owned().find((p) => p.kind === 'paddy');
+    if (!o && G2()) { const rp = paddies().find((p) => p.owner === 'lord');   /* 2대: 판은 끝나지 않는다 — 소나 빌린 논을 내준다(노비 · 떠난 집으로 가는 길은 뒤 차례) */
+      if (S.ox) { S.ox = false; if (oxM) oxM.visible = false; if (cartM) cartM.visible = false; S.debt = Math.max(0, S.debt - 60); S.log.push('빚 문서 때문에 소를 내주었다 — 빚 60냥을 덜었다'); }
+      else if (rp && paddies().length > 1) { rp.farmer = null; rp.rent = null; rp.keep = false; S.debt = Math.max(0, S.debt - 30); S.log.push('빚 때문에 양반댁이 빌려주던 논 한 배미를 거둬 갔다 — 빚 30냥을 덜었다'); }
+      else S.log.push('빚이 무겁다 — 이대로면 집을 지키기 어렵다'); }
+    else if (!o) { S.mode = 'ledger'; hud(); sellSelf(); return; } if (o) { o.owner = 'lord'; o.rent = 'half'; S.debt = Math.max(0, S.debt - 90); S.lost.push(S.year); S.log.push('빚 때문에 우리 논 한 배미가 양반댁으로 넘어갔다 — 이제 그 논은 반씩 나눠야 한다'); } } }
   /* 박 서방은 해마다 넓힌다 */
-  const B = NB.B; if (!B.gone && S.year >= 2) { const free = plots.filter((p) => p.owner === 'lord' && !p.farmer && p.kind === 'paddy'); if (free.length && plots.filter((p) => p.farmer === 'B').length < 6) { free[0].farmer = 'B'; S.log.push('박 서방이 양반댁 논을 한 배미 더 빌렸다'); } }
+  const B = NB.B; if (!B.gone && OPEN() >= 2) { const free = plots.filter((p) => p.owner === 'lord' && !p.farmer && p.kind === 'paddy'); if (free.length && plots.filter((p) => p.farmer === 'B').length < 6) { free[0].farmer = 'B'; S.log.push(`${B.name}이 양반댁 논을 한 배미 더 빌렸다`); } }
   S.mode = 'ledger'; hud(); ledger(); }
 /* 빚은 남았는데 내줄 논이 없다 — 조선 후기에는 빚과 굶주림에 몰려 스스로 몸을 팔아 노비가 되는 사람들이 있었다(자매, 그 문서가 자매문기) */
 function sellSelf() { SFX.sad();
   overlay(`<h1>빚 문서가 왔다</h1><p>빚이 <b>${S.debt}냥</b>으로 불었다. 내줄 논은 한 배미도 남지 않았다.</p><p style="text-align:left;line-height:1.7;background:rgba(255,255,255,.08);border-radius:10px;padding:10px 14px">양반댁 마름이 말한다.<br>「빚은 우리 댁에서 갚아 주마. 대신 <b>문서를 쓰고 우리 댁 노비가 되어라.</b> 굶지는 않을 게다.」<br><br>문서를 쓰면 식구는 굶지 않는다. 하지만 노비 신분은 <b>자식에게도 이어진다.</b><br>쓰지 않으려면 오늘 밤 고을을 떠나야 한다.</p><p><button id="flee" style="background:#5a6a8a;color:#fff">밤에 고을을 떠난다</button></p>`,
     '문서를 쓴다 — 양반댁 노비가 된다', () => { S.nobi = true; S.log = []; handover(); });
   const b = document.getElementById('flee'); if (b) b.onclick = () => { S.fled = true; S.log = []; handover(); }; }
-function ledger() { const yg = YEAR_GOAL[S.year - 1], ygOk = !!yg.ok(); S.goals[S.year - 1] = ygOk; const m = mine().filter((p) => p.kind === 'paddy').length, o = owned().filter((p) => p.kind === 'paddy').length, last = S.year >= YEARS;
+function ledger() { const yg = YG(), ygOk = !!yg.ok(); S.goals[S.year - 1] = ygOk; const m = mine().filter((p) => p.kind === 'paddy').length, o = owned().filter((p) => p.kind === 'paddy').length, last = S.gen === 1 && S.year >= YEARS, stop2 = G2() && S.year >= GEN2_OPEN_YEARS;
   const rows = [`🌾 거둔 쌀 <b>${S.harvY}</b>섬 (양반댁 몫으로 나간 것 ${S.lordY}섬)`, `🪙 판 돈 <b>${S.soldY}</b>냥 · 낸 세금 ${S.taxDue}냥`, `🏠 곳간 <b>${S.rice}</b>섬 · 엽전 <b>${S.coin}</b>냥${S.debt ? ` · <span style="color:#ff9a8a">빚 ${S.debt}냥</span>` : ''}`, `🚩 짓는 논 <b>${m}</b>배미 (우리 것 ${o})`];
+  if (G2()) { const b = (S.ships || []).find((x) => x.y === S.year); rows.push(`🌱 보리 — 봄에 거둔 것 <b>${S.boriY || 0}</b>섬 · 가을에 벼 벤 논 <b>${S.boriSownY || 0}</b>배미에 심음`); if (b) rows.push(`⛵ 배에 실은 쌀 ${b.n}섬 — ${b.paid ? `${b.got}냥 받음${b.short ? '(조금 덜 받음)' : ''}` : '배가 늦는다 — 다음 봄에 셈'}`); if (S.c2 && S.year === 2) rows.push(`🎒 장사 — ${S.c2 === 'farm' ? '농사만(논마다 +1섬)' : `${S.tradeGain >= 0 ? '+' : ''}${S.tradeGain}냥`}${S.c2 === 'self' && S.passPick ? ` · 고개는 ${S.passPick === 'group' ? '보부상 무리와' : '날이 밝은 뒤'}` : ''}`);
+    S.tradeGainAll = (S.tradeGainAll || 0) + (S.tradeGain || 0); S.y2 = (S.y2 || []).filter((y) => y.y !== S.year).concat({ y: S.year, coin: S.coin, rice: S.rice, debt: S.debt, favor: S.favor, c: S.year === 1 ? S.c1 : S.c2, boriSownY: S.boriSownY || 0, boriY: S.boriY || 0, ship: b ? { n: b.n, paid: !!b.paid, late: !!b.late, got: b.got || 0 } : null, trade: S.tradeGain || 0, pass: S.passPick || null, goal: ygOk, log: S.log.slice() }); }
   if (S.debt > 0) S.log.push(owned().some((p) => p.kind === 'paddy') ? `⚠ 빚 ${S.debt}냥 — 해를 넘길 때마다 불어난다. 70냥이 넘으면 논이 넘어간다` : `⚠ 빚 ${S.debt}냥 — 내줄 논이 없다. 70냥이 넘으면 몸을 팔거나 고을을 떠나야 한다`);
   const news = S.log.length ? S.log.map((l) => '· ' + l).join('<br>') : '· 별일 없는 한 해였다';
   const nb = Object.values(NB).map((n) => `<span class="${n.gone ? '' : 'ok'}">${n.name} ${n.gone ? (S.servant === n.name ? '우리 머슴' : (S.nobiNB || []).includes(n.name) ? '양반댁 노비' : '떠남') : '논 ' + plots.filter((p) => p.farmer === n.k && p.kind === 'paddy').length}</span>`).join('');
-  overlay(`<h1>${S.year}번째 해가 저문다</h1><p style="text-align:left;line-height:1.8">${rows.join('<br>')}</p><p style="font-weight:800;color:${ygOk ? '#ffe08a' : '#ffb0a0'}">⭐ 올해의 목표 ${ygOk ? '이룸 ✅' : '못 이룸'} — ${yg.t}</p><div class="marks">${nb}</div><p style="text-align:left;font-size:14px;line-height:1.6;background:rgba(255,255,255,.08);border-radius:10px;padding:8px 12px"><b>올해 있었던 일</b><br>${news}</p>${last ? '' : `<p class="keys">다음 해의 목표 — <b>${YEAR_GOAL[S.year].t}</b><br>${S.droughtYears.includes(S.year + 1) ? '눈이 적게 왔다. 가물 것 같다.' : '눈이 넉넉히 왔다.'}${S.year === 1 ? ' 이웃 고을로 넘어가는 고갯길이 열린다.' : S.year === 2 ? ' 포구에 한양 가는 배가 들어온다.' : S.year === 3 && S.gen === 1 ? ' 나라에서 군포를 반으로 줄인다는 소문이 돈다.' : ''}</p>`}`,
-    last ? '집을 물려준다' : `${S.year + 1}번째 해 봄으로`, () => { S.log = []; if (last) { handover(); return; } S.year++; S.px = HOME[0]; S.pz = HOME[1] + 2; S.carry = null; S.mode = 'play'; startSeason(0); }); }
+  overlay(`<h1>${S.year}번째 해가 저문다</h1><p style="text-align:left;line-height:1.8">${rows.join('<br>')}</p><p style="font-weight:800;color:${ygOk ? '#ffe08a' : '#ffb0a0'}">⭐ 올해의 목표 ${ygOk ? '이룸 ✅' : '못 이룸'} — ${yg.t}</p><div class="marks">${nb}</div><p style="text-align:left;font-size:14px;line-height:1.6;background:rgba(255,255,255,.08);border-radius:10px;padding:8px 12px"><b>올해 있었던 일</b><br>${news}</p>${last ? '' : stop2 ? `<p class="keys">📜 장이 닷새마다 서고 보부상이 장과 장을 이었다.<br>🔒 2대 셋째 해(화성 소식)부터는 다음 차례에 열린다.</p>` : G2() ? `<p class="keys">📜 벼를 거둔 논에 보리를 심어 한 해에 두 번 거두었다 · 돈(상평통보)이 널리 쓰였다<br>다음 해의 목표 — <b>${YG(S.year + 1).t}</b><br>눈이 넉넉히 왔다. 봄이면 벼 벤 논의 보리가 익는다 · 장마다 값이 다르니 장사할 길도 있다.</p>` : `<p class="keys">다음 해의 목표 — <b>${YEAR_GOAL[S.year].t}</b><br>${S.droughtYears.includes(S.year + 1) ? '눈이 적게 왔다. 가물 것 같다.' : '눈이 넉넉히 왔다.'}${S.year === 1 ? ' 이웃 고을로 넘어가는 고갯길이 열린다.' : S.year === 2 ? ' 포구에 한양 가는 배가 들어온다.' : S.year === 3 && S.gen === 1 ? ' 나라에서 군포를 반으로 줄인다는 소문이 돈다.' : ''}</p>`}`,
+    last ? '집을 물려준다' : stop2 ? '2대 둘째 해를 마친다' : `${S.year + 1}번째 해 봄으로`, () => { S.log = []; if (last) { handover(); return; } if (stop2) { stopCard(); return; } S.year++; S.px = HOME[0]; S.pz = HOME[1] + 2; S.carry = null; S.mode = 'play'; startSeason(0); }); }
 function rank() { if (S.nobi || S.fled) return 0; const m = mine().filter((p) => p.kind === 'paddy').length, o = owned().filter((p) => p.kind === 'paddy').length; if (S.debt >= 150 || (o === 0 && S.debt >= 60)) return 0; if ((o >= 4 || (m >= 6 && o >= 2)) && S.debt === 0) return 3; if (o >= 2 && S.debt < 60) return 2; if (m >= 1) return 1; return 0; }
 /* ───── HUD ───── */
 function hud() { const m = mine().filter((p) => p.kind === 'paddy').length, o = owned().filter((p) => p.kind === 'paddy').length; S.stats.maxFarm = Math.max(S.stats.maxFarm || 0, m);
   $('hRice').textContent = `🌾 곳간 ${S.rice}섬${S.tob ? ` · 담배 ${S.tob}` : ''}`; $('hCoin').textContent = `🪙 ${S.coin}냥${S.debt ? ` (빚 ${S.debt})` : ''}`; $('hLand').textContent = `🚩 논 ${m}배미(내 것 ${o})${S.yangban ? ' · 양반' : ''}`;
-  const c = S.carry; $('hCarry').textContent = (S.slow > 0 ? '🩹 곤장 맞음 · ' : '') + (!c ? '빈손' : c.k === 'seed' ? '볍씨 자루' : c.k === 'mo' ? '모 다발' : c.k === 'tob' ? '담배 모종' : c.k === 'rice' ? `${c.n ? `쌀 ${c.n}섬` : ''}${c.tob ? ` 담배 ${c.tob}단` : ''} 지고 있음` : c.k === 'tobl' ? `담배 ${c.n}단` : c.k === 'cloth' ? `베 ${c.n}필` : c.k === 'stone' ? '돌' : '');
+  const c = S.carry; $('hCarry').textContent = (S.slow > 0 ? '🩹 곤장 맞음 · ' : '') + (!c ? '빈손' : c.k === 'seed' ? '볍씨 자루' : c.k === 'mo' ? '모 다발' : c.k === 'tob' ? '담배 모종' : c.k === 'rice' ? `${c.n ? `쌀 ${c.n}섬` : ''}${c.tob ? ` 담배 ${c.tob}단` : ''} 지고 있음` : c.k === 'tobl' ? `담배 ${c.n}단` : c.k === 'cloth' ? `베 ${c.n}필` : c.k === 'stone' ? '돌' : c.k === 'bseed' ? '보리 씨 자루' : c.k === 'gochu' ? `🌶 고추 ${c.n}짐` : '');
   $('night').firstChild.textContent = `${GEN().short} · ${S.gen || 1}대 · ${S.year}번째 해 · ${SEASONS[S.season]} `; $('hHouse').textContent = `🧵 베 ${S.cloth || 0} · 🤝 인심 ${S.favor} · 📖 글 ${letters()}`; $('night').querySelector('i').style.width = clamp(1 - S.st / SLEN[S.season], 0, 1) * 100 + '%';
   drawTodo();
+  { const el = $('jang'), on = G2() && S.mode === 'play'; if (on) { const f5 = clamp(S.st / SLEN[S.season], 0, 0.999) * 5, h = jangHtml(Math.floor(f5), f5 % 1); if (el._h !== h) { el.innerHTML = h; el._h = h; } } if (el.style.display !== (on ? 'block' : 'none')) el.style.display = on ? 'block' : 'none'; }   /* 2대: 장날 표(장은 닷새마다) */
   $('nb').innerHTML = Object.values(NB).map((n) => `<span style="border-left:4px solid #${n.col.toString(16)}">${n.name} ${n.gone ? (S.servant === n.name ? '머슴' : (S.nobiNB || []).includes(n.name) ? '노비' : '떠남') : '논' + plots.filter((p) => p.farmer === n.k && p.kind === 'paddy').length + (n.trouble ? ' ⚠' : '')}</span>`).join(''); }
 
 /* ───── 할 일(준호 11-19 「처음 몇 개 하고 나면 다음에 뭘 해야 할지 안 뜬다 · 미션을 더 다양하게」)
@@ -434,41 +496,66 @@ const YEAR_GOAL = [
   { t: '살림 넓히기 — 소를 들이거나 논을 산다', ok: () => S.ox || owned().filter((p) => p.kind === 'paddy').length >= 3 },
   { t: '부농까지 — 우리 논 네 배미(또는 짓는 논 여섯 · 우리 논 둘), 빚 없이', ok: () => rank() >= 3 }];
 const bestFree = () => plots.filter((p) => p.owner === 'lord' && !p.farmer && p.kind === 'paddy').sort((a, b) => (b.wet - a.wet) || (a.cx - b.cx))[0];
-const bestMarket = () => (shipIn() ? PORT : S.year >= 2 && S.season === 2 && SLEN[2] - S.st > 62 ? NEXT : TOWN);
+const bestMarket = () => (G2() ? (isJang('port') ? PMKT : isJang('next') && SLEN[S.season] - S.st > 26 ? NEXT : TOWN) : shipIn() ? PORT : S.year >= 2 && S.season === 2 && SLEN[2] - S.st > 62 ? NEXT : TOWN);   /* 2대: 오늘 장이 선 곳(없으면 가까운 읍내 가게) */
+const YEAR_GOAL2 = [
+  { t: '포구가 열렸다 — 쌀을 팔아(장이든 배든) 세금을 제때 내고, 벼 벤 논에 보리를 심는다', ok: () => S.taxOnTime && S.boriSownY > 0 },
+  { t: '장사 — 장날을 맞춰 사고팔아 밑천을 늘리거나 농사에 힘쓰고, 빚 없이 한 해를 넘긴다', ok: () => S.debt === 0 && (S.tradeGain > 0 || S.c2 === 'farm') },
+  { t: '화성을 쌓는다는 소식 — 다음 차례에 열린다', ok: () => false }, { t: '구경과 글 — 다음 차례에 열린다', ok: () => false }, { t: '흉년 — 다음 차례에 열린다', ok: () => false }];
+const YG = (y = S.year) => (G2() ? YEAR_GOAL2 : YEAR_GOAL)[y - 1];
+const shipPlan = () => G2() && S.c1 === 'ship', shipNow = () => (S.ships || []).filter((b) => b.y === S.year).reduce((a, b) => a + b.n, 0);
+const bPlot = () => paddies().find((p) => p.cut && !p.barley && !p.dead);   /* 보리를 심을 수 있는 논(벼를 벤 우리 논) */
+function barleyAt() { const c = S.carry; if (!(c && c.k === 'bseed')) return BSEED; const h = plots.find(inPlot), p = h && h.farmer === 'me' && h.kind === 'paddy' && h.cut && !h.barley && !h.dead ? h : bPlot(); if (!p) return null;
+  const k = Math.max(0, p.bRow ? p.bRow.findIndex((v) => v < ROWLEN) : 0), x = p.x0 + (k + 0.5) * p.w / 4, zA = p.z0 + 2.4, zB = p.z0 + p.d - 2.4, inStrip = inPlot(p) && Math.abs(S.px - x) < p.w / 8;
+  return inStrip ? [x, (S.rowDir || 1) > 0 ? zB : zA] : [x, Math.abs(S.pz - zA) < Math.abs(S.pz - zB) ? zA : zB]; }
+const jangToday = () => { const w = Object.keys(JANG).find((k) => JANG[k] === jday()); return w ? `오늘 ${JANG_NAME[w]} 장날` : '오늘은 장 없는 날'; };
 const selling = () => S.carry && S.carry.k === 'rice', canLoad = () => S.rice > FOOD || S.tob > 0;
 function tasks() { const sn = S.season, c = S.carry, P = paddies(), L = [], add = (o) => L.push(o), fld = myField();
   const firstP = (f) => { const p = P.find(f); return p ? [p.cx, p.cz] : null; };
   if (sn === 0) { const mo = S.nursery, want = mo ? 'mo' : 'seed', sown = P.filter((p) => p.sow !== 'none').length;
-    if (S.year >= 2) add({ id: 'rent', req: S.year === 2, t: '양반댁 논 한 배미 빌리기', how: '팻말 앞 고리 둘 가운데 하나에 서기 — <b>반씩</b> 나누기 / 해마다 <b>3섬</b> 내기' + (S.bo >= 6 ? '' : ' · 개울가 논은 보가 서면 가뭄에 버틴다'), done: () => S.rentY > 0 || !bestFree(), at: () => { const p = bestFree(); return p ? [p.cx - 3.4, p.z0 + p.d + 3.4] : null; }, tag: '📜 빌리기' });
-    add({ id: 'sow', req: true, t: mo ? '모를 지고 가 옮겨 심기' : '볍씨를 지고 가 뿌리기', n: [sown, P.length], how: mo ? '못자리(초록 고리)에서 모 다발 → 깃발 노란 논 <b>안에</b> 가만히 서기' : '집 앞 볍씨 자루 → 깃발 노란 논 <b>안에</b> 가만히 서기', done: () => P.every((p) => p.sow !== 'none'), at: () => (c && c.k === want ? firstP((p) => p.sow === 'none') : mo ? NURS : SEED), tag: () => (c && c.k === want ? '🌱 논 안에 가만히' : mo ? '🌱 모 다발' : '볍씨 자루') });
-    if (S.year >= 2 && fld) add({ id: 'tob', t: '밭에 담배 심기 — 팔려고 짓는 것', how: '집 남쪽 담배 모종 → 밭 안에 가만히 서기. 가을에 고개 너머 장이 값이 좋다', done: () => fld.sow === 'tob', at: () => (c && c.k === 'tob' ? [fld.cx, fld.cz] : TOBS), tag: () => (c && c.k === 'tob' ? '밭 안에 가만히' : '담배 모종') }); }
+    if (G2() && (P.some((p) => p.barley === 'ripe') || S.boriPl)) add({ id: 'reap', req: true, t: '보리 베기 — 지난가을 벼 벤 논에 심은 보리', n: [S.boriPl || 0, (S.boriPl || 0) + P.filter((p) => p.barley === 'ripe').length], how: '누렇게 익은 보리 논 <b>안에</b> 가만히 서기 · 보릿고개를 넘길 양식이 된다 · 보리를 베어야 그 논에 모를 낸다', done: () => !P.some((p) => p.barley === 'ripe'), at: () => firstP((p) => p.barley === 'ripe'), tag: '🌾 보리 베기' });
+    if (OPEN() >= 2) add({ id: 'rent', req: S.gen === 1 && S.year === 2, t: '양반댁 논 한 배미 빌리기', how: '팻말 앞 고리 둘 가운데 하나에 서기 — <b>반씩</b> 나누기 / 해마다 <b>3섬</b> 내기' + (S.bo >= 6 ? '' : ' · 개울가 논은 보가 서면 가뭄에 버틴다'), done: () => S.rentY > 0 || !bestFree(), at: () => { const p = bestFree(); return p ? [p.cx - 3.4, p.z0 + p.d + 3.4] : null; }, tag: '📜 빌리기' });
+    add({ id: 'sow', req: true, t: mo ? '모를 지고 가 옮겨 심기' : '볍씨를 지고 가 뿌리기', n: [sown, P.length], how: mo ? '못자리(초록 고리)에서 모 다발 → 깃발 노란 논 <b>안에</b> 가만히 서기' : '집 앞 볍씨 자루 → 깃발 노란 논 <b>안에</b> 가만히 서기', done: () => P.every((p) => p.sow !== 'none'), at: () => (c && c.k === want ? firstP((p) => p.sow === 'none' && p.barley !== 'ripe') : mo ? NURS : SEED), tag: () => (c && c.k === want ? '🌱 논 안에 가만히' : mo ? '🌱 모 다발' : '볍씨 자루') });
+    if (OPEN() >= 2 && fld) add({ id: 'tob', t: '밭에 담배 심기 — 팔려고 짓는 것', how: '집 남쪽 담배 모종 → 밭 안에 가만히 서기. 가을에 고개 너머 장이 값이 좋다', done: () => fld.sow === 'tob', at: () => (c && c.k === 'tob' ? [fld.cx, fld.cz] : TOBS), tag: () => (c && c.k === 'tob' ? '밭 안에 가만히' : '담배 모종') }); }
   if (sn === 1) { const G = mine().filter((p) => p.sow !== 'none'), J = G.filter((p) => p.sow === 'jik'), half = S.st > SLEN[1] * 0.5;
     if (S.duty) add({ id: 'duty', req: true, t: '부역 — 관아가 부른 길 닦기', n: S.duty.done ? null : [Math.ceil(S.duty.left), 40], how: `마을 앞 큰길(장승 곁) 붉은 고리에 가만히 서기 · <b>${Math.ceil(S.duty.left)}초</b> 안에 못 가면 곤장을 맞고 벌금을 문다 · 품삯은 없고, 양반은 안 나간다`, gone: () => S.duty.miss, done: () => S.duty.done && !S.duty.miss, at: () => DUTY, tag: '⚠ 부역' });
     add({ id: 'wd1', req: true, t: '김매기', n: [G.filter((p) => p.weed >= 1).length, G.length], how: '벼가 자라는 우리 논 <b>안에</b> 가만히 서기', done: () => G.every((p) => p.weed >= 1), at: () => { const p = G.find((p) => p.weed < 1); return p ? [p.cx, p.cz] : null; }, tag: '🌿 김매기' });
     if (J.length) add({ id: 'wd2', req: true, t: '한여름 두 번째 김매기 (씨 뿌린 논)', n: [J.filter((p) => p.weed >= 2).length, J.length], how: half ? '씨를 뿌린 논은 한 번 더 — 모내기를 하면 이 일이 없다' : '한여름이 되면 한 번 더 매야 한다 — 그때까지 다른 일을', done: () => J.every((p) => p.weed >= 2), at: () => (half ? firstP((p) => p.sow === 'jik' && p.weed === 1) : null), wait: !half, tag: '🌿 한 번 더' });
     if (S.bo < 6 || S.boY) add({ id: 'bo', req: S.year <= 3, t: '개울에 보 쌓기 — 가뭄 대비', n: [Math.min(6, S.bo), 6], how: '북쪽 개울 파란 고리에 가만히 서기 · 다 쌓으면 개울가 논 여덟 배미에 물이 든다', done: () => S.bo >= 6, at: () => [BO[0], BO[1] + 4], tag: '💧 보 쌓기' });
     add({ id: 'lab', t: '양반댁에 품 팔기', n: [S.labor, 3], how: '양반댁 앞 흰 고리에 가만히 서기 — 한 번에 5냥', done: () => S.labor >= 3, at: () => [LORD[0] - 8, LORD[1] + 6], tag: '품 팔기 5냥' });
-    if (S.year >= 2) add({ id: 'cloth', t: '베 장사 — 읍내에서 사서 고개 너머에 팔기', how: '읍내 6냥 → 고개 너머 11냥. 엽전이 있어야 살 수 있다', why: '엽전 6냥이 있어야', can: () => (c && c.k === 'cloth') || S.coin >= 6, done: () => S.clothY > 0, at: () => (c && c.k === 'cloth' ? NEXT : CLOTH), tag: () => (c && c.k === 'cloth' ? '🧵 여기서 팔기' : '🧵 베 사기') }); }
+    if (G2() && S.year === 2) { const g = c && c.k === 'gochu';   /* 2대 둘째 해 「장사」 — 고른 길마다 할 일 */
+      if (S.c2 === 'self') { add({ id: 'tbuy', req: true, t: `포구 큰 장에서 고추 사기 (한 짐 ${goodsPrice(true)}냥${isJang('port') ? ' · 오늘 장날' : ` · 장날 ${JANG_DAYS.port}엔 ${GOODS.buy}냥`})`, how: '강가 포구 큰 장 노란 고리 — 엽전만큼 짐을 진다(소가 있으면 더) · 장날(셋째 날)에 사면 싸다', why: `엽전 ${GOODS.buy}냥은 있어야`, can: () => g || S.coin >= goodsPrice(true), done: () => S.tradeBuy > 0, at: () => PMKT, tag: '🌶 고추 사기' });
+        if (S.tradeBuy) { add({ id: 'tpass', req: true, t: '고개 넘기 — 고추를 지고 고개 너머로', how: '고개 앞 보부상 무리(주황 고리)에서 같이 넘을지, 날이 밝기를 기다릴지 고른다 · 비가 오면 고갯길이 미끄럽다', done: () => S.crossed > 0 || S.tradeSold > 0, at: () => (g ? (S.passedY ? NEXT : PASSG) : null), tag: () => (S.passedY ? '고개 너머로' : '⛰ 고개 앞') });
+          add({ id: 'tsell', req: true, t: `고개 너머 장에 고추 팔기 (한 짐 ${goodsPrice(false)}냥${isJang('next') ? ' · 오늘 장날' : ` · 장날 ${JANG_DAYS.next}엔 ${GOODS.sell + eye()}냥`})`, how: '고개 너머 장 고리 — 싸게 산 것을 비싼 장에 판다', done: () => S.tradeSold > 0, at: () => (g ? NEXT : null), tag: '🌶 여기서 팔기' }); } }
+      if (S.c2 === 'pedd') add({ id: 'ttrust', req: true, t: `보부상에게 밑천 ${Math.min(TRUST.amt, S.coin)}냥 맡기기`, how: '마을 어귀(장승 곁) 보부상 앞 고리에 가만히 서기 — 가을에 불려서 돌려준다(보부상 몫은 뗀다)', why: '엽전 10냥은 있어야', can: () => S.coin >= 10, done: () => S.trusted > 0, at: () => PEDD, tag: '🧳 밑천 맡기기' });
+      if (S.c2 === 'farm') add({ id: 'tfarm', t: '농사만 — 우리 논 김을 빠짐없이 매 두기', how: '장사 대신 논을 돌본다 — 가을에 논마다 쌀 +1섬', done: () => mine().filter((p) => p.sow !== 'none').every((p) => p.weed >= 1), at: () => { const p = mine().find((p) => p.sow !== 'none' && p.weed < 1); return p ? [p.cx, p.cz] : null; }, tag: '🌿 김매기' }); }
+    if (OPEN() >= 2 && !G2()) add({ id: 'cloth', t: '베 장사 — 읍내에서 사서 고개 너머에 팔기', how: '읍내 6냥 → 고개 너머 11냥. 엽전이 있어야 살 수 있다', why: '엽전 6냥이 있어야', can: () => (c && c.k === 'cloth') || S.coin >= 6, done: () => S.clothY > 0, at: () => (c && c.k === 'cloth' ? NEXT : CLOTH), tag: () => (c && c.k === 'cloth' ? '🧵 여기서 팔기' : '🧵 베 사기') }); }
   if (sn === 2) { const G = mine().filter((p) => p.sow !== 'none'), firstG = () => { const p = G.find((p) => p.ripe && !p.cut); return p ? [p.cx, p.cz] : null; };
-    const pr = `읍내 ${price('town')}냥${S.year >= 2 ? ` · 고개 너머 ${price('next')}냥` : ''}${shipIn() ? ` · 포구 ${price('port')}냥(배가 곧 떠난다)` : ''}${peddler.visible ? ` · 보부상 ${price('pedd')}냥(가깝다)` : ''}`;
+    const pr = G2() ? `읍내 ${price('town')}냥 · 포구 큰 장 ${price('port')}냥 · 고개 너머 ${price('next')}냥 — ${jangToday()}${shipPlan() ? ` · 배 ${price('ship')}냥(나중에)` : ''}` : `읍내 ${price('town')}냥${S.year >= 2 ? ` · 고개 너머 ${price('next')}냥` : ''}${shipIn() ? ` · 포구 ${price('port')}냥(배가 곧 떠난다)` : ''}${peddler.visible ? ` · 보부상 ${price('pedd')}냥(가깝다)` : ''}`;
     add({ id: 'cut', req: true, t: '거두기', n: [G.filter((p) => p.cut).length, G.length], how: '누렇게 익은 우리 논·밭 <b>안에</b> 가만히 서기', done: () => G.every((p) => p.cut), at: firstG, tag: '🌾 거두기' });
+    const shipT = shipPlan() ? { id: 'ship', req: true, t: `쌀을 배에 실어 한양으로 (한 섬 ${price('ship')}냥 · 돈은 배가 돌아와야)`, how: '곳간에서 지고 강가 포구 큰 상인(보라 고리)에게 — 셈은 겨울에(배가 늦으면 다음 봄)', done: () => shipNow() > 0, can: () => selling() || canLoad(), at: () => (selling() && S.carry.n ? MERCH : canLoad() ? GRAN : null), tag: () => (selling() ? '⛵ 배에 싣기' : '🌾 쌀 지기') } : null;
+    if (shipT && (S.taxPaid || S.coin >= S.taxDue)) add(shipT);   /* 세금 낼 엽전이 있으면 배부터, 모자라면 읍내에서 먼저 판다 */
     add({ id: 'sell', req: true, t: '쌀을 지고 장에 가서 팔기', how: `곳간 고리에서 지고 장으로 — ${pr}`, done: () => S.tripY > 0 || (!canLoad() && !selling() && S.taxPaid), at: () => (selling() ? bestMarket() : canLoad() || S.rice > 0 ? GRAN : null), tag: () => (selling() ? '🪙 여기서 팔기' : '🌾 쌀 지기') });
     add({ id: 'tax', req: true, t: S.taxPaid && S.taxDue === 0 ? '군포는 집에서 짠 베로 다 냈다' : S.aj && !S.taxPaid ? `아전이 닿기 전에 세금 ${S.taxDue}냥 내기!` : `아전이 오기 전에 세금 ${S.taxDue}냥 내기`, n: S.coin < S.taxDue && !S.taxPaid ? [S.coin, S.taxDue] : null, how: (S.coin >= S.taxDue ? '읍내 북쪽 관아의 궤 앞 붉은 고리에 가만히 서기' : `엽전이 모자란다 — 쌀을 더 팔아 오자 (${pr})`) + (S.yangban ? '' : ` · 올해 군포는 ${GUNPO_WHY_OF(S.year)}`), done: () => S.taxPaid, at: () => (S.coin >= S.taxDue ? [GWE[0], GWE[1] + 2.4] : selling() ? bestMarket() : S.rice > 0 ? GRAN : null), tag: () => (S.coin >= S.taxDue ? '🥁 세금 내기' : selling() ? '🪙 여기서 팔기' : '🌾 쌀 지기') });
+    if (shipT && !(S.taxPaid || S.coin >= S.taxDue)) add(shipT);
+    if (G2()) add({ id: 'barley', req: true, t: '벼 벤 논에 보리 심기 — 한 해에 두 번 거두기', n: [P.filter((p) => p.barley).length, P.filter((p) => !p.dead).length], how: '집 앞 보리 씨 자루(누런 고리) → 벼를 벤 우리 논에서 <b>고랑을 따라 걸으며</b> 뿌린다(한 논에 네 고랑) · 봄에 보리를 거둔다', why: '먼저 벼를 베어야', can: () => !!bPlot(), done: () => P.length > 0 && P.every((p) => p.barley || p.dead), at: barleyAt, tag: () => (c && c.k === 'bseed' ? '🌾 고랑 따라 걷기' : '보리 씨 자루') });
     if (S.debt > 0 || S.debtY === S.year) add({ id: 'debt', req: true, t: '빚 갚기 — 해를 넘기면 불어난다', n: [0, S.debt], how: '세금을 낸 뒤 관아 궤 앞 고리에 가만히 서기 · 못 갚으면 논이 넘어가고, 논도 없으면 몸을 팔게 된다', can: () => S.taxPaid && S.coin > 0, done: () => S.debt === 0, at: () => [GWE[0], GWE[1] + 2.4], tag: '빚 갚기' });
     add({ id: 'more', t: '남는 쌀 더 팔아 겨울 밑천 만들기', how: `먹을 ${FOOD}섬은 곳간에 남는다 — ${pr}. 겨울에 소·논·임명장을 살 수 있다`, can: () => selling() || canLoad(), done: () => S.taxPaid && !canLoad() && !selling(), at: () => (selling() ? bestMarket() : GRAN), tag: () => (selling() ? '🪙 여기서 팔기' : '🌾 쌀 지기') });
-    if (S.year >= 2) add({ id: 'next', soft: true, t: `고개 너머 장에 팔아 보기 (${price('next')}냥)`, how: '멀어서 한 번 다녀오면 철이 훌쩍 간다', done: () => S.nextY > 0, at: () => NEXT });
-    if (S.year >= 3) add({ id: 'port', soft: true, t: `한양 배가 떠나기 전에 포구에 팔기 (${price('port')}냥)`, how: '가을 한가운데에 배가 떠난다', gone: () => !shipIn() && !S.portY, done: () => S.portY > 0, at: () => PORT });
+    if (OPEN() >= 2) add({ id: 'next', soft: true, t: `고개 너머 장에 팔아 보기 (${price('next')}냥)`, how: '멀어서 한 번 다녀오면 철이 훌쩍 간다', done: () => S.nextY > 0, at: () => NEXT });
+    if (S.gen === 1 && S.year >= 3) add({ id: 'port', soft: true, t: `한양 배가 떠나기 전에 포구에 팔기 (${price('port')}냥)`, how: '가을 한가운데에 배가 떠난다', gone: () => !shipIn() && !S.portY, done: () => S.portY > 0, at: () => PORT });
     if (G.some((p) => p.sow === 'tob') || S.tobY) add({ id: 'tobs', soft: true, t: '담배 팔기 — 쌀과 같이 지고 간다', how: '고개 너머 장이 가장 비싸다', done: () => S.tobY > 0, at: () => GRAN }); }
-  if (sn === 3) { if (S.knowMo) add({ id: 'nurs', req: true, t: '못자리 만들기 — 내년에 모내기', how: '집 남쪽 초록 고리에 가만히 서기. 모를 옮겨 심으면 김매기가 한 번으로 줄고 더 거둔다', done: () => S.nursery, at: () => NURS, tag: '🌱 못자리' });
+  if (sn === 3) { if (G2() && bPlot()) add({ id: 'barley', req: true, t: '벼 벤 논에 보리 심기 — 겨울 첫머리까지', n: [P.filter((p) => p.barley).length, P.filter((p) => !p.dead).length], how: '집 앞 보리 씨 자루 → 벼를 벤 우리 논에서 <b>고랑을 따라 걸으며</b> 뿌린다 · 봄에 보리를 거둔다', done: () => !bPlot(), at: barleyAt, tag: () => (c && c.k === 'bseed' ? '🌾 고랑 따라 걷기' : '보리 씨 자루') });
+    if (S.knowMo && !G2()) add({ id: 'nurs', req: true, t: '못자리 만들기 — 내년에 모내기', how: '집 남쪽 초록 고리에 가만히 서기. 모를 옮겨 심으면 김매기가 한 번으로 줄고 더 거둔다', done: () => S.nursery, at: () => NURS, tag: '🌱 못자리' });
     if (S.debt > 0 || S.debtY === S.year) add({ id: 'debt', req: true, t: '빚 갚기 — 해를 넘기면 불어난다', n: [0, S.debt], how: '읍내 관아 궤 앞 고리에 가만히 서기 · 못 갚으면 논이 넘어가고, 논도 없으면 몸을 팔게 된다', can: () => S.coin > 0, done: () => S.debt === 0, at: () => [GWE[0], GWE[1] + 2.4], tag: '빚 갚기' });
-    if (!S.ox || S.oxY === S.year) add({ id: 'ox', t: `소 사기 ${P_OX}냥`, how: '읍내 소 장수 앞 고리 — 달구지로 한 번에 세 곱절을 싣고, 논일도 빨라진다', why: `엽전 ${P_OX}냥이 있어야`, can: () => S.coin >= P_OX, done: () => S.ox, at: () => OX, tag: '🐂 소' });
-    add({ id: 'land', t: `양반댁 논 사기 ${P_LORD}냥`, how: '양반댁 대문 앞 보라 고리 — 빌려 짓던 논부터 내 것이 된다(반을 안 내도 된다)', why: `엽전 ${P_LORD}냥(소가 없으면 소 값까지)이 있어야`, can: () => S.coin >= P_LORD && (S.ox || S.coin >= P_LORD + P_OX), done: () => S.boughtY > 0, at: () => [LORD[0], LORD[1] + 6], tag: '논 사기' });
+    if (!S.ox || S.oxY === S.year) add({ id: 'ox', t: `소 사기 ${pOx()}냥`, how: '읍내 소 장수 앞 고리 — 달구지로 한 번에 세 곱절을 싣고, 논일도 빨라진다', why: `엽전 ${pOx()}냥이 있어야`, can: () => S.coin >= pOx(), done: () => S.ox, at: () => OX, tag: '🐂 소' });
+    add({ id: 'land', t: `양반댁 논 사기 ${P_LORD}냥`, how: '양반댁 대문 앞 보라 고리 — 빌려 짓던 논부터 내 것이 된다(반을 안 내도 된다)', why: `엽전 ${P_LORD}냥(소가 없으면 소 값까지)이 있어야`, can: () => S.coin >= P_LORD && (S.ox || S.coin >= P_LORD + pOx()), done: () => S.boughtY > 0, at: () => [LORD[0], LORD[1] + 6], tag: '논 사기' });
     if (!S.yangban || S.ybY === S.year) add({ id: 'paper', t: `이름 없는 임명장 사기 ${P_PAPER}냥`, how: '관아 옆 보라 고리 — 양반이 되어 군포를 내지 않는다', why: `우리 논 네 배미와 ${P_PAPER}냥이 있어야`, can: () => S.coin >= P_PAPER && owned().filter((p) => p.kind === 'paddy').length >= 4, done: () => S.yangban, at: () => PAPER, tag: '📜 임명장' });
     add({ id: 'wsell', t: '남는 쌀 팔아 엽전 만들기', how: `곳간에서 지고 읍내로(${price('town')}냥) — 겨울에도 장은 선다`, can: () => selling() || canLoad(), done: () => !canLoad() && !selling(), at: () => (selling() ? TOWN : GRAN), tag: () => (selling() ? '🪙 여기서 팔기' : '🌾 쌀 지기') });
     for (const k in NB) { const n = NB[k]; if (n.gone || !(n.trouble || n['t' + S.year])) continue; n['t' + S.year] = 1; const has = plots.some((p) => p.owner === k);
       add({ id: 'nb' + k, soft: true, t: `❗ ${n.name}네가 어렵다 — ${has ? '논을 살까, ' : ''}쌀을 꾸어 줄까`, how: `${has ? `보라 고리: 논 사기 ${P_NB}냥 · ` : ''}초록 고리: 쌀 ${HELP}섬 꾸어 주기`, done: () => !n.trouble, at: () => [n.home[0], n.home[1] + 3] }); } }
+  if (G2() && c && c.k === 'gochu' && sn >= 2) L.unshift({ id: 'gochuL', req: true, t: `지고 있는 고추 ${c.n}짐 팔기`, how: '고개 너머 장 고리 — 팔아야 곳간 쌀을 질 수 있다', done: () => !(S.carry && S.carry.k === 'gochu'), at: () => (S.passedY ? NEXT : PASSG), tag: '🌶 고추 팔기' });
+  if (G2() && S.year === 1 && sn <= 1) add({ id: 'g2port', t: '포구 큰 장 구경 — 큰 상인 만나기', how: '읍내에서 남쪽 길 끝 강가 — 배가 들어오고, 장은 3·8일에 선다 · 가을에 쌀을 어디에 팔지 미리 알아 두자', done: () => S.seenPort > 0, at: () => MERCH, tag: '⛵ 포구 큰 장' });
   if (sn >= 2 && c && c.k === 'cloth') L.unshift({ id: 'clothL', req: true, t: `지고 있는 베 ${c.n}필 팔기`, how: '고개 너머 장 고리에 서면 11냥씩 — 팔아야 곳간 쌀을 질 수 있다', done: () => !(S.carry && S.carry.k === 'cloth'), at: () => NEXT, tag: '🧵 베 팔기 11냥' });
-  if (sn === 0 && S.year === 1) add({ id: 'tour', t: '읍내 장터까지 가 보기 — 고을 구경', how: '동쪽 큰길 끝. 가을에 쌀을 지고 올 길이다 · V 를 누르면 온 고을이 보인다', done: () => S.seenTown > 0, at: () => TOWN, tag: '읍내 장터' });
+  if (sn === 0 && S.year === 1 && S.gen === 1) add({ id: 'tour', t: '읍내 장터까지 가 보기 — 고을 구경', how: '동쪽 큰길 끝. 가을에 쌀을 지고 올 길이다 · V 를 누르면 온 고을이 보인다', done: () => S.seenTown > 0, at: () => TOWN, tag: '읍내 장터' });
   return L; }
 let TL = [], curTask = null; const DOOR_TASK = { id: 'door', t: '집에 들어가 철 넘기기', how: '할 일을 다 했으면 집 문 앞 흰 고리에 가만히 서기 — 기다려도 철은 넘어간다', at: () => DOOR, tag: '철 넘기기', done: () => false };
 const doneSeen = {}; let popT2 = 0;
@@ -476,7 +563,7 @@ function refreshTasks() { TL = tasks(); for (const t of TL) { t.ok = t.done(); t
   const live = (t) => !t.ok && !t.lost && !t.wait && !t.soft && (!t.can || t.can()) && t.at();
   if (S.debt > 0) S.debtY = S.year;
   curTask = TL.find((t) => t.req && live(t)) || TL.find((t) => !t.req && live(t)) || DOOR_TASK; }   /* 「지금 할 일」이 비는 때가 없게(철 첫 8초에도 문 앞을 가리킨다) */
-function drawTodo() { const el = $('todo'), g = YEAR_GOAL[S.year - 1], req = TL.filter((t) => t.req), opt = TL.filter((t) => !t.req);
+function drawTodo() { const el = $('todo'), g = YG(), req = TL.filter((t) => t.req), opt = TL.filter((t) => !t.req);
   const line = (t) => { const off = !t.ok && !t.lost && t.can && !t.can(); return `<div class="${t.ok ? 'on' : t === curTask ? 'now' : t.lost ? 'on' : off ? 'off' : ''}">${t.ok ? '✅' : t === curTask ? '▶' : t.lost ? '✖' : t.req ? '⬜' : '◻'} ${t.t}${t.n && !t.ok ? ` ${t.n[0]}/${t.n[1]}` : ''}${off && t.why ? `<small> — ${t.why}</small>` : ''}</div>`; };   /* 못 하는 일은 숨기지 않고 회색 + 까닭 한 줄 */
   const html = `<div class="main">⭐ 올해의 목표 — ${g.t}</div>` + req.map(line).join('') + (opt.length ? `<div class="sub">골라서 할 일</div>` + opt.map(line).join('') : '');
   if (el._h !== html) { el.innerHTML = html; el._h = html; } }
@@ -487,6 +574,7 @@ const near = (a, r = 2.2) => dist(S.px, S.pz, a[0], a[1]) < r, inPlot = (p) => S
 const jobKind = (k) => (!k ? null : /^(pm|pt|pb)/.test(k) ? 'plant' : /^pj/.test(k) ? 'sow' : /^wd/.test(k) ? 'weed' : /^cut/.test(k) ? 'cut' : /^(bo|duty|lab|nurs)/.test(k) ? 'dig' : null);
 function job() { const sn = S.season, c = S.carry, D = duro();
   const here = plots.find(inPlot);
+  if (sn === 0 && G2() && here && here.farmer === 'me' && here.barley === 'ripe') return { key: 'br' + here.id, need: 2.2 * D, label: '보리 베기', fn: () => reapBarley(here) };   /* 2대: 보리를 먼저 베고 모를 낸다 */
   if (sn === 0) {
     if (here && here.farmer === 'me' && here.sow === 'none') { if (here.kind === 'field') { if (c && c.k === 'tob') return { key: 'pt' + here.id, need: 2 * D, label: '담배 심기', fn: () => { here.sow = 'tob'; here.grow = 0.15; SFX.plant(); say('담배를 심었다 — 장에 내다 팔 것', 'tob1', 2.4); } }; if (c && c.k === 'seed') return { key: 'pb' + here.id, need: 2 * D, label: '콩 심기', fn: () => { here.sow = 'bean'; here.grow = 0.15; SFX.plant(); } }; return null; }
       if (c && c.k === 'mo') return { key: 'pm' + here.id, need: 3.2 * D, label: '모내기', fn: () => { here.sow = 'mo'; here.grow = 0.3; S.stats.mo++; SFX.plant(); ring(here.cx, here.cz, 8, 0x7ad65a); say('줄 맞춰 모를 옮겨 심었다 — 여름에 김을 한 번만 매면 된다', 'mo1', 3); } };
@@ -497,6 +585,7 @@ function job() { const sn = S.season, c = S.carry, D = duro();
     if (here && here.farmer === 'me' && here.sow !== 'none') { const max = here.sow === 'jik' ? 2 : 1, open = here.sow === 'jik' ? (S.st > SLEN[1] * 0.5 ? 2 : 1) : 1; if (here.weed < Math.min(max, open)) return { key: 'wd' + here.id + here.weed, need: (here.sow === 'jik' ? 3 : 2) * D, label: here.sow === 'jik' ? `김매기 ${here.weed + 1}/2` : '김매기', fn: () => { here.weed++; SFX.cut(); ring(here.cx, here.cz, 6, 0x7ad65a); if (here.sow === 'jik' && here.weed === 1) say('애벌매기 끝 — 한여름에 한 번 더 매야 한다', 'wd1', 3); } }; }
     if (S.bo < 6 && near([BO[0], BO[1] + 4], 2.4)) return { key: 'bo' + S.bo, need: 2.6, label: `보 쌓기 ${S.bo + 1}/6`, fn: () => { S.bo++; S.boY = 1; boG.children[S.bo - 1].visible = true; SFX.plant(); noise(0.2, 0.3, 200); if (S.bo >= 6) { canal.visible = canalHead.visible = canal2.visible = canal3.visible = boFoam.visible = true; for (const m of mulkko) m.visible = true; S.favor++; SFX.good(); ring(BO[0], BO[1], 16, 0x7ac8ff); for (const k in NB) { const n = NB[k]; if (n.gone) continue; n.hopT = 2.2; n.cool = 30; n.cheer = 26; n.cheerSaid = 0; talk(n.mesh, pick(['물이다! 물이 든다!', '보가 섰다! 고맙소!', '이제 가뭄도 무섭지 않소!']), 3.6); } say('보가 섰다! 개울가 논 여덟 배미는 가뭄에도 물이 든다 — 이웃들이 고마워한다', null, 4.2); for (const p of plots) drawPlot(p); } } };
     if (S.duty && !S.duty.done && near(DUTY, 2.6)) return { key: 'duty', need: 7, label: '부역 — 길 닦기', fn: () => { S.duty.done = true; S.dutyN = (S.dutyN || 0) + 1; SFX.plant(); say('부역을 마쳤다 — 품삯은 없다. 내 논일 할 시간만 줄었다', null, 3.6); } };
+    if (G2() && S.c2 === 'pedd' && !S.trusted && S.coin >= 10 && near(PEDD, 2.2)) return { key: 'trust', need: 1.6, label: '보부상에게 밑천 맡기기', fn: () => { const a = Math.min(TRUST.amt, S.coin); S.coin -= a; S.trusted = a; S.trustDue = Math.round(a * TRUST.back / TRUST.amt); SFX.coin(); ring(PEDD[0], PEDD[1], 4, 0xffcf4d); talk(peddler, `${a}냥 받았소. 이 장 저 장 돌며 불려서 가을에 ${S.trustDue}냥 드리리다.`, 4.4); S.log.push(`보부상에게 밑천 ${a}냥을 맡겼다 — 가을에 ${S.trustDue}냥으로 돌려받기로`); say(`보부상에게 ${a}냥을 맡겼다 — 가을에 ${S.trustDue}냥(보부상 몫은 뗀다)`, null, 3.6); } };
     if (S.labor < 3 && near([LORD[0] - 8, LORD[1] + 6])) return { key: 'lab' + S.labor, need: 3, label: '양반댁 품 팔기', fn: () => { S.labor++; S.coin += 5; SFX.coin(); say('하루 품을 팔아 5냥을 받았다', 'lab', 2.4); } };
   }
   if (sn === 2) { if (here && here.farmer === 'me' && here.ripe && !here.cut) return { key: 'cut' + here.id, need: 2.5 * D, label: '거두기', fn: () => harvest(here) };
@@ -505,7 +594,7 @@ function job() { const sn = S.season, c = S.carry, D = duro();
   if (sn === 3) {
     if (S.debt > 0 && S.coin > 0 && near([GWE[0], GWE[1] + 2.4], 2.4)) return payDebt();
     if (S.knowMo && !S.nursery && near(NURS)) return { key: 'nurs', need: 2.5, label: '못자리 만들기', fn: () => { S.nursery = true; SFX.good(); ring(NURS[0], NURS[1], 4, 0x7ad65a); say('못자리를 만들었다 — 봄에 모를 지고 나가 옮겨 심는다', null, 3.4); } };
-    if (!S.ox && near(OX)) return { key: 'ox', need: 1.2, label: `소 사기 ${P_OX}냥`, fn: () => { if (S.coin >= P_OX) { S.coin -= P_OX; S.ox = true; S.oxY = S.year; if (oxM) oxM.visible = true; if (cartM) cartM.visible = true; SFX.good(); say('소를 샀다! 달구지로 한 번에 18섬을 싣고, 논일도 빨라진다', null, 3.6); } else { SFX.bad(); say(`엽전이 모자란다 (${S.coin}/${P_OX}냥)`, null, 2.2); S.workKey = 'x'; } } };
+    if (!S.ox && near(OX)) return { key: 'ox', need: 1.2, label: `소 사기 ${pOx()}냥`, fn: () => { if (S.coin >= pOx()) { S.coin -= pOx(); S.ox = true; S.oxY = S.year; if (oxM) oxM.visible = true; if (cartM) cartM.visible = true; SFX.good(); say('소를 샀다! 달구지로 한 번에 18섬을 싣고, 논일도 빨라진다', null, 3.6); } else { SFX.bad(); say(`엽전이 모자란다 (${S.coin}/${pOx()}냥)`, null, 2.2); S.workKey = 'x'; } } };
     if (!S.yangban && near(PAPER)) return { key: 'paper', need: 1.4, label: `이름 없는 임명장 ${P_PAPER}냥`, fn: () => { if (S.coin >= P_PAPER) { S.coin -= P_PAPER; S.yangban = true; S.ybY = S.year; SFX.good(); ring(PAPER[0], PAPER[1], 5, 0xc8a0ff); say('이름 칸이 빈 임명장을 샀다 — 이제 양반이다. 군포를 내지 않는다', null, 4); } else { SFX.bad(); say(`엽전이 모자란다 (${S.coin}/${P_PAPER}냥)`, null, 2.2); S.workKey = 'x'; } } };
     if (near([LORD[0], LORD[1] + 6])) { const p = plots.find((p) => p.owner === 'lord' && p.farmer === 'me' && p.kind === 'paddy') || plots.find((p) => p.owner === 'lord' && !p.farmer && p.kind === 'paddy'); if (p) return { key: 'lbuy' + p.id, need: 1.4, label: `양반댁 논 사기 ${P_LORD}냥`, fn: () => { if (S.coin >= P_LORD) { S.coin -= P_LORD; S.boughtY++; p.owner = 'me'; p.farmer = 'me'; p.rent = null; S.stats.boughtLord = (S.stats.boughtLord || 0) + 1; SFX.good(); ring(p.cx, p.cz, 10, 0xffcf4d); say('논 한 배미가 우리 것이 되었다', null, 3); drawPlot(p); } else { SFX.bad(); say(`엽전이 모자란다 (${S.coin}/${P_LORD}냥)`, null, 2.2); S.workKey = 'x'; } } }; }
     for (const k in NB) { const n = NB[k]; if (n.gone || !n.trouble) continue;
@@ -513,6 +602,12 @@ function job() { const sn = S.season, c = S.carry, D = duro();
       if (near([n.help.x, n.help.z], 1.8)) return { key: 'nhelp' + k, need: 1.4, label: `쌀 ${HELP}섬 꾸어 주기`, fn: () => { if (S.rice >= HELP + FOOD) { S.rice -= HELP; n.coin = 15; n.trouble = false; n.rel = 1; n.chatT = 4; n.bowT = 2.4; n.cool = 12; talk(n.mesh, pick(['이 은혜는 꼭 갚으리다! 여름에 품으로 갚겠소.', '살았소… 자네 논 김은 내가 매 주리다.']), 4); S.favor++; S.stats.helped++; SFX.good(); ring(n.home[0], n.home[1], 5, 0x7ad65a); say(`${n.name}네에 쌀을 꾸어 주었다 — 이웃이 품으로 갚는다(일이 빨라진다)`, null, 3.6); } else { SFX.bad(); say('우리 먹을 것도 빠듯하다', null, 2.2); S.workKey = 'x'; } } }; } }
   if (near(DOOR, 1.6) && S.st > 8) return { key: 'door', need: 2.2, label: `집에 들어가 ${SEASONS[S.season]}을 넘긴다`, fn: () => { S.st = SLEN[S.season]; } };
   return null; }
+/* 2대: 보리 거두기 · 배 셈 */
+function reapBarley(p, who) { const y = 3 + (S.good ? 1 : 0); p.barley = null; p.bRow = null; p.stub = false; S.rice += y; S.boriY = (S.boriY || 0) + y; S.boriPl = (S.boriPl || 0) + 1; SFX.cut(); ring(p.cx, p.cz, 8, 0xe8c860); say(`${who ? who + '이 ' : ''}보리 ${y}섬을 거뒀다 — 보릿고개를 넘길 양식. 이제 이 논에 모를 낸다`, null, 2.8); drawPlot(p); hud(); }
+function shipPay() { const now = S.year * 10 + S.season;
+  for (const b of S.ships || []) { if (b.paid) continue;
+    if (now >= b.when) { const got = b.short ? Math.round(b.due * 0.85) : b.due; b.paid = true; b.got = got; S.coin += got; S.soldY += got; S.log.push(`한양에 간 배가 돌아와 쌀 ${b.n}섬 값 ${got}냥을 받았다${b.short ? ' — 물길에 쌀이 조금 젖어 덜 받았다' : ''}${b.late ? ' (배가 늦었다)' : ''}`); SFX.coin(); say(`⛵ 한양 갔던 배가 돌아왔다 — 쌀 ${b.n}섬 값 ${got}냥${b.short ? ' (물길에 쌀이 젖어 조금 덜 받았다)' : ''}`, null, 4.6); }
+    else if (S.season === 3 && b.late && !b.toldLate) { b.toldLate = 1; S.log.push('한양 간 배가 늦는다 — 쌀값은 다음 봄에 받는다'); say('⛵ 배가 아직 안 돌아왔다 — 바람이 나빠 늦는단다. 셈은 다음 봄에', null, 4.6); } } }
 function payDebt() { const pay = Math.min(S.coin, S.debt); return { key: 'debt' + S.debt, need: 1.2, label: `빚 ${pay}냥 갚기`, fn: () => { S.coin -= pay; S.debt -= pay; SFX.coin(); ring(GWE[0], GWE[1], 4, 0x7ad65a); say(S.debt ? `빚 ${pay}냥을 갚았다 — 아직 ${S.debt}냥 남았다` : '빚을 다 갚았다! 빚 문서를 돌려받았다', null, 3); } }; }
 function harvest(p, who) { p.cut = true; p.ripe = false; p.stub = true; SFX.cut(); ring(p.cx, p.cz, 8, 0xe2b43a);
   if (p.sow === 'tob') { S.tob += p.yield; say(`담배 ${p.yield}단을 거뒀다 — 고개 너머 장이 값이 좋다`, null, 2.6); }
@@ -523,16 +618,23 @@ function harvest(p, who) { p.cut = true; p.ripe = false; p.stub = true; SFX.cut(
 function touch() { const sn = S.season, c = S.carry;
   if (sn === 0) { if ((!c || c.k !== 'seed') && near(SEED, 1.7)) { S.carry = { k: 'seed' }; SFX.pick(); say('볍씨 자루를 졌다 — 논 안에 가만히 서면 뿌린다', 'seed', 2.6); }
     if (S.nursery && (!c || c.k !== 'mo') && near(NURS, 1.7)) { S.carry = { k: 'mo' }; SFX.pick(); say('모 다발을 졌다 — 논 안에 가만히 서면 옮겨 심는다', 'mo0', 2.6); }
-    if (S.year >= 2 && (!c || c.k !== 'tob') && near(TOBS, 1.7)) { S.carry = { k: 'tob' }; SFX.pick(); say('담배 모종 — 밭에 심는다', 'tob0', 2.4); } }
+    if (OPEN() >= 2 && (!c || c.k !== 'tob') && near(TOBS, 1.7)) { S.carry = { k: 'tob' }; SFX.pick(); say('담배 모종 — 밭에 심는다', 'tob0', 2.4); } }
   if (sn === 1) { if (S.bo < 6 && !c && boPile && near([BO[0] + 14, BO[1] + 5], 2.6)) { /* 돌은 보 자리 곁에 넉넉하다 — 따로 나르지 않는다 */ }
-    if (S.year >= 2 && !c && near(CLOTH, 1.8) && S.coin >= 6) { const n = Math.min(cap(), Math.floor(S.coin / 6)); S.coin -= n * 6; S.carry = { k: 'cloth', n }; SFX.coin(); say(`베 ${n}필을 샀다 — 고개 너머 장에서는 11냥`, null, 3); }
+    if (OPEN() >= 2 && !G2() && !c && near(CLOTH, 1.8) && S.coin >= 6) { const n = Math.min(cap(), Math.floor(S.coin / 6)); S.coin -= n * 6; S.carry = { k: 'cloth', n }; SFX.coin(); say(`베 ${n}필을 샀다 — 고개 너머 장에서는 11냥`, null, 3); }
   }
   /* 베는 철과 상관없이 고개 너머에서 판다(11-20: 여름이 끝날 때 지고 있으면 가을에 곳간 쌀을 못 져 세금을 못 내던 것) */
   { if (c && c.k === 'cloth' && near(NEXT, 2.2)) { S.coin += c.n * 11; S.soldY += c.n * 5; S.carry = null; S.clothY++; SFX.coin(); ring(NEXT[0], NEXT[1], 4, 0xffcf4d); say(`베를 팔았다 — ${c.n * 5}냥이 남았다. 싼 데서 사서 비싼 데 파는 것`, null, 3.4); S.stats.farMarket++; } }
-  if (sn >= 2) { if (!c && near(GRAN, 1.7) && (S.rice > FOOD || S.tob > 0 || (S.rice > 0 && !S.taxPaid && sn === 2))) { const n = S.rice > FOOD ? Math.min(cap(), S.rice - FOOD) : S.tob > 0 ? 0 : Math.min(cap(), S.rice), tb = S.tob; if (n > 0 && S.rice <= FOOD) say('먹을 쌀까지 진다 — 겨울에 쌀을 꾸어야 할지도 모른다', 'food', 3); S.rice -= n; S.tob = 0; S.carry = { k: 'rice', n, tob: tb }; SFX.pick(); say(`${n ? `쌀 ${n}섬` : ''}${n && tb ? '과 ' : ''}${tb ? `담배 ${tb}단` : ''}을 ${S.ox ? '달구지에 실었다' : '지게에 졌다'} — 장으로`, 'load', 2.6); }
-    if (c && c.k === 'rice') for (const [w, at2] of [['town', TOWN], ['next', NEXT], ['port', PORT], ['pedd', PEDD]]) { if (w === 'pedd' && !peddler.visible) continue; if (w === 'next' && S.year < 2) continue; if (w === 'port' && (S.year < 3 || !shipIn())) continue;
+  /* 2대: 고추 장사(포구 큰 장에서 사서 → 고개 너머 장에 판다) · 보리 씨 */
+  if (G2()) { if (S.year === 2 && S.c2 === 'self' && !c && !S.tradeBuy && sn >= 1 && near(PMKT, 2.2)) { const pr = goodsPrice(true), n = Math.min(cap(), 10, Math.floor(S.coin / pr));   /* 고갯길이 좁아 달구지가 있어도 열 짐까지 */ if (n > 0) { S.coin -= n * pr; S.carry = { k: 'gochu', n, cost: n * pr }; S.tradeBuy = n; SFX.coin(); ring(PMKT[0], PMKT[1], 4, 0xffcf4d); say(`고추 ${n}짐을 ${pr}냥씩 ${n * pr}냥에 샀다${isJang('port') ? '(장날 값)' : '(장 없는 날 가게 값)'} — 고개 너머 장에서 판다`, null, 3.6); } }
+    if (c && c.k === 'gochu' && near(NEXT, 2.2)) { const pr = goodsPrice(false), got = c.n * pr; S.coin += got; S.soldY += got; S.tradeGain += got - (c.cost || 0); S.tradeSold = c.n; S.carry = null; S.stats.farMarket++; SFX.coin(); ring(NEXT[0], NEXT[1], 4, 0xffcf4d); S.log.push(`포구 큰 장에서 산 고추 ${c.n}짐을 고개 너머 장에 ${pr}냥씩 팔았다 — 남은 돈 ${got - (c.cost || 0)}냥${S.tradeLost ? ' (길동무 값으로 한 짐을 나눠 주었다)' : ''}`); say(`고추 ${c.n}짐을 ${pr}냥씩 팔았다${isJang('next') ? '(장날 값)' : '(장 없는 날 값)'} — ${got}냥, 남은 돈 ${got - (c.cost || 0)}냥`, null, 3.8); }
+    if ((sn === 2 || sn === 3) && !c && near(BSEED, 1.7) && bPlot()) { S.carry = { k: 'bseed' }; SFX.pick(); say('보리 씨 자루를 졌다 — 벼를 벤 논에서 고랑을 따라 걸으면 뿌린다', 'bseed', 3); }
+    if (sn === 2 && c && c.k === 'rice' && c.n > 0 && near(MERCH, 2.3)) { const pr = price('ship'); let b = S.ships.find((x) => x.y === S.year && !x.paid); if (!b) { const late = R() < 0.35, short = S.meSkill !== 'geul' && R() < 0.2; b = { y: S.year, n: 0, due: 0, late, short, paid: false, when: late ? (S.year + 1) * 10 : S.year * 10 + 3 }; S.ships.push(b); }
+      b.n += c.n; b.due += pr * c.n; S.tripY = (S.tripY || 0) + 1; S.stats.farMarket++; SFX.coin(); ring(MERCH[0], MERCH[1], 4, 0xc8a0ff); talk(merchant, '문서에 적었네. 배가 돌아오면 셈하세.', 3.6); say(`쌀 ${c.n}섬을 한양 가는 배에 실었다 — 한 섬 ${pr}냥, 셈은 배가 돌아와서(겨울에 오기로 했다)`, null, 4); S.carry = c.tob ? { k: 'rice', n: 0, tob: c.tob } : null; } }
+  if (sn >= 2) { if ((!c || c.k === 'bseed') && near(GRAN, 1.7) && (S.rice > FOOD || S.tob > 0 || (S.rice > 0 && !S.taxPaid && sn === 2))) { const n = S.rice > FOOD ? Math.min(cap(), S.rice - FOOD) : S.tob > 0 ? 0 : Math.min(cap(), S.rice), tb = S.tob; if (n > 0 && S.rice <= FOOD) say('먹을 쌀까지 진다 — 겨울에 쌀을 꾸어야 할지도 모른다', 'food', 3); S.rice -= n; S.tob = 0; S.carry = { k: 'rice', n, tob: tb }; SFX.pick(); say(`${n ? `쌀 ${n}섬` : ''}${n && tb ? '과 ' : ''}${tb ? `담배 ${tb}단` : ''}을 ${S.ox ? '달구지에 실었다' : '지게에 졌다'} — 장으로`, 'load', 2.6); }
+    if (c && c.k === 'rice') for (const [w, at2] of [['town', TOWN], ['next', NEXT], ['port', G2() ? PMKT : PORT], ['pedd', PEDD]]) { if (w === 'pedd' && !peddler.visible) continue; if (w === 'next' && OPEN() < 2) continue; if (w === 'port' && !G2() && (S.year < 3 || !shipIn())) continue;
       if (near(at2, 2.3)) { const tb = c.tob || 0, got = price(w) * c.n + tobPrice(w) * tb; S.coin += got; S.soldY += got; S.carry = null; SFX.coin(); ring(at2[0], at2[1], 4, 0xffcf4d); if (w === 'next' || w === 'port') S.stats.farMarket++; if (w === 'next') S.nextY++; if (w === 'port') S.portY++; if (tb) S.tobY++; S.tripY = (S.tripY || 0) + 1; say(`${c.n ? `쌀 ${c.n}섬(${price(w)}냥씩)` : ''}${c.n && tb ? ' · ' : ''}${tb ? `담배 ${tb}단(${tobPrice(w)}냥씩)` : ''}을 팔았다 — ${got}냥`, null, 3); break; } } }
-  if (sn !== 0 && c && (c.k === 'seed' || c.k === 'mo' || c.k === 'tob')) S.carry = null; }
+  if (sn !== 0 && c && (c.k === 'seed' || c.k === 'mo' || c.k === 'tob')) S.carry = null;
+  if (sn <= 1 && c && c.k === 'bseed') S.carry = null; }
 
 /* ───── 하늘 ───── */
 const cT = new THREE.Color(), cL = new THREE.Color(), tc = new THREE.Color(); 
@@ -543,22 +645,24 @@ function lightFor() { const sn = S.season, d = S.drought && sn >= 1 && sn <= 2;
 /* ───── 한 걸음 ───── */
 const COL = [[224, 139.5, 4.2], [118, 40, 2.6], [82, 128, 1.3], [57, 153.8, 0.1], [HOME[0], HOME[1] - 6, 4.6], [LORD[0], LORD[1] - 8, 6.5], [278, 94, 7], [NB.A.home[0], NB.A.home[1] - 5, 4], [NB.B.home[0], NB.B.home[1] - 5, 4.2], [NB.C.home[0], NB.C.home[1] - 5, 4], [64, 122, 1.6], [304, 86, 21], [304, 172, 21]];
 /* ───── 식구 일 나누기(A-5, 12-07) — 나 말고 식구 셋이 철마다 일 하나씩. 논일·밭일·장은 걸어가서 직접 하고, 베·품삯·서당·집은 철 끝에 셈한다 ───── */
+const COL2 = [[292, 185.5, 4.6]];
 const SEODANG = [49, 103.5]; putArt('thatch_b', 49, 97.5, 0, 0.95, { wall: 0xe2d2b0 }); COL.push([49, 97.5, 3.6]);   /* 마을 서당(꾸민 자리: 김 서방네와 박 서방네 사이) */
 const FAM_M = {}, famSt = {};
-for (const m of FAMILY0()) { const o = m.girl ? { shirt: m.shirt, pants: m.chima, hat: 'bun', chima: true } : { shirt: m.shirt, hat: m.hat }; FAM_M[m.id] = mkP(o, m.sc); famSt[m.id] = { x: 0, z: 0, work: 0, p: null, sold: false, acts: 0, cool: 0, face: 0 }; }
-const letters = () => (S.fam || []).filter((m) => m.edu >= EDU_NEED).length;
+for (const m of [...FAMILY0(), ...FAMILY2({ girl: false, age: 30 }), FAMILY2({ girl: true, age: 30 })[0]]) { const o = m.girl ? { shirt: m.shirt, pants: m.chima, hat: 'bun', chima: true } : { shirt: m.shirt, hat: m.hat }; FAM_M[m.id] = mkP(o, m.sc); famSt[m.id] = { x: 0, z: 0, work: 0, p: null, sold: false, acts: 0, cool: 0, face: 0 }; }   /* 1대 식구 셋 + 2대 식구(안사람/바깥양반 · 아이 둘) */
+const pMeshF = mkP({ shirt: 0xf4e6c8, pants: 0x8e2c3c, hat: 'bun', chima: true }); pMeshF.visible = false;   /* 2대에 딸이 집을 이으면 「나」는 여인 */
+const letters = () => (S.fam || []).filter((m) => m.edu >= EDU_NEED).length + (G2() && S.meSkill === 'geul' ? 1 : 0);
 const famHome = (i) => [HOME[0] - 5 + i * 3.2, HOME[1] + 7];
-function famPlace() { (S.fam || []).forEach((m, i) => { const st = famSt[m.id], h = famHome(i); st.x = h[0]; st.z = h[1]; st.p = null; st.work = 0; st.sold = false; st.acts = 0; FAM_M[m.id].position.set(st.x, 0, st.z); FAM_M[m.id].rotation.y = 0; }); }
-const famCtx = () => ({ year: S.year, season: S.season, paddies: paddies().length, field: !!myField(), ox: S.ox });
+function famPlace() { for (const k in FAM_M) FAM_M[k].visible = (S.fam || []).some((m) => m.id === k); (S.fam || []).forEach((m, i) => { const st = famSt[m.id], h = famHome(i); st.x = h[0]; st.z = h[1]; st.p = null; st.work = 0; st.sold = false; st.acts = 0; FAM_M[m.id].position.set(st.x, 0, st.z); FAM_M[m.id].rotation.y = 0; }); }
+const famCtx = () => ({ year: S.year, open: OPEN(), season: S.season, paddies: paddies().length, field: !!myField(), ox: S.ox });
 function openFam() { const sn = S.season; S.famKey = S.year * 10 + sn; S.mode = 'family'; let ill = null;
   if (!(S.year === 1 && sn === 0) && R() < [0.06, 0.1, 0.06, 0.16][sn] * (S.famPrevJip ? 0.5 : 1)) { ill = S.fam[Math.floor(R() * S.fam.length)]; ill.ill = true; }   /* 식구가 앓으면 그 철은 일손이 하나 빈다 */
   const c = famCtx(); for (const m of S.fam) if (!m.ill) m.job = jobDefault(m, c);   /* 앓은 식구는 골라 둔 일을 그대로 두고 쉰다 */
   for (const k in famSt) { famSt[k].sold = false; famSt[k].acts = 0; famSt[k].work = 0; }
   const last = [S.famLast ? '지난 철 — ' + S.famLast : '', ill ? `🤒 ${ill.name}이 앓아누웠다 — 이번 철은 일손이 하나 빈다` : ''].filter(Boolean).join('<br>');
-  famCard($('fam'), { title: `${GEN().short} ${S.gen || 1}대 · ${S.year}번째 해 · ${SEASONS[sn]}`, last, fam: S.fam, ctx: c, onDone: () => { S.mode = 'play'; refreshTasks(); hud(); } }); }
+  famCard($('fam'), { title: `${GEN().short} ${S.gen || 1}대 · ${S.year}번째 해 · ${SEASONS[sn]}`, last, fam: S.fam, ctx: c, onDone: () => { S.mode = 'play'; refreshTasks(); hud(); }, me: G2() ? `나 — <b>${S.meName}</b> ${S.meAge + S.year - 1}살 · 첫 솜씨 ${S.meSkillT} — ${SKILL2[S.meSkill] || ''} · 가장 급한 일에 직접 붙는다` : null }); }
 function famSettle() { const sn = S.season, out = []; S.famSettled = S.famKey; S.famPrevJip = false;
   for (const m of S.fam) { const st = famSt[m.id], j = m.job; if (m.ill) { m.ill = false; out.push(`${m.name} 앓음`); continue; } if (!j) continue; m.did[j] = (m.did[j] || 0) + 1; const kid = ageOf(m, S.year) < 15;
-    if (j === 'bae') { const n = sn === 3 ? 2 : 1; S.cloth = (S.cloth || 0) + n; out.push(`${m.name} 베 ${n}필`); }
+    if (j === 'bae') { const n = (sn === 3 ? 2 : 1) + (G2() && S.meSkill === 'bae' ? 1 : 0); S.cloth = (S.cloth || 0) + n; out.push(`${m.name} 베 ${n}필`); }
     else if (j === 'so' && !S.ox) out.push(`${m.name} 소를 잃어 집일을 거들었다`);
     else if (j === 'so') { const n = sn < 2 ? 4 : 2; S.coin += n; out.push(`${m.name} 소 빌려주고 ${n}냥`); }
     else if (j === 'pum') { const n = (kid ? 4 : 6) / (sn === 3 ? 2 : 1); S.coin += n; out.push(`${m.name} 품삯 ${n}냥`); }
@@ -568,7 +672,9 @@ function famSettle() { const sn = S.season, out = []; S.famSettled = S.famKey; S
     else out.push(`${m.name} ${j === 'non' ? '논일' : '밭일'} ${st.acts}번`); }
   S.famLast = out.join(' · '); }
 function famDoPlot(m, p) { const sn = S.season, st = famSt[m.id]; st.acts++;
-  if (sn === 0) { if (p.kind === 'field') { p.sow = S.year >= 2 ? 'tob' : 'bean'; p.grow = 0.15; } else { const mo = S.nursery; p.sow = mo ? 'mo' : 'jik'; p.grow = mo ? 0.3 : 0.15; if (mo) S.stats.mo++; } SFX.plant(); ring(p.cx, p.cz, 6, 0x7ad65a); }
+  if (G2() && sn === 0 && p.barley === 'ripe') { reapBarley(p, m.name); return; }   /* 2대: 보리부터 벤다 */
+  if (G2() && sn === 2 && p.cut && !p.barley) { p.barley = 'sown'; p.bRow = [ROWLEN, ROWLEN, ROWLEN, ROWLEN]; S.boriSownY = (S.boriSownY || 0) + 1; S.boriAll = (S.boriAll || 0) + 1; SFX.plant(); ring(p.cx, p.cz, 6, 0x8ec060); say(`${m.name}이 벼 벤 논에 보리를 뿌렸다`, null, 2.4); drawPlot(p); hud(); return; }
+  if (sn === 0) { if (p.kind === 'field') { p.sow = OPEN() >= 2 ? 'tob' : 'bean'; p.grow = 0.15; } else { const mo = S.nursery; p.sow = mo ? 'mo' : 'jik'; p.grow = mo ? 0.3 : 0.15; if (mo) S.stats.mo++; } SFX.plant(); ring(p.cx, p.cz, 6, 0x7ad65a); }
   else if (sn === 1) { p.weed++; SFX.cut(); ring(p.cx, p.cz, 5, 0x7ad65a); }
   else harvest(p, m.name);
   drawPlot(p); hud(); }
@@ -578,7 +684,7 @@ function famUpdate(dt) { if (!S.fam) return; const claimed = new Set(), sn = S.s
   S.fam.forEach((m, i) => { const st = famSt[m.id], mesh = FAM_M[m.id]; if (!st || !mesh) return; const kid = ageOf(m, S.year) < 15, slow = kid ? 1.5 : 1; let tgt = famHome(i), act = null, pose = null;
     const plotJob = (list, need) => { let p = st.p && list.includes(st.p) && need(st.p) && !claimed.has(st.p.id) ? st.p : list.find((q) => need(q) && !claimed.has(q.id)); if (!p) { st.p = null; return; } claimed.add(p.id); st.p = p; tgt = [p.x0 + 3 + i * 2.4, p.z0 + p.d - 4]; act = { need: [12, 9, 12][sn] * slow, kind: ['plant', 'weed', 'cut'][sn], fn: () => famDoPlot(m, p) }; };
     if (m.ill) tgt = [DOOR[0] + 1.2 + i * 1.2, DOOR[1] + 1.6];
-    else if (m.job === 'non' && sn <= 2) plotJob(paddies(), (p) => (sn === 0 ? p.sow === 'none' : sn === 1 ? p.sow !== 'none' && !p.dead && p.weed < (p.sow === 'jik' ? (S.st > SLEN[1] * 0.5 ? 2 : 1) : 1) : p.ripe && !p.cut));
+    else if (m.job === 'non' && sn <= 2) plotJob(paddies(), (p) => (sn === 0 ? p.sow === 'none' : sn === 1 ? p.sow !== 'none' && !p.dead && p.weed < (p.sow === 'jik' ? (S.st > SLEN[1] * 0.5 ? 2 : 1) : 1) : (p.ripe && !p.cut) || (G2() && S.st > SLEN[2] * 0.6 && p.cut && !p.barley && !p.dead && !(p.bRow && p.bRow.some((v) => v > 0)) && !paddies().some((q) => q.ripe && !q.cut))));   /* 2대 가을: 다 거둔 뒤, 가을이 깊으면 보리도 뿌린다(먼저 내 손으로 뿌려 보게 · 내가 뿌리던 논은 그대로 둔다) */
     else if (m.job === 'bat' && sn <= 2) { const f = myField(); if (f) plotJob([f], (p) => (sn === 0 ? p.sow === 'none' : sn === 1 ? p.sow !== 'none' && p.weed < 1 : p.ripe && !p.cut)); }
     else if (m.job === 'pum') { tgt = [LORD[0] - 10 + i * 2.6, LORD[1] + 9]; pose = 'dig'; }
     else if (m.job === 'jang') { if (!st.sold && (S.rice > FOOD || (S.cloth || 0) > 2)) { tgt = [TOWN[0] - 3 + i * 2, TOWN[1] + 2]; act = { need: 1.5, kind: null, fn: () => { const n = Math.max(0, Math.min(CAP, S.rice - FOOD)), nc = Math.max(0, (S.cloth || 0) - 2), got = price('town') * n + 6 * nc; S.rice -= n; S.cloth -= nc; S.coin += got; S.soldY += got; if (n) S.tripY = (S.tripY || 0) + 1; st.sold = true; m.soldLast = got; SFX.coin(); say(`${m.name}이 읍내에서 ${n ? `쌀 ${n}섬` : ''}${n && nc ? '과 ' : ''}${nc ? `베 ${nc}필` : ''}을 팔아 ${got}냥을 가져왔다 (군포 베 두 필은 남김)`, null, 3.4); hud(); } }; } }
@@ -594,6 +700,108 @@ function famUpdate(dt) { if (!S.fam) return; const claimed = new Set(), sn = S.s
     walkAnim(mesh, S.t * 9 + i, mv); workPose(mesh, mv ? null : pose, S.t + i, dt);
     st.cool -= dt; if (st.cool <= 0 && dist(S.px, S.pz, st.x, st.z) < 5) { st.cool = 18; talk(mesh, m.ill ? '콜록… 이번 철은 미안해요.' : pick(FAM_LINE[m.job] || ['…']), 3.4, m.sc < 0.9 ? 2.8 : 3.3); } }); }
 
+/* ───── 2대 · 정조 임금 때(A-8 · A-14 차례 2) — 포구 큰 장 · 배 · 장사 · 보리 ───── */
+const jo2 = (w, a, b) => { const c = (w || '').charCodeAt((w || '').length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? a : b; };
+function openChoiceIfDue() { if (S.year === 1 && S.season === 2 && !S.c1) { openChoice1(); return true; } if (S.year === 2 && S.season === 1 && !S.c2) { openChoice2(); return true; } return false; }
+function openChoice1() { S.mode = 'choice'; const b = PRICE2[0] + eye(), s = price('ship'), sell = Math.max(0, S.rice - FOOD);
+  choiceCard($('chc'), { title: '⛵ 2대 첫째 해 가을 — 포구가 열렸다', lead: `거둔 쌀을 어디에 팔까? 곳간 ${S.rice}섬(먹을 ${FOOD}섬은 남긴다) · 세금 ${S.taxDue}냥은 엽전으로 낸다 — 지금 엽전 ${S.coin}냥.`,
+    opts: [{ k: 'town', def: true, ic: '🧺', t: '쌀을 읍내 장에 판다', gain: `바로 엽전 — 장날(${JANG_DAYS.town}) 한 섬 ${b}냥 · 장 없는 날 가게 ${b - 1}냥`, lose: '배보다 값이 덜하다', note: '늘 하던 대로 — 걱정이 없다' },
+      { k: 'ship', ic: '⛵', t: '배에 실어 한양으로 보낸다', gain: `값이 좋다 — 한 섬 ${s}냥(포구 큰 상인)${sell ? ` · 남는 쌀이 다 가면 ${sell * s}냥쯤` : ''}`, lose: '돈은 배가 돌아와야 받는다 — 겨울에(늦으면 다음 봄)', risk: `배가 늦을 수 있다 · 드물게 조금 덜 받는다${S.meSkill === 'geul' ? ' — 📖 글을 알아 문서를 읽으니 덜 받는 일은 없다' : ''} · 크게 잃는 일은 없다`, note: S.coin < S.taxDue ? '세금 낼 엽전이 모자라다 — 쌀 몇 섬은 먼저 읍내에 팔아야 한다' : '세금 낼 엽전은 이미 있다' }],
+    hist: '벼를 거둔 논에 보리를 심어 한 해에 두 번 거두었다 · 돈(상평통보)이 널리 쓰였다', made: '포구 · 배로 쌀을 실어 보내는 장사 · 포구 큰 상인 · 값',
+    onPick: (k) => { S.c1 = k; S.log.push(k === 'ship' ? '거둔 쌀을 배에 실어 한양으로 보내기로 했다' : '거둔 쌀을 읍내 장에 팔기로 했다'); S.mode = 'play'; refreshTasks(); hud(); say(k === 'ship' ? '배에 싣기로 했다 — 벼를 거두고, 곳간 쌀을 지고 강가 포구 큰 상인에게' : '읍내 장에 팔기로 했다 — 장날(2·7일)에 가면 제값을 받는다', null, 4.2); } }); }
+function openChoice2() { S.mode = 'choice'; const n = Math.min(cap(), 10, Math.floor(S.coin / GOODS.buy)), sp = GOODS.sell + eye(), a = Math.min(TRUST.amt, S.coin), back = Math.round(a * TRUST.back / TRUST.amt);
+  choiceCard($('chc'), { title: '🎒 2대 둘째 해 여름 — 장사', lead: `장마다 값이 다르고 장날이 엇갈린다. 엽전 ${S.coin}냥 — 가을 세금은 쌀을 팔아 낸다.`,
+    opts: [{ k: 'self', ic: '🌶', t: '싼 장에서 사서 비싼 장에 판다', gain: `포구 큰 장(${JANG_DAYS.port})에서 고추 한 짐 ${GOODS.buy}냥 → 고개 너머 장(${JANG_DAYS.next}) ${sp}냥${n ? ` · ${n}짐이면 +${n * (sp - GOODS.buy)}냥` : ''}`, lose: '짐을 내가 지고 고개를 넘는다 — 여름 일이 바쁘다', risk: '비 · 고개 도둑 소문(소문일 뿐) — 길동무 값이나 시간을 조금 잃을 수 있다 · 장날을 놓치면 값이 덜하다', off: S.coin < GOODS.buy ? `엽전 ${GOODS.buy}냥은 있어야(지금 ${S.coin}냥)` : '' },
+      { k: 'pedd', ic: '🧳', t: '보부상에게 맡긴다', gain: `밑천 ${a}냥을 맡기면 가을에 ${back}냥 · 걷지 않는다`, lose: `몫이 작다(보부상이 ${a}냥 가운데 일부를 몫으로 뗀다)`, risk: '없다 — 보부상은 약속을 지킨다', off: S.coin < 10 ? `엽전 10냥은 있어야(지금 ${S.coin}냥)` : '' },
+      { k: 'farm', def: true, ic: '🌾', t: '농사만 짓는다', gain: '김을 꼼꼼히 매 가을에 논마다 쌀 +1섬 · 걱정 없다', lose: '장사로 버는 돈은 없다', note: '농사짓는 집으로 남는다' }],
+    hist: '장이 닷새마다 서고 보부상이 장과 장을 이었다 · 18세기에는 한 고을에 장이 대여섯 곳, 닷새 간격으로 열렸다', made: '고추 값 · 고개 도둑 소문 · 보부상 몫',
+    onPick: (k) => { S.c2 = k; if (k === 'farm') S.farmOnly = true; S.log.push(k === 'self' ? '싼 장에서 사서 비싼 장에 팔아 보기로 했다' : k === 'pedd' ? '보부상에게 밑천을 맡기기로 했다' : '장사는 하지 않고 농사만 짓기로 했다'); S.mode = 'play'; refreshTasks(); hud(); say(k === 'self' ? '포구 큰 장 장날(셋째 날)에 고추를 사서 → 고개 너머 장 장날(넷째 날)에 팔자' : k === 'pedd' ? '마을 어귀에 보부상이 왔다 — 밑천을 맡기자' : '올여름은 논에 힘을 쏟는다', null, 4.4); } }); }
+function openPassCard() { S.mode = 'choice'; S.passedY = 1; const c = S.carry;
+  choiceCard($('chc'), { title: '⛰ 고개 앞 — 도둑이 나온다는 소문', lead: `빗줄기에 고갯길이 미끄럽다. 주막 사람 말로는 요즘 고개에 도둑이 나온다는 <b>소문</b>이 있다. 고추 ${c.n}짐을 지고 있다 · 오늘은 ${jday() + 1}일, 고개 너머 장은 ${JANG_DAYS.next}에 선다.`,
+    opts: [{ k: 'group', ic: '🧑‍🤝‍🧑', t: '보부상 무리와 같이 넘는다', gain: '여럿이 같이 가니 걱정 없다 · 곧 떠난다', lose: c.n > 1 ? '길동무 값으로 고추 한 짐을 나눠 준다' : '길동무 값으로 엽전 2냥', risk: '무리 걸음에 맞춰 조금 느리다' },
+      { k: 'wait', def: true, ic: '🌅', t: '날이 밝을 때까지 주막에서 기다린다', gain: '짐을 하나도 잃지 않는다', lose: '반나절이 간다', risk: `장날(${JANG_DAYS.next})을 놓치면 장 없는 날 값(${GOODS.sellOff + eye()}냥)에 판다` }],
+    hist: '보부상은 짐을 지고 여러 장을 돌아다니며 장사했다', made: '고개 도둑 소문 · 주막 · 값 — 다치는 사람은 없다',
+    onPick: (k) => { S.passPick = k; if (k === 'group') { if (c.n > 1) { c.n--; S.tradeLost = 1; c.cost = c.cost || 0; } else S.coin = Math.max(0, S.coin - 2); talk(passGang[0], '같이 갑시다! 여럿이면 소문도 비켜 가지.', 4); say('보부상 무리와 같이 고개를 넘는다 — 걸음을 맞추자', null, 3.4); }
+      else { S.st = Math.min(SLEN[S.season] - 2, S.st + SLEN[S.season] / 10); $('fade').style.transition = 'none'; $('fade').style.opacity = 0.85; setTimeout(() => { $('fade').style.transition = 'opacity 1.4s'; $('fade').style.opacity = 0; }, 80); say('주막에서 기다렸다 — 날이 밝고 비도 그쳐 간다. 이제 넘자', null, 3.4); }
+      S.mode = 'play'; refreshTasks(); hud(); } }); }
+function g2Slow() { const c = S.carry, g = c && c.k === 'gochu'; return (S.rainOn && S.px > 278 && S.px < 338 ? 0.8 : 1) * (g && S.passPick === 'group' && S.px > 286 && S.px < 338 ? 0.9 : 1); }   /* 비 오는 고갯길 · 무리 걸음 */
+function g2Tick(dt) { const c = S.carry, sn = S.season;
+  if (!S.seenPort && (dist(S.px, S.pz, MERCH[0], MERCH[1]) < 10 || dist(S.px, S.pz, PMKT[0], PMKT[1]) < 9)) { S.seenPort = 1; talk(merchant, '어서 오게! 쌀을 배에 실으면 한양까지 가네. 값은 읍내보다 낫지.', 4.6); say('포구 큰 장이다 — 강으로 배가 드나들고, 장은 닷새마다(3·8일) 선다 · 장날 표를 보자', null, 4.6); SFX.good(); }
+  /* 보리 뿌리기: 벼를 벤 우리 논에서 고랑을 따라 걷는다(가만히 서면 안 뿌려진다) */
+  if ((sn === 2 || sn === 3) && c && c.k === 'bseed') { const p = plots.find(inPlot);
+    if (p && p.farmer === 'me' && p.kind === 'paddy' && p.cut && !p.barley && !p.dead) { if (!p.bRow) p.bRow = [0, 0, 0, 0]; const k = clamp(Math.floor((S.px - p.x0) / (p.w / 4)), 0, 3), zA = p.z0 + 2.4, zB = p.z0 + p.d - 2.4;
+      if (S.pz > zB - 1) S.rowDir = -1; else if (S.pz < zA + 1) S.rowDir = 1;
+      const mv = Math.hypot(S.px - (S.lpx == null ? S.px : S.lpx), S.pz - (S.lpz == null ? S.pz : S.lpz));
+      if (S.moving && p.bRow[k] < ROWLEN && mv < 1) { p.bRow[k] += mv; S.sowFx = (S.sowFx || 0) - mv; if (S.sowFx <= 0) { S.sowFx = 1.4; noise(0.04, 0.1, 1800); plotDirty = true; }
+        if (p.bRow[k] >= ROWLEN) { plotDirty = true; SFX.plant(); ring(p.x0 + (k + 0.5) * p.w / 4, p.cz, 5, 0xe8c860); const n = rowsDone(p);
+          if (n >= 4) { p.barley = 'sown'; S.boriSownY = (S.boriSownY || 0) + 1; S.boriAll = (S.boriAll || 0) + 1; SFX.good(); ring(p.cx, p.cz, 9, 0x8ec060); say('보리를 다 뿌렸다 — 봄에 한 번 더 거둔다(한 해에 두 번)', null, 3.2); if (!bPlot()) S.carry = null; drawPlot(p); hud(); }
+          else say(`보리 고랑 ${n}/4 — 옆 고랑으로`, null, 1.8); } } } }
+  S.lpx = S.px; S.lpz = S.pz;
+  /* 고개 넘기(고추를 지고) */
+  const g = c && c.k === 'gochu'; S.rainOn = !!g && S.px > 266;
+  if (g && !S.passedY && S.px > PASSG[0] - 1.6 && Math.abs(S.pz - 128.5) < 9 && S.px < 320) openPassCard();
+  if (g && S.passedY && S.px > 334 && !S.crossed) { S.crossed = 1; S.gangT = 26; say(S.passPick === 'group' ? '고개를 넘었다 — 보부상 무리와 같이 와서 아무 일도 없었다' : '고개를 넘었다 — 날이 밝으니 소문도 잠잠하다', null, 3.4); if (S.passPick === 'group') talk(passGang[0], '잘 넘었구려! 우리는 또 다음 장으로 가오.', 4); }
+  const rainNow = S.rainOn && sn !== 3; if (rainNow !== !!wx.rain) { wx.rain = rainNow; wx.m.material.color.set(rainNow ? 0xb4c4dc : 0xffffff); wx.m.material.size = rainNow ? 0.26 : 0.42; } wx.m.visible = sn === 3 || rainNow;
+  g2People(dt); }
+function g2People(dt) { const t = S.t;
+  for (const b of BOATS) { b.m.position.y = b.y0 + Math.sin(t * 1.3 + b.ph) * 0.07; b.m.rotation.z = Math.sin(t * 0.9 + b.ph) * 0.025;
+    if (b.big) { const out = (S.ships || []).some((x) => !x.paid), tx = out ? b.x0 + 110 : b.x0; b.m.position.x += clamp(tx - b.m.position.x, -dt * 5, dt * 5); b.m.visible = b.m.position.x < b.x0 + 100; } }   /* 쌀을 실은 큰 짐배는 떠났다가 셈하는 날 돌아온다 */
+  for (const P of porters) { const m = P.m, a = ACT.find((x) => x.m === m); if (a && a.chat > 0) { walkAnim(m, 0, false); continue; }
+    P.t += dt; const ph = P.t % 16, A = P.from, B = P.to; let x, z, mv = true; if (ph < 6) { x = lerp(A[0], B[0], ph / 6); z = lerp(A[1], B[1], ph / 6); } else if (ph < 8) { x = B[0]; z = B[1]; mv = false; } else if (ph < 14) { x = lerp(B[0], A[0], (ph - 8) / 6); z = lerp(B[1], A[1], (ph - 8) / 6); } else { x = A[0]; z = A[1]; mv = false; }
+    const dx = x - m.position.x, dz = z - m.position.z; if (mv && Math.hypot(dx, dz) > 1e-3) m.rotation.y = Math.atan2(dx, dz); m.position.set(x, 0, z); const sk = m.children[m.children.length - 1]; if (sk && sk.isMesh) sk.visible = ph < 6; walkAnim(m, t * 8 + P.i * 3, mv); if (a) a.ry0 = m.rotation.y; }
+  for (const c of portCrowd) { if (c.x === undefined) { const q = PORT_PTS[c.i % PORT_PTS.length]; c.x = q[0] + 1.5; c.z = q[1] + 0.8; c.tx = c.x; c.tz = c.z; c.wait = c.i * 0.9; }
+    const d = dist(c.x, c.z, c.tx, c.tz); if (d > 0.5) { c.x += (c.tx - c.x) / d * 2.6 * dt; c.z += (c.tz - c.z) / d * 2.6 * dt; c.m.rotation.y = Math.atan2(c.tx - c.x, c.tz - c.z); walkAnim(c.m, t * 8 + c.i, true); workPose(c.m, null, t, dt); }
+    else { walkAnim(c.m, 0, false); workPose(c.m, c.i % 2 ? 'haggle' : null, t + c.i, dt); c.wait -= dt; if (c.wait <= 0) { const q = PORT_PTS[Math.floor(Math.random() * PORT_PTS.length)]; c.tx = q[0] + (Math.random() - 0.5) * 5; c.tz = q[1] + (Math.random() - 0.5) * 1.6; c.wait = 3 + Math.random() * 5; if (Math.random() < 0.35 && dist(S.px, S.pz, c.x, c.z) < 30) talk(c.m, pick(['한양 가는 배가 들어왔다네!', '포구 장은 읍내 장보다 크구먼.', '고추 한 짐에 얼마요?', '엽전 꾸러미가 무겁소.', '아랫녘 물건이 다 여기 모이오.', '오늘이 장날이오?']), 2.6); } }
+    c.m.position.set(c.x, 0, c.z); }
+  const gg = S.carry && S.carry.k === 'gochu', show = gg && !S.crossed; if (S.gangT > 0) S.gangT -= dt;
+  passGang.forEach((m, i) => { const on = show || S.gangT > 0; if (on && !m.visible) m.position.set(PASSG[0] + 2 + i * 1.8, 0, PASSG[1] + (i ? 3.2 : -3.2)); m.visible = on; if (!on) return;
+    const tx = show && S.passPick === 'group' ? S.px - 2.2 - i * 1.6 : show ? PASSG[0] + 2 + i * 1.8 : NEXT[0] + 6 + i * 2.2, tz = show && S.passPick === 'group' ? S.pz + (i ? 1.5 : -1.5) : show ? PASSG[1] + (i ? 3.2 : -3.2) : NEXT[1] - 7, d = dist(m.position.x, m.position.z, tx, tz);
+    if (d > 0.4) { const v = Math.min(d * 3, 7.5) * dt; m.position.x += (tx - m.position.x) / d * v; m.position.z += (tz - m.position.z) / d * v; m.rotation.y = Math.atan2(tx - m.position.x, tz - m.position.z); } else if (show && !S.passPick) m.rotation.y = -Math.PI / 2;
+    walkAnim(m, t * 9 + i, d > 0.4); }); }
+/* 1대 기록 → 2대 출발(A-3 「2대의 출발은 앞 대의 끝이 정한다」) */
+function startGen2() { const line = readLine(), g1 = line.gens.find((g) => g.gen === 1); if (!g1) return false;
+  const A = g1.assets || {}, H = g1.heir || {}, lost = !!(A.nobi || A.fled), rec = {}; for (const r of g1.nb || []) rec[r.k] = r;
+  S.mode = 'title'; S.start = (A.own | 0) > 0 && !lost ? 'jajak' : 'sojak'; newGame(); S.gen = 2; R = rng(seed0 * 13 + 5);
+  const own = lost ? 0 : clamp(A.own | 0, 0, 6), farm = clamp(Math.max(lost ? 1 : A.farm | 0, own, 1), 1, 8);
+  /* 이웃 세 집안의 2대(A-12): 땅을 잃었거나 우리가 논을 사들인 집의 아들은 포구에서 짐을 지거나 우리 집 머슴으로 */
+  S.nbNames = {}; S.porter = null; let servantK = null; const nbTxt = [];
+  for (const k in NB) { const n = NB[k], r = rec[k] || {}, n2 = NB2[k], lostLand = !!(r.gone || r.nobi || r.servant);
+    n.rel = r.rel || 0; n.method = 'mo'; n.trouble = false; n.coin = k === 'B' ? 90 : 25; n.gone = lostLand; n.name = n.rel < 0 && !lostLand ? n2.old : n2.name; S.nbNames[k] = n.name; n.mesh.visible = !n.gone;
+    if (r.servant && !servantK) servantK = k; else if ((lostLand || n.rel < 0) && !S.porter) S.porter = { k, son: n2.son, dad: n2.dad, rel: n.rel };
+    nbTxt.push(r.servant ? `${n2.dad}네 — 1대에 땅을 다 잃고 우리 집 머슴이 되었다. 이제 아들 <b>${n2.son}</b>이 우리 집 김매기를 거든다.` : r.nobi ? `${n2.dad}네 — 1대에 빚 문서를 쓰고 양반댁 노비가 되었다. 아들 <b>${n2.son}</b>은 포구에서 짐을 진다.` : r.gone ? `${n2.dad}네 — 1대에 고을을 떠났다. 아들 <b>${n2.son}</b>은 포구로 돌아와 짐을 진다.` : n.rel < 0 ? `${n2.dad}네 — 1대에 우리가 그 집 논을 사들였다. 늙은 ${n2.old}은 남은 논을 짓고, 아들 <b>${n2.son}</b>은 포구에서 품을 판다.` : n.rel > 0 ? `${n2.dad}네 — 1대에 쌀을 꾸어 준 집. 아들 <b>${n2.son}</b>이 논을 잇고, 우리 집을 고맙게 여긴다.` : `${n2.dad}네 — 아들 <b>${n2.son}</b>이 논을 이었다.`); }
+  /* 논: 1대 끝의 「내 것 · 짓는」 수를 다시 세운다(내 논이던 자리 → 사들인 이웃 논 → 양반댁 논 차례) */
+  for (const p of plots) { p.owner = p.owner0; p.farmer = p.owner0 === 'lord' ? null : p.owner0; p.rent = null; p.keep = false; resetPlot(p); p.barley = null; p.bRow = null; }
+  for (const k in NB) if (NB[k].gone) for (const p of plots) if (p.owner0 === k) { p.owner = 'lord'; p.farmer = null; }
+  const pad = plots.filter((p) => p.kind === 'paddy'), boughtL = Object.keys(rec).filter((k) => (rec[k].rel || 0) < 0).map((k) => pad.find((p) => p.owner0 === k)).filter(Boolean);
+  const cand = [...pad.filter((p) => p.owner0 === 'me'), ...boughtL, ...pad.filter((p) => p.owner === 'lord' && p.owner0 !== 'me' && !boughtL.includes(p)).sort((a, b) => (b.wet - a.wet) || (a.cx - b.cx))];
+  cand.forEach((p, i) => { if (i < own) { p.owner = 'me'; p.farmer = 'me'; } else if (p.owner0 === 'me' || boughtL.includes(p)) { p.owner = 'lord'; p.farmer = 'me'; p.rent = 'half'; p.keep = true; } });
+  let fm = pad.filter((p) => p.farmer === 'me').length; for (const p of pad.filter((p) => p.owner === 'lord' && !p.farmer).sort((a, b) => (b.wet - a.wet) || (a.cx - b.cx))) { if (fm >= farm) break; p.farmer = 'me'; p.rent = 'half'; p.keep = true; fm++; }
+  const hAge = H.age || 30;
+  Object.assign(S, { year: 1, season: 0, rice: 4 + (own >= 2 ? 2 : 0), coin: clamp(Math.round((A.coin | 0) * 0.6) + 10, 10, 120), debt: (A.debt | 0) > 0 ? Math.min(50, Math.round(A.debt * 0.7)) : 0, ox: !!A.ox && !lost, yangban: !!A.yangban && !lost,
+    favor: clamp((A.favor | 0) + (H.skill === 'jip' ? 1 : 0), 0, 5), cloth: Math.min(A.cloth | 0, 2), bo: clamp(A.bo | 0, 0, 6), knowMo: true, nursery: true, droughtYears: [], goodYear: 0,
+    meName: H.name || '삼돌', meGirl: !!H.girl, meSkill: H.skill || 'jip', meSkillT: H.skillT || '🤝 이웃과 잘 지낸다', meAge: hAge, label1: g1.label, servant: servantK ? NB[servantK].name : null, ships: [], y2: [] });
+  S.fam = FAMILY2({ girl: !!H.girl, age: hAge }); famPlace();
+  boG.children.forEach((c, i) => (c.visible = i < S.bo)); canal.visible = canalHead.visible = canal2.visible = canal3.visible = boFoam.visible = S.bo >= 6; for (const m of mulkko) m.visible = S.bo >= 6; if (oxM) oxM.visible = S.ox; if (cartM) cartM.visible = S.ox;
+  S.mode = 'g2intro'; for (const p of plots) drawPlot(p); hud();
+  const m = plots.filter((p) => p.farmer === 'me' && p.kind === 'paddy').length, o = plots.filter((p) => p.owner === 'me' && p.kind === 'paddy').length, nm = S.meName;
+  overlay(`<h1 style="font-size:34px">2대 · 정조 임금 때<br><small style="font-size:22px">${nm}${jo2(nm, '이', '가')} 집을 잇는다</small></h1>
+    <p>1대 「${g1.label}」에서 스무 해가 흘렀다. 이제 <b>${nm}(${hAge}살)</b>${jo2(nm, '이', '가')} 「나」다.<br>첫 솜씨 <b>${S.meSkillT}</b> — ${SKILL2[S.meSkill] || ''}</p>${lost ? '<p class="keys">노비 · 떠난 집으로 시작하는 2대는 뒤 차례(A-14 6)에 만든다 — 이번엔 남의 땅 짓는 집으로 이어 간다.</p>' : ''}
+    <div class="marks"><span class="${o >= 2 ? 'ok' : ''}">🌾 내 논 ${o} · 짓는 ${m}배미</span><span class="${S.ox ? 'ok' : ''}">🐂 소 ${S.ox ? '있음' : '없음'}</span><span class="${S.coin >= 30 ? 'ok' : ''}">🪙 ${S.coin}냥</span><span class="${S.debt ? '' : 'ok'}">📜 빚 ${S.debt ? S.debt + '냥' : '없음'}</span><span class="${S.favor >= 2 ? 'ok' : ''}">🤝 인심 ${S.favor}</span><span class="${letters() ? 'ok' : ''}">📖 글 ${letters()}</span>${S.bo >= 6 ? '<span class="ok">💧 1대가 쌓은 보</span>' : ''}</div>
+    <p class="g2fam">🏠 식구 — ${S.fam.map((f) => `<b>${f.name}</b> ${f.rel} ${f.age0}살`).join(' · ')}</p>
+    <p class="g2nb"><b>이웃 세 집안의 2대</b><br>· ${nbTxt.join('<br>· ')}</p>
+    <div class="fact">📜 정조 임금 때 — 장시가 전국에 들어서고, 여러 장시를 돌아다니며 장사하는 보부상이 많아졌다. 상평통보가 전국에서 쓰였다. 벼를 거둔 논에 보리를 심어 한 해에 두 번 거두는 집도 늘었다.<br><small style="opacity:.75">꾸민 것 — 이름 · 스무 해 동안의 셈 · 포구 큰 장</small></div>`,
+    '2대 첫째 해 봄으로', () => { resumeAudio(); S.mode = 'intro'; S.introT = 0; SFX.season(); });
+  return true; }
+/* 2대 둘째 해 끝 — 셋째 해(화성 소식)는 다음 차례. 셋째 해 봄에 저장해 두고 첫 화면으로 */
+function stopCard() { S.mode = 'stop'; S.year = GEN2_OPEN_YEARS + 1; S.px = HOME[0]; S.pz = HOME[1] + 2; S.carry = null; startSeason(0); S.mode = 'stop'; saveGame();
+  const m = paddies().length, o = owned().filter((p) => p.kind === 'paddy').length, Y = S.y2 || [], nm = S.meName;
+  const tl = { town: '읍내 장에 팔았다', ship: '배에 실어 한양으로 보냈다' }[S.c1] || '—', t2 = { self: `싼 장에서 사서 비싼 장에 팔았다(${S.tradeGainAll >= 0 ? '+' : ''}${S.tradeGainAll || 0}냥)`, pedd: `보부상에게 맡겼다(${S.tradeGainAll >= 0 ? '+' : ''}${S.tradeGainAll || 0}냥)`, farm: '농사만 지었다' }[S.c2] || '—';
+  overlay(`<h1 style="font-size:34px">2대 둘째 해까지 — ${nm}네</h1><p>정조 임금 때 두 해를 살았다 · 곳간 ${S.rice}섬</p>
+    <div class="marks"><span class="${o >= 2 ? 'ok' : ''}">🌾 내 논 ${o} · 짓는 ${m}배미</span><span class="${S.ox ? 'ok' : ''}">🐂 소 ${S.ox ? '있음' : '없음'}</span><span class="${S.coin > 0 ? 'ok' : ''}">🪙 ${S.coin}냥</span><span class="${S.debt ? '' : 'ok'}">📜 빚 ${S.debt ? S.debt + '냥' : '없음'}</span><span class="${S.favor >= 2 ? 'ok' : ''}">🤝 인심 ${S.favor}</span><span class="${letters() ? 'ok' : ''}">📖 글 ${letters()}</span></div>
+    <p style="text-align:left;font-size:15px;line-height:1.7;background:rgba(255,255,255,.08);border-radius:10px;padding:8px 12px"><b>두 해 동안 고른 것</b><br>· 첫째 해 「포구가 열렸다」 — ${tl}<br>· 둘째 해 「장사」 — ${t2}<br>· 벼 벤 논에 보리 — 심은 논 ${S.boriAll || 0}배미 · 거둔 보리 ${Y.reduce((a, y) => a + (y.boriY || 0), 0)}섬<br>· ⭐ 해마다의 목표 ${Y.map((y) => (y.goal ? '✅' : '▫️')).join('')}</p>
+    <p class="stopn">🔒 「2대 셋째 해(화성 소식)부터는 다음 차례에 열린다」<br><small>셋째 해 봄에 저장해 두었다 — 다음 차례가 열리면 첫 화면에서 이어 간다</small></p>
+    <div class="fact">📜 <b>장과 돈</b> — 18세기에는 한 고을에 장이 대여섯 곳, 날을 엇갈려 닷새마다 열렸고 18세기 말에는 전국에 천 곳이 넘었다. 보부상이 장과 장을 이었고 상평통보가 전국에서 쓰였다.<br>📜 <b>두 번 거두기</b> — 벼를 거둔 논에 보리를 심어 이듬해 봄에 거두었다. 고추 · 인삼 · 담배처럼 팔려고 짓는 것도 늘었다.<br><small style="opacity:.75">꾸민 것 — 포구 · 배로 쌀을 실어 보내는 장사 · 포구 큰 상인 · 고개 도둑 소문 · 모든 값과 이름</small></div>`,
+    '처음 화면으로', () => { S.mode = 'title'; newGame(); for (const p of plots) drawPlot(p); hud(); showTitle(); }); }
 /* ───── 물려주기(A-10) — 다섯 해 끝(또는 빚 끝에 노비·떠난 집)에 판이 끝나지 않고 집을 물려준다 ───── */
 const HOUSE_LABEL = () => (S.nobi ? '노비가 된 집' : S.fled ? '떠난 집' : S.yangban ? '양반이 된 집' : ['남의 땅 짓는 집', '남의 땅 짓는 집', '제 땅 짓는 집', '부농'][rank()]);
 function whyList(m) { const why = []; why.push(S.stats.mo ? `모내기로 품을 아껴 한 해에 많게는 논 ${S.stats.maxFarm || m}배미를 지었다.` : '끝까지 씨를 바로 뿌려 지었다 — 김매는 품이 많이 들어 넓게 짓지 못했다.');
@@ -622,31 +830,34 @@ function afterYears(heir) { const label = HOUSE_LABEL(), sk = heirSkill(heir), m
   line.gens.push({ gen: 1, king: '영조', start: S.start, label, stars: rank(), at: new Date().toISOString(), heir: { id: heir.id, name: heir.name, girl: !!heir.girl, age: ageOf(heir, S.year) + 20, skill: sk.k, skillT: sk.t },
     assets: { own: o, farm: m, ox: S.ox, coin: S.coin, debt: S.debt, favor: S.favor, letters: letters(), cloth: S.cloth || 0, yangban: S.yangban, nobi: !!S.nobi, fled: !!S.fled, bo: S.bo }, nb: Object.values(NB).map((n) => ({ k: n.k, gone: n.gone, rel: n.rel || 0, servant: S.servant === n.name, nobi: (S.nobiNB || []).includes(n.name) })) });
   writeLine(line); const img = snapPort();
-  overlay(`<h1>그 뒤 스무 해</h1>${img ? `<img src="${img}" style="width:100%;max-width:560px;border-radius:12px;display:block;margin:6px auto">` : ''}<p style="text-align:left;line-height:1.7">· 영조 임금이 오래 다스린 뒤, 손자인 정조 임금이 왕위에 올랐다.<br>· 장과 포구가 커지고 상평통보가 널리 돈다. 벼를 벤 논에 보리를 심는 집도 늘었다.<br>· ${heir.name}${jo(heir.name, '은', '는')} 이제 ${ageOf(heir, S.year) + 20}살. 우리 집은 「${label}」로 2대를 맞는다 — 첫 솜씨 ${sk.t}.</p><p class="keys">족보에 1대 한 줄이 남았다. <b>2대 · 정조 임금 때는 다음 차례에 열린다</b> — 그때 이 기록에서 이어진다.</p><p><button disabled style="opacity:.45">2대로 — 다음 차례에 열린다</button></p>`,
-    '처음 화면으로', () => { S.mode = 'title'; newGame(); for (const p of plots) drawPlot(p); hud(); showTitle(); }); }
+  overlay(`<h1>그 뒤 스무 해</h1>${img ? `<img src="${img}" style="width:100%;max-width:560px;border-radius:12px;display:block;margin:6px auto">` : ''}<p style="text-align:left;line-height:1.7">· 영조 임금이 오래 다스린 뒤, 손자인 정조 임금이 왕위에 올랐다.<br>· 장과 포구가 커지고 상평통보가 널리 돈다. 벼를 벤 논에 보리를 심는 집도 늘었다.<br>· ${heir.name}${jo(heir.name, '은', '는')} 이제 ${ageOf(heir, S.year) + 20}살. 우리 집은 「${label}」로 2대를 맞는다 — 첫 솜씨 ${sk.t}.</p><p class="keys">족보에 1대 한 줄이 남았다. <b>2대 · 정조 임금 때가 열렸다</b> — 지금 이어 가거나, 처음 화면에서 고를 수 있다.</p><p><button id="to2">2대로 — ${heir.name}${jo(heir.name, '이', '가')} 집을 잇는다</button></p>`,
+    '처음 화면으로', () => { S.mode = 'title'; newGame(); for (const p of plots) drawPlot(p); hud(); showTitle(); });
+  const t2 = document.getElementById('to2'); if (t2) t2.onclick = () => { resumeAudio(); $('ov').style.display = 'none'; startGen2(); }; }
 
 /* ───── 첫 화면: 시절 셋 · 출발 넷(못 하는 것은 회색 + 까닭) · 지금 어디까지 왔나 ───── */
-function showTitle() { const line = readLine(), done1 = line.gens.some((g) => g.gen === 1), save = readSave(), g1 = line.gens.find((g) => g.gen === 1);
+function showTitle() { const line = readLine(), done1 = line.gens.some((g) => g.gen === 1), save = readSave(), g1 = line.gens.find((g) => g.gen === 1), s2stop = save && save.S.gen === 2 && save.S.year > GEN2_OPEN_YEARS, hn = g1 && g1.heir ? g1.heir.name : '';
   if (!S.startSel) S.startSel = 'sojak';
   const box = $('ov').firstElementChild, lockOf = (s) => (s.later ? '뒤 차례에 만든다' : s.needDone && !done1 && new URLSearchParams(location.search).get('start') !== 'jajak' ? '한 번 끝내면 열린다' : '');
-  const where = save ? `지금 — ${save.S.gen || 1}대 · ${STARTS[save.S.start] ? STARTS[save.S.start].name : ''} · ${save.S.year}번째 해 ${SEASONS[save.S.season]}` : g1 ? `우리 집안 — 1대 「${g1.label}」 → 2대 ${g1.heir.name}(${g1.heir.skillT}) · 2대는 다음 차례에 열린다` : '처음 — 1대 · 영조 임금 때부터';
+  const where = save ? `지금 — ${save.S.gen || 1}대 · ${save.S.gen === 2 ? `${save.S.meName || ''}네(1대 「${save.S.label1 || ''}」에서)` : STARTS[save.S.start] ? STARTS[save.S.start].name : ''} · ${save.S.year}번째 해 ${SEASONS[save.S.season]}${s2stop ? ' — 셋째 해(화성 소식)는 다음 차례에 열린다' : ''}` : g1 ? `우리 집안 — 1대 「${g1.label}」 → 2대 ${hn}(${g1.heir.skillT}) · 2대가 열렸다` : '처음 — 1대 · 영조 임금 때부터';
   box.innerHTML = `<h1>한 집안 백 년</h1><p>조선 후기 어느 고을의 한 집. <b>다섯 해</b>를 살고 나면 집을 물려준다.<br>물려받은 사람으로 다시 다섯 해, 또 다섯 해 — 백 년 뒤 우리 집안은, 그리고 이웃 집안들은?</p>
     <p class="where">📍 ${where}</p>
-    <div class="tsec">시절</div><div class="cards">${GENS.map((g) => `<div class="card ${g.open ? 'sel' : 'off'}"><b>${g.n}대 · ${g.king}</b><small>${g.q}</small>${g.open ? '' : '<em>다음 차례에 열린다</em>'}</div>`).join('')}</div>
+    <div class="tsec">시절</div><div class="cards">${GENS.map((g) => { const op = g.open && (!g.needGen || line.gens.some((x) => x.gen === g.needGen)); return `<div class="card ${op ? 'sel' : 'off'}"><b>${g.n}대 · ${g.king}</b><small>${g.q}</small>${op ? (g.n === 2 ? `<em class="okn">${hn}${jo(hn, '이', '가')} 잇는다 · 첫째~둘째 해</em>` : '') : `<em>${g.needGen ? '1대를 끝내면 열린다' : '다음 차례에 열린다'}</em>`}</div>`; }).join('')}</div>
     <div class="tsec">출발</div><div class="cards four">${Object.entries(STARTS).map(([k, s]) => { const lock = lockOf(s); return `<button class="card st${S.startSel === k ? ' sel' : ''}${lock ? ' off' : ''}" data-k="${k}" ${lock ? 'disabled' : ''}><b>${s.name}${s.first ? ' · 첫 판' : ''}</b><small>할 수 있는 일 — ${s.can}<br>못 하는 일 — ${s.cant}<br>짐 — ${s.load}</small>${lock ? `<em>${lock}</em>` : ''}</button>`; }).join('')}</div>
     <p class="keys" id="keys">${ctl.isTouch ? '왼쪽 동그라미로 걷기 · 뛰기 단추 · 노란 고리나 논 안에 가만히 서면 그 일을 한다 · 「시점」 ⟲⟳' : '방향키 걷기 · Shift 뛰기 · 노란 고리나 논 <b>안에 가만히 서면</b> 그 일을 한다 · V 시점 · Q/E 돌려 보기'}<br>철마다 식구 셋에게 일을 맡긴다 · 철이 바뀔 때마다 저장된다(로그인한 자리) — 다음에 「이어서 하기」</p>
-    <div class="tbtn">${save ? `<button id="cont">이어서 하기</button>` : ''}<button id="go">${save ? '처음부터 · ' : ''}1대 · ${STARTS[S.startSel].name}로 시작</button></div>`;
+    <div class="tbtn">${save ? (s2stop ? '<button id="cont" disabled style="opacity:.5">이어서 하기 — 셋째 해는 다음 차례에</button>' : '<button id="cont">이어서 하기</button>') : ''}${done1 ? `<button id="go2">2대 · ${GENS[1].king} — ${hn}${jo(hn, '이', '가')} 집을 잇는다${save && save.S.gen === 2 ? ' (처음부터)' : ''}</button>` : ''}<button id="go">${save ? '처음부터 · ' : ''}1대 · ${STARTS[S.startSel].name}로 시작</button></div>`;
   $('ov').style.display = 'flex'; $('say').style.opacity = 0; S.sayT = 0;
   box.querySelectorAll('.card.st:not(.off)').forEach((b) => { b.onclick = () => { S.startSel = b.dataset.k; showTitle(); }; });
   $('go').onclick = () => { resumeAudio(); $('ov').style.display = 'none'; S.start = S.startSel; newGame(); S.mode = 'intro'; S.introT = 0; SFX.season(); };
-  const cb = document.getElementById('cont'); if (cb) cb.onclick = () => { resumeAudio(); $('ov').style.display = 'none'; S.mode = 'title'; loadGame(save); S.mode = 'play'; SFX.season(); }; }
+  const g2b = document.getElementById('go2'); if (g2b) g2b.onclick = () => { resumeAudio(); $('ov').style.display = 'none'; startGen2(); };
+  const cb = document.getElementById('cont'); if (cb && !s2stop) cb.onclick = () => { resumeAudio(); $('ov').style.display = 'none'; S.mode = 'title'; loadGame(save); S.mode = 'play'; SFX.season(); }; }
 
 function update(dt) {
   S.t += dt; if (S.mode !== 'family') sayTick(dt); ringsUpdate(dt);
-  if (wx.m.visible) { wx.m.position.set(S.px, 0, S.pz); for (let i = 0; i < wx.N; i++) { wx.p[i * 3 + 1] -= 5 * dt; wx.p[i * 3] += Math.sin(S.t + i) * dt * 0.8; if (wx.p[i * 3 + 1] < 0) wx.p[i * 3 + 1] = 40; } wx.m.geometry.attributes.position.needsUpdate = true; }
+  if (wx.m.visible) { wx.m.position.set(S.px, 0, S.pz); for (let i = 0; i < wx.N; i++) { wx.p[i * 3 + 1] -= (wx.rain ? 26 : 5) * dt; wx.p[i * 3] += Math.sin(S.t + i) * dt * 0.8; if (wx.p[i * 3 + 1] < 0) wx.p[i * 3 + 1] = 40; } wx.m.geometry.attributes.position.needsUpdate = true; }
   if (S.mode === 'intro') { S.introT += dt; if (S.introT > 5) { S.mode = 'play'; startSeason(0, true); } }
   if (S.mode !== 'play') { place(dt); return; }
   if (S.famKey !== S.year * 10 + S.season) { openFam(); place(dt); return; }   /* 철이 바뀌면 먼저 식구 일 나누기 */
+  if (G2() && openChoiceIfDue()) { place(dt); return; }   /* 2대: 그 해의 큰 고르기(가을 「포구가 열렸다」 · 여름 「장사」) */
   S.st += dt; lightFor();
   /* 철 마감 */
   if (S.st >= SLEN[S.season]) { if (S.season === 3) { endYear(); place(dt); return; } startSeason(S.season + 1); }
@@ -666,21 +877,22 @@ function update(dt) {
       ajeon.position.set(a.x, 0, a.z); if (!back && !a.told && d < 70) { a.told = 1; SFX.drum(0.5); say('아전이 마을 어귀까지 왔다!', null, 3); } } }
   /* 자라기 */
   if (S.season <= 1) for (const p of plots) if (p.sow !== 'none') { const g0 = p.grow; p.grow = Math.min(S.season === 0 ? 0.42 : 0.95, p.grow + dt * 0.012); if (Math.floor(g0 * 12) !== Math.floor(p.grow * 12)) drawPlot(p); }
-  if (S.season === 2 && S.year >= 3 && S.st > SLEN[2] * 0.6 && !S.said.ship) { S.said.ship = 1; say('포구의 한양 배가 닻을 올렸다 — 이제 읍내나 고개 너머 장으로', null, 3); }
+  if (S.season === 2 && S.gen === 1 && S.year >= 3 && S.st > SLEN[2] * 0.6 && !S.said.ship) { S.said.ship = 1; say('포구의 한양 배가 닻을 올렸다 — 이제 읍내나 고개 너머 장으로', null, 3); }
   /* 보부상(가을 한가운데 마을에 온다 — 값은 싸지만 가깝다) */
-  const pOn = S.season === 2 && S.st > 20 && S.st < 80; if (pOn !== peddler.visible) { peddler.visible = pOn; if (peddlerPack) peddlerPack.visible = pOn; if (pOn) { peddler.position.set(PEDD[0] + 2, 0, PEDD[1] - 2); peddler.rotation.y = 3.6; if (peddlerPack) peddlerPack.position.set(PEDD[0] + 3.4, 0, PEDD[1] - 1.4); say(`보부상이 마을에 왔다 — 쌀 ${price('pedd')}냥(읍내는 ${price('town')}냥). 가깝지만 싸다`, 'pedd', 4); } }
+  const pOn = (S.season === 2 && S.st > 20 && S.st < 80) || (G2() && S.year === 2 && S.season === 1 && S.c2 === 'pedd'); if (pOn !== peddler.visible) { peddler.visible = pOn; if (peddlerPack) peddlerPack.visible = pOn; if (pOn) { peddler.position.set(PEDD[0] + 2, 0, PEDD[1] - 2); peddler.rotation.y = 3.6; if (peddlerPack) peddlerPack.position.set(PEDD[0] + 3.4, 0, PEDD[1] - 1.4); if (S.season === 1) say('보부상이 마을 어귀에 왔다 — 밑천을 맡기면 이 장 저 장 돌며 불려 온다', 'pedd1', 4); else say(`보부상이 마을에 왔다 — 쌀 ${price('pedd')}냥(읍내는 ${price('town')}냥). 가깝지만 싸다`, 'pedd', 4); } }
   /* 나 */
   let { ix, iz, back } = ctl.read(dt); const il = Math.hypot(ix, iz); S.moving = il > 0.15; S.running = S.moving && ctl.running();
-  if (S.moving) { ix /= Math.max(1, il); iz /= Math.max(1, il); const load = S.carry && (S.carry.k === 'rice' || S.carry.k === 'tobl' || S.carry.k === 'cloth');
-    S.hopT = (S.hopT || 0) - dt; const sp = (S.running ? 8.6 : 5.2) * (S.hopT > 0 ? 0.5 : 1) * (S.slow > 0 ? 0.68 : 1) * (back ? 0.6 : 1) * (load ? (S.ox ? 0.86 : 0.8) : 1); let nx = clamp(S.px + ix * sp * dt, 8, 372), nz = clamp(S.pz + iz * sp * dt, 30, 211);
-    if (S.year < 2 && nx > PASS[0] - 4) { nx = PASS[0] - 4; say('고갯길은 아직 눈사태로 막혀 있다 — 내년에 열린다', 'pass', 2.6); } if (S.year < 3 && nz > 168 && nx > 250 && nx < 272) { nz = 168; say('포구 가는 길 — 한양 배는 세 번째 해부터 들어온다', 'port', 2.6); }
+  if (S.moving) { ix /= Math.max(1, il); iz /= Math.max(1, il); const load = S.carry && (S.carry.k === 'rice' || S.carry.k === 'tobl' || S.carry.k === 'cloth' || S.carry.k === 'gochu');
+    S.hopT = (S.hopT || 0) - dt; const sp = (S.running ? 8.6 : 5.2) * (S.hopT > 0 ? 0.5 : 1) * (S.slow > 0 ? 0.68 : 1) * (back ? 0.6 : 1) * (load ? (S.ox ? 0.86 : 0.8) : 1) * (G2() ? g2Slow() : 1); let nx = clamp(S.px + ix * sp * dt, 8, 372), nz = clamp(S.pz + iz * sp * dt, 30, 211);
+    if (OPEN() < 2 && nx > PASS[0] - 4) { nx = PASS[0] - 4; say('고갯길은 아직 눈사태로 막혀 있다 — 내년에 열린다', 'pass', 2.6); } if (OPEN() < 3 && nz > 168 && nx > 250 && nx < 272) { nz = 168; say('포구 가는 길 — 한양 배는 세 번째 해부터 들어온다', 'port', 2.6); }
     for (const [cx, cz, r] of COL) { const d = dist(nx, nz, cx, cz); if (d < r) { nx = cx + (nx - cx) / d * r; nz = cz + (nz - cz) / d * r; } }
+    if (G2()) for (const [cx, cz, r] of COL2) { const d = dist(nx, nz, cx, cz); if (d < r) { nx = cx + (nx - cx) / d * r; nz = cz + (nz - cz) / d * r; } }   /* 2대 포구: 객주 */
     { const hit = (x, z) => WALLS.some((w) => !w[4] && x > w[0] && x < w[1] && z > w[2] && z < w[3]); if (WALLS.some((w) => w[4] && nx > w[0] && nx < w[1] && nz > w[2] && nz < w[3])) S.hopT = 0.22; if (hit(nx, nz) && !hit(S.px, S.pz)) { if (!hit(nx, S.pz)) nz = S.pz; else if (!hit(S.px, nz)) nx = S.px; else { nx = S.px; nz = S.pz; } } }
     if (nz > 41.5 && nz < 51.5 && nx > 86 && nx < 244 && Math.abs(nx - 95) > 3 && Math.abs(nx - BO[0]) > 10) nz = S.pz < 46 ? 41.5 : 51.5;
     S.px = nx; S.pz = nz; S.pdir = Math.atan2(iz, ix); S.stepT -= dt * (S.running ? 2 : 1); if (S.stepT <= 0) { S.stepT = 0.4; noise(0.05, 0.05, 300); } }
   S.backT = dist(S.px, S.pz, GRAN[0], GRAN[1]) > 6 ? 9 : (S.backT || 0); if (S.carry && S.carry.k === 'rice' && near(GRAN, 3)) S.backT = Math.max(0, (S.backT || 0));
   if (!S.seenTown && dist(S.px, S.pz, TOWN[0], TOWN[1]) < 14) { S.seenTown = 1; say('읍내 장터다 — 가을에 여기서 쌀을 판다. 북쪽이 관아', null, 3.4); }
-  touch();
+  touch(); if (G2()) g2Tick(dt);
   const j = job(); if (j && j.key === S.workKey && !S.moving) S.workT += dt; else { S.workT = j && !S.moving ? dt : 0; S.workKey = j ? j.key : ''; }
   S.jobLabel = j && !S.moving ? j.label : j ? j.label + ' — 가만히 서기' : '';
   overBar($('work'), cam, S.px, 2.8, S.pz, j && S.workT > 0.05 ? S.workT / j.need : null);
@@ -709,18 +921,21 @@ function neighborsMove(dt) { for (const k in NB) { const n = NB[k]; if (n.gone) 
     else if (ov && ov[2] === 'help') { const p = ov[3]; if (!n.hw) talk(n.mesh, pick(['품앗이요! 지난겨울 쌀 값이오.', '자네 논 김은 내가 매 주리다!']), 5.6); n.hw = (n.hw || 0) + dt; if (n.hw > 5) { n.hw = 0; n.helpY = S.year; p.weed++; drawPlot(p); ring(p.cx, p.cz, 6, 0x7ad65a); SFX.good(); say(`${n.name}이 품앗이로 우리 논 김을 매 주고 갔다`, null, 3); hud(); } }
     else if (n.p && S.season < 3) { const p = n.p; if (S.season === 0 && p.sow === 'none' && S.st > 12) { p.sow = n.method; p.grow = n.method === 'mo' ? 0.3 : 0.15; drawPlot(p); } if (S.season === 1 && p.weed < 2) p.weed = 2; if (S.season === 2 && p.ripe && !p.cut && S.st > 18) { p.cut = true; p.ripe = false; p.stub = true; drawPlot(p); } }
     n.mesh.position.set(n.x, hop, n.z); walkAnim(n.mesh, S.t * 10 + n.x, mv); workPose(n.mesh, mv ? null : ov ? (ov[2] === 'duty' ? 'dig' : ov[2] === 'help' ? 'weed' : null) : S.season < 3 && n.p ? ['plant', 'weed', 'cut'][S.season] : null, S.t + n.x, dt); }
-  for (const p of plots) { const n = NB[p.farmer]; if (!n || n.gone) continue; const ph = (p.id * 7) % 16; if (S.season === 0 && p.sow === 'none' && S.st > 14 + ph) { p.sow = n.method; p.grow = n.method === 'mo' ? 0.3 : 0.15; drawPlot(p); } if (S.season === 2 && p.ripe && !p.cut && S.st > 26 + ph * 2) { p.cut = true; p.ripe = false; p.stub = true; drawPlot(p); } }
+  for (const p of plots) { const n = NB[p.farmer]; if (!n || n.gone) continue; const ph = (p.id * 7) % 16;
+    if (G2() && p.kind === 'paddy') { if (S.season === 2 && p.cut && !p.barley && S.st > 70 + ph) { p.barley = 'sown'; drawPlot(p); } if (S.season === 0 && p.barley === 'ripe' && S.st > 4 + ph * 0.5) { p.barley = null; p.stub = false; drawPlot(p); } }   /* 이웃도 벼 벤 논에 보리 */ if (S.season === 0 && p.sow === 'none' && S.st > 14 + ph) { p.sow = n.method; p.grow = n.method === 'mo' ? 0.3 : 0.15; drawPlot(p); } if (S.season === 2 && p.ripe && !p.cut && S.st > 26 + ph * 2) { p.cut = true; p.ripe = false; p.stub = true; drawPlot(p); } }
   /* 박 서방: 봄에 양반댁 논을 노린다(내가 먼저 빌리면 다른 논으로) */
-  const B = NB.B; if (!B.gone && S.season === 0 && S.year >= 2 && S.st > 26 && !S.said.brent) { S.said.brent = 1; const free = plots.filter((p) => p.owner === 'lord' && !p.farmer && p.kind === 'paddy'); if (free.length && plots.filter((p) => p.farmer === 'B').length < 6) { const p = free[0]; p.farmer = 'B'; drawPlot(p); ring(p.cx, p.cz, 10, 0xd6564a); say('박 서방이 양반댁 논 한 배미를 먼저 빌렸다!', null, 3); talk(B.mesh, '한발 늦었네, 허허!', 4); } }
+  const B = NB.B; if (!B.gone && S.season === 0 && OPEN() >= 2 && S.st > 26 && !S.said.brent) { S.said.brent = 1; const free = plots.filter((p) => p.owner === 'lord' && !p.farmer && p.kind === 'paddy'); if (free.length && plots.filter((p) => p.farmer === 'B').length < 6) { const p = free[0]; p.farmer = 'B'; drawPlot(p); ring(p.cx, p.cz, 10, 0xd6564a); say(`${B.name}이 양반댁 논 한 배미를 먼저 빌렸다!`, null, 3); talk(B.mesh, '한발 늦었네, 허허!', 4); } }
   crowd.forEach((c, i) => { const P = i < 5 ? TOWN_PTS : NEXT_PTS; if (c.x === undefined) { const q = P[i % P.length]; c.x = q[0] + 2; c.z = q[1] + (q[1] < 130 ? 3 : -3); c.tx = c.x; c.tz = c.z; c.wait = i * 0.8; c.face = 0; }
     const d = dist(c.x, c.z, c.tx, c.tz); if (d > 0.5) { c.x += (c.tx - c.x) / d * 2.8 * dt; c.z += (c.tz - c.z) / d * 2.8 * dt; c.m.rotation.y = -Math.atan2(c.tz - c.z, c.tx - c.x) + Math.PI / 2; walkAnim(c.m, S.t * 8 + i, true); workPose(c.m, null, S.t, dt); }
     else { if (!c.at) { c.at = 1; c.m.rotation.y = c.face; if (Math.random() < 0.45 && dist(S.px, S.pz, c.x, c.z) < 40) talk(c.m, pick(['조금만 깎아 주시오!', '안 되오, 밑지는 장사요!', '이거 얼마요?', '어제보다 올랐네그려.', '덤으로 하나 더 주시오.', '아이고, 비싸다 비싸.', '구경만 하고 가오.', '우리 애가 엿을 좋아해서…']), 2.6); }
       walkAnim(c.m, 0, false); workPose(c.m, i % 2 && c.at ? 'haggle' : null, S.t + i, dt); c.wait -= dt; if (c.wait <= 0) { const q = P[Math.floor(Math.random() * P.length)]; c.tx = q[0] + (Math.random() - 0.5) * 4; c.tz = q[1] + (q[1] < 130 ? 2.6 : -2.6) + (Math.random() - 0.5); c.face = q[1] < 130 ? Math.PI : 0; c.wait = 3 + Math.random() * 5; c.at = 0; } }
     c.m.position.set(c.x, 0, c.z); }); actorsUpdate(dt); }
-function place(dt) { flushPlots(); dressTick(); pMesh.position.set(S.px, S.hopT > 0 ? 0.55 + Math.sin(S.t * 14) * 0.12 : 0, S.pz); pMesh.rotation.y = -S.pdir + Math.PI / 2; walkAnim(pMesh, S.t * (S.running ? 16 : 10), S.moving); pMesh.rotation.x = 0; workPose(pMesh, !S.moving && S.workT > 0.1 ? jobKind(S.workKey) : null, S.t, dt || 0.016); pRing.position.set(S.px, S.view === 3 ? 0.6 : 0.11, S.pz); pRing.scale.setScalar(S.view === 3 ? Math.max(9, (S.mapH || 700) / 55) : 1); pMesh.scale.setScalar(S.view === 3 ? 5 : 1);
-  for (const k in carryM) if (carryM[k]) carryM[k].visible = false; const c = S.carry; if (cartLoad) cartLoad.visible = oxS.on; if (c && carryM[c.k] && !oxS.on) { const m = carryM[c.k]; m.visible = true; m.position.set(S.px - Math.cos(S.pdir) * 0.5, 1.5, S.pz - Math.sin(S.pdir) * 0.5); m.rotation.y = pMesh.rotation.y; }
+function place(dt) { flushPlots(); dressTick(); const PM = G2() && S.meGirl ? pMeshF : pMesh; (PM === pMesh ? pMeshF : pMesh).visible = false; PM.visible = true;   /* 2대에 딸이 이으면 「나」는 여인 */
+  PM.position.set(S.px, S.hopT > 0 ? 0.55 + Math.sin(S.t * 14) * 0.12 : 0, S.pz); PM.rotation.y = -S.pdir + Math.PI / 2; walkAnim(PM, S.t * (S.running ? 16 : 10), S.moving); PM.rotation.x = 0; workPose(PM, !S.moving && S.workT > 0.1 ? jobKind(S.workKey) : null, S.t, dt || 0.016); pRing.position.set(S.px, S.view === 3 ? 0.6 : 0.11, S.pz); pRing.scale.setScalar(S.view === 3 ? Math.max(9, (S.mapH || 700) / 55) : 1); PM.scale.setScalar(S.view === 3 ? 5 : 1);
+  if (place.g !== S.gen) { place.g = S.gen; const on = G2(); for (const m of PORTG) m.visible = on; for (const m of G2PEOPLE) m.visible = on; if (!on) { for (const m of passGang) m.visible = false; wx.rain = false; } }   /* 포구 큰 장은 2대에만 */
+  for (const k in carryM) if (carryM[k]) carryM[k].visible = false; const c = S.carry; if (cartLoad) cartLoad.visible = oxS.on; if (c && carryM[c.k] && !oxS.on) { const m = carryM[c.k]; m.visible = true; m.position.set(S.px - Math.cos(S.pdir) * 0.5, 1.5, S.pz - Math.sin(S.pdir) * 0.5); m.rotation.y = PM.rotation.y; }
   /* 우리 소: 짐을 실으면 멍에를 메고 내 앞 오른쪽에서 걷고, 달구지는 소 뒤에 매달려 끌려온다(전엔 소·나·달구지가 한 줄로 붙어 미끄러졌다) */
-  { const r0 = oxH.rigs[0], load = S.ox && c && (c.k === 'rice' || c.k === 'tobl' || c.k === 'cloth'), fx = Math.cos(S.pdir), fz = Math.sin(S.pdir), x0 = oxS.x, z0 = oxS.z;
+  { const r0 = oxH.rigs[0], load = S.ox && c && (c.k === 'rice' || c.k === 'tobl' || c.k === 'cloth' || c.k === 'gochu'), fx = Math.cos(S.pdir), fz = Math.sin(S.pdir), x0 = oxS.x, z0 = oxS.z;
     if (load) { const tx = S.px + fx * 1.9 - fz * 1.7, tz = S.pz + fz * 1.9 + fx * 1.7;
       if (!oxS.on) { oxS.on = true; oxS.x = tx; oxS.z = tz; oxS.face = Math.atan2(fx, fz); oxS.cx = tx - fx * 3.1; oxS.cz = tz - fz * 3.1; }
       oxS.x += (tx - oxS.x) * Math.min(1, (dt || 0.016) * 5); oxS.z += (tz - oxS.z) * Math.min(1, (dt || 0.016) * 5); }
@@ -731,13 +946,14 @@ function place(dt) { flushPlots(); dressTick(); pMesh.position.set(S.px, S.hopT 
     if (cartM) { if (oxS.on) { const hx = oxS.x - Math.sin(oxS.face) * 0.2, hz = oxS.z - Math.cos(oxS.face) * 0.2, dx = hx - oxS.cx, dz = hz - oxS.cz, l = Math.hypot(dx, dz) || 1; oxS.cx = hx - dx / l * 3.05; oxS.cz = hz - dz / l * 3.05; cartM.position.set(oxS.cx, 0, oxS.cz); cartM.rotation.y = Math.atan2(dx, dz); } else { cartM.position.set(oxS.cx, 0, oxS.cz); cartM.rotation.y = 1.2; } }
     oxPose(r0, { sp: oxS.on ? oxS.sp : 0, t: S.t, dt: dt || 0.016 }); oxPose(oxH.rigs[1], { sp: 0, t: S.t, dt: dt || 0.016, look: Math.sin(S.t * 0.2) * 0.4 }); oxPose(oxH.rigs[2], { sp: 0, t: S.t + 3, dt: dt || 0.016 }); }
   nurseryM.userData.im.visible = S.nursery; nurseryM.visible = S.knowMo;
-  passBar.visible = S.year < 2; portBar.visible = S.year < 3; if (ship) ship.visible = S.year >= 3 && (S.season !== 2 || shipIn());
+  passBar.visible = OPEN() < 2; portBar.visible = OPEN() < 3; if (ship) ship.visible = G2() || (S.year >= 3 && (S.season !== 2 || shipIn()));
   /* 고리 · 팻말 */
   const sn = S.season, play = S.mode === 'play', c2 = S.carry;
-  pads.seed.m.visible = play && sn === 0; pads.nurs.m.visible = play && ((sn === 0 && S.nursery) || (sn === 3 && S.knowMo && !S.nursery)); pads.tobs.m.visible = play && sn === 0 && S.year >= 2;
+  pads.seed.m.visible = play && sn === 0; pads.nurs.m.visible = play && ((sn === 0 && S.nursery) || (sn === 3 && S.knowMo && !S.nursery)); pads.tobs.m.visible = play && sn === 0 && OPEN() >= 2;
   pads.gran.m.visible = play && sn >= 2 && !c2 && (S.rice > FOOD || S.tob > 0 || (S.rice > 0 && !S.taxPaid && sn === 2)); pads.granT.m.visible = false; pads.door.m.visible = play;
-  pads.bo.m.visible = play && sn === 1 && S.bo < 6; pads.work.m.visible = play && sn === 1 && S.labor < 3; pads.cloth.m.visible = play && sn === 1 && S.year >= 2 && !c2;
-  const selling = play && c2 && c2.k === 'rice'; pads.town.m.visible = selling; pads.next.m.visible = (selling || (c2 && c2.k === 'cloth')) && S.year >= 2; pads.port.m.visible = selling && shipIn(); pads.pedd.m.visible = selling && peddler.visible;
+  pads.bo.m.visible = play && sn === 1 && S.bo < 6; pads.work.m.visible = play && sn === 1 && S.labor < 3; pads.cloth.m.visible = play && sn === 1 && OPEN() >= 2 && !G2() && !c2;
+  const selling = play && c2 && c2.k === 'rice'; pads.town.m.visible = selling; pads.next.m.visible = (selling || (c2 && (c2.k === 'cloth' || c2.k === 'gochu'))) && OPEN() >= 2; pads.port.m.visible = selling && shipIn(); pads.pedd.m.visible = selling && peddler.visible;
+  { const g2 = play && G2(); pads.pmkt.m.visible = g2 && (selling || (S.year === 2 && S.c2 === 'self' && !S.tradeBuy && !c2 && sn >= 1)); pads.merch.m.visible = g2 && selling && sn === 2 && c2.n > 0; pads.bseed.m.visible = g2 && (sn === 2 || sn === 3) && !c2 && !!bPlot(); pads.passg.m.visible = g2 && !!c2 && c2.k === 'gochu' && !S.passedY; pads.trust.m.visible = g2 && sn === 1 && S.c2 === 'pedd' && !S.trusted; }
   pads.gwe.m.visible = play && ((sn === 2 && !S.taxPaid) || (sn >= 2 && S.debt > 0 && S.coin > 0 && (S.taxPaid || sn === 3))); pads.duty.m.visible = play && !!S.duty && !S.duty.done; pads.ox.m.visible = play && sn === 3 && !S.ox; pads.paper.m.visible = play && sn === 3 && !S.yangban; pads.lordBuy.m.visible = play && sn === 3;
   for (const k in NB) { const n = NB[k], on = play && sn === 3 && n.trouble && !n.gone; n.sell.m.visible = on && plots.some((p) => p.owner === k); n.help.m.visible = on; }
   for (const p of plots) p.sign.visible = play && sn === 0 && p.owner === 'lord' && !p.farmer;
@@ -747,6 +963,7 @@ function place(dt) { flushPlots(); dressTick(); pMesh.position.set(S.px, S.hopT 
   if (play) { const R2 = 46; if (S.view === 3) put(S.px, 4, S.pz, '📍 나');
     for (const p of plots) { if (dist(S.px, S.pz, p.cx, p.cz) > R2) continue; const who = p.farmer ? WHO_NAME[p.farmer] : '빈 논';
       if (sn === 0 && p.owner === 'lord' && !p.farmer) { put(p.cx - 3.4, 2.2, p.z0 + p.d + 3.4, '반씩'); put(p.cx + 3.4, 2.2, p.z0 + p.d + 3.4, `${FIXED}섬`); put(p.cx, 3.6, p.z0 + p.d + 1.6, '📜 양반댁 논 — 빌려줌'); }
+      else if (p.farmer === 'me' && G2() && p.kind === 'paddy' && (p.barley || (p.cut && (sn === 2 || sn === 3)))) { const bs = c2 && c2.k === 'bseed', n = rowsDone(p); put(p.cx, 3, p.cz, p.barley === 'ripe' ? (sn === 0 ? '🌾 보리 베기' : '보리') : p.barley ? '🌱 보리 심음' : bs ? `🌾 보리 고랑 ${n}/4` : n ? `보리 고랑 ${n}/4` : '보리 심을 자리', (p.barley === 'ripe' && sn === 0) || (bs && !p.barley)); }
       else if (p.farmer === 'me') { const t = sn === 0 ? (p.sow === 'none' ? (p.kind === 'field' ? '🌱 밭 — 담배나 콩' : '🌱 여기 심기') : p.sow === 'mo' ? '모내기 끝' : p.sow === 'jik' ? '씨 뿌림' : '심음') : sn === 1 ? (p.sow === 'none' ? '묵힌 땅' : p.weed >= (p.sow === 'jik' ? 2 : 1) ? '✓ 김맴' : (p.sow === 'jik' && p.weed === 1 && S.st <= SLEN[1] * 0.5 ? '한여름에 한 번 더' : '🌿 김매기')) : sn === 2 ? (p.cut ? '✓ 거둠' : p.ripe ? `🌾 거두기 (${p.yield}섬)` : p.dead ? '말라 죽음' : '') : (p.owner === 'me' ? '우리 논' : '빌린 논');
         if (t) put(p.cx, 3, p.cz, t, (sn === 0 && p.sow === 'none') || (sn === 2 && p.ripe && !p.cut)); }
       else if (dist(S.px, S.pz, p.cx, p.cz) < 20) put(p.cx, 2.6, p.cz, who + (p.owner === 'lord' && p.farmer ? ' (빌림)' : '')); }
@@ -754,9 +971,12 @@ function place(dt) { flushPlots(); dressTick(); pMesh.position.set(S.px, S.hopT 
     const lab = (key, txt, hot) => { const pd = pads[key]; if (!pd.m.visible || dist(S.px, S.pz, pd.x, pd.z) >= 60) return; const under = ca && dist(ca[0], ca[1], pd.x, pd.z) < 1.2; put(pd.x, under ? 0 : 2.4, pd.z + (under ? 3.4 : 0), txt, hot); };
     lab('seed', '볍씨 자루'); lab('nurs', sn === 0 ? '🌱 모 다발' : '🌱 못자리 만들기'); lab('tobs', '담배 모종'); lab('gran', S.rice > FOOD ? `🌾 쌀 지기 (${Math.min(cap(), S.rice - FOOD)}섬 · 먹을 ${FOOD}섬은 남김)${S.tob ? ' + 담배' : ''}` : S.tob ? '담배 지기' : '🌾 먹을 쌀까지 지기'); lab('granT', '담배 지기'); lab('bo', `💧 보 쌓기 ${S.bo}/6`, true); lab('work', '품 팔기 5냥'); lab('cloth', '🧵 베 6냥');
     const tb = c2 && c2.tob ? (w) => ` · 담배 ${tobPrice(w)}냥` : () => '', rp = (w) => (c2 && c2.k === 'rice' && !c2.n ? '' : `${tb('x') ? '쌀 ' : ''}${price(w)}냥`);
-    lab('town', `읍내 장 ${rp('town')}${tb('town')}`); lab('next', c2 && c2.k === 'cloth' ? '베 11냥' : `고개 너머 장 ${rp('next')}${tb('next')}`); lab('port', `⛵ 한양 배(곧 떠난다) ${rp('port')}${tb('port')}`); lab('pedd', `보부상 ${rp('pedd')}${tb('pedd')}`);
+    const jd = (w) => (G2() ? (isJang(w) ? ' · 🗓장날' : ` · 장날 ${JANG_DAYS[w]}`) : '');
+    lab('town', `읍내 장 ${rp('town')}${tb('town')}${jd('town')}`); lab('next', c2 && c2.k === 'cloth' ? '베 11냥' : c2 && c2.k === 'gochu' ? `🌶 고개 너머 장 고추 ${goodsPrice(false)}냥${jd('next')}` : `고개 너머 장 ${rp('next')}${tb('next')}${jd('next')}`);
+    lab('pmkt', selling ? `포구 큰 장 ${rp('port')}${tb('port')}${jd('port')}` : `🌶 고추 한 짐 ${goodsPrice(true)}냥${jd('port')}`); lab('merch', `⛵ 배에 싣기 — 한 섬 ${price('ship')}냥(나중에 셈)`); lab('bseed', '🌾 보리 씨 자루'); lab('passg', '⛰ 고개 앞 — 보부상 무리', true); lab('trust', `🧳 보부상에게 밑천 맡기기`);
+    if (G2()) { if (dist(S.px, S.pz, MERCH[0], MERCH[1]) < 34) put(merchant.position.x, 3.7, merchant.position.z, '포구 큰 상인'); const pt = porters[0].m; if (S.porter && dist(S.px, S.pz, pt.position.x, pt.position.z) < 22) put(pt.position.x, 3.5, pt.position.z, `${S.porter.son} — ${S.porter.dad}네 아들`); if (dist(S.px, S.pz, 257.5, 189.5) < 60 && dist(S.px, S.pz, 257.5, 189.5) > 12) put(257.5, 8, 189.5, '🚩 포구 큰 장'); } lab('port', `⛵ 한양 배(곧 떠난다) ${rp('port')}${tb('port')}`); lab('pedd', `보부상 ${rp('pedd')}${tb('pedd')}`);
     lab('duty', `⚠ 부역 — ${S.duty ? Math.ceil(S.duty.left) : 0}초 안에`, true); if (S.aj && !S.taxPaid) put(S.aj.x, 3.4, S.aj.z, '⚠ 아전 — 세금 독촉', true);
-    lab('gwe', sn === 2 && !S.taxPaid ? `🥁 세금 ${S.taxDue}냥` : `빚 갚기 (남은 빚 ${S.debt}냥)`, true); lab('ox', `🐂 소 ${P_OX}냥`); lab('paper', `📜 임명장 ${P_PAPER}냥`); lab('lordBuy', `논 사기 ${P_LORD}냥`); lab('door', '철 넘기기');
+    lab('gwe', sn === 2 && !S.taxPaid ? `🥁 세금 ${S.taxDue}냥` : `빚 갚기 (남은 빚 ${S.debt}냥)`, true); lab('ox', `🐂 소 ${pOx()}냥`); lab('paper', `📜 임명장 ${P_PAPER}냥`); lab('lordBuy', `논 사기 ${P_LORD}냥`); lab('door', '철 넘기기');
     for (const k in NB) { const n = NB[k]; if (n.sell.m.visible) put(n.sell.x, 2.4, n.sell.z, `논 사기 ${P_NB}냥`); if (n.help.m.visible) put(n.help.x, 2.4, n.help.z, `쌀 ${HELP}섬 꾸어 주기`); if (!n.gone && n.trouble && sn === 3 && dist(S.px, S.pz, n.home[0], n.home[1]) < 60) put(n.home[0], 5, n.home[1] - 3, `🏚 ${n.name}네 — 먹을 것이 떨어졌다`, true); } }
   for (; ti < tags.length; ti++) tags[ti].style.display = 'none';
   { let bi = 0; for (const m of TALKERS) { const tk = m._talk; if (!tk || tk.t <= 0 || !m.visible) continue; tk.t -= dt || 0.016; const d = talks[bi]; if (!d) break; const q = v3.set(m.position.x, tk.h, m.position.z).project(cam); if (!play || q.z > 1 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1 || dist(S.px, S.pz, m.position.x, m.position.z) > 60) continue; bi++; d.style.display = 'block'; d.style.left = ((q.x + 1) / 2) * innerWidth + 'px'; d.style.top = ((1 - q.y) / 2) * innerHeight + 'px'; d.style.opacity = Math.min(1, tk.t * 3); if (d._h !== tk.text) { d.textContent = tk.text; d._h = tk.text; } } for (; bi < talks.length; bi++) talks[bi].style.display = 'none'; }
@@ -808,4 +1028,5 @@ runLoop((dt) => { if (S.mode === 'play' && !PERF.lite && PERF.t < 4) { PERF.t +=
 window.__scene = { S, update, CAMV, scene, PERF, goLite, redraw() { for (const p of plots) drawPlot(p); }, beasts: { dog, hens, oxS, oxM, cartM }, ctl, plots, NB, mine, owned, job, price, rank, pads, shipIn, ACT, extras, get cur() { return curTask; }, guideAt() { return curTask ? routeTo(curTask.at()) : null; }, get TL() { return TL; }, saveGame, readSave, loadGame, readLine, showTitle, famSt, get fam() { return S.fam; }, famGo(plan) { if (plan) for (const m of S.fam) if (plan[m.id]) m.job = plan[m.id]; const b = document.getElementById('famGo'); if (b) b.click(); },
   go() { $('go').click(); S.introT = 99; update(0.01); }, snap(n = 240) { const m = S.mode; if (m === 'title' || m === 'intro') S.mode = 'hold'; for (let i = 0; i < n; i++) view(); S.mode = m; }, info() { renderer.render(scene, cam); const r = renderer.info.render; return { calls: r.calls, tris: r.triangles }; }, view(n) { S.view = n; }, step(sec) { for (let i = 0; i < sec * 30; i++) update(1 / 30); },
   next() { const b = document.querySelector('#ov button'); if (b && $('ov').style.display !== 'none') b.click(); },
-  const: { HOME, GRAN, SEED, NURS, TOBS, DOOR, BO, LORD, TOWN, GWE, PAPER, OX, CLOTH, NEXT, PORT, PEDD, SLEN, P_OX, P_NB, P_LORD, P_PAPER } };
+  startGen2, stopCard, choose(k) { const b = (k && document.querySelector(`#chc .chc[data-k="${k}"]:not(.off)`)) || document.querySelector('#chc .chc.def:not(.off)') || document.querySelector('#chc .chc:not(.off)'); if (b) b.click(); return b ? b.dataset.k : null; }, get choiceKeys() { return [...document.querySelectorAll('#chc .chc')].map((b) => (b.classList.contains('off') ? '-' : '') + b.dataset.k); }, jday, isJang, barleyAt, bPlot, boats: BOATS, merchant, porters, passGang, PORTG,
+  const: { HOME, GRAN, SEED, NURS, TOBS, DOOR, BO, LORD, TOWN, GWE, PAPER, OX, CLOTH, NEXT, PORT, PEDD, SLEN, P_OX, P_NB, P_LORD, P_PAPER, PMKT, MERCH, BSEED, PASSG, PASS } };
