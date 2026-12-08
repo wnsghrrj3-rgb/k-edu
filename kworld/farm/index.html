@@ -69,6 +69,23 @@ body:has(#chc[style*="flex"]) #jang,body:has(#fam[style*="flex"]) #jang{display:
 #ov .stopn{font-weight:900;color:#ffe08a;background:rgba(255,207,77,.12);border-radius:10px;padding:8px 12px}
 @media (max-width:640px){#chc .copts{grid-template-columns:1fr;gap:7px}#chc h2{font-size:19px}#chc .clead{font-size:13.5px}#chc .chc{padding:8px 10px}#chc .chc b{font-size:15.5px}#chc .chc span{font-size:12.5px}#chc .cic{font-size:22px}
 #jang{top:8px;left:10px;right:auto;width:min(230px,calc(100vw - 182px));padding:4px 6px 5px}#jang .jh{display:none}#jang .jd b{font-size:11px}#jang .jd small{font-size:9px}#jang .jt{font-size:10.5px}#ov .g2nb{font-size:12.5px}}
+/* 2대 셋째~다섯째 해: 박자 놀이 · 견주기 카드 · 이야기 카드 · 족보 */
+#rhy{position:fixed;left:50%;bottom:6%;transform:translateX(-50%);width:min(440px,92vw);display:none;background:rgba(14,22,44,.9);color:#fff;border-radius:16px;padding:8px 12px 10px;z-index:7;box-sizing:border-box;text-align:center}
+#rhy .rlab{font-size:14px;line-height:1.4;margin-bottom:6px}#rhy .rlab b{color:#ffcf4d}
+#rhy .rbar{position:relative;height:18px;border-radius:9px;background:rgba(255,255,255,.14);margin:0 4px 8px}
+#rhy .rzone{position:absolute;left:37%;width:26%;top:0;bottom:0;border-radius:9px;background:rgba(122,214,90,.45);outline:2px solid #7ad65a}
+#rhy .rdot{position:absolute;top:-4px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#ffcf4d;box-shadow:0 0 10px rgba(255,207,77,.8);left:0}
+#rhy button{font:inherit;font-size:20px;font-weight:900;padding:9px 30px;border-radius:14px;border:0;background:#ff9a4a;color:#2a1608;cursor:pointer;touch-action:manipulation}
+#rhy .rfx{display:inline-block;min-width:110px;margin-left:10px;font-weight:900;font-size:16px;opacity:0;transition:opacity .15s}#rhy .rfx.good{opacity:1;color:#b8f0a0}#rhy .rfx.miss{opacity:1;color:#ffc4b0}
+#chc .cmph{font-size:16px;font-weight:900;color:#ffe08a;background:rgba(255,207,77,.12);border-radius:10px;padding:8px 12px;margin:4px 0 10px;line-height:1.5}
+#chc .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}#chc .cmpc{border-radius:14px;padding:9px 12px;background:rgba(255,255,255,.07)}
+#chc .cmpc h3{margin:0 0 6px;font-size:16px}#chc .cmpc p{margin:3px 0;font-size:14px;line-height:1.45}
+#chc .cmpc.l{border:2px solid rgba(255,140,120,.5)}#chc .cmpc.l h3{color:#ffc4b0}#chc .cmpc.r{border:2px solid rgba(122,214,90,.55)}#chc .cmpc.r h3{color:#b8f0a0}
+#chc .cok{display:block;margin:12px auto 0;font:inherit;font-size:18px;font-weight:900;padding:10px 34px;border-radius:14px;border:0;background:#ffcf4d;color:#2a2008;cursor:pointer}
+#chc .tlk p{margin:5px 0;font-size:15.5px;line-height:1.5;background:rgba(255,255,255,.06);border-radius:10px;padding:6px 10px}#chc .tlk b{color:#ffcf4d;margin-right:6px}
+#ov .jokbo{text-align:left;font-size:15px;line-height:1.75;background:rgba(255,235,170,.1);border:1px solid rgba(255,207,77,.35);border-radius:10px;padding:8px 12px;margin:8px 0}
+.tag small{font-size:11px;font-weight:700}
+@media (max-width:640px){#chc .cmp{grid-template-columns:1fr;gap:7px}#chc .cmph{font-size:14px}#chc .cmpc p{font-size:13px}#chc .tlk p{font-size:13.5px}#rhy{bottom:188px}#rhy .rlab{font-size:12.5px}#rhy button{font-size:18px;padding:10px 26px}#ov .jokbo{font-size:13.5px}}
 </style>
 </head>
 <body>
@@ -82,6 +99,7 @@ body:has(#chc[style*="flex"]) #jang,body:has(#fam[style*="flex"]) #jang{display:
 <div id="chc"></div>
 <div id="jang"></div>
 <div id="jobl"></div>
+<div id="rhy"><div class="rlab"></div><div class="rbar"><i class="rzone"></i><i class="rdot"></i></div><button id="rhyB">영차!</button><span class="rfx"></span></div>
 <div id="right"><span id="rot"><button class="pill rb" id="bL">⟲</button><button class="pill rb" id="bR">⟳</button></span><button class="pill" id="bView">👁 위에서</button></div>
 <div id="goal"></div>
 <div class="bar" id="work"><i></i></div>
@@ -97,6 +115,6 @@ body:has(#chc[style*="flex"]) #jang,body:has(#fam[style*="flex"]) #jang{display:
   <p class="keys" id="keys">방향키 걷기 · Shift 뛰기 · 노란 고리나 논 <b>안에 가만히 서면</b> 그 일을 한다<br>V 시점 바꾸기(가까이 · 어깨 너머 · 온 고을 지도 · 논이 한눈에 드는 높이서) · Q/E 돌려 보기 · 휠 당겨 보기<br>철이 바뀔 때마다 저장된다(로그인한 자리) — 다음에 「이어서 하기」</p>
   <button id="go">첫 번째 해 봄으로</button>
 </div></div>
-<script type="module" src="./farm.js?v=26"></script>
+<script type="module" src="./farm.js?v=27"></script>
 </body>
 </html>

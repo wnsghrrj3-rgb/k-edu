@@ -28,7 +28,9 @@ export const FAMILY0 = () => [
   { id: 'kkot', name: '꽃님', rel: '딸', age0: 9, girl: true, shirt: 0xf4e6b4, chima: 0x34467e, hat: 'bun', sc: 0.76 }].map((m) => ({ ...m, job: null, ill: false, did: {}, edu: 0, sold: 0 }));
 export const JOBS = {
   non: { t: '논일', ic: '🌾' }, bat: { t: '밭일', ic: '🥬' }, bae: { t: '베 짜기', ic: '🧵' }, so: { t: '소 돌보기', ic: '🐂' },
-  pum: { t: '품팔이', ic: '🪙' }, jang: { t: '장에 가기', ic: '🧺' }, seodang: { t: '서당', ic: '📖' }, jip: { t: '집 지키기', ic: '🏠' } };
+  pum: { t: '품팔이', ic: '🪙' }, jang: { t: '장에 가기', ic: '🧺' }, seodang: { t: '서당', ic: '📖' }, jip: { t: '집 지키기', ic: '🏠' },
+  hwa: { t: '화성 일꾼', ic: '🪨' } };   /* 2대 셋째 해 여름에만(A-5 「화성 일꾼(2대)」) — 칩은 ctx.order 에 있을 때만 보인다 */
+export const HWA_PAY = { kid: 10, adult: 14 };   /* 식구를 화성에 보내면 철 끝에 받는 품삯(꾸민 값) */
 export const JOB_ORDER = ['non', 'bat', 'bae', 'so', 'pum', 'jang', 'seodang', 'jip'];
 export const EDU_NEED = 4;   /* 서당 네 철이면 글을 깨친다(📖) */
 export const ageOf = (m, year) => m.age0 + year - 1;
@@ -42,6 +44,7 @@ export function jobWhy(m, j, c) { const a = ageOf(m, c.year), sn = c.season;
   if (j === 'pum') return a < 14 ? '아직 어리다(열네 살부터)' : null;
   if (j === 'jang') return sn < 2 ? '팔 것은 가을부터' : a < 15 ? '아직 어리다(열다섯 살부터)' : null;
   if (j === 'seodang') return a > 15 ? '다 큰 사람은 서당에 안 간다' : null;
+  if (j === 'hwa') return !c.hwa ? '화성 일은 셋째 해 여름 한 철' : a < 14 ? '아직 어리다(열네 살부터)' : null;
   return null; }
 /* 고르기 전에 무엇을 얻고 잃는지 */
 export function jobGain(m, j, c) { const a = ageOf(m, c.year), sn = c.season, kid = a < 15;
@@ -52,6 +55,7 @@ export function jobGain(m, j, c) { const a = ageOf(m, c.year), sn = c.season, ki
   if (j === 'pum') return `+${(kid ? 4 : 6) / (sn === 3 ? 2 : 1)}냥`;
   if (j === 'jang') return '남는 쌀과 베를 읍내에 판다';
   if (j === 'seodang') return `글 ${Math.min(EDU_NEED, m.edu + (sn === 3 ? 2 : 1))}/${EDU_NEED} · 일손 하나 빈다`;
+  if (j === 'hwa') return `품삯 +${kid ? HWA_PAY.kid : HWA_PAY.adult}냥 · 돌 다듬는 솜씨`;
   return sn === 3 ? '아픈 식구를 돌본다' : '닭·텃밭 — 쌀 +1섬'; }
 /* 아무것도 고르지 않았을 때(가만히 눌러도) 이렇게 나눈다 */
 export function jobDefault(m, c) { const sn = c.season, ok = (j) => !jobWhy(m, j, c);
@@ -62,7 +66,7 @@ export function jobDefault(m, c) { const sn = c.season, ok = (j) => !jobWhy(m, j
 /* 클 때 한 일 → 물려받으면 첫 능력(A-10 3) */
 export function heirSkill(m) { const d = m.did || {}, s = (k) => d[k] || 0;
   if (m.edu >= EDU_NEED) return { k: 'geul', t: '📖 글을 안다', why: `서당 ${s('seodang')}철` };
-  const best = [['non', '🌾 논일 솜씨', '논일'], ['jang', '🪙 장사 눈', '장에 가기'], ['pum', '🪙 장사 눈', '품팔이'], ['bae', '🧵 베 짜는 솜씨', '베 짜기'], ['so', '🐂 소 다루는 솜씨', '소 돌보기'], ['bat', '🥬 밭 솜씨', '밭일']].sort((x, y) => s(y[0]) - s(x[0]))[0];
+  const best = [['non', '🌾 논일 솜씨', '논일'], ['jang', '🪙 장사 눈', '장에 가기'], ['pum', '🪙 장사 눈', '품팔이'], ['bae', '🧵 베 짜는 솜씨', '베 짜기'], ['so', '🐂 소 다루는 솜씨', '소 돌보기'], ['bat', '🥬 밭 솜씨', '밭일'], ['hwa', '🪨 돌 다듬는 솜씨', '화성 일']].sort((x, y) => s(y[0]) - s(x[0]))[0];
   return s(best[0]) ? { k: best[0], t: best[1], why: `${best[2]} ${s(best[0])}철` } : { k: 'jip', t: '🤝 이웃과 잘 지낸다', why: `집 지키기 ${s('jip')}철` }; }
 
 /* ───── 식구 일 나누기 카드 ───── */
@@ -70,7 +74,7 @@ export function famCard(el, { title, last, fam, ctx, onDone, me }) {
   const draw = () => {
     el.innerHTML = `<div class="fbox"><h2>🏠 식구 일 나누기 <small>${title}</small></h2>${last ? `<p class="flast">${last}</p>` : ''}` +
       fam.map((m, i) => `<div class="mem"><div class="who"><b>${m.name}</b> ${m.rel} · ${ageOf(m, ctx.year)}살${m.edu ? ` · 📖 ${Math.min(m.edu, EDU_NEED)}/${EDU_NEED}${m.edu >= EDU_NEED ? ' 글을 안다' : ''}` : ''}${m.ill ? ' · <span class="ill">🤒 앓아누웠다</span>' : ''}</div><div class="chips">` +
-        JOB_ORDER.map((j) => { const why = jobWhy(m, j, ctx), on = m.job === j; return `<button data-i="${i}" data-j="${j}" class="${on ? 'on' : ''}${why ? ' off' : ''}" ${why ? 'disabled' : ''}>${JOBS[j].ic} ${JOBS[j].t}<small>${why || jobGain(m, j, ctx)}</small></button>`; }).join('') + '</div></div>').join('') +
+        (ctx.order || JOB_ORDER).map((j) => { const why = jobWhy(m, j, ctx), on = m.job === j; return `<button data-i="${i}" data-j="${j}" class="${on ? 'on' : ''}${why ? ' off' : ''}" ${why ? 'disabled' : ''}>${JOBS[j].ic} ${JOBS[j].t}<small>${why || jobGain(m, j, ctx)}</small></button>`; }).join('') + '</div></div>').join('') +
       `<p class="fme">🧑‍🌾 ${me || '나 — 가장 급한 일에 직접 붙는다(위의 길잡이 카드)'}</p><button id="famGo">이대로 — ${title.split('·').pop().trim()} 시작</button></div>`;
     el.querySelectorAll('.chips button:not(.off)').forEach((b) => { b.onclick = () => { fam[+b.dataset.i].job = b.dataset.j; fam[+b.dataset.i].mine = true; draw(); }; });
     el.querySelector('#famGo').onclick = () => { el.style.display = 'none'; onDone(); }; };

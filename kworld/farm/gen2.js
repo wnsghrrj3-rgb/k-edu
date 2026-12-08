@@ -1,9 +1,11 @@
-/* 「한 집안 백 년」 2대 · 정조 임금 때 — 표와 화면 조각(2026-12-08, 설계 ② A-8 · A-12 · A-14 차례 2)
+/* 「한 집안 백 년」 2대 · 정조 임금 때 — 표와 화면 조각(2026-12-08, 설계 ② A-8 · A-12 · A-14 차례 2 · 차례 3)
    놀이 규칙은 farm.js(2대 갈래는 S.gen === 2 로 가른다), 여기는 식구 · 값 · 장날 · 고르기 카드만.
    사실 / 꾸민 것: 장시가 닷새마다 · 보부상 · 상평통보 · 벼 벤 논에 보리 = 지도서 5-2 p.209~212.
-   포구 · 배로 쌀 실어 보내기 · 포구 큰 상인 · 고개 도둑 소문 · 모든 값과 이름 = 꾸민 것(✋ README). */
+   포구 · 배로 쌀 실어 보내기 · 포구 큰 상인 · 고개 도둑 소문 · 모든 값과 이름 = 꾸민 것(✋ README).
+   차례 3(셋째~다섯째 해): 실학(p216~217) · 한글 소설과 전기수(p222) · 판소리 · 탈놀이(p224) · 서당 = 지도서.
+   수원 화성을 쌓은 일 · 품삯 · 거중기 · 임금이 돌아가신 일 · 흉년의 곳간 · 수차 · 모든 값과 이름 = 교과서 밖 / 꾸민 것(✋ README). */
 
-export const GEN2_OPEN_YEARS = 2;   /* 이번 차례(A 차례 2)에 열린 2대의 해 — 셋째 해(화성 소식)부터는 다음 차례 */
+export const GEN2_OPEN_YEARS = 5;   /* 2대는 다섯 해 모두 열렸다(A 차례 3) — 다섯째 해 끝에 물려주기, 3대는 다음 차례 */
 
 /* ───── 2대 식구: 물려받은 아이가 「나」, 짝 하나와 아이 둘 ───── */
 export function FAMILY2(heir) {
@@ -53,5 +55,25 @@ export function choiceCard(el, { title, lead, opts, hist, made, onPick }) {
       `<span class="cg">➕ ${o.gain}</span><span class="cl">➖ ${o.lose}</span>${o.risk ? `<span class="cr">⚠ ${o.risk}</span>` : ''}${o.off ? `<em>${o.off}</em>` : o.note ? `<em class="cn">${o.note}</em>` : ''}</button>`).join('') +
     `</div>${hist ? `<p class="chist">📜 ${hist}</p>` : ''}${made ? `<p class="cmade">꾸민 것 — ${made}</p>` : ''}</div>`;
   el.querySelectorAll('.chc:not(.off)').forEach((b) => { b.onclick = () => { el.style.display = 'none'; onPick(b.dataset.k); }; });
+  el.style.display = 'flex';
+}
+
+/* ───── 차례 3 — 셋째 해 「화성을 쌓는다는 소식」 · 넷째 해 「구경과 글」 · 다섯째 해 「흉년」(값은 모두 꾸민 것) ───── */
+export const HWA = { lift: 3, dress: 2, liftN: 4, dressN: 3, dressMax: 6, skillN: 3 };   /* 돌 하나 올리면 3냥 · 하나 다듬으면 2냥 · 셋 넘게 다듬으면 돌 다듬는 솜씨 */
+export const C4 = { seodang: 6, show: 2, shop: 40, till: [6, 6, 6, 4] };                 /* 서당 사례 · 구경 값 · 포구 가게 밑천 · 가게가 철마다 버는 돈 */
+export const FAMINE = 1.45;                                                              /* 흉년 겨울 쌀값(장날 값 × 1.45) */
+export const LEARN = { sucha: { t: '수차(물레바퀴)로 물 퍼 올리기', ic: '💧', d: '가뭄이 들어도 우리 논에 물을 댄다' }, geoleum: { t: '거름 넉넉히 만들어 주기', ic: '🌱', d: '우리 논마다 해마다 쌀 +1섬' } };
+export const C_NAME = { c3: { go: '한 철 내가 화성에 일하러 갔다', fam: '식구를 화성에 보냈다', no: '화성에 가지 않고 농사에 힘썼다' }, c4: { seodang: '아이들을 서당에 보냈다', show: '한글 소설과 탈놀이를 구경했다', land: '논을 샀다', trade: '포구 큰 장에 작은 가게를 냈다' }, c5: { open: '흉년에 곳간을 열었다', sell: '쌀값이 오를 때 팔았다', shut: '흉년에 문을 닫았다' } };
+/* 견주는 카드(셋째 해: 1대의 부역 ↔ 2대의 화성 일) — 왼쪽 · 오른쪽 두 칸, 단추 하나 */
+export function compareCard(el, { title, head, left, right, foot, made, btn, onOk }) {
+  const col = (c, k) => `<div class="cmpc ${k}"><h3>${c.h}</h3>${c.rows.map((r) => `<p>${r}</p>`).join('')}</div>`;
+  el.innerHTML = `<div class="cbox"><h2>${title}</h2>${head ? `<p class="cmph">${head}</p>` : ''}<div class="cmp">${col(left, 'l')}${col(right, 'r')}</div>${foot ? `<p class="chist">📜 ${foot}</p>` : ''}${made ? `<p class="cmade">${made}</p>` : ''}<button class="cok" data-k="ok">${btn}</button></div>`;
+  el.querySelector('.cok').onclick = () => { el.style.display = 'none'; onOk(); };
+  el.style.display = 'flex';
+}
+/* 장면 한 장(선비와의 이야기 · 탈놀이 · 전기수 끝) — 말 한 줄들 + 단추 */
+export function talkCard(el, { title, lines, foot, made, btn, onOk }) {
+  el.innerHTML = `<div class="cbox"><h2>${title}</h2><div class="tlk">${lines.map(([who, t]) => `<p><b>${who}</b> ${t}</p>`).join('')}</div>${foot ? `<p class="chist">📜 ${foot}</p>` : ''}${made ? `<p class="cmade">${made}</p>` : ''}<button class="cok" data-k="ok">${btn}</button></div>`;
+  el.querySelector('.cok').onclick = () => { el.style.display = 'none'; onOk(); };
   el.style.display = 'flex';
 }
