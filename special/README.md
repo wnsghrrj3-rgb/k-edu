@@ -32,3 +32,7 @@ blender -b --python special/store/tools/make_people.py -- special/store/assets
 - `store/?sense=high` 가장 높은 연출 · 붙이지 않으면 가장 낮은 연출. 낮은 쪽은 색의 진하기와 움직임만 줄인다.
 - `store/?q=low|mid|high` 그림 품질을 고정한다. 붙이지 않으면 기기에 맞춰 스스로 낮춘다.
 - 기기에 저장되는 것: `kedu-sp:profiles:v1` · `kedu-sp:log:v1:<아이 id>`. 밖으로 보내지 않는다.
+
+## 홈 (`/special/`)
+
+`index.html` + `home.js`. 첫 장면은 `store/scene.js` 를 그대로 불러 가게 앞을 살려 둔 것이다(누를 것 없음, 소리 없음, 잎이 조금 흔들림). 문 카드의 그림 `img/door_scenes.jpg` 는 편의점 장면에서 찍었다. 설계: 핸드오프 `special/특수교육_홈과_구조_설계_v1.md`.

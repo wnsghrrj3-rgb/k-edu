@@ -2,11 +2,80 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>편의점에서 우유 사기</title>
-<meta http-equiv="refresh" content="0; url=store/">
-<script>location.replace('store/' + location.search);</script>
-<style>html, body { margin: 0; height: 100%; background: #dfe7ea; }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>특수교육 영역</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { width: min(1180px, 100% - 40px); margin: 0 auto; }
+  /* 머리줄: 왼쪽 이름, 오른쪽 소개 · 선생님 */
+  header { height: 60px; display: flex; align-items: center; justify-content: space-between; }
+  header .name { font-weight: 800; font-size: 19px; letter-spacing: -0.01em; }
+  header nav { display: flex; gap: 22px; font-size: 16px; font-weight: 600; }
+  header nav span { color: rgba(31, 42, 48, 0.62); }
+  /* 첫 장면: 살아 있는 3D. 편의점 앞 거리 */
+  #hero { position: relative; height: clamp(340px, 62vh, 760px); background: #dfe7ea; overflow: hidden; }
+  #hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s ease; }
+  #hero.live canvas { opacity: 1; }
+  #hero.still { background: #dfe7ea url(img/door_scenes.jpg) center / cover no-repeat; }
+  #hero .say { position: absolute; left: max(20px, calc((100% - 1180px) / 2)); bottom: clamp(18px, 4vh, 40px); max-width: min(440px, calc(100% - 40px)); padding: clamp(16px, 2.6vh, 26px) clamp(18px, 2.4vw, 30px); background: rgba(255, 255, 255, 0.72); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 22px; box-shadow: 0 10px 30px rgba(31, 42, 48, 0.18); }
+  #hero .say b { display: block; font-size: clamp(14px, 1.9vh, 17px); color: var(--key); font-weight: 800; }
+  #hero .say p { margin: 6px 0 0; font-size: clamp(22px, 3.6vh, 34px); line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; word-break: keep-all; }
+  #hero .say a { display: inline-block; margin-top: clamp(12px, 2vh, 18px); padding: 13px 24px; border-radius: 14px; background: var(--key); color: #fff; font-size: clamp(16px, 2.1vh, 18px); font-weight: 700; }
+  #hero .say a:focus-visible, .door:focus-visible, footer a:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
+  /* 문: 열린 영역만 카드로. 그림이 카드의 3분의 2 이상 */
+  main { padding: clamp(22px, 4vh, 40px) 0 0; }
+  .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .doors.one { grid-template-columns: minmax(0, 560px); }
+  .door { display: block; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 20px rgba(31, 42, 48, 0.1); }
+  .door .pic { aspect-ratio: 16 / 9; overflow: hidden; }
+  .door img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
+  .door:hover img, .door:active img { transform: scale(1.03); }
+  .door .txt { padding: 14px 20px 16px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; }
+  .door h2 { margin: 0; font-size: clamp(20px, 2.6vh, 24px); letter-spacing: -0.01em; }
+  .door p { margin: 0; grid-column: 1; font-size: clamp(15px, 2vh, 17px); color: rgba(31, 42, 48, 0.78); }
+  .door .n { grid-row: 1; grid-column: 2; font-size: 14px; font-weight: 700; color: var(--key); }
+  .soon { margin: clamp(18px, 3vh, 28px) 0 0; font-size: clamp(14px, 1.9vh, 16px); line-height: 1.7; color: rgba(31, 42, 48, 0.78); word-break: keep-all; }
+  .soon b { color: var(--ink); margin-right: 10px; }
+  .soon span { white-space: nowrap; }
+  .soon span + span::before { content: '·'; margin: 0 10px; color: rgba(31, 42, 48, 0.4); }
+  .soon i { font-style: normal; font-weight: 700; color: var(--ink); margin-right: 6px; }
+  .trust { margin: clamp(22px, 4vh, 40px) 0 0; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
+  footer { margin-top: clamp(22px, 4vh, 40px); border-top: 1px solid rgba(31, 42, 48, 0.12); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 16px 0 26px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
+  footer a { text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 900px) { .doors, .doors.one { grid-template-columns: 1fr; } .soon span { white-space: normal; display: block; } .soon span + span::before { content: none; } .soon b { display: block; } }
+  @media (prefers-reduced-motion: reduce) { .door img, #hero canvas { transition: none; } }
+</style>
+<script type="importmap">{ "imports": { "three": "../labs/vendor/three185/three.module.min.js", "three/addons/": "../labs/vendor/three185/addons/" } }</script>
 </head>
-<body></body>
+<body>
+<header class="wrap">
+  <a class="name" href="./">특수교육 영역</a>
+  <nav aria-label="홈"><span>소개</span><span>선생님</span></nav>
+</header>
+<section id="hero" aria-label="편의점 앞 거리">
+  <canvas id="view" aria-hidden="true"></canvas>
+  <div class="say">
+    <b>특수교육 영역</b>
+    <p>진짜 가게에 가기 전에,<br>미리 가 보는 곳</p>
+    <a href="store/?mode=explain">하루 둘러보기</a>
+  </div>
+</section>
+<main class="wrap">
+  <div class="doors one">
+    <a class="door" href="store/">
+      <div class="pic"><img src="img/door_scenes.jpg" alt="편의점 계산대 앞에 선 아이" width="1200" height="675"></div>
+      <div class="txt"><h2>장면</h2><span class="n">1개 열림</span><p>생활 속 상황을 미리 연습해요</p></div>
+    </a>
+  </div>
+  <p class="soon"><b>곧 열리는 문</b><span><i>교실 도구</i>하루 종일 켜 두고 써요</span><span><i>몸과 조절</i>몸을 움직여 마음을 가라앉혀요</span><span><i>선생님</i>아이를 더 잘 알게 돼요</span><span><i>가정</i>집에서도 이어 가요</span></p>
+  <p class="trust">수업 보조 도구 · 현장 검증 예정 · 검증된 지도법에 근거</p>
+</main>
+<footer><div class="wrap"><span>만든 곳 케이에듀</span><a href="/">케이에듀로 가기</a><a href="/privacy/">개인정보 안내</a></div></footer>
+<script type="module" src="home.js?v=1"></script>
+</body>
 </html>
