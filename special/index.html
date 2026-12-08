@@ -28,7 +28,7 @@
   #hero .say a:focus-visible, .door:focus-visible, footer a:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
   /* 문: 열린 영역만 카드로. 그림이 카드의 3분의 2 이상 */
   main { padding: clamp(22px, 4vh, 40px) 0 0; }
-  .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
   .doors.one { grid-template-columns: minmax(0, 560px); }
   .door { display: block; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 20px rgba(31, 42, 48, 0.1); }
   .door .pic { aspect-ratio: 16 / 9; overflow: hidden; }
@@ -36,7 +36,7 @@
   .door:hover img, .door:active img { transform: scale(1.03); }
   .door .txt { padding: 14px 20px 16px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; }
   .door h2 { margin: 0; font-size: clamp(20px, 2.6vh, 24px); letter-spacing: -0.01em; }
-  .door p { margin: 0; grid-column: 1; font-size: clamp(15px, 2vh, 17px); color: rgba(31, 42, 48, 0.78); }
+  .door p { margin: 0; grid-column: 1 / -1; word-break: keep-all; font-size: clamp(15px, 2vh, 17px); color: rgba(31, 42, 48, 0.78); }
   .door .n { grid-row: 1; grid-column: 2; font-size: 14px; font-weight: 700; color: var(--key); }
   .soon { margin: clamp(18px, 3vh, 28px) 0 0; font-size: clamp(14px, 1.9vh, 16px); line-height: 1.7; color: rgba(31, 42, 48, 0.78); word-break: keep-all; }
   .soon b { color: var(--ink); margin-right: 10px; }
@@ -49,15 +49,16 @@
   footer { margin-top: clamp(22px, 4vh, 40px); border-top: 1px solid rgba(31, 42, 48, 0.12); }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 16px 0 26px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
   footer a { text-decoration: underline; text-underline-offset: 3px; }
-  @media (max-width: 900px) { .doors, .doors.one { grid-template-columns: 1fr; } .soon span { white-space: normal; display: block; } .soon span + span::before { content: none; } .soon b { display: block; } }
+  @media (max-width: 900px) { .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .soon span { white-space: normal; display: block; } .soon span + span::before { content: none; } .soon b { display: block; } }
   @media (prefers-reduced-motion: reduce) { .door img, #hero canvas { transition: none; } }
+  @media (max-width: 520px) { .doors { grid-template-columns: 1fr; } }
 </style>
 <script type="importmap">{ "imports": { "three": "../labs/vendor/three185/three.module.min.js", "three/addons/": "../labs/vendor/three185/addons/" } }</script>
 </head>
 <body>
 <header class="wrap">
   <a class="name" href="./">특수교육 영역</a>
-  <nav aria-label="홈"><a href="about/">소개</a><span>선생님</span></nav>
+  <nav aria-label="홈"><a href="about/">소개</a><a href="teacher/">선생님</a></nav>
 </header>
 <section id="hero" aria-label="편의점 앞 거리">
   <canvas id="view" aria-hidden="true"></canvas>
@@ -68,13 +69,25 @@
   </div>
 </section>
 <main class="wrap">
-  <div class="doors one">
+  <div class="doors">
     <a class="door" href="scenes/">
       <div class="pic"><img src="img/door_scenes.jpg" alt="편의점 계산대 앞에 선 아이" width="1200" height="675"></div>
       <div class="txt"><h2>장면</h2><span class="n">1개 열림</span><p>생활 속 상황을 미리 연습해요</p></div>
     </a>
+    <a class="door" href="move/landscape/">
+      <div class="pic"><img src="img/door_move.jpg" alt="해가 떠오르는 새벽 바다" width="1280" height="720" loading="lazy"></div>
+      <div class="txt"><h2>몸과 조절</h2><span class="n">그림만 열림</span><p>몸을 움직여 마음을 가라앉혀요</p></div>
+    </a>
+    <a class="door" href="teacher/">
+      <div class="pic"><img src="img/kids/sol.jpg" alt="가게 앞에 서 있는 아이" width="720" height="540" loading="lazy" style="object-position: 30% 22%"></div>
+      <div class="txt"><h2>선생님</h2><span class="n">예시 화면</span><p>아이를 더 잘 알게 돼요</p></div>
+    </a>
+    <a class="door" href="family/">
+      <div class="pic"><img src="img/family_today.jpg" alt="계산대 앞에 줄을 선 아이" loading="lazy"></div>
+      <div class="txt"><h2>가정</h2><span class="n">예시 화면</span><p>집에서도 이어 가요</p></div>
+    </a>
   </div>
-  <p class="soon"><b>곧 열리는 문</b><span><i>교실 도구</i>하루 종일 켜 두고 써요</span><span><i>몸과 조절</i>몸을 움직여 마음을 가라앉혀요</span><span><i>선생님</i>아이를 더 잘 알게 돼요</span><span><i>가정</i>집에서도 이어 가요</span></p>
+  <p class="soon"><b>곧 열리는 문</b><span><i>교실 도구</i>하루 종일 켜 두고 써요</span></p>
   <p class="trust"><a href="about/">수업 보조 도구 · 현장 검증 예정 · 검증된 지도법에 근거</a></p>
 </main>
 <footer><div class="wrap"><span>만든 곳 케이에듀</span><a href="/">케이에듀로 가기</a><a href="/privacy/">개인정보 안내</a></div></footer>
