@@ -41,7 +41,7 @@ export function gesture(name, a = 1, t = 0, opt = {}) {
     const k = ease(a), s = Math.sin(t * Math.PI * 2 / (opt.period || 1.3)), arm = opt.arm === 'L' ? 'L' : 'R';
     P[arm] = { u: mix3(REST.u, [0.80, 0.22, 0.26], k), f: mix3(REST.f, [0.22 + 0.42 * s, 0.90, 0.20], k) };
   } else if (name === 'squat') {
-    const k = ease(a); P.squat = k; P.lean = 0.16 * k; both(mix3(REST.u, [0.20, -0.72, 0.62], k), mix3(REST.f, [0.02, -0.30, 0.95], k));
+    const k = ease(a); P.squat = k; P.lean = 0.30 * k; both(mix3(REST.u, [0.20, -0.72, 0.62], k), mix3(REST.f, [0.02, -0.30, 0.95], k));
   }
   return P;
 }
@@ -100,8 +100,8 @@ function makeActor(src, idle, look = {}) {
     for (const sd of ['L', 'R']) { C[sd].u = mix3(C[sd].u, T[sd].u, k); C[sd].f = mix3(C[sd].f, T[sd].f, k); }
     C.squat += ((T.squat || 0) - C.squat) * k; C.lean += ((T.lean || 0) - C.lean) * k;
     // 앉기: 골반을 내리고, 무릎을 앞으로 굽히고, 발은 땅에 그대로
-    const sq = clamp01(C.squat), al = sq * 68 * D, be = Math.asin(Math.min(1, (L1 * Math.sin(al)) / L2));
-    B.hips.position.y -= L1 * (1 - Math.cos(al)) + L2 * (1 - Math.cos(be));
+    const sq = clamp01(C.squat), al = sq * 68 * D, be = sq * 27 * D;      // 넓적다리는 앞으로, 정강이는 조금 앞으로 기울고, 엉덩이는 뒤로 빠진다
+    B.hips.position.y -= L1 * (1 - Math.cos(al)) + L2 * (1 - Math.cos(be)); B.hips.position.z -= L1 * Math.sin(al) - L2 * Math.sin(be);
     if (C.lean > 0.002) aim(B.spine, B.chest, tv.copy(UP).multiplyScalar(Math.cos(C.lean * 1.3)).addScaledVector(A.fwd, Math.sin(C.lean * 1.3)).normalize());
     if (sq > 0.002) for (const [sd, s] of [['L', -1], ['R', 1]]) {
       const th = B['thigh.' + sd], sh = B['shin.' + sd], ft = B['foot.' + sd], o = 0.16 * Math.sin(al);
@@ -123,4 +123,29 @@ function makeActor(src, idle, look = {}) {
     holder.updateMatrixWorld(true);
   }
   return A;
+}
+
+// ── 몸짓을 해 보이는 사람(친구, 그리고 카드를 눌렀을 때의 주인공). 느리고 크고 또렷하게, 시작하기 전에 잠깐 가만히 선다.
+//   p.do('up', { still, dur })  →  가만히 → 천천히 몸짓 → 한 채로 있는다     p.release()  →  천천히 내린다
+//   p.tick(dt) 뒤에 p.pose(몸짓) · p.level{ up, open, push, squat, clap, wave } · p.events['clap' | 'stand' | 'pushed'] · p.name · p.a
+export function createPerformer(opt = {}) {
+  const P = { name: null, a: 0, to: 0, dur: 1.8, still: 0, t: 0, ph: 0, next: null, events: [], level: { up: 0, open: 0, push: 0, squat: 0, clap: 0, wave: 0 }, pose: restPose(), arm: opt.arm || 'R', phase: opt.ph || 0, slow: 1, waving: false, reps: 0, holdT: 0 };
+  P.do = (name, o = {}) => { if (P.name === name && P.to === 1) return; const job = { name, still: o.still ?? 0.7, dur: o.dur ?? 1.8, amount: o.amount ?? 1 }; if (P.name && P.a > 0.02 && P.name !== name) { P.to = 0; P.next = job; } else start(job); };
+  function start(j) { P.name = j.name; P.to = j.amount; P.dur = j.dur; P.still = P.a > 0.02 ? 0 : j.still; P.ph = 0; P.reps = 0; P.holdT = 0; P.next = null; }
+  P.release = (dur) => { P.to = 0; P.next = null; if (dur) P.dur = dur; };
+  P.set = (name, a) => { P.name = name; P.a = P.to = a; P.still = 0; P.next = null; };      // 값을 바로 넣는다(따라 하는 친구)
+  P.tick = (dt) => {
+    P.t += dt; P.events.length = 0; const sl = P.slow;
+    if (P.still > 0) P.still -= dt; else if (P.name) { const d = dt / (P.dur * sl); P.a = P.a < P.to ? Math.min(P.to, P.a + d) : Math.max(P.to, P.a - d * 1.15); }
+    if (P.name && P.a <= 0 && P.to === 0) { P.name = null; if (P.next) start(P.next); }
+    const L = P.level; L.up = L.open = L.push = L.squat = L.clap = L.wave = 0; P.waving = false; let pose;
+    const full = P.a >= 0.98; if (full) P.holdT += dt;
+    if (P.name === 'clap') { let beat = 0; if (P.a > 0.9) { const before = P.ph; P.ph += dt / (1.7 * sl); beat = 0.5 - 0.5 * Math.cos(P.ph * Math.PI * 2); if (Math.floor(P.ph + 0.5) > Math.floor(before + 0.5)) { P.events.push('clap'); P.reps++; } } L.clap = P.a; pose = gesture('clap', P.a, 0, { beat }); }
+    else if (P.name === 'wave') { if (P.a > 0.8) { P.ph += dt / sl; P.waving = true; } L.wave = P.a; pose = gesture('wave', P.a, P.ph, { arm: P.arm, period: 1.5 }); }
+    else if (P.name === 'squat') { let dep = 0; if (P.a > 0.9) { const before = P.ph; P.ph += dt / (4.4 * sl); const f = P.ph - Math.floor(P.ph); dep = f < 0.34 ? ease(f / 0.34) : f < 0.46 ? 1 : f < 0.80 ? 1 - ease((f - 0.46) / 0.34) : 0; if (f >= 0.80 && before - Math.floor(before) < 0.80 && Math.floor(before) === Math.floor(P.ph)) { P.events.push('stand'); P.reps++; } } L.squat = dep; pose = gesture('squat', dep); }
+    else if (P.name) { L[P.name] = P.a; pose = gesture(P.name, P.a, P.t); if (P.name === 'push' && full && P.holdT - dt < 0.01) P.events.push('pushed'); }
+    else pose = restPose(P.t, P.phase);
+    P.pose = pose; return pose;
+  };
+  return P;
 }

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createField } from '../landscape/field.js?v=2';
 import { fbm2, sstep } from '../landscape/common.js?v=2';
-import { gesture, rest } from './actors.js?v=1';
+import { GESTURES, createPerformer } from './actors.js?v=1';
 import { createEffects } from './effects.js?v=1';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -89,11 +89,22 @@ export function createCopy(stage, cast, opt = {}) {
     for (const [x, z] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 4), new THREE.MeshStandardMaterial({ color: 0x3a2f26 })); l.position.set(x, 2.3, z); balloon.add(l); } }
   balloon.position.set(opt.bx ?? 170, opt.by ?? 62, opt.bz ?? -430); scene.add(balloon);
 
-  const fx = createEffects(scene, S);
+  const fx = createEffects(scene, S, gy);
+  // 생기는 자리
+  const G = (x, z, up = 0) => V(x, gy(x, z) + up, z);
+  const bw = SPOT.bow, heroFeet = G(hp[0], hp[1]), friendFeet = G(fp[0], fp[1]);
+  const kiteBase = G(mid.x + 0.25, mid.z - 0.9), petalAt = G(mid.x + 0.05, mid.z - 0.1, 1.05), sproutAt = G(mid.x + 0.12, mid.z - 0.35);
+  const orbA = G(hp[0] + 0.50, hp[1] - 0.52), orbB = G(fp[0] - 0.62, fp[1] + 0.50);
+  fx.petals.at.copy(petalAt); fx.sprout.at(sproutAt);
+  // 남은 나무: 올 때마다 둘 사이 뒤쪽에 한 그루씩 는다
+  const TREE_SPOTS = [[0.95, -0.95], [-0.75, -1.15], [0.15, -1.55], [1.75, -1.35], [-1.45, -1.75], [0.85, -2.05]];
+  for (let i = 0; i < Math.min(opt.trees || 0, TREE_SPOTS.length); i++) fx.sprout.keep(G(mid.x + TREE_SPOTS[i][0], mid.z + TREE_SPOTS[i][1]), 0.82 + 0.18 * ((i * 7) % 5) / 4);
 
-  // ── 처음 보이는 모습(관문 1): 친구가 두 팔을 들고 있고, 둘 사이에 무지개가 걸려 있다
-  const st = { t: 0, demo: opt.demo ?? 'up', a: opt.demo ? 1 : 0, friendPose: null, heroPose: null, gazeT: 0, gazeAt: 0 };
-  if (st.demo) { friend.cur = gesture(st.demo, 1); friend.target = friend.cur; fx.rainbow.amount = st.demo === 'up' ? 1 : 0; fx.rainbow.now = fx.rainbow.amount; fx.rainbow.reveal = 1; }
+  // ── 몸짓: 친구는 해 보이는 사람, 주인공은 아이의 몸(body) 또는 카드를 눌렀을 때의 해 보임
+  const fperf = createPerformer({ arm: 'L', ph: 2 }), hperf = createPerformer({ arm: 'R', ph: 0 });
+  const st = { t: 0, gazeT: 0, gazeAt: 0, waveCool: 0, pendingClap: 0, made: {}, any: 0, pushArmed: true };
+  const made = (n) => { st.made[n] = (st.made[n] || 0) + 1; if (place.onMade) place.onMade(n); };
+  const hlevel = { up: 0, open: 0, push: 0, squat: 0, clap: 0, wave: 0 };
 
   function tick(dt) {
     dt = Math.min(dt, 0.1); st.t += dt;
@@ -102,30 +113,65 @@ export function createCopy(stage, cast, opt = {}) {
     camera.position.set(c[0] + 0.010 * sw * Math.sin(st.t * 0.31), by + c[1] + 0.006 * sw * Math.sin(st.t * 0.47 + 1), c[2]);
     camera.lookAt(l[0], by + l[1], l[2]); camera.updateMatrixWorld();
     balloon.position.y = (opt.by ?? 62) + 1.2 * S.sway * Math.sin(st.t * 0.11); balloon.rotation.y = 0.4 + st.t * 0.004 * S.sway;
-    // 몸짓
-    const pace = 0.55 + 0.45 * (1 - S.calm);
-    hero.pace = friend.pace = pace;
-    if (!place.manual) {
-      friend.target = st.demo ? gesture(st.demo, 1, st.t, { ph: 2 }) : rest(st.t, 2);
-      hero.target = rest(st.t, 0);
+    const pace = 0.55 + 0.45 * (1 - S.calm); hero.pace = friend.pace = pace;
+    fperf.slow = hperf.slow = place.slow * (S.period > 6 ? 1.25 : 1);
+    if (place.script) place.script(dt, st.t);
+
+    // 친구
+    friend.target = fperf.tick(dt); friend.follow = 0.08;
+    // 주인공: 몸 인식이 있으면 아이의 팔이 곧 주인공의 팔이다. 없으면 카드로 고른 몸짓을 해 보인다
+    const body = place.body && place.body.seen ? place.body : null; let hev;
+    hperf.tick(dt);
+    if (body && !hperf.name) { hero.target = body.pose; hero.follow = 0.035; Object.assign(hlevel, body.level); hev = body.events; st.waving = body.waving; }
+    else { hero.target = hperf.pose; hero.follow = 0.08; Object.assign(hlevel, hperf.level); hev = hperf.events; st.waving = hperf.waving; }
+    place.heroLevel = hlevel; place.heroEvents = hev;
+
+    // ── 둘이 같은 몸짓이 되는 순간, 둘 사이에 무언가 생긴다
+    const F = fperf.level, both = (n) => Math.min(F[n], hlevel[n]);
+    fx.rainbow.amount = sstep(0.30, 0.85, both('up')); fx.kite.amount = sstep(0.28, 0.9, both('open'));
+    if (fx.rainbow.amount > 0.5 && !st.rb) { st.rb = true; made('up'); } if (fx.rainbow.amount < 0.1) st.rb = false;
+    if (fx.kite.amount > 0.5 && !st.kt) { st.kt = true; made('open'); } if (fx.kite.amount < 0.1) st.kt = false;
+    for (const e of hev) {
+      if (e === 'clap') { if (F.clap > 0.5) { fx.petals.puff(); made('clap'); } else st.pendingClap = 2.5; }
+      if (e === 'stand' && (fperf.name === 'squat' || place.lenient)) { fx.sprout.grow(); made('squat'); }
+      if (e === 'pushed') st.heroPushed = true;
     }
+    if (st.pendingClap > 0) { st.pendingClap -= dt; if (fperf.events.includes('clap')) { st.pendingClap = 0; fx.petals.puff(); made('clap'); } }
+    st.waveCool -= dt;
+    if (st.waving && fperf.name === 'wave' && fperf.a > 0.75 && st.waveCool <= 0) { st.waveCool = 9; fx.butterfly.fly(hero.hand('R', V()).add(V(0, 0.08, 0)), friend.hand('L', V()).add(V(-0.1, 0.12, 0.12))); made('wave'); }
+
     // 눈길: 친구는 주인공과 둘 사이의 빈 자리를 번갈아 본다. 카메라 쪽은 보지 않는다
     hero.bones.head.getWorldPosition(heroHead); friend.bones.head.getWorldPosition(friendHead);
-    st.gazeT -= dt; if (st.gazeT <= 0) { st.gazeAt = 1 - st.gazeAt; st.gazeT = st.gazeAt ? 3.4 : 4.6; }
-    if (!place.manualGaze) { friend.lookAt(st.gazeAt ? midLook.clone().setY(mid.y + (fx.rainbow.amount > 0.3 ? 1.5 : 0.6)) : heroHead); hero.lookAt(fx.rainbow.amount > 0.3 ? midLook.clone().setY(mid.y + 1.6) : friendHead); }
+    st.gazeT -= dt; if (st.gazeT <= 0) { st.gazeAt = 1 - st.gazeAt; st.gazeT = st.gazeAt ? 3.2 : 4.4; }
+    const thing = fx.rainbow.now > 0.3 ? fx.rainbow.top : fx.kite.on > 0.3 ? fx.kite.pos : fx.orb.state.on ? fx.orb.pos : fx.sprout.now > 0.05 ? sproutAt : null;
+    if (!place.manualGaze) { friend.lookAt(place.friendGaze || (st.gazeAt ? (thing || midLook) : heroHead)); hero.lookAt(place.heroGaze || (thing && st.gazeAt ? thing : friendHead)); }
     hero.tick(dt, st.t); friend.tick(dt, st.t);
     // 그늘
     const sx = -sun.x, sz = -sun.z, sl = Math.hypot(sx, sz) || 1, ang = Math.atan2(sx / sl, sz / sl);
     for (const s of shadows) { const p = s.a.holder.position; s.m.position.set(p.x, p.y + 0.02, p.z); s.m.rotation.y = ang; s.m.material.uniforms.uK.value = 0.55 + 0.45 * S.sunGain; }
-    // 무지개: 둘 사이에, 보는 쪽을 향해
-    const bw = SPOT.bow; fx.rainbow.set(V(bw[0], gy(bw[0], bw[1]) - 0.05, bw[1]), bw[2], bw[3], camera.position);
-    fx.tick(dt, st.t);
+    fx.rainbow.set(V(bw[0], gy(bw[0], bw[1]) - 0.05, bw[1]), bw[2], bw[3], camera.position); fx.kite.set(kiteBase, camera.position);
+    fx.tick(dt, st.t, camera);
   }
   const place = {
-    scene, camera, look, tick, field, hero, friend, fx, mid, state: st, travel: 0, manual: false, manualGaze: false,
+    scene, camera, look, tick, field, hero, friend, fx, mid, state: st, travel: 0, manualGaze: false, script: null, body: null, slow: 1, lenient: false, onMade: null,
+    fperf, hperf, spots: { heroFeet, friendFeet, orbA, orbB, sproutAt, petalAt, mid, G, TREE_SPOTS }, heroLevel: hlevel, heroEvents: [],
+    friendDo: (n, o) => fperf.do(n, o), friendRelease: (d) => fperf.release(d), heroDo: (n, o) => hperf.do(n, o), heroRelease: (d) => hperf.release(d),
     resize(w, h) { camera.aspect = w / h; camera.fov = camera.aspect >= 1.5 ? 46 : camera.aspect >= 1 ? 54 : 68; camera.updateProjectionMatrix(); field.resize(w, h); },
     auto: false, setLevel() {}, rest() {}, level: 0, progress: 0,
-    info: () => `copy t=${st.t.toFixed(1)} rainbow=${fx.rainbow.now.toFixed(2)}`,
+    info: () => `copy t=${st.t.toFixed(1)} f=${fperf.name}:${fperf.a.toFixed(2)} h=${hperf.name}:${hperf.a.toFixed(2)} rb=${fx.rainbow.now.toFixed(2)} kite=${fx.kite.now.toFixed(2)} made=${JSON.stringify(st.made)}`,
   };
+
+  // ── 보여 주기(관문 2): 친구가 여섯 몸짓을 차례로 하고 주인공이 따라 한다. 몸짓마다 둘 사이에 생기는 것이 나온다
+  place.demo = (list = GESTURES, hold = 7) => {
+    let i = -1, t = 0, phase = 'gap';
+    place.script = (dt) => {
+      t -= dt; if (t > 0) return;
+      if (phase === 'gap') { i = (i + 1) % list.length; const g = list[i]; fperf.do(g); phase = 'show'; t = 2.0; if (g === 'push') { fx.orb.show(orbA); st.heroPushed = false; } }
+      else if (phase === 'show') { hperf.do(list[i], { still: 0 }); phase = 'hold'; t = hold; }
+      else if (phase === 'hold') { fperf.release(); hperf.release(); phase = 'gap'; t = 3.4; }
+      };
+    const base = place.script; place.script = (dt, tt) => { base(dt, tt); if (list[i] === 'push' && st.heroPushed && fperf.level.push > 0.9 && !fx.orb.rolling && fx.orb.state.p.distanceTo(orbA) < 0.05) { st.heroPushed = false; fx.orb.roll(orbA, orbB, 3.4, () => made('push')); } if (phase === 'gap' && t < 1.2 && fx.orb.state.on && !fx.orb.rolling) fx.orb.hide(); };
+  };
+  if (opt.demo === 'all') place.demo(); else if (opt.demo) { fperf.set(opt.demo, 1); hperf.set(opt.demo, opt.demoHero ?? 1); if (opt.demo === 'up') { fx.rainbow.now = 1; fx.rainbow.reveal = 1; } if (opt.demo === 'open') { fx.kite.now = 1; fx.kite.on = 1; } if (opt.demo === 'push') fx.orb.show(orbA); }
   return place;
 }

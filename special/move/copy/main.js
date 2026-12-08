@@ -16,7 +16,7 @@ if (q.get('sense') === 'high') sense.set(sense.HIGH); else if (q.get('sense') ==
 const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2)];
 const cast = await loadCast();
 const stage = createStage(canvas, { quality: q.get('q') || 'high', shot, width: size()[0], height: size()[1], dpr: size()[2], sense: sense.get() });
-stage.define('copy', (s) => createCopy(s, cast, { look: q.get('look'), demo: q.has('demo') ? (q.get('demo') || null) : 'up' }));
+stage.define('copy', (s) => createCopy(s, cast, { look: q.get('look'), demo: q.has('demo') ? (q.get('demo') || null) : 'all', demoHero: q.has('hero') ? +q.get('hero') : undefined, trees: +q.get('trees') || 0 }));
 sense.on((v) => stage.applySense(v));
 window.addEventListener('resize', () => stage.setSize(...size()));
 const place = stage.use('copy');
