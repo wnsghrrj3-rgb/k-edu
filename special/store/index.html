@@ -39,10 +39,16 @@
   /* 보는 사람용 설명: 처음의 소개 판, 「설명과 함께 보기」에서만 나오는 아래 두 줄 자막. 「아이처럼 해 보기」에서는 글이 하나도 없다 */
   #intro { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(31, 42, 48, 0.18); transition: opacity 0.8s ease; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; user-select: text; -webkit-user-select: text; }
   #intro.off { opacity: 0; pointer-events: none; }
-  #intro .panel { width: min(560px, 100%); max-height: 100%; overflow: auto; padding: clamp(18px, 3.4vh, 32px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.78); }
-  #intro h1 { margin: 0 0 clamp(10px, 2vh, 18px); font-size: clamp(22px, 3.6vh, 30px); line-height: 1.25; }
+  #intro .panel { width: min(680px, 100%); max-height: 100%; overflow: auto; padding: clamp(18px, 3.4vh, 32px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.78); }
+  #intro h1 { margin: 0 0 clamp(8px, 1.4vh, 12px); font-size: clamp(20px, 3.2vh, 27px); word-break: keep-all; line-height: 1.25; }
   #intro h2 { margin: clamp(10px, 2vh, 16px) 0 4px; font-size: clamp(13px, 1.9vh, 15px); color: #4d5f68; font-weight: 700; }
-  #intro p { margin: 0; font-size: clamp(15px, 2.2vh, 18px); line-height: 1.6; word-break: keep-all; }
+  #intro p { margin: 0; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.55; word-break: keep-all; }
+  #intro .eye { font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; font-weight: 700; margin-bottom: 6px; }
+  #intro .layers { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  @media (max-width: 600px) { #intro .layers { grid-template-columns: repeat(3, 1fr); } }
+  #intro .layers li { padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(31, 42, 48, 0.12); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; line-height: 1.35; }
+  #intro .layers b { display: block; font-size: clamp(14px, 2vh, 16px); color: #1f2a30; }
+  #intro .layers li.now { background: #fff3cf; border-color: #e2b84a; }
   #intro .go { display: flex; gap: 12px; margin-top: clamp(16px, 3vh, 26px); flex-wrap: wrap; }
   #intro .go button { flex: 1 1 200px; min-height: 56px; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; color: #1f2a30; font: 700 clamp(16px, 2.3vh, 19px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
   #intro .go button[data-m="explain"] { background: #1f2a30; color: #fff; border-color: #1f2a30; }
@@ -69,9 +75,14 @@
 <div id="end" hidden><button class="glass" type="button" data-a="again">한 번 더</button><button class="glass" type="button" data-a="back">돌아가기</button></div>
 <div id="cap" class="glass" hidden aria-live="polite"><p><b>지금 하는 일</b><span data-k="do"></span></p><p><b>이렇게 만든 이유</b><span data-k="why"></span></p></div>
 <div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
-  <h1 id="intro-t">편의점에서 우유 사기</h1>
-  <h2>무엇인가</h2>
-  <p>자폐 아동이 가게에서 물건 하나를 사는 차례를 미리 겪어 보는 3D 장면 샘플입니다. 메뉴나 글 없이 장면이 곧 화면입니다.</p>
+  <p class="eye">케이에듀 특수교육 · 설명용 샘플</p>
+  <h1 id="intro-t">생활 장면을 미리 연습하는 자폐 아동 교육 프로그램</h1>
+  <p>자폐 아동이 생활 속 장면을 진짜 같은 3D 공간에서 미리 연습하고, 교사는 그 기록으로 아이를 더 잘 알게 되는 수업 보조 도구입니다.</p>
+  <h2>프로그램 전체</h2>
+  <ul class="layers"><li class="now"><b>장면</b>배우기</li><li><b>교실 도구</b>매일 쓰기</li><li><b>몸과 조절</b>조절하기</li><li><b>교사</b>알기</li><li><b>가정</b>잇기</li></ul>
+  <p>장면은 편의점, 횡단보도, 버스, 병원, 급식실, 길을 잃었을 때, 인사하기처럼 지역사회 · 학교생활 · 집 · 안전 · 사회성에 걸쳐 하나씩 늘려 갑니다. 모든 장면이 같은 틀(아이마다 맞추는 연출, 네 단계 도움, 실패 없는 화면)을 씁니다.</p>
+  <h2>지금 보시는 것</h2>
+  <p>그 가운데 처음 만든 대표 장면 「편의점에서 우유 사기」입니다. 다른 조각은 아직 설계 단계입니다. 메뉴나 글 없이 장면이 곧 화면입니다.</p>
   <h2>아이가 하는 일</h2>
   <p>쪽지를 보고, 가게에 들어가 우유를 찾아 집고, 줄을 서서 기다리고, 계산하고 인사하고 나옵니다. 여덟 단계이고, 화면을 누르거나 카메라 앞에서 손을 머물러서 합니다.</p>
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
@@ -79,6 +90,6 @@
 </div></div>
 <div id="cursor"></div>
 <div id="veil"></div>
-<script type="module" src="main.js?v=6"></script>
+<script type="module" src="main.js?v=7"></script>
 </body>
 </html>
