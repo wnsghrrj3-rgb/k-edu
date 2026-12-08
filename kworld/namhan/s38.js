@@ -147,7 +147,7 @@ export default function s38(c) {
 
   /* ───── 5. 줄사다리 — 답하기 전에 동무를 데려올 수 있다 ───── */
   function toAnswer() { if (st.ph === 'answer') return; st.ph = 'answer'; st.ansT = 0; st.cam = null; S.frozen = false; S.tension = 0.3; if (stance === 'caught') officer.m.visible = false; whisper.m.visible = false;
-    lad.m.visible = true; SFX.wood(); dol.pose = 'stand'; dol.tx = foot[0] + IN[0] * 1.2; dol.tz = foot[1] + IN[1] * 1.2; gauge(true);
+    lad.m.visible = true; c.meet('ladder'); SFX.wood(); dol.pose = 'stand'; dol.tx = foot[0] + IN[0] * 1.2; dol.tz = foot[1] + IN[1] * 1.2; gauge(true);
     later(1.2, () => { ppl.talk(dol, '닭 울기 전에 넘을 거야. 막동아 — 같이 집에 가자.', 3.8); cmd('돌쇠', '「닭 울기 전에 넘을 거야. 같이 집에 가자.」', 3.6); });
     later(5, () => say('줄사다리 앞 돌쇠에게 답한다 — 그 전에 군막의 강 포수를 깨우거나 석이 형을 불러올 수도 있다', 'a0', 4.2)); }
   function fetch(k) { if (st.fetched.includes(k)) return; st.fetched.push(k); Tg.s38fetch = [...st.fetched]; SFX.page(); const p = FR[k], q = off(foot, 2.6, k === 'kang' ? 2 : -2);

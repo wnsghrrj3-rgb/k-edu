@@ -98,7 +98,7 @@ export default function d25(c) {
       const q = { i, x, z, m, g, got: false, lost: false, placed: false, fx: X, fz: stageZ + 1, k: 0 }; pcs.push(q); pad('p' + i, x, z, i >= 5 ? 0xff9a4d : 0x8ad0ff, 1.6); }); }
   function grab(q, byNae) { if (q.got || q.lost) return; q.got = true; st.got++; scene.remove(q.m); q.g.visible = false; pads['p' + q.i].m.visible = false; SFX.page();
     if (!byNae) say(`조각을 주웠다 — ${st.got}/8`, 'gp' + q.i, 1.6); if (pcs.every((p) => p.got || p.lost)) gatherDone(); }
-  function gatherDone() { if (st.ph !== 'gather') return; st.ph = 'gathered'; gauge(false); S.tags.pieces = st.got;
+  function gatherDone() { if (st.ph !== 'gather') return; st.ph = 'gathered'; gauge(false); S.tags.pieces = st.got; c.meet('letter');
     say(st.got === 8 ? '여덟 조각을 다 주웠다' : `${st.got}조각을 주웠다 — ${8 - st.got}조각은 바람에 날아갔다`, 'gd', 2.8);
     later(1.2, () => { ppl.talk(choi, '전하께서 손수…', 2.4); });
     later(2.6, openPuzzle); }

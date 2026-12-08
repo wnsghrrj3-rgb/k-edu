@@ -137,7 +137,7 @@ export default function s09(c) {
   /* ───── 떠나기 전: 돌쇠와 약속 · 석이 형의 검은 두루마기 ───── */
   function promise() { if (st.promise) return; st.promise = true; val('bond', { dol: 10 }, '꼭 돌아오겠다고 약속했다'); ppl.talk(dol, OUT ? '…약속해. 꼭 돌아온다고.' : '같이 있어 줘서… 고마워.', 3); later(3, () => say(OUT ? '「꼭 돌아올게.」 — 돌쇠와 새끼손가락을 걸었다' : '돌쇠가 곁에서 떨며 같이 서 있다', 'pr', 3)); }
   function cloak() { if (st.cloak) return; st.cloak = true; val('bond', { seok: 8 }, OUT ? '석이 형의 검은 두루마기' : '석이 형이 암문 밧줄을 잡는다'); ppl.talk(seok, OUT ? '……입어. 흰 옷은 눈에 띈다.' : '……밧줄은 내가 잡는다.', 3); if (OUT) later(2.6, () => say('석이 형이 말없이 제 검은 두루마기를 덮어 주었다 — 덜 춥고, 어둠에 잘 숨는다', 'ck', 3.4)); }
-  function goOut() { if (st.ph !== 'ready') return; st.ph = 'sneak'; st.out = true; S.px = door[0] + OD[0] * 0.6; S.pz = door[1] + OD[1] * 0.6; S.pdir2 = faceOut; S.yaw = S.yawT = faceOut + Math.PI; S.zoom = 1.18; st.lastCov = COV[0]; SFX.door();
+  function goOut() { if (st.ph !== 'ready') return; st.ph = 'sneak'; st.out = true; c.meet('gyeok'); S.px = door[0] + OD[0] * 0.6; S.pz = door[1] + OD[1] * 0.6; S.pdir2 = faceOut; S.yaw = S.yawT = faceOut + Math.PI; S.zoom = 1.18; st.lastCov = COV[0]; SFX.door();
     val('bond', { kang: st.help ? 4 : 10 }, '겁나도 나간다'); ppl.talk(kang, '겁나는 게 당연하다. 겁나도 가는 게 용기다.', 3);
     if (d9 === 'two') { runner.x = door[0] + TD[0] * 1.2; runner.z = door[1] + TD[1] * 1.2; runner.look = null; runner.route = [at(1.18, -0.1), at(1.42, -0.17)]; runner.ri = 0; [runner.tx, runner.tz] = runner.route[0]; runner.speed = 3.6; }
     const g = document.getElementById('gauge'); if (g) g.style.display = 'block';

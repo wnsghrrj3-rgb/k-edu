@@ -140,7 +140,7 @@ export default function s03(c) {
       if (Q === 'folk') { ppl.talk(dol, '백성에게 먼저 갔대? 우리는 얼어 죽으라고?', 3.4); later(3.6, () => ppl.talk(kang, '옳은 일이다. 아이들이 먼저 따뜻해야지.', 3.4)); later(7.4, () => say('화톳불 곁에 동무들과 붙어 앉는다 — 노란 고리', 'q0', 3)); }
       else say(Q === 'half' ? '솜옷 둘을 받아 온다 — 노란 고리' : '솜옷 더미에서 받는다 — 노란 고리', 'q0', 3); }); }
   function receive() { if (st.coat) return; st.coat = true; SFX.page();
-    if (Q === 'sol') { quiltOn(me); for (const k in FR) quiltOn(FR[k]); st.coatK = 'all'; S.tags.coatMe = 1; val('cold', -25, '솜옷을 입었다'); val('bond', { kang: 4, dol: 4, seok: 4 }, '다 같이 솜옷');
+    if (Q === 'sol') { quiltOn(me); for (const k in FR) quiltOn(FR[k]); st.coatK = 'all'; S.tags.coatMe = 1; c.meet('quilt'); val('cold', -25, '솜옷을 입었다'); val('bond', { kang: 4, dol: 4, seok: 4 }, '다 같이 솜옷');
       ppl.talk(dol, '와, 따뜻하다! 임금님 고맙습니다!', 3); later(3, () => ppl.talk(kang, '……(솜옷 깃을 여며 준다)', 3)); later(6.2, () => ppl.talk(seok, '오늘 밤은 덜 떨겠다.', 2.8)); later(9.4, finish); return; }
     if (Q === 'none') { const cols = [0x9a3a30, 0x34486a, 0x4a6050, 0x6a4a6a]; wear(me, cols[0]); wear(kang, cols[1]); wear(dol, cols[2]); wear(seok, cols[3]); st.coatK = 'robe'; S.tags.coatMe = 1; val('cold', -8, '대감 옷을 걸쳤다');
       ppl.talk(dol, '대감 옷이야! 소매가 땅에 끌려! 하하!', 3.2); later(3.4, () => ppl.talk(kang, '비단은 바람이 숭숭 들어온다. 그래도 없는 것보다 낫지.', 3.6)); later(7.2, () => ppl.talk(seok, '…대감들은 오늘 밤 뭘 입나.', 3)); val('bond', { dol: 3, kang: 2, seok: 2 }, '같이 웃었다'); later(10.4, finish); return; }
@@ -152,7 +152,7 @@ export default function s03(c) {
       { ic: '🧒', t: '돌쇠에게 준다', s: '제일 떠는 동무', gain: '돌쇠 마음 +15', loss: '나는 오늘 밤 춥다', fn: () => half('dol') },
       { ic: '🤝', t: '석이 형과 번갈아 입는다', s: '한 시진씩', gain: '석이 형 마음 +12 · 추위 −10', loss: '돌쇠가 서운해한다', fn: () => half('share') },
       { ic: '🧥', t: '내가 입는다', s: '내가 받아 왔으니', gain: '추위 −25', loss: '돌쇠 마음 −8', fn: () => half('keep') }], '솜옷이 반밖에 없다 — 나머지는 백성에게 갔다', { timer: 22, onTimeout: () => half('share') })); }
-  function half(k) { st.coatK = k; S.tags.s03coatPick = k; S.frozen = true;
+  function half(k) { st.coatK = k; S.tags.s03coatPick = k; c.meet('quilt'); S.frozen = true;
     if (k === 'dol') { quiltOn(dol); val('bond', { dol: 15, seok: 2 }, '솜옷을 돌쇠에게'); ppl.talk(dol, '정말? …막동아, 이 은혜 안 잊는다!', 3.2); later(3.4, () => ppl.talk(seok, '(말없이 막동이 등을 두드린다)', 2.8)); }
     if (k === 'share') { quiltOn(seok); S.tags.coatMe = 0.5; val('cold', -10, '번갈아 입는다'); val('bond', { seok: 12, dol: -3 }, '석이 형과 번갈아'); ppl.talk(seok, '먼저 입어라. 나는 나중에.', 3); later(3.2, () => ppl.talk(dol, '…나는?', 2.2)); }
     if (k === 'keep') { quiltOn(me); S.tags.coatMe = 1; val('cold', -25, '솜옷을 입었다'); val('bond', { dol: -8 }, '혼자 입었다'); ppl.talk(seok, '잘했다. 네가 먼저 따뜻해야지.', 3); later(3.2, () => ppl.talk(dol, '……', 2)); }

@@ -261,6 +261,26 @@ body #mis{top:100px}
 #gauge{bottom:30px}#gauge .tr{height:16px;overflow:hidden}#gauge .tr i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#e04a2a,#f0b040 40%,#7ad07a);transition:width .25s}
 #gauge .fl{font-size:12px;color:#f2e2c0;font-weight:800;text-shadow:0 1px 2px #000;margin-top:4px}#gauge.hot .lt{color:#ff8a6a;animation:pul .5s infinite}#gauge.ok .lt{color:#b8f0b0}
 @media (max-width:640px){#gauge{bottom:230px}}
+/* ───── 끝나도 남는다(채우기 2 · 설계 ①-7): 끝 화면 다섯 칸 · 족보 · 도감 단추 · 도감 알림 ───── */
+#ov .fv{margin:12px 0;padding:10px 14px 12px;border:1px solid rgba(29,26,20,.16);border-radius:10px;background:rgba(255,255,255,.34)}
+#ov .fv>h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-family:var(--serif);font-size:18px;font-weight:900;color:var(--ink)}
+#ov .fv>h3 i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff4e0;font:900 13px/24px var(--sans);text-align:center;font-style:normal}
+#ov .fv p{margin:6px 0;font-size:14.5px;line-height:1.6;color:var(--ink)}#ov .you p{font-size:14.5px;line-height:1.6;color:#2a3a2a}
+#ov .fv .fs{font-size:12.5px;font-weight:800;color:#7a6a4a;margin:0 0 4px}
+#ov .fv .pass{margin:0}#ov .fv .pass span+span{margin-top:6px}#ov .fv .pass em{font-style:normal;font-weight:900;color:var(--pine)}
+#ov .fv .hist{border-top:0;padding-top:0;margin-top:0}
+#ov .fv .you{margin:0;padding:0;background:none}#ov .fv .you .big{font-family:var(--serif);font-weight:700;font-size:15.5px;margin:0 0 6px;color:var(--ink)}
+#ov ol.rd{list-style:none;margin:0;padding:0;font-size:14.5px;line-height:1.5}
+#ov ol.rd li{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:4px 0;border-bottom:1px dashed rgba(29,26,20,.12)}#ov ol.rd li:last-child{border-bottom:0}
+#ov ol.rd em{font-style:normal;font-weight:900;font-size:12.5px;color:var(--brass2);white-space:nowrap;padding-top:1px}
+#ov details.why{margin:8px 0 0}#ov details.why summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--pine)}
+#ov .fv5{background:rgba(217,164,65,.14);border-color:rgba(168,118,30,.4)}
+#ov .links{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+#ov .links a{font-size:14px;font-weight:800;color:var(--pine);text-decoration:none;border:1px solid rgba(42,51,70,.4);border-radius:8px;padding:7px 12px;background:rgba(255,255,255,.5)}
+#dgam{position:fixed;left:50%;bottom:56px;transform:translate(-50%,8px);background:rgba(14,20,16,.9);color:#ffe9a8;border:1px solid rgba(216,169,74,.5);border-radius:12px;padding:8px 16px;font-size:15px;font-weight:900;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;z-index:21;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#dgam.on{opacity:1;transform:translate(-50%,0)}
+body.choosing #dgam,body.titling #dgam{display:none}
+@media (max-width:640px){#dgam{left:8px;bottom:168px;transform:none;max-width:250px;font-size:13px;padding:6px 11px}#dgam.on{transform:none}#ov ol.rd li{grid-template-columns:54px 1fr}#ov .fv{padding:9px 11px 10px}}
 </style>
 </head>
 <body class="titling">
@@ -290,6 +310,6 @@ body #mis{top:100px}
 <button class="btn btn2" id="bLook">보기</button>
 <a id="back2" href="/kworld/scenes.html">← 케이월드</a>
 <div id="ov"><div class="box"></div></div>
-<script type="module" src="./main.js?v=9"></script>
+<script type="module" src="./main.js?v=10"></script>
 </body>
 </html>

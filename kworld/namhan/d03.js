@@ -61,7 +61,7 @@ export default function d03(c) {
   ch.scopeHint = '← → 로 성 밖을 둘러보기 — 진영이 몇 곳인가';
   for (const cp of CAMPS) c.addTarget({ x: cp.x, y: H(cp.x, cp.z), z: cp.z, need: 1, wide: 0.3, range: 600, off: () => !(st.onJ),
     label: () => `⛺ ${cp.name}`, line: () => cp.big ? '서쪽 강가에 가장 큰 진영 — 깃발을 셀 수 없다' : `${cp.name} — 길목을 막았다`,
-    onSeen: () => { st.camps++; if (st.camps === 2) { st.seen.jangdae = 1; val('siege', 1, '적이 깃발을 세웠다'); cmd('장수', '네 쪽 길이 다 막혔습니다.', 3); } } });
+    onSeen: () => { st.camps++; c.meet('camp'); if (st.camps === 2) { st.seen.jangdae = 1; val('siege', 1, '적이 깃발을 세웠다'); cmd('장수', '네 쪽 길이 다 막혔습니다.', 3); } } });
 
   function visit(k) { if (k !== 'jangdae') st.seen[k] = 1; const V = S.v;
     if (k === 'granary') { cmd('곳간지기', `가마니를 다 세었습니다 — 쌀은 앞으로 ${Math.round(V.rice)}날 치입니다.`, 3.8); later(4, () => say(V.rice < 40 ? '생각보다 적다…' : '아껴 쓰면 버틴다', 'gr2', 2.4)); }
@@ -84,7 +84,7 @@ export default function d03(c) {
       { ic: '⚖', t: '반씩 나눈다', s: '모자라도 고르게', gain: '군사들 +5 · 백성 +5', loss: '어느 쪽도 넉넉지 않다', off: no, why, fn: () => pickQ('half') },
       ...(no ? [{ ic: '🧥', t: '대신들의 옷을 걷는다', s: '비단옷이라도 군사들에게', gain: '군사들 기운 +5', loss: '대신들이 수군댄다', fn: () => pickQ('none') }] : [])],
       no ? '솜옷이 없다 — 나눌 것이 거의 없다' : `첫날 들인 솜옷은 다 나눌 만큼은 아니다 · 어젯밤 언 사람 ${st.frozenN}`)); }
-  function pickQ(k) { S.tags.quilt = k; S.frozen = false;
+  function pickQ(k) { S.tags.quilt = k; if (k !== 'none') c.meet('quilt'); S.frozen = false;
     if (k === 'sol') { val('mor', 10, '솜옷'); val('folk', -8, '솜옷을 못 받았다'); val('voice', 10, '군사 먼저'); }
     if (k === 'folk') { val('folk', 12, '솜옷'); val('mor', -5, '솜옷을 못 받았다'); val('voice', -10, '백성 먼저'); }
     if (k === 'half') { val('mor', 5, '솜옷 반'); val('folk', 5, '솜옷 반'); }

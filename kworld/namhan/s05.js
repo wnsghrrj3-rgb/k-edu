@@ -105,7 +105,7 @@ export default function s05(c) {
     later(3, intro2); }
   function intro2() { if (st.ph !== 'intro') return; st.introC = 0;
     cmd(LEAN ? '강 포수' : '군관', LEAN ? '오늘 밤 동쪽엔 땔감이 안 온다. 군막 둘레에서 탈 것을 찾아라. 불이 꺼지면 다 언다.' : '동쪽 불 땔감은 쌓아 두었다. 새벽까지 꺼뜨리지 마라!', 4.4);
-    later(4.6, () => { st.ph = 'night'; S.frozen = false; gauge(true); S.tension = 0.2; say(LEAN ? '탈 것을 찾아 불에 넣고 — 동무들이 얼기 전에 가서 깨운다' : '불을 지키고 — 동무들이 얼기 전에 가서 깨운다', 'n0', 4); }); }
+    later(4.6, () => { st.ph = 'night'; c.meet('fire'); S.frozen = false; gauge(true); S.tension = 0.2; say(LEAN ? '탈 것을 찾아 불에 넣고 — 동무들이 얼기 전에 가서 깨운다' : '불을 지키고 — 동무들이 얼기 전에 가서 깨운다', 'n0', 4); }); }
   ch.cine = () => {
     if (st.ph === 'intro' && st.introC === 1) return { pos: [S.px - 5, H(S.px, S.pz) + 3.4, S.pz + 4], look: [EF.x, H(EF.x, EF.z) + 1.4, EF.z], fov: 46 };
     if (st.ph === 'intro' && st.introC === 2) { if (D5 === 'robe') { const dx = EF.x - S.px, dz = EF.z - S.pz, l = Math.hypot(dx, dz) || 1, y = H(S.px, S.pz); return { pos: [S.px + dx / l * 3.4 - dz / l * 1.4, y + 1.9, S.pz + dz / l * 3.4 + dx / l * 1.4], look: [S.px - 0.4, y + 1.2, S.pz + 0.4], fov: 46 }; } return { pos: [EF.x - 10, H(EF.x, EF.z) + 4.6, EF.z + 7], look: [EF.x - 0.5, H(EF.x, EF.z) + 1, EF.z + 2], fov: 46 }; }

@@ -7,36 +7,38 @@ import * as THREE from 'three';
 import { $, clamp, lerp, dist, stage, sunLight, sayLine, controls, overBar, missions, loadArt, ART, art, artOwn, artInst, tone, noise, resumeAudio, remember } from '../scene/kit.js';
 import { MAP_W, MAP_H, C, R, GATES, SIDES, PLACES, FIRES, CAMPS, ROAD, HOUSES, TENTS, WALL_H, Hq, losClear, slopeAt, polar, ringAt, angD, wallD, gateAt, sideOf, buildTerrain, farRing, plantForest, shadeFloor, mapImage, groundRing } from './map.js';
 import { dressFort, ryOut } from './dress.js?v=9';
-import { makePeople, avg, CAST } from './people.js?v=9';
+import { makePeople, avg, CAST } from './people.js?v=10';
+import { meet as bigMeet } from '../core/bigdogam.js';
+import { BOARD, DG, WHO, SELF } from './dogam.js?v=10';
 import { SCHS, FCHS, FRIENDS, FAMILY, SV0, FV0, KING_HIST, WORLD, SOLDIER_KEY, FOLK_KEY } from './roles.js';
 import { makeSnow, makeFire, glow, path, torchField } from './fx.js';
 import { BIG, ROLES, CHS as KCHS, VALS, SIEGE, V0, PRESET, PRESET_T, SAVE_KEY, KING_KEY, GENTLE_KEY, RATION, dayName } from './days.js';
 import d00 from './d00.js?v=9';
-import d01 from './d01.js?v=9';
-import d03 from './d03.js';
-import d05 from './d05.js';
-import d09 from './d09.js?v=9';
-import d15 from './d15.js';
+import d01 from './d01.js?v=10';
+import d03 from './d03.js?v=10';
+import d05 from './d05.js?v=10';
+import d09 from './d09.js?v=10';
+import d15 from './d15.js?v=10';
 import d19 from './d19.js?v=9';
-import d25 from './d25.js';
+import d25 from './d25.js?v=10';
 import d29 from './d29.js';
 import d35 from './d35.js';
-import d38 from './d38.js?v=9';
-import d42 from './d42.js?v=9';
+import d38 from './d38.js?v=10';
+import d42 from './d42.js?v=10';
 import d45 from './d45.js?v=9';
-import d47 from './d47.js?v=9';
-import s03 from './s03.js?v=9';
-import s05 from './s05.js?v=9';
-import s09 from './s09.js';
-import s35 from './s35.js';
-import s38 from './s38.js?v=9';
+import d47 from './d47.js?v=10';
+import s03 from './s03.js?v=10';
+import s05 from './s05.js?v=10';
+import s09 from './s09.js?v=10';
+import s35 from './s35.js?v=10';
+import s38 from './s38.js?v=10';
 import s47 from './s47.js';
-import f03 from './f03.js?v=9';
+import f03 from './f03.js?v=10';
 import f05 from './f05.js?v=9';
 import f19 from './f19.js?v=9';
-import f35 from './f35.js?v=9';
-import f42 from './f42.js';
-import f47 from './f47.js';
+import f35 from './f35.js?v=10';
+import f42 from './f42.js?v=10';
+import f47 from './f47.js?v=10';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.get('mute') === '1', LITE = Q.get('lite') === '1' || (navigator.hardwareConcurrency || 8) <= 4;
@@ -79,7 +81,7 @@ const fort = dressFort(scene, { lite: LITE });
 const snow = makeSnow(scene, { lite: LITE });
 
 /* ───── 사람 ───── */
-const ppl = makePeople(scene, { mute: MUTE, getS: () => S });
+const ppl = makePeople(scene, { mute: MUTE, getS: () => S, onTalk: (p) => metWho(p.name, p) });
 let me = ppl.mk({ shirt: 0xb8302a, pants: 0x8a2a24, hat: 'iksun', robe: 'king' });
 const meRing = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.8, 28), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.75, depthWrite: false })); meRing.rotation.x = -Math.PI / 2; scene.add(meRing);
 
@@ -103,6 +105,19 @@ function touchKeys(s) { if (!ctl.isTouch || typeof s !== 'string') return s; ret
 const say = (t, ...r) => say0(touchKeys(t), ...r);
 const ctl = controls(S, say);
 let CH = null, TL = [], curTask = null, BASE = null, timers = [];
+/* ───── 도감(설계 ①-7 · 채우기 2): 처음 말을 나눈 사람 · 처음 쓰거나 본 물건 · 처음 들어선 곳 ─────
+   한 번 연 화면에서 칸마다 한 번만 적는다. 정말 처음(meet 이 true)일 때만 아래쪽에 「📖 도감에 남았다 — ○○」를 잠깐 띄운다(길잡이 카드는 왼쪽 위라 가리지 않는다). */
+const dgSeen = new Set(), dgQ = []; let dgT = 0;
+const dgEl = document.createElement('div'); dgEl.id = 'dgam'; document.body.appendChild(dgEl);
+function dg(id) { const e = DG[id]; if (!e || dgSeen.has(id)) return false; dgSeen.add(id); const fresh = bigMeet(BOARD, id, e); if (fresh) { dgQ.push(e.name); if (dgT <= 0) dgNext(); } return fresh; }
+function dgNext() { const n = dgQ.shift(); if (!n) { dgEl.classList.remove('on'); dgT = 0; return; } dgEl.textContent = `📖 도감에 남았다 — ${n}`; dgEl.classList.add('on'); dgT = 2.6; SFX.page(); }
+function dgTick(dt) { if (dgT > 0 && !choiceFns) { dgT -= dt; if (dgT <= 0) dgNext(); } }
+/* 말풍선 · 명령 줄의 이름으로 — 곁(스무 걸음 안)에서 말한 사람만 */
+function metWho(name, p) { const id = WHO[name]; if (!id || S.mode !== 'play') return; if (p && dist(p.x, p.z, S.px, S.pz) > 22) return; dg(id); }
+/* 곳: 성 안에 들어섰을 때부터 · 그 자리에 발을 디뎠을 때(떠나는 밤의 갈림길은 성 밖) */
+function dgPlaces() { if (!CH || CH.id === 'd00' || S.mode !== 'play') return; const x = S.px, z = S.pz, wd = wallD(x, z); if (wd > -4) return; dg('fort');
+  for (const k of ['palace', 'granary', 'jangdae', 'alley']) if (dist(x, z, P[k].x, P[k].z) < (P[k].r || 6) + 2) dg(k);
+  const ef = FIRES.find((f) => f.k === 'e'); if ((ef && dist(x, z, ef.x, ef.z) < 16) || (wd > -9 && sideOf(x, z).k === 'e')) dg('ewall'); }
 const gy = (x, z) => { const g = CH && CH.ground ? CH.ground(x, z) : null; return g != null ? g : Hq(x, z); };
 
 /* ───── 값 일곱(위 띠) ───── */
@@ -149,7 +164,7 @@ function hud() { const V = S.v;
   fort.setFlags(V.mor); fort.setRice(V.rice); fort.setWood(V.wood); }
 
 /* ───── 명령 · 날 첫 장면 ───── */
-let cmdT = 0; function cmd(who, text, sec = 3.6) { const e = $('cmd'); e.innerHTML = `<small>${who}</small>${text}`; e.style.opacity = 1; cmdT = sec; SFX.drum(0.3); }
+let cmdT = 0; function cmd(who, text, sec = 3.6) { const e = $('cmd'); e.innerHTML = `<small>${who}</small>${text}`; e.style.opacity = 1; cmdT = sec; SFX.drum(0.3); metWho(who); }
 let cardT = 0; function card(a, b, sec = 3.6, c = '') { const e = $('card'); e.querySelector('em').textContent = c; e.querySelector('b').textContent = a; e.querySelector('span').textContent = b; e.classList.add('on'); cardT = sec; }
 
 /* ───── 땅 고리 ───── */
@@ -253,7 +268,7 @@ const fires = [];
 function setGates(o) { Object.assign(S.gates, o); for (const k in o) if (fort.doors[k]) fort.doors[k].set(o[k] ? 1 : 0); }
 function ctxFor() { return { THREE, scene, cam, S, H: Hq, say, cmd, card, val, pad, pads, put, choose, closeChoice, SFX, ppl, me, path, groundRing, art, artOwn, artInst, ART, sky, sun, hemi, snow, fort, glow, torchField, MUTE, LITE,
   makeFire: (x, z, o) => { const f = makeFire(scene, x, z, o); fires.push(f); return f; }, C, R, GATES, SIDES, PLACES, FIRES, CAMPS, ROAD, HOUSES, TENTS, WALL_H, polar, ringAt, angD, wallD, gateAt, sideOf, ryOut, avg, gy, setGates,
-  gentle: gentle(), ending: () => endingOf(), role: ROLE, K: S.tags.K || {}, FRIENDS, FAMILY, kingCmd: (t) => { S.kcmd = t; hud(); }, mini: () => drawMini(), refreshTasks: () => refreshTasks(), get CH() { return CH; }, addTarget: (g) => { targets.push(g); return g; }, later: (sec, fn) => { timers.push({ t: S.cht + sec, fn }); }, endChapter, choosing: () => !!choiceFns, setLight, setScope, mapImg: MIMG }; }
+  gentle: gentle(), ending: () => endingOf(), role: ROLE, meet: (id) => dg(id), K: S.tags.K || {}, FRIENDS, FAMILY, kingCmd: (t) => { S.kcmd = t; hud(); }, mini: () => drawMini(), refreshTasks: () => refreshTasks(), get CH() { return CH; }, addTarget: (g) => { targets.push(g); return g; }, later: (sec, fn) => { timers.push({ t: S.cht + sec, fn }); }, endChapter, choosing: () => !!choiceFns, setLight, setScope, mapImg: MIMG }; }
 /* 빛: 날마다 시각 — { sun:[색,세기], hemi:[색,세기,땅색], fog:[색,가까이,멀리], sky:[위,아래,해,해방향,세기], clouds:[색,짙기], exp, snow:[세기,바람] } */
 function setLight(o) { if (o.sun) { sun.color.set(o.sun[0]); sun.intensity = o.sun[1]; } if (o.hemi) { hemi.color.set(o.hemi[0]); hemi.intensity = o.hemi[1]; if (o.hemi[2] != null) hemi.groundColor.set(o.hemi[2]); } if (o.fog) { scene.fog.color.set(o.fog[0]); scene.fog.near = o.fog[1]; scene.fog.far = o.fog[2]; } if (o.sky) sky.paint(o.sky[0], o.sky[1], o.sky[2], o.sky[3] || [-0.5, 0.35, 0.4], o.sky[4] != null ? o.sky[4] : 0.45); if (o.clouds) sky.setClouds(o.clouds[0], o.clouds[1]); if (o.exp) renderer.toneMappingExposure = o.exp; if (o.snow) snow.set(o.snow[0], o.snow[1]); }
 const DAY = { sun: [0xfff0dc, 2.1], hemi: [0xeef4ff, 1.35, 0x8a96a6], fog: [0xd6dee6, 120, 560], sky: [0x8aa4bc, 0xe6ebf0, 0xfff4e0], clouds: [0xffffff, 0.9], exp: 1.05, snow: [0.15, 0.4] };
@@ -268,6 +283,7 @@ function startChapter(i, fromSave) {
   CH = MODS[C0.id](ctxFor()); CH.id = C0.id; S.idleT = 0; S.hinted = false; CH.start(fromSave);
   S.yaw = S.yawT = CH.yaw != null ? CH.yaw : 0; $('time').firstChild.textContent = CH.when + ' '; snow.place(cam);
   card(`${dayName(S.v.day)} · ${CH.title}`, CH.place + ' — ' + CH.when, 4.2, '병자호란 · 남한산성'); refreshTasks(); hud(); place(0);
+  dg(SELF[ROLE]);   /* 이 자리의 「나」 */
 }
 const SKEY = () => (ROLE === 'king' ? SAVE_KEY : SAVE_KEY + '_' + ROLE);
 function saveAt(ci, v, tg) { try { localStorage.setItem(SKEY(), JSON.stringify({ v: 1, id: CHS[ci].id, val: v, tags: tg, at: Date.now() })); } catch (e) { /* 저장 못 해도 판은 그대로 */ } }
@@ -344,17 +360,31 @@ function endingOf() {
   const star = { early: 0, late: 1, kept: 3, forty7: 2 }[key];
   return { key, star, keep, sol, folk, mak, late, name: ENDS[key].name, line: ENDS[key].line }; }
 function whatIf(Tg) {
-  const W = [];
-  if (Tg.early) W.push(['열흘 안에 성문을 열지 않았다면?', '추위와 배고픔을 함께 견디며 「한 번은 버텨 봤다」는 마음이 남았을지도 모른다. 그 대신 더 많은 사람이 지쳤을 것이다.']);
-  if (Tg.d25 === 'kim') W.push(['스무닷새째에 최명길의 편지를 따랐다면?', '시간을 벌어 백성의 마음이 덜 꺾였을지도. 그러나 「싸우자」던 군사들은 고개를 떨궜을 것이다.']);
-  else if (Tg.d25 === 'letter') W.push(['스무닷새째에 김상헌의 말을 따랐다면?', '네 쪽 성벽의 기운은 올랐겠지만, 청의 답장은 더 거칠었을지도 모른다.']);
-  else if (Tg.d25) W.push(['스무닷새째에 누구 말이든 따랐다면?', '답하지 않은 밤 — 두 신하 모두 말이 줄었다.']);
-  if (Tg.d35 === 'raid') W.push(['서른닷새째에 말을 잡았다면?', '쌀이 며칠 늘고 북문 밖에서 잃은 사람도 없었을 것이다. 다만 「한 번은 싸워 봐야 한다」던 장수들의 마음은 식었을지도.']);
-  else if (Tg.d35) W.push(['서른닷새째에 성문을 열고 기습했다면?', '한 번은 이겨 보고 싶었던 마음 — 그러나 북문 밖은 함정이었다. 막동이가 돌아오지 못했을 수도 있다.']);
-  if (Tg.d42 === 'hold') W.push(['마흔이틀째에 성문을 나서기로 했다면?', '대포 아래서 버틴 날들만큼 쌀과 사람을 아꼈을 것이다.']);
-  else if (Tg.d42) W.push(['마흔이틀째에 그래도 버텼다면?', '대포는 날마다 성벽을 부쉈을 것이고, 쌀은 「앞으로 닷새」에서 바닥으로 갔을 것이다.']);
-  if (!(Tg.carts || []).includes('wood')) W.push(['첫날 땔감 수레를 끌고 왔다면?', '닷새째 성벽의 밤에 불이 더 오래 탔을 것이다.']);
-  return W.slice(0, 3); }
+  /* 가 보지 않은 길(임금): 내가 고르지 않은 쪽을 꼬리표에서 짓는다 — 끝을 가른 것부터 셋까지, 그리고 다른 자리 한 줄 */
+  const W = [], d38 = Tg.d38 || {}, sg = doneOf(SOLDIER_KEY), fg = doneOf(FOLK_KEY);
+  if (Tg.early) W.push([`${Tg.early}일째에 성문을 열지 않고 버텼다면`, '추위와 배고픔을 함께 견디며 「한 번은 버텨 봤다」는 마음이 남았을지도 모른다. 그 대신 더 많은 사람이 지쳤을 것이다.']);
+  if (Tg.d45 === 'hold') W.push(['45일째에 성문을 나설 날을 정했다면', '「너무 늦은 문」이 아니라, 쌀이 떨어지기 전에 더 많은 사람과 함께 나섰을 것이다.']);
+  if (Tg.d35 === 'raid') W.push(['35일째에 말을 잡았다면', '쌀이 며칠 늘고 북문 밖에서 잃은 사람도 없었을 것이다. 다만 「한 번은 싸워 봐야 한다」던 장수들의 마음은 식었을지도.']);
+  else if (Tg.d35) W.push(['35일째에 성문을 열고 기습했다면', '한 번은 이겨 보고 싶었던 마음 — 그러나 북문 밖은 함정이었다. 막동이가 돌아오지 못했을 수도 있다.']);
+  if (d38.let) W.push(['38일째 밤에 넘어가려는 무리를 붙잡았다면', '성문을 나서는 날 군사 칸이 무리 하나에 셋씩 더 찼을 것이다. 그 대신 붙잡힌 군사들의 기운은 꺾였을 것이다.']);
+  if (Tg.d25 === 'kim') W.push(['25일째에 최명길의 편지를 골랐다면', '시간을 벌어 백성의 마음이 덜 꺾였을지도. 그러나 「싸우자」던 군사들은 고개를 떨궜을 것이다.']);
+  else if (Tg.d25 === 'letter') W.push(['25일째에 김상헌의 말을 골랐다면', '네 쪽 성벽의 기운은 올랐겠지만, 청의 답장은 더 거칠었을지도 모른다.']);
+  else if (Tg.d25) W.push(['25일째에 두 신하 가운데 누구 말이든 골랐다면', '답하지 않은 밤 — 두 신하 모두 말이 줄었다.']);
+  if (Tg.d42 === 'hold') W.push(['42일째에 성문을 나서기로 했다면', '대포 아래서 버틴 날들만큼 쌀과 사람을 아꼈을 것이다.']);
+  else if (Tg.d42) W.push(['42일째에 그래도 버티기를 골랐다면', '대포는 날마다 성벽을 부쉈을 것이고, 쌀은 「앞으로 닷새」에서 바닥으로 갔을 것이다.']);
+  if (Tg.d15 === 'out') W.push(['15일째에 성 안에서 기다렸다면', '나간 군사를 잃을 걱정은 없었을 것이다. 무엇을 골라도 구원군은 청군에 막혔다.']);
+  else if (Tg.d15) W.push(['15일째에 성문을 열고 나가 구원군과 앞뒤로 쳤다면', '「싸우자」 쪽이 힘을 얻지만 나간 군사가 돌아오지 못할 수 있었다. 무엇을 골라도 구원군은 청군에 막혔다.']);
+  if (Tg.d9 === 'run') W.push(['9일째에 격문을 막동이에게 맡겼다면', '그믐 밤 서쪽 암문을 나서는 사람이 막동이다 — 병사 판에서는 그 밤길을 내가 걷는다.']);
+  else if (Tg.d9) W.push(['9일째에 격문을 날랜 전령에게만 맡겼다면', '막동이는 그 밤 성 밖 골짜기로 나가지 않고 암문을 지켰을 것이다.']);
+  if (Tg.d5 === 'house') W.push(['5일째에 빈 집을 헐지 않았다면', '백성 판에서 그날 헐리는 집은 분이네가 살던 집이다 — 그 집은 그대로 남았을 것이다.']);
+  if ((Tg.carts || Tg.choseCarts) && !(Tg.carts || []).includes('wood')) W.push(['첫날 땔감 수레를 끌고 왔다면', '닷새째 성벽의 밤에 불이 더 오래 탔을 것이다.']);
+  const out = W.slice(0, 3);
+  if (!sg) out.push(['병사 막동이로 같은 마흔이레를 한다면', '내가 내린 명령 — 솜옷 · 화톳불 · 격문 · 기습 — 을 동쪽 성벽에서 몸으로 겪는다.']);
+  else if (!fg) out.push(['백성 분이로 같은 마흔이레를 한다면', '내가 내린 명령이 골목에 떨어진다 — 헐리는 집 · 곳간 앞 줄 · 반 그릇 · 포탄.']);
+  else if (W[3]) out.push(W[3]);
+  /* 고른 것이 거의 없는 판(일찍 연 문)도 두 줄은 되게 — 두 목소리 저울의 반대쪽 */
+  if (out.length < 2) { const vc = Tg.vc || { f: 0, p: 0 }; out.push(Tg.early || vc.p > vc.f ? ['「싸우자」 쪽을 더 자주 골랐다면', '저울이 「싸우자」 쪽으로 크게 기울면 최명길이 「백성의 소리가 묻힙니다」 한다.'] : ['「화친하자」 쪽을 더 자주 골랐다면', '저울이 「화친하자」 쪽으로 크게 기울면 김상헌이 「제 말은 이제 들리지 않으시는가 봅니다」 한다.']); }
+  return out; }
 function askEarly(day) {
   const o = $('ov'), row = o.querySelector('.row'); if (!row || o.querySelector('.early')) return; row.style.display = 'none';
   const d = document.createElement('div'); d.className = 'early';
@@ -369,6 +399,75 @@ function setRole(r) { if (r === ROLE && me) return; ROLE = r; CHS = r === 'soldi
 /* 병사 · 백성 판 처음 값: 그날 성 안 값 + 자리 값 + 임금의 꼬리표(K) */
 function roleStart(r, id, base) { const C0 = (r === 'soldier' ? SCHS : FCHS).find((c) => c.id === id) || (r === 'soldier' ? SCHS : FCHS)[0];
   S.v = { ...clone(V0), ...clone(WORLD[C0.day] || {}), ...clone(r === 'soldier' ? SV0 : FV0), day: C0.day }; S.tags = { K: clone(base || KING_HIST), base: base ? 'mine' : 'hist' }; S.kcmd = ''; }
+/* ───── 끝나도 남는다(설계 ①-7 · 채우기 2): 끝 화면 다섯 칸 · 족보 한 줄 · 도감 ─────
+   다섯 칸 = 내가 걸어온 길 · 가 보지 않은 길 · 진짜 역사는 · 너라면? · 다음에 열린 것. 앞의 둘과 뒤의 둘은 꼬리표(S.tags)와 저장된 판에서 짓는다. */
+const fv = (n, ic, title, body) => `<section class="fv fv${n}"><h3><i>${n}</i>${ic} ${title}</h3>${body}</section>`;
+const LINKS = '<div class="links"><a href="/kworld/jokbo.html">📜 족보 보기</a><a href="/kworld/dogam.html">📖 도감 보기</a></div>';
+const marksHtml = (M) => `<div class="marks">${M.map((m) => `<span class="${m.ok ? 'ok' : ''}">${m.ok ? '✔' : '✘'} ${m.t}</span>`).join('')}</div>`;
+const notGone = (W) => W.map((w) => `<span><em>${w[0]}</em> <small>— ${w[1]}</small></span>`).join('');
+/* 족보 한 줄: 끝낸 판 하나에 한 번만(끝 화면을 다시 띄워도 더 쌓이지 않는다) — 줄 머리에 자리 이름 */
+const TRAILED = new WeakSet();
+function trail(box, seat) { if (TRAILED.has(S.tags)) return; TRAILED.add(S.tags); const t0 = document.title; try { document.title = `남한산성 · ${seat} — 시간 탐험대`; remember(box); } finally { document.title = t0; } }
+const CARTN = { rice: '쌀', wood: '땔감과 솜옷', powder: '화약' };
+/* 임금 판 — 내가 걸어온 길: 날마다 고른 것 한 줄씩(꼬리표에서) */
+function roadKing(Tg) {
+  const L = [], G0 = { prince: '왕자와 왕실 식구', elders: '늙은 대신들', troops: '호위 군사', folk: '따라온 백성' }, carts = Tg.carts || Tg.choseCarts || [], pk = (o, k) => (k && o[k]) || '';
+  if (Tg.d0) { const kh = Object.keys(G0).filter((k) => Tg.d0[k] === 'kh').map((k) => G0[k]); L.push(['떠나는 밤', kh.length === 4 ? '네 무리를 모두 강화도 길로 보냈다' : kh.length ? `${kh.join(' · ')} — 강화도 길로 보내고 나머지와 함께 갔다` : '네 무리와 모두 함께 남한산성으로 갔다']); }
+  if (Tg.carts || Tg.choseCarts) L.push(['1일째', `${carts.length ? carts.map((k) => CARTN[k]).join(' · ') + ' 수레를 끌었다' : '수레를 하나도 못 끌었다'}${Tg.famHelped ? ' · 쓰러진 식구를 일으켰다' : ''}`]);
+  if (Tg.quilt) L.push(['3일째', '솜옷 — ' + pk({ sol: '군사들에게 먼저', folk: '백성에게 먼저', half: '군사와 백성에게 반씩', none: '없어서 대신들의 옷을 걷었다' }, Tg.quilt)]);
+  if (Tg.d5) L.push(['5일째', pk({ robe: '임금의 옷과 이불을 성벽에 내주었다', house: '빈 집을 헐어 땔감으로 썼다', endure: '참으라고 했다' }, Tg.d5) + (Tg.fireLeft != null ? ` · 새벽까지 탄 불 ${Tg.fireLeft}` : '')]);
+  if (Tg.early && Tg.early <= 5) return L.concat([[`${Tg.early}일째`, '🚪 이대로 성문을 열었다']]);
+  if (Tg.d9) L.push(['9일째', '격문 — ' + pk({ mak: '막동이에게 맡겼다', run: '날랜 전령에게 맡겼다', two: '막동이와 전령 둘에게 맡겼다' }, Tg.d9)]);
+  if (Tg.early) return L.concat([[`${Tg.early}일째`, '🚪 이대로 성문을 열었다']]);
+  if (Tg.d15) L.push(['15일째', '구원군 — ' + pk({ out: '성문을 열고 나가 앞뒤로 쳤다', wait: '성 안에서 기다렸다', send: '몰래 사람을 보내 길을 알렸다' }, Tg.d15)]);
+  if (Tg.d19) L.push(['19일째', '곳간 앞 다툼 — ' + pk({ guard: '곳간 지키는 군사 편', folk: '굶는 백성 편', open: '곳간을 조금 열어 죽을 쑤었다' }, Tg.d19)]);
+  if (Tg.d25) L.push(['25일째', '두 목소리 — ' + pk({ kim: '김상헌의 말(끝까지 싸운다)', letter: '최명길의 편지(화친)', none: '답하지 않았다' }, Tg.d25)]);
+  if (Tg.d29) L.push(['29일째', '청의 답장 — ' + pk({ send: '싸우자고 한 신하들을 보냈다', refuse: '신하들을 보내지 않았다', delay: '답을 늦추는 편지를 썼다' }, Tg.d29)]);
+  if (Tg.d35) L.push(['35일째', pk({ horse: '말을 잡아 죽을 쑤었다', half: '배급을 반으로 줄였다', raid: '성문을 열고 기습했다' }, Tg.d35)]);
+  if (Tg.d38) L.push(['38일째', `넘어가려는 무리 — 붙잡음 ${Tg.d38.caught || 0} · 눈감음 ${Tg.d38.let || 0} · 이야기를 들음 ${Tg.d38.talk || 0}`]);
+  if (Tg.d42) L.push(['42일째', '대포 아래서 — ' + pk({ hold: '그래도 버티기로 했다', go: '성문을 나서기로 했다', letter: '조건을 다시 묻는 편지를 보냈다' }, Tg.d42)]);
+  if (Tg.d45) L.push(['45일째', pk({ go: '성문을 나설 날을 정했다', hold: '아직 나가지 않기로 했다' }, Tg.d45)]);
+  if (Tg.d47) L.push(['47일째', '푸른 옷을 입고 서문을 나섰다 — 문 앞에서 뒤를 돌아보았다']);
+  return L; }
+function marksKing(Tg, E) {
+  const M = [{ t: `함께 나선 사람 ${E.sol + E.folk}명`, ok: E.sol + E.folk >= 72 }, { t: E.mak === 'lost' ? '막동이가 곁에 없다' : E.mak === 'hurt2' ? '막동이는 들것에 실려' : '막동이가 곁에', ok: E.mak === 'ok' || E.mak === 'hurt' }, { t: Tg.famHelped ? '첫날 밤 쓰러진 식구를 일으켰다' : '첫날 밤 쓰러진 식구는 못 일으켰다', ok: !!Tg.famHelped }];
+  if (Tg.early) { M.push({ t: `${Tg.early}일째에 성문을 열었다`, ok: false }); return M; }
+  if (Tg.d25) M.push({ t: { kim: '25일 김상헌의 말', letter: '25일 최명길의 편지', none: '25일 답하지 않았다' }[Tg.d25] || '25일', ok: Tg.d25 !== 'none' });
+  if (Tg.d35) M.push({ t: { horse: '35일 말을 잡았다', half: '35일 반 그릇', raid: '35일 기습' }[Tg.d35] || '35일', ok: true });
+  if (Tg.d45) M.push({ t: Tg.d45 === 'go' ? '45일 나설 날을 정했다' : '45일 아직 나가지 않았다', ok: Tg.d45 === 'go' });
+  return M; }
+/* 임금 판 — 다음에 열린 것(첫 화면이 자리를 여는 규칙 그대로: 임금 끝 → 병사 · 병사 끝 → 백성 · 셋 다 → 세 줄 그림) */
+function nextKing(seen) {
+  const kg = king(), sg = doneOf(SOLDIER_KEY), fg = doneOf(FOLK_KEY), left = Object.keys(ENDS).filter((k) => !seen.includes(k));
+  const HOW = { kept: '쌀과 땔감을 나누고 무리한 싸움을 피하면', forty7: '많이 잃어도 45일째에 나설 날을 정하면', late: '45일째에 「아직 나가지 않는다」를 고르면', early: '3 · 5 · 9일째 결과에서 「🚪 이대로 성문을 연다」를 누르면' };
+  const a = !(kg && kg.done) ? '이 판의 기록을 남기지 못했다 — 병사 판은 임금 판의 끝이 기록돼야 열린다.' : !sg ? '🔓 <b>병사 판이 열렸다</b> — 막동이(열일곱 살 · 동쪽 성벽)로, 방금 내가 내린 명령을 그대로 겪는다. 첫 화면에서 「병사」를 누른다.' : !fg ? '🔓 병사 판은 이미 마쳤다 — <b>백성 판</b>(분이 · 민가 골목)이 열려 있다. 「내가 한 임금 판대로」를 고르면 이번 명령이 내려온다.' : '🔓 <b>다 열렸다</b> — 임금 · 병사 · 백성 세 자리와 「🖼 세 줄 그림」. 이번 임금 판대로 막동이와 분이를 다시 하면 그날의 일이 달라진다.';
+  const b = left.length ? `끝 넷 가운데 ${seen.length}개를 보았다. 아직 못 본 끝 — ${left.map((k) => `「${ENDS[k].name}」`).join(' · ')}. ${HOW[left[0]]} 「${ENDS[left[0]].name}」 끝을 볼 수 있다.` : '끝 넷을 다 보았다 — 이번에는 가장 아쉬웠던 날 하나만 다르게 골라 보자.';
+  return `<p>${a}</p><p>${b}</p>`; }
+/* 병사 · 백성 판 — 가 보지 않은 길(내 고름 + 임금의 명령 + 다른 자리) */
+function whatIfRole(Tg, sol, kgDone) {
+  const W = [], f3 = Tg.f03 || {}, f35 = Tg.f35 || {}, f42 = Tg.f42 || {}, f47 = Tg.f47 || {}, away = Tg.away || {};
+  if (sol) {
+    if (Tg.s38 === 'fled') W.push(['38일째 밤에 넘지 않고 남았다면', '강 포수 · 석이 형과 함께 성문 앞 길가에 줄을 섰을 것이다.']);
+    else if (Tg.s38 === 'let') W.push(['38일째 밤에 돌쇠를 붙잡았다면', '돌쇠 마음이 쉰을 넘거나 동무를 불러왔다면 돌쇠는 남았을 것이다.']);
+    else if (Tg.s38) W.push(['38일째 밤에 돌쇠와 함께 줄사다리를 넘었다면', '끝이 「성 밖에서 본 성문」이 된다 — 강 포수와 석이 형을 두고, 성으로는 돌아올 수 없다.']);
+    if (away.kang) W.push(['35일째 북문 밖에서 강 포수를 제때 일으켰다면', '함께 돌아와 성문 앞에서도 곁에 있었을 것이다.']);
+    if (Tg.s03coatPick) W.push([Tg.s03coatPick === 'dol' ? '3일째에 남은 솜옷을 내가 입었다면' : '3일째에 남은 솜옷을 돌쇠에게 주었다면', Tg.s03coatPick === 'dol' ? '나는 덜 추웠겠지만 돌쇠 마음이 내려갔을 것이다.' : '돌쇠 마음이 크게 올랐을 것이다. 나는 그날 밤 추웠겠지만.']);
+    if (Tg.s05share) W.push([Tg.s05share === 'me' ? '5일째에 임금의 이불을 동무와 덮었다면' : '5일째에 임금의 이불을 혼자 덮었다면', Tg.s05share === 'me' ? '동무 하나가 덜 얼고 마음도 올랐을 것이다.' : '내 추위는 느리게 올랐겠지만 동무들이 부러워했을 것이다.']);
+  } else {
+    if (f42.halmi) W.push([f42.halmi === 'hand' ? '42일째에 순돌이 손을 잡고 앞장섰다면' : '42일째에 할머니 손을 잡고 천천히 갔다면', f42.halmi === 'hand' ? '포탄 그림자는 비키기 쉬웠겠지만 할머니가 뒤처질 수 있었다.' : '느려도 할머니와 떨어지지 않았을 것이다.']);
+    if (f35.pick) W.push([f35.pick === 'share' ? '35일째에 건더기를 순돌이 그릇에 더 담았다면' : '35일째에 건더기를 넷이 똑같이 나눴다면', f35.pick === 'share' ? '순돌이는 덜 배고팠겠지만 나는 국물만 먹었을 것이다.' : '아무도 배부르지 않아도 식구 모두 조금씩 기운을 냈을 것이다.']);
+    if (f3.quilt) W.push([f3.quilt === 'share' ? '3일째에 솜옷을 할머니께 드렸다면' : '3일째에 솜옷을 펼쳐 다 같이 덮었다면', f3.quilt === 'share' ? '할머니 마음이 크게 올랐겠지만 순돌이가 서운해했을 것이다.' : '조금씩 모자라도 식구 모두의 마음이 올랐을 것이다.']);
+    if (Tg.f47 && !f47.gave) W.push(['47일째에 떠는 군사에게 주먹밥 반쪽을 건넸다면', '내 배는 조금 더 고팠겠지만 남을 위해 한 일이 하나 늘었을 것이다.']);
+  }
+  const out = W.slice(0, 2);
+  out.push(Tg.base === 'mine' ? ['임금의 명령을 「역사대로」로 골랐다면', '놀이에서 역사와 비슷하게 짠 임금의 길이 내려온다 — 솜옷도, 화톳불도, 35일째도 달라진다.'] : kgDone ? ['임금의 명령을 「내가 한 임금 판대로」로 골랐다면', '내가 임금으로 고른 것이 그대로 내려온다 — 그날 내가 고른 까닭을 아래에서 다시 본다.'] : ['임금 판을 먼저 하고 「내가 한 임금 판대로」를 골랐다면', '내가 임금으로 고른 것이 그대로 내려온다.']);
+  out.push(sol ? ['분이로 같은 마흔이레를 한다면', '성벽 아래 골목의 날들 — 언 우물 · 헐리는 집 · 곳간 앞 줄 · 반 그릇 · 포탄.'] : ['막동이로 같은 마흔이레를 한다면', '성벽 위의 날들 — 보초 · 화톳불 · 격문의 밤 · 북문 밖 · 줄사다리.']);
+  return out; }
+function marksRole(Tg, sol, L, away) {
+  const M = L.map((f) => ({ t: `${f.name}${away[f.k] ? ' — 곁에 없다' : ' — 곁에'}`, ok: !away[f.k] }));
+  if (sol) { if (Tg.s38) M.push({ t: { held: '38일 돌쇠를 붙잡았다', heldFail: '38일 붙잡았지만 돌쇠는 넘었다', let: '38일 돌쇠를 보내 주었다', fled: '38일 함께 성벽을 넘었다' }[Tg.s38] || '38일째 밤', ok: Tg.s38 !== 'heldFail' }); if (Tg.s09) M.push({ t: Tg.s09 === 'out' ? '9일 격문을 들고 암문 밖으로' : '9일 암문을 지켰다', ok: true }); }
+  else { if (Tg.f42 && Tg.f42.halmi) M.push({ t: Tg.f42.halmi === 'hand' ? '42일 할머니 손을 잡고' : '42일 순돌이와 앞장서서', ok: Tg.f42.halmi !== 'gone' }); if (Tg.f47) M.push({ t: Tg.f47.gave ? '47일 군사에게 주먹밥 반쪽' : '47일 주먹밥은 못 건넸다', ok: !!Tg.f47.gave }); }
+  return M; }
 /* 병사 · 백성 판 끝: 동무 셋 · 식구가 곁에 몇이나 */
 function showRoleEnd() {
   const Tg = S.tags, V = S.v, sol = ROLE === 'soldier', L = sol ? FRIENDS : FAMILY, away = Tg.away || {}, D = Tg.diary || {}, KL = Tg.kline || {};
@@ -377,16 +476,28 @@ function showRoleEnd() {
   const cards = L.map((f) => `<span class="${away[f.k] ? 'off' : 'on'}"><b>${away[f.k] ? '○' : '●'} ${f.name}</b> ${away[f.k] || (Tg.frLine || {})[f.k] || '곁에 있다'}</span>`).join('');
   const rows = CHS.map((c) => (KL[c.id] || D[c.id]) ? `<tr><td>${dayName(c.day)}</td><td>${KL[c.id] ? KL[c.id][0] : '—'}</td><td>${KL[c.id] ? KL[c.id][1] : D[c.id]}</td></tr>` : '').join('');
   const hist = sol ? '추위는 수그러들지 않고 군량은 하루하루 줄었으며, 포위를 뚫을 가능성도 점점 사라졌다. 성안의 장졸들은 지쳐 갔고, 1637년 1월 하순에는 행궁으로 몰려와 「싸우자고 한 신하들을 묶어 보내고 전쟁을 끝내자」고 하기도 했다(사회 5-2 지도서 참고 글).' : '청군에 포위된 성안에서는 식량과 무기가 모자라고 추운 날씨를 견디기 어려웠다. 결국 인조는 청에 항복했고, 왕자를 비롯한 많은 백성이 청에 인질과 포로로 끌려갔다(사회 5-2 지도서 198쪽).';
-  const html = `<div class="kick">${sol ? '병사 판 · 막동이' : '백성 판 · 분이'} 끝 · ${'★'.repeat(star)}${'☆'.repeat(3 - star)}</div><h1>${head}</h1>
-    <div class="pass fr"><b>${sol ? '👥 동무 셋 — 성문 앞에 누가 곁에 있나' : '🏠 식구 — 성문이 열리는 아침, 우리 식구가 다 있나'}</b>${cards}</div>
-    ${rows ? `<div class="why"><b>📜 임금이 고른 것 → ${sol ? '막동이' : '분이'}가 겪은 것</b><table class="kl"><tr><th>날</th><th>임금</th><th>${sol ? '막동이' : '분이'}</th></tr>${rows}</table></div>` : ''}
-    ${sol ? '' : '<p class="lead2">이 뒤로 많은 사람이 청나라로 끌려갔다.</p>'}
-    <div class="hist"><b>진짜 역사는</b><br>${hist}<br><small>${sol ? '막동이와 동무 셋(강 포수 · 돌쇠 · 석이 형)' : '분이와 식구(어머니 · 순돌이 · 옆집 할머니)'}, 하루하루의 일과 숫자는 놀이로 꾸민 것이다. ${Tg.base === 'hist' ? '임금의 명령은 「역사대로」 길(놀이에서 짠 길)을 따랐다.' : '임금의 명령은 내가 한 임금 판을 따랐다.'}</small></div>
-    <div class="you"><b>너라면?</b> ${sol ? '서른여드레째 밤, 돌쇠가 「같이 넘자」고 했다. 너라면 넘었을까, 남았을까? 까닭도 한 줄.' : '임금이 성을 돌아보던 날, 분이는 멀리서 임금을 보았다. 분이가 임금에게 한마디 할 수 있었다면 무엇이라고 했을까?'}</div>
-    <p class="night">${sol ? '🔒 다음 — 백성 판(분이 · 민가 골목)이 열린다.' : '🖼 세 자리를 다 했다 — 첫 화면에서 「세 줄 그림」을 볼 수 있다.'}</p>
-    <div class="row"><button id="go">처음 화면으로</button><button id="re" class="sec">이 자리 처음부터</button></div>`;
-  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; remember(o.firstElementChild); S.mode = 'end';
+  /* 끝 값을 먼저 남기고(자리가 열리는 규칙이 이 값을 읽는다) 「다음에 열린 것」을 그 값으로 짓는다 */
+  const was = doneOf(sol ? SOLDIER_KEY : FOLK_KEY);
   try { localStorage.setItem(sol ? SOLDIER_KEY : FOLK_KEY, JSON.stringify({ v: 1, done: true, n, star, away, tags: Tg, at: Date.now() })); } catch (e) { /* 그대로 */ }
+  const kg = king(), kd = !!(kg && kg.done), sg = doneOf(SOLDIER_KEY), fg = doneOf(FOLK_KEY), W = whatIfRole(Tg, sol, kd), M = marksRole(Tg, sol, L, away), f42 = Tg.f42 || {};
+  const road = rows ? `<table class="kl"><tr><th>날</th><th>임금이 고른 것</th><th>${sol ? '막동이' : '분이'}가 겪은 것 · 한 것</th></tr>${rows}</table>` : '<p>이 판에서 남긴 기록이 없다.</p>';
+  const youS = { held: '서른여드레째 밤, 너는 「같이 집에 가자」는 돌쇠를 붙잡았고 돌쇠는 남았다. 집에 가는 것과 남는 것 — 돌쇠에게는 어느 쪽이 더 좋았을까? 까닭도 한 줄.', heldFail: '서른여드레째 밤, 너는 돌쇠를 붙잡았지만 돌쇠는 성벽을 넘었다. 한 번 더 말할 수 있다면 뭐라고 하겠는가?', let: '서른여드레째 밤, 너는 「같이 집에 가자」는 돌쇠를 눈감아 보내 주었다. 동무를 보내 준 것은 잘한 일일까? 까닭도 한 줄.', fled: '서른여드레째 밤, 너는 돌쇠와 함께 성벽을 넘었다. 성 밖에서 성문이 열리는 것을 보며 막동이는 무슨 생각을 했을까?' }[Tg.s38] || '서른여드레째 밤, 돌쇠가 「같이 넘자」고 했다. 너라면 넘었을까, 남았을까? 까닭도 한 줄.';
+  const youF = (f42.halmi === 'hand' ? '포탄이 떨어지던 날, 너는 걸음이 느린 할머니 손을 잡고 천천히 갔다. 빨리 가는 것과 함께 가는 것 — 다시 그 골목이라면 어떻게 하겠는가? ' : f42.halmi ? '포탄이 떨어지던 날, 너는 순돌이 손을 잡고 앞장섰고 할머니는 뒤따라왔다. 빨리 가는 것과 함께 가는 것 — 다시 그 골목이라면 어떻게 하겠는가? ' : '') + '그리고 — 임금이 성을 돌아보던 날, 분이는 멀리서 임금을 보았다. 분이가 임금에게 한마디 할 수 있었다면 무엇이라고 했을까?';
+  const again = Tg.base === 'hist' ? (kd ? '이번에는 「역사대로」였다 — 「내가 한 임금 판대로」를 고르면 내가 내린 명령이 내려온다.' : '이번에는 「역사대로」였다 — 임금 판을 하고 나면 내가 내린 명령으로 다시 겪을 수 있다.') : '임금 판에서 하루만 다르게 고르고 다시 오면 그날의 일이 달라진다.';
+  const nextS = !sg ? '이 판의 기록을 남기지 못했다 — 백성 판은 병사 판의 끝이 기록돼야 열린다.' : fg && kd ? '🔓 <b>다 열렸다</b> — 임금 · 병사 · 백성 세 자리와 「🖼 세 줄 그림」(첫 화면).' : fg ? '🔓 백성 판은 이미 마쳤다 — 「🖼 세 줄 그림」은 임금 판까지 마치면 열린다.' : `🔓 <b>백성 판이 열${was ? '려 있' : '렸'}다</b> — 분이(열두 살 · 민가 골목)로 같은 마흔이레를 산다. 첫 화면에서 「백성」을 누른다.`;
+  const left = [!kd && '임금 판', !sg && '병사 판'].filter(Boolean);
+  const nextF = !fg ? '이 판의 기록을 남기지 못했다 — 세 줄 그림은 세 자리의 끝이 기록돼야 열린다.' : !left.length ? (was ? '🔓 <b>다 열렸다</b> — 「🖼 세 줄 그림」의 분이 줄이 이번 판으로 바뀌었다(첫 화면).' : '🔓 <b>「🖼 세 줄 그림」이 열렸다</b> — 세 자리를 다 했다. 첫 화면에서 임금 · 막동이 · 분이의 마흔이레를 한 장으로 본다.') : `「🖼 세 줄 그림」은 세 자리를 다 마치면 열린다 — 아직 ${left.join(' · ')}이 남았다.`;
+  const html = `<div class="kick">${sol ? '병사 판 · 막동이' : '백성 판 · 분이'} 끝 · ${'★'.repeat(star)}${'☆'.repeat(3 - star)}</div><h1>${head}</h1>${marksHtml(M)}
+    <div class="pass fr"><b>${sol ? '👥 동무 셋 — 성문 앞에 누가 곁에 있나' : '🏠 식구 — 성문이 열리는 아침, 우리 식구가 다 있나'}</b>${cards}</div>
+    ${sol ? '' : '<p class="lead2">이 뒤로 많은 사람이 청나라로 끌려갔다.</p>'}
+    ${fv(1, '👣', '내가 걸어온 길', `<p class="fs">📜 임금이 고른 것 → ${sol ? '막동이' : '분이'}가 겪은 것 — 날마다 한 줄</p>${road}`)}
+    ${fv(2, '🛤', '가 보지 않은 길', `<div class="pass">${notGone(W)}</div>`)}
+    ${fv(3, '📖', '진짜 역사는', `<div class="hist">${hist}<br><small>${sol ? '막동이와 동무 셋(강 포수 · 돌쇠 · 석이 형)' : '분이와 식구(어머니 · 순돌이 · 옆집 할머니)'}, 하루하루의 일과 숫자는 놀이로 꾸민 것이다. ${Tg.base === 'hist' ? '임금의 명령은 「역사대로」 길(놀이에서 짠 길)을 따랐다.' : '임금의 명령은 내가 한 임금 판을 따랐다.'}</small></div>`)}
+    ${fv(4, '🤔', '너라면?', `<div class="you">${sol ? youS : youF}</div>`)}
+    ${fv(5, '🔓', '다음에 열린 것', `<p>${sol ? nextS : nextF}</p><p>${again}</p>`)}
+    ${LINKS}
+    <div class="row"><button id="go">처음 화면으로</button><button id="re" class="sec">이 자리 처음부터</button></div>`;
+  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; o.firstElementChild.scrollTop = 0; trail(o.firstElementChild, sol ? '병사 판' : '백성 판'); S.mode = 'end';
   clearSave();
   $('go').onclick = () => { o.style.display = 'none'; showTitle(); };
   $('re').onclick = () => { resumeAudio(); o.style.display = 'none'; roleStart(ROLE, CHS[0].id, Tg.base === 'mine' ? Tg.K : null); startChapter(0); };
@@ -396,19 +507,23 @@ function showFinalEnd() {
   const makIn = E.mak !== 'lost', mk = { ok: '🧒 막동이가 곁에 서 있다', hurt: '🧒 막동이가 다리를 절며 곁에 서 있다', hurt2: '🧒 막동이는 크게 다쳐 동무들이 들것에 실어 데리고 나왔다', lost: '🧒 막동이는 북문 밖에서 돌아오지 못했다' }[E.mak] || '';
   const dots = (n, cls, mark) => Array.from({ length: 50 }, (_, i) => `<i class="${i < n ? cls : ''}${mark && i === 0 && i < n ? ' m' : ''}"></i>`).join('');
   const stars = E.star ? '★'.repeat(E.star) + '☆'.repeat(3 - E.star) : '별 없음 · 꾸민 끝';
-  const lines = diaryLines(Tg);
-  const html = `<div class="kick">임금 판 끝 · ${Tg.early ? dayName(Tg.early + 1) : '마흔이레째'} · ${stars}</div><h1>${E.name}</h1><p class="lead2">${E.line}</p>
-    <div class="score"><b>👥 함께 성문을 나선 사람 — 백 명 가운데 ${E.sol + E.folk}명</b><div class="ppl"><em>🛡 군사</em><div>${dots(E.sol, 's', makIn)}</div><em>👥 백성</em><div>${dots(E.folk, 'f')}</div></div><small>🛡 군사 ${E.sol}/50 · 👥 백성 ${E.folk}/50 · ${mk}${E.mak === 'hurt2' ? '' : ''} <span class="note">(놀이 숫자 — 군사들과 백성의 마음으로 센다)</span></small></div>
-    <div class="why"><b>✍ 내 ${Tg.early ? "열흘" : "마흔이레"} — ${lines.length}줄</b><ol class="tl">${lines.map((d) => `<li>${d}</li>`).join('')}</ol></div>
-    ${W.length ? `<div class="pass"><b>🛤 가 보지 않은 길</b>${W.map((w) => `<span>${w[0]} <small>— ${w[1]}</small></span>`).join('')}</div>` : ''}
-    <div class="hist"><b>진짜 역사는</b><br>청은 조선에 임금과 신하의 관계를 요구했고, 조선이 거부하자 쳐들어왔다(병자호란). 인조는 남한산성으로 피했으나 곧 청군에 포위됐다. 성안의 신하들은 <b>끝까지 싸우자는 쪽</b>(김상헌 등)과 <b>항복하고 전쟁을 끝내자는 쪽</b>(최명길 등)으로 나뉘었다. 추위와 배고픔으로 전쟁 상황이 더욱 어려워지자 결국 인조는 청에 항복했다. 청과 조선은 임금과 신하의 관계를 맺었고, <b>왕자를 비롯한 많은 백성이 청에 인질과 포로로 끌려갔다.</b> 싸우자던 김상헌도, 화친하자던 최명길도 나라를 걱정한 사람이었다.<br><small>사회 5-2 지도서 198쪽. 「마흔이레」라는 날수 · 성문을 나선 날의 모습 · 왕자의 옷 보따리 · 막동이 · 모든 숫자는 놀이로 꾸민 것이다(지도서에서 찾지 못했다).${Tg.early ? ' 「너무 이른 문」은 실제로 없었던 일이다 — 빨리 항복하는 것이 정답이 아니라는 것을 보여 주려고 넣었다.' : ''}</small></div>
-    <div class="you"><b>너라면?</b><div class="vs"><span>⚔ 「싸우자」 쪽을 고른 날 <b>${vc.f}</b></span><span>🕊 「화친하자」 쪽을 고른 날 <b>${vc.p}</b></span></div>
+  const lines = diaryLines(Tg), road = roadKing(Tg), M = marksKing(Tg, E);
+  /* 끝 값을 먼저 남기고(병사 판이 이 값으로 열린다) 「다음에 열린 것」을 그 값으로 짓는다 · 본 끝은 ends 에 쌓는다 */
+  const prev = king(), seen = [...new Set([...((prev && prev.ends) || (prev && prev.done && prev.end ? [prev.end] : [])), E.key])];
+  try { localStorage.setItem(KING_KEY, JSON.stringify({ v: 2, upto: 47, done: true, end: E.key, ends: seen, star: E.star, keep: E.keep, sol: E.sol, folk: E.folk, mak: E.mak, val: V, tags: Tg, at: Date.now() })); } catch (e) { /* 그대로 */ }
+  const big = Tg.early ? `너는 ${Tg.early}일째에 성문을 열었다. 싸워 보지도 않고 문을 여는 것과 끝까지 버티는 것 사이 — 문은 언제 여는 것이 옳았을까?` : E.late ? '너는 끝까지 버텼고, 쌀이 떨어진 뒤에야 문이 열렸다. 다시 마흔닷새째 밤이라면 나설 날을 정하겠는가? 까닭도 한 줄.' : vc.f > vc.p ? '너는 「싸우자」 쪽을 더 많이 골랐다. 군사와 백성이 얼고 굶는 것을 보면서도 그렇게 고른 까닭은 무엇인가?' : vc.p > vc.f ? '너는 「화친하자」 쪽을 더 많이 골랐다. 「싸워 보지도 않았다」고 하는 군사에게 뭐라고 답하겠는가?' : '너는 두 쪽을 똑같이 골랐다. 마지막에 한쪽만 골라야 했다면 어느 쪽인가? 까닭도 한 줄.';
+  const html = `<div class="kick">임금 판 끝 · ${Tg.early ? dayName(Tg.early + 1) : '마흔이레째'} · ${stars}</div><h1>${E.name}</h1><p class="lead2">${E.line}</p>${marksHtml(M)}
+    <div class="score"><b>👥 함께 성문을 나선 사람 — 백 명 가운데 ${E.sol + E.folk}명</b><div class="ppl"><em>🛡 군사</em><div>${dots(E.sol, 's', makIn)}</div><em>👥 백성</em><div>${dots(E.folk, 'f')}</div></div><small>🛡 군사 ${E.sol}/50 · 👥 백성 ${E.folk}/50 · ${mk} <span class="note">(놀이 숫자 — 군사들과 백성의 마음으로 센다)</span></small></div>
+    ${fv(1, '👣', '내가 걸어온 길', `<ol class="rd">${road.map((r) => `<li><em>${r[0]}</em>${r[1]}</li>`).join('')}</ol><details class="why"><summary>✍ 내 ${Tg.early ? '열흘' : '마흔이레'} 일기 — ${lines.length}줄 펼쳐 보기</summary><ol class="tl">${lines.map((d) => `<li>${d}</li>`).join('')}</ol></details>`)}
+    ${fv(2, '🛤', '가 보지 않은 길', `<div class="pass">${notGone(W)}</div>`)}
+    ${fv(3, '📖', '진짜 역사는', `<div class="hist">청은 조선에 임금과 신하의 관계를 요구했고, 조선이 거부하자 쳐들어왔다(병자호란). 인조는 남한산성으로 피했으나 곧 청군에 포위됐다. 성안의 신하들은 <b>끝까지 싸우자는 쪽</b>(김상헌 등)과 <b>항복하고 전쟁을 끝내자는 쪽</b>(최명길 등)으로 나뉘었다. 추위와 배고픔으로 전쟁 상황이 더욱 어려워지자 결국 인조는 청에 항복했다. 청과 조선은 임금과 신하의 관계를 맺었고, <b>왕자를 비롯한 많은 백성이 청에 인질과 포로로 끌려갔다.</b> 싸우자던 김상헌도, 화친하자던 최명길도 나라를 걱정한 사람이었다.<br><small>사회 5-2 지도서 198쪽. 「마흔이레」라는 날수 · 성문을 나선 날의 모습 · 왕자의 옷 보따리 · 막동이 · 모든 숫자는 놀이로 꾸민 것이다(지도서에서 찾지 못했다).${Tg.early ? ' 「너무 이른 문」은 실제로 없었던 일이다 — 빨리 항복하는 것이 정답이 아니라는 것을 보여 주려고 넣었다.' : ''}</small></div>`)}
+    ${fv(4, '🤔', '너라면?', `<div class="you"><p class="big">${big}</p><div class="vs"><span>⚔ 「싸우자」 쪽을 고른 날 <b>${vc.f}</b></span><span>🕊 「화친하자」 쪽을 고른 날 <b>${vc.p}</b></span></div>
       <p>반 친구들은? 손을 들어 세어 보자 — 싸우자 <input type="number" min="0" max="60" id="cf"> 명 · 화친하자 <input type="number" min="0" max="60" id="cp"> 명</p>
-      <p>김상헌 「죽더라도 떳떳하게 싸워야 합니다」 · 최명길 「백성이 살아야 나라도 있습니다」 — 너는 어느 신하의 말을 따르겠는가? 까닭도 한 줄.</p></div>
-    <p class="night">🔒 다음 — 병사 판(막동이 · 동쪽 성벽)이 열린다: 임금이 고른 대로 겪는다.</p>
+      <p>김상헌 「죽더라도 떳떳하게 싸워야 합니다」 · 최명길 「백성이 살아야 나라도 있습니다」 — 너는 어느 신하의 말을 따르겠는가? 까닭도 한 줄.</p></div>`)}
+    ${fv(5, '🔓', '다음에 열린 것', nextKing(seen))}
+    ${LINKS}
     <div class="row"><button id="go">처음 화면으로</button><button id="re" class="sec">처음부터 다시</button></div>`;
-  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; remember(o.firstElementChild); S.mode = 'end';
-  try { localStorage.setItem(KING_KEY, JSON.stringify({ v: 2, upto: 47, done: true, end: E.key, star: E.star, keep: E.keep, sol: E.sol, folk: E.folk, mak: E.mak, val: V, tags: Tg, at: Date.now() })); } catch (e) { /* 그대로 */ }
+  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; o.firstElementChild.scrollTop = 0; trail(o.firstElementChild, '임금 판'); S.mode = 'end';
   clearSave();
   $('go').onclick = () => { o.style.display = 'none'; showTitle(); };
   $('re').onclick = () => { resumeAudio(); o.style.display = 'none'; S.v = clone(V0); S.tags = {}; startChapter(0); };
@@ -443,7 +558,7 @@ function blocked(nx, nz) {
   for (const o of OBST) if (dist(nx, nz, o[0], o[1]) < o[2]) return 'obst';
   return null; }
 function update(dt) {
-  S.t += dt; sayTick(dt); tickChoice(dt); snow.update(dt, cam, S.t); for (const f of fires) f.update(dt, S.t);
+  S.t += dt; sayTick(dt); tickChoice(dt); dgTick(dt); snow.update(dt, cam, S.t); for (const f of fires) f.update(dt, S.t);
   if (cmdT > 0) { cmdT -= dt; if (cmdT <= 0) $('cmd').style.opacity = 0; }
   if (cardT > 0) { cardT -= dt; if (cardT <= 0) $('card').classList.remove('on'); }
   if (popT > 0) { popT -= dt; if (popT <= 0) $('pop').style.opacity = 0; }
@@ -473,7 +588,7 @@ function update(dt) {
   if (!S.moving && !choiceFns && !S.frozen && !S.scoping && !(j && S.workT > 0) && !document.body.classList.contains('cine')) S.idleT = (S.idleT || 0) + dt; else S.idleT = 0;
   if (CH && CH.assist && S.idleT > 30 && !S.hinted) { S.hinted = true; CH.assist(1); }
   if (CH && CH.assist && S.idleT > 55) { S.idleT = 0; S.hinted = false; CH.assist(2); refreshTasks(); }
-  if (Math.floor(S.cht * 4) !== Math.floor((S.cht - dt) * 4)) refreshTasks();
+  if (Math.floor(S.cht * 4) !== Math.floor((S.cht - dt) * 4)) { refreshTasks(); dgPlaces(); }
   place(dt);
 }
 function place(dt) {
@@ -542,7 +657,7 @@ window.__scene = { S, ctl, cam, scene, ppl, pads, forest, fort, snow, get CHS() 
   step(sec, dt = 1 / 30) { for (let i = 0; i < sec / dt; i++) { update(dt); view(dt); mis.update(dt, S.mode === 'play'); } },
   frame(n = 1) { for (let i = 0; i < n; i++) step(1 / 30); }, settle() { for (let i = 0; i < 60; i++) view(1 / 30); },
   early(day = 9) { S.tags.early = day; startChapter(IDX('d47')); cardT = 0.01; }, ending: () => endingOf(), final: () => showFinalEnd(),
-  three: () => showThree(king(), doneOf(SOLDIER_KEY), doneOf(FOLK_KEY)), roleEnd: () => showRoleEnd(),
+  three: () => showThree(king(), doneOf(SOLDIER_KEY), doneOf(FOLK_KEY)), roleEnd: () => showRoleEnd(), meet: (id) => dg(id),
   next() { const b = document.querySelector('#ov #go'); if (b && $('ov').style.display !== 'none') b.click(); },
   ration(i = 1) { if ($('ov').style.display === 'none') return false; const b = document.querySelectorAll('#ov .ration button')[i] || document.querySelector('#ov #nx'); if (b) { b.click(); return true; } return false; },
   key(code, down) { ctl.keys[code] = down; }, scope: setScope, pick, refreshTasks, readSave, clearSave, H: Hq, gy, showTitle, blocked, val, hud,

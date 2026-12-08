@@ -212,7 +212,7 @@ export default function d47(c) {
 
   /* ───── 5. 멀리서: 강가의 높은 단 ───── */
   const crumbs = [[S.px, S.pz]];
-  function goFar() { if (st.ph === 'far') return; st.ph = 'far'; st.t = 0; S.frozen = true; fade(1);
+  function goFar() { if (st.ph === 'far') return; st.ph = 'far'; c.meet('dan'); st.t = 0; S.frozen = true; fade(1);
     later(1.3, () => { S.px = app0[0]; S.pz = app0[1]; S.pdir2 = faceOut; crumbs.length = 0; for (let i = 14; i >= 0; i--) crumbs.push([app0[0] - dOut[0] * i * 0.7, app0[1] - dOut[1] * i * 0.7]);
       FOL.forEach((p, i) => { const q = crumbs[Math.max(0, crumbs.length - 3 - i * 2)]; p.x = p.tx = q[0] + pp[0] * (i ? (i % 2 ? 0.8 : -0.8) : 1.4); p.z = p.tz = q[1] + pp[1] * (i ? (i % 2 ? 0.8 : -0.8) : 1.4); });
       kim.m.visible = !early; if (!early) { kim.x = kim.tx = kimW[0]; kim.z = kim.tz = kimW[1]; kim.ry = faceOut; kim.look = null; kim.yAt = () => (st.ph === 'far' ? wTop : null); }

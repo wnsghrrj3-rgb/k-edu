@@ -158,7 +158,7 @@ export default function f03(c) {
       { ic: '👵', t: '옆집 할머니에게', s: '「나는 괜찮다」 하시지만 손이 얼음장이다', gain: '할머니 마음 +12', loss: '순돌이가 서운해한다', fn: () => giveQ('halmi') },
       { ic: '🤝', t: '펼쳐서 다 같이 덮는다', s: '조금씩 모자라도 같이', gain: '식구 모두 +4', fn: () => giveQ('share') }], '어머니가 분이에게 정하라고 한다', { timer: 22, onTimeout: () => giveQ('share') }); });
     else later(8.6, () => { ppl.talk(mom, quilt === 'none' ? '나라님 곁 대감들 옷까지…' : '…성벽이 버텨야 우리도 살지.', 3.2); val('cold', 3, '우리 차례는 없다', true); later(3.4, () => { ppl.talk(bro, '누나, 추워…', 2.4); val('fam', { bro: 3 }, '순돌이를 꼭 안았다'); }); later(6, newsDone); }); }
-  function giveQ(k) { st.quiltTo = k;
+  function giveQ(k) { st.quiltTo = k; c.meet('quilt');
     if (k === 'bro') { val('fam', { bro: 10 }, '솜옷'); val('cold', -4, '순돌이가 덜 떤다', true); ppl.talk(bro, '와, 따뜻하다! 누나도 들어와!', 2.8); if (bro.m.userData.quilt) bro.m.userData.quilt.visible = true; }
     if (k === 'halmi') { val('fam', { halmi: 12, bro: -3 }, '할머니께 솜옷'); ppl.talk(halmi, '아이고… 이 늙은 것한테. 고맙다, 분아.', 3); if (halmi.m.userData.quilt) halmi.m.userData.quilt.visible = true; }
     if (k === 'share') { val('fam', { mom: 4, bro: 4, halmi: 4 }, '다 같이 덮었다'); val('cold', -2, '다 같이', true); ppl.talk(mom, '그래, 넷이 나눠 덮자.', 2.6); }

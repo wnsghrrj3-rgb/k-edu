@@ -81,7 +81,7 @@ export default function d01(c) {
       mk('rice', 'powder', '🍚💥', '쌀 · 화약', '버틸 날 · 싸울 힘', '땔감과 솜옷 — 추운 밤'),
       mk('wood', 'powder', '🔥💥', '땔감과 솜옷 · 화약', '추운 밤 · 싸울 힘', '쌀 — 버틸 날이 준다')], '뒤에서 횃불이 다가온다 — 열셋을 세기 전에!', { timer: 13, onTimeout: () => { say('말을 정하지 못했다 — 수레꾼들이 흩어지고, 쌀 수레 하나만 남았다', 'tmo', 3.6); SFX.bad(); go(['rice']); } });
   }
-  function go(list) { st.chosen = true; st.ph = 'haul'; S.tags.choseCarts = list.slice();
+  function go(list) { st.chosen = true; st.ph = 'haul'; S.tags.choseCarts = list.slice(); c.meet('carts');
     convoy = list.map((k) => carts.find((q) => q.k === k)); convoy.forEach((q, i) => { q.on = true; q.s = sMe() - 6 - i * 7; placeCart(q); });
     for (const q of carts) if (!q.on) { q.carter.tx = q.carter.x + 30; q.carter.tz = q.carter.z + 20; q.carter.speed = 4; }
     st.sT = Math.min(st.sT, lastS() - 76); chase.show(NT); S.tension = 0.4; cmd('나', list.length > 1 ? '수레를 끌어라! 남문까지 쉬지 말고!' : '쌀 수레만이라도 — 가자!', 3);
@@ -109,7 +109,7 @@ export default function d01(c) {
 
   /* 내려다보기: 불빛이 하나, 둘, 열, 백… */
   c.addTarget({ x: G.x + Math.cos(G.ang) * 70, y: H(G.x, G.z) - 20, z: G.z + Math.sin(G.ang) * 70, need: 2.2, wide: 0.6, range: 400, off: () => st.wallT < 0,
-    label: () => `🔥 횃불 ${st.count < 10 ? '하나, 둘…' : st.count < 100 ? '열, 스물…' : '백…'}`, line: () => '산 아래가 온통 불빛이다 — 적이 성을 둘러싼다', onSeen: () => { st.looked = true; val('siege', 1, '적이 성을 둘러쌌다'); cmd('장수', '전하… 산 아래가 다 적입니다.', 3.4); later(4.2, () => { st.wallT = -1; S.frozen = false; c.setScope(false); say('행궁으로 가자 — 두 신하가 기다린다', 'pal0', 2.6); }); } });
+    label: () => `🔥 횃불 ${st.count < 10 ? '하나, 둘…' : st.count < 100 ? '열, 스물…' : '백…'}`, line: () => '산 아래가 온통 불빛이다 — 적이 성을 둘러싼다', onSeen: () => { st.looked = true; c.meet('camp'); val('siege', 1, '적이 성을 둘러쌌다'); cmd('장수', '전하… 산 아래가 다 적입니다.', 3.4); later(4.2, () => { st.wallT = -1; S.frozen = false; c.setScope(false); say('행궁으로 가자 — 두 신하가 기다린다', 'pal0', 2.6); }); } });
   st.count = 0;
 
   /* 가만히 있으면: 첫째는 내관의 한마디, 둘째는 곁의 사람들이 대신(값은 덜 좋게) */

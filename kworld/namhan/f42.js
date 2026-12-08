@@ -83,7 +83,7 @@ export default function f42(c) {
     for (const sx of [-0.6, 0.6]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 14), wd); w.rotation.z = Math.PI / 2; w.position.set(sx, 0.55, 0.2); g.add(w); } return g; };
   const CAN = [-0.2, -0.04, 0.12].map((a) => { const [x, z] = ringAt(a, 1.34); const ry = Math.atan2(C[0] - x, C[1] - z); fort.put('nh_cannon', x, z, ry, 2.4, cannonFb); return { x, z, ry, mx: x + Math.sin(ry) * 4.6, mz: z + Math.cos(ry) * 4.6 }; });
   const flashes = [];
-  function fire(i) { const cn = CAN[i != null ? i : Math.floor(Math.random() * CAN.length)], y = H(cn.mx, cn.mz) + 1.3;
+  function fire(i) { c.meet('cannon'); const cn = CAN[i != null ? i : Math.floor(Math.random() * CAN.length)], y = H(cn.mx, cn.mz) + 1.3;
     SFX.drum(0.4); for (let k = 0; k < 3; k++) puff(cn.mx + rnd(0.6), y + k * 0.8, cn.mz + rnd(0.6), 3 + k * 1.2, 0xb8b6b0, 0.75, 3.6, 2.6); artPuff(cn.mx, y, cn.mz, 1.4, 2.4);
     const f = glow(scene, cn.mx, y, cn.mz, 5, 0xffb060); flashes.push({ o: f, t: 0.18 }); }
 

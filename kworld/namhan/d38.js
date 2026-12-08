@@ -92,7 +92,7 @@ export default function d38(c) {
       { ic: '🌙', t: '눈감는다', s: '못 본 척 등을 돌린다', gain: '떠나는 사람은 집으로 · 「화친하자」 쪽으로', loss: `${g.name} 군사들 −1 · 백성 마음 −1`, fn: () => decide(g, 'let') },
       { ic: '👂', t: '이야기를 듣는다', s: '왜 떠나려는지 묻는다', gain: '군사들 마음이 남아 있으면 남는다', loss: '떠날 수도 있다', fn: () => decide(g, 'talk') }];
     choose(g.mak ? (makAlive ? '막동이의 동무 돌쇠 — 「나는 집에 갈래」' : '막동이의 빈자리 — 돌쇠도 줄을 잡았다') : `${g.name} 성벽 — 줄사다리를 잡은 군사 ${g.n}`, opts, `${g.name} 군사들 기운 ${side} · 쌀 앞으로 ${Math.round(S.v.rice)}날 · 남은 무리 ${G4.filter((q) => !q.res).length}`, { timer: 20, onTimeout: () => decide(g, 'talk') }); }
-  function decide(g, k) { const sp = g.ppl[0];
+  function decide(g, k) { const sp = g.ppl[0]; c.meet('ladder');
     if (k === 'catch') { st.caught++; val('mor', { [g.k]: -2 }, '붙잡았다'); val('voice', 5, '떠나는 자를 붙잡았다'); ppl.talk(sp, '…예, 전하. 성벽으로 돌아가겠습니다.', 3); later(3.2, () => resolve(g, 'stay')); return; }
     if (k === 'let') { st.let++; val('mor', { [g.k]: -1 }, '보내 주었다'); val('folk', -1, '떠난 사람'); val('voice', -5, '떠나는 자를 보내 주었다'); ppl.talk(sp, '…고맙습니다, 전하. 잊지 않겠습니다.', 3); later(3.2, () => resolve(g, 'go')); return; }
     st.talk++; ppl.talk(sp, STORY[g.k], 4.2);

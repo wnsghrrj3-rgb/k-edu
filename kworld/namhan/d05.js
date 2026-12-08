@@ -41,7 +41,7 @@ export default function d05(c) {
       { ic: '🧥', t: '임금의 옷과 이불을 내준다', s: '내 솜옷부터 막동이에게', gain: '군사들 기운 +10 · 막동이가 동쪽 불을 맡는다 · 한 번에 두 단', loss: '대신들이 「체통이 아닙니다」', fn: () => pick5('robe') },
       { ic: '🏚', t: '빈 집을 헐어 땔감으로', s: `민가 골목의 빈 집 ${houseN}채`, gain: '땔감 +30 · 골목에 땔감 더미가 하나 더', loss: '백성 마음 -10 · 그 집 사람들이 갈 곳을 잃는다', fn: () => pick5('house') },
       { ic: '✋', t: '참으라고 한다', s: '아무것도 내주지 않는다', gain: '잃는 것이 없다', loss: '오늘 밤 누군가 언다 · 군사들 기운 -6', fn: () => pick5('endure') }], `땔감 ${Math.round(S.v.wood)} — 한 단에 ${PER}씩, 남은 단 ${Math.floor(S.v.wood / PER)}`); }
-  function pick5(k) { S.tags.d5 = k; st.chose = true; S.frozen = false;
+  function pick5(k) { S.tags.d5 = k; c.meet('fire'); st.chose = true; S.frozen = false;
     if (k === 'robe') { val('mor', 10, '임금의 옷'); val('voice', 3, '군사들이 임금을 믿는다'); if (mak.m.userData.quilt) mak.m.userData.quilt.visible = true; mak.pose = 'stand'; ppl.talk(mak, '전하의 옷을…! 제가 땔감을 같이 나르겠습니다!', 3.4); cmd('대신들', '전하, 체통이 아닙니다…!', 2.6); }
     if (k === 'house') { val('wood', 30, '빈 집을 헐었다'); val('folk', -10, '집을 잃었다'); const near = HOUSES.map((h, i) => [i, Math.hypot(h[0] - P.alley.x, h[1] - P.alley.z)]).sort((a, b) => a[1] - b[1]).slice(0, 2); for (const [i] of near) fort.ruin(i); const h0 = HOUSES[near[0][0]]; wood2 = [h0[0] - 5, h0[1] + 3]; pad('wood2', wood2[0], wood2[1], 0xffcf4d, 2.4); c.makeFire(wood2[0] + 2, wood2[1] + 2, { s: 0.4, light: false }).level = 0.4; mak.pose = 'shiver'; say('골목의 빈 집 두 채를 헐었다 — 그 앞에 땔감 더미가 생겼다', 'h1', 3.2); }
     if (k === 'endure') { val('mor', -6, '참으라고 했다'); ppl.talk(mak, '…네, 참겠습니다.', 3); }

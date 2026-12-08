@@ -161,7 +161,7 @@ export default function d09(c) {
       { ic: '🧒', t: '막동이가 손을 든다', s: '열일곱 살 · 산 골짜기 길을 안다', gain: '골짜기로 숨어 가 틈이 넓다 · 동쪽 군사들 기운 +4', loss: '어린 군사를 위험한 길로 · 걸음이 조금 느리다', fn: () => pick9('mak') },
       { ic: '🏃', t: '날랜 전령 하나', s: '발 빠른 군사', gain: '빨리 빠져나간다', loss: '골짜기 길이 낯설다 — 틈이 좁다', fn: () => pick9('run') },
       { ic: '👥', t: '둘 다 보낸다', s: '막동이와 전령이 따로 — 하나라도 닿으면', gain: '하나라도 빠져나갈 수 있다', loss: '둘이 움직이면 눈에 잘 띈다 · 둘 다 위험하다', fn: () => pick9('two') }], '서쪽 성벽 암문 — 청 순찰 횃불 무리가 성 밖 비탈 길을 돈다', { timer: 40, onTimeout: () => pick9('run') }); }
-  function pick9(k) { if (st.who) return; st.who = k; S.tags.d9 = k; S.frozen = false; st.ph = 'go';
+  function pick9(k) { if (st.who) return; st.who = k; S.tags.d9 = k; c.meet('gyeok'); S.frozen = false; st.ph = 'go';
     if (k === 'two') runner.delay = 0.9;
     if (k !== 'run') { val('mor', { e: 4 }, '막동이가 손을 들었다'); ppl.talk(mak, '꼭 전하겠습니다!', 2.4); } else ppl.talk(runner, '바람처럼 다녀오겠습니다!', 2.4);
     if (k === 'run') { mak.tx = mak.x - 1; mak.look = 'me'; }

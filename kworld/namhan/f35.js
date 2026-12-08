@@ -168,7 +168,7 @@ export default function f35(c) {
   const onKey = (e) => { if ((e.code === 'KeyF' || e.code === 'Enter') && !e.repeat) press(); }; addEventListener('keydown', onKey);
   const beatP = () => (st.beatT % BEAT) / BEAT;
   function press() { if (st.ph !== 'balls' || !st.onMat || S.frozen) return; st.tries++; const p = beatP();
-    if (p >= 0.72) { st.beatT = 0; st.kk = (st.kk || 0) + 1; if (st.kk < 2) { SFX.tick(); say('꾹! — 한 번 더', 'k1-' + st.balls, 1); return; } st.kk = 0; if (tot() >= NB) return; st.balls++; SFX.good(); drawBalls(); val('hands', 1, '주먹밥', true); hud(); if (st.balls === 1) say('꾹, 꾹! — 하나', 'b1', 1.4); if (tot() >= NB && !st.full) { st.full = 1; later(1.6, ballsDone); } if (st.balls % 5 === 0) ppl.talk(mom, ['잘한다, 분이야!', '손이 야무지구나.', '그래, 꼭꼭.'][(st.balls / 5) % 3], 1.8); }
+    if (p >= 0.72) { st.beatT = 0; st.kk = (st.kk || 0) + 1; if (st.kk < 2) { SFX.tick(); say('꾹! — 한 번 더', 'k1-' + st.balls, 1); return; } st.kk = 0; if (tot() >= NB) return; st.balls++; c.meet('jumeok'); SFX.good(); drawBalls(); val('hands', 1, '주먹밥', true); hud(); if (st.balls === 1) say('꾹, 꾹! — 하나', 'b1', 1.4); if (tot() >= NB && !st.full) { st.full = 1; later(1.6, ballsDone); } if (st.balls % 5 === 0) ppl.talk(mom, ['잘한다, 분이야!', '손이 야무지구나.', '그래, 꼭꼭.'][(st.balls / 5) % 3], 1.8); }
     else { st.beatT = 0; SFX.tick(); say('아직 — 막대가 다 차면 꾹!', 'b-' + st.tries, 1.2); } }
   function ballsDone() { if (st.ph !== 'balls') return; st.ph = 'carry'; hb.style.display = 'none'; gauge(false); st.carry = 'basket'; drawHand(); SFX.page();
     st.team += Math.max(0, NB - tot()); drawBalls(); ppl.talk(mom, `주먹밥 열둘 — 나간 사람 수만큼! 북문으로 가자.`, 3); mom.pose = 'stand'; halmi.pose = 'stand'; for (const w of women) w.pose = 'stand';

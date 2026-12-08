@@ -163,7 +163,7 @@ export default function s35(c) {
   function getBowl() { if (st.ph !== 'queue' || st.ahead > 0) return; st.ph = 'walk'; SFX.page(); val('belly', 4, '반 그릇'); ppl.talk(clerk, '…반 그릇이네. 미안하네, 젊은이.', 2.8); say('죽 반 그릇 — 숟가락이 비친다. 불가의 동무들에게로', 'bw', 3.2); }
   function sitDown() { if (st.ph !== 'walk') return; st.ph = 'gift'; S.frozen = true; st.cineK = 'gift';
     later(0.6, () => ppl.talk(dol, '반 그릇이래… 배가 더 고파.', 2.8)); later(3.6, () => { seok.tx = sitP[0] + 0.8; seok.tz = sitP[1] - 0.6; seok.pose = 'stand'; seok.look = 'me'; });
-    later(5.2, () => { ppl.talk(seok, '……먹어.', 2); say('석이 형이 말없이 제 주먹밥 반을 내 그릇에 넣었다', 'gf', 3.4); val('bond', { seok: 10 }, '석이 형의 주먹밥 반'); val('belly', 5, '주먹밥 반'); });
+    later(5.2, () => { ppl.talk(seok, '……먹어.', 2); say('석이 형이 말없이 제 주먹밥 반을 내 그릇에 넣었다', 'gf', 3.4); c.meet('jumeok'); val('bond', { seok: 10 }, '석이 형의 주먹밥 반'); val('belly', 5, '주먹밥 반'); });
     later(8.8, () => ppl.talk(kang, '저 녀석은 늘 맨 끝에 먹는다. 고맙다고 해라.', 3.2));
     later(12.2, () => { st.cineK = null; S.frozen = false; st.ph = 'share'; st.graceT = S.cht + 10; seok.pose = 'sit'; dol.pose = 'shiver'; say('돌쇠가 빈 그릇만 보고 있다 — 나눠 줄 수도 있다(파란 고리)', 'sh0', 3.4); }); }
   function share() { if (st.ph !== 'share' || st.shared) return; st.shared = true; SFX.good(); val('bond', { dol: 15 }, '돌쇠에게 반을 나눴다'); val('belly', -3, '반을 나눴다');

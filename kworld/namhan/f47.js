@@ -112,7 +112,7 @@ export default function f47(c) {
   function meet(k, quiet) { if (st.met[k]) return; st.met[k] = 1; SFX.page(); const p = FR[k]; p.look = 'me'; crumbs.push([S.px, S.pz]); if (pads['f_' + k]) pads['f_' + k].m.visible = false;
     if (!quiet) { ppl.talk(p, TALK[k], 4); val('fam', { [k]: 4 }, `${NM[k]}를 찾았다`); }
     if (k !== 'halmi' || !(Tg.frLine || {}).halmi) Tg.frLine = { ...(Tg.frLine || {}), [k]: FRL[k] }; }
-  function give() { if (st.gave) return; st.gave = true; SFX.good(); gsol.pose = 'stand'; ppl.talk(gsol, '…고맙다, 꼬마야. 집에 가면 꼭 갚으마.', 3.4); val('hands', 3, '떠는 군사에게 주먹밥 반쪽'); val('belly', -3, '내 몫을 나누었다'); if (pads.give) pads.give.m.visible = false; }
+  function give() { if (st.gave) return; st.gave = true; c.meet('jumeok'); SFX.good(); gsol.pose = 'stand'; ppl.talk(gsol, '…고맙다, 꼬마야. 집에 가면 꼭 갚으마.', 3.4); val('hands', 3, '떠는 군사에게 주먹밥 반쪽'); val('belly', -3, '내 몫을 나누었다'); if (pads.give) pads.give.m.visible = false; }
   function takeSpot() { if (st.spot) return; st.spot = true; S.px = mySlot[0]; S.pz = mySlot[1]; S.pdir2 = mySlot[2]; SFX.drum(0.4); st.ph = 'ready'; S.frozen = true; st.cam = 'come'; st.cut = 2;
     for (const k of here) { const q = famSlot[k], p = FR[k]; p.tx = q[0]; p.tz = q[1]; p.speed = 3.4; p.look = null; p.ry = q[2]; }
     cmd('이웃 아저씨', '나오신다! 고개를 숙여라.', 3); later(1.4, () => { PROC.forEach((p) => { p.m.visible = true; }); st.ph = 'pass'; st.sK = -4; }); }

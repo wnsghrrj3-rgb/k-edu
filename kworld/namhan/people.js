@@ -41,7 +41,7 @@ export const LINES = {
   carter: () => ['수레가 눈에 빠지면 다 같이 밀어야 합니다!'], mabu: () => ['말 먹일 꼴이 얼마 안 남았습니다.'], mason: () => ['돌이 얼어서 잘 붙질 않아요.'], run: () => ['길이 막혔습니다!'] };
 export const avg = (m) => (m.n + m.e + m.s + m.w) / 4;
 
-export function makePeople(scene, { mute = false, getS = null } = {}) {
+export function makePeople(scene, { mute = false, getS = null, onTalk = null } = {}) {
   const { person, walkAnim } = kitPeople(scene);
   const list = [];
   /* 사람 하나: 갓 · 전립은 kit 것, 익선관 · 사모 · 곤룡포 · 단령은 nh_* (없으면 갓 · 짙은 저고리) */
@@ -69,7 +69,9 @@ export function makePeople(scene, { mute = false, getS = null } = {}) {
       walkAnim(p.m, t * (mv ? (p.speed < 2.4 ? 7 : 10) : 0) + p.x, mv); p.moving = mv; }
   }
   const box = $('tags'), talks = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'talk'; box.appendChild(d); return d; }), TALKERS = [];
-  function talk(target, text, sec = 3.4, h = 2.7) { const m = target.m || target; if (!m || !text) return; if (!TALKERS.includes(m)) TALKERS.push(m); m._talk = { text, t: sec, h }; if (!mute) tone(520 + Math.random() * 200, 700, 0.06, 'triangle', 0.05); }
+  function talk(target, text, sec = 3.4, h = 2.7) { const m = target.m || target; if (!m || !text) return; if (!TALKERS.includes(m)) TALKERS.push(m); m._talk = { text, t: sec, h }; if (!mute) tone(520 + Math.random() * 200, 700, 0.06, 'triangle', 0.05);
+    /* 도감(채우기 2): 이름 있는 사람이 처음 말을 건넨 때를 판 엔진에 알린다 */
+    if (onTalk) { const p = target.m ? target : list.find((q) => q.m === m); if (p) onTalk(p); } }
   const v3 = new THREE.Vector3();
   function drawTalk(cam, dt, play, px, pz) { let bi = 0; for (const m of TALKERS) { const tk = m._talk; if (!tk || tk.t <= 0 || !m.visible) continue; tk.t -= dt; const d = talks[bi]; if (!d) break; const q = v3.set(m.position.x, m.position.y + tk.h, m.position.z).project(cam); if (!play || q.z > 1 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1 || dist(px, pz, m.position.x, m.position.z) > 70) continue; bi++; d.style.display = 'block'; d.style.left = ((q.x + 1) / 2) * innerWidth + 'px'; d.style.top = ((1 - q.y) / 2) * innerHeight + 'px'; d.style.opacity = Math.min(1, tk.t * 3); if (d._h !== tk.text) { d.textContent = tk.text; d._h = tk.text; } } for (; bi < talks.length; bi++) talks[bi].style.display = 'none'; }
   function clear() { for (const p of list) scene.remove(p.m); list.length = 0; TALKERS.length = 0; }

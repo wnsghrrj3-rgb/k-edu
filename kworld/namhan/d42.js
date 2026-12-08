@@ -63,7 +63,7 @@ export default function d42(c) {
   { const M = new THREE.Matrix4(), v = new THREE.Vector3();
     scene.traverse((o) => { if (!o.isBatchedMesh) return; const n = o.instanceCount != null ? o.instanceCount : (o._instanceInfo || []).length; for (let i = 0; i < n; i++) { try { if (!o.getVisibleAt(i)) continue; o.getMatrixAt(i, M); } catch (e) { continue; } v.setFromMatrixPosition(M); const [a, r] = polar(v.x, v.z), d = r - R(a); if (d > 3 && r < R(a) * 1.72 && Math.abs(c.angD(a, -0.04)) < 0.34) { o.setVisibleAt(i, false); treesOff.push([o, i]); } } }); }
   const flashes = [];
-  function fire(i) { const cn = CAN[i != null ? i : Math.floor(Math.random() * CAN.length)], y = H(cn.mx, cn.mz) + 1.3;
+  function fire(i) { c.meet('cannon'); const cn = CAN[i != null ? i : Math.floor(Math.random() * CAN.length)], y = H(cn.mx, cn.mz) + 1.3;
     SFX.drum(0.45); for (let k = 0; k < 3; k++) puff(cn.mx + rnd(0.6), y + k * 0.6, cn.mz + rnd(0.6), 2.4 + k, 0xb8b6b0, 0.75, 3.2, 2.2); artPuff(cn.mx, y, cn.mz, 1.4, 2.4);
     const f = glow(scene, cn.mx, y, cn.mz, 5, 0xffb060); flashes.push({ o: f, t: 0.18 }); }
 
@@ -165,7 +165,7 @@ export default function d42(c) {
     cmd('내관', '포탄 하나가 행궁 지붕을 넘어왔습니다. 기둥이 부러졌습니다 — 다친 사람은 없습니다.', 4.4);
     later(4.8, () => { runner.m.visible = true; runner.x = X + 1; runner.z = Z + 20; runner.tx = X + 1.4; runner.tz = Z + 14.4; cmd('장수', '전하! 서문 밖에 청나라 사신이 보따리 하나를 두고 갔습니다.', 4.2); });
     later(9.2, () => { st.ph = 'west'; S.frozen = false; st.cineK = null; for (const [p, k] of [[kim, -1.6], [choi, -3], [nae, 1.6]]) { p.tx = wPad[0] + gin[0] * 2.4 + gperp[0] * k; p.tz = wPad[1] + gin[1] * 2.4 + gperp[1] * k; p.speed = 6.4; } say('서문으로 — 사신이 두고 간 보따리', 'w1', 3); }); }
-  function openBundle(byHelp) { if (st.opened) return; st.opened = true; st.ph = 'open'; S.frozen = true; st.cineK = 'bundle'; S.tags.bundle = 1; if (byHelp) S.tags.bundleHelp = 1;
+  function openBundle(byHelp) { if (st.opened) return; st.opened = true; st.ph = 'open'; S.frozen = true; st.cineK = 'bundle'; S.tags.bundle = 1; c.meet('bundle'); if (byHelp) S.tags.bundleHelp = 1;
     if (bundle) bundle.visible = false; if (bOpen) bOpen.visible = true; SFX.page();
     for (const [p, k] of [[kim, -1.6], [choi, -2.8], [nae, 1.4]]) { p.x = p.tx = wPad[0] + gin[0] * 1.2 + gperp[0] * k; p.z = p.tz = wPad[1] + gin[1] * 1.2 + gperp[1] * k; }
     say('보따리 안에 작은 옷 한 벌이 접혀 있다', 'b1', 3);

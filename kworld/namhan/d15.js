@@ -86,7 +86,7 @@ export default function d15(c) {
 
   /* 멀리 보기 과녁: 우리 깃발 · 청 깃발 · (사람을 보냈으면) 달리는 전령 */
   const tO = c.addTarget({ x: A.ours.x, y: 0, z: A.ours.z, need: 1.2, wide: 0.12, range: 700, labelY: 9, off: () => !st.onWall || !A.ours.g.visible || st.fallen,
-    label: () => (st.clash >= 0 ? '🚩 우리 구원군 — 깃발이 엉킨다' : '🚩 우리 구원군'), line: () => (st.clash >= 0 ? '먼지 속에서 깃발이 엉킨다…' : '고개를 넘어 우리 깃발이 온다!'), onSeen: () => { st.seen.ours = 1; } });
+    label: () => (st.clash >= 0 ? '🚩 우리 구원군 — 깃발이 엉킨다' : '🚩 우리 구원군'), line: () => (st.clash >= 0 ? '먼지 속에서 깃발이 엉킨다…' : '고개를 넘어 우리 깃발이 온다!'), onSeen: () => { st.seen.ours = 1; c.meet('relief'); } });
   const tQ = c.addTarget({ x: A.qing.x, y: 0, z: A.qing.z, need: 1.2, wide: 0.12, range: 700, labelY: 10, cls: 'hot', off: () => !st.onWall || !A.qing.g.visible,
     label: () => '🟨 청군', line: () => '옆 골짜기에서 누런 깃발이 내려온다 — 구원군 옆구리로', onSeen: () => { st.seen.qing = 1; } });
   const tR = c.addTarget({ x: G.x, y: 0, z: G.z, need: 5, wide: 0.1, range: 700, labelY: 3, off: () => st.runT < 0 || st.trackEnd,
