@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>오늘의 일과표</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #F3F0E9; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  #veil { position: fixed; inset: 0; background: #F3F0E9; transition: opacity 1.2s ease; pointer-events: none; }
+  #veil.off { opacity: 0; }
+</style>
+<script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="교실 벽에 걸린 오늘의 일과표. 가운데 큰 카드가 지금 하는 일입니다. 누르면 왼쪽 끝 주머니로 넘어갑니다."></canvas>
+<div id="veil"></div>
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>
