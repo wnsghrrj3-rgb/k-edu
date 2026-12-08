@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<!-- ════════════════════════════════════════
+     K-edu 영어 v3 양산 · Lv4 #38-B 지금 일 말하기 종합 「보조」 네 칸을 한 칸씩 · 누가 바뀌면 be · be 점프 천천히 · be·ing 가 같이 빠지는 순간만 천천히 · 확인 3(miss 순) 「보조」
+     베이스: lv4/18_B_everynow_support.html (Lv4 #18 보조 — 움직이는 순간만 천천히 · miss 순 확인 3) + lv2_builder 골격
+     펼침 원천: handoff kedu/english/v3/lv4/38_ing_review.md
+     ════════════════════════════════════════ -->
+
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>K-edu | 영어 Lv4 — 지금 일 말하기 종합 (38-B 보조)</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   골격 = 골든 불변 / 옷 = P트랙 파랑 #1565C0
+   두 글자 한 소리(이중자음) 블록은 자음이므로 파랑 유지 — 모음만 주황
+   ============================================================ */
+:root{
+  --bg:#F0F6FE; --card:#fff;
+  --primary:#1565C0; --primary-light:#E3EEFC; --secondary:#5B8DEF;
+  --vowel:#FF8A3D; --vowel-light:#FFF1E6;
+  --green:#4CAF50; --green-light:#E8F5E9; --red:#F44336; --red-light:#FFEBEE;
+  --yellow:#FFC107; --yellow-light:#FFF8E1;
+  --text:#333; --subtext:#888; --border:#D7E4F7;
+  --shadow:0 4px 16px rgba(0,0,0,.08); --radius:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Jua',sans-serif;background:var(--bg);color:var(--text);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);flex-shrink:0;gap:8px}
+.back{font-size:18px;color:var(--subtext);text-decoration:none}
+.progress-wrap{display:flex;align-items:center;gap:8px;flex:1;margin:0 4px}
+.progress-bar{flex:1;height:10px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:99px;transition:width .5s}
+.page-info{font-size:16px;color:var(--subtext);white-space:nowrap}
+.score-badge{background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:3px 12px;font-size:18px;color:#e6a800}
+.kedu-logo{display:flex;align-items:center;gap:4px;background:var(--primary);color:#fff;border-radius:99px;padding:4px 10px;font-size:14px}
+.kedu-logo .logo-circle{width:20px;height:20px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:12px}
+.slides{flex:1;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 18px;opacity:0;transform:translateX(60px);transition:all .4s cubic-bezier(.4,0,.2,1);pointer-events:none;overflow-y:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-60px)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;width:100%;max-width:560px;text-align:center}
+.slide-title{font-size:21px;color:var(--subtext);margin-bottom:8px}
+.badge{display:inline-block;background:var(--primary-light);color:var(--primary);border-radius:99px;padding:4px 14px;font-size:17px;margin-bottom:8px}
+.concept-text{font-size:24px;line-height:1.6;margin:8px 0}
+.highlight{color:var(--primary)}
+/* 표지 */
+.today-label{font-size:22px;color:var(--secondary);letter-spacing:.5px;margin:18px 0 18px}
+.today-en{font-size:42px;color:var(--primary);font-weight:bold;line-height:1.3;margin:8px 0}
+.today-ko{font-size:26px;color:#2B925E;line-height:1.4;margin:14px 0 18px}
+/* 형광 강조 */
+.hl{background:linear-gradient(transparent 58%,#FFE680 58%);background-repeat:no-repeat;background-size:0% 100%;transition:background-size .55s cubic-bezier(.4,0,.2,1) .15s;padding:0 3px;font-weight:bold;color:var(--text)}
+.slide.lit .hl{background-size:100% 100%}
+/* 탭 단계 등장 */
+.step{opacity:0;transform:translateY(34px) scale(.82);transition:opacity .26s ease,transform .42s cubic-bezier(.34,1.6,.5,1);pointer-events:none}
+.step.in{opacity:1;transform:none;pointer-events:auto}
+.concept-big{font-size:30px;line-height:1.5;margin:10px 0}
+@keyframes tapBlink{0%,100%{opacity:.4}50%{opacity:1}}
+.hl-slot{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:8px;padding:1px 8px;color:#e6a800}
+.kay-says{display:flex;align-items:center;gap:12px;background:var(--primary-light);border-radius:16px;padding:12px 16px;margin:10px 0;text-align:left}
+.kay-icon{font-size:30px;flex-shrink:0}
+.kay-text{font-size:21px;line-height:1.5}
+/* 소리 블록 — 파닉스 심장 */
+.sblocks{display:flex;gap:12px;justify-content:center;align-items:center;margin:14px 0;transition:gap .5s cubic-bezier(.4,0,.2,1);flex-wrap:wrap}
+.sblocks.merged{gap:2px}
+.sblock{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:12px 18px;font-size:40px;line-height:1;cursor:pointer;box-shadow:0 4px 0 rgba(21,101,192,.25);transition:transform .12s,box-shadow .3s;position:relative}
+.sblock .sko{font-size:14px;color:var(--subtext)}
+.sblock.vowel{border-color:var(--vowel);color:var(--vowel);box-shadow:0 4px 0 rgba(255,138,61,.3)}
+.sblock:active{transform:scale(.94)}
+.sblock.singing{transform:scale(1.15);box-shadow:0 0 0 5px var(--yellow-light),0 4px 0 rgba(21,101,192,.25)}
+.sblock.isnew::after{content:'NEW';position:absolute;top:-10px;right:-6px;background:var(--red);color:#fff;font-size:11px;padding:1px 6px;border-radius:99px}
+.sblock.used{opacity:.25;pointer-events:none}
+.sblock.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+/* 소리 슬롯 */
+.sslots{display:flex;gap:10px;justify-content:center;align-items:center;margin:14px 0;flex-wrap:wrap}
+.sslot{min-width:72px;height:70px;border:3px dashed #A8C4EA;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#A8C4EA;background:#F8FBFF;padding:0 10px;transition:all .3s}
+.sslot.filled{border-style:solid;border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.sslot.filled.vslot{border-color:var(--vowel);color:var(--vowel);background:var(--vowel-light)}
+.sslot.swap{animation:swapPop .5s ease}
+@keyframes swapPop{0%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.1);background:var(--yellow-light);border-color:var(--yellow)}100%{transform:translateY(0)}}
+.word-done{font-size:34px;color:var(--primary);margin:8px 0}
+.mean{font-size:20px;color:var(--subtext)}
+.pic{font-size:80px;margin:6px 0;line-height:1}
+@keyframes popIn{0%{transform:scale(0) rotate(-15deg)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+/* 합치기 다이어그램 */
+.blend-map{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;flex-wrap:wrap}
+.bm-piece{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:12px;padding:6px 14px;font-size:28px}
+.bm-piece.v{border-color:var(--vowel);color:var(--vowel)}
+.bm-arrow{font-size:26px;color:#e6a800;font-weight:bold}
+.bm-word{background:var(--yellow-light);border:3px solid var(--yellow);color:#e6a800;border-radius:12px;padding:6px 16px;font-size:30px;font-weight:bold}
+/* 문제 */
+.question-label{display:inline-flex;gap:6px;background:var(--primary);color:#fff;border-radius:99px;padding:5px 16px;font-size:17px;margin-bottom:8px}
+.stars{color:#FCD34D}
+.question-text{font-size:23px;margin:6px 0 12px;line-height:1.5}
+.choices{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}
+.choice-btn{background:#fff;border:3px solid var(--border);border-radius:16px;padding:12px 22px;font-family:'Jua',sans-serif;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06);color:var(--text)}
+.choice-btn .ko{display:block;font-size:14px;color:var(--subtext)}
+.choice-btn.big{font-size:40px;padding:10px 22px}
+.choice-btn.correct{background:var(--green-light);border-color:var(--green);animation:cpop .4s}
+@keyframes cpop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+.choice-btn.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.listen-btn{background:var(--primary-light);border:2px solid var(--primary);border-radius:12px;padding:8px 22px;font-family:'Jua',sans-serif;font-size:22px;cursor:pointer;color:var(--primary);margin:4px 0 8px}
+.feedback{font-size:19px;margin-top:10px;min-height:34px;border-radius:12px;padding:5px 12px;line-height:1.5}
+.feedback.ok{color:var(--green);background:var(--green-light)}
+.feedback.err{color:var(--red);background:var(--red-light)}
+.combo-toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) scale(0);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:6px 20px;font-size:22px;color:#e6a800;z-index:99;transition:transform .3s}
+.combo-toast.show{transform:translateX(-50%) scale(1)}
+.result-emoji{font-size:76px;margin:8px 0;animation:bounce 1s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.result-score{font-size:30px;color:#e6a800;margin:6px 0}
+.result-stars{font-size:34px;margin:4px 0}
+.nav{display:flex;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 8px rgba(0,0,0,.06);flex-shrink:0;gap:10px}
+.nav-btn{flex:1;max-width:200px;background:var(--primary);color:#fff;border:none;border-radius:14px;padding:13px 0;font-family:'Jua',sans-serif;font-size:20px;cursor:pointer}
+.nav-btn:disabled{opacity:.3}
+.hint{font-size:16px;color:var(--subtext);margin-top:6px}
+/* ── G트랙 보라 파생 ── */
+:root{--bg:#F5F2FE;--primary:#7048E8;--primary-light:#F0EBFE;--secondary:#9775FA;--border:#DDD3F7}
+/*ACT-BEGIN — 동작 도형 8종 공통 규격. 4파일 문자 단위 동일(하네스 A3).
+  ★#7 판정: 8동작을 전부 「같은 사람 도형 + 움직임만 다름」으로 세운다.
+    이모지를 섞으면 선택지에서 「이모지냐 도형이냐」가 그 자체로 단서가 된다
+    (#5 「도형이 정답 단서가 되지 않게」 원칙). 그리고 🛑 은 표지판이지 동작이 아니다.
+    동사의 뜻은 「사람이 무엇을 하는가」라 사람 그림만이 정직한 근거다.
+  마크업은 8종이 완전히 같다 — 클래스 a-xxx 하나만 바뀐다. */
+.aw{display:inline-block;line-height:0;vertical-align:middle}
+.act{position:relative;display:inline-block;width:46px;height:52px;vertical-align:middle}
+.act b{position:absolute;display:block;background:#E8823C;border-radius:3px}
+.act .hd{left:15px;top:0;width:16px;height:16px;border-radius:50%}
+.act .bd{left:21px;top:16px;width:5px;height:20px}
+.act .aL{left:8px;top:19px;width:14px;height:5px;transform-origin:right center}
+.act .aR{left:24px;top:19px;width:14px;height:5px;transform-origin:left center}
+.act .lL{left:14px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .lR{left:27px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .ob{left:36px;top:16px;width:11px;height:11px;border-radius:50%;background:#3C7FE8}
+.act .sh{left:11px;top:50px;width:24px;height:5px;border-radius:50%;background:rgba(0,0,0,.15)}
+.act .wv{left:-3px;top:44px;width:52px;height:0;background:none;border-top:3px dotted #3C7FE8;border-radius:0}
+.act .sp{left:36px;top:2px;width:13px;height:13px;background:none;color:#E8A93C;font-size:14px;line-height:13px;text-align:center;font-weight:700}
+/* 부품 표시 — 그 동작에 필요한 것만 나온다(장식 0) */
+.act .ob,.act .wv,.act .sp{display:none}
+.act.a-drop .ob,.act.a-grab .ob{display:block}
+.act.a-swim .wv{display:block}
+.act.a-clap .sp,.act.a-snap .sp,.act.a-spin .sp{display:block}
+.act.a-clap .sp::after{content:'✦'}
+.act.a-snap .sp::after{content:'✦'}
+.act.a-spin .sp::after{content:'↻'}
+/* ── stop : 걸어오다 손을 들고 「딱」 멈춘다 ── */
+.act.a-stop .aR{animation:aStopArm 2.2s infinite}
+.act.a-stop .aR::after{content:'';position:absolute;right:-7px;top:-4px;width:10px;height:13px;background:#E8823C;border-radius:3px}
+.act.a-stop .lL{animation:aStopLegL 2.2s infinite}
+.act.a-stop .lR{animation:aStopLegR 2.2s infinite}
+@keyframes aStopArm{0%,42%{transform:rotate(0)}54%,100%{transform:rotate(-74deg)}}
+@keyframes aStopLegL{0%{transform:rotate(15deg)}21%{transform:rotate(-15deg)}42%{transform:rotate(15deg)}54%,100%{transform:rotate(0)}}
+@keyframes aStopLegR{0%{transform:rotate(-15deg)}21%{transform:rotate(15deg)}42%{transform:rotate(-15deg)}54%,100%{transform:rotate(0)}}
+/* ── swim : 두 팔이 번갈아 크게 돌고 물결이 흐른다 ── */
+.act.a-swim .aL{animation:aSwimArm 1s linear infinite}
+.act.a-swim .aR{animation:aSwimArm 1s linear infinite -.5s}
+.act.a-swim .wv{animation:aSwimWave 1.2s linear infinite}
+@keyframes aSwimArm{0%{transform:rotate(0)}100%{transform:rotate(-360deg)}}
+@keyframes aSwimWave{0%{transform:translateX(-9px)}100%{transform:translateX(0)}}
+/* ── clap : 두 손이 가운데서 만난다(두 손 — snap 과 갈리는 자리) ── */
+.act.a-clap .aL{animation:aClapL .52s ease-in-out infinite}
+.act.a-clap .aR{animation:aClapR .52s ease-in-out infinite}
+.act.a-clap .sp{left:17px;top:14px;animation:aSpark .52s ease-out infinite}
+@keyframes aClapL{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+@keyframes aClapR{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@keyframes aSpark{0%,38%{opacity:0;transform:scale(.4)}54%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5)}}
+/* ── snap : 한 손만 위로 올려 「딱」 튕긴다(한 손 — clap 과 갈리는 자리) ── */
+.act.a-snap .aR{animation:aSnapArm .95s ease-in-out infinite}
+.act.a-snap .sp{left:37px;top:0;animation:aSnapSpark .95s ease-out infinite}
+@keyframes aSnapArm{0%,56%{transform:rotate(-56deg)}64%{transform:rotate(-74deg)}72%,100%{transform:rotate(-56deg)}}
+@keyframes aSnapSpark{0%,56%{opacity:0;transform:scale(.4)}66%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
+/* ── drop : 들고 있던 것이 손에서 「간다」(grab 의 반대 방향) ── */
+.act.a-drop .aR{transform:rotate(-12deg)}
+.act.a-drop .ob{animation:aDropOb 1.7s ease-in infinite}
+@keyframes aDropOb{0%,14%{transform:translateY(0);opacity:1}68%{transform:translateY(29px)}78%{transform:translateY(22px)}88%{transform:translateY(29px);opacity:1}100%{transform:translateY(29px);opacity:0}}
+/* ── grab : 팔이 뻗어 나가 붙잡아 「온다」(drop 의 반대 방향) ── */
+.act.a-grab .aR{animation:aGrabArm 1.7s ease-in-out infinite}
+.act.a-grab .ob{animation:aGrabOb 1.7s ease-in-out infinite}
+@keyframes aGrabArm{0%,18%{transform:scaleX(1)}44%{transform:scaleX(1.5)}72%,100%{transform:scaleX(1)}}
+@keyframes aGrabOb{0%,44%{transform:translateX(15px)}72%,100%{transform:translateX(0)}}
+/* ── spin : 몸 전체가 빙글 돈다 ── */
+.act.a-spin{animation:aSpinBody 1.5s linear infinite}
+@keyframes aSpinBody{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+/* ── jump : 몸이 뜨고 그림자가 작아진다 ── */
+.act.a-jump{animation:aJumpBody 1s ease-in-out infinite}
+.act.a-jump .sh{animation:aJumpSh 1s ease-in-out infinite}
+.act.a-jump .aL{transform:rotate(-42deg)}
+.act.a-jump .aR{transform:rotate(42deg)}
+@keyframes aJumpBody{0%,100%{transform:translateY(0)}46%{transform:translateY(-17px)}}
+@keyframes aJumpSh{0%,100%{transform:scaleX(1);opacity:1}46%{transform:scaleX(.55);opacity:.35}}
+/*ACT-END*/
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*ING404CSS-BEGIN — Lv4 #4 장면 카드·상자·정렬판·칸 틀·규칙 카드 ③ 표기 + 원 칸 그림 줄(6파일 + 활동지 문자 단위 동일 · 하네스 A3b).
+  ★움직이는 그림 .mv404 = 연한 하늘 바탕 + 원 칸 장면 그대로(움직임 켜짐) / 멈춘 그림 .st404 = 👉 + 나무 액자(.fr404) 속 같은 장면(.vs.still — VB301CSS 줄이 움직임을 끈다).
+  ★정렬판 두 칸(.am · .tl)은 다른 칸과 같은 옷 — 색 0. .pop = 위에서 내려와 끼어드는 1회 애니(am 먼저 · ing 0.7s 뒤). 색은 .align.hint 안에만(되돌림 2회 뒤 엔진).
+  ★▶·⏸ = 상자 UI 표시(단어 그림 아님) · 🏃 = run 실물이라 상자에 쓰지 않는다.
+  ★「←이름」 머리 아래 줄 = 원 칸 블록 줄 문자 그대로(하네스 A8 — 원 칸 실물 파일의 그 블록 안에 같은 줄이 있는지 줄마다 잰다). */
+.who4{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-size:15px;line-height:1.2;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:8px;padding:0 5px;vertical-align:middle;font-family:'Jua',sans-serif}
+.who4 b{font-weight:400;font-size:12px}
+.who4.me4{background:#FFE066;border-color:#F0C419;color:#7a5600;border-radius:99px;font-size:12px;padding:1px 7px}
+.mv404,.st404{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;line-height:1}
+.mv404 .vz{background:#E7F5FF;border-radius:8px}
+.pt4{font-style:normal;font-size:18px}
+.fr404{display:inline-block;line-height:0;padding:4px;background:#FFF9DB;border:4px solid #B07A3E;border-radius:4px;box-shadow:inset 0 0 0 2px #E8C48A}
+.v404-jump .fg{left:52px;top:14px}
+.mv404 .v403-pushrock .aw,.mv404 .v403-pushrock .rk403{animation:v401Away 1.8s ease-in-out infinite}
+.scards{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.scard{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:14px;padding:5px 7px;font-size:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:128px;box-shadow:0 3px 0 rgba(112,72,232,.22)}
+.scard.tapped{background:var(--green-light);border-color:var(--green);color:var(--green)}
+.dcard4{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:18px;padding:8px 12px;font-size:24px;margin:8px auto;max-width:340px;box-shadow:0 4px 0 rgba(112,72,232,.25)}
+.dcard4 .dp{display:block;margin-bottom:4px}
+.dbins{display:flex;gap:10px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.dbin{flex:1;min-width:120px;max-width:160px;border:3px dashed #BBA8F0;border-radius:16px;background:#FCFBFF;padding:8px 6px;cursor:pointer;transition:all .2s}
+.dbin:active{transform:scale(.96)}
+.dbin .bl{font-size:28px;color:var(--primary)}.dbin .bt{font-size:19px;color:var(--primary)}.dbin .bko{font-size:13px;color:var(--subtext)}
+.dbin .cnt{display:block;font-size:15px;color:var(--subtext);margin-top:4px;min-height:20px}
+.dbin.got{border-style:solid;border-color:var(--green);background:var(--green-light)}
+.dbin.wrong{border-color:var(--red);background:var(--red-light);animation:shake .4s}
+.align{display:inline-block;margin:8px auto;text-align:left}
+.apair{margin:6px 0;padding:4px 6px;border-radius:12px;background:#FCFBFF}
+.align .arow{display:flex;gap:4px;align-items:center;margin:3px 0;opacity:0;transform:translateY(10px);transition:opacity .45s ease,transform .45s cubic-bezier(.34,1.6,.5,1)}
+.align .arow.in{opacity:1;transform:none}
+.align .c{display:inline-block;text-align:center;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:10px;padding:3px 3px;font-size:19px;box-sizing:content-box}
+.align .c.gap{border-color:transparent;background:transparent}
+.align.pop .arow.mv .c.am{animation:cut404 .8s cubic-bezier(.34,1.6,.5,1) 1 both}
+.align.pop .arow.mv .c.tl{animation:cut404 .8s cubic-bezier(.34,1.6,.5,1) .7s 1 both}
+@keyframes cut404{0%{transform:translateY(-26px) scale(.4);opacity:.15}100%{transform:none;opacity:1}}
+.align.slow.pop .arow.mv .c.am{animation-duration:2s}
+.align.slow.pop .arow.mv .c.tl{animation-duration:2s;animation-delay:2.2s}
+.align.hint .arow.mv .c.am,.align.hint .arow.mv .c.tl{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800}
+.qask{font-size:27px;color:var(--primary);background:var(--primary-light);border-radius:16px;padding:10px 16px;margin:10px 0;line-height:1.4}
+.dchoices{display:flex;flex-direction:column;gap:9px;margin-top:8px}
+.dch{background:#fff;border:3px solid var(--border);border-radius:16px;padding:12px 14px;font-family:'Jua',sans-serif;font-size:20px;cursor:pointer;color:var(--text);line-height:1.4}
+.dch.correct{background:var(--green-light);border-color:var(--green);animation:cpop .4s}
+.dch.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+.fline{display:inline-flex;gap:6px;align-items:baseline;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.fline .fslot{border:3px dashed var(--yellow);border-radius:12px;padding:4px 12px;font-size:25px;color:#e6a800;background:var(--yellow-light);min-width:52px;text-align:center}
+.fline .fslot.filled{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.fline .fslot.gone{display:none}
+.fline .fw{font-size:26px;color:var(--text)}
+.fline .fend{font-size:26px;color:var(--text);margin-left:-5px}
+.choice-btn.dob{font-size:28px;min-width:86px}
+.choice-btn.tlb{font-size:26px;min-width:120px}
+.choice-btn.sent{font-size:21px;min-width:170px}
+.choice-btn.pb404{padding:8px 10px;min-width:130px}
+.stage4{margin:8px 0}
+.rfold{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:12px;padding:6px 14px;font-family:'Jua',sans-serif;font-size:17px;color:#B98600;cursor:pointer;margin:6px 0}
+.rulecard{background:linear-gradient(135deg,#FFF8E1,#FFF2CC);border:3px solid var(--yellow);border-radius:18px;padding:12px 14px;margin:8px auto;max-width:350px;box-shadow:0 4px 0 rgba(255,193,7,.3)}
+.rulecard .rt{font-size:15px;color:#B98600}
+.rulecard .rq{font-size:22px;color:#7a5a00;margin:5px 0;line-height:1.4}
+.rulecard .rp{margin-top:7px;line-height:2.1}
+.rulecard .rpair{background:#fff;border:2px solid var(--yellow);border-radius:12px;padding:3px 9px;font-size:18px;color:#B98600;cursor:pointer;white-space:nowrap}
+.rulecard .rar{font-size:15px;color:#B98600;margin:0 4px}
+.rulecard .rpic{display:inline-block;vertical-align:middle;margin:0 3px}
+.rule1{font-size:15px;color:#B98600;background:#FFFBEA;border:2px dashed #F3D57A;border-radius:12px;padding:5px 10px;margin:4px auto;max-width:340px}
+.today-blank{color:#e6a800;background:var(--yellow-light);border-radius:8px;padding:0 10px}
+/* ←VB327CSS — Lv3 #27 climb · walk 줄 그대로(a-walk 자세 = VB301CSS 블록) */
+.act.a-climb{animation:v27Up 1.6s ease-in-out infinite}
+.act.a-climb .aL{transform:rotate(64deg);animation:v27ArmL .8s ease-in-out infinite alternate}
+.act.a-climb .aR{transform:rotate(-64deg);animation:v27ArmR .8s ease-in-out infinite alternate}
+.act.a-climb .lL{transform:rotate(-34deg)}
+.act.a-climb .lR{transform:rotate(-8deg)}
+@keyframes v27Up{0%,100%{transform:translateY(8px)}50%{transform:translateY(-4px)}}
+@keyframes v27ArmL{from{transform:rotate(56deg)}to{transform:rotate(78deg)}}
+@keyframes v27ArmR{from{transform:rotate(-78deg)}to{transform:rotate(-56deg)}}
+.vs .gd27{position:absolute;display:block;left:6px;top:58px;width:128px;height:0;border-top:2px dotted #A1887F}
+.v27-walk .fg{left:54px}
+.v27-climb .pr{left:28px;top:0;font-size:56px}
+.v27-climb .fg{left:62px;top:14px}
+/* ←VB308CSS — Lv3 #8 eat · drink 줄 그대로(.tb 탁자 = VB301CSS 블록) */
+.act.a-sip .aL,.act.a-spoon .aL,.act.a-stir .aL,.act.a-chop .aL,.act.a-rest8 .aL{transform:rotate(-70deg)}
+.act.a-sip .aR{transform:rotate(-128deg) scaleX(.9)}
+.act.a-sip .hd{transform:rotate(-14deg)}
+.act.a-spoon .aR{transform:rotate(30deg);animation:v8Spoon 1.6s ease-in-out infinite}
+@keyframes v8Spoon{0%,100%{transform:rotate(30deg)}45%,60%{transform:rotate(-125deg) scaleX(.85)}}
+.v8-drink .fg{left:38px}
+.v8-drink .pr{left:63px;top:6px;font-size:19px;transform:rotate(-38deg);animation:v8Tilt 2s ease-in-out infinite}
+@keyframes v8Tilt{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(-48deg)}}
+.v8-eat .fg{left:30px}
+.v8-eat .tb{left:58px;top:50px;width:44px}
+.v8-eat .pr{left:66px;top:30px;font-size:20px}
+/* ←VB304CSS — Lv3 #4 read · sing 자리 줄 그대로(a-hold = VB301CSS 블록) */
+.v4-read .fg{left:36px}
+.v4-read .pr{left:62px;top:24px;font-size:22px;animation:v4Book 2.4s ease-in-out infinite}
+@keyframes v4Book{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.v4-sing .fg{left:48px}
+/* ←ACT32CSS — Lv2 #32 a-sing 줄 그대로 */
+.act.a-ride .wv,.act.a-sweep .ob,.act.a-sweep .sp,.act.a-sing .sp,.act.a-wake .ob,.act.a-wake .sp,.act.a-stand .sp{display:block}
+.act.a-sing .aL{transform:rotate(28deg)}
+.act.a-sing .aR{transform:rotate(-28deg)}
+.act.a-sing .hd{animation:aSingHead 1.2s ease-in-out infinite}
+.act.a-sing .hd::after{content:'';position:absolute;left:6px;top:8px;width:5px;height:5px;border-radius:50%;background:#7A3A10;animation:aSingMouth .6s ease-in-out infinite}
+.act.a-sing .sp{left:33px;top:0;color:#7E57C2;font-size:13px}
+.act.a-sing .sp::after{content:'♪';display:block;animation:aSingNote 1.2s ease-out infinite}
+.act.a-sing .sp::before{content:'♫';position:absolute;left:-30px;top:4px;display:block;animation:aSingNote 1.2s ease-out infinite -.6s}
+@keyframes aSingHead{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes aSingMouth{0%,100%{transform:scale(.6)}50%{transform:scale(1.15)}}
+@keyframes aSingNote{0%{opacity:0;transform:translateY(8px)}30%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+/* ←VB401CSS — Lv4 #1 이름표 · carry·push·pull·throw·kick 자세 · 밧줄 · 움직임 · throw·kick 장면 줄 그대로 */
+.nm401{display:inline-flex;align-items:center;gap:2px;font-size:14px;line-height:1.3;font-style:normal;background:#fff;border:2px solid #FF8A3D;color:#FF8A3D;border-radius:8px;padding:0 6px;font-family:'Jua',sans-serif}
+.nm401 .dd401{font-size:16px;font-style:normal}
+.vs .nm401{position:absolute;left:2px;top:2px;font-size:11px;padding:0 4px}
+.vs .nm401 .dd401{font-size:13px}
+.act.a-carry .aL{transform:rotate(195deg)}
+.act.a-carry .aR{transform:rotate(15deg)}
+.act.a-carry .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-carry .lR{animation:vLegR .6s ease-in-out infinite}
+.act.a-push{transform:rotate(14deg);transform-origin:50% 90%}
+.act.a-push .aL{transform:rotate(180deg) scaleX(1.15)}
+.act.a-push .aR{transform:rotate(0deg) scaleX(1.15)}
+.act.a-push .lL{transform:rotate(30deg)}
+.act.a-push .lR{transform:rotate(-8deg)}
+.act.a-pull{transform:rotate(-14deg);transform-origin:50% 90%}
+.act.a-pull .aL{transform:rotate(176deg) scaleX(1.15)}
+.act.a-pull .aR{transform:rotate(4deg) scaleX(1.15)}
+.act.a-pull .lL{transform:rotate(6deg)}
+.act.a-pull .lR{transform:rotate(-30deg)}
+.act.a-throw .aL{transform:rotate(-30deg)}
+.act.a-throw .aR{transform:rotate(-40deg) scaleX(1.25);animation:v401Throw 1.6s ease-out infinite}
+.act.a-throw .lL{transform:rotate(20deg)}
+.act.a-throw .lR{transform:rotate(-20deg)}
+@keyframes v401Throw{0%,15%{transform:rotate(-150deg) scaleX(1.25)}40%,100%{transform:rotate(-40deg) scaleX(1.25)}}
+.act.a-kick .aL{transform:rotate(-40deg)}
+.act.a-kick .aR{transform:rotate(-20deg)}
+.act.a-kick .lL{transform:rotate(10deg)}
+.act.a-kick .lR{transform:rotate(-55deg);animation:v401Kick 1.6s ease-in-out infinite}
+@keyframes v401Kick{0%,25%{transform:rotate(25deg)}50%,100%{transform:rotate(-55deg)}}
+.vs .rp401{position:absolute;display:block;height:5px;border-radius:3px;background:repeating-linear-gradient(60deg,#D9A066 0 4px,#A9743A 4px 6px)}
+.vs .rp401::after{content:'';position:absolute;right:-4px;top:-3px;width:10px;height:10px;border-radius:50%;background:#A9743A}
+.vs .mv401{position:absolute;font-size:13px;line-height:1;font-style:normal;color:#868E96;font-weight:700}
+.vs .mv401::after{content:'≈'}
+@keyframes v401Away{0%,15%{transform:translateX(-6px)}70%,100%{transform:translateX(10px)}}
+.v401-throw .fg{left:24px}
+.v401-throw .pr{left:84px;top:10px;font-size:15px;animation:v401Out 1.6s ease-out infinite}
+.v401-throw .mv401{left:68px;top:12px;animation:v401Out 1.6s ease-out infinite}
+@keyframes v401Out{0%,30%{transform:translateX(-30px);opacity:0}45%{opacity:1}100%{transform:translateX(16px);opacity:1}}
+.v401-kick .fg{left:30px}
+.v401-kick .pr{left:70px;top:42px;font-size:15px;animation:v401Shot 1.6s ease-out infinite}
+@keyframes v401Shot{0%,45%{transform:translateX(-6px)}100%{transform:translateX(30px)}}
+/* ←PSG403CSS — Lv4 #3 pullboat · pushrock 장면 줄 그대로 */
+.v403-pullboat .fg{left:14px}
+.v403-pullboat .rp401{left:46px;top:36px;width:44px}
+.v403-pullboat .bt403{left:90px;top:20px;font-size:28px;animation:v403Near 1.8s ease-in-out infinite}
+.v403-pullboat .ar{left:98px;top:0}
+.v403-pushrock .fg{left:20px}
+.v403-pushrock .rk403{left:60px;top:18px;font-size:34px}
+@keyframes v403Near{0%,15%{transform:translateX(12px)}70%,100%{transform:translateX(0)}}
+/* ←L4_01_3 — Lv4 #1 01-3 Max 말풍선 장면(.mxg401) 줄 그대로 */
+.mxg401 .fg{left:34px}
+.mxg401 .pr{left:58px;top:28px;font-size:18px}
+/*ING404CSS-END*/
+/*QA409CSS-BEGIN — Lv4 #9 「Are you ~ing? · I'm not ~ing」 표기·장면·판 단일 원천(blocks/QA409CSS.css → sync_blocks.py 주입, 5파일 + 활동지 문자 단위 동일 · 하네스 A3).
+  ★be 칩(.be409) = 규칙 카드 ③ 노랑(.rulecard 값) — are 가 맨 앞으로 점프(.jmp409 · 1회) · not 칩(.nt409)은 am 과 동사 사이로 끼어든다(.drp409 · 1회) · I + am → I'm 붙음(.glu409 · 1회 — #4 04_4 회수).
+  ★두 쪽 판 = Do 쪽(보라 — Lv3 카드 ②) / be 쪽(노랑 — 카드 ③) · 위아래로 쌓는다(390px) · Do 칸이 be 쪽에선 「—」 빈 칸(.emp409 — Lv2 #29 비워 두기).
+  ★짝 테두리 = Lv3 #38 값(.pr409.y 둥근 999px · .pr409.n 각진 3px · 바탕 하나) — 색으로 가르지 않는다.
+  ★👎 장면(.no409) = 회색 · 움직임 꺼짐(.vs.still) · ✕ — 「지금 그걸 하고 있지 않아요」.
+  ★「←이름」 머리 아래 줄 = 원 칸 블록 줄 문자 그대로(하네스 A8 — sleep = Lv3 #8 VB308CSS · run = Lv3 #21 VB321CSS). */
+.be409{display:inline-block;background:var(--yellow-light);border:2px solid var(--yellow);color:#B98600;border-radius:10px;padding:1px 8px}
+.nt409{display:inline-block;background:#FFF0F0;border:2px solid #F08C8C;color:#C92A2A;border-radius:10px;padding:1px 8px}
+.do409{display:inline-block;background:var(--primary-light);border:2px solid var(--primary);color:var(--primary);border-radius:10px;padding:1px 8px}
+.emp409{display:inline-block;border:2px dashed var(--border);color:var(--subtext);border-radius:10px;padding:1px 8px;background:#fff}
+.w409{display:inline-block;background:#fff;border:2px solid var(--border);border-radius:10px;padding:1px 8px}
+.jrow409{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:25px;margin:8px 0;min-height:46px}
+.jrow409 .be409,.jrow409 .nt409,.jrow409 .w409{font-size:25px}
+.jrow409 .jmp409{animation:jmp409 .9s cubic-bezier(.34,1.5,.5,1) 1 both}
+@keyframes jmp409{0%{transform:translate(70px,0)}45%{transform:translate(30px,-34px)}100%{transform:none}}
+.jrow409 .drp409{animation:drp409 .8s cubic-bezier(.34,1.6,.5,1) 1 both}
+@keyframes drp409{0%{transform:translateY(-30px) scale(.4);opacity:.1}100%{transform:none;opacity:1}}
+.jrow409 .glu409{animation:glu409 .7s ease-out 1 both}
+@keyframes glu409{0%{letter-spacing:14px;transform:scale(1.15)}100%{letter-spacing:0;transform:none}}
+.jrow409.slow .jmp409{animation-duration:2.2s}
+.jrow409.slow .drp409{animation-duration:2s}
+.jrow409.slow .glu409{animation-duration:1.8s}
+.ttl409{font-size:15px;color:var(--subtext);margin:2px 0}
+.two409{display:flex;flex-direction:column;gap:8px;margin:8px auto;max-width:350px}
+.side409{border-radius:14px;padding:6px 8px;text-align:left}
+.side409.dside{background:#F7F4FF;border:2px solid var(--primary)}
+.side409.bside{background:#FFFBEA;border:2px solid var(--yellow)}
+.side409 .sh409{font-size:14px;margin-bottom:3px}
+.side409.dside .sh409{color:var(--primary)}
+.side409.bside .sh409{color:#B98600}
+.trow409{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:19px;margin:4px 0;padding:3px 4px;border-radius:10px;cursor:pointer;opacity:.35;transition:opacity .3s}
+.trow409.on{opacity:1;background:rgba(255,255,255,.7)}
+.trow409 .w409,.trow409 .do409,.trow409 .be409,.trow409 .nt409,.trow409 .emp409{font-size:19px;padding:0 6px}
+.mir409{display:flex;flex-direction:column;gap:6px;margin:8px auto;max-width:350px;text-align:left}
+.mrow409{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:18px;background:#fff;border:2px solid var(--border);border-radius:12px;padding:5px 8px;cursor:pointer}
+.mrow409.on{border-color:var(--green);background:var(--green-light)}
+.mrow409 .ar409{color:var(--subtext);font-size:15px}
+.pr409{display:inline-block;border:2.5px solid var(--primary);background:var(--primary-light);color:var(--primary);padding:0 6px;line-height:1.35}
+.pr409.y{border-radius:999px}
+.pr409.n{border-radius:3px}
+.choice-btn.pr409{border:3px solid var(--primary);background:var(--primary-light);color:var(--primary);font-size:21px;min-width:150px}
+.choice-btn.pr409.y{border-radius:999px}
+.choice-btn.pr409.n{border-radius:4px}
+.ask409{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
+.ask409 .me409{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;font-style:normal}
+.ask409 .qb409{font-size:18px;font-weight:400}
+.ar409{font-size:15px;color:var(--subtext);vertical-align:middle}
+.yn409{font-size:26px;vertical-align:middle;margin-left:2px}
+.no409{position:relative;display:inline-block}
+.no409 .vz{filter:grayscale(1);opacity:.5}
+.no409::after{content:'✕';position:absolute;left:50%;top:50%;transform:translate(-30%,-50%);font-size:34px;color:#E03131;font-weight:700;line-height:1}
+.qline409{display:flex;gap:6px;justify-content:center;align-items:baseline;flex-wrap:wrap;margin:8px 0;font-size:26px}
+.qline409 .fs409{border:3px dashed var(--yellow);border-radius:12px;padding:2px 12px;color:#e6a800;background:var(--yellow-light);min-width:56px;text-align:center}
+.qline409 .fs409.filled{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.qline409 .fs409.gone{display:none}
+.choice-btn.fb409{font-size:26px;min-width:96px}
+.choice-btn.sent409{font-size:20px;min-width:170px}
+.choice-btn.pic409{padding:8px 10px;min-width:140px}
+.bub409{display:inline-block;background:#fff;border:2px solid var(--primary);border-radius:16px;padding:5px 12px;font-size:21px;color:var(--text);cursor:pointer;position:relative}
+.bub409.hid{visibility:hidden}
+.talk409{display:flex;flex-direction:column;gap:8px;margin:8px auto;max-width:350px;text-align:left}
+.talk409 .who409{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.talk409 .pk409{font-size:28px}
+.talk409 .nm409{font-size:13px;color:var(--primary)}
+.qm409{font-size:28px;color:#E03131}
+.qm409.hid{visibility:hidden}
+.bd409{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:24px}
+.bd409 .j{display:inline-block;min-width:54px;border:3px dashed var(--border);border-radius:12px;padding:2px 9px;color:var(--subtext);background:#fff;transition:all .35s}
+.bd409 .j.now{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800;animation:shk409 .55s ease-in-out 2}
+.bd409 .j.ok{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.bd409 .j.ok.bej{border-color:var(--yellow);background:var(--yellow-light);color:#B98600;animation:fly409 .8s cubic-bezier(.34,1.5,.5,1) 1}
+.bd409 .j.ok.ntj{border-color:#F08C8C;background:#FFF0F0;color:#C92A2A}
+.bd409 .j.gone{min-width:0;width:0;padding:0;margin:0 -3px;border-width:0;overflow:hidden}
+@keyframes shk409{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes fly409{0%{transform:translate(60px,40px) scale(.6)}100%{transform:none}}
+.crow409{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0;min-height:52px}
+.choice-btn.chip409{font-size:22px;padding:8px 14px;min-width:66px}
+.stc409{display:inline-flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border:3px solid var(--primary);border-radius:16px;padding:6px 12px;margin:4px auto;font-size:22px;color:var(--primary)}
+.stg409{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px;min-height:70px;margin:6px 0}
+.add409{font-size:15px;color:#7a5a00;background:#FFFBEA;border:2px solid var(--yellow);border-radius:12px;padding:6px 10px;margin:4px auto;max-width:350px;line-height:2}
+.add409 .ap409{background:#fff;border:2px solid var(--yellow);border-radius:12px;padding:2px 8px;font-size:16px;color:#B98600;cursor:pointer;white-space:nowrap}
+.r2c409 .two409t{font-size:16px;color:#7a5a00;margin-top:5px;line-height:2}
+.r2c409 .ap409{background:#fff;border:2px solid var(--yellow);border-radius:12px;padding:2px 8px;font-size:16px;color:#B98600;cursor:pointer;white-space:nowrap}
+.stair409{display:flex;flex-direction:column;gap:6px;margin:8px auto;max-width:350px;text-align:left}
+.stair409 .sg{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.stair409 .sl{font-size:14px;color:var(--primary);min-width:62px}
+.stair409 .st{font-size:14px;background:#fff;border:2px solid var(--border);border-radius:10px;padding:2px 7px}
+.stamp409{display:none;font-size:20px;color:#B98600;background:var(--yellow-light);border:3px solid var(--yellow);border-radius:50%;width:150px;height:150px;margin:8px auto;align-items:center;justify-content:center;flex-direction:column;transform:rotate(-8deg);line-height:1.3}
+.stamp409 b{font-size:40px;font-weight:400}
+.vs .fg409{left:2px;top:32px;font-size:18px;animation:hop409 .6s ease-in-out infinite alternate}
+@keyframes hop409{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+.vs .ck409{left:96px;top:6px;font-size:14px;animation:chew409 .5s ease-in-out infinite alternate}
+@keyframes chew409{from{transform:scale(.8)}to{transform:scale(1.15)}}
+/* ←VB308CSS — Lv3 #8 sleep 줄 그대로(누운 도형 · z) */
+.act.a-sleep{transform:rotate(-90deg)}
+.act.a-sleep .sh{left:8px;top:2px;width:4px;height:50px;border-radius:2px;background:#A1887F}
+.act.a-sleep .aL,.act.a-sleep .aR{transform:scaleX(.45)}
+.act.a-sleep .sp{display:block;left:35px;top:4px;color:#5C6BC0;font-size:15px;font-weight:700;transform:rotate(90deg)}
+.act.a-sleep .sp::after{content:'z';display:block;animation:v8Z 2.4s ease-in-out infinite}
+.act.a-sleep .sp::before{content:'z';position:absolute;left:-9px;top:-9px;font-size:11px;display:block;animation:v8Z 2.4s ease-in-out infinite -1.2s}
+@keyframes v8Z{0%{opacity:.35;transform:translate(0,0)}60%{opacity:1}100%{opacity:.35;transform:translate(4px,-3px)}}
+.v8-sleep .fg,.v8-wake .fg{left:46px;top:18px}
+/* ←VB321CSS — Lv3 #21 run 줄 그대로(앞으로 기울어 다리가 오간다 · ≡) */
+.act.a-run{transform:rotate(12deg);transform-origin:50% 90%}
+.act.a-run .lL{transform:rotate(32deg);animation:v21LegA .38s ease-in-out infinite alternate}
+.act.a-run .lR{transform:rotate(-32deg);animation:v21LegB .38s ease-in-out infinite alternate}
+.act.a-run .aL{transform:rotate(-38deg);animation:v21ArmA .38s ease-in-out infinite alternate}
+.act.a-run .aR{transform:rotate(-30deg);animation:v21ArmB .38s ease-in-out infinite alternate}
+@keyframes v21LegA{from{transform:rotate(32deg)}to{transform:rotate(-32deg)}}
+@keyframes v21LegB{from{transform:rotate(-32deg)}to{transform:rotate(32deg)}}
+@keyframes v21ArmA{from{transform:rotate(-38deg)}to{transform:rotate(30deg)}}
+@keyframes v21ArmB{from{transform:rotate(-30deg)}to{transform:rotate(38deg)}}
+.vs .sl21{position:absolute;font-size:18px;line-height:1;font-style:normal;color:#ADB5BD;font-weight:700}
+.v21-run .fg{left:54px}
+.v21-run .sl21{left:28px;top:30px;animation:v21Speed .5s linear infinite}
+.v21-run .sl21::after{content:'≡'}
+@keyframes v21Speed{0%{transform:translateX(6px);opacity:.3}100%{transform:translateX(-6px);opacity:1}}
+/*QA409CSS-END*/
+/*CMP418CSS-BEGIN — Lv4 #18 「날마다 하는 일 · 지금 하는 일」 표기·장면·두 쪽 판·덱·물음 판 단일 원천(blocks/CMP418CSS.css → sync_blocks.py 주입, 5파일 + 활동지 문자 단위 동일 · 하네스 A3).
+  ★꼬리 칸(.vt418) = Lv3 #26 .vt 값 그대로(주황 — 이름만 418) · ing 꼬리(.ig418) = 규칙 카드 ③ 노랑 · be 칩 = .be409(QA409CSS 블록째).
+  ★끝 칸 = 때 말 점선(#10 now·every 점선 판형) — every day 주황 점선 / now 파랑 점선 · 달력 칸 도장 = #10 .ev410 i 값 · 하루 띠 = #10 .ds410 k1~k5 값 · ▶ 점 = #10 .pt410 값(이름만 418).
+  ★두 쪽 판 = 다섯 열 격자(누가 · be · 동사 · 목적어 · 끝) — 위 줄 동사 칸은 두 열을 한 칸으로(.vb) · 아래 줄은 be 칸 + 동사 칸 · 켜기 1회(.lit) · my dog 꼬리는 세 번(.long — 「동물도 s」).
+  ★「←이름」 머리 아래 줄 = 원 칸 블록 줄 문자 그대로(하네스 A8 — draw = Lv3 #4 VB304CSS). */
+.vt418{text-decoration:none;display:inline-block;background:#FFD8A8;color:#D9480F;border-radius:6px;padding:0 3px;margin-left:1px}
+.ig418{text-decoration:none;display:inline-block;background:var(--yellow-light);color:#B98600;border-radius:6px;padding:0 3px;margin-left:1px;border-bottom:2px solid var(--yellow)}
+.ig418.whole{margin-left:0}
+.ed418{display:inline-block;border:2px dashed #E8590C;border-radius:8px;padding:0 5px;color:#C2410C;background:#FFF9F2}
+.nw418{display:inline-block;border:2px dashed #3B5BDB;border-radius:8px;padding:0 5px;color:#3B5BDB;background:#F3F6FF}
+.tb418{display:flex;flex-direction:column;gap:6px;margin:6px auto;max-width:352px}
+.th418{font-size:13px;color:var(--subtext);line-height:1.9}
+.th418 .ed418,.th418 .nw418{font-size:13px;padding:0 4px}
+.pr418{display:flex;flex-direction:column;gap:3px;background:#fff;border:2px solid var(--border);border-radius:12px;padding:4px 6px;cursor:pointer;text-align:left}
+.pr418.on{border-color:var(--green);background:var(--green-light)}
+.rw418{display:grid;grid-template-columns:58px 30px 80px auto auto;gap:3px;align-items:center;font-size:16px;line-height:1.5}
+.rw418 .c{white-space:nowrap}
+.rw418 .be409{font-size:15px;padding:0 5px}
+.pr418.lit .ed418,.pr418.lit .nw418{animation:lit418 .9s ease-out 1}
+.pr418.lit .vb .vt418,.pr418.lit .bx{animation:spl418 .8s cubic-bezier(.34,1.6,.5,1) .5s 1 both}
+.pr418.lit.long .vb .vt418{animation:lit418 .6s ease-out .5s 3 both}
+.pr418.lit.slow .ed418,.pr418.lit.slow .nw418{animation-duration:1.8s}
+.pr418.lit.slow .bx,.pr418.lit.slow .vb .vt418{animation-duration:1.8s;animation-delay:1.9s}
+@keyframes lit418{0%{box-shadow:0 0 0 0 rgba(255,193,7,.9);transform:scale(1)}50%{box-shadow:0 0 0 6px rgba(255,193,7,.35);transform:scale(1.12)}100%{box-shadow:0 0 0 0 rgba(255,193,7,0);transform:none}}
+@keyframes spl418{0%{transform:translateY(-16px) scale(.5);opacity:.2}100%{transform:none;opacity:1}}
+.ev418{display:inline-flex;gap:2px;width:84px;height:17px;vertical-align:middle}
+.ev418 i{flex:1;display:block;border-radius:3px;box-sizing:border-box;border:1.5px solid #D7B899;background:radial-gradient(circle at 50% 50%,transparent 0 2.4px,#E8590C 2.6px 4px,transparent 4.2px),#FFFDF9}
+.ev418.blank i{background:#FFFDF9}
+.ev418.lit i{animation:stp418 .35s ease-out 1 both}
+.ev418.lit i:nth-child(2){animation-delay:.25s}.ev418.lit i:nth-child(3){animation-delay:.5s}.ev418.lit i:nth-child(4){animation-delay:.75s}
+.ev418.lit i:nth-child(5){animation-delay:1s}.ev418.lit i:nth-child(6){animation-delay:1.25s}.ev418.lit i:nth-child(7){animation-delay:1.5s}
+@keyframes stp418{0%{transform:scale(1.8);opacity:0}100%{transform:none;opacity:1}}
+.ds418{position:relative;display:inline-flex;gap:2px;width:72px;height:15px;margin-top:12px;vertical-align:middle}
+.ds418 i{flex:1;display:block;border-radius:4px;border:1px solid rgba(0,0,0,.15);box-sizing:border-box}
+.ds418 .k1{background:linear-gradient(#FFF3BF,#FFD8A8)}
+.ds418 .k2{background:linear-gradient(#4DABF7,#D0EBFF)}
+.ds418 .k3{background:linear-gradient(#74C0FC,#FFF3BF)}
+.ds418 .k4{background:linear-gradient(#FF922B,#FFA8A8 70%,#F783AC)}
+.ds418 .k5{background:linear-gradient(#1C2A5A,#3B5BDB)}
+.ds418 .pt418{position:absolute;top:-12px;width:11px;height:12px;display:block;background:#E8590C;clip-path:polygon(0 0,100% 50%,0 100%);animation:n418Blink 1s ease-in-out infinite}
+.ds418 .pt418.p1{left:3px}.ds418 .pt418.p2{left:17px}.ds418 .pt418.p3{left:31px}.ds418 .pt418.p4{left:45px}.ds418 .pt418.p5{left:59px}
+@keyframes n418Blink{0%,100%{opacity:1}50%{opacity:.15}}
+.cp418,.np418{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;flex-wrap:wrap;justify-content:center}
+.cp418 .ce418{font-style:normal;font-size:20px;line-height:1}
+.np418 .ds418{margin-top:12px}
+.v418-dog .dg418{left:46px;top:22px;font-size:30px}
+.v418-dog .zz418{left:84px;top:4px;font-size:16px;animation:zz418 2.2s ease-in-out infinite}
+@keyframes zz418{0%{transform:translate(0,6px);opacity:.3}60%{opacity:1}100%{transform:translate(8px,-4px);opacity:.3}}
+.v418-pool .pl418{position:absolute;left:62px;top:38px;width:76px;height:24px;background:linear-gradient(#74C0FC,#339AF0);border-radius:4px}
+.v418-pool .rg418{position:absolute;width:20px;height:20px;border-radius:50%;border:5px solid #FA5252;box-sizing:border-box;box-shadow:inset 0 0 0 2px #fff}
+.v418-pool .r1{left:24px;top:36px}.v418-pool .r2{left:34px;top:40px}.v418-pool .r3{left:44px;top:36px}
+.v418-pool .bn418{left:30px;top:6px;font-size:28px;animation:shy418 1.1s ease-in-out infinite}
+@keyframes shy418{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}
+.cd418{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border:3px solid var(--primary);border-radius:16px;padding:8px 10px;margin:6px auto;max-width:330px;min-height:120px}
+.cd418 .ct418{font-size:21px;color:var(--text)}
+.cd418 .cn418{font-size:12px;color:var(--subtext)}
+.cd418.bump{animation:shk409 .5s ease-in-out 1}
+.sd418{display:flex;gap:6px;max-width:352px;margin:6px auto}
+.choice-btn.sdb418{flex:1;font-size:18px;padding:8px 6px;display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.choice-btn.sdb418.e{border-color:#E8590C;color:#C2410C}
+.choice-btn.sdb418.n{border-color:#3B5BDB;color:#3B5BDB}
+.sb418{flex:1;border-radius:12px;padding:5px 6px;min-height:54px;text-align:left}
+.sb418.e{background:#FFF4E6;border:2px solid #E8590C}
+.sb418.n{background:#EDF2FF;border:2px solid #3B5BDB}
+.sb418 .sh{font-size:13px;color:var(--subtext)}
+.sb418 .li{font-size:12px;line-height:1.45;color:var(--text)}
+.tf418{display:flex;flex-direction:column;gap:5px;max-width:352px;margin:6px auto}
+.tf418 .tr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:20px;background:#fff;border:2px solid var(--border);border-radius:12px;padding:3px 8px;cursor:pointer;text-align:left}
+.tf418 .tr.on{border-color:var(--green);background:var(--green-light)}
+.tf418 .tk{font-size:13px;color:var(--subtext)}
+.stc409 .rq418{font-style:normal;font-size:13px;color:var(--subtext);margin-left:6px}
+.stc409 .off418{animation:off418 .8s ease-in 1 both}
+@keyframes off418{0%{transform:none;opacity:1}100%{transform:translate(-80px,46px) scale(.6);opacity:0}}
+.bd409 .j.ok.dej418{border-color:#E8590C;background:#FFF4E6;color:#C2410C;animation:fly409 .8s cubic-bezier(.34,1.5,.5,1) 1}
+.bd409 .j.ok.bare418{border-color:var(--primary)}
+.jrow409 .glu418{animation:glu409 .7s ease-out 1 both}
+.jrow409.slow .glu418{animation-duration:1.8s}
+.jrow409 .ed418,.jrow409 .nw418{font-size:22px}
+.jrow409.lit .vt418,.jrow409.lit .ed418{animation:lit418 .9s ease-out 2}
+.jrow409.lit .be409,.jrow409.lit .ig418,.jrow409.lit .nw418{animation:spl418 .8s cubic-bezier(.34,1.6,.5,1) 1 both}
+.add418{font-size:15px;color:#7a5a00;background:#FFFBEA;border:2px solid var(--yellow);border-radius:12px;padding:6px 10px;margin:4px auto;max-width:350px;line-height:2.1}
+.add418 .ap418{background:#fff;border:2px solid var(--yellow);border-radius:12px;padding:2px 8px;font-size:16px;color:#B98600;cursor:pointer;white-space:nowrap}
+.add418.r2a418{background:#F7F4FF;border-color:var(--primary);color:var(--primary)}
+.add418 .be409{font-size:15px;padding:0 4px}
+.tls418{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.tl418{display:inline-flex;flex-direction:column;align-items:center;gap:3px;background:#fff;border:2px dashed var(--border);border-radius:12px;padding:5px 12px;cursor:pointer;font-size:18px}
+.tl418.on{border-color:var(--green);background:var(--green-light)}
+.l26r418{display:flex;flex-direction:column;gap:5px;align-items:center;margin:6px 0}
+.l26r418 .tw{font-size:19px;border:2px solid var(--border);border-radius:12px;padding:3px 12px;background:#fff;cursor:pointer}
+.l26r418 .tw.on{border-color:var(--green);background:var(--green-light)}
+.l26r418 .tw .wl{font-size:12px;color:var(--subtext);margin-left:6px}
+.sc418{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0}
+.sc418 .ln{font-size:21px;cursor:pointer;border:2px solid var(--border);border-radius:12px;padding:3px 10px;background:#fff}
+.sc418 .ln.hid{visibility:hidden}
+.sc418 .ln.on{border-color:var(--green);background:var(--green-light)}
+.dcard418{display:none;font-size:22px;color:var(--primary);background:#fff;border:3px solid var(--primary);border-radius:16px;padding:6px 12px;margin:8px auto;max-width:330px}
+.fix418{display:none;font-size:22px;color:var(--green);background:var(--green-light);border:2px solid var(--green);border-radius:14px;padding:6px 12px;margin:8px auto;max-width:330px}
+.my418{display:flex;flex-direction:column;gap:6px;align-items:center;margin:6px 0}
+.my418 .ln{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:22px}
+.my418 .ln .j{display:inline-block;min-width:80px;border:3px dashed var(--border);border-radius:12px;padding:2px 9px;color:var(--subtext);background:#fff}
+.my418 .ln .j.ok{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+/* ←VB304CSS — Lv3 #4 draw 줄 그대로(a-scrib 자세 · 종이 · 노란 동그라미 · 🖍) */
+.act.a-scrib .aL,.act.a-rest .aL,.act.a-raise .aL,.act.a-think .aL{transform:rotate(-70deg)}
+.act.a-scrib .aR{transform:rotate(14deg);animation:v4Scrib .34s ease-in-out infinite}
+@keyframes v4Scrib{0%,100%{transform:rotate(8deg)}50%{transform:rotate(22deg)}}
+.vs .pp{position:absolute;left:52px;top:22px;width:56px;height:36px;background:#fff;border:2px solid #CED4DA;border-radius:3px;box-sizing:border-box}
+.vs .pp b{position:absolute;display:block}
+.v4-draw .fg{left:6px}
+.v4-draw .dc{left:15px;top:5px;width:24px;height:24px;border-radius:50%;background:#FFD43B;border:3px solid #F76707;box-sizing:border-box;animation:v4Circle 2.6s ease-out infinite}
+@keyframes v4Circle{0%{transform:scale(0)}55%,100%{transform:scale(1)}}
+.v4-draw .pr{left:94px;top:16px;font-size:17px;animation:v4Crayon 2.6s linear infinite}
+@keyframes v4Crayon{0%{left:82px;top:14px}18%{left:94px;top:22px}36%{left:84px;top:36px}55%,100%{left:94px;top:16px}}
+/*CMP418CSS-END*/
+/*ING438CSS-BEGIN — Lv4 #38 「지금 일 말하기 종합」 장면 틀·네 칸 판·물음 판·늘/지금 판 표기 단일 원천(blocks/ING438CSS.css → sync_blocks.py 주입, 5파일 + 활동지 문자 단위 동일 · 하네스 A3).
+  ★장면 틀(.sc438)은 모두 같은 틀 — 흰 바탕 · 같은 테두리 · 구석 표(.mk438 ▶ 📅 ❓ 👍 👎)만 다르다(정답을 암시하지 않게) · 다 맞추면 한 번 튐(.go438).
+  ★네 칸 판 = #9 칸(.bd409 .j — QA409CSS 블록째) 위에 네 칸 폭만(.b438) · be 칸 노랑(.bej = 카드 ③ 값) · 「—」 칸 = 비워 두기(.emp) · 한 칸씩(.off438 — 38_B).
+  ★늘/지금 판 = #18 두 쪽 판(.tb418 · .pr418 · .rw418 — CMP418CSS 블록째) 위에 be·ing 칸이 함께 빠지는 1회 애니(.out438) · 자주 말 칩(.fr438 — 초록 점선) 만.
+  ★새 장면 = 사람 없는 이모지 장면(비 · 새 · 바람 · 수영 · 새 노래 · Max 책 뒤 쿠키) + 모자 쓴 기본 자세(ACT 기본 — 새 자세 0). */
+.sc438{position:relative;display:inline-flex;align-items:center;gap:3px;vertical-align:middle;line-height:1;background:#fff;border:2px solid var(--border);border-radius:12px;padding:5px 7px 5px 5px}
+.sc438 .mk438{position:absolute;right:-7px;top:-9px;font-style:normal;font-size:15px;line-height:1;background:#fff;border:2px solid var(--border);border-radius:99px;padding:2px 4px}
+.sc438.go438{animation:go438 .7s cubic-bezier(.34,1.6,.5,1) 1}
+@keyframes go438{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+.sc438 .ev418 i.off438{background:#FFFDF9}
+.v438-rain .rn438{left:50px;top:0;font-size:28px}
+.v438-rain .dr438{position:absolute;width:3px;height:9px;border-radius:2px;background:#4DABF7;animation:dr438 .9s linear infinite}
+.v438-rain .d1{left:56px;top:34px}.v438-rain .d2{left:68px;top:34px;animation-delay:-.3s}.v438-rain .d3{left:80px;top:34px;animation-delay:-.6s}
+@keyframes dr438{0%{transform:translateY(0);opacity:1}100%{transform:translateY(22px);opacity:0}}
+.v438-fly .pr{font-size:20px;animation:fl438 1.6s ease-in-out infinite}
+.v438-fly .f1{left:18px;top:10px}.v438-fly .f2{left:58px;top:28px;animation-delay:-.5s}.v438-fly .f3{left:98px;top:6px;animation-delay:-1s}
+@keyframes fl438{0%,100%{transform:translate(0,0)}50%{transform:translate(8px,-7px)}}
+.v438-hat .fg{top:24px}
+.v438-hat .ht438{left:48px;top:6px;font-size:18px;animation:ht438 1.4s ease-in-out infinite}
+@keyframes ht438{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-3px) rotate(6deg)}}
+.v438-wind .tr438{left:76px;top:14px;font-size:34px;transform-origin:50% 100%;animation:sw438 1.2s ease-in-out infinite}
+.v438-wind .wd438{left:14px;top:22px;font-size:22px;animation:wd438 1.2s ease-in-out infinite}
+@keyframes sw438{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(8deg)}}
+@keyframes wd438{0%{transform:translateX(-6px);opacity:.4}60%{opacity:1}100%{transform:translateX(34px);opacity:0}}
+.v438-swim .pl438{position:absolute;left:4px;top:40px;width:132px;height:22px;background:linear-gradient(#74C0FC,#339AF0);border-radius:6px}
+.v438-swim .fg{left:14px;top:12px}
+.v438-swim .fg.f2{left:72px}
+.v438-bsing .f1{left:38px;top:22px;font-size:26px}
+.v438-bsing .nt438{left:76px;top:6px;font-size:16px;color:var(--primary);animation:aSingNote 1.4s ease-in-out infinite}
+.v438-mxbk .fg{left:40px}
+.v438-mxbk .ck438{left:60px;top:22px;font-size:14px;opacity:0;transition:opacity .4s .4s}
+.v438-mxbk .bk438{left:50px;top:20px;font-size:30px;transition:transform .6s}
+.v438-mxbk.lift .bk438{transform:translate(26px,18px) scale(.6)}
+.v438-mxbk.lift .ck438{opacity:1}
+.v27-climb .pp438{left:4px;top:44px;font-size:14px;animation:shy418 1.1s ease-in-out infinite}
+.vs.am438 .pr{font-size:40px}
+.bd409.b438{gap:4px;font-size:19px}
+.bd409.b438 .j{min-width:52px;padding:2px 6px;font-size:14px}
+.bd409.b438 .j.ok{font-size:19px}
+.bd409.b438 .j.ok.bej{border-color:var(--yellow);background:var(--yellow-light);color:#B98600}
+.bd409.b438 .j.emp{color:var(--subtext);border-style:dashed}
+.bd409.b438 .j.off438{visibility:hidden}
+.bd409.a438{gap:4px;font-size:20px;min-height:0;margin:3px 0}
+.bd409.a438 .j{min-width:0}
+.bd409.a438 .j.bej{border-color:var(--yellow);background:var(--yellow-light);color:#B98600}
+.choice-btn.hint438{box-shadow:0 0 0 4px var(--yellow)}
+.jrow409 .qw438{font-family:inherit;cursor:pointer}
+.qb438{display:inline-block;font-size:21px;background:#fff;border:2px solid var(--primary);border-radius:16px;padding:3px 12px;color:var(--text);margin:2px 0}
+.j438{display:inline-block;min-width:60px;border:3px dashed var(--yellow);border-radius:12px;padding:1px 9px;color:#e6a800;background:var(--yellow-light)}
+.j438.ok{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.j438 .two438{font-size:20px}
+.b1c438{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;font-size:13px;color:#B98600;background:#FFFBEA;border:2px dashed #F3D57A;border-radius:12px;padding:4px 8px;margin:4px auto;max-width:350px}
+.b1c438 .t{width:100%;text-align:center}
+.b1c438 .bp{background:#fff;border:2px solid var(--yellow);border-radius:10px;padding:0 6px;font-size:14px;cursor:pointer;white-space:nowrap}
+.b1c438 .bp.on{border-color:var(--green);background:var(--green-light)}
+.b1c438.ping{animation:lit418 .9s ease-out 2}
+.pr418.fl438{cursor:default}
+.fh438{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.choice-btn.chip409.fb438{font-size:16px;padding:6px 10px;min-width:0}
+.rw418 .out438{animation:out438 .9s ease-in 1 both}
+.pr418.slow438 .rw418 .out438{animation-duration:2s}
+@keyframes out438{0%{opacity:1;transform:none}100%{opacity:.15;transform:translateY(12px) scale(.6)}}
+.rw418.hid438{display:none}
+.rw418.e.lit438 .vt418{animation:lit418 .9s ease-out .3s 2 both}
+.fr438{display:inline-block;border:2px dashed #2F9E44;border-radius:8px;padding:0 5px;color:#2F9E44;background:#EBFBEE}
+.park438{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:350px;margin:6px auto}
+.park438 .pt438{background:#F1FBF3;border:2px solid #CDEFD5;border-radius:12px;padding:4px 2px;cursor:pointer;min-height:58px;display:flex;align-items:center;justify-content:center}
+.park438 .pt438.on{border-color:var(--green);background:var(--green-light)}
+.park438 .sc438{border:0;background:transparent;padding:2px}
+.cel438{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:6px 0;font-size:19px}
+.cel438 .j{display:inline-block;min-width:50px;border:3px dashed var(--border);border-radius:12px;padding:2px 7px;color:var(--subtext);background:#fff}
+.cel438 .j.lit{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary);animation:spl418 .7s cubic-bezier(.34,1.6,.5,1) 1 both}
+.cel438 .j.lit.bej,.cel438 .j.bej{border-color:var(--yellow);background:var(--yellow-light);color:#B98600}
+.cel438 .j.blink{animation:lit418 .8s ease-out 2}
+.win438{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0}
+.win438 .wc438{background:#EAF6FF;border:3px solid #8DB7D8;border-radius:12px;padding:3px;cursor:pointer}
+.win438 .wc438.on{border-color:var(--primary);background:var(--primary-light)}
+.win438 .wc438 .sc438{border:0;padding:2px;background:transparent}
+@media (prefers-reduced-motion:reduce){.sc438,.sc438 *,.rw418 .out438{animation:none!important}}
+/*ING438CSS-END*/
+/*RULE3FCSS-BEGIN — 「내가 찾은 규칙 ③」 완성 네 줄 표기(Lv4 #38 · blocks/RULE3FCSS.css → sync_blocks.py 주입, #38 5파일 + 활동지 문자 단위 동일 · 하네스 A3).
+  ★RULE3 카드(.rulecard — ING404CSS) 바로 아래 노란 띠 · 줄마다 번호 · 예문 칩 · ④ 는 네 칸(누가 · be · 동사ing · 무엇) — be 칸 노랑 = 카드 ③ 값. #44 · #45 가 RULE3F 와 함께 블록째 꺼내 쓴다. */
+.c3f{background:#FFFBEA;border:2px solid var(--yellow);border-radius:14px;padding:4px 10px;margin:4px auto;max-width:350px;text-align:left}
+.c3f .ln{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:14px;color:#7a5a00;padding:4px 0;border-bottom:1px dashed #F3D57A;line-height:1.6}
+.c3f .ln:last-child{border-bottom:0}
+.c3f .no{font-size:16px;color:#B98600}
+.c3f .ap{background:#fff;border:2px solid var(--yellow);border-radius:12px;padding:0 7px;font-size:14px;color:#B98600;cursor:pointer;white-space:nowrap}
+.c3f .c4{display:inline-flex;gap:3px;cursor:pointer}
+.c3f .c4 i{font-style:normal;background:#fff;border:2px solid var(--primary);border-radius:8px;padding:0 5px;font-size:14px;color:var(--primary)}
+.c3f .c4 i.b{background:var(--yellow-light);border-color:var(--yellow);color:#B98600}
+.c3f .ln.new{animation:c3fNew 1.1s ease-out 1}
+@keyframes c3fNew{0%{background:var(--yellow);transform:scale(1.06)}100%{background:transparent;transform:none}}
+/*RULE3FCSS-END*/
+</style>
+  <script src="/kedu_gate.js"></script>
+<script src="/kedu_boxbar.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="../index.html">🪜</a>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="page-info" id="pageInfo">1 / 8</span>
+  </div>
+  <div class="score-badge">⭐ <span id="scoreVal">0</span></div>
+  <div class="kedu-logo"><div class="logo-circle">K</div>영어</div>
+</div>
+<div class="combo-toast" id="comboToast"></div>
+
+<div class="slides" id="slidesContainer">
+  <!-- ━━━ S0 표지 ━━━ -->
+  <div class="slide active" data-steps>
+    <div class="card">
+      <div class="badge step">영어 Lv4 · 지금 일 말하기 종합 38-B</div>
+      <div class="today-label step">Slow & Easy 🐢</div>
+      <div class="today-en step" style="font-size:24px">누가 → <span class="be409">be</span> → 동사<u class="ig418">ing</u></div>
+      <div class="today-ko step"><span class="hl">한 칸씩</span> 천천히</div>
+    </div>
+  </div>
+  <!-- ━━━ S1 네 칸을 한 칸씩만(누가 → be → 동사ing → 무엇) + 카드 ① ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🐢 네 칸 — <span class="hl">한 칸씩만</span> 켜져요</div>
+      <div id="bd1"></div>
+      <div id="b1c1"></div>
+      <div class="feedback" id="fb1"></div>
+    </div>
+  </div>
+  <!-- ━━━ S2 누가 바뀌면 be · 물으면 be 가 앞으로 — 천천히 ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🐢 be 가 <span class="hl">바뀌고 · 앞으로</span> — 천천히</div>
+      <div class="jrow409" id="jr2a"></div>
+      <button class="listen-btn" id="jb2a">▶ 누가를 They 로</button>
+      <div class="jrow409" id="jr2b"></div>
+      <button class="listen-btn" id="jb2b">▶ 물어보기</button>
+      <div class="kay-says" id="k2" style="display:none"><div class="kay-icon">💡</div><div class="kay-text">여럿이면 <b>are</b> · 물으면 be 가 <b>맨 앞</b>으로</div></div>
+      <div class="feedback" id="fb2"></div>
+    </div>
+  </div>
+  <!-- ━━━ S3 늘 / 지금 — be 칸과 ing 칸이 같이 빠지는 순간만 천천히 ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🐢 📅 늘 하는 일 — be 와 ing 가 <span class="hl">같이</span></div>
+      <div id="fl3"></div>
+      <div id="ruleHost"></div>
+      <div class="feedback" id="fb3"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="0" data-score="10" data-concept="grammar.be" data-kind="be" data-q="b0">
+    <div class="card">
+      <div class="question-label">확인 1 <span class="stars">⭐</span></div>
+      <div class="question-text"><b>be 칸</b>에 들어갈 말은?</div>
+      <div class="stg409" id="p4"></div>
+      <div id="l4"></div>
+      <div class="choices" id="ch4"></div>
+      <div class="feedback" id="fb4"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="1" data-score="10" data-concept="grammar.ing" data-kind="v" data-q="t1">
+    <div class="card">
+      <div class="question-label">확인 2 <span class="stars">⭐</span></div>
+      <div class="question-text">그림을 보고 <b>동사 칸</b>을 골라요</div>
+      <div class="stg409" id="p5"></div>
+      <div id="l5"></div>
+      <div class="choices" id="ch5"></div>
+      <div class="feedback" id="fb5"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="0" data-score="10" data-concept="grammar.ing" data-kind="front" data-q="f0">
+    <div class="card">
+      <div class="question-label">확인 3 <span class="stars">⭐</span></div>
+      <div class="question-text">물어봐요 — <b>앞 칸</b>에 들어갈 말은?</div>
+      <div class="stg409" id="p6"></div>
+      <div id="l6"></div>
+      <div class="choices" id="ch6"></div>
+      <div class="feedback" id="fb6"></div>
+    </div>
+  </div>
+  <div class="slide">
+    <div class="card">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <div style="font-size:26px">천천히 다 봤어요!</div>
+      <div class="result-score">⭐ <span id="finalScore">0</span>점</div>
+      <div class="result-stars" id="resultStars">⭐⭐⭐</div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">오늘 손에 넣은 것 🏆<br>① <span class="hl">누가 → be → 동사ing</span> — 한 칸씩<br>② 여럿이면 are · 물으면 be 가 앞으로<br>③ 📅 늘 하는 일엔 be 와 ing 없이<br>다음은 <b>숙달</b>!</div>
+      </div>
+      <button class="nav-btn" style="margin-top:10px" onclick="location.href='38_4_ingreview_master.html'">▶ 숙달하러 가기</button>
+      <button class="nav-btn" style="margin-top:10px;background:var(--secondary)" onclick="location.href='../index.html'">🪜 사다리로</button>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="prevSlide()" disabled>◀ 이전</button>
+  <button class="nav-btn" id="nextBtn" onclick="nextSlide()">다음 ▶</button>
+</div>
+
+<script src="../engine/k-tts.js"></script>
+<script src="../engine/k-progress.js"></script>
+<script src="../engine/k-diagnosis.js"></script>
+<script>
+let currentSlide=0,score=0,combo=0,answered={},unlocked=false,justUnlocked=false;
+const TOTAL=8;
+let audioCtx=null;
+function getCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(f,t,d,g=.3){getCtx();audioCtx.resume().then(()=>{const o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.connect(gn);gn.connect(audioCtx.destination);o.type=t;o.frequency.value=f;gn.gain.setValueAtTime(g,audioCtx.currentTime);gn.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.start();o.stop(audioCtx.currentTime+d);});}
+function playCorrect(){[523,659,784].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',.25),i*80));}
+function playWrong(){[220,196].forEach((f,i)=>setTimeout(()=>playTone(f,'sawtooth',.3),i*100));}
+function playClick(){playTone(880,'sine',.08,.2);}
+document.body.addEventListener('pointerdown',()=>{if(!unlocked){KTTS.unlock();unlocked=true;justUnlocked=true;setTimeout(()=>justUnlocked=false,350);
+  const cur=document.querySelectorAll('.slide')[currentSlide];
+  const last=cur&&cur.querySelectorAll('.step.in');
+  if(last&&last.length){speakStep(last[last.length-1]);}
+}},{once:true});
+
+/* ── 탭 기반 단계 등장 (자동 흐름 ❌) ── */
+let stepState={};
+function setupSlide(slide,idx){
+  slide.classList.add('lit');
+  const steps=slide.querySelectorAll('.step');
+  if(!steps.length)return;
+  if(stepState[idx]===undefined){
+    steps.forEach(s=>s.classList.remove('in'));
+    steps[0].classList.add('in');stepState[idx]=1;
+    speakStep(steps[0]);
+  }else{
+    steps.forEach(s=>s.classList.add('in'));stepState[idx]=steps.length;
+  }
+}
+function speakStep(el){
+  if(!unlocked||!el)return;
+  if(el.dataset.sound)KTTS.sound(el.dataset.sound);
+  else if(el.dataset.speakWord)KTTS.word(el.dataset.speakWord);
+  else if(el.dataset.speak)KTTS.sentence(el.dataset.speak);
+}
+function advanceStep(slide,idx){
+  const steps=[...slide.querySelectorAll('.step')];
+  if(stepState[idx]<steps.length){
+    const el=steps[stepState[idx]];
+    el.classList.add('in');playClick();speakStep(el);
+    stepState[idx]++;
+    return true;
+  }
+  return false;
+}
+function goSlide(n){
+  const sl=document.querySelectorAll('.slide');KTTS.stop();
+  sl[currentSlide].classList.remove('active');sl[currentSlide].classList.add('out');
+  setTimeout(()=>sl.forEach(s=>s.classList.remove('out')),400);
+  currentSlide=n;sl[n].classList.add('active');updateUI();
+  setupSlide(sl[n],n);
+}
+function nextSlide(){
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  if(slide.hasAttribute('data-steps')&&advanceStep(slide,currentSlide))return;
+  if(currentSlide<TOTAL-1)goSlide(currentSlide+1);
+}
+function prevSlide(){if(currentSlide>0)goSlide(currentSlide-1);}
+function updateUI(){
+  document.getElementById('progressFill').style.width=(currentSlide/(TOTAL-1)*100)+'%';
+  document.getElementById('pageInfo').textContent=(currentSlide+1)+' / '+TOTAL;
+  document.getElementById('prevBtn').disabled=currentSlide===0;
+  document.getElementById('nextBtn').disabled=currentSlide===TOTAL-1;
+  document.getElementById('scoreVal').textContent=score;
+  if(currentSlide===TOTAL-1){
+    document.getElementById('finalScore').textContent=score;
+    document.getElementById('resultStars').textContent=score>=70?'⭐⭐⭐⭐⭐':score>=45?'⭐⭐⭐⭐':'⭐⭐⭐';
+    document.getElementById('resultEmoji').textContent=score>=70?'🏆':'🎉';
+  }
+}
+function addScore(p){
+  const bonus=combo>=3?Math.floor(p*.5):0;
+  score+=p+bonus;combo++;
+  document.getElementById('scoreVal').textContent=score;
+  if(combo>=2){const t=document.getElementById('comboToast');t.textContent='🔥 '+combo+' 콤보!';t.classList.add('show');clearTimeout(addScore._t);addScore._t=setTimeout(()=>t.classList.remove('show'),1400);}
+}
+function setFB(id,msg,ok){const el=document.getElementById(id);if(el){el.innerHTML=msg;el.className='feedback '+(ok?'ok':'err');}}
+
+const OK_MSGS=['✅ 정답! +{p}점','🎯 바로 그거야! +{p}점','✨ 소리 박사인데? +{p}점'];
+const SAM_MSGS=['🙋 Sam: "나도 그거 골랐는데…" 다시 들어 봐!','🙋 Sam: "내가 맞다니까!" …아니래. 한 번 더!','🤔 Sam이 또 헷갈리게 했구나 — 소리를 잘 듣고 다시!'];
+function okMsg(p){return OK_MSGS[Math.floor(Math.random()*OK_MSGS.length)].replace('{p}',p);}
+function samMsg(){return SAM_MSGS[Math.floor(Math.random()*SAM_MSGS.length)];}
+/*ACTJS-BEGIN — #7 동작 도형 마크업. 07_1 실물과 같은 두 줄(하네스 A6b) — swim 회수·jump 오답 조각 */
+const PARTS='<b class="hd"></b><b class="bd"></b><b class="aL"></b><b class="aR"></b><b class="lL"></b><b class="lR"></b><b class="ob"></b><b class="sh"></b><b class="wv"></b><b class="sp"></b>';
+const ACT=w=>'<span class="aw"><span class="act a-'+w+'">'+PARTS+'</span></span>';
+/*ACTJS-END*/
+/*ING404-BEGIN — Lv4 #4 「지금 하는 일 -ing 찾아내기 ★발견」 재료·장면·정렬판·칸 틀 단일 원천(blocks/ING404.js → sync_blocks.py 주입, 6파일 + 활동지 문자 단위 동일 · 하네스 A3).
+  ★주어 = I 하나(04_1~04_3 · 04_5) — be 표 확장(It is · They are · Mina is · We are)과 I'm 축약은 04_4 파트의 몫(이 블록 문자열 0).
+  ★동사 = 그대로 붙는 동사만 — 발견 여섯 climb·eat·pull·push·throw·carry + 되돌림 read + 연습·숙달 jump·sing·drink·kick·walk·play.
+    글자가 바뀌는 꼴(겹글자 · e 빠짐)은 이 블록에 0 — 04_4 「보기만」 1슬 파트에만 선다(발견 카드·칩·문항 0).
+  ★장면 둘 — 움직이는 그림(.mv404 = 원 칸 ACT 루프가 그대로 돈다) / 멈춘 그림(.st404 = 그 사람이 👉 로 가리키는 액자 속 같은 장면 · .vs.still = 움직임 0).
+    04_2 분류의 기준은 이 장면이다(규칙 지식 0 — Lv3 #10 「손 든 친구 / 끄덕이는 친구」 판형).
+  ★정렬판 = 짝끼리 위(멈춘 줄)·아래(움직이는 줄) · 같은 낱말이 같은 열 · 다섯 칸 [I][am][동사][ing][끝 부호] — 멈춘 줄은 am 칸·ing 칸이 빈칸(.gap).
+    ⚠ 두 칸에 색 0 — 끼어드는 애니(.pop)는 소비처 onReveal 이 켠다 · 형광(.hint)은 되돌림 2회 뒤 엔진만(engine/k-discover.js 무변경).
+  ★틀린 꼴(am 빠진 ~ing · am 뒤 맨 동사) 문자열은 이 블록에 0 — 칸 틀은 정답 뒤에만 채운다(오답이면 빈칸 그대로 · 소리 0).
+  ★같은 단어 = 같은 그림(원 칸 실물 문자 그대로 — 하네스가 원 칸 런타임과 바이트 대조 · 블록째 주입 0 = VSIN·vz 이름이 겹친다):
+    climb·walk = Lv3 #27 VB327 · eat·drink = Lv3 #8 VB308 · read·sing = Lv3 #4 VB304 · throw·kick = Lv4 #1 VB401
+    · pull·push = Lv4 #3 PSG403(pullboat·pushrock — 예열 줄 장면 그대로) · carry = Lv4 #1 01-3 Max 말풍선 장면(🍱 · .mxg401 · Max 이름표 안에) · play = Lv3 #1 VB301
+    · jump = Lv2 #7 ACT a-jump(소품 0 — 원 칸에 장면 상자가 없어 자리만 이 칸이 정함).
+  ★사람 = 예열 그대로 — Ben 🧒 climb·push · Max 👦 eat·throw·carry · 아빠 👨 pull · Mina 👧 read(되돌림) · 「나」(연습 · 노란 동그라미 = Lv3 #1 .me 색). */
+const SC4={
+  climb:{c:'v27-climb',     h:'<i class="pr">🌳</i><span class="fg">'+ACT('climb')+'</span>'},
+  eat:  {c:'v8-eat',        h:'<span class="fg">'+ACT('spoon')+'</span><b class="tb"></b><i class="pr">🍱</i>'},
+  pull: {c:'v403-pullboat', h:'<span class="fg">'+ACT('pull')+'</span><b class="rp401"></b><i class="pr bt403">⛵</i><i class="ar">⬅</i>'},
+  push: {c:'v403-pushrock', h:'<span class="fg">'+ACT('push')+'</span><i class="pr rk403">🪨</i>'},
+  throw:{c:'v401-throw',    h:'<span class="fg">'+ACT('throw')+'</span><i class="pr">⚽</i><i class="mv401"></i>'},
+  carry:{c:'mxg401',        h:'<i class="nm401"><i class="dd401">👦</i>Max</i><span class="fg">'+ACT('carry')+'</span><i class="pr">🍱</i>'},
+  read: {c:'v4-read',       h:'<span class="fg">'+ACT('hold')+'</span><i class="pr">📖</i>'},
+  jump: {c:'v404-jump',     h:'<span class="fg">'+ACT('jump')+'</span>'},
+  sing: {c:'v4-sing',       h:'<span class="fg">'+ACT('sing')+'</span>'},
+  drink:{c:'v8-drink',      h:'<span class="fg">'+ACT('sip')+'</span><i class="pr">🥛</i>'},
+  kick: {c:'v401-kick',     h:'<span class="fg">'+ACT('kick')+'</span><i class="pr">⚽</i>'},
+  walk: {c:'v27-walk',      h:'<b class="gd27"></b><span class="fg">'+ACT('walk')+'</span>'},
+  play: {c:'v-play',        h:'<i class="pr">🛝</i><span class="fg">'+ACT('slide')+'</span>'}
+};
+const WHO4={ben:{e:'🧒',nm:'Ben'},max:{e:'👦',nm:'Max'},dad:{e:'👨',nm:'아빠'},mina:{e:'👧',nm:'Mina'},me:{e:'',nm:'나'}};
+/* who = 그 문장을 말한 사람 · tag 0 = 장면 안에 이름표가 이미 있다(carry — 01-3 실물) */
+const V4={
+  climb:{who:'ben'},eat:{who:'max'},pull:{who:'dad'},push:{who:'ben'},throw:{who:'max'},carry:{who:'max',tag:0},
+  read:{who:'mina'},
+  jump:{who:'me'},sing:{who:'me'},drink:{who:'me'},kick:{who:'me'},walk:{who:'me'},play:{who:'me'}
+};
+const PRE6=['climb','eat','pull','push','throw','carry'];   /* 예열 여섯(Lv3 #43 둘 · Lv4 #3 셋 · #1 하나) */
+const PORD4=['pull','climb','eat','push','throw','carry','read','jump','sing','drink','kick','walk','play'];
+/* 낱말 — 멈춘 줄 = I + 동사 + . · 움직이는 줄 = I + am + 동사 + ing + ! (그대로 붙는 동사만 — 이 표 밖 동사 0) */
+function wSt(v){return ['I',v,'.'];}
+function wMv(v){return ['I','am',v,'ing','!'];}
+function sSt(v){return 'I '+v+'.';}
+function sMv(v){return 'I am '+v+'ing!';}
+function vk(k){return k.slice(2);}                      /* 'm-pull' → 'pull' */
+function isMv(k){return k[0]==='m';}
+function sen4(k){return isMv(k)?sMv(vk(k)):sSt(vk(k));}
+/* 그림 — 장면 상자(원 칸 .vs 그대로 · 크기만 vz 로) */
+function vz4(v,k,still){const S=SC4[v];return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs '+S.c+(still?' still':'')+'" data-vs="'+v+'" style="transform:scale('+k+')">'+S.h+'</span></span>';}
+function tag4(v,who){
+  const id=who||V4[v].who;
+  if(!who&&V4[v].tag===0)return '';
+  const W=WHO4[id];
+  return W.e?'<i class="who4">'+W.e+'<b>'+W.nm+'</b></i>':'<i class="who4 me4">'+W.nm+'</i>';
+}
+function mvPic(v,k,who){return '<span class="mv404" data-v="'+v+'">'+tag4(v,who)+vz4(v,k||.5)+'</span>';}
+function stPic(v,k,who){return '<span class="st404" data-v="'+v+'">'+tag4(v,who)+'<i class="pt4">👉</i><span class="fr404">'+vz4(v,k||.46,1)+'</span></span>';}
+function pic4(k,sz){return isMv(k)?mvPic(vk(k),sz):stPic(vk(k),sz);}
+/* 정렬판 — 짝끼리 위(멈춘)·아래(움직이는). 칸 너비 = 그 열의 긴 낱말 · am 칸(.am)·ing 칸(.tl)은 움직이는 줄에만 글자가 선다 */
+function pairKeys(keys){const r=[];PORD4.forEach(v=>{if(keys.indexOf('s-'+v)>=0&&keys.indexOf('m-'+v)>=0)r.push('s-'+v,'m-'+v);});return r;}
+function alignPairs4(keys){
+  const ks=pairKeys(keys);let h='';
+  for(let i=0;i<ks.length;i+=2){
+    const v=vk(ks[i]),S=['I','',v,'','.'],M=wMv(v);
+    const wd=S.map((x,c)=>Math.max(x.length,M[c].length));
+    const cell=(w,c,mv)=>'<span class="c c'+c+(c===1?(mv?' am':' gap'):c===3?(mv?' tl':' gap'):'')+'" style="min-width:'+(wd[c]*.56+.7).toFixed(2)+'em">'+w+'</span>';
+    h+='<div class="apair" data-v="'+v+'"><div class="arow st" data-k="s-'+v+'">'+S.map((w,c)=>cell(w,c,0)).join('')+'</div>'
+      +'<div class="arow mv" data-k="m-'+v+'">'+M.map((w,c)=>cell(w,c,1)).join('')+'</div></div>';
+  }
+  return h;
+}
+/* 칸 틀 — 꼬리 칸: I am [＿]! → 정답 뒤에만 동사ing · am 칸: I [＿] 동사ing! / I [＿] 동사. → 정답 뒤에만 am / 칸이 사라짐 */
+function tailHTML(id){return '<span class="fline" id="'+id+'"><span class="fw">I</span><span class="fw">am</span><span class="fslot">＿＿</span><span class="fend">!</span></span>';}
+function tailFill(id,v){const L=document.getElementById(id);if(!L)return;const s=L.querySelector('.fslot');s.textContent=v+'ing';s.classList.add('filled');}
+function amHTML(v,mv,id){return '<span class="fline" id="'+id+'"><span class="fw">I</span><span class="fslot">＿</span><span class="fw">'+(mv?v+'ing':v)+'</span><span class="fend">'+(mv?'!':'.')+'</span></span>';}
+function amFill(id,mv){const L=document.getElementById(id);if(!L)return;const s=L.querySelector('.fslot');if(mv){s.textContent='am';s.classList.add('filled');}else s.classList.add('gone');}
+/*ING404-END*/
+/*RULE3-BEGIN — 「내가 찾은 규칙 ③」 카드 정본(Lv4 #4 — Lv2 #10 RULE ① · Lv3 #10 RULE2 ② 판형). ★아이가 찾은 것이 카드가 된다(04_2 onFound 에서만 저장).
+  보관 = Lv2·Lv3 카드와 같은 localStorage 키(kedu-en-v3-rulecards) · id 'ing'(① = 'be' · ② = 'do' — 그 아래 칸).
+  문구 = 펼침 04 「지금 하고 있는 일 = am + 동사ing」 · 짝 = I pull. ➡ I am pulling!(누르면 통문장) · 04_2 발급 카드만 짝 그림(액자 / 움직임)을 곁들인다.
+  ★겉면(접힌 단추) = 「🏅 내가 찾은 규칙 ③」 — #5·#6·#8 구석 카드 겉면과 같은 글자(하네스 F · 그 칸들은 이 값에 맞춤).
+  ★ruleFold = 연습·보조·응용·숙달에서 「접힌 채로」 — 아이가 스스로 꺼내야 열린다. 꺼내면 ① be · ② do 카드(보관에 있으면)도 작게 함께.
+  5파일(04_2·04_3·04_B·04_4·04_5) 문자 단위 동일(하네스 A4). 04_1 엔 0(화면이 먼저 말하지 않는다). */
+const RKEY='kedu-en-v3-rulecards';
+const RID3='ing',RTXT3='지금 하고 있는 일 = am + 동사ing',RCOVER3='🏅 내가 찾은 규칙 ③';
+const RPAIR3=['I pull.','I am pulling!'];
+function ruleSave(id,txt){
+  try{const d=JSON.parse(localStorage.getItem(RKEY)||'{}');d[id]={txt:txt,at:Date.now()};
+      localStorage.setItem(RKEY,JSON.stringify(d));}catch(e){}
+}
+function ruleGet(id){
+  try{const d=JSON.parse(localStorage.getItem(RKEY)||'{}');return d[id]&&d[id].txt||'';}catch(e){return '';}
+}
+function ruleHTML3(txt,pics){
+  const pp=i=>pics?'<span class="rpic">'+pics[i]+'</span>':'';
+  return '<div class="rulecard"><div class="rt">'+RCOVER3+'</div>'
+    +'<div class="rq">'+(txt||RTXT3)+'</div>'
+    +'<div class="rp">'+pp(0)+'<span class="rpair" data-s="'+RPAIR3[0]+'">'+RPAIR3[0]+'</span><span class="rar">➡</span>'+pp(1)+'<span class="rpair" data-s="'+RPAIR3[1]+'">'+RPAIR3[1]+'</span></div></div>';
+}
+function ruleTap(host){
+  host.querySelectorAll('.rpair').forEach(el=>el.addEventListener('click',()=>{playClick();KTTS.sentence(el.dataset.s);}));
+}
+function ruleFold(hostId){
+  const h=document.getElementById(hostId);
+  if(!h)return;
+  h.innerHTML='<button class="rfold" id="rfoldBtn">'+RCOVER3+'</button><div id="rfoldBody" style="display:none"></div>';
+  document.getElementById('rfoldBtn').addEventListener('click',function(){
+    const b=document.getElementById('rfoldBody');
+    playClick();
+    if(b.style.display==='none'){
+      const one=ruleGet('be'),two=ruleGet('do');
+      b.innerHTML=ruleHTML3(ruleGet(RID3))+(two?'<div class="rule1">🏅 ② '+two+'</div>':'')+(one?'<div class="rule1">🏅 ① '+one+'</div>':'');
+      b.style.display='block';this.textContent='🏅 규칙 접어두기';
+      ruleTap(b);
+    }else{
+      b.style.display='none';this.textContent=RCOVER3;
+    }
+  });
+}
+/*RULE3-END*/
+/*RULE3F-BEGIN — 「내가 찾은 규칙 ③」 완성 — 네 줄(Lv4 #38 · blocks/RULE3F.js → sync_blocks.py 주입, #38 5파일 + 활동지 문자 단위 동일 · 하네스 A3).
+  ★다음 칸이 이 블록째 꺼내 쓴다 — #44 합류 · #45 미션(「카드 한 장으로 꺼낸다」). 의존 = RULE3 블록(ruleHTML3 · ruleGet · ruleSave · RID3 · ruleTap) 바로 뒤 · 표기 = RULE3FCSS 블록.
+  ★네 줄 = ①am · is · are + 동사ing(#4) ②물을 땐 be 가 앞으로 · 아닐 땐 be 뒤에 not(#9 — not 은 I 하나) ③늘 하는 일엔 ing 없이 — 동사 + s(#18 · #37 — 자주 말도 늘 쪽)
+    ④그림을 보면 — 누가 → be → 동사ing(#38 · 네 칸 그림 줄). 줄마다 예문 칩(누르면 낭독) — 예문 = 원 칸 실물 문장(#4 04_4 It is raining. · We are singing. · #9 ADD9H · #18 ADD18H Mina runs every day. · #37 Mina often draws birds. · #38 S438 ①).
+  ★맨 위 = RULE3 카드 그대로(아이 문구 · I pull. ➡ I am pulling!) — 이 블록은 그 아래 네 줄만 붙인다(RULE3 재정의 0).
+  ★보관 = 같은 키(kedu-en-v3-rulecards) · id 'ing4' — #38 숙달 게이트② 통과 때 한 번 ruleSave(C3F_ID,C3F[3].t). 다음 칸은 ruleGet(C3F_ID) 로 「완성된 카드」 인지 본다.
+  ★API — c3fHTML(upto) 카드 + 네 줄 중 upto 줄 · c3fOpen(hostId,upto) 펼쳐 붙이기 + 예문 탭 · c3fAdd(hostId) 넷째 줄을 반짝이며 더함 · c3fFold(hostId,onOpen) 접힌 단추 → 꺼내면 네 줄. */
+const C3F_ID='ing4',C3F_COVER='🏅 내가 찾은 규칙 ③ — 네 줄';
+const C3F=[
+  {n:'①',t:'am · is · are + 동사ing',ex:['It is raining.','We are singing.']},
+  {n:'②',t:'물을 땐 be 가 앞으로 · 아닐 땐 be 뒤에 not',ex:['Are you running?','I\'m not running.']},
+  {n:'③',t:'늘 하는 일엔 ing 없이 — 동사 + s',ex:['Mina runs every day.','Mina often draws birds.']},
+  {n:'④',t:'그림을 보면 — 누가 → be → 동사ing',ex:['Mina is reading a book.'],c4:['Mina','is','read<u class="ig418">ing</u>','a book.']}
+];
+function c3fLine(L,i){
+  const ex=L.c4?'<span class="c4" data-s="'+L.ex[0]+'">'+L.c4.map((w,j)=>'<i'+(j===1?' class="b"':'')+'>'+w+'</i>').join('')+'</span>'
+    :L.ex.map(s=>'<span class="ap" data-s="'+s.replace(/"/g,'&quot;')+'">'+s+'</span>').join(' ');
+  return '<div class="ln" data-i="'+i+'"><span class="no">'+L.n+'</span><span class="tx">'+L.t+'</span>'+ex+'</div>';
+}
+function c3fHTML(upto){return ruleHTML3(ruleGet(RID3))+'<div class="c3f">'+C3F.slice(0,upto||4).map(c3fLine).join('')+'</div>';}
+function c3fTap(host){host.querySelectorAll('.c3f [data-s]').forEach(el=>{if(el.dataset.t3f)return;el.dataset.t3f='1';el.addEventListener('click',()=>{playClick();KTTS.sentence(el.dataset.s);});});}
+function c3fOpen(hostId,upto){const h=document.getElementById(hostId);if(!h)return;h.innerHTML=c3fHTML(upto);ruleTap(h);c3fTap(h);}
+function c3fAdd(hostId){
+  const h=document.getElementById(hostId),f=h&&h.querySelector('.c3f');if(!f)return;
+  for(let i=f.querySelectorAll('.ln').length;i<C3F.length;i++)f.insertAdjacentHTML('beforeend',c3fLine(C3F[i],i).replace('class="ln"','class="ln new"'));
+  c3fTap(h);
+}
+function c3fFold(hostId,onOpen){
+  const h=document.getElementById(hostId);if(!h)return;
+  h.innerHTML='<button class="rfold" id="c3fBtn">'+C3F_COVER+'</button><div id="c3fBody" style="display:none"></div>';
+  document.getElementById('c3fBtn').addEventListener('click',function(){
+    const b=document.getElementById('c3fBody');playClick();
+    if(b.style.display==='none'){b.innerHTML=c3fHTML(4);b.style.display='block';this.textContent='🏅 규칙 접어두기';ruleTap(b);c3fTap(b);if(onOpen){const f=onOpen;onOpen=null;f();}}
+    else{b.style.display='none';this.textContent=C3F_COVER;}
+  });
+}
+/*RULE3F-END*/
+/*ING438-BEGIN — Lv4 #38 「지금 일 말하기 종합」 재료·장면·네 칸 조립 판·물음 판·늘/지금 판·문항 표 단일 원천(blocks/ING438.js → sync_blocks.py 주입, 5파일 + 활동지 문자 단위 동일 · 하네스 A3).
+  ★G 종합 · 조립 — 발견 없음(#4 가 Lv4 의 유일한 발견 · Lv3 #38 판형). #4(am·is·are + 동사ing) + #9(be 가 앞으로) + #18(늘 쪽 ↔ 지금 쪽) + #37(자주 말 = 늘 쪽) 을 그림 한 장에서 한 판으로 조립.
+  ★원리 = 「그림을 보면 말이 선다 — 누가 → be → 동사ing.」 네 칸 [누가][be][동사ing][무엇·어디] 이 왼쪽부터 차례로 · 넷째 칸은 그림에 있을 때만(없으면 「—」 칩 = Lv2 #29 비워 두기).
+  ★문장 = 펼침 슬러그 고정(S438 12장 · 물음 쌍 셋 QA438 · 늘/지금 쌍 둘 FL438) — 그 밖 문장은 같은 표(Q438)에서만. 틀린 꼴 문자열 0(Sam 오형태 한 자리 = 38_3 파트 · 활동지 한 자리 = 생성기).
+  ★범위 — 물음 주어 Mina·Max(#18 회수) + they(이 칸이 연다) · 짧은 대답 = Yes 쪽만(Yes, she is. · Yes, they are.) · 아니면 「No.」 + 지금 하는 일 한 문장(He is eating!)
+    · 3인칭 not·isn't·aren't 0(Lv5) · 자주 말은 늘 쪽 문장에만(Mina often reads. — 동사 앞 한 자리) · 동사ing = 통째로 칩(철자 조립 0).
+  ★그림 = 같은 단어 같은 그림 — read·kick·pull·sing = Lv4 #4 SC4 그대로 · climb · throw = SC4 마크업 + 개그 소품만 덧붙임(Ben 나무 아래 🐶 · Amy 행성만 한 공)
+    · eatc 🍪 · dog 🐶💤 = #18 SC18 마크업 문자 그대로 · sleep = #9(Lv3 #8) 마크업 · carry = #1 01-3 .mxg401 자리 + 📦(box — #18) · swim = Lv2 #7 ACT a-swim
+    · rain 🌧️(#4 04_4 · #7) · birds 🐦(#17·#18) · hat 🎩(#8) · wind 💨(#6) · grandpa 👴(#3) · lunch 🍱(#34). 장면 틀은 모두 같은 틀(.sc438 — 정답을 암시하지 않게) · 구석 표 ▶ 지금 / 📅 늘 / ❓ 물음 / 👍 · 👎.
+  ★판 공통 — 틀린 칩은 튕기고(playWrong + 흔들림 · 낭독 0) 피드백 글만 · 맞는 칩만 칸에 선다 · 다 맞추면 문장 낭독 + 장면이 한 번 움직임. 진단 미적립(손활동). */
+const WT438={mina:'Mina',they:'They',dad:'Dad',it:'It',birds:'Birds',i:'I',we:'We',max:'Max',wind:'The wind',ben:'Ben',grandpa:'Grandpa',amy:'Amy',dog:'My dog'};
+const PN438={mina:'she',amy:'she',max:'he',ben:'he',dad:'he',grandpa:'he',they:'they'};
+const W438={mina:{e:'👧',nm:'Mina'},they:{e:'🧒👦',nm:''},dad:{e:'👨',nm:'Dad'},i:{e:'',nm:'나',me:1},we:{e:'',nm:'우리',me:1},
+  max:{e:'👦',nm:'Max'},ben:{e:'🧒',nm:'Ben'},grandpa:{e:'👴',nm:'Grandpa'},amy:{e:'',nm:'Amy'}};
+/* 문장 12장 — 누가 · be · 맨 동사 · 동사ing(통째로) · 무엇·어디 · 장면 */
+const S438=[
+  {w:'mina',   be:'is', v:'read', ing:'reading', o:'a book',  sc:'read'},
+  {w:'they',   be:'are',v:'kick', ing:'kicking', o:'a ball',  sc:'kick'},
+  {w:'dad',    be:'is', v:'pull', ing:'pulling', o:'a boat',  sc:'pull'},
+  {w:'it',     be:'is', v:'rain', ing:'raining', o:'',        sc:'rain'},
+  {w:'birds',  be:'are',v:'fly',  ing:'flying',  o:'',        sc:'fly'},
+  {w:'i',      be:'am', v:'wear', ing:'wearing', o:'a hat',   sc:'hat'},
+  {w:'we',     be:'are',v:'sing', ing:'singing', o:'',        sc:'sing'},
+  {w:'max',    be:'is', v:'eat',  ing:'eating',  o:'a cookie',sc:'eatc'},
+  {w:'wind',   be:'is', v:'blow', ing:'blowing', o:'',        sc:'wind'},
+  {w:'ben',    be:'is', v:'climb',ing:'climbing',o:'a tree',  sc:'climb'},
+  {w:'grandpa',be:'is', v:'carry',ing:'carrying',o:'a box',   sc:'carry'},
+  {w:'amy',    be:'is', v:'throw',ing:'throwing',o:'a ball',  sc:'throw'}
+];
+function sTxt438(p){return WT438[p.w]+' '+p.be+' '+p.ing+(p.o?' '+p.o:'')+'.';}
+/* 물음 쌍 셋 — 👍 Mina · 👎 Max(먹보 — 물으면 언제나 먹는 중) · 👍 they(이 칸이 여는 물음) */
+const QA438=[
+  {w:'mina',be:'is', ing:'reading', sc:'read',y:1},
+  {w:'max', be:'is', ing:'reading', sc:'mxbk',y:0,now:{be:'is',ing:'eating'}},
+  {w:'they',be:'are',ing:'swimming',sc:'swim',y:1}
+];
+const CAP438={she:'She',he:'He',they:'They'};
+function qTxt438(q){return (q.be==='is'?'Is':'Are')+' '+(q.w==='they'?'they':WT438[q.w])+' '+q.ing+'?';}
+function aTxt438(q){return q.y?'Yes, '+PN438[q.w]+' '+q.be+'.':'No.';}
+function nTxt438(q){return CAP438[PN438[q.w]]+' '+q.now.be+' '+q.now.ing+'!';}
+/* 늘/지금 쌍 둘 — ▶ 지금 쪽 ↔ 📅 늘 쪽(be 칸과 ing 칸이 함께 빠지고 동사 꼬리 s) · Mina 는 자주 말 often(동사 앞 한 자리) */
+const FL438=[
+  {w:'max', be:'is',ing:'eating', v:'eat', es:'eats', o:'lunch',fr:'',     sc:'eatc',pat:'1111111',em:'🍱',tail:'every day.'},
+  {w:'mina',be:'is',ing:'reading',v:'read',es:'reads',o:'',     fr:'often',sc:'read',pat:'1011010',em:'📖',tail:''}
+];
+function fnTxt438(f){return WT438[f.w]+' '+f.be+' '+f.ing+' now.';}
+function feTxt438(f){return WT438[f.w]+' '+(f.fr?f.fr+' ':'')+f.es+(f.o?' '+f.o:'')+(f.tail?' '+f.tail:'.');}
+function vt438(es,v){return es.slice(0,v.length)+'<u class="vt418">'+es.slice(v.length)+'</u>';}
+function igH438(ing){return ing.slice(0,-3)+'<u class="ig418">ing</u>';}
+/* ── 그림 ── */
+const SC438=Object.assign({},SC4,{
+  eatc: {c:'v8-eat',  h:'<span class="fg">'+ACT('spoon')+'</span><b class="tb"></b><i class="pr">🍪</i>'},
+  sleep:{c:'v8-sleep',h:'<span class="fg">'+ACT('sleep')+'</span>'},
+  dog:  {c:'v418-dog',h:'<i class="pr dg418">🐶</i><i class="pr zz418">💤</i>'},
+  carry:{c:'mxg401',  h:'<span class="fg">'+ACT('carry')+'</span><i class="pr">📦</i>'},
+  climb:{c:'v27-climb',h:SC4.climb.h+'<i class="pr pp438">🐶</i>'},
+  throw:{c:'v401-throw am438',h:SC4.throw.h},
+  rain: {c:'v438-rain',h:'<i class="pr rn438">🌧️</i><b class="dr438 d1"></b><b class="dr438 d2"></b><b class="dr438 d3"></b>'},
+  fly:  {c:'v438-fly', h:'<i class="pr f1">🐦</i><i class="pr f2">🐦</i><i class="pr f3">🐦</i>'},
+  hat:  {c:'v438-hat', h:'<span class="fg">'+ACT('wear')+'</span><i class="pr ht438">🎩</i>'},
+  wind: {c:'v438-wind',h:'<i class="pr tr438">🌳</i><i class="pr wd438">💨</i>'},
+  swim: {c:'v438-swim',h:'<b class="pl438"></b><span class="fg">'+ACT('swim')+'</span><span class="fg f2">'+ACT('swim')+'</span>'},
+  bsing:{c:'v438-bsing',h:'<i class="pr f1">🐦</i><i class="pr nt438">♪♫</i>'},
+  mxbk: {c:'v438-mxbk',h:'<span class="fg">'+ACT('spoon')+'</span><i class="pr ck438">🍪</i><i class="pr bk438">📖</i>'}
+});
+const MK438={now:'▶',cal:'📅',ask:'❓',no:'👎',yes:'👍'};
+function tag438(w){const W=W438[w];if(!W)return '';if(W.me)return '<i class="who4 me4">'+W.nm+'</i>';return '<i class="who4">'+W.e+(W.nm?'<b>'+W.nm+'</b>':'')+'</i>';}
+function vz438(v,k,still){const S=SC438[v];return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs '+S.c+(still?' still':'')+'" data-vs="'+v+'" style="transform:scale('+k+')">'+S.h+'</span></span>';}
+function pic438(w,sc,mk,k){return '<span class="sc438 mv404" data-sc="'+sc+'">'+(mk?'<i class="mk438">'+MK438[mk]+'</i>':'')+tag438(w)+vz438(sc,k||.62)+'</span>';}
+function band438(pat){return '<b class="ev418">'+pat.split('').map(x=>x==='1'?'<i></i>':'<i class="off438"></i>').join('')+'</b>';}
+function calPic438(w,pat,em){return '<span class="sc438 cp418" data-sc="cal"><i class="mk438">📅</i>'+tag438(w)+band438(pat)+'<i class="ce418">'+em+'</i></span>';}
+/* ── Lv2 규칙 카드 ① 구석 — 아이 문구(보관 id be) + be 짝 넷(I am · You are · He · She · It is · We · They are) ── */
+const B1438=[['I','am'],['You','are'],['He · She · It','is'],['We · They','are']];
+function card1H438(){return '<div class="b1c438"><span class="t">🏅 ① '+(ruleGet('be')||'주어마다 뒤에 오는 말이 달라요')+'</span>'+B1438.map((p,i)=>'<span class="bp" data-i="'+i+'">'+p[0]+' — <b>'+p[1]+'</b></span>').join('')+'</div>';}
+function card1Tap438(host,onAll){const got=new Set(),ps=[...host.querySelectorAll('.b1c438 .bp')];
+  ps.forEach((el,i)=>el.addEventListener('click',()=>{playClick();KTTS.word(B1438[i][0].split(' · ')[0]+' '+B1438[i][1]);el.classList.add('on');got.add(i);if(got.size===ps.length&&onAll){const f=onAll;onAll=null;f();}}));}
+function ping438(id){const c=document.getElementById(id);if(!c)return;const k=c.querySelector('.b1c438')||c;k.classList.remove('ping');void k.offsetWidth;k.classList.add('ping');}
+/* ── 판 공통 ── */
+function bounce438(b,fb,msg){playWrong();b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),450);setFB(fb,msg,false);}
+function rot438(L,i){const n=i%L.length;return L.slice(n).concat(L.slice(0,n));}
+function chips438(C,L,pick,hint){C.innerHTML=L.map(p=>'<button class="choice-btn chip409'+(hint&&p[0]==='ok'?' hint438':'')+'" data-c="'+p[0]+'">'+p[1]+'</button>').join('');
+  C.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>pick(b)));}
+/* ★네 칸 조립 판 — 위 = 장면(▶) · 아래 = [누가][be][동사ing][무엇·어디] + 칩 바구니. 칸은 왼쪽부터 차례로(.now) · 틀린 칩 = 튕김 + 소리 0.
+   누가 = 그림과 다른 칩 둘 · be = am/is/are · 동사ing = 다른 동작 ing + ing 없는 맨 동사(▶ 그림이니 튕김) · 무엇·어디 = 다른 것 + 「—」(그림에 없으면 「—」 가 정답). */
+const BW438={mina:['max','they'],they:['mina','we'],dad:['grandpa','they'],it:['birds','we'],birds:['it','ben'],i:['we','mina'],we:['i','mina'],
+  max:['ben','they'],wind:['birds','i'],ben:['amy','we'],grandpa:['dad','birds'],amy:['ben','they'],dog:['birds','it']};
+const BV438={reading:'eating',kicking:'throwing',pulling:'carrying',raining:'blowing',flying:'singing',wearing:'reading',singing:'flying',
+  eating:'reading',blowing:'raining',climbing:'kicking',carrying:'pulling',throwing:'kicking',sleeping:'eating'};
+const BO438={mina:'a cookie',they:'a tree',dad:'a box',it:'a ball',birds:'a book',i:'a book',we:'a ball',max:'a book',wind:'a hat',ben:'a ball',grandpa:'a boat',amy:'a box',dog:'a ball'};
+const CL438=['누가','be','동사ing','무엇·어디'];
+function build438(id,list,o){
+  const H=document.getElementById(id);
+  H.innerHTML='<div class="stg409" id="'+id+'P"></div><div class="bd409 b438">'+CL438.map((t,j)=>'<span class="j" id="'+id+j+'">'+t+'</span>').join('')+'</div><div class="crow409" id="'+id+'C"></div>';
+  const P=document.getElementById(id+'P'),C=document.getElementById(id+'C'),SL=[0,1,2,3].map(j=>document.getElementById(id+j));
+  let i=0,step=0;
+  function setNow(){SL.forEach((s,j)=>{s.classList.toggle('now',j===step);if(o.one)s.classList.toggle('off438',j>step);});H.dataset.step=step;}
+  function chips(){
+    const p=list[i];
+    if(step===0)return chips438(C,rot438([['ok',WT438[p.w]],['x',WT438[BW438[p.w][0]]],['x',WT438[BW438[p.w][1]]]],i),pick,o.hint);
+    if(step===1)return chips438(C,rot438([['am','am'],['is','is'],['are','are']],i).map(c=>[c[0]===p.be?'ok':'x',c[1]]),pick,o.hint);
+    if(step===2)return chips438(C,rot438([['ok',p.ing],['x',BV438[p.ing]],['bare',p.v]],i+1),pick,o.hint);
+    return chips438(C,p.o?rot438([['ok',p.o],['x',BO438[p.w]],['x','—']],i):rot438([['ok','—'],['x',BO438[p.w]]],i),pick,o.hint);
+  }
+  function show(){const p=list[i];step=0;P.innerHTML=pic438(p.w,p.sc,'now');SL.forEach((s,j)=>{s.textContent=CL438[j];s.className='j';});H.dataset.i=i;setNow();chips();}
+  function pick(b){
+    if(i>=list.length||step>3)return;
+    const p=list[i],c=b.dataset.c;
+    if(c!=='ok'){
+      if(step===1&&o.card1)ping438(o.card1);
+      return bounce438(b,o.fb,step===0?'🤔 그림을 봐요 — <b>누가</b> 하고 있어요?':step===1?'🤔 <b>'+WT438[p.w]+'</b> 뒤에는 어떤 be? — 카드 ① 을 봐요':step===2?(c==='bare'?'🤔 ▶ 지금 하고 있는 일 — be 뒤에는 <b>ing</b> 가 붙은 말!':'🤔 그림을 봐요 — <b>무엇을 하고</b> 있어요?'):(p.o?'🤔 그림에 <b>무엇</b>이 있어요?':'🤔 그림에 더 없으면 <b>—</b> (비워 두기)'));
+    }
+    playClick();const S=SL[step];
+    if(step===0)S.textContent=WT438[p.w];
+    else if(step===1){S.textContent=p.be;S.classList.add('bej');}
+    else if(step===2)S.innerHTML=igH438(p.ing);
+    else{S.textContent=p.o||'—';if(!p.o)S.classList.add('emp');}
+    S.classList.add('ok');step++;
+    if(step<4){setNow();chips();setFB(o.fb,['','👍 이제 <b>be</b>','👍 이제 <b>동사ing</b> — 그림의 동작','👍 마지막 — <b>무엇·어디</b>'][step],true);return;}
+    C.innerHTML='';setNow();H.dataset.step=4;playCorrect();KTTS.sentence(sTxt438(p));
+    const sc=P.querySelector('.sc438');if(sc){sc.classList.remove('go438');void sc.offsetWidth;sc.classList.add('go438');}
+    const fin=i===list.length-1;
+    setFB(o.fb,'✅ <b>'+sTxt438(p)+'</b>'+(fin?'':' ('+(i+1)+' / '+list.length+')'),true);
+    if(o.done)o.done(p,i,fin);
+    i++;if(!fin)setTimeout(show,1700);
+  }
+  show();
+}
+/* ★물음 판 — ❓ 장면 · 말 줄 [누가][be][동사ing] → be 칩을 탭하면 맨 앞으로 점프(#9) → 물음 낭독 → 👍/👎 카드 → 대답 조립.
+   👍 = [Yes,] → [she·he·they] → [is·are] · 👎 = [No.] → 아래 줄에 지금 하는 일 [He][is][eating!] — 3인칭 No 쪽 짧은 대답 0(isn't 는 Lv5). */
+function qa438(id,items,o){
+  const H=document.getElementById(id);
+  H.innerHTML='<div class="stg409" id="'+id+'P"></div><div class="jrow409" id="'+id+'R"></div><div class="bd409 a438" id="'+id+'A"></div><div class="bd409 a438" id="'+id+'N"></div><div class="crow409" id="'+id+'C"></div>';
+  const P=document.getElementById(id+'P'),R=document.getElementById(id+'R'),A=document.getElementById(id+'A'),N=document.getElementById(id+'N'),C=document.getElementById(id+'C');
+  let i=0,step='jump';
+  function stRow(q){R.innerHTML='<button class="w409 qw438" data-c="w">'+(q.w==='they'?'They':WT438[q.w])+'</button><button class="be409 qw438" data-c="be">'+q.be+'</button><button class="w409 qw438" data-c="v">'+igH438(q.ing)+'</button>';
+    R.querySelectorAll('.qw438').forEach(b=>b.addEventListener('click',()=>pick(b)));}
+  function show(){const q=items[i];step='jump';H.dataset.i=i;H.dataset.step=step;P.innerHTML=pic438(q.w,q.sc,'ask');R.className='jrow409';stRow(q);A.innerHTML='';N.innerHTML='';C.innerHTML='';
+    setFB(o.fb,'❓ 물어봐요 — <b>be</b> 칩을 눌러 맨 앞으로!',true);}
+  function seq(L){return L.map(x=>'<span class="j ok'+(x[1]?' '+x[1]:'')+'">'+x[0]+'</span>').join('');}
+  function pick(b){
+    if(i>=items.length)return;
+    const q=items[i],c=b.dataset.c;
+    if(step==='jump'){
+      if(c!=='be')return bounce438(b,o.fb,'🤔 물을 땐 <b>be</b> 가 맨 앞으로 — 노란 칩!');
+      playClick();R.className='jrow409';R.innerHTML='<span class="be409 jmp409">'+(q.be==='is'?'Is':'Are')+'</span><span class="w409">'+(q.w==='they'?'they':WT438[q.w])+'</span><span class="w409">'+igH438(q.ing)+'?</span>';
+      KTTS.sentence(qTxt438(q));step='head';H.dataset.step=step;
+      setTimeout(()=>{P.innerHTML=pic438(q.w,q.sc,q.y?'yes':'no');if(!q.y){const v=P.querySelector('.v438-mxbk');if(v)v.classList.add('lift');}},600);
+      setFB(o.fb,'👍 be 가 맨 앞 — <b>'+qTxt438(q)+'</b> 카드를 보고 대답해요',true);
+      C.innerHTML='<button class="choice-btn pr409 y" data-c="yes">Yes,</button><button class="choice-btn pr409 n" data-c="no">No.</button>';
+      C.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>pick(x)));return;}
+    if(step==='head'){
+      if(c!==(q.y?'yes':'no'))return bounce438(b,o.fb,q.y?'🤔 카드가 <b>👍</b> — 하고 있어요!':'🤔 카드가 <b>👎</b> — 그걸 하고 있지 않아요!');
+      playClick();
+      if(q.y){A.innerHTML=seq([['Yes,','pr409 y']]);step='pn';H.dataset.step=step;chips438(C,rot438([['ok',PN438[q.w]],['x',q.w==='they'?'she':'they'],['x',PN438[q.w]==='he'?'she':'he']],i),pick);setFB(o.fb,'👍 이제 <b>누가</b> — 이름 대신 짧은 말',true);}
+      else{A.innerHTML=seq([['No.','pr409 n']]);step='nw';H.dataset.step=step;chips438(C,rot438([['ok',CAP438[PN438[q.w]]],['x','She']],i),pick);setFB(o.fb,'👍 아니면 — 아래 줄에 <b>지금 하는 일</b>을 말해요',true);}
+      return;}
+    if(step==='pn'){if(c!=='ok')return bounce438(b,o.fb,'🤔 '+WT438[q.w]+' 대신 무엇?');
+      playClick();A.insertAdjacentHTML('beforeend',seq([[PN438[q.w],'']]));step='pb';H.dataset.step=step;chips438(C,rot438([['ok',q.be+'.'],['x',(q.be==='is'?'are':'is')+'.']],i),pick);return;}
+    if(step==='pb'){if(c!=='ok')return bounce438(b,o.fb,'🤔 물을 때 쓴 be 그대로 — <b>'+(q.be==='is'?'Is':'Are')+'</b> 로 물었어요');
+      playClick();A.insertAdjacentHTML('beforeend',seq([[q.be+'.','pr409 y']]));return fin(q,aTxt438(q));}
+    if(step==='nw'){if(c!=='ok')return bounce438(b,o.fb,'🤔 그림 속 사람은 <b>'+WT438[q.w]+'</b> — 누구라고 해요?');
+      playClick();N.innerHTML=seq([[CAP438[PN438[q.w]],'']]);step='nb';H.dataset.step=step;chips438(C,rot438([['ok',q.now.be],['x','are'],['x','am']],i),pick);return;}
+    if(step==='nb'){if(c!=='ok')return bounce438(b,o.fb,'🤔 '+CAP438[PN438[q.w]]+' 뒤에는 어떤 be?');
+      playClick();N.insertAdjacentHTML('beforeend',seq([[q.now.be,'bej']]));step='nv';H.dataset.step=step;chips438(C,rot438([['ok',q.now.ing+'!'],['x',q.ing+'!'],['bare',q.now.ing.slice(0,-3)+'!']],i+1),pick);return;}
+    if(step==='nv'){if(c!=='ok')return bounce438(b,o.fb,c==='bare'?'🤔 be 뒤에는 <b>ing</b> 가 붙은 말!':'🤔 그림을 다시 봐요 — 지금 <b>무엇을 하고</b> 있어요?');
+      playClick();N.insertAdjacentHTML('beforeend',seq([[igH438(q.now.ing)+'!','']]));return fin(q,aTxt438(q)+' '+nTxt438(q));}
+  }
+  function fin(q,t){
+    step='end';H.dataset.step=step;C.innerHTML='';playCorrect();
+    KTTS.sentence(aTxt438(q));if(!q.y)setTimeout(()=>KTTS.sentence(nTxt438(q)),1100);
+    const last=i===items.length-1;
+    setFB(o.fb,'✅ '+qTxt438(q)+' ➡ <b>'+t+'</b>'+(last?'':' ('+(i+1)+' / '+items.length+')'),true);
+    if(o.done)o.done(q,i,last);
+    i++;if(!last)setTimeout(show,q.y?1700:2600);
+  }
+  show();
+}
+/* ★늘 / 지금 판 — 위 ▶ 지금 쪽 줄 [누가][be][동사ing][무엇][now.] → 📅 카드로 바꾸면 be 칸과 ing 칸이 함께 빠지고(.out438) 아래 늘 쪽 줄이 선다(동사 꼬리 s = #18 .vt418 · 자주 말 = 동사 앞 한 자리).
+   다섯 열 격자 = #18 두 쪽 판(.tb418 · .pr418 · .rw418) 값 그대로. o.chips = 늘 쪽 줄을 칩으로 고른다(38_2 판③) · 아니면 단추 한 번에 1회 애니(38_1 · 38_B). */
+function frow438(f){
+  const top='<span class="c" style="grid-column:1">'+WT438[f.w]+'</span><span class="c bx" style="grid-column:2"><span class="be409">'+f.be+'</span></span><span class="c bx" style="grid-column:3">'+igH438(f.ing)+'</span>'
+    +'<span class="c nw418" style="grid-column:4 / span 2">now.</span>';
+  return '<div class="rw418 n">'+top+'</div><div class="rw418 e hid438"></div>';
+}
+function feRow438(f,parts){
+  const P=parts||{fr:1,v:1,t:1};
+  return '<span class="c" style="grid-column:1">'+WT438[f.w]+'</span>'+(f.fr?'<span class="c" style="grid-column:2">'+(P.fr?'<span class="fr438">'+f.fr+'</span>':'')+'</span>':'')
+    +'<span class="c vb" style="grid-column:'+(f.fr?'3':'2 / span 2')+'">'+(P.v?vt438(f.es,f.v)+(f.o||f.tail?'':'.'):'')+'</span>'
+    +(f.o?'<span class="c" style="grid-column:4">'+(P.t?f.o:'')+'</span>':'')+(f.tail?'<span class="c ed418" style="grid-column:5">'+(P.t?f.tail:'')+'</span>':'');
+}
+function flip438(id,items,o){
+  const H=document.getElementById(id);
+  H.innerHTML='<div class="tb418">'+items.map((f,k)=>'<div class="pr418 fl438" data-k="'+k+'"><div class="fh438">'+pic438(f.w,f.sc,'now',.5)+'<button class="choice-btn chip409 fb438" data-k="'+k+'">📅 늘 하는 일로</button></div>'+frow438(f)+'</div>').join('')+'</div><div class="crow409" id="'+id+'C"></div>';
+  const C=document.getElementById(id+'C'),done=new Set();
+  function finish(f,k,row){
+    row.innerHTML=feRow438(f);row.classList.add('lit438');playCorrect();KTTS.sentence(fnTxt438(f));setTimeout(()=>KTTS.sentence(feTxt438(f)),1400);
+    done.add(k);H.querySelector('.pr418[data-k="'+k+'"]').classList.add('on');C.innerHTML='';
+    setFB(o.fb,'✅ '+fnTxt438(f)+' ➡ <b>'+feTxt438(f)+'</b>',true);
+    if(o.done)o.done(f,k,done.size===items.length);
+  }
+  H.querySelectorAll('.fb438').forEach(b=>b.addEventListener('click',()=>{
+    const k=+b.dataset.k,f=items[k],pr=H.querySelector('.pr418[data-k="'+k+'"]');
+    if(done.has(k)||pr.dataset.go)return;pr.dataset.go='1';playClick();
+    b.outerHTML=calPic438(f.w,f.pat,f.em);
+    pr.querySelectorAll('.rw418.n .bx').forEach(x=>x.classList.add('out438'));
+    const row=pr.querySelector('.rw418.e');row.classList.remove('hid438');
+    if(o.slow)pr.classList.add('slow438');
+    if(!o.chips){setTimeout(()=>finish(f,k,row),o.slow?2200:1000);return;}
+    let st=f.fr?'fr':'v';
+    row.innerHTML=feRow438(f,{fr:0,v:0,t:0});
+    function ask(){
+      if(st==='fr')return chips438(C,[['ok',f.fr],['x','now']],pk);
+      if(st==='v')return chips438(C,rot438([['ok',f.es],['x',f.ing],['bare',f.v]],k),pk);
+      return chips438(C,[['ok',f.o+' '+f.tail],['x','now.']],pk);
+    }
+    function pk(c){
+      const v=c.dataset.c;
+      if(v!=='ok')return bounce438(c,o.fb,st==='fr'?'🤔 자주 하는 일 — <b>자주 말</b>은 늘 쪽':st==='v'?(v==='bare'?'🤔 '+WT438[f.w]+' — 그 사람이면 끝에 <b>s</b>':'🤔 📅 늘 하는 일 — be 와 ing 는 <b>같이</b> 빠져요'):'🤔 📅 달력 — 끝은 <b>every day</b>');
+      playClick();
+      if(st==='fr'){row.innerHTML=feRow438(f,{fr:1,v:0,t:0});st='v';return ask();}
+      if(st==='v'){if(f.o){row.innerHTML=feRow438(f,{fr:1,v:1,t:0});st='t';return ask();}return finish(f,k,row);}
+      return finish(f,k,row);
+    }
+    setTimeout(ask,700);
+    setFB(o.fb,'👀 be 칸과 ing 칸이 <b>같이</b> 빠졌어요 — 늘 쪽 말을 골라요',true);
+  }));
+}
+/* ★마지막 장 반전(#4 응용 회수) — Max 가 책을 펴고 앉아 있다 → [reading] 넣으면 책이 내려가며 입에 쿠키 → [eating] 도 정답 「둘 다 하고 있네!」(정답 둘 · 진단 0) */
+const MX438=['Max is reading.','Max is eating.'];
+function maxFlip438(id,o){
+  const H=document.getElementById(id);
+  H.innerHTML='<div class="stg409" id="'+id+'P">'+pic438('max','mxbk','now',.8)+'</div><div class="jrow409"><span class="w409">Max</span><span class="be409">is</span><span class="j438" id="'+id+'S">?</span></div><div class="crow409" id="'+id+'C"></div>';
+  const S=document.getElementById(id+'S'),got=new Set();
+  chips438(document.getElementById(id+'C'),[['reading','reading'],['sleeping','sleeping'],['eating','eating']],b=>{
+    const c=b.dataset.c;
+    if(c==='sleeping')return bounce438(b,o.fb,'🤔 눈을 뜨고 있어요 — 그림을 봐요!');
+    if(got.has(c))return;got.add(c);playClick();b.disabled=true;
+    S.innerHTML=(got.size===2?'<span class="two438">'+igH438('reading')+' · '+igH438('eating')+'</span>':igH438(c));S.className='j438 ok';
+    KTTS.sentence(c==='reading'?MX438[0]:MX438[1]);
+    const v=H.querySelector('.v438-mxbk');if(v)v.classList.add('lift');
+    if(got.size===1)setFB(o.fb,'👍 맞아요! …어? 책이 내려가요 — <b>입에 쿠키</b>! 또 있어요?',true);
+    else{setFB(o.fb,'😋 <b>둘 다 하고 있네!</b> — Max 는 언제나 먹는 중',true);if(o.done)o.done();}
+  });
+}
+/* ── 문항 표 — 종류 pic(장면 → 문장 · 둘 다 바른 문장) · v(동사 칸) · be(be 칸) · front(물음 앞 칸) · side(늘 📅 / 지금 ▶) · ans(물음 + 👎 카드 → 대답)
+   miss = 게이트① 놓친 종류(be · tail · front · now) · c = 진단 태그(38_2 확인 = '' 적립 0) ── */
+const Q438={
+  i1:{k:'pic',w:'ben',sc:'climb',ok:'Ben is climbing a tree.',no:'Amy is climbing a tree.',c:'grammar.ing'},
+  i2:{k:'pic',w:'birds',sc:'fly',ok:'Birds are flying.',no:'Birds are singing.',c:'grammar.ing'},
+  c1:{k:'be',w:'we',sc:'sing',pre:'We',post:'singing.',ok:'are',no:'is',full:'We are singing.',c:''},
+  c2:{k:'v',w:'max',sc:'eatc',pre:'Max is',post:'a cookie.',ok:'eating',no:'eat',full:'Max is eating a cookie.',c:''},
+  p1:{k:'pic',w:'dad',sc:'pull',ok:'Dad is pulling a boat.',no:'Dad is carrying a box.',c:'grammar.ing'},
+  p2:{k:'v',w:'they',sc:'kick',pre:'They are',post:'a ball.',ok:'kicking',no:'kick',full:'They are kicking a ball.',c:'grammar.ing'},
+  p3:{k:'v',w:'grandpa',sc:'carry',pre:'Grandpa is',post:'a box.',ok:'carrying',no:'carry',full:'Grandpa is carrying a box.',c:'grammar.ing'},
+  p4:{k:'be',w:'birds',sc:'fly',pre:'Birds',post:'flying.',ok:'are',no:'is',full:'Birds are flying.',c:'grammar.be'},
+  p5:{k:'be',w:'wind',sc:'wind',pre:'The wind',post:'blowing.',ok:'is',no:'are',full:'The wind is blowing.',c:'grammar.be'},
+  p6:{k:'front',w:'mina',sc:'read',pre:'',post:'Mina reading now?',ok:'Is',no:'Does',full:'Is Mina reading now?',c:'grammar.ing'},
+  p7:{k:'side',w:'max',pat:'1111111',em:'🍱',pre:'Max',post:'lunch every day.',ok:'eats',no:'is eating',full:'Max eats lunch every day.',c:'grammar.s3'},
+  p8:{k:'side',w:'max',sc:'eatc',pre:'Max',post:'now.',ok:'is eating',no:'eats',full:'Max is eating now.',c:'grammar.ing'},
+  p9:{k:'ans',w:'mina',sc:'sleep',q:'Is Mina reading?',ok:'No. She is sleeping!',no:'Yes, she is.',full:'No. She is sleeping!',c:'grammar.ing'},
+  m1:{k:'v',w:'ben',sc:'climb',pre:'Ben is',post:'a tree.',ok:'climbing',no:'climb',full:'Ben is climbing a tree.',c:'grammar.ing'},
+  m2:{k:'pic',w:'amy',sc:'throw',ok:'Amy is throwing a ball.',no:'Amy is kicking a ball.',c:'grammar.ing'},
+  m3:{k:'front',w:'they',sc:'swim',pre:'',post:'they swimming?',ok:'Are',no:'Is',full:'Are they swimming?',c:'grammar.ing'},
+  m4:{k:'side',w:'mina',sc:'read',pre:'Mina',post:'now.',ok:'is reading',no:'reads',full:'Mina is reading now.',c:'grammar.ing'},
+  m6:{k:'side',w:'mina',pat:'1111111',em:'📖',pre:'Mina',post:'every day.',ok:'reads',no:'is reading',full:'Mina reads every day.',c:'grammar.s3'},
+  b0:{k:'be',w:'they',sc:'kick',pre:'They',post:'kicking a ball.',ok:'are',no:'is',full:'They are kicking a ball.',c:'grammar.be'},
+  b1:{k:'be',w:'grandpa',sc:'carry',pre:'Grandpa',post:'carrying a box.',ok:'is',no:'are',full:'Grandpa is carrying a box.',c:'grammar.be'},
+  t0:{k:'v',w:'amy',sc:'throw',pre:'Amy is',post:'a ball.',ok:'throwing',no:'throw',full:'Amy is throwing a ball.',c:'grammar.ing'},
+  t1:{k:'v',w:'dad',sc:'pull',pre:'Dad is',post:'a boat.',ok:'pulling',no:'pull',full:'Dad is pulling a boat.',c:'grammar.ing'},
+  f0:{k:'front',w:'max',sc:'eatc',pre:'',post:'Max eating now?',ok:'Is',no:'Does',full:'Is Max eating now?',c:'grammar.ing'},
+  f1:{k:'front',w:'they',sc:'swim',pre:'',post:'they swimming?',ok:'Are',no:'Is',full:'Are they swimming?',c:'grammar.ing'},
+  n0:{k:'ans',w:'max',sc:'mxbk',q:'Is Max reading?',ok:'No. He is eating!',no:'Yes, he is.',full:'No. He is eating!',c:'grammar.ing'},
+  n1:{k:'pic',w:'ben',sc:'climb',ok:'Ben is climbing a tree.',no:'Amy is climbing a tree.',c:'grammar.ing'}
+};
+const MISS438={pic:'now',ans:'now',v:'tail',side:'tail',be:'be',front:'front',odd:'tail'};
+const QTXT438={pic:'이 장면에 맞는 말은?',v:'그림을 보고 <b>동사 칸</b>을 골라요',be:'<b>be 칸</b>에 들어갈 말은?',front:'물어봐요 — <b>앞 칸</b>에 들어갈 말은?',side:'카드를 보고 <b>동사 칸</b>을 골라요',ans:'카드를 보고 <b>대답</b>을 골라요'};
+function qPic438(q){
+  if(q.k==='side'&&q.pat)return calPic438(q.w,q.pat,q.em);
+  const mk=q.k==='front'?'ask':q.k==='ans'?'no':'now';
+  return pic438(q.w,q.sc,mk,.7);
+}
+function chs438(n,L,c){document.getElementById('ch'+n).innerHTML=L.map((t,i)=>'<button class="choice-btn '+(Array.isArray(c)?c[i]:c)+'" onclick="answer(this,'+i+')">'+t+'</button>').join('');}
+function put438(L,c,ok){const r=L.slice();r.splice(c,0,ok);return r;}
+function buildQ438(n){
+  const s=document.querySelectorAll('.slide')[n],q=Q438[s.dataset.q],c=+s.dataset.correct;
+  document.getElementById('p'+n).innerHTML=qPic438(q);
+  if(q.k==='pic'||q.k==='ans'){
+    document.getElementById('l'+n).innerHTML=q.k==='ans'?'<div class="qb438">❓ '+q.q+'</div>':'';
+    if(q.k==='ans'){const v=document.querySelector('#p'+n+' .v438-mxbk');if(v)v.classList.add('lift');}
+    return chs438(n,put438([q.no],c,q.ok),'sent409');
+  }
+  document.getElementById('l'+n).innerHTML='<span class="qline409" id="f'+n+'">'+(q.pre?'<span>'+q.pre+'</span>':'')+'<span class="fs409">＿</span><span>'+q.post+'</span></span>';
+  chs438(n,put438([q.no],c,q.ok),q.ok.length>8||q.no.length>8?'sent409':'fb409');
+}
+function qRight438(s,n){
+  const q=Q438[s.dataset.q],f=document.getElementById('f'+n),sl=f&&f.querySelector('.fs409');
+  if(sl){sl.textContent=q.ok;sl.classList.add('filled');}
+  const full=q.full||q.ok;KTTS.sentence(full);
+  return '<b>'+full+'</b>';
+}
+function qHint438(s){
+  const q=Q438[s.dataset.q];
+  if(q.k==='pic')return '힌트 💡 그림을 봐요 — <b>누가</b>, <b>무엇을 하고</b> 있어요?';
+  if(q.k==='v')return '힌트 💡 ▶ 지금 하고 있어요 — be 뒤에는 <b>ing</b> 가 붙은 말';
+  if(q.k==='be')return '힌트 💡 <b>'+q.pre+'</b> — 하나면 is · 여럿이면 are';
+  if(q.k==='front')return '힌트 💡 지금 하는 일을 물을 땐 <b>be</b> 가 맨 앞으로';
+  if(q.k==='side')return '힌트 💡 '+(q.pat?'📅 늘 하는 일 — be 와 ing 없이 동사 + s':'▶ 지금 하는 일 — be + ing');
+  return '힌트 💡 카드가 <b>👎</b> — 아니면 「No.」 다음에 지금 하는 일을 말해요';
+}
+function qReveal438(s){
+  const q=Q438[s.dataset.q];
+  if(q.k==='pic'||q.k==='ans')return '정답은 <b>'+q.ok+'</b>';
+  if(q.k==='be')return '정답은 <b>'+q.ok+'</b> — '+(q.ok==='are'?'여럿이면 are':'하나면 is');
+  if(q.k==='front')return '정답은 <b>'+q.ok+'</b> — be 가 맨 앞으로';
+  if(q.k==='side')return '정답은 <b>'+q.ok+'</b> — '+(q.pat?'📅 늘 쪽은 ing 없이':'▶ 지금 쪽은 be + ing');
+  return '정답은 <b>'+q.ok+'</b> — ▶ 지금이니 ing 가 붙은 말';
+}
+const SAM438=['🙋 Sam: "나도 그거 골랐는데…" — 그림을 다시 봐요!','🙋 Sam: "내가 맞다니까!" …아니래요. 한 번 더!','🤔 Sam 이 또 헷갈리게 했어요 — 누가 → be → 동사ing!'];
+function sam438(){return SAM438[Math.floor(Math.random()*SAM438.length)];}
+/*ING438-END*/
+/* ── Lv4 38-B 보조 (펼침 38_B) ──
+   ★오류 정의 셋 = ①be 를 누가에 안 맞춤(be) ②ing 를 빠뜨리거나 늘 쪽에 ing 를 붙임(tail) ③물을 때 be 를 앞으로 안 보냄(front) + 그림을 안 보고 고름(now).
+   ★네 칸을 한 칸씩만 켜서 다시(누가 → be → 동사ing → 무엇) → be 바뀜 · be 점프 천천히 → 늘 / 지금 판에서 be·ing 가 같이 빠지는 순간만 천천히.
+   ★확인 3 = ?miss=be|tail|front|now(38_3 게이트① · 많이 놓친 순) 차례로 문항 종류를 놓는다 · 키 밖·중복은 거른다 · 모자라면 be·tail·front·now 순으로 채움.
+     문항 자리(S4~S6)의 정답 칸은 고정(0·1·0) — 종류마다 그 칸 재료(Q438 b · t · f · n) · 진단 태그 = 그 재료의 태그(be 칸 = grammar.be · 나머지 = grammar.ing). */
+const WRONG_AT={};
+const KINDS438=['be','tail','front','now'];
+const QBANK438={be:['b0','b1'],tail:['t0','t1'],front:['f0','f1'],now:['n0','n1']};   /* [정답 0 자리, 정답 1 자리] */
+const MISSQ=(function(){
+  const raw=(new URLSearchParams(location.search).get('miss')||'').split('|').filter(x=>KINDS438.indexOf(x)>=0);
+  const seen=[];raw.forEach(x=>{if(seen.indexOf(x)<0)seen.push(x);});
+  KINDS438.forEach(x=>{if(seen.indexOf(x)<0)seen.push(x);});
+  return seen.slice(0,3);
+})();
+[4,5,6].forEach((n,i)=>{
+  const s=document.querySelectorAll('.slide')[n],mk=MISSQ[i],c=+s.dataset.correct,q=QBANK438[mk][c];
+  s.dataset.miss=mk;s.dataset.kind=Q438[q].k;s.dataset.q=q;s.dataset.concept=Q438[q].c;
+  s.querySelector('.question-text').innerHTML=QTXT438[Q438[q].k];
+  buildQ438(n);
+});
+
+/* S1 네 칸 한 칸씩 — Ben is climbing a tree. */
+document.getElementById('b1c1').innerHTML=card1H438();
+build438('bd1',[S438[9]],{fb:'fb1',one:true,card1:'b1c1',done:()=>{if(!answered[1]){answered[1]=true;addScore(10);setTimeout(()=>setFB('fb1','👀 누가 → be → 동사ing → 무엇 — 한 칸씩! +10점',true),1300);}}});
+
+/* S2 be 바뀜 · be 점프 천천히 */
+(function(){
+  const A=document.getElementById('jr2a'),B=document.getElementById('jr2b'),got=new Set();
+  const aRow=()=>{A.className='jrow409';A.innerHTML='<span class="w409">Mina</span><span class="be409">is</span><span class="w409">'+igH438('reading')+'.</span>';};
+  const bRow=()=>{B.className='jrow409';B.innerHTML='<span class="w409">Mina</span><span class="be409">is</span><span class="w409">'+igH438('reading')+'.</span>';};
+  aRow();bRow();
+  function chk(k){got.add(k);if(got.size===2){document.getElementById('k2').style.display='flex';if(!answered[2]){answered[2]=true;addScore(10);setFB('fb2','👀 be 가 바뀌고 · 앞으로 — 천천히 봤어요 +10점',true);}}}
+  document.getElementById('jb2a').addEventListener('click',()=>{playClick();aRow();KTTS.sentence('Mina is reading.');
+    setTimeout(()=>{A.className='jrow409 slow';A.innerHTML='<span class="w409 drp409">They</span><span class="be409 drp409">are</span><span class="w409">'+igH438('reading')+'.</span>';playClick();
+      setTimeout(()=>{KTTS.sentence('They are reading.');chk('a');},2100);},1500);});
+  document.getElementById('jb2b').addEventListener('click',()=>{playClick();bRow();KTTS.sentence('Mina is reading.');
+    setTimeout(()=>{B.className='jrow409 slow';B.innerHTML='<span class="be409 jmp409">Is</span><span class="w409">Mina</span><span class="w409">'+igH438('reading')+'?</span>';playClick();
+      setTimeout(()=>{KTTS.sentence(qTxt438(QA438[0]));chk('b');},2300);},1500);});
+})();
+
+/* S3 늘 / 지금 천천히 + 카드 ③ 접힘 */
+flip438('fl3',[FL438[0]],{fb:'fb3',slow:true,done:()=>{if(!answered[3]){answered[3]=true;addScore(10);setTimeout(()=>setFB('fb3','👀 be 와 ing 가 같이 빠지고 — 동사 끝에 s! +10점',true),1500);}}});
+c3fFold('ruleHost');
+
+function answer(btn,idx){
+  if(answered[currentSlide])return;
+  try{if(window.KDiagnosis){var _dg=window.__diagDone||(window.__diagDone={});var _ds=document.querySelectorAll('.slide')[currentSlide];if(_ds&&_ds.dataset.concept&&!_dg[currentSlide]){_dg[currentSlide]=1;KDiagnosis.record(_ds.dataset.concept,idx===+_ds.dataset.correct);}}}catch(e){}
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  const correct=+slide.dataset.correct,pts=+slide.dataset.score||10;
+  playClick();
+  if(idx===correct){
+    btn.classList.add('correct');playCorrect();addScore(pts);answered[currentSlide]=true;
+    setFB('fb'+currentSlide,okMsg(pts)+' — '+qRight438(slide,currentSlide),true);
+  }else{
+    btn.classList.add('wrong');playWrong();combo=0;
+    WRONG_AT[currentSlide]=(WRONG_AT[currentSlide]||0)+1;
+    const w=WRONG_AT[currentSlide];
+    setFB('fb'+currentSlide,w>=3?qReveal438(slide):w===2?qHint438(slide):sam438(),false);
+    setTimeout(()=>btn.classList.remove('wrong'),500);
+  }
+}
+
+let tx=0,ty=0;
+const sc=document.getElementById('slidesContainer');
+sc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;});
+sc.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){d_swipe(dx);return;}
+});
+function d_swipe(dx){dx>0?prevSlide():nextSlide();}
+sc.addEventListener('click',e=>{
+  if(justUnlocked)return;
+  const w=e.target.closest('[data-sound]');
+  if(!w)return;
+  const host=w.classList.contains('step')?w:w.closest('.step');
+  if(!host||host.classList.contains('in'))KTTS.sound(w.dataset.sound);
+});
+updateUI();
+setupSlide(document.querySelectorAll('.slide')[0],0);
+</script>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
