@@ -216,7 +216,7 @@ export async function createScene(canvas, opt = {}) {
   const S = { sat: 1, gain: 1, camMs: 1300, calm: false, people: 1, pace: 1 };
   function applySense(d) {
     S.sat = [0.5, 0.8, 1.0][d.color] ?? 1; S.gain = [0.96, 1.0, 1.04][d.color] ?? 1;
-    S.camMs = [0, 2600, 1300][d.motion] ?? 1300; S.calm = d.motion === 0; S.pace = [0.72, 0.88, 1][d.motion] ?? 1;   // 가장 낮은 설정에서도 건너뛰지 않는다: 더 천천히, 흔들림 없이 걸어 들어간다 S.people = [0.35, 0.7, 1][d.motion] ?? 1;
+    S.camMs = [0, 2600, 1300][d.motion] ?? 1300; S.calm = d.motion === 0; S.pace = [0.72, 0.88, 1][d.motion] ?? 1; S.people = [0.35, 0.7, 1][d.motion] ?? 1;   // 가장 낮은 설정에서도 건너뛰지 않는다: 더 천천히, 흔들림 없이 걷는다
     grade.uniforms.sat.value = S.sat; grade.uniforms.gain.value = S.gain;
   }
 
@@ -227,6 +227,110 @@ export async function createScene(canvas, opt = {}) {
     if (st.phase !== 'front') return false;
     st.phase = 'opening'; st.doorTo = 1; st.hintOn = false;
     return true;
+  }
+
+  // ── 가게 안 걷기: 정한 곳(냉장고 · 계산대 · 줄 · 문)을 누르거나, 아무 데나 누르면 아이가 그리로 걸어간다
+  const MOVE = opt.move === 'spot' || opt.move === 'free' ? opt.move : 'both';
+  const solid = []; root.updateMatrixWorld(true);
+  const nav = (() => {
+    const C = 0.1, [X0, X1, Y0, Y1] = SP.room, NX = Math.ceil((X1 - X0) / C), NY = Math.ceil((Y1 - Y0) / C);
+    const raw = new Uint8Array(NX * NY), blk = new Uint8Array(NX * NY), reach = new Uint8Array(NX * NY);
+    const I = (x) => Math.floor((x - X0) / C), J = (y) => Math.floor((y - Y0) / C), ok = (i, j) => i >= 0 && j >= 0 && i < NX && j < NY;
+    const PX = (i) => X0 + (i + 0.5) * C, PY = (j) => Y0 + (j + 0.5) * C;
+    const mark = (x, y) => { const i = I(x), j = J(y); if (ok(i, j)) raw[j * NX + i] = 1; };
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    const skip = (o) => { for (let q = o; q; q = q.parent) if (q === doorL || q === doorR || (q.name && q.name.startsWith('proto_'))) return true; return false; };
+    // 가게 모델의 세모꼴 가운데 아이 키 높이에 걸리는 것을 바닥 모눈에 찍는다
+    root.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || skip(o)) return; solid.push(o);
+      const pos = o.geometry.attributes.position, idx = o.geometry.index, n = idx ? idx.count : pos.count;
+      for (let t = 0; t < n; t += 3) {
+        const g = (k, v) => v.fromBufferAttribute(pos, idx ? idx.getX(t + k) : t + k).applyMatrix4(o.matrixWorld);
+        g(0, a); g(1, b); g(2, c);
+        if (Math.max(a.y, b.y, c.y) < 0.12 || Math.min(a.y, b.y, c.y) > 1.5) continue;
+        if (Math.max(a.x, b.x, c.x) < X0 || Math.min(a.x, b.x, c.x) > X1 || Math.max(-a.z, -b.z, -c.z) < Y0 || Math.min(-a.z, -b.z, -c.z) > Y1) continue;
+        const m = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)), sN = Math.max(1, Math.ceil(m / 0.06));
+        for (let u = 0; u <= sN; u++) for (let w = 0; w <= sN - u; w++) {
+          const e = u / sN, f = w / sN, r = 1 - e - f, h = a.y * e + b.y * f + c.y * r; if (h < 0.12 || h > 1.5) continue;
+          mark(a.x * e + b.x * f + c.x * r, -(a.z * e + b.z * f + c.z * r));
+        }
+      }
+    });
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (i === 0 || j === 0 || i === NX - 1 || j === NY - 1) raw[j * NX + i] = 1;
+    // 서 있는 손님 둘레
+    for (let t = 0; t < 40; t++) for (const r of [0.1, 0.22]) mark(SP.customer[0] + Math.cos(t * 0.157) * r, SP.customer[1] + Math.sin(t * 0.157) * r);
+    // 아이 몸 너비만큼 넓힌다
+    const R = 0.25, K = Math.ceil(R / C);
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (raw[j * NX + i]) for (let dj = -K; dj <= K; dj++) for (let di = -K; di <= K; di++) if ((di * di + dj * dj) * C * C <= R * R + 1e-6 && ok(i + di, j + dj)) blk[(j + dj) * NX + i + di] = 1;
+    // 들어온 자리에서 걸어서 닿는 곳
+    { const q = [[I(SP.kid_in[0]), J(SP.kid_in[1])]]; reach[q[0][1] * NX + q[0][0]] = 1;
+      while (q.length) { const [i, j] = q.pop(); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + di, v = j + dj; if (ok(u, v) && !blk[v * NX + u] && !reach[v * NX + u]) { reach[v * NX + u] = 1; q.push([u, v]); } } } }
+    const free = (x, y) => { const i = I(x), j = J(y); return ok(i, j) && reach[j * NX + i] === 1; };
+    function nearest(x, y, maxR = 3) { if (free(x, y)) return [x, y]; let best = null, bd = maxR * maxR; const i0 = I(x), j0 = J(y), k = Math.ceil(maxR / C);
+      for (let j = Math.max(0, j0 - k); j <= Math.min(NY - 1, j0 + k); j++) for (let i = Math.max(0, i0 - k); i <= Math.min(NX - 1, i0 + k); i++) if (reach[j * NX + i]) { const d = (PX(i) - x) ** 2 + (PY(j) - y) ** 2; if (d < bd) { bd = d; best = [PX(i), PY(j)]; } }
+      return best; }
+    function los(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / 0.04)); for (let t = 0; t <= n; t++) if (!free(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n)) return false; return true; }
+    function path(from, to) {
+      const si = I(from[0]), sj = J(from[1]), ti = I(to[0]), tj = J(to[1]), N = NX * NY, g = new Float32Array(N).fill(1e9), came = new Int32Array(N).fill(-1), done = new Uint8Array(N), open = [sj * NX + si];
+      g[sj * NX + si] = 0; const hh = (k) => Math.hypot((k % NX) - ti, ((k / NX) | 0) - tj);
+      while (open.length) {
+        let bi = 0; for (let t = 1; t < open.length; t++) if (g[open[t]] + hh(open[t]) < g[open[bi]] + hh(open[bi])) bi = t;
+        const k = open.splice(bi, 1)[0]; if (done[k]) continue; done[k] = 1; const i = k % NX, j = (k / NX) | 0; if (i === ti && j === tj) break;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const u = i + di, v = j + dj; if (!ok(u, v) || !reach[v * NX + u]) continue;
+          if (di && dj && (!reach[j * NX + u] || !reach[v * NX + i])) continue; const n = v * NX + u, ng = g[k] + (di && dj ? 1.414 : 1); if (ng < g[n]) { g[n] = ng; came[n] = k; open.push(n); } }
+      }
+      if (came[tj * NX + ti] < 0 && !(si === ti && sj === tj)) return null;
+      const pts = [to]; for (let k = came[tj * NX + ti]; k >= 0 && came[k] >= 0; k = came[k]) pts.push([PX(k % NX), PY((k / NX) | 0)]); pts.push(from); pts.reverse();
+      // 곧게 갈 수 있는 데는 곧게
+      const outP = [pts[0]]; let at = 0; while (at < pts.length - 1) { let nx = pts.length - 1; while (nx > at + 1 && !los(pts[at][0], pts[at][1], pts[nx][0], pts[nx][1])) nx--; outP.push(pts[nx]); at = nx; }
+      return outP.slice(1);
+    }
+    const clear = (x, y) => { const i = I(x), j = J(y); return ok(i, j) && !raw[j * NX + i]; };
+    const dump = () => { let t = ''; for (let j = NY - 1; j >= 0; j -= 2) { for (let i = 0; i < NX; i += 1) t += raw[j * NX + i] ? '#' : reach[j * NX + i] ? '.' : blk[j * NX + i] ? '+' : ' '; t += '\n'; } return t; };
+    return { nearest, path, los, clear, free, dump };
+  })();
+  // 정한 곳: 누르는 덩어리(안 보임)와 서는 자리, 보는 쪽
+  const SPOTS = [
+    { name: 'milk', x: -2.7, y: 7.85, face: Math.PI, box: [-2.705, 8.3, 1.15, 0.91, 0.5, 1.9] },
+    { name: 'counter', x: 1.85, y: 2.55, face: Math.PI / 2, box: [2.75, 2.6, 0.75, 1.0, 1.7, 1.5] },
+    { name: 'line2', x: 1.85, y: 3.65, face: 0, box: [1.85, 3.65, 0.03, 0.6, 0.6, 0.06] },
+    { name: 'line3', x: 1.85, y: 4.75, face: 0, box: [1.85, 4.75, 0.03, 0.6, 0.6, 0.06] },
+    { name: 'door', x: 0.6, y: 1.25, face: 0, box: [0.6, 0.05, 1.15, 1.8, 0.3, 2.3] },
+  ];
+  const spotHits = [], glow = new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+  for (const sp of SPOTS) {
+    const [bx, by, bz, sx, sy, sz] = sp.box, m = new THREE.Mesh(new THREE.BoxGeometry(sx, sz, sy), new THREE.MeshBasicMaterial({ visible: false })); m.position.copy(B(bx, by, bz)); m.userData.spot = sp; scene.add(m); spotHits.push(m);
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.62), new THREE.MeshBasicMaterial({ visible: false })); f.position.copy(B(sp.x, sp.y, 0.03)); f.userData.spot = sp; scene.add(f); spotHits.push(f);
+    const d = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 40), glow); d.rotation.x = -Math.PI / 2; d.position.copy(B(sp.x, sp.y, 0.012)); d.renderOrder = 3; scene.add(d);
+  }
+  // 가는 곳 표시
+  const goal = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); goal.rotation.x = -Math.PI / 2; goal.renderOrder = 4; scene.add(goal);
+  const kid = { x: SP.kid_in[0], y: SP.kid_in[1], yaw: Math.PI, want: Math.PI, cam: Math.PI, path: null, seg: 0, face: null, goalOn: 0, spots: 0 };
+  const turn = (from, to, max) => { let d = (to - from) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return from + Math.max(-max, Math.min(max, d)); };
+  function walkTo(x, y, face = null) {
+    if (st.phase !== 'inside') return false;
+    const to = nav.nearest(x, y), from = nav.nearest(kid.x, kid.y, 1.5); if (!to || !from) return false;
+    const pth = nav.path(from, to); if (!pth) return false;
+    if (!pth.length) { kid.face = face; return true; }
+    kid.path = pth; kid.seg = 0; kid.face = face; goal.position.copy(B(to[0], to[1], 0.014)); kid.goalOn = 1; play(actors.kid, 'walk', 0.25); return true;
+  }
+  function roam(dt) {
+    if (kid.path) {
+      let d = 0.82 * S.pace * dt;
+      while (d > 0 && kid.path) { const [tx, ty] = kid.path[kid.seg], dx = tx - kid.x, dy = ty - kid.y, L = Math.hypot(dx, dy);
+        if (L <= d) { kid.x = tx; kid.y = ty; d -= L; if (++kid.seg >= kid.path.length) { kid.path = null; kid.goalOn = 0; play(actors.kid, 'idle', 0.4); if (kid.face != null) kid.want = kid.face; } }
+        else { kid.x += dx / L * d; kid.y += dy / L * d; kid.want = Math.atan2(dx, -dy); d = 0; } }
+    }
+    kid.yaw = turn(kid.yaw, kid.want, dt * 4.5); kid.cam = turn(kid.cam, kid.want, dt * 1.5 * S.pace);
+    if (actors.kid) { actors.kid.holder.position.copy(B(kid.x, kid.y, 0)); actors.kid.holder.rotation.y = kid.yaw; }
+    goal.material.opacity += (kid.goalOn * 0.5 - goal.material.opacity) * Math.min(1, dt * 4);
+    kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' ? 0 : kid.spots * 0.42;
+    // 카메라: 어깨 뒤. 진열대나 벽에 막히면 그 앞까지만 물러난다
+    const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), bx = -hx * 2.0 + hy * 0.36, by = -hy * 2.0 - hx * 0.36, BL = Math.hypot(bx, by);
+    let far = 0.3; for (let t = 0.3; t <= BL + 0.25; t += 0.05) { if (!nav.clear(kid.x + bx / BL * t, kid.y + by / BL * t)) break; far = t; }
+    const dist = Math.max(0.55, Math.min(BL, far - 0.22)), k = 1 - Math.exp(-dt * 2.6 * S.pace);
+    cam.pos.lerp(B(kid.x + bx / BL * dist, kid.y + by / BL * dist, 1.62 + (BL - dist) * 0.14), k);
+    cam.look.lerp(B(kid.x + hx * 2.6, kid.y + hy * 2.6, 0.92), k);
   }
   function tick(dt) {
     st.t += dt;
@@ -242,11 +346,14 @@ export async function createScene(canvas, opt = {}) {
       const dur = A.distanceTo(Z) / (0.82 * S.pace); st.walk = Math.min(1, st.walk + dt / dur);
       if (st.walk >= 1) { st.phase = 'inside'; play(actors.kid, 'idle', 0.4); st.doorTo = 0; }
     }
-    if (actors.kid) actors.kid.holder.position.lerpVectors(A, Z, st.walk);
-    const k = ease(Math.max(0, (st.walk - 0.12) / 0.88));
-    // 카메라는 문 가운데를 지나는 굽은 길로 들어간다(문설주를 스치지 않게)
-    { const u = 1 - k; cam.pos.set(0, 0, 0).addScaledVector(camA, u * u).addScaledVector(camC, 2 * u * k).addScaledVector(camZ, k * k); }
-    cam.look.lerpVectors(lookA, lookZ, k);
+    if (st.phase === 'inside') roam(dt);
+    else {
+      if (actors.kid) actors.kid.holder.position.lerpVectors(A, Z, st.walk);
+      const k = ease(Math.max(0, (st.walk - 0.12) / 0.88));
+      // 카메라는 문 가운데를 지나는 굽은 길로 들어간다(문설주를 스치지 않게)
+      { const u = 1 - k; cam.pos.set(0, 0, 0).addScaledVector(camA, u * u).addScaledVector(camC, 2 * u * k).addScaledVector(camZ, k * k); }
+      cam.look.lerpVectors(lookA, lookZ, k);
+    }
     // 가만히 있을 때의 아주 작은 흔들림(움직임 설정이 낮으면 없다)
     const sway = S.calm ? 0 : 0.012 * (S.people);
     camera.position.set(cam.pos.x + Math.sin(st.t * 0.31) * sway, cam.pos.y + Math.sin(st.t * 0.23 + 1) * sway * 0.6, cam.pos.z);
@@ -269,6 +376,18 @@ export async function createScene(canvas, opt = {}) {
   // 화면의 한 점이 문인지
   const ray = new THREE.Raycaster();
   function pick(nx, ny) { ray.setFromCamera(new THREE.Vector2(nx, ny), camera); return ray.intersectObject(hit, false).length > 0 ? 'door' : null; }
+  // 누르기 하나로 모은다. 밖: 문 → 들어간다. 안: 아이 → 뒤로 돈다 / 정한 곳 → 그 앞으로 / 그 밖의 곳 → 거기까지
+  function tap(nx, ny) {
+    ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
+    if (st.phase === 'front') return ray.intersectObject(hit, false).length > 0 && enter() ? 'door' : null;
+    if (st.phase !== 'inside') return null;
+    const kp = B(kid.x, kid.y, 0.8).project(camera);
+    if (kp.z < 1 && Math.hypot((kp.x - nx) * camera.aspect, kp.y - ny) < 0.2) { kid.path = null; kid.goalOn = 0; play(actors.kid, 'idle', 0.3); kid.want += Math.PI; kid.face = null; return 'turn'; }
+    const wall = ray.intersectObjects(solid, false)[0], sh = ray.intersectObjects(spotHits, false)[0];
+    if (MOVE !== 'free' && sh && (!wall || sh.distance < wall.distance + 0.45)) { const sp = sh.object.userData.spot; return walkTo(sp.x, sp.y, sp.face) ? sp.name : null; }
+    if (MOVE !== 'spot' && wall) return walkTo(wall.point.x, -wall.point.z) ? 'floor' : null;
+    return null;
+  }
 
   resize(opt.width || 1280, opt.height || 720, opt.dpr || 1);
   tick(0); bakeEnv();
@@ -280,7 +399,7 @@ export async function createScene(canvas, opt = {}) {
     const w = W, h = Hh; W = 0; resize(opt.width || w, opt.height || h, opt.dpr || 1); return true;
   }
   return {
-    scene, camera, renderer, tick, render, resize, pick, enter, applySense, lower, actors, spots: SP, snapshot,
+    scene, camera, renderer, tick, render, resize, pick, tap, walkTo, nav, kid, move: MOVE, enter, applySense, lower, actors, spots: SP, snapshot,
     hint(on) { st.hintOn = on && st.phase === 'front'; }, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam,
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };

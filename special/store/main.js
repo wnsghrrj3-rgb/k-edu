@@ -1,5 +1,6 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=2';
+import { createScene } from './scene.js?v=3';
+import { createMotion } from './motion.js?v=3';
 import { sense } from '../js/sense.js';
 
 const q = new URLSearchParams(location.search);
@@ -10,7 +11,7 @@ const canvas = document.getElementById('view');
 if (q.get('sense') === 'high') sense.set(sense.HIGH); else if (q.get('sense') === 'mid') sense.set({ sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 0 }); else sense.set(sense.LOW);
 
 const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2)];
-const s = await createScene(canvas, { quality: q.get('q') || 'high', shot, width: size()[0], height: size()[1], dpr: size()[2] });
+const s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), width: size()[0], height: size()[1], dpr: size()[2] });
 s.applySense(sense.get());
 sense.on((v) => s.applySense(v));
 window.addEventListener('resize', () => s.setSize(...size()));
@@ -23,14 +24,15 @@ window.addEventListener('resize', () => s.setSize(...size()));
   document.body.classList.add('on');
 }
 
-canvas.addEventListener('pointerup', (e) => {
-  const r = canvas.getBoundingClientRect();
-  if (s.pick(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1) === 'door') s.enter();
-});
+// 누르기: 손가락이든, 케이모션의 손이든 같은 길로 들어온다
+const tapAt = (x, y) => { const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); };
+canvas.addEventListener('pointerup', (e) => tapAt(e.clientX, e.clientY));
+const motion = createMotion({ button: document.getElementById('hand'), box: document.getElementById('handbox'), cursor: document.getElementById('cursor'), tapAt, calm: () => sense.get().motion === 0 });
+if (q.has('hand')) motion.start();
 
 if (shot) {
   // 확인용: 시간을 손으로 돌린다
-  window.__s = { scene: s, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) s.tick(step); s.render(); }, sense };
+  window.__s = { scene: s, motion, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) s.tick(step); s.render(); }, sense };
   s.hint(true); window.__s.run(0.1);
 } else {
   let last = performance.now(), slow = 0, frames = 0, acc = 0;
