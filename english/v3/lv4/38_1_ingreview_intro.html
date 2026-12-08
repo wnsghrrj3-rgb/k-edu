@@ -1352,7 +1352,7 @@ function flip438(id,items,o){
   const H=document.getElementById(id);
   H.innerHTML='<div class="tb418">'+items.map((f,k)=>'<div class="pr418 fl438" data-k="'+k+'"><div class="fh438">'+pic438(f.w,f.sc,'now',.5)+'<button class="choice-btn chip409 fb438" data-k="'+k+'">📅 늘 하는 일로</button></div>'+frow438(f)+'</div>').join('')+'</div><div class="crow409" id="'+id+'C"></div>';
   const C=document.getElementById(id+'C'),done=new Set();
-  function finish(f,k,row){
+  function done438(f,k,row){
     row.innerHTML=feRow438(f);row.classList.add('lit438');playCorrect();KTTS.sentence(fnTxt438(f));setTimeout(()=>KTTS.sentence(feTxt438(f)),1400);
     done.add(k);H.querySelector('.pr418[data-k="'+k+'"]').classList.add('on');C.innerHTML='';
     setFB(o.fb,'✅ '+fnTxt438(f)+' ➡ <b>'+feTxt438(f)+'</b>',true);
@@ -1365,7 +1365,7 @@ function flip438(id,items,o){
     pr.querySelectorAll('.rw418.n .bx').forEach(x=>x.classList.add('out438'));
     const row=pr.querySelector('.rw418.e');row.classList.remove('hid438');
     if(o.slow)pr.classList.add('slow438');
-    if(!o.chips){setTimeout(()=>finish(f,k,row),o.slow?2200:1000);return;}
+    if(!o.chips){setTimeout(()=>done438(f,k,row),o.slow?2200:1000);return;}
     let st=f.fr?'fr':'v';
     row.innerHTML=feRow438(f,{fr:0,v:0,t:0});
     function ask(){
@@ -1378,8 +1378,8 @@ function flip438(id,items,o){
       if(v!=='ok')return bounce438(c,o.fb,st==='fr'?'🤔 자주 하는 일 — <b>자주 말</b>은 늘 쪽':st==='v'?(v==='bare'?'🤔 '+WT438[f.w]+' — 그 사람이면 끝에 <b>s</b>':'🤔 📅 늘 하는 일 — be 와 ing 는 <b>같이</b> 빠져요'):'🤔 📅 달력 — 끝은 <b>every day</b>');
       playClick();
       if(st==='fr'){row.innerHTML=feRow438(f,{fr:1,v:0,t:0});st='v';return ask();}
-      if(st==='v'){if(f.o){row.innerHTML=feRow438(f,{fr:1,v:1,t:0});st='t';return ask();}return finish(f,k,row);}
-      return finish(f,k,row);
+      if(st==='v'){if(f.o){row.innerHTML=feRow438(f,{fr:1,v:1,t:0});st='t';return ask();}return done438(f,k,row);}
+      return done438(f,k,row);
     }
     setTimeout(ask,700);
     setFB(o.fb,'👀 be 칸과 ing 칸이 <b>같이</b> 빠졌어요 — 늘 쪽 말을 골라요',true);
