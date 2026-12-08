@@ -4,7 +4,7 @@
    기준: 직접 총을 겨누는 조작은 없다(설계 ⑥ 3) — 살피고 알리고 버틴다. 적은 쓰러지면서 사라진다. 우리 편은 「다쳐서 뒤로 보냈다」로만.
    한 줄 가운데 슬래시 두 개 주석 금지(블록 주석만). */
 import * as THREE from 'three';
-import { $, clamp, lerp, dist, stage, sunLight, sayLine, controls, overBar, missions, loadArt, ART, art, artInst, tone, noise, resumeAudio, remember } from '../scene/kit.js';
+import { $, clamp, lerp, dist, stage, sunLight, sayLine, controls, overBar, missions, loadArt, ART, art, artInst, tone, noise, resumeAudio, remember, TRAIL_KEY } from '../scene/kit.js';
 import { MAP_W, MAP_H, H, Hq, floorAt, mainD, losClear, slopeAt, ZONES, VILLAGES, PEAKS, VALLEYS, WATER_Y, SCHOOL, buildTerrain, buildWater, farRing, plantForest, shadeForestFloor, mapImage, groundRing, groundFan } from './map.js';
 import { seasonTint } from './season.js?v=3';
 import { makeArmy, makeFx, smokeColumn, path, crowd, firstArt } from './enemy.js';
@@ -33,6 +33,8 @@ import c_r2 from './r2.js?v=2';
 import c_r3 from './r3.js?v=2';
 import c_r4 from './r4.js?v=2';
 import c_r5 from './r5.js?v=2';
+import { meet, met } from '../core/bigdogam.js';
+import { BOARD, E as DG, whoIds, placeIds, TASK as DGTASK, afterIds, act4Ids, notTaken, askYou, openedNow, trailMarks } from './keep1920.js?v=1';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.get('mute') === '1', SEED = +(Q.get('seed') || 1920), LITE = Q.get('lite') === '1' || (navigator.hardwareConcurrency || 8) <= 4;
@@ -130,7 +132,11 @@ let popT = 0; function popText(t, col) { const p = $('pop'); p.textContent = t; 
 function hud() { for (const b of BANDS) { const e = $('b_' + b.k), v = Math.round(S.band[b.k]); e.querySelector('b').textContent = v; e.querySelector('u').style.width = v + '%'; } }
 
 /* ───── 명령 · 장 첫 장면 ───── */
-let cmdT = 0; function cmd(who, text, sec = 3.6) { const e = $('cmd'); e.innerHTML = `<small>${who}</small>${text}`; e.style.opacity = 1; cmdT = sec; SFX.drum(0.4); }
+/* ───── 도감(설계 ①-7 「끝나도 남는다」): 처음 만난 사람 · 물건 · 곳을 남기고 작은 알림 한 줄 — 길잡이 카드는 가리지 않는다 ───── */
+let dgT = 0; const dgQ = [], dgOnce = new Set();
+function seen(ids) { if (!ids) return; for (const id of ids) { const e = DG[id]; if (!e) continue; const first = meet(BOARD, id, e); if (first && !dgOnce.has(id)) dgQ.push(e.name); dgOnce.add(id); } }
+function dgTick(dt) { const e = $('dg'); if (!e) return; if (dgT > 0) { dgT -= dt; if (dgT <= 0) e.classList.remove('on'); return; } if (dgQ.length && S.mode === 'play' && cardT <= 0) { e.textContent = '📖 도감에 남았다 — ' + dgQ.splice(0, 2).join(' · '); e.classList.add('on'); dgT = 3.4; } }
+let cmdT = 0; function cmd(who, text, sec = 3.6) { seen(whoIds(who)); const e = $('cmd'); e.innerHTML = `<small>${who}</small>${text}`; e.style.opacity = 1; cmdT = sec; SFX.drum(0.4); }
 let cardT = 0; function card(a, b, sec = 3.6, c = '') { const e = $('card'); e.querySelector('em').textContent = c; e.querySelector('b').textContent = a; e.querySelector('span').textContent = b; e.classList.add('on'); cardT = sec; }
 
 /* ───── 땅 고리 ───── */
@@ -225,7 +231,11 @@ function setFov(f) { if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatri
 
 /* ───── 할 일(꼭 할 일 / 골라서 할 일) · 길잡이 카드 ───── */
 const doneSeen = {};
-function refreshTasks() { TL = CH && CH.tasks ? CH.tasks() : []; for (const t of TL) { t.ok = t.done(); t.lost = !t.ok && t.gone && t.gone(); const key = S.ci + '|' + t.id; if (t.ok && doneSeen[key] === false) { const p = $('mpop'); if (p) { p.innerHTML = `✅ 해냈다!<small>${t.t}</small>`; p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 1700); } SFX.good(); } doneSeen[key] = t.ok; }
+const atSeen = {};   /* 도감: 그 일을 하던 자리(끝났을 때 내가 그 가까이에 있었는지 본다 — 남이 대신 한 일은 도감에 안 남는다) */
+function refreshTasks() { TL = CH && CH.tasks ? CH.tasks() : []; for (const t of TL) { t.ok = t.done(); t.lost = !t.ok && t.gone && t.gone(); const key = S.ci + '|' + t.id, dk = DGTASK[CHS[S.ci].id + '|' + t.id];
+    if (dk && !t.ok && !t.wait && t.at && (!t.can || t.can())) { try { const a = t.at(); if (a) atSeen[key] = [a[0], a[1]]; } catch (e) { /* 그대로 */ } }
+    if (dk && t.ok && doneSeen[key] === false) { const a = atSeen[key]; if (a && dist(S.px, S.pz, a[0], a[1]) < 22) seen(dk); }
+    if (t.ok && doneSeen[key] === false) { const p = $('mpop'); if (p) { p.innerHTML = `✅ 해냈다!<small>${t.t}</small>`; p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 1700); } SFX.good(); } doneSeen[key] = t.ok; }
   const live = (t) => !t.ok && !t.lost && !t.wait && (!t.can || t.can()) && t.at && t.at();
   curTask = TL.find((t) => t.req && live(t)) || TL.find((t) => !t.req && live(t)) || TL.find((t) => t.req && !t.ok && !t.lost && t.wait) || null; }
 function drawTodo() { const el = $('todo'); if (!CH) { el.innerHTML = ''; return; } const req = TL.filter((t) => t.req), opt = TL.filter((t) => !t.req);
@@ -250,6 +260,7 @@ function startChapter(i, fromSave) {
   $('cmd').style.opacity = 0; cmdT = 0; $('say').style.opacity = 0; S.sayT = 0; $('title').classList.remove('on'); $('title').innerHTML = ''; document.body.classList.remove('titling');
   S.frozen = false; weather.clear(); setLight(DAY); for (const c of chimneys) c.on = true; seasonTint(terrain.mesh, terrain.grid, CHS[i].act === 1 ? 1 : CHS[i].act === 3 || CHS[i].act === 4 ? 2 : CHS[i].act === 5 ? 3 : 0); water.mesh.visible = true; for (const m of SUMMER_FIELDS) if (m) m.visible = CHS[i].act === 2; if (forest.season) forest.season(CHS[i].act === 3 || CHS[i].act === 4 ? 2 : CHS[i].act === 5 ? 3 : 0); winterSnow(CHS[i].act === 5); snowAuto = CHS[i].act === 5;
   const C0 = CHS[i]; S.role = ROLE(C0); outfit(S.role); CH = MODS[C0.id](ctxFor()); CH.start(fromSave); if (WIN) WIN.lod(true);
+  for (const k in atSeen) delete atSeen[k]; seen(placeIds(C0.id, CH.place)); if (C0.id === 'b51' && a4()) seen(act4Ids(a4()));   /* 도감: 들어선 곳 · 4막(청산리 판)을 마치고 돌아왔으면 그때 만난 것 */
   S.yaw = S.yawT = CH.yaw != null ? CH.yaw : 0; $('time').firstChild.textContent = CH.when + ' ';
   card(`${C0.act}막 ${C0.n}장 · ${CH.title}`, CH.place + ' — ' + CH.when, 4, `${ACTS[C0.act - 1].season} · ${ACTS[C0.act - 1].name}`); refreshTasks(); hud(); place(0);
 }
@@ -262,7 +273,7 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); localStorage.rem
 let LAST = null;
 const bandRow = (b, b0) => `<div class="bands">${BANDS.map((x) => { const v = Math.round(b[x.k]), d = b0 ? Math.round(b[x.k] - b0[x.k]) : 0, bad = x.bad === 'down' ? d < 0 : d > 0; return `<span>${x.icon} ${x.name} <b>${v}</b>${d ? `<em class="${bad ? 'dn' : 'up'}">${d > 0 ? '+' : ''}${d}</em>` : ''}</span>`; }).join('')}</div>`;
 function endChapter(res) {
-  if (S.mode !== 'play') return; S.mode = 'result'; $('spot').style.display = 'none'; setScope(false); setCrouch(false); closeChoice(); $('det').style.display = 'none'; LAST = res; cinemaOn(false);
+  if (S.mode !== 'play') return; S.mode = 'result'; $('spot').style.display = 'none'; setScope(false); setCrouch(false); closeChoice(); $('det').style.display = 'none'; LAST = res; cinemaOn(false); seen(afterIds(CHS[S.ci].id, S.tags));
   const C0 = CHS[S.ci], next = NEXT(S.ci), scout = ROLE(C0) === 'scout', term = scout && C0.act === 3 && (next >= CHS.length || CHS[next].act !== 3), more = next < CHS.length && !res.lose && !term, actEnd = more && CHS[next].act !== C0.act;   /* 3막 끝은 청산리 판(4막)으로 나간다 */   /* 막의 마지막 장(다음 막이 있다) */
   const b0 = { ...S.band }, night1 = more && res.night !== false && !CH.sameDay && (scout || !actEnd);   /* 자리 판은 막마다 철이 바뀐다 — 막 사이 밤 배고픔 없음(막 끝 카드에서 고름) */ if (night1) { S.band.hunger = clamp(S.band.hunger + 14, 0, 100); }
   if (more || res.lose) saveGame(more ? next : Math.max(0, CHS.findIndex((q) => q.act === C0.act && ROLE(q) === ROLE(C0))));
@@ -315,7 +326,7 @@ function showActEnd(res, next) {
     <div class="hist" style="color:#cfe6c8"><b>너라면?</b> 마을 사람들을 다 산으로 올리느라 늦어질 때, 기다렸겠는가?</div>
     <p class="night">🍂 여름이 가고 가을이 온다 — 3막 「숲으로」는 이 값으로 시작한다. 장이 끝날 때마다 저장(로그인한 자리).</p>
     <div class="row">${next != null ? '<button id="go">3막 「숲으로」로 →</button>' : '<button id="go">처음 화면으로</button>'}<button id="re" class="sec">2막 처음부터 다시</button></div>`;
-  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; remember(o.firstElementChild); S.mode = next != null ? 'act' : 'end'; if (next == null) clearSave();
+  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; S.mode = next != null ? 'act' : 'end'; if (next == null) clearSave();
   try { localStorage.setItem('kworld_1920_act2_v1', JSON.stringify({ v: 1, band: B, tags: T, star, at: Date.now() })); } catch (e) { /* 그대로 */ }
   if (next != null) { S.band.hunger = Math.min(S.band.hunger, BAND3.hunger); saveGame(next); }   /* 여름과 가을 사이 — 배를 다시 채운다 */
   $('go').onclick = () => { resumeAudio(); o.style.display = 'none'; if (next != null) startChapter(next); else showTitle(); };
@@ -349,7 +360,7 @@ function showAct3End(res) {
     <div class="hist" style="color:#cfe6c8"><b>너라면?</b> 남는 마을 사람들을 위해 무엇을 지우고, 무엇을 남겨 두겠는가?</div>
     <p class="night">🍂 숲에 가을이 깊다 — 4막은 청산리 판에서 이 값으로 이어진다. 엿새를 마치면 5막 「그 뒤」로 돌아온다.</p>
     <div class="row"><button id="go">4막 「청산리 엿새」로 →</button><button id="re" class="sec">3막 처음부터 다시</button></div>`;
-  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; remember(o.firstElementChild); S.mode = 'end'; clearSave();
+  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; S.mode = 'end'; clearSave();
   try { localStorage.setItem('kworld_1920_act3_v1', JSON.stringify({ v: 1, star, pass, at: Date.now() })); } catch (e) { /* 그대로 */ }
   $('go').onclick = () => { resumeAudio(); location.href = '../cheongsan/?from=1920' + (MUTE ? '&mute=1' : ''); };
   $('re').onclick = () => { resumeAudio(); o.style.display = 'none'; S.band = { ...BAND3, ...(a2Band() || {}) }; S.tags = { ...(a2Tags() || {}) }; startChapter(I3); };
@@ -379,20 +390,33 @@ function yearLines(T) {
     ['5막 1장', '마을로 달려가다', T.saved != null ? `${(T.order || []).map((k) => VNAME[k] || k).join(' → ') || '마을'} — ${T.saved}곳에 제때 알렸다.${T.helped ? ` ${T.helped}명을 업고 이끌었다.` : ''}` : none],
     ['5막 2장', '북쪽으로', T.farewell ? `${WA(T.farewellName || '남는 사람')} 인사하고, ${T.north ? `${T.north}명과 ` : ''}눈 덮인 숲을 지나 북쪽으로 떠났다.` : none]];
 }
+/* 끝나도 남는다(설계 ①-7): 자리마다 한 해를 마친 기록 · 족보 한 줄(한 해 끝에서만, 같은 끝 화면을 다시 열어도 한 번만) */
+const ROLES_KEY = 'kworld_1920_roles_v1';
+const rolesDone = () => { try { return JSON.parse(localStorage.getItem(ROLES_KEY) || '{}') || {}; } catch (e) { return {}; } };
+function markRole(role, star) { const d = rolesDone(); d[role] = { star: Math.max(star, (d[role] && d[role].star) || 0), at: Date.now() }; try { localStorage.setItem(ROLES_KEY, JSON.stringify(d)); } catch (e) { /* 그대로 */ } return d; }
+function leaveTrail(head, M) { const sig = (r) => r.head + '|' + (r.marks || []).map((m) => m.t).join('|');
+  try { const last = JSON.parse(localStorage.getItem(TRAIL_KEY) || '[]').filter((r) => r.id === BOARD).pop(); if (last && sig(last) === sig({ head, marks: M }) && Date.now() - Date.parse(last.at) < 6 * 3600e3) return false; } catch (e) { /* 그대로 */ }
+  const d = document.createElement('div'), h = document.createElement('h1'), m = document.createElement('div'); h.textContent = head; m.className = 'marks'; for (const x of M) { const s = document.createElement('span'); s.textContent = x.t; if (x.ok) s.className = 'ok'; m.appendChild(s); } d.append(h, m); remember(d); return true; }
+const yearX = (T) => ({ ...((a1() && a1().pass && a1().pass.tags) || {}), ...((a2() && a2().tags) || {}), ...((a3() && a3().pass && a3().pass.tags) || {}), ...T });   /* 척후: 막마다 넘긴 꼬리표를 한데(열일곱 줄과 같은 셈) */
 function showYearEnd(res) {
   const T = S.tags, B = S.band, lose4 = T.a4 ? !!T.a4.lose : false, saved = T.saved || 0, unitOk = B.troop >= 45 && !lose4, vilOk = saved >= 3;
   const star = lose4 ? 0 : unitOk && vilOk ? 3 : unitOk || vilOk ? 2 : 1;
   const head = star === 3 ? '부대도 마을도 지켰다' : star === 2 ? (unitOk ? '부대는 지켰지만, 마을을 다 지키지는 못했다' : '마을은 지켰지만, 부대가 많이 줄었다') : star === 1 ? '청산리는 넘겼다' : '엿새를 못 넘겼다 — 그래도 겨울을 넘겼다';
   const vil = ['sang', 'jung', 'ha'].map((k) => { const ok = (T.savedNames || []).includes(VNAME[k]); return `<span class="${ok ? 'ok' : ''}">${ok ? '🏘' : '🌫'} ${VNAME[k]} — ${ok ? '제때 알려 사람들이 산으로 올라갔다' : '늦었다. 빈 마을에서 연기가 올랐다(사람은 먼저 피해 있었다)'}</span>`; }).join('');
-  const role = S.role || 'scout', L = role === 'scout' ? yearLines(T) : roleLines(T);
+  const role = S.role || 'scout', L = role === 'scout' ? yearLines(T) : roleLines(T), X = role === 'scout' ? yearX(T) : T;
+  const done = markRole(role, star), NT = notTaken(role, X, done), nDog = Object.keys(met(BOARD)).length;
+  leaveTrail(head, trailMarks(role, X, B, saved, unitOk));
   const html = `<div class="kick">독립군의 1920년 · 한 해를 마치며${role === 'scout' ? '' : ' · ' + RNAME[role]} · ${star ? '★'.repeat(star) + '☆'.repeat(3 - star) : '별 없음'}</div><h1>${head}</h1>
     <div class="marks"><span class="${unitOk ? 'ok' : ''}">👥 부대에 남은 사람 ${Math.round(B.troop)}</span><span class="${vilOk ? 'ok' : ''}">🏘 지켜 낸 마을 ${saved}/3</span><span>👣 흔적 ${Math.round(B.trace)}</span><span>🏘 마을의 믿음 ${Math.round(B.village)}</span></div>
     <div class="pass"><b>🏘 지켜 낸 마을</b>${vil}</div>
-    <div class="why"><b>✍ 내 한 해 ${role === 'scout' ? '열일곱 줄' : `(${RNAME[role]}의 자리에서)`}</b><ol class="yl">${L.map((l) => `<li><em>${l[0]} · ${l[1]}</em> ${l[2]}</li>`).join('')}</ol></div>
-    <div class="hist"><b>진짜 역사는</b><br>3·1 운동 이후 국외에서는 만주와 연해주를 중심으로 무장 독립 투쟁이 활발하게 벌어졌다. <b>홍범도를 중심으로 한 여러 독립군 부대는 봉오동에서 일본군을 물리쳤고, 김좌진과 홍범도 등이 이끄는 독립군 연합 부대가 청산리 일대에서 크게 이겼다.</b> 그때의 『독립신문』(1921)은 군량이 끊겨 감자 몇 덩이로 버티고, 싸움 뒤에 눈 덮인 숲을 지나며 동상에 걸린 사람이 많았어도 원망하지 않았다고 썼다(사회 5-2 지도서 287쪽). 독립군은 그 뒤에도 싸움을 이어 갔다.<br><small>나 · 석이 · 봉이 · 구장 · 순이 등 사람과 마을 이름, 흔적과 마을 값, 마을로 달려간 일과 고른 길은 놀이로 꾸민 것이다. 싸움 뒤 간도의 마을들이 겪은 일은 교과서에 나오지 않아, 놀이에서는 멀리서 · 사람이 다치지 않게만 보여 주었다.</small></div>
-    <div class="hist" style="color:#cfe6c8"><b>너라면?</b> 배고픈 부대를 위해 마을에 밥을 얻으러 들어갔겠는가? 그 밥이 마을에 남긴 흔적까지 생각하면?</div>
+    <div class="fb" data-box="road"><h3><i>1</i>내가 걸어온 길</h3><p class="fs">✍ 내 한 해 ${role === 'scout' ? '열일곱 줄' : `— ${RNAME[role]}의 자리에서`}</p><ol class="yl">${L.map((l) => `<li><em>${l[0]} · ${l[1]}</em> ${l[2]}</li>`).join('')}</ol></div>
+    <div class="fb" data-box="other"><h3><i>2</i>가 보지 않은 길</h3><ul class="nt">${NT.map((l) => `<li><b>${l[0]}</b> — ${l[1]}</li>`).join('')}</ul></div>
+    <div class="fb" data-box="hist"><h3><i>3</i>진짜 역사는</h3><p>3·1 운동 이후 국외에서는 만주와 연해주를 중심으로 무장 독립 투쟁이 활발하게 벌어졌다. <b>홍범도를 중심으로 한 여러 독립군 부대는 봉오동에서 일본군을 물리쳤고, 김좌진과 홍범도 등이 이끄는 독립군 연합 부대가 청산리 일대에서 크게 이겼다.</b> 그때의 『독립신문』(1921)은 군량이 끊겨 감자 몇 덩이로 버티고, 싸움 뒤에 눈 덮인 숲을 지나며 동상에 걸린 사람이 많았어도 원망하지 않았다고 썼다(사회 5-2 지도서 287쪽). 독립군은 그 뒤에도 싸움을 이어 갔다.</p><small><b>꾸민 것</b> — 나 · 석이 · 봉이 · 구장 · 순이 등 사람과 마을 이름, 흔적과 마을 값, 마을로 달려간 일과 고른 길은 놀이로 꾸민 것이다.<br><b>교과서 밖 이야기</b> — 싸움 뒤 간도의 마을들이 겪은 일은 교과서에 나오지 않아, 놀이에서는 멀리서 · 사람이 다치지 않게만 보여 주었다.</small></div>
+    <div class="fb you" data-box="you"><h3><i>4</i>너라면?</h3><p>${askYou(role, X, saved)}</p></div>
+    <div class="fb" data-box="open"><h3><i>5</i>다음에 열린 것</h3>${openedNow(role, done, NT.length ? `${NT[0][0]} — ${NT[0][1]}` : '', nDog)}</div>
+    <div class="keep"><a href="/kworld/jokbo.html">📜 족보 보기</a><a href="/kworld/dogam.html">📖 도감 보기</a></div>
     <div class="row"><button id="go">처음 화면으로</button><button id="re" class="sec">5막 처음부터 다시</button></div>`;
-  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; remember(o.firstElementChild); S.mode = 'end'; clearSave();
+  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; o.firstElementChild.scrollTop = 0; S.mode = 'end'; clearSave();
   try { localStorage.setItem('kworld_1920_year_v1', JSON.stringify({ v: 1, star, saved, troop: Math.round(B.troop), trace: Math.round(B.trace), lines: L.map((l) => l[2]), at: Date.now() })); } catch (e) { /* 그대로 */ }
   $('go').onclick = () => { o.style.display = 'none'; showTitle(); };
   $('re').onclick = () => { resumeAudio(); o.style.display = 'none'; if (role !== 'scout') { const j = FIRST(5, role); S.band = { ...BAND5, ...(PRESET[CHS[j].id] || {}) }; S.tags = { ...T, ...(PRESET_T[CHS[j].id] || {}) }; startChapter(j); return; } const s5 = a5Start(); S.band = { ...BAND5, ...((s5 && s5.band) || {}) }; S.tags = { ...((s5 && s5.tags) || PRESET_T.b51) }; startChapter(I5); };
@@ -421,7 +445,7 @@ function showAct1End(next) {
     <div class="hist" style="color:#cfe6c8"><b>너라면?</b> 낯선 사람이 친절하게 마을 일을 물어 오면, 어디까지 말하겠는가?</div>
     <p class="night">🌿 봄이 가고 여름이 온다 — 2막에서는 이 값으로 시작한다. 장이 끝날 때마다 저장(로그인한 자리).</p>
     <div class="row"><button id="go">2막 「봉오동」으로 →</button><button id="re" class="sec">1막 처음부터 다시</button></div>`;
-  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; remember(o.firstElementChild); S.mode = 'act';
+  const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; S.mode = 'act'; seen(['sinheung']);   /* 도감: 「진짜 역사는」에서 처음 읽은 학교 */
   try { localStorage.setItem('kworld_1920_act1_v1', JSON.stringify({ v: 1, star, pass, at: Date.now() })); } catch (e) { /* 그대로 */ }
   saveGame(next);
   $('go').onclick = () => { resumeAudio(); o.style.display = 'none'; startChapter(next); };
@@ -434,6 +458,7 @@ function update(dt) {
   if (cmdT > 0) { cmdT -= dt; if (cmdT <= 0) $('cmd').style.opacity = 0; }
   if (cardT > 0) { cardT -= dt; if (cardT <= 0) $('card').classList.remove('on'); }
   if (popT > 0) { popT -= dt; if (popT <= 0) $('pop').style.opacity = 0; }
+  dgTick(dt);
   if (S.mode !== 'play') { place(dt); return; }
   S.cht += dt;
   if (!S.scoping && !S.frozen) {
@@ -486,13 +511,13 @@ function showTitle() {
   document.body.classList.add('titling'); $('ov').style.display = 'none';
   const d = readSave(), A2 = a2(), A3 = a3(), A4 = a4(), AY = (() => { try { return JSON.parse(localStorage.getItem('kworld_1920_year_v1') || 'null'); } catch (e) { return null; } })(), d1 = a1();
   const where = d ? `📍 지금 — ${CHS[d.ci].act}막 ${CHS[d.ci].n}장 「${CHS[d.ci].title}」 앞 · 부대 ${Math.round(d.band.troop)} · 👣 흔적 ${Math.round(d.band.trace)}` : AY ? `📍 한 해를 마쳤다(${AY.star ? '★'.repeat(AY.star) : '별 없음'}) — 다른 길로 다시 걸어 보자` : A4 ? `📍 4막 「청산리 엿새」를 마쳤다 — 5막 「그 뒤」가 기다린다` : A3 ? `📍 3막을 마쳤다(${'★'.repeat(A3.star || 1)}) — 4막 「청산리 엿새」는 청산리 판에서 이 값으로 이어진다` : A2 ? `📍 2막을 마쳤다(${'★'.repeat(A2.star || 1)}) — 3막 「숲으로」가 기다린다` : d1 ? `📍 1막을 마쳤다(${'★'.repeat(d1.star || 1)}) — 2막 「봉오동」이 기다린다` : '📍 처음 — 1막 「강을 건넌 사람들」부터';
-  const role = RNAME[S.role] ? S.role : 'scout', RB = role === 'scout' ? '' : `<button id="rgo">${RNAME[role]} — 1막 「${CHS[FIRST(1, role)].title}」 시작</button>` + [2, 3, 4, 5].map((a) => `<button class="sec" data-ri="${FIRST(a, role)}">${a}막 「${CHS[FIRST(a, role)].title}」부터</button>`).join('');
+  const RD = rolesDone(), role = RNAME[S.role] ? S.role : 'scout', RB = role === 'scout' ? '' : `<button id="rgo">${RNAME[role]} — 1막 「${CHS[FIRST(1, role)].title}」 시작</button>` + [2, 3, 4, 5].map((a) => `<button class="sec" data-ri="${FIRST(a, role)}">${a}막 「${CHS[FIRST(a, role)].title}」부터</button>`).join('');
   const el = $('title');
   el.innerHTML = `<div class="tbox"><div class="kick">시간 탐험대 · 일제 강점기</div><h1>독립군의 1920년</h1>
     <p class="lead">3·1 운동 이듬해, 두만강 건너 간도. <b>봄에 강을 건너 모이고</b>, <b>여름에 봉오동에서 이기고</b>, 가을에 청산리에서 엿새를 싸운다.<br>그리고 겨울 — <b>이긴 뒤에 무엇이 남았는지</b>까지가 이 판이다.</p>
     <p class="where">${where}</p>
     <div class="sh">다섯 막</div><div class="acts">${ACTS.map((a) => `<div class="act ${a.open ? 'open' : 'off'}${a.n === (d ? CHS[d.ci].act : A4 ? 5 : A3 ? 4 : A2 ? 3 : d1 ? 2 : 1) ? ' now' : ''}"><em>${a.n}막 · ${a.season}</em><b>${a.name}</b><small>${a.what}</small>${a.open ? '' : `<i>${a.link ? `<a href="${a.link}">${a.why}</a>` : a.why}</i>`}</div>`).join('')}</div>
-    <div class="sh">누구로 할까 — 자리 셋 <small>(눌러서 고르기)</small></div><div class="roles">${ROLES.map((r) => `<div class="role ${r.open ? 'open' : 'off'}${r.k === role ? ' sel' : ''}" data-k="${r.k}" role="button" tabindex="0"><b>${r.name}${r.first ? ' · 첫 판' : ''}</b><small>${r.who}</small><span>할 수 있는 일 — ${r.can}</span><span>못 하는 일 — ${r.cant}</span>${r.open ? '' : `<i>${r.why}</i>`}</div>`).join('')}</div>
+    <div class="sh">누구로 할까 — 자리 셋 <small>(눌러서 고르기)</small></div><div class="roles">${ROLES.map((r) => `<div class="role ${r.open ? 'open' : 'off'}${r.k === role ? ' sel' : ''}" data-k="${r.k}" role="button" tabindex="0"><b>${r.name}${r.first ? ' · 첫 판' : ''}${RD[r.k] ? ' · ✔ 한 해를 마침' : ''}</b><small>${r.who}</small><span>할 수 있는 일 — ${r.can}</span><span>못 하는 일 — ${r.cant}</span>${r.open ? '' : `<i>${r.why}</i>`}</div>`).join('')}</div>
     <p class="keys">${ctl.isTouch ? '왼쪽 동그라미로 걷기 · 뛰기 · 숙이기 · 보기(꾹) · 깃발' : '방향키 걷기 · Shift 뛰기 · <b>C</b> 엎드리기 · <b>Space 꾹</b> 살피기 · <b>F</b> 신호 · V 시점 · Q/E 돌려 보기'}<br>노란 고리 안에 <b>가만히 서면</b> 그 일을 한다 · 장이 끝날 때마다 저장(로그인한 자리)</p>
     <div class="tbtn">${d ? `<button id="cont">이어서 하기 — ${CHS[d.ci].act}막 ${CHS[d.ci].n}장 ${CHS[d.ci].title}</button>` : ''}${role !== 'scout' ? RB : `<button id="go" class="${d ? 'sec' : ''}">${d ? '1막 처음부터' : '1막 「강을 건넌 사람들」 시작'}</button><button id="go2" class="sec">2막 「봉오동」부터</button><button id="go3" class="sec">3막 「숲으로」부터</button>${A3 ? '<button id="go4" class="sec">4막 「청산리 엿새」로 →</button>' : ''}<button id="go5" class="sec">5막 「그 뒤」부터</button>`}</div>
     <p class="foot">${role !== 'scout' ? `${RNAME[role]}의 한 해 — 막마다 그 자리의 장 하나(4막 「청산리 엿새」도 이 판 안에서 같은 날 다른 자리로). 2막부터 하면 그 막을 보통으로 시작한 값이다.` : `5막은 ${A4 ? '이 기기에서 청산리 엿새를 마친 값' : '청산리를 보통으로 넘긴 값'}으로 시작한다. 2막부터 하면 1막을 보통으로 한 값(${d1 ? '이 기기에서는 1막을 마친 값' : '부대 92 · 탄약 56'}), 3막부터 하면 ${A2 ? '이 기기에서 2막을 마친 값' : '2막을 보통으로 한 값'}으로 시작한다.`}</p></div>`;

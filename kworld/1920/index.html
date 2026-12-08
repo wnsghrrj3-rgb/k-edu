@@ -168,6 +168,18 @@ body:not(.titling) #back2{display:none}
 #ov .row button{margin-top:16px;font-size:18px;color:#f6ecd0;background:var(--pine);border-radius:8px;padding:12px 26px;box-shadow:0 4px 0 #10241a}
 #ov .row button.sec{background:none;box-shadow:none;border:2px solid var(--pine);color:var(--pine)}
 #ov [data-remember]{color:var(--ink)}
+/* ───── 끝나도 남는다(설계 ①-7): 한 해 끝 다섯 칸 · 족보/도감 단추 · 도감 알림 ───── */
+#ov .fb{border:1px solid rgba(29,26,20,.16);border-radius:8px;background:rgba(255,255,255,.34);padding:10px 14px 11px;margin:10px 0;font-size:14.5px;line-height:1.65;color:var(--ink)}
+#ov .fb h3{font-family:var(--serif);font-size:17px;font-weight:900;color:var(--pine);margin:0 0 4px;display:flex;align-items:center;gap:8px}
+#ov .fb h3 i{font-style:normal;font-family:var(--sans);font-size:12px;font-weight:900;color:#f6ecd0;background:var(--pine);border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+#ov .fb p{font-size:14.5px;line-height:1.65;margin:4px 0;color:var(--ink)}#ov .fb p.fs{font-size:12.5px;color:#7a6a4a;font-weight:800;margin:0}
+#ov .fb small{display:block;font-size:12.5px;line-height:1.6;color:#7a6a4a;margin-top:6px}#ov .fb small b{color:#5a4a2a}
+#ov .fb ol.yl em{color:#96783a}#ov .fb ul.nt{margin:4px 0 0;padding-left:20px}#ov .fb ul.nt li{margin:4px 0}#ov .fb ul.nt b{color:#4a3a1a}
+#ov .fb.you{background:rgba(31,59,45,.09);border-color:rgba(31,59,45,.3)}#ov .fb.you p{font-family:var(--serif);font-weight:700;font-size:15.5px}
+#ov .fb .seats{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#ov .fb .seats span{background:rgba(29,26,20,.07);color:#7a6a4a;border-radius:6px;padding:4px 9px;font-size:13px;font-weight:800;border:1px solid rgba(29,26,20,.1)}#ov .fb .seats span.ok{background:var(--pine);color:#f6ecd0;border-color:var(--pine)}
+#ov .keep{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}#ov .keep a{font-size:14px;font-weight:900;color:var(--pine);text-decoration:none;border:1.5px solid var(--pine);border-radius:8px;padding:7px 14px;background:rgba(255,255,255,.4)}
+#dg{position:fixed;left:50%;top:58px;transform:translateX(-50%);background:rgba(14,20,16,.88);border:1px solid rgba(216,169,74,.35);border-radius:12px;color:#f6ecd0;font-size:13.5px;font-weight:800;padding:6px 14px 7px;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none;opacity:0;transition:opacity .35s;z-index:5;white-space:nowrap;max-width:min(330px,calc(100vw - 150px));overflow:hidden;text-overflow:ellipsis}
+#dg.on{opacity:1}body.titling #dg,body.cine #dg,body.choosing #dg{opacity:0!important}
 /* ───── 처음 화면 ───── */
 #title{position:fixed;inset:0;display:none;z-index:15;align-items:stretch;pointer-events:none}
 #title.on{display:flex}
@@ -208,7 +220,8 @@ body:not(.titling) #back2{display:none}
   #spot{bottom:200px;left:8px;width:calc(100vw - 136px);font-size:11.5px}#spot td small,#spot td br{display:none}#spot td,#spot th{padding:2px 6px 2px 0}
   #choice{padding:8vh 10px 3vh;justify-content:center;gap:8px}#choice .q{font-size:16px;padding:8px 14px}#choice .q small{font-size:12px}#choice .cc{gap:7px}#choice button{width:94vw;padding:8px 11px 7px;border-top-width:3px}#choice button .ic{font-size:18px;display:inline;margin-right:6px}#choice button b{display:inline;font-size:16px}#choice button small{font-size:11.5px;margin:2px 0 3px}#choice button i{font-size:11.5px;padding:2px 0}#choice button kbd{display:none}
   #card b{font-size:30px}#card div{padding:18px 20px}
-  #ov .box{padding:18px 16px}#ov h1{font-size:28px}
+  #ov .box{padding:18px 16px}#ov h1{font-size:28px}#ov .fb{padding:9px 11px 10px;font-size:14px}#ov .fb p{font-size:14px}
+  #dg{top:300px;font-size:12.5px;padding:5px 11px 6px;max-width:calc(100vw - 20px)}
   .tag{font-size:13px}
   #title .tbox{padding:4vh 16px}#title:before{background:linear-gradient(180deg,rgba(10,16,12,.86),rgba(10,16,12,.72))}
   #title .acts{grid-template-columns:repeat(2,1fr)}#title .roles{grid-template-columns:1fr}
@@ -237,6 +250,7 @@ body:not(.titling) #back2{display:none}
 <div id="spot"></div>
 <div id="jobl"></div>
 <div id="pop"></div>
+<div id="dg"></div>
 <div id="choice"></div>
 <div id="scope"></div><div id="scopeT"></div>
 <div id="card"><div><em></em><b></b><span></span></div></div>
@@ -250,6 +264,6 @@ body:not(.titling) #back2{display:none}
 <button class="btn" id="bFlag">깃발</button>
 <a id="back2" href="/kworld/scenes.html">← 케이월드 장면</a>
 <div id="ov"><div class="box"></div></div>
-<script type="module" src="./main.js?v=7"></script>
+<script type="module" src="./main.js?v=8"></script>
 </body>
 </html>
