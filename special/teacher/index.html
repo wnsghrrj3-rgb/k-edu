@@ -83,7 +83,7 @@
 
 <!-- 오늘 이것만 -->
 <main class="view" id="one">
-  <div class="head"><a class="home" href="#" id="back">‹ 우리 반</a><span class="date">오늘 이것만</span><span class="ex">예시 기록입니다</span></div>
+  <div class="head"><a class="home" href="#" id="back">‹ 우리 반</a><span class="date">오늘 이것만</span><span class="ex">예시 기록입니다</span><a class="home" id="o-plan" href="plan/">오늘 할 것 꾸리기 ›</a></div>
   <div class="top"><div class="face"><img id="o-face" alt=""></div><h2 id="o-name"></h2><p class="word" id="o-word"><small>특수 선생님의 한마디</small><span></span></p></div>
   <div class="grid">
     <section class="card box"><h3>오늘 할 것</h3><div class="todo" id="o-todo"></div></section>
@@ -121,7 +121,7 @@ $('kids').innerHTML = KIDS.map((k) => `<button class="card kid${k.warm ? ' warm'
 
 const open = (id) => {
   const k = KIDS.find((x) => x.id === id); if (!k) return show('room');
-  $('o-face').src = k.img; $('o-name').textContent = k.name;
+  $('o-face').src = k.img; $('o-name').textContent = k.name; $('o-plan').href = 'plan/#' + k.id;
   $('o-word').style.display = k.word ? '' : 'none'; $('o-word').querySelector('span').textContent = k.word;
   $('o-todo').innerHTML = k.today.length ? k.today.map((t) => `<div class="piece"><div class="pic"><img src="${PIECES[t.p].img}" alt=""></div><p>${PIECES[t.p].name}</p><span>${t.when}</span></div>`).join('') : '<p class="none">오늘 할 것이 아직 없어요. 특수 선생님이 꾸리면 여기에 나와요.</p>';
   $('o-works').innerHTML = k.works.map((t) => `<li>${t}</li>`).join(''); $('o-hard').innerHTML = k.hard.map((t) => `<li>${t}</li>`).join('');
