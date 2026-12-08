@@ -213,10 +213,10 @@ export async function createScene(canvas, opt = {}) {
   }
 
   // ── 연출 설정
-  const S = { sat: 1, gain: 1, camMs: 1300, cut: false, people: 1 };
+  const S = { sat: 1, gain: 1, camMs: 1300, calm: false, people: 1, pace: 1 };
   function applySense(d) {
     S.sat = [0.5, 0.8, 1.0][d.color] ?? 1; S.gain = [0.96, 1.0, 1.04][d.color] ?? 1;
-    S.camMs = [0, 2600, 1300][d.motion] ?? 1300; S.cut = d.motion === 0; S.people = [0.35, 0.7, 1][d.motion] ?? 1;
+    S.camMs = [0, 2600, 1300][d.motion] ?? 1300; S.calm = d.motion === 0; S.pace = [0.72, 0.88, 1][d.motion] ?? 1;   // 가장 낮은 설정에서도 건너뛰지 않는다: 더 천천히, 흔들림 없이 걸어 들어간다 S.people = [0.35, 0.7, 1][d.motion] ?? 1;
     grade.uniforms.sat.value = S.sat; grade.uniforms.gain.value = S.gain;
   }
 
@@ -226,21 +226,20 @@ export async function createScene(canvas, opt = {}) {
   function enter() {
     if (st.phase !== 'front') return false;
     st.phase = 'opening'; st.doorTo = 1; st.hintOn = false;
-    if (S.cut) { st.door = 1; st.walk = 1; st.phase = 'inside'; play(actors.kid, 'idle', 0); }
     return true;
   }
   function tick(dt) {
     st.t += dt;
-    for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? 1 : S.people));
+    for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));
     // 문 가장자리 빛: 천천히 밝아지고 그대로 있다
     st.hint += ((st.hintOn ? 1 : 0) - st.hint) * Math.min(1, dt * 1.2);
     rim.userData.mat.opacity = st.hint * 0.55;
     // 문짝
-    const sp = S.cut ? 99 : 0.75; st.door += Math.sign(st.doorTo - st.door) * Math.min(Math.abs(st.doorTo - st.door), dt * sp);
+    const sp = 0.75 * S.pace; st.door += Math.sign(st.doorTo - st.door) * Math.min(Math.abs(st.doorTo - st.door), dt * sp);
     const e = ease(st.door) * SP.door_slide; doorL.position.x = doorX[0] - e; doorR.position.x = doorX[1] + e;
     if (st.phase === 'opening' && st.door > 0.75) { st.phase = 'walking'; play(actors.kid, 'walk', 0.25); }
     if (st.phase === 'walking') {
-      const dur = A.distanceTo(Z) / 0.82; st.walk = Math.min(1, st.walk + dt / dur);
+      const dur = A.distanceTo(Z) / (0.82 * S.pace); st.walk = Math.min(1, st.walk + dt / dur);
       if (st.walk >= 1) { st.phase = 'inside'; play(actors.kid, 'idle', 0.4); st.doorTo = 0; }
     }
     if (actors.kid) actors.kid.holder.position.lerpVectors(A, Z, st.walk);
@@ -249,7 +248,7 @@ export async function createScene(canvas, opt = {}) {
     { const u = 1 - k; cam.pos.set(0, 0, 0).addScaledVector(camA, u * u).addScaledVector(camC, 2 * u * k).addScaledVector(camZ, k * k); }
     cam.look.lerpVectors(lookA, lookZ, k);
     // 가만히 있을 때의 아주 작은 흔들림(움직임 설정이 낮으면 없다)
-    const sway = S.cut ? 0 : 0.012 * (S.people);
+    const sway = S.calm ? 0 : 0.012 * (S.people);
     camera.position.set(cam.pos.x + Math.sin(st.t * 0.31) * sway, cam.pos.y + Math.sin(st.t * 0.23 + 1) * sway * 0.6, cam.pos.z);
     camera.lookAt(cam.look);
     dof.uniforms.focus.value = 7.5; dof.uniforms.range.value = 9;

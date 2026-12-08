@@ -1,5 +1,5 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js';
+import { createScene } from './scene.js?v=2';
 import { sense } from '../js/sense.js';
 
 const q = new URLSearchParams(location.search);
@@ -36,7 +36,7 @@ if (shot) {
   let last = performance.now(), slow = 0, frames = 0, acc = 0;
   setTimeout(() => s.hint(true), 1800);
   (function loop(now) {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const dt = Math.min(0.25, (now - last) / 1000); last = now;
     s.tick(dt); s.render();
     // 끊기면 그리는 수준을 한 단계 내린다(형태 · 재질 · 빛은 그대로)
     frames++; acc += dt; if (acc > 2.5) { const fps = frames / acc; frames = 0; acc = 0; slow = fps < 26 ? slow + 1 : 0; if (slow >= 2) { s.lower(); slow = 0; } }
