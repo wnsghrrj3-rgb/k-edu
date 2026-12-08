@@ -13,6 +13,7 @@
    넘기는 값: saved · savedNames · farewell · farewellName · north · cold · helped · S.tags.v5 { head, ok, first, foot, by, knock, led, grain, upN, heard, avail, gift, coldWord }.
    교과서에 나오지 않는 일(싸움 뒤 마을을 뒤진 일)은 멀리서만, 사람이 다치지 않게. 이름 · 마을 · 숫자 · 말 · 선물은 놀이로 꾸민 것. 한 줄 가운데 슬래시 두 개 주석 금지. */
 import { clamp, dist, canvasTex, tone } from '../scene/kit.js';
+import { bellRig, model } from './art1920.js?v=1';
 
 export const START = [184, 231.5], RUN0 = [177, 270], WELL = [189, 203], GRAN = [172, 214], GRANP = [174.6, 216.6];
 export const UP = [[189, 203], [196, 212], [214, 214], [230, 222], [244, 230]], TOP = [244, 230];
@@ -125,13 +126,13 @@ export default function v5(c) {
       /* 곳간: 헛간 · 쌀가마 더미(나눠 지면 사라진다) */
       const shed = c.firstArt('bo_shed', 'cs_loghouse'); if (has(shed)) c.putArt(shed, GRAN[0] - 2.6, GRAN[1], Math.PI / 2, 0.8);
       const sp = c.firstArt('ga_sack_pile', 'sack_pile', 'ga_sack', 'sack'); st.pile = has(sp) ? c.putArt(sp, GRAN[0] - 0.6, GRAN[1] + 1.2, 0.3, 1.1) : null;
-      const sackM = new THREE.MeshStandardMaterial({ color: 0xb89a6a, roughness: 0.95 }); for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.3), sackM); s.visible = false; s.castShadow = true; scene.add(s); st.sacks.push({ m: s, u: null }); }
+      const sackM = new THREE.MeshStandardMaterial({ color: 0xb89a6a, roughness: 0.95 }); for (let i = 0; i < 3; i++) { const s = model('y_sack_back') || new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.3), sackM); s.visible = false; s.castShadow = true; scene.add(s); st.sacks.push({ m: s, u: null }); }
       /* 중촌 종: 나무 기둥 둘 · 가로대 · 쇠북 · 눈 */
-      const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.9 }), snowM = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 1 });
+      const rig = bellRig(), g = rig ? rig.g : new THREE.Group(), piv = rig ? rig.piv : new THREE.Group(); if (!rig) { const wood = new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.9 }), snowM = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 1 });
       for (const sx of [-0.75, 0.75]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.7, 8), wood); p.position.set(sx, 1.35, 0); p.castShadow = true; g.add(p); }
       const bar = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 0.16), wood); bar.position.y = 2.66; g.add(bar); const cap = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.07, 0.22), snowM); cap.position.y = 2.76; g.add(cap);
-      const piv = new THREE.Group(); piv.position.y = 2.6; g.add(piv);
-      const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 0.56, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.55, roughness: 0.45, side: THREE.DoubleSide })); bm.position.y = -0.36; bm.castShadow = true; piv.add(bm);
+      piv.position.y = 2.6; g.add(piv);
+      const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 0.56, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.55, roughness: 0.45, side: THREE.DoubleSide })); bm.position.y = -0.36; bm.castShadow = true; piv.add(bm); }
       g.position.set(JB[0], H(JB[0], JB[1]), JB[1]); g.rotation.y = 0.4; scene.add(g); st.bellM = piv; st.swing = 0;
       /* 중촌 사람들(처음엔 집 안) — 종을 치면 나와 동쪽 산길로 스스로 오른다 */
       c.VILLAGES.jung.forEach(([x, z], i) => { const dx = x + (x < 190 ? 5.5 : -5.5); for (const ty of JUNG_HOME[i] || '') { const u = st.crowd[ty].add({ x: dx, z, ry: 0, on: false }); st.jppl.push({ u, P: c.path([[dx, z], [JB[0] + 4, JB[1] - 3], ...JUP]), s: -(st.jppl.length % 5) * 1.2, sp: ty === 'e' ? 1.5 : 2.2, off: ((st.jppl.length % 3) - 1) * 0.6 }); } });

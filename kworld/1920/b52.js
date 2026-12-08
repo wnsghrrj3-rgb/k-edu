@@ -9,6 +9,7 @@
    넘기는 값: farewell · farewellName · north · cold · b52{ heard, avail, lost, stay, pot, fed, decl, assist, warmed }. 숫자 · 이름 · 말 · 선물은 놀이로 꾸민 것.
    한 줄 가운데 슬래시 두 개 주석 금지(블록 주석만). */
 import { clamp, dist, lerp, canvasTex, noise } from '../scene/kit.js';
+import { frostParts } from './art1920.js?v=1';
 
 export const START = [183, 186], TOP = [138, -4], FIRE = [149.5, 95], WARM = [147, 98.5];
 /* 남는 사람들이 기다리는 자리(상촌 북쪽 끝 길가) */
@@ -66,7 +67,7 @@ export default function b52(c) {
         if (k) { m.p = ppl.cast(k, x, z, Math.PI, { speed: 3.2 }); m.p.quiet = true; P[k] = m.p; } else m.u = army.iaS[i % 3].add({ x, z, ry: Math.PI });
         st.mem.push(m); });
       /* 모자 서리(손이 언 사람 — 말로만, 다친 모습은 없다) */
-      st.frost = new THREE.InstancedMesh(new THREE.SphereGeometry(0.21, 9, 5), new THREE.MeshLambertMaterial({ color: 0xf6faff, emissive: 0x404850 }), st.mem.length); st.frost.count = 0; st.frost.frustumCulled = false; scene.add(st.frost); st.props.push(st.frost); st._o = new THREE.Object3D();
+      const fp = frostParts(); st.frost = new THREE.InstancedMesh(fp ? fp[0] : new THREE.SphereGeometry(0.21, 9, 5), fp ? fp[1] : new THREE.MeshLambertMaterial({ color: 0xf6faff, emissive: 0x404850 }), st.mem.length); st.frost.count = 0; st.frost.frustumCulled = false; scene.add(st.frost); st.props.push(st.frost); st._o = new THREE.Object3D();
       pad('warm', WARM[0], WARM[1], 0xffa04a, 2.4); pad('top', TOP[0], TOP[1], 0x8ad08a, 3.6); pad('bye', 0, 0, 0xffcf4d, 1.8);
       ch.gapUi();
       st.white = document.createElement('div'); st.white.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(ellipse at 50% 55%,rgba(238,243,248,0) 20%,rgba(238,243,248,.95) 100%)'; document.body.appendChild(st.white);
@@ -97,6 +98,8 @@ export default function b52(c) {
       st.fireL = new THREE.PointLight(0xffa050, 26, 18, 1.5); st.fireL.position.set(FIRE[0], H(FIRE[0], FIRE[1]) + 1.6, FIRE[1]); scene.add(st.fireL); st.props.push(st.fireL);
       st.smoke = c.smokeColumn(scene, FIRE[0], FIRE[1], { h: 12, col: 0xcfc8be, n: 6, w: 1.1 }); for (const s of st.smoke.sp) st.props.push(s);
       const sk = c.putArt(F('ga_sack', 'sack'), FIRE[0] + 1.6, FIRE[1] + 1.4, 0.4, 0.8); if (sk) st.props.push(sk);
+      /* 짐 실은 발구(눈길 썰매) 둘 — 떠나는 길가와 모닥불 곁(보이기만 한다 · 길 밖) */
+      if (c.ART.y_sled) for (const [x, z, r] of [[187.8, 183.2, 2.7], [FIRE[0] - 3.6, FIRE[1] + 2.4, 2.2]]) { const sl = c.putArt('y_sled', x, z, r, 1); if (sl) st.props.push(sl); }
       /* 마을로 달려간 날(1장) 늦었던 상촌이면 굴뚝 연기가 몇 집에서만 — 돌아온 사람들이 남은 집에 모여 불을 지핀다 */
       const sangOk = !S.tags.savedNames || S.tags.savedNames.includes('상촌'); if (!sangOk) c.chimneys.forEach((q, i) => { if (i < 8 && i % 3) q.on = false; }); },
     gapUi() { const g = $('gap'); g.style.setProperty('--a', '0%'); g.style.setProperty('--b', '55%'); g.style.setProperty('--ic', "'🧣'"); g.querySelector('.z0').textContent = ''; g.querySelector('.z1').textContent = '줄이 이어졌다'; g.querySelector('.z2').textContent = '끊긴다'; },

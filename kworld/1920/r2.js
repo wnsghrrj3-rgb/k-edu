@@ -13,6 +13,7 @@
    띠: 👥 부대(쪽지가 제때 → 부대가 온전하다) · 🎯 탄약(세 봉우리가 쏜 만큼) · 👣 흔적(골 바닥에서 들킴 · 매바위에 서 있다 들킴).
    사람 이름(윤 교관 · 오 조장 · 석이) · 매바위 · 능선 오솔길 · 흰 천 · 쪽지와 그 말 · 숫자는 놀이로 꾸민 것. 한 줄 가운데 슬래시 두 개 주석 금지. */
 import { clamp, dist } from '../scene/kit.js';
+import { flagRig } from './art1920.js?v=1';
 import { LOOKS } from './b22.js';
 import { BPATH } from './b23.js';
 
@@ -140,7 +141,7 @@ export default function r2(c) {
       const alive = col.men.filter((m) => m.st === 'walk'), hi = st.timing === 'late' ? st.sX + 6 : st.sX + 30; let inn = 0; for (const m of alive) { const arc = col.s - m.back; if (arc >= st.sJ - 2 && arc <= hi) inn++; } st.inside = alive.length ? inn / alive.length : 0;
       st.ph = 'signal'; st.sigT = 0; S.detOn = false; S.det = 0; S.tension = 0.5; c.setCrouch(false);
       if (by === 'me') ppl.talk(P.yun, { early: '꼬리가 다 들어왔다고? … 좋다, 흰 천을 올려라!', good: '꼬리가 다 들어왔다! — 흰 천을 올려라!', late: '이제야! 앞머리가 코앞이다 — 흰 천!' }[st.timing], 3);
-      P.yun.pose = 'stand'; const g = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.05), new THREE.MeshStandardMaterial({ color: 0xf6f2e6, side: THREE.DoubleSide })); g.position.set(YUN[0] + 0.9, H(YUN[0], YUN[1]) + 3.1, YUN[1]); g.rotation.y = 0.6; const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 3.4, 5), new THREE.MeshStandardMaterial({ color: 0x5a4028 })); pole.position.set(YUN[0] + 0.1, H(YUN[0], YUN[1]) + 1.9, YUN[1]); scene.add(g, pole); st.cloth = g; SFX.flag(); },
+      P.yun.pose = 'stand'; const fr = flagRig(0xf6f2e6), g = fr ? fr.piv : new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.05), new THREE.MeshStandardMaterial({ color: 0xf6f2e6, side: THREE.DoubleSide })); g.position.set(YUN[0] + (fr ? 0.1 : 0.9), H(YUN[0], YUN[1]) + 3.1, YUN[1]); g.rotation.y = 0.6; const pole = fr ? fr.pole : new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 3.4, 5), new THREE.MeshStandardMaterial({ color: 0x5a4028 })); pole.position.set(YUN[0] + 0.1, H(YUN[0], YUN[1]) + 1.9, YUN[1]); scene.add(g, pole); st.cloth = g; SFX.flag(); },
     /* 서봉 깃발 → 세 봉우리 */
     fire() { st.fired = true; const col = st.col; st.ph = 'battle'; st.battleT = 0;
       const lateN = (st.dl.n1.late ? 1 : 0) + (st.dl.e1.late ? 1 : 0);

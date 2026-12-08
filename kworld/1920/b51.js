@@ -12,6 +12,7 @@
    넘기는 값: saved · savedNames · order · helped · grain · b51{ pick, rank, foot, by, led, knock }. 교과서에 나오지 않는 일(싸움 뒤 마을을 뒤진 일)은 멀리서만, 사람이 다치지 않게.
    숫자 · 이름 · 종 · 곳간 · 연기 신호는 놀이로 꾸민 것. 한 줄 가운데 슬래시 두 개 주석 금지. */
 import { clamp, dist, canvasTex, tone } from '../scene/kit.js';
+import { bellRig } from './art1920.js?v=1';
 
 export const START = [182, 272], KANG = [184.5, 267.5], SIGNAL = [206, 116];
 export const D = [42, 84, 120];
@@ -103,12 +104,12 @@ export default function b51(c) {
       v.houses = hs.map(([x, z], i) => ({ i, x, z, dx: x + (x < d.cx ? 5.5 : -5.5), dz: z, knock: d.knock.includes(i), woke: false, ppl: [] }));
       if (k === 'sang') v.chim = c.chimneys.slice(0, 8); else if (k === 'jung') v.chim = c.chimneys.slice(8, 13);
       /* 종: 나무 기둥 둘 · 가로대 · 쇠북(종) · 가로대 위 눈 */
-      const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.9 }), snowM = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 1 });
+      const rig = bellRig(), g = rig ? rig.g : new THREE.Group(), piv = rig ? rig.piv : new THREE.Group(); if (!rig) { const wood = new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.9 }), snowM = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 1 });
       for (const sx of [-0.75, 0.75]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.7, 8), wood); p.position.set(sx, 1.35, 0); p.castShadow = true; g.add(p); }
       const bar = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 0.16), wood); bar.position.y = 2.66; g.add(bar); const cap = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.07, 0.22), snowM); cap.position.y = 2.76; g.add(cap);
-      const piv = new THREE.Group(); piv.position.y = 2.6; g.add(piv);
+      piv.position.y = 2.6; g.add(piv);
       const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 0.56, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.55, roughness: 0.45, side: THREE.DoubleSide })); bm.position.y = -0.36; bm.castShadow = true; piv.add(bm);
-      const top = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 6, 0, 6.283, 0, 1.6), bm.material); top.position.y = -0.08; piv.add(top);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 6, 0, 6.283, 0, 1.6), bm.material); top.position.y = -0.08; piv.add(top); }
       g.position.set(d.bell[0], H(d.bell[0], d.bell[1]), d.bell[1]); g.rotation.y = 0.4; scene.add(g); v.bellM = piv; v.swing = 0;
       /* 곳간: 헛간 · 쌀가마 더미 — 숨기면 가마가 묻히고 짚더미가 덮는다 */
       const shed = c.firstArt('bo_shed', 'cs_loghouse'); if (has(shed)) c.putArt(shed, d.gran[0] - 2.6, d.gran[1], Math.PI / 2, 0.8);

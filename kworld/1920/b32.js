@@ -7,6 +7,7 @@
    넘기는 값: route · routeName · met · council · b32{ taken, spotted, sig, hunters, heard, timeout, assist, chase }. 숫자 · 길 · 사람 · 말은 놀이로 꾸민 것.
    한 줄 가운데 슬래시 두 개 주석 금지(블록 주석만). */
 import { clamp, dist, lerp, canvasTex } from '../scene/kit.js';
+import { sigCloth, knot, model } from './art1920.js?v=1';
 
 const LEN = 600, PICK = 15, VOTE = 25;
 /* 종이 지도(가로 160 · 세로 90 칸): 오른쪽 아래 봉오동에서 왼쪽 위 깊은 숲으로 */
@@ -140,9 +141,9 @@ export default function b32(c) {
     startTree() { st.ph = 'tree'; ch.walkIn(START_B[0], START_B[1], 'go'); const F = c.firstArt;
       card('신호 나무', '이 숲에 다른 부대가 있다고 한다 — 천을 묶은 큰 나무 아래에서 서로 알아본다', 3.6, `지도 판 3/4 · ${NODE_NAME[3]}`);
       const t = c.putArt(F('bo_larch', 'cs_larch', 'bo_pine'), TREE[0] + 0.6, TREE[1] - 3.2, 0.4, 1.0); if (t) { st.props.push(t); st.treeP = [t]; }
-      st.knot = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.9), new THREE.MeshBasicMaterial({ color: 0xc8402e, side: THREE.DoubleSide })); st.knot.position.set(TREE[0] + 0.5, H(TREE[0] + 0.6, TREE[1] - 3.2) + 1.8, TREE[1] - 2.7); scene.add(st.knot); st.props.push(st.knot);
+      st.knot = knot(0xc8402e) || new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.9), new THREE.MeshBasicMaterial({ color: 0xc8402e, side: THREE.DoubleSide })); st.knot.position.set(TREE[0] + 0.5, H(TREE[0] + 0.6, TREE[1] - 3.2) + 1.8, TREE[1] - 2.7); scene.add(st.knot); st.props.push(st.knot);
       P.sc = ppl.cast('scout', SCOUT0[0], SCOUT0[1], Math.PI / 2, { name: '김좌진 부대 척후', role: '척후', shirt: 0x6a6a54, pants: 0x4e4c3e, hat: 'cap', belt: true }); P.sc.pose = 'prone'; P.sc.m.visible = false; P.sc.look = 'me';
-      st.cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.75), new THREE.MeshBasicMaterial({ color: 0xf4f2ec, side: THREE.DoubleSide })); st.cloth.visible = false; scene.add(st.cloth); st.props.push(st.cloth);
+      st.cloth = sigCloth(0xf4f2ec) || new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.75), new THREE.MeshBasicMaterial({ color: 0xf4f2ec, side: THREE.DoubleSide })); st.cloth.visible = false; scene.add(st.cloth); st.props.push(st.cloth);
       st.hsmoke = c.smokeColumn(scene, SMOKE[0], SMOKE[1], { h: 16, col: 0xe2ded6, n: 6, w: 1.3 }); st.smokes.push(st.hsmoke);
       c.addTarget({ id: 'hunt', x: SMOKE[0], get y() { return H(SMOKE[0], SMOKE[1]) + 3; }, z: SMOKE[1], range: 260, need: 0.8, off: () => st.ph !== 'tree' || !st.metScout || st.metHunters, label: () => '가는 연기<small>포수들의 불씨?</small>', line: () => '🔥 동쪽 비탈에 가는 연기 — 포수 무리다', onSeen: () => ch.hunters() });
       c.later(1.4, () => say('천을 묶은 큰 나무(노란 고리)로 가자 — 다른 부대 척후가 천으로 묻는다', null, 3.6)); },
@@ -174,9 +175,11 @@ export default function b32(c) {
       st.fireGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); st.fireGlow.position.set(FIRE[0], H(FIRE[0], FIRE[1]) + 0.9, FIRE[1]); st.fireGlow.scale.set(4.5, 4.5, 1); scene.add(st.fireGlow); st.props.push(st.fireGlow);
       st.fireL = new THREE.PointLight(0xffa050, 30, 20, 1.5); st.fireL.position.set(FIRE[0], H(FIRE[0], FIRE[1]) + 1.6, FIRE[1]); scene.add(st.fireL); st.props.push(st.fireL);
       st.fsmoke = c.smokeColumn(scene, FIRE[0], FIRE[1], { h: 14, col: 0xcfc8be, n: 6, w: 1.2 }); st.smokes.push(st.fsmoke);
+      /* 회의 자리: 그루터기 + 종이 지도(블렌더 모델 — 없으면 예전 그루터기와 그린 종이) */
+      const ms = model('y_map_stump'); if (ms) { ms.position.set(STUMP[0], H(STUMP[0], STUMP[1]), STUMP[1]); scene.add(ms); st.props.push(ms); } else {
       const sm = c.putArt(F('cs_stump', 'bo_log'), STUMP[0], STUMP[1], 0.3, 1.1); if (sm) st.props.push(sm);
       const mapT = canvasTex(128, 96, (g) => { g.fillStyle = '#e8d8b0'; g.fillRect(0, 0, 128, 96); g.strokeStyle = '#7a5a2a'; g.lineWidth = 3; g.strokeRect(3, 3, 122, 90); g.strokeStyle = '#3a6aa0'; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 80); g.bezierCurveTo(40, 60, 70, 70, 118, 20); g.stroke(); g.fillStyle = '#6a4a2a'; for (const [x, y] of [[30, 30], [60, 22], [90, 50]]) { g.beginPath(); g.moveTo(x - 10, y + 8); g.lineTo(x, y - 8); g.lineTo(x + 10, y + 8); g.fill(); } g.fillStyle = '#c03020'; g.beginPath(); g.arc(100, 70, 5, 0, 6.28); g.fill(); });
-      st.paper = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.75), new THREE.MeshLambertMaterial({ map: mapT, side: THREE.DoubleSide })); st.paper.rotation.x = -Math.PI / 2; st.paper.rotation.z = 0.3; st.paper.position.set(STUMP[0], H(STUMP[0], STUMP[1]) + (sm ? 0.62 : 0.3), STUMP[1]); scene.add(st.paper); st.props.push(st.paper);
+      st.paper = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.75), new THREE.MeshLambertMaterial({ map: mapT, side: THREE.DoubleSide })); st.paper.rotation.x = -Math.PI / 2; st.paper.rotation.z = 0.3; st.paper.position.set(STUMP[0], H(STUMP[0], STUMP[1]) + (sm ? 0.62 : 0.3), STUMP[1]); scene.add(st.paper); st.props.push(st.paper); }
       for (const [x, z, r, n] of [[135.5, -47, 0.3, 'cs_tent'], [148.5, -45, -0.4, 'cs_tent_cmd'], [149, -16, 2.7, 'cs_tent']]) { const m = c.putArt(F(n, 'cs_tent'), x, z, r, 1); if (m) st.props.push(m); }
       for (const [x, z, r] of [[137, -27, 0.2], [146.5, -33, -0.6]]) { const m = c.putArt(F('cs_log_fallen', 'bo_log'), x, z, r, 1); if (m) st.props.push(m); }
       /* 두 부대: 북쪽 김좌진 부대 · 남쪽 홍범도 부대(모닥불을 보고 둘러앉음) */

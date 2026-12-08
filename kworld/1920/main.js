@@ -10,28 +10,29 @@ import { seasonTint } from './season.js?v=3';
 import { makeArmy, makeFx, smokeColumn, path, crowd, firstArt } from './enemy.js';
 import { makePeople } from './people.js?v=3';
 import { makeWeather } from './weather.js';
-import { dressWorld, dressVillage, dressRiver, dressSchool, jangseung, chimney, HOUSE, SUMMER_FIELDS } from './dress.js?v=2';
+import { dressWorld, dressVillage, dressRiver, dressSchool, jangseung, chimney, HOUSE, SUMMER_FIELDS } from './dress.js?v=3';
+import { buildWinter, snowOn } from './art1920.js?v=1';
 import { ACTS, ROLES, CHS, BANDS, BAND0, BAND1, BAND3, BAND5, PRESET, PRESET_T, SAVE_KEY, SAVE_V1, V1_ORDER } from './acts.js?v=5';
 import b11 from './b11.js';
 import b12 from './b12.js';
-import b13 from './b13.js';
+import b13 from './b13.js?v=2';
 import b21 from './b21.js';
 import b22 from './b22.js';
 import b23 from './b23.js';
-import b31 from './b31.js';
-import b32 from './b32.js';
-import b51 from './b51.js';
-import b52 from './b52.js';
-import c_v1 from './v1.js';
+import b31 from './b31.js?v=2';
+import b32 from './b32.js?v=2';
+import b51 from './b51.js?v=2';
+import b52 from './b52.js?v=2';
+import c_v1 from './v1.js?v=2';
 import c_v2 from './v2.js';
-import c_v3 from './v3.js';
-import c_v4 from './v4.js';
-import c_v5 from './v5.js';
-import c_r1 from './r1.js';
-import c_r2 from './r2.js';
-import c_r3 from './r3.js';
-import c_r4 from './r4.js';
-import c_r5 from './r5.js';
+import c_v3 from './v3.js?v=2';
+import c_v4 from './v4.js?v=2';
+import c_v5 from './v5.js?v=2';
+import c_r1 from './r1.js?v=2';
+import c_r2 from './r2.js?v=2';
+import c_r3 from './r3.js?v=2';
+import c_r4 from './r4.js?v=2';
+import c_r5 from './r5.js?v=2';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.get('mute') === '1', SEED = +(Q.get('seed') || 1920), LITE = Q.get('lite') === '1' || (navigator.hardwareConcurrency || 8) <= 4;
@@ -57,6 +58,7 @@ addEventListener('resize', resize); resize();
 try { await loadArt('people', 'nature', 'props'); } catch (e) { console.warn('art', e); }
 try { await loadArt('cheongsan', 'cheongsan2'); } catch (e) { console.warn('cheongsan art', e); }
 try { await loadArt('bongo'); } catch (e) { console.warn('bongo art (아직 없음 — 청산리 모델로 대신)', e.message || e); }
+try { await loadArt('y1920'); } catch (e) { console.warn('y1920 art (채우기 모델 — 없으면 예전 코드 도형으로 대신)', e.message || e); }
 try { await loadArt('gando'); } catch (e) { console.warn('gando art (1막 봄 모델 — 없으면 bongo · 네모로 대신)', e.message || e); }
 
 /* ───── 큰 지형 · 물 · 숲 · 마을 ───── */
@@ -71,9 +73,10 @@ dressWorld({ scene, forest, lite: LITE, avoid });
 shadeForestFloor(terrain.mesh, forest.put);
 const FG = new Uint8Array(Math.ceil(MAP_W / 8) * Math.ceil(MAP_H / 8)); for (const [x, z] of forest.put) { const i = Math.floor(x / 8), j = Math.floor(z / 8); if (i >= 0 && j >= 0 && i < MAP_W / 8 && j < MAP_H / 8) FG[j * Math.ceil(MAP_W / 8) + i] = Math.min(255, FG[j * Math.ceil(MAP_W / 8) + i] + 1); }
 const forestAt = (x, z) => { const i = Math.floor(x / 8), j = Math.floor(z / 8); return i >= 0 && j >= 0 && i < MAP_W / 8 && j < MAP_H / 8 ? FG[j * Math.ceil(MAP_W / 8) + i] : 0; };
-const putArt = (n, x, z, ry = 0, s = 1, tints) => { if (!n) return null; const m = art(n, tints); if (!m || (m.isMesh && !m.geometry.attributes.position)) return null; m.position.set(x, Math.min(Hq(x, z), Hq(x + 2.2, z), Hq(x - 2.2, z), Hq(x, z + 2.2), Hq(x, z - 2.2)) - 0.1, z); m.rotation.y = ry; m.scale.setScalar(s); scene.add(m); return m; };
+const SNOWREC = []; let snowRec = true, snowAuto = false;   /* 마을을 꾸밀 때 세운 것(겨울에 눈을 얹을 자리) · 5막의 장이 세우는 것에는 바로 눈을 얹는다 */
+const putArt = (n, x, z, ry = 0, s = 1, tints) => { if (!n) return null; const m = art(n, tints); if (!m || (m.isMesh && !m.geometry.attributes.position)) return null; m.position.set(x, Math.min(Hq(x, z), Hq(x + 2.2, z), Hq(x - 2.2, z), Hq(x, z + 2.2), Hq(x, z - 2.2)) - 0.1, z); m.rotation.y = ry; m.scale.setScalar(s); scene.add(m); if (snowRec) SNOWREC.push([n, x, m.position.y, z, s, ry]); else if (snowAuto) snowOn(m, n); return m; };
 dressVillage(putArt, VILLAGES.gang, { seed: 2 }); dressVillage(putArt, VILLAGES.ha, { seed: 3 }); dressVillage(putArt, VILLAGES.jung, { seed: 4 }); dressVillage(putArt, VILLAGES.sang, { seed: 5, well: [184, 198], big: true });
-dressRiver(putArt, scene); dressSchool(putArt);
+dressRiver(putArt, scene); dressSchool(putArt); snowRec = false;
 const JANG = [172, 300]; jangseung(scene, JANG[0], JANG[1], 0);
 const chimneys = VILLAGES.sang.map(([x, z]) => chimney(scene, x + 1, z - 1));
 for (const [x, z] of VILLAGES.jung) chimneys.push(chimney(scene, x + 1, z - 1));
@@ -111,6 +114,8 @@ const TK = { C: '숙이기', F: '깃발', Space: '보기(꾹)' };
 function touchKeys(s) { if (!ctl.isTouch || typeof s !== 'string') return s; return s.replace(/<kbd>(C|F|Space)<\/kbd>/g, (m, k) => `<kbd>${TK[k]}</kbd>`).replace(/(^|[\s(])(C|F|Space)(?=$|[\s),!.]|\s?로)/g, (m, a, k) => a + '「' + TK[k] + '」'); }
 const say = (t, ...r) => say0(touchKeys(t), ...r);
 const ctl = controls(S, say);
+let WIN = null;   /* 겨울 눈 겹(5막에 처음 들어갈 때 한 번 만든다 — 지붕 · 낟가리 · 장독 · 바위 · 덤불 위) */
+function winterSnow(on) { if (on && !WIN) { try { WIN = buildWinter({ scene, forest, placed: SNOWREC, lite: LITE }); if (BASE) for (const o of WIN.all) BASE.add(o); } catch (e) { console.warn('winter snow', e); WIN = { all: [], set() {}, lod() {} }; } } if (WIN) WIN.set(on); }
 let CH = null, TL = [], curTask = null, BASE = null, timers = [];   /* 장 안 시간으로 미루기(장이 바뀌면 지운다) */
 /* 발 디딘 높이: 장이 정한 바닥(얼음장 위처럼)이 있으면 그것, 없으면 땅 */
 const gy = (x, z) => { const g = CH && CH.ground ? CH.ground(x, z) : null; return g != null ? g : Hq(x, z); };
@@ -243,8 +248,8 @@ function startChapter(i, fromSave) {
   army.reset(); ppl.clear(); clearPads(); targets = []; $('spot').style.display = 'none'; S.mode = 'play'; if (CH && CH.dispose) CH.dispose();
   if (!BASE) BASE = new Set(scene.children); else for (const o of [...scene.children]) if (!BASE.has(o)) scene.remove(o);
   $('cmd').style.opacity = 0; cmdT = 0; $('say').style.opacity = 0; S.sayT = 0; $('title').classList.remove('on'); $('title').innerHTML = ''; document.body.classList.remove('titling');
-  S.frozen = false; weather.clear(); setLight(DAY); for (const c of chimneys) c.on = true; seasonTint(terrain.mesh, terrain.grid, CHS[i].act === 1 ? 1 : CHS[i].act === 3 || CHS[i].act === 4 ? 2 : CHS[i].act === 5 ? 3 : 0); water.mesh.visible = true; for (const m of SUMMER_FIELDS) if (m) m.visible = CHS[i].act === 2; if (forest.season) forest.season(CHS[i].act === 3 || CHS[i].act === 4 ? 2 : CHS[i].act === 5 ? 3 : 0);
-  const C0 = CHS[i]; S.role = ROLE(C0); outfit(S.role); CH = MODS[C0.id](ctxFor()); CH.start(fromSave);
+  S.frozen = false; weather.clear(); setLight(DAY); for (const c of chimneys) c.on = true; seasonTint(terrain.mesh, terrain.grid, CHS[i].act === 1 ? 1 : CHS[i].act === 3 || CHS[i].act === 4 ? 2 : CHS[i].act === 5 ? 3 : 0); water.mesh.visible = true; for (const m of SUMMER_FIELDS) if (m) m.visible = CHS[i].act === 2; if (forest.season) forest.season(CHS[i].act === 3 || CHS[i].act === 4 ? 2 : CHS[i].act === 5 ? 3 : 0); winterSnow(CHS[i].act === 5); snowAuto = CHS[i].act === 5;
+  const C0 = CHS[i]; S.role = ROLE(C0); outfit(S.role); CH = MODS[C0.id](ctxFor()); CH.start(fromSave); if (WIN) WIN.lod(true);
   S.yaw = S.yawT = CH.yaw != null ? CH.yaw : 0; $('time').firstChild.textContent = CH.when + ' ';
   card(`${C0.act}막 ${C0.n}장 · ${CH.title}`, CH.place + ' — ' + CH.when, 4, `${ACTS[C0.act - 1].season} · ${ACTS[C0.act - 1].name}`); refreshTasks(); hud(); place(0);
 }
@@ -470,13 +475,13 @@ function place(dt) {
   for (const k in pads) if (pads[k].m.visible) pads[k].m.material.opacity = 0.6 + 0.3 * Math.sin(S.t * 4);
   $('jobl').textContent = play ? S.jobLabel : ''; $('jobl').style.display = play && S.jobLabel ? 'block' : 'none';
   const fp = S.mode === 'title' ? [cam.position.x, cam.position.z - 60] : [S.px, S.pz], fxp = Math.round(fp[0] / 6) * 6, fzp = Math.round(fp[1] / 6) * 6, fy = Hq(fxp, fzp); sun.position.set(fxp + (CH && CH.sunOff ? CH.sunOff[0] : -50), fy + (CH && CH.sunOff ? CH.sunOff[1] : 80), fzp + (CH && CH.sunOff ? CH.sunOff[2] : 40)); sun.target.position.set(fxp, fy, fzp);
-  sky.update(cam, dt || 0); if (Math.floor(S.t * 4) !== Math.floor((S.t - (dt || 0.016)) * 4) || !dt) forest.lod(fp[0], fp[1], S.scoping ? 2.4 : S.mode === 'title' ? 1.6 : 1);
+  sky.update(cam, dt || 0); if (Math.floor(S.t * 4) !== Math.floor((S.t - (dt || 0.016)) * 4) || !dt) { forest.lod(fp[0], fp[1], S.scoping ? 2.4 : S.mode === 'title' ? 1.6 : 1); if (WIN) WIN.lod(); }
   if (play && CH) { const len = CH.len || 1, k = clamp(1 - S.cht / len, 0, 1); $('time').querySelector('i').style.width = (CH.timeK ? CH.timeK() : k) * 100 + '%'; }
 }
 
 /* ───── 첫 화면: 다섯 막 · 자리 셋 · 이어서 하기 ───── */
 function showTitle() {
-  S.mode = 'title'; if (CH && CH.dispose) CH.dispose(); CH = null; seasonTint(terrain.mesh, terrain.grid, 0); for (const m of SUMMER_FIELDS) if (m) m.visible = true; if (forest.season) forest.season(0); army.reset(); ppl.clear(); clearPads(); weather.clear(); setLight({ ...DAY, sun: [0xffd9a0, 2.2], sky: [0x5a96d8, 0xf2dcc0, 0xffd090, [-0.7, 0.18, 0.2], 0.7], fog: [0xe6d8c4, 160, 700] }); S.px = 180; S.pz = 600;
+  S.mode = 'title'; if (CH && CH.dispose) CH.dispose(); CH = null; seasonTint(terrain.mesh, terrain.grid, 0); for (const m of SUMMER_FIELDS) if (m) m.visible = true; if (forest.season) forest.season(0); winterSnow(false); snowAuto = false; army.reset(); ppl.clear(); clearPads(); weather.clear(); setLight({ ...DAY, sun: [0xffd9a0, 2.2], sky: [0x5a96d8, 0xf2dcc0, 0xffd090, [-0.7, 0.18, 0.2], 0.7], fog: [0xe6d8c4, 160, 700] }); S.px = 180; S.pz = 600;
   if (BASE) for (const o of [...scene.children]) if (!BASE.has(o)) scene.remove(o);
   document.body.classList.add('titling'); $('ov').style.display = 'none';
   const d = readSave(), A2 = a2(), A3 = a3(), A4 = a4(), AY = (() => { try { return JSON.parse(localStorage.getItem('kworld_1920_year_v1') || 'null'); } catch (e) { return null; } })(), d1 = a1();

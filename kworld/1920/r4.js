@@ -10,6 +10,7 @@
    넘기는 값: S.tags.r4 { head, ok, late, route, routeName, by(me · seok), told(me · seok), arriveT, left, caught, hid, seen, slips }.
    띠: 👥 부대(쪽지가 제때 → 능선이 버틴다) · 👣 흔적(검문에서 붙잡힘 · 망원경에 들킴). 사람 이름 · 말 · 길 · 숫자는 놀이로 꾸민 것. 한 줄 가운데 슬래시 두 개 주석 금지. */
 import { clamp, dist } from '../scene/kit.js';
+import { tubRig } from './art1920.js?v=1';
 
 export const START = [194, 388], TUB = [197, 385], BASKET = [200.6, 387.4], POT = [203.6, 380.6];
 export const ROCK = [256, 380], SOT = [258.2, 378.8], DAD0 = [257.6, 371.6], DADR = [254.4, 377.4];
@@ -75,7 +76,7 @@ export default function r4(c) {
     /* 마당(함지박 · 광주리 · 가마솥) — 마을 사람 자리 4막과 같은 자리 */
     dressYard() { const wood = new THREE.MeshStandardMaterial({ color: 0x9a6a3a, roughness: 0.85 }), rice = new THREE.MeshStandardMaterial({ color: 0xfbf8ee, roughness: 0.7 });
       if (c.ART.ga_mat) c.putArt('ga_mat', TUB[0] + 0.4, TUB[1], 0.2, 1.2);
-      const tub = new THREE.Group(), tb = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.8, 0.4, 22), wood); tb.position.y = 0.2; tub.add(tb); const tr = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.05, 22), rice); tr.position.y = 0.39; tub.add(tr); tub.position.set(TUB[0], H(TUB[0], TUB[1]) + 0.05, TUB[1]); scene.add(tub);
+      const tg = tubRig(), tub = tg ? tg.tub : new THREE.Group(); if (!tg) { const tb = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.8, 0.4, 22), wood); tb.position.y = 0.2; tub.add(tb); const tr = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.05, 22), rice); tr.position.y = 0.39; tub.add(tr); } tub.position.set(TUB[0], H(TUB[0], TUB[1]) + 0.05, TUB[1]); scene.add(tub);
       const bk = c.firstArt('bo_rice_ball_basket', 'basket'); if (c.ART[bk]) c.putArt(bk, BASKET[0], BASKET[1], 0.4, 1.2);
       const pot = c.firstArt('gamasot', 'cs_tripod_pot', 'pot_plain'); if (c.ART[pot]) c.putArt(pot, POT[0], POT[1], 0, 1.1);
       st.potSmoke = c.smokeColumn(scene, POT[0], POT[1], { h: 26, col: 0xd8d4cc, n: 10, w: 2.2 });

@@ -8,6 +8,7 @@
    넘기는 값: S.tags.r1 { head, ok, loads, loadAll, seen, lost, late, marks, hid, bong } · S.tags.seok = 1(석이가 함께 왔다) · S.tags.bong(봉이에게 한 말 hush · brag · farm).
    띠: 👥 부대(쪽지가 제때 · 짐이 다) · 🎯 탄약(나른 짐) · 👣 흔적(들킴 · 날이 샘 · 봉이에게 자랑) · 🏘 마을(아무도 안 잃고 안 들킴). 숫자는 놀이로 꾸민 것. */
 import { clamp, dist } from '../scene/kit.js';
+import { cutMark } from './art1920.js?v=1';
 
 export const PASS = [138, 30], DAD = [139.5, 24.5], SB = [185, 232], TEACH = [182.5, 230.2];
 export const ROAD = [[138, 22], [140, 52], [146, 98], [152, 118], [160, 136], [184, 172], [184, 216], [186, 242]];   /* 큰길(골짜기 바닥) */
@@ -58,7 +59,7 @@ export default function r1(c) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.position.set(x, y, z); s.scale.set(sc, sc, 1); scene.add(s); st.lights.push(s); return s; },
     dress() { const F = c.firstArt, put1 = (n, x, z, ry, s) => (n && ART[n] ? c.putArt(n, x, z, ry, s) : null);
       /* 칼자국 나무: 자작나무 + 하얀 칼자국(가까이 가야 보인다) */
-      st.cuts = MARKS.map(([x, z], i) => { put1(F('bo_birch', 'cs_birch'), x + 1.3, z - 0.4, i * 1.7, 1.05); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff6e0, side: THREE.DoubleSide, fog: false })); m.position.set(x + 0.9, H(x + 1.3, z - 0.4) + 1.5, z - 0.4); m.rotation.y = Math.PI / 2; m.visible = false; scene.add(m); st.lights.push(m); m.userData.g = ch.glow(x + 0.8, H(x + 1.3, z - 0.4) + 1.5, z - 0.4, 0xeaf4ff, 1.6); m.userData.g.visible = false; return m; });
+      st.cuts = MARKS.map(([x, z], i) => { put1(F('bo_birch', 'cs_birch'), x + 1.3, z - 0.4, i * 1.7, 1.05); const cm = cutMark(), m = cm || new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff6e0, side: THREE.DoubleSide, fog: false })); m.position.set(x + 0.9, H(x + 1.3, z - 0.4) + 1.5, z - 0.4); m.rotation.y = cm ? -Math.PI / 2 : Math.PI / 2; m.visible = false; scene.add(m); st.lights.push(m); m.userData.g = ch.glow(x + 0.8, H(x + 1.3, z - 0.4) + 1.5, z - 0.4, 0xeaf4ff, 1.6); m.userData.g.visible = false; return m; });
       const rk = F('bo_rock_c', 'cs_rocks'); for (const h of HIDES.slice(0, 3)) put1(rk, h.x - 2.2, h.z + 0.6, h.x, 1.25);
       put1(F('ga_azalea', 'cs_bush_dry'), HIDES[3].x - 2, HIDES[3].z, 0.4, 1.3); put1(F('ga_azalea_b', 'ga_azalea'), HIDES[3].x - 1.2, HIDES[3].z + 1.8, 1.4, 1.1);
       put1(F('cs_haystack', 'bo_stack'), HIDES[4].x - 2.3, HIDES[4].z + 0.4, 0.3, 1);

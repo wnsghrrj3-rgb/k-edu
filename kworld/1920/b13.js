@@ -7,6 +7,7 @@
    짐을 어디서 구했는지는 교과서에 나오지 않아 놀이에서도 말하지 않는다(설계 B-10).
    넘기는 값: train(0~3) · loads/loadAll · watch · 부대(훈련) · 탄약(짐). 숫자는 놀이로 꾸민 것. */
 import { clamp, dist } from '../scene/kit.js';
+import { sigCloth } from './art1920.js?v=1';
 
 export const YARD = [190, 248], SLOT = [176, 252], SIGP = [190, 254], SIGT = [232, 232], PASS = [138, 22], REST = [146, 98], SCHOOLP = [190, 246];
 export const DRILL = [[172, 262], [172, 254], [208, 252], [209, 264], [172, 262]];   /* 학교 건물 앞마당을 도는 길 */
@@ -34,7 +35,7 @@ export default function b13(c) {
       if (S.tags.seok !== 0) { P.seok = ppl.cast('seok', SL[0] + 2, SL[1] + 3, Math.PI); }
       st.rec = []; for (let i = 0; i < 3; i++) st.rec.push(army.iaS[i % 3].add({ x: SL[0] + 1 + i * 1.6, z: SL[1] - 2, ry: Math.PI }));
       st.stakes = MARKS.map(([x, z]) => c.putArt(c.firstArt('ga_stake', 'bo_signal_flag'), x, z, 0, 1));
-      st.cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.75), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); st.cloth.visible = false; scene.add(st.cloth);
+      st.cloth = sigCloth(0xffffff) || new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.75), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); st.cloth.visible = false; scene.add(st.cloth);
       pad('slot', SL[0], SL[1], 0xffcf4d, 1.8); pad('sigp', SIGP[0], SIGP[1], 0xffcf4d, 2); pad('yun', 0, 0, 0xffcf4d, 1.8);
       MARKS.forEach((m, i) => pad('m' + i, m[0], m[1], 0x8ad0ff, 2.4));
       c.addTarget({ id: 'yun', get x() { return P.yun.x; }, get y() { return H(P.yun.x, P.yun.z) + 2; }, get z() { return P.yun.z; }, range: 200, need: 0.2, off: () => st.ph !== 'signal', label: () => ch.clothName(), line: () => `🚩 교관의 천 — ${ch.clothName()}`, cls: 'seen' });

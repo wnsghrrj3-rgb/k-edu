@@ -8,6 +8,7 @@
         · 구장이 찾아오고 · 어머니가 바구니를 나눠 주고(마을 −1) · 구장이 사람들을 데려가고 · 박 선생이 쌀을 받으러 온다.
    넘기는 값: S.tags.v1 { head, ok, rice, gave, lesson, peddler, reported, bong, shoes, fed, led, help } · 함께 읽는 값 rice · peddler · seok(석이를 맞았다) · bong. 숫자는 놀이로 꾸민 것. */
 import { clamp, dist } from '../scene/kit.js';
+import { model } from './art1920.js?v=1';
 
 const YARD = [190, 248], ENTR = [177.5, 282.5], FIELD = [222, 222], LEN = 720;
 const MY = 6, GU = 0, BOK = 1, KIM = 2, EMPTY = 3;
@@ -60,7 +61,7 @@ export default function v1(c) {
       st.nc = NC.map((n, i) => { const p = ppl.cast(n.k, n.x, n.z, Math.PI / 2, n.k === 'seok' ? {} : { name: n.name, role: '강을 건너온 사람', shirt: i === 1 ? 0xd8d0c0 : 0xb8b0a0, pants: 0x8a8678 }); p.quiet = true; p.pose = 'kneel'; p.m.visible = false; p.speed = 2.6; return { ...n, i, p, food: false, shoe: false }; });
       P.child = ppl.cast('kid', NC[1].x - 1.1, NC[1].z + 0.4, Math.PI, { name: '아주머니의 아이', small: 0.56, speed: 2.6 }); P.child.quiet = true; P.child.pose = 'kneel'; P.child.m.visible = false;
       /* 바구니(들고 다닐 때만) */
-      st.basketM = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.18, 0.28, 10), new THREE.MeshStandardMaterial({ color: 0xa8844e, roughness: 0.9 })); st.basketM.position.set(0.42, 0.85, 0.18); st.basketM.visible = false; if (c.me) c.me.add(st.basketM);
+      st.basketM = model('y_hand_basket') || new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.18, 0.28, 10), new THREE.MeshStandardMaterial({ color: 0xa8844e, roughness: 0.9 })); st.basketM.position.set(0.42, 0.85, 0.18); st.basketM.visible = false; if (c.me) c.me.add(st.basketM);
       c.later(0.8, () => ppl.talk(P.mom, '구장 댁에서 집집이 쌀을 모은단다. 우리 집 몫부터 가져가렴.', 4.4));
       c.later(5.4, () => say('오늘은 상촌이 쌀을 모으는 날 — 어머니(노란 고리) 곁에 가만히 서자', null, 4));
     },

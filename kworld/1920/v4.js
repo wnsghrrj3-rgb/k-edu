@@ -10,6 +10,7 @@
    넘기는 값: S.tags.v4 { head, ok, made, delivered, mine, broke, spilled, route, routeName, late, carrier, water, pot, bok, arriveT }.
    이름 · 길 · 숫자는 놀이로 꾸민 것. 한 줄 가운데 슬래시 두 개 주석 금지. */
 import { clamp, dist } from '../scene/kit.js';
+import { model, tubRig } from './art1920.js?v=1';
 
 export const START = [191, 379], TUB = [197, 385], SALT = [193.8, 382.6], BASKET = [200.6, 387.4], POT = [203.6, 380.6], WELL = [185.5, 399], FORK = [214, 386], DROP = [256, 380];
 export const ROUTE = {
@@ -53,14 +54,14 @@ export default function v4(c) {
     dressYard() {
       const wood = new THREE.MeshStandardMaterial({ color: 0x9a6a3a, roughness: 0.85 }), rice = new THREE.MeshStandardMaterial({ color: 0xfbf8ee, roughness: 0.7 }), straw = new THREE.MeshStandardMaterial({ color: 0xc8a660, roughness: 0.9, side: THREE.DoubleSide });
       if (c.ART.ga_mat) c.putArt('ga_mat', TUB[0] + 0.4, TUB[1], 0.2, 1.2);
-      const tub = new THREE.Group(); const tb = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.8, 0.4, 22), wood); tb.position.y = 0.2; tub.add(tb); const tr = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.05, 22), rice); tr.position.y = 0.39; tub.add(tr); st.tubRice = tr;
+      const tg = tubRig(), tub = tg ? tg.tub : new THREE.Group(); if (tg) st.tubRice = tg.rice; else { const tb = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.8, 0.4, 22), wood); tb.position.y = 0.2; tub.add(tb); const tr = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.05, 22), rice); tr.position.y = 0.39; tub.add(tr); st.tubRice = tr; }
       tub.position.set(TUB[0], H(TUB[0], TUB[1]) + 0.05, TUB[1]); scene.add(tub);
-      const salt = new THREE.Group(); const sb = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.34, 0.26, 14), new THREE.MeshStandardMaterial({ color: 0x8a8c90, roughness: 0.6 })); sb.position.y = 0.13; salt.add(sb); const sw = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.02, 14), new THREE.MeshStandardMaterial({ color: 0x7ab8e8, roughness: 0.15 })); sw.position.y = 0.25; salt.add(sw);
+      const salt = new THREE.Group(), sbm = model('y_salt_bowl'); if (sbm) salt.add(sbm); else { const sb = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.34, 0.26, 14), new THREE.MeshStandardMaterial({ color: 0x8a8c90, roughness: 0.6 })); sb.position.y = 0.13; salt.add(sb); const sw = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.02, 14), new THREE.MeshStandardMaterial({ color: 0x7ab8e8, roughness: 0.15 })); sw.position.y = 0.25; salt.add(sw); }
       salt.position.set(SALT[0] + 0.7, H(SALT[0], SALT[1]) + 0.05, SALT[1] + 0.5); scene.add(salt);
       /* 광주리: 짚 둥치 + 주먹밥 스물넷(보이는 수 = 뭉친 수) */
-      const bk = new THREE.Group(); const side = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.38, 0.3, 18, 1, true), straw); side.position.y = 0.15; bk.add(side); const bot = new THREE.Mesh(new THREE.CircleGeometry(0.38, 18), straw); bot.rotation.x = -Math.PI / 2; bot.position.y = 0.02; bk.add(bot);
+      const bk = new THREE.Group(), bkm = model('y_basket_wide'); if (bkm) bk.add(bkm); else { const side = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.38, 0.3, 18, 1, true), straw); side.position.y = 0.15; bk.add(side); const bot = new THREE.Mesh(new THREE.CircleGeometry(0.38, 18), straw); bot.rotation.x = -Math.PI / 2; bot.position.y = 0.02; bk.add(bot); }
       st.balls = []; const bg = new THREE.SphereGeometry(0.1, 10, 8);
-      for (let i = 0; i < FULL; i++) { const lay = Math.floor(i / 8), j = i % 8, r = lay === 2 ? (j < 4 ? 0.13 : 0.05) : j < 6 ? 0.26 : 0.1, a = (j / (j < 6 ? 6 : 2)) * Math.PI * 2 + lay * 0.5; const b = new THREE.Mesh(bg, rice); b.scale.y = 0.82; b.position.set(Math.cos(a) * r, 0.1 + lay * 0.12, Math.sin(a) * r); b.visible = false; b.castShadow = true; bk.add(b); st.balls.push(b); }
+      for (let i = 0; i < FULL; i++) { const lay = Math.floor(i / 8), j = i % 8, r = lay === 2 ? (j < 4 ? 0.13 : 0.05) : j < 6 ? 0.26 : 0.1, a = (j / (j < 6 ? 6 : 2)) * Math.PI * 2 + lay * 0.5; const rb = model('y_riceball'), b = rb || new THREE.Mesh(bg, rice); if (!rb) b.scale.y = 0.82; b.position.set(Math.cos(a) * r, 0.1 + lay * 0.12, Math.sin(a) * r); b.visible = false; b.castShadow = true; bk.add(b); st.balls.push(b); }
       bk.position.set(BASKET[0], H(BASKET[0], BASKET[1]) + 0.03, BASKET[1]); bk.scale.setScalar(1.6); scene.add(bk); st.basket = bk;
       const pot = c.firstArt('gamasot', 'cs_tripod_pot', 'pot_plain'); if (c.ART[pot]) c.putArt(pot, POT[0], POT[1], 0, 1.1);
       if (c.ART.firewood) c.putArt('firewood', POT[0] + 0.2, POT[1] + 1.4, 0.6, 0.9);
@@ -69,7 +70,7 @@ export default function v4(c) {
       if (c.ART.jangdok) c.putArt('jangdok', POT[0] + 2.4, POT[1] - 2.2, 0, 1);
       if (c.ART.soban) c.putArt('soban', TUB[0] - 0.4, TUB[1] + 1.6, 0.4, 1);
       /* 물동이(우물에서 들면 내 손에) */
-      const jar = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.6 })); jar.scale.y = 1.15; jar.visible = false; scene.add(jar); st.jar = jar;
+      const jm = model('y_water_jar'), jar = jm || new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.6 })); if (!jm) jar.scale.y = 1.15; jar.visible = false; scene.add(jar); st.jar = jar;
     },
     /* 비탈: 소 길은 훤히 난 흙길(띠) · 비탈 지름길은 소나무와 바위 사이 */
     dressSlope() {

@@ -57,6 +57,8 @@ export function dressSchool(putArt) { const n = F('bo_school'); if (n) putArt(n,
 
 /* 장승(상촌 어귀 표지) — 모델 없이 나무 기둥 둘 + 얼굴 그림 */
 export function jangseung(scene, x, z, ry = 0) {
+  /* 블렌더 장승 한 쌍(y1920.glb) — 없으면 아래 예전 기둥 */
+  if (ART.y_jangseung_a && ART.y_jangseung_b) { const grp = new THREE.Group(); [['y_jangseung_a', -1.4, 0.16], ['y_jangseung_b', 1.4, -0.16]].forEach(([n, dx, a]) => { const m = new THREE.Mesh(artGeo(n), artMat); m.position.x = dx; m.rotation.y = a; m.castShadow = true; m.receiveShadow = true; grp.add(m); }); grp.position.set(x, Hq(x, z), z); grp.rotation.y = ry; scene.add(grp); return grp; }
   const tex = canvasTex(64, 256, (g) => { g.fillStyle = '#8a6a48'; g.fillRect(0, 0, 64, 256); g.fillStyle = '#5a3e26'; for (let i = 0; i < 30; i++) g.fillRect(Math.random() * 64, Math.random() * 256, 1, 20 + Math.random() * 40); g.fillStyle = '#2a1a10'; g.beginPath(); g.ellipse(20, 60, 7, 9, 0, 0, 6.28); g.ellipse(44, 60, 7, 9, 0, 0, 6.28); g.fill(); g.fillStyle = '#f0e6d0'; g.fillRect(16, 96, 32, 10); g.fillStyle = '#2a1a10'; for (let i = 0; i < 4; i++) g.fillRect(19 + i * 7, 96, 2, 10); g.fillStyle = '#c03a2a'; g.fillRect(8, 10, 48, 22); g.fillStyle = '#1e1a14'; g.font = 'bold 20px serif'; g.fillText('天', 22, 180); g.fillText('下', 22, 210); });
   tex.colorSpace = THREE.SRGBColorSpace; const grp = new THREE.Group();
   for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 3.2, 10), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })); m.position.set(s * 1.4, 1.6, 0); m.castShadow = true; grp.add(m); const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.9 })); hat.position.set(s * 1.4, 3.25, 0); grp.add(hat); }

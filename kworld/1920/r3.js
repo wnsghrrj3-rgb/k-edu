@@ -11,6 +11,7 @@
    띠: 👥 부대(제때 → 곧장 숲으로) · 👣 흔적(검문에서 들킴 · 둘러댄 말 · 쪽지) · 🍚 배고픔(기다림 · 약초 국거리).
    사람 이름 · 검문 · 나무꾼 · 신호 나무 · 쪽지와 그 말 · 숫자는 놀이로 꾸민 것. 한 줄 가운데 슬래시 두 개 주석 금지(블록 주석만). */
 import { clamp, dist, lerp, canvasTex } from '../scene/kit.js';
+import { sigCloth, knot, model } from './art1920.js?v=1';
 
 /* 숲길(봉오동 지도 북쪽 산길 → 고개 너머). 북쪽 = z 가 작아지는 쪽 */
 export const START = [147, 96.5], FORK = [141.9, 70], W = [140, 39.5], TALK1 = [140, 45], TALK2 = [140, 34], TREE = [141.6, 4], SCOUT0 = [131.2, -4.5], CLEAR = [140.5, -40];
@@ -91,10 +92,10 @@ export default function r3(c) {
       put1(F('cs_log_fallen', 'bo_log'), HIDES[3].x - 1.5, HIDES[3].z, 1.4, 1.1);
       for (const [x, z, n] of [[147.6, 57, 'bo_fern'], [150.4, 46, 'cs_bush_dry'], [151.2, 34.5, 'bo_fern'], [148.2, 25.5, 'bo_bush_b']]) put1(F(n, 'bo_bush', 'cs_bush_dry'), x, z, x, 0.9);
       /* 검문: 가로막대(나무 기둥 둘 + 막대) · 초소 */
-      const wood = new THREE.MeshStandardMaterial({ color: 0x6a4a2c, roughness: 0.9 }), post = (x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.25, 0.28), wood); m.position.set(x, H(x, z) + 0.62, z); scene.add(m); add(m); };
+      const wood = new THREE.MeshStandardMaterial({ color: 0x6a4a2c, roughness: 0.9 }), post = (x, z) => { const pm = model('y_gate_post'), m = pm || new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.25, 0.28), wood); m.position.set(x, H(x, z) + (pm ? 0 : 0.62), z); scene.add(m); add(m); };
       post(132.2, 40); post(146.4, 40);
-      const piv = new THREE.Group(); piv.position.set(132.2, H(132.2, 40) + 1.12, 40); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 14.4, 6), new THREE.MeshStandardMaterial({ color: 0xd8c8a0, roughness: 0.8 })); pole.rotation.z = Math.PI / 2; pole.position.x = 7.2; piv.add(pole);
-      for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0x3a3430 })); b.rotation.z = Math.PI / 2; b.position.x = 1.6 + i * 2.8; piv.add(b); }
+      const piv = new THREE.Group(); piv.position.set(132.2, H(132.2, 40) + 1.12, 40); const gb = model('y_gate_bar'); if (gb) piv.add(gb); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 14.4, 6), new THREE.MeshStandardMaterial({ color: 0xd8c8a0, roughness: 0.8 })); pole.rotation.z = Math.PI / 2; pole.position.x = 7.2; if (!gb) piv.add(pole);
+      for (let i = 0; i < 5 && !gb; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0x3a3430 })); b.rotation.z = Math.PI / 2; b.position.x = 1.6 + i * 2.8; piv.add(b); }
       scene.add(piv); add(piv); st.pole = piv;
       put1(F('ga_guardpost', 'bo_shed', 'cs_loghouse'), 133, 33.5, Math.PI / 2, ART.ga_guardpost ? 0.9 : 0.6);
       put1(F('cs_rocks', 'bo_rock_c'), 130.6, 44, 1.2, 1.4); put1(F('bo_cliff', 'cs_rocks'), 129.6, 36, 0.3, 0.8);
@@ -105,8 +106,8 @@ export default function r3(c) {
       st.herbG = HERBS.map((h) => { put1(F('bo_fern', 'bo_grass', 'cs_grass_dry'), h.x, h.z, h.x, 0.8); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ch.glowTex(), color: h.k === 'omi' ? 0xff6050 : 0xeaffb0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.position.set(h.x, H(h.x, h.z) + 0.5, h.z); s.scale.set(1.3, 1.3, 1); scene.add(s); add(s); return s; });
       /* 신호 나무 + 붉은 천 매듭 */
       put1(F('bo_larch', 'cs_larch', 'bo_pine'), TREE[0] + 0.6, TREE[1] - 3.2, 0.4, 1.0);
-      st.knot = add(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.9), new THREE.MeshBasicMaterial({ color: 0xc8402e, side: THREE.DoubleSide }))); st.knot.position.set(TREE[0] + 0.5, H(TREE[0] + 0.6, TREE[1] - 3.2) + 1.8, TREE[1] - 2.7); scene.add(st.knot);
-      st.cloth = add(new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.75), new THREE.MeshBasicMaterial({ color: 0xf4f2ec, side: THREE.DoubleSide }))); st.cloth.visible = false; scene.add(st.cloth);
+      st.knot = add(knot(0xc8402e) || new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.9), new THREE.MeshBasicMaterial({ color: 0xc8402e, side: THREE.DoubleSide }))); st.knot.position.set(TREE[0] + 0.5, H(TREE[0] + 0.6, TREE[1] - 3.2) + 1.8, TREE[1] - 2.7); scene.add(st.knot);
+      st.cloth = add(sigCloth(0xf4f2ec) || new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.75), new THREE.MeshBasicMaterial({ color: 0xf4f2ec, side: THREE.DoubleSide }))); st.cloth.visible = false; scene.add(st.cloth);
       /* 빈터의 연기 하나(멀리) */
       st.smokes.push(c.smokeColumn(scene, CLEAR[0], CLEAR[1], { h: 24, col: 0xd8d2c8, n: 8, w: 2.2 }));
       /* 군인이 보는 쪽(땅 위 엷은 부채꼴 둘: 남쪽 · 북쪽) */

@@ -16,6 +16,7 @@
    띠: 🏘 마을(제때 알림 · 불러 온 사람) · 👥 부대(표시 · 제때 돌아옴 · 줄 이끌기) · 🍚 배고픔(작별 감자).
    교과서에 나오지 않는 일(싸움 뒤 마을을 뒤진 일)은 멀리서만, 사람이 다치지 않게. 이름 · 마을 일 · 갈림길 · 표시 막대 · 말 · 숫자는 놀이로 꾸민 것. 한 줄 가운데 슬래시 두 개 주석 금지. */
 import { clamp, dist, canvasTex, tone } from '../scene/kit.js';
+import { bellRig, model } from './art1920.js?v=1';
 
 export const START = [181, 277], DAD0 = [183.6, 274.6], FDOOR = [183.4, 234.4], FRIEND = [184.2, 232.2];
 /* 마을 둘: 종 · 산길 · 혼자 못 걷는 사람 · 업어 갈 사람(멀리서 일하고 있다) · 늦으면 연기가 오르는 자리 */
@@ -105,11 +106,11 @@ export default function r5(c) {
       for (let i = 0; i < F.N; i++) { let y = F.sd[i * 3 + 1] - (0.9 + (i % 5) * 0.12) * fall * dt; if (y < 0) y += F.HH; F.sd[i * 3 + 1] = y; const o = i * 3; F.pos[o] = cm.x + F.sd[o] + Math.sin(S.t * 0.7 + i) * 0.4 + w * (y / F.HH) * 2; F.pos[o + 1] = cm.y - 14 + y; F.pos[o + 2] = cm.z + F.sd[o + 2]; }
       F.g.attributes.position.needsUpdate = true; },
     /* 종(나무 기둥 둘 · 가로대 · 쇠북) */
-    bellAt(x, z, ry) { const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.9 }), snowM = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 1 });
+    bellAt(x, z, ry) { const rig = bellRig(), g = rig ? rig.g : new THREE.Group(), piv = rig ? rig.piv : new THREE.Group(); if (!rig) { const wood = new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.9 }), snowM = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 1 });
       for (const sx of [-0.75, 0.75]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.7, 8), wood); p.position.set(sx, 1.35, 0); p.castShadow = true; g.add(p); }
       const bar = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 0.16), wood); bar.position.y = 2.66; g.add(bar); const cap = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.07, 0.22), snowM); cap.position.y = 2.76; g.add(cap);
-      const piv = new THREE.Group(); piv.position.y = 2.6; g.add(piv);
-      const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 0.56, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.55, roughness: 0.45, side: THREE.DoubleSide })); bm.position.y = -0.36; bm.castShadow = true; piv.add(bm);
+      piv.position.y = 2.6; g.add(piv);
+      const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 0.56, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.55, roughness: 0.45, side: THREE.DoubleSide })); bm.position.y = -0.36; bm.castShadow = true; piv.add(bm); }
       g.position.set(x, H(x, z), z); g.rotation.y = ry; scene.add(g); return { piv, swing: 0 }; },
     /* 상촌 친구네 · 중촌 · 하촌 사람들 · 종 · 혼자 못 걷는 사람 · 업어 갈 사람 */
     dressA() {
@@ -232,10 +233,10 @@ export default function r5(c) {
       /* 갈림길: 나쁜 쪽 = 매끈한 눈 둔덕(속이 비었다) · 좋은 쪽 = 바람이 쓸고 간 바위 · 마른 덤불 */
       const snowM = new THREE.MeshStandardMaterial({ color: 0xf6f8fc, roughness: 1 }), rk = F('bo_rock_s', 'bo_rock_c', 'cs_rocks'), shrub = F('bo_bush', 'cs_bush', 'bush');
       for (let i = 0; i < 3; i++) { const bad = GOOD[i] === 'L' ? 'R' : 'L', [bx, bz] = ch.sidePt(i, bad), [gx, gz] = ch.sidePt(i, GOOD[i]);
-        const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10), snowM); mound.scale.set(3.4, 0.75, 3.0); mound.position.set(bx, H(bx, bz) - 0.05, bz); mound.receiveShadow = true; scene.add(mound);
+        const dm = model('y_snow_drift', {}, { shadow: false }), mound = dm || new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10), snowM); if (!dm) mound.scale.set(3.4, 0.75, 3.0); mound.position.set(bx, H(bx, bz) - 0.05, bz); mound.receiveShadow = true; scene.add(mound);
         if (has(rk)) { c.putArt(rk, gx + 1.3, gz + 0.6, i, 0.8); c.putArt(rk, gx - 1.2, gz - 0.9, i + 2, 0.55); }
         if (has(shrub)) c.putArt(shrub, gx + 0.4, gz + 1.8, i, 0.7);
-        const st2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.9, 6), new THREE.MeshStandardMaterial({ color: 0x5a4a38 })); st2.position.set(gx - 0.2, H(gx, gz) + 0.3, gz - 1.6); scene.add(st2); }
+        const sb = model('y_stub_snow'), st2 = sb || new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.9, 6), new THREE.MeshStandardMaterial({ color: 0x5a4a38 })); st2.position.set(gx - 0.2, H(gx, gz) + (sb ? -0.08 : 0.3), gz - 1.6); scene.add(st2); }
       /* 부대: 아버지 · (석이) · 솥단지 + 병사들(부대 띠만큼) — 모닥불 둘레 */
       st.avail = ['kang']; if (T.seok) st.avail.push('seok'); st.avail.push('sot');
       const NV = clamp(Math.round(S.band.troop / 6), 6, 12), order = ['kang', ...(T.seok ? ['seok'] : []), 'sot'];
@@ -243,8 +244,8 @@ export default function r5(c) {
         if (k) { const p = k === 'kang' ? P.kang : ppl.cast(WHO[k].cast, x, z, Math.atan2(FIRE[0] - x, FIRE[1] - z), { speed: 2.6 }); p.m.visible = true; p.x = p.tx = x; p.z = p.tz = z; p.quiet = true; p.look = null; p.speed = 2.6; p.pose = 'stand'; m.p = p; P[k] = p; }
         else m.u = army.iaS[i % 3].add({ x, z, ry: Math.atan2(FIRE[0] - x, FIRE[1] - z) });
         st.mem.push(m); }
-      const mk = (x, z) => { const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.9, 6), new THREE.MeshStandardMaterial({ color: 0x5a4028 })); pole.position.y = 0.95; g.add(pole);
-        const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.34), new THREE.MeshStandardMaterial({ color: 0xd8402e, side: THREE.DoubleSide })); cl.position.set(0.3, 1.7, 0); g.add(cl); g.position.set(x, H(x, z), z); g.visible = false; scene.add(g); return g; };
+      const mk = (x, z) => { const g = new THREE.Group(), mp = model('y_mark_pole', { flag: 0xd8402e }), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.9, 6), new THREE.MeshStandardMaterial({ color: 0x5a4028 })); pole.position.y = 0.95; g.add(mp || pole);
+        const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.34), new THREE.MeshStandardMaterial({ color: 0xd8402e, side: THREE.DoubleSide })); cl.position.set(0.3, 1.7, 0); if (!mp) g.add(cl); g.position.set(x, H(x, z), z); g.visible = false; scene.add(g); return g; };
       for (let i = 0; i < 3; i++) st.markM.push(mk(0, 0));
       /* 고개 너머 사냥막(눈에 묻힌 지붕) */
       const hut = F('bo_shed', 'cs_loghouse'); if (has(hut)) c.putArt(hut, 133.5, -46, 0.3, 0.75); },

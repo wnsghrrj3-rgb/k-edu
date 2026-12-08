@@ -11,6 +11,7 @@
    넘기는 값: S.tags.v3 { head, ok, give, given, lean, erased, eraseAll, left, books, ledger, alone, waved, help } · 함께 carry(쌀 · 솜옷만 'rice' · 'coat') · erased · eraseAll · hid · hidName.
    이름 · 짐 · 흔적 · 숫자는 놀이로 꾸민 것. 한 줄 가운데 슬래시 두 개 주석 금지. */
 import { clamp, dist, canvasTex } from '../scene/kit.js';
+import { model, modelOwn } from './art1920.js?v=1';
 
 const LEN = 480, GT = 110, ET = 75;
 /* 학교 마당: 마을 사람들이 서는 자리 · 홍범도 */
@@ -110,11 +111,11 @@ export default function v3(c) {
       GK.forEach((k, i) => { st.homeM[k] = ch.bundleAt(k, MOMP[0] + 1.6, MOMP[1] - 1.4 + i * 1.1, 1.05); }); },
     /* 한 짐 모양: 쌀자루 · 짚신 꾸러미 · 솜옷 보따리 */
     bundle(k) { const g = new THREE.Group();
-      if (k === 'shoes') { const mat = new THREE.MeshStandardMaterial({ color: 0xd2b062, roughness: 1 }), rope = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 1 });
+      if (k === 'shoes') { const sm = model('y_shoes_bundle'); if (sm) { g.add(sm); return g; } const mat = new THREE.MeshStandardMaterial({ color: 0xd2b062, roughness: 1 }), rope = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 1 });
         for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 6), mat); s.scale.set(0.62, 0.34, 1.25); s.position.set(-0.36 + i * 0.18, 0.12 + (i % 2) * 0.1, (i % 2) * 0.08); s.rotation.z = 0.35 - i * 0.18; g.add(s); }
         const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), rope); r.rotation.z = Math.PI / 2; r.position.y = 0.2; g.add(r); return g; }
-      const n = k === 'rice' ? c.firstArt('ga_sack', 'sack') : c.firstArt('cs_quilt', 'cs_bedroll', 'bundle');
-      if (has(n)) { const m = c.art(n); if (k === 'coat') m.scale.setScalar(0.8); g.add(m); }
+      const n = k === 'rice' ? c.firstArt('ga_sack', 'sack') : c.firstArt('y_coat_bundle', 'cs_quilt', 'cs_bedroll', 'bundle');
+      if (has(n)) { const m = c.art(n, n === 'y_coat_bundle' ? { cloth: 0xd9d0bc } : {}); if (k === 'coat') m.scale.setScalar(0.8); g.add(m); }
       else { const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.42, 0.45), new THREE.MeshStandardMaterial({ color: GIFTS[k].col, roughness: 0.9 })); m.position.y = 0.21; g.add(m); }
       return g; },
     bundleAt(k, x, z, s = 1.2) { const m = ch.bundle(k); m.scale.multiplyScalar(s); m.position.set(x, H(x, z), z); m.rotation.y = x * 0.7; scene.add(m); return m; },
@@ -128,7 +129,7 @@ export default function v3(c) {
       if (V.fire.cold) V.fire.cold.visible = false;
       const glowT = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,200,120,1)'); r.addColorStop(0.5, 'rgba(255,140,60,.45)'); r.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
       V.fire.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); V.fire.glow.position.set(s1.x, H(s1.x, s1.z) + 0.7, s1.z); V.fire.glow.scale.set(3, 3, 1); scene.add(V.fire.glow);
-      const mound = new THREE.Mesh(new THREE.SphereGeometry(1.3, 14, 8), new THREE.MeshStandardMaterial({ color: 0x7a5c3c, roughness: 1 })); mound.scale.set(1, 0.001, 1); mound.position.set(s1.x, H(s1.x, s1.z), s1.z); scene.add(mound); V.fire.mound = mound;
+      const mound = model('y_mound_fire') || new THREE.Mesh(new THREE.SphereGeometry(1.3, 14, 8), new THREE.MeshStandardMaterial({ color: 0x7a5c3c, roughness: 1 })); mound.scale.set(1, 0.001, 1); mound.visible = false; mound.position.set(s1.x, H(s1.x, s1.z), s1.z); scene.add(mound); V.fire.mound = mound;   /* 덮기 전에는 안 보인다(납작한 흙 판이 비탈에 반쯤 비치던 것) */
       /* 헛간 짚자리: 눌린 짚 바닥 · 침낭 셋 → 걷으면 쇠죽 짚더미가 커진다 */
       const s2 = SPOTS[2], sw = canvasTex(160, 128, (g) => { g.fillStyle = 'rgba(214,180,96,.85)'; g.fillRect(8, 8, 144, 112); g.strokeStyle = 'rgba(160,124,52,.8)'; g.lineWidth = 2; for (let i = 0; i < 160; i++) { const x = 8 + Math.random() * 144, y = 8 + Math.random() * 112, a = Math.random() * 0.6 - 0.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke(); } g.fillStyle = 'rgba(120,90,40,.35)'; for (let r = 0; r < 3; r++) g.fillRect(18 + r * 44, 20, 30, 88); });
       const roll = c.firstArt('cs_bedroll', 'cs_quilt'), rolls = []; for (let i = 0; i < 3; i++) { const m = has(roll) ? c.putArt(roll, s2.x - 1.6 + i * 1.6, s2.z + 0.3, Math.PI / 2, 0.9) : null; if (m) rolls.push(m); }
@@ -136,9 +137,9 @@ export default function v3(c) {
       V.straw = { a: [flat(s2.x, s2.z, 5.6, 4.2, sw, 0.95)], rolls, stack, s0: stack ? stack.scale.x : 1 };
       /* 빨랫줄: 기둥 둘 · 줄 · 군복 셋 */
       const s3 = SPOTS[3], wood = new THREE.MeshStandardMaterial({ color: 0x6e5636, roughness: 1 }), line = [];
-      for (const dx of [-2.6, 2.6]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.2, 6), wood); p.position.set(s3.x + dx, H(s3.x + dx, s3.z) + 1.1, s3.z); scene.add(p); line.push(p); }
-      const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 5.2, 4), new THREE.MeshStandardMaterial({ color: 0xc8b890 })); ln.rotation.z = Math.PI / 2; ln.position.set(s3.x, H(s3.x, s3.z) + 2.05, s3.z); scene.add(ln);
-      const cl = []; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.05), new THREE.MeshStandardMaterial({ color: [0x7a6a4c, 0x6e6248, 0x857256][i], roughness: 1, side: THREE.DoubleSide, transparent: true })); m.position.set(s3.x - 1.5 + i * 1.5, H(s3.x, s3.z) + 1.5, s3.z); m.rotation.y = 0.05 * i; scene.add(m); cl.push(m); }
+      for (const dx of [-2.6, 2.6]) { const wp = model('y_wash_post'), p = wp || new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.2, 6), wood); p.position.set(s3.x + dx, H(s3.x + dx, s3.z) + (wp ? 0 : 1.1), s3.z); scene.add(p); line.push(p); }
+      const wl = model('y_wash_line', {}, { shadow: false }), ln = wl || new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 5.2, 4), new THREE.MeshStandardMaterial({ color: 0xc8b890 })); if (!wl) ln.rotation.z = Math.PI / 2; ln.position.set(s3.x, H(s3.x, s3.z) + 2.05, s3.z); scene.add(ln);
+      const cl = []; for (let i = 0; i < 3; i++) { const wc = modelOwn('y_wash_cloth', { cloth: [0x7a6a4c, 0x6e6248, 0x857256][i] }, { shadow: false }), m = wc || new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.05), new THREE.MeshStandardMaterial({ color: [0x7a6a4c, 0x6e6248, 0x857256][i], roughness: 1, side: THREE.DoubleSide, transparent: true })); if (wc) { wc.material.transparent = true; wc.receiveShadow = false; } m.position.set(s3.x - 1.5 + i * 1.5, H(s3.x, s3.z) + 1.5, s3.z); m.rotation.y = 0.05 * i; scene.add(m); cl.push(m); }
       V.wash = { cl };
       st.V = V; },
     timeK() { if (st.ph === 'give') return clamp(1 - st.gt / GT, 0, 1); if (st.ph === 'erase') return clamp(1 - st.et / ET, 0, 1); return clamp(1 - st.t / LEN, 0, 1); },
@@ -179,7 +180,7 @@ export default function v3(c) {
     /* 지운 흔적은 눈에 보이게 사라진다 */
     fade(dt) { const V = st.V; if (!V) return; const k = Math.min(1, dt * 1.6);
       if (st.erased.has('drill')) for (const m of V.drill.a) m.material.opacity += (0 - m.material.opacity) * k;
-      if (st.erased.has('fire')) { V.fire.glow.material.opacity += (0 - V.fire.glow.material.opacity) * k; V.fire.mound.scale.y += (0.32 - V.fire.mound.scale.y) * k; }
+      if (st.erased.has('fire')) { V.fire.glow.material.opacity += (0 - V.fire.glow.material.opacity) * k; V.fire.mound.visible = true; V.fire.mound.scale.y += (0.32 - V.fire.mound.scale.y) * k; }
       if (st.erased.has('straw')) { for (const m of V.straw.a) m.material.opacity += (0 - m.material.opacity) * k; if (V.straw.stack) { const s = V.straw.stack.scale.x + (V.straw.s0 * 1.35 - V.straw.stack.scale.x) * k; V.straw.stack.scale.setScalar(s); } }
       if (st.erased.has('wash')) V.wash.cl.forEach((m, i) => { m.material.opacity += (0 - m.material.opacity) * Math.min(1, dt * (1.2 + i * 0.6)); if (m.material.opacity < 0.03) m.visible = false; });
       /* 함께 지우는 병사: 쓸고 · 흙을 덮는 몸짓 */

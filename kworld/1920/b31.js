@@ -10,12 +10,13 @@
    가만히 있어도 끝난다: 홍범도가 부르고 · 덕보가 쌀을 대신 지고(배고픔 +4) · 봉이가 발자국 하나를 쓸고 · 구장이 혼자 정한다(마을 −2).
    넘기는 값: carry · erased · eraseAll · hid · hidName · b31{ books, ledger, help, shoes }. 숫자 · 이름 · 짐 · 흔적은 놀이로 꾸민 것. */
 import { clamp, dist, canvasTex } from '../scene/kit.js';
+import { model, pitFloor } from './art1920.js?v=1';
 
 export const START = [182, 274], HONG = [186, 258], PACK = [188, 268], LEN = 420, CT = 120, ET = 62;
 /* 짐 셋(곳간 앞) — 짐마다 두 짐 */
 export const PILES = {
   rice: { name: '쌀', ic: '🍚', x: 170, z: 245, eff: '배고픔 −12', why: '숲에서 먹을 것', art: ['ga_sack', 'sack'], col: 0xe8dcc0 },
-  coat: { name: '겨울옷', ic: '🧥', x: 170, z: 252, eff: '지금은 그대로', why: '청산리의 추운 밤을 견딘다', art: ['cs_quilt', 'cs_bedroll'], col: 0x8a6a5a },
+  coat: { name: '겨울옷', ic: '🧥', x: 170, z: 252, eff: '지금은 그대로', why: '청산리의 추운 밤을 견딘다', art: ['cs_quilt', 'cs_bedroll'], pre: ['y_coat_bundle'], col: 0x8a6a5a },
   ammo: { name: '탄약', ic: '🎯', x: 170, z: 259, eff: '탄약 +15', why: '싸울 때 쓸 것', art: ['bo_ammo_box', 'cs_crate'], col: 0x7a6a4a } };
 export const STORE = [164, 252];
 /* 흔적 넷 */
@@ -93,7 +94,7 @@ export default function b31(c) {
       if (has(jg)) for (const [x, z] of st.slotP) c.putArt(jg, x, z + 0.9, Math.PI, 1); },
     /* 한 짐 = 작은 것 두세 개를 묶은 덩이(쌀자루 셋 · 이불과 말이 · 탄약 상자 셋) */
     bundle(k) { const p = PILES[k], g = new THREE.Group(), L = { rice: [[-0.28, 0, 0, 0], [0.28, 0, 0.05, 0.3], [0, 0.55, 0, 1.2]], coat: [[0, 0, 0, 0], [0, 0.58, 0, 1.57, 1]], ammo: [[0, 0, -0.2, 0], [0, 0, 0.22, 0], [0, 0.33, 0, 1.57]] }[k];
-      for (const [x, y, z, r, alt] of L) { const n = alt && has(p.art[1]) ? p.art[1] : c.firstArt(...p.art); let m; if (has(n)) m = c.art(n); else { m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.42, 0.45), new THREE.MeshStandardMaterial({ color: p.col, roughness: 0.9 })); m.position.y = 0.21; const q = new THREE.Group(); q.add(m); m = q; } m.position.x += x; m.position.y += y; m.position.z += z; m.rotation.y = r; g.add(m); }
+      for (const [x, y, z, r, alt] of L) { const n = alt && has(p.art[1]) ? p.art[1] : c.firstArt(...(p.pre || []), ...p.art); let m; if (has(n)) m = c.art(n, n === 'y_coat_bundle' ? { cloth: 0xd9d0bc } : {}); else { m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.42, 0.45), new THREE.MeshStandardMaterial({ color: p.col, roughness: 0.9 })); m.position.y = 0.21; const q = new THREE.Group(); q.add(m); m = q; } m.position.x += x; m.position.y += y; m.position.z += z; m.rotation.y = r; g.add(m); }
       return g; },
     bundleAt(k, x, z, up = 0, s = 1.2) { const m = ch.bundle(k); m.scale.setScalar(s); m.position.set(x, H(x, z) + up * 0.75 * s, z); m.rotation.y = x * 0.7; scene.add(m); return m; },
     /* 흔적 넷의 모습 */
@@ -108,15 +109,16 @@ export default function b31(c) {
       if (V.fire.cold) V.fire.cold.visible = false;
       const glowT = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,200,120,1)'); r.addColorStop(0.5, 'rgba(255,140,60,.45)'); r.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
       V.fire.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); V.fire.glow.position.set(s1.x, H(s1.x, s1.z) + 0.7, s1.z); V.fire.glow.scale.set(3, 3, 1); scene.add(V.fire.glow);
-      const mound = new THREE.Mesh(new THREE.SphereGeometry(1.3, 14, 8), new THREE.MeshStandardMaterial({ color: 0x7a5c3c, roughness: 1 })); mound.scale.set(1, 0.001, 1); mound.position.set(s1.x, H(s1.x, s1.z), s1.z); scene.add(mound); V.fire.mound = mound;
+      const mound = model('y_mound_fire') || new THREE.Mesh(new THREE.SphereGeometry(1.3, 14, 8), new THREE.MeshStandardMaterial({ color: 0x7a5c3c, roughness: 1 })); mound.scale.set(1, 0.001, 1); mound.visible = false; mound.position.set(s1.x, H(s1.x, s1.z), s1.z); scene.add(mound); V.fire.mound = mound;   /* 덮기 전에는 안 보인다(납작한 흙 판이 비탈에 반쯤 비치던 것) */
       /* 총 걸이 + 긁힌 자국 */
       const s2 = SPOTS[2], rk = c.firstArt('cs_saddle_rack', 'ga_hurdle', 'bo_fence'), scr = canvasTex(128, 128, (g) => { g.strokeStyle = 'rgba(60,44,28,.6)'; g.lineWidth = 3; for (let i = 0; i < 16; i++) { const x = 20 + Math.random() * 88, y = 20 + Math.random() * 88; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6 + Math.random() * 10, y + 2 + Math.random() * 4); g.stroke(); } g.fillStyle = 'rgba(60,44,28,.5)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(24 + i * 16, 64, 4, 0, 6.28); g.fill(); } });
       V.rack = { a: [has(rk) ? c.putArt(rk, s2.x, s2.z, 0.3, 1) : null, flat(s2.x, s2.z, 4.5, 4.5, scr, 0.95)].filter(Boolean) };
       /* 빈 구덩이: 검은 구멍 · 흙더미 · 뚜껑 */
-      const s3 = SPOTS[3], hole = new THREE.Mesh(new THREE.CircleGeometry(1.35, 20), new THREE.MeshStandardMaterial({ color: 0x2a2016, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 })); hole.rotation.x = -Math.PI / 2; hole.position.set(s3.x, H(s3.x, s3.z) + 0.07, s3.z); scene.add(hole);
-      const heap = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 8), new THREE.MeshStandardMaterial({ color: 0x86643e, roughness: 1 })); heap.scale.set(1.2, 0.5, 1); heap.position.set(s3.x + 2.2, H(s3.x + 2.2, s3.z + 0.6), s3.z + 0.6); scene.add(heap);
+      const s3 = SPOTS[3], pf = pitFloor(0x2a2016), hole = pf || new THREE.Mesh(new THREE.CircleGeometry(1.35, 20), new THREE.MeshStandardMaterial({ color: 0x2a2016, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 })); if (!pf) hole.rotation.x = -Math.PI / 2; hole.position.set(s3.x, H(s3.x, s3.z) + 0.07, s3.z); scene.add(hole);
+      const rim = model('y_pit_rim', {}, { shadow: false }); if (rim) { rim.position.set(s3.x, H(s3.x, s3.z) + 0.03, s3.z); scene.add(rim); }
+      const heap = model('y_heap') || new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 8), new THREE.MeshStandardMaterial({ color: 0x86643e, roughness: 1 })); heap.scale.set(1.2, 0.5, 1); heap.position.set(s3.x + 2.2, H(s3.x + 2.2, s3.z + 0.6), s3.z + 0.6); scene.add(heap);
       const lid = c.firstArt('cs_crate', 'bo_ammo_box'), lidM = has(lid) ? c.putArt(lid, s3.x - 1.8, s3.z - 1, 0.6, 0.8) : null;
-      V.cache = { hole, heap, a: [lidM].filter(Boolean) };
+      V.cache = { hole, heap, rim, a: [lidM].filter(Boolean) };
       st.V = V; },
     timeK() { if (st.ph === 'carry') return clamp(1 - st.ct / CT, 0, 1); if (st.ph === 'erase') return clamp(1 - st.et / ET, 0, 1); return clamp(1 - st.t / LEN, 0, 1); },
     update(dt) {
@@ -155,9 +157,9 @@ export default function b31(c) {
     /* 지운 흔적은 눈에 보이게 사라진다 */
     fade(dt) { const V = st.V; if (!V) return; const k = Math.min(1, dt * 1.6);
       if (st.erased.has('drill')) for (const m of V.drill.a) m.material.opacity += (0 - m.material.opacity) * k;
-      if (st.erased.has('fire')) { V.fire.glow.material.opacity += (0 - V.fire.glow.material.opacity) * k; V.fire.mound.scale.y += (0.32 - V.fire.mound.scale.y) * k; }
+      if (st.erased.has('fire')) { V.fire.glow.material.opacity += (0 - V.fire.glow.material.opacity) * k; V.fire.mound.visible = true; V.fire.mound.scale.y += (0.32 - V.fire.mound.scale.y) * k; }
       if (st.erased.has('rack')) for (const m of V.rack.a) { if (m.material && m.material.transparent) m.material.opacity += (0 - m.material.opacity) * k; else { m.position.y -= dt * 0.8; if (m.position.y < H(SPOTS[2].x, SPOTS[2].z) - 2) m.visible = false; } }
-      if (st.erased.has('cache')) { V.cache.hole.material.color.lerp(new THREE.Color(0x8a6a3e), k); V.cache.heap.scale.y += (0.06 - V.cache.heap.scale.y) * k; } },
+      if (st.erased.has('cache')) { V.cache.hole.material.color.lerp(new THREE.Color(0x8a6a3e), k); V.cache.heap.scale.y += (0.06 - V.cache.heap.scale.y) * k; if (V.cache.rim) V.cache.rim.scale.y += (0.04 - V.cache.rim.scale.y) * k; } },
     /* ───── 1. 학교 마당 — 소식 ───── */
     briefStep() { if (!st.kangIn && dist(P.kang.x, P.kang.z, P.kang.tx, P.kang.tz) < 1.2) { st.kangIn = true; P.kang.look = 'me'; ppl.talk(P.kang, '헉, 헉… 큰일이오!', 2.6); }
       if (st.t > 18 && st.kangIn && !c.choosing()) { st.help.call = 1; ch.talk(); } },
