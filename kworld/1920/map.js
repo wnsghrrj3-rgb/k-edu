@@ -165,23 +165,30 @@ export function plantForest(scene, { avoid = () => false, seed = 1920, lite = fa
     if (up < 2.5 && r() < 0.85) continue; if (cl < 0.4 && r() < 0.7) continue; if (z > 676 && r() < 0.6) continue;
     const k = h > 48 ? (r() < 0.6 ? 'pine' : 'larch') : up > 14 ? ['oak', 'larch', 'pine', 'birch', 'oak'][Math.floor(r() * 5)] : ['birch', 'birch2', 'oak', 'birch', 'larch'][Math.floor(r() * 5)];
     const [full, lo] = KIND[k], s = 0.8 + r() * 0.55, ry = r() * 6.28, T = tileOf(x, z), t = [x, h - 0.15, z, s, ry];
-    if (full) T.tree.push([full, t]); if (lo) T.mid.push([lo, t]); if (cone) T.far.push([cone, [x, h - 0.2, z, s * 1.8, ry]]); put.push([x, z]); i++; }
+    if (full) T.tree.push([full, t, k]); if (lo) T.mid.push([lo, t, k]); if (cone) T.far.push([cone, [x, h - 0.2, z, s * 1.8, ry], k === 'pine' ? 'pine' : 'cone']); put.push([x, z]); i++; }
   /* 풀 · 덤불 · 꽃 · 고사리(골짜기 바닥과 비탈 아래) · 강가 갈대 */
   const NG = lite ? 2600 : 5600;
   for (let i = 0, tries = 0; i < NG && tries < NG * 6; tries++) { const x = 60 + r() * 250, z = -20 + r() * 690; if (avoid(x, z)) continue; const [d] = mainD(x, z); if (Math.abs(d) < 3.4) continue; const h = Hq(x, z); if (h < WATER_Y + 0.6) continue; if (slopeAt(x, z) > 1.3) continue;
     const up = h - floorAt(x, z), nm = up > 6 ? (r() < 0.5 ? 'fern' : r() < 0.5 ? 'bush' : 'bush2') : r() < 0.58 ? 'grass' : r() < 0.45 ? 'flowers' : r() < 0.5 ? 'bush' : 'fern'; const g = GROUND[nm]; if (!g) continue;
-    tileOf(x, z).ground.push([g, [x, h - 0.05, z, 0.7 + r() * 0.7, r() * 6.28]]); i++; }
+    tileOf(x, z).ground.push([g, [x, h - 0.05, z, 0.7 + r() * 0.7, r() * 6.28], nm]); i++; }
   if (GROUND.reed) for (let x = -80; x < 440; x += lite ? 4 : 2.2) for (const side of [-1, 1]) { if (r() < 0.35) continue; const z0 = 656 + side * (14 + r() * 5) + Math.sin(x / 40) * 6, h = Hq(x, z0); if (h > WATER_Y + 1.8 || avoid(x, z0)) continue; tileOf(x, z0).ground.push([GROUND.reed, [x, h - 0.05, z0, 0.8 + r() * 0.6, r() * 6.28]]); }
   function addExtra(list) { for (const e of list) { const g = artGeo(e[0], e[7] || SUMMER); if (!g) continue; const y = Hq(e[1], e[2]) - 0.06 + (e[6] || 0); tileOf(e[1], e[2])[e[5] || 'prop'].push([g, [e[1], y, e[2], e[3] || 1, e[4] || 0]]); } }
   function batch(items, shadow) { if (!items.length) return null; const ids = new Map(); let nv = 0, ni = 0; for (const [g] of items) if (!ids.has(g)) { ids.set(g, -1); nv += g.attributes.position.count; ni += g.index.count; }
     let m; try { m = new THREE.BatchedMesh(items.length, nv, ni, artMat); m.perObjectFrustumCulled = false; m.sortObjects = false; for (const g of ids.keys()) ids.set(g, m.addGeometry(g)); for (const [g, t] of items) { const id = m.addInstance(ids.get(g)); _o.position.set(t[0], t[1], t[2]); _o.scale.setScalar(t[3]); _o.rotation.set(0, t[4], 0); _o.updateMatrix(); m.setMatrixAt(id, _o.matrix); } m.computeBoundingSphere(); }
     catch (e) { console.warn('batch', e); return null; }
-    m.castShadow = shadow && !lite; m.receiveShadow = true; scene.add(m); return m; }
+    m.userData.kinds = items.map((it) => it[2] || ''); m.castShadow = shadow && !lite; m.receiveShadow = true; scene.add(m); return m; }
   function build() { for (const T of tiles.values()) { T.mTree = batch([...T.tree, ...T.prop], true); T.mMid = batch(T.mid, false); T.mFar = batch(T.far, false); T.mGround = batch(T.ground, false); T.mDeco = batch(T.deco, false); } }
   const NEAR_R = lite ? 42 : 58;
   function lod(px, pz, k = 1) { for (const T of tiles.values()) { const d = Math.hypot(T.cx - px, T.cz - pz) - TS * 0.7, nearT = d < NEAR_R * k, midR = d < 240 * k;
       if (T.mTree) T.mTree.visible = nearT; if (T.mMid) T.mMid.visible = midR && !nearT; if (T.mFar) T.mFar.visible = !midR; if (T.mGround) T.mGround.visible = d < 46 * k; if (T.mDeco) T.mDeco.visible = d < 130 * k; } }
-  return { put, tiles, addExtra, build, lod };
+  /* 철 바꾸기(나무 · 풀): 낱개마다 색을 곱한다 — 0 · 1 그대로 · 2 가을(자작 · 잎갈 노랗게, 참나무 붉게, 솔은 그대로) · 3 겨울(잎 진 나무는 잿빛, 솔은 어둡게) */
+  const SEA = { 2: { birch: [1.75, 1.2, 0.42], birch2: [1.7, 1.1, 0.4], larch: [1.65, 1.15, 0.45], oak: [1.9, 0.85, 0.38], pine: [0.92, 0.95, 0.9], cone: [1.5, 1.0, 0.5], grass: [1.55, 1.15, 0.55], flowers: [1.5, 1.1, 0.55], fern: [1.6, 0.95, 0.5], bush: [1.7, 0.9, 0.45], bush2: [1.6, 1.0, 0.45], reed: [1.4, 1.15, 0.7] },
+    3: { birch: [1.15, 0.85, 0.85], birch2: [1.1, 0.85, 0.85], larch: [1.1, 0.8, 0.75], oak: [1.1, 0.75, 0.7], pine: [0.82, 0.88, 0.9], cone: [1.05, 0.9, 0.9], grass: [1.5, 1.3, 1.25], flowers: [1.5, 1.3, 1.25], fern: [1.4, 1.2, 1.2], bush: [1.3, 1.1, 1.1], bush2: [1.3, 1.1, 1.1], reed: [1.4, 1.25, 1.1] } };
+  let seaK = 0; const _c = new THREE.Color();
+  function season(k = 0) { if (k === seaK) return; seaK = k; const tab = SEA[k];
+    for (const T of tiles.values()) for (const m of [T.mTree, T.mMid, T.mFar, T.mGround]) { if (!m || !m.setColorAt) continue; const ks = m.userData.kinds || [];
+      for (let i = 0; i < ks.length; i++) { const c = tab && tab[ks[i]]; if (c) { const v = 0.9 + ((i * 2654435761) % 1000) / 5000; _c.setRGB(c[0] * v, c[1] * (0.95 + (v - 0.9) * 0.5), c[2]); } else _c.setRGB(1, 1, 1); try { m.setColorAt(i, _c); } catch (e) { break; } } } }
+  return { put, tiles, addExtra, build, lod, season };
 }
 
 /* ───── 하늘 · 먼 산(여름 — 눈 없음) · 구름 ───── */
