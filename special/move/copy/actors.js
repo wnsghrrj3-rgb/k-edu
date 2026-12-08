@@ -1,0 +1,126 @@
+// 두 아이: 편의점 조각의 아이 모델(scenes/store/assets/people.glb 의 kid)을 그대로 가져다 쓴다. 새로 만들지 않는다.
+// 이 조각에 필요한 몸짓만 여기서 더한다. 숨쉬기는 모델에 든 움직임(kid_idle)이고, 팔 · 다리 · 고개는 그 위에 뼈를 겨누어 얹는다.
+//
+//   const cast = await loadCast();              // 모델을 한 번 읽는다
+//   const a = cast.make({ top: 0x…, … });       // 아이 한 명(색만 다르다)
+//   a.place(x, y, z, yaw)  · a.lookAt(vec3 | null)
+//   a.target = pose                             // 몸짓(아래 gesture() 가 만든다). 매 장 조금씩 따라간다
+//   a.tick(dt, t)
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const UP = V(0, 1, 0);
+const D = Math.PI / 180;
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
+const mix3 = (a, b, k) => { const x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k, z = a[2] + (b[2] - a[2]) * k, l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+// 몸의 앞면에서 본 팔의 각(0 = 아래, 90 = 옆, 180 = 위)을 방향으로. [바깥, 위, 앞]
+const side = (deg, fwd = 0) => { const a = deg * D, c = Math.sqrt(Math.max(0, 1 - fwd * fwd)); return [Math.sin(a) * c, -Math.cos(a) * c, fwd]; };
+
+// ── 몸짓. 팔 하나는 { u: 위팔의 방향, f: 아래팔의 방향 }. 방향은 그 아이 몸의 [바깥, 위, 앞].
+export const GESTURES = ['up', 'open', 'clap', 'wave', 'squat', 'push'];
+const REST = { u: side(11, 0.03), f: mix3(side(8, 0.2), side(8, 0.2), 0) };
+const restPose = (t = 0, ph = 0) => { const b = 0.012 * Math.sin(t * 0.9 + ph); return { L: { u: side(11 + b * 60, 0.03), f: side(8 + b * 40, 0.2) }, R: { u: side(11 - b * 40, 0.03), f: side(8 - b * 60, 0.2) }, squat: 0, lean: 0 }; };
+//   gesture(name, a, t, opt)   a = 0(가만히) … 1(다 한 모습). t = 흐르는 시간(손뼉 · 손 흔들기의 박자). opt.arm = 'L' | 'R'(손 흔드는 팔)
+export function gesture(name, a = 1, t = 0, opt = {}) {
+  const P = restPose(t, opt.ph || 0); a = clamp01(a);
+  const both = (u, f) => { P.L = { u, f }; P.R = { u, f }; };
+  if (name === 'up') { const k = ease(a); both(side(11 + 143 * k, 0.03 + 0.07 * Math.sin(Math.PI * k)), side(8 + 150 * k, 0.2 * (1 - k) + 0.04)); }
+  else if (name === 'open') { const k = ease(a); both(side(11 + 82 * k, 0.03), side(8 + 87 * k, 0.2 * (1 - k) + 0.04)); }
+  else if (name === 'push') {
+    const ready = { u: [0.30, -0.90, -0.30], f: [-0.10, 0.42, 0.90] }, out = { u: [0.10, -0.10, 0.99], f: [0.03, 0.03, 1.0] };
+    const k1 = ease(a / 0.4), k2 = ease((a - 0.4) / 0.6);
+    both(mix3(mix3(REST.u, ready.u, k1), out.u, k2), mix3(mix3(REST.f, ready.f, k1), out.f, k2)); P.lean = 0.10 * k2;
+  } else if (name === 'clap') {
+    const k = ease(a), beat = opt.beat ?? (0.5 + 0.5 * Math.cos(t * Math.PI * 2 / (opt.period || 1.5)));       // 1 = 두 손이 닿음
+    const c = ease(beat), u = mix3([0.42, -0.80, 0.42], [0.31, -0.82, 0.49], c), f = mix3([-0.22, 0.36, 0.90], [-0.79, 0.30, 0.53], c);
+    both(mix3(REST.u, u, k), mix3(REST.f, f, k));
+  } else if (name === 'wave') {
+    const k = ease(a), s = Math.sin(t * Math.PI * 2 / (opt.period || 1.3)), arm = opt.arm === 'L' ? 'L' : 'R';
+    P[arm] = { u: mix3(REST.u, [0.80, 0.22, 0.26], k), f: mix3(REST.f, [0.22 + 0.42 * s, 0.90, 0.20], k) };
+  } else if (name === 'squat') {
+    const k = ease(a); P.squat = k; P.lean = 0.16 * k; both(mix3(REST.u, [0.20, -0.72, 0.62], k), mix3(REST.f, [0.02, -0.30, 0.95], k));
+  }
+  return P;
+}
+export const rest = restPose;
+
+const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'shoulder.L', 'upperarm.L', 'forearm.L', 'hand.L', 'shoulder.R', 'upperarm.R', 'forearm.R', 'hand.R', 'thigh.L', 'shin.L', 'foot.L', 'thigh.R', 'shin.R', 'foot.R'];
+
+export async function loadCast(url = new URL('../../scenes/store/assets/people.glb', import.meta.url).href) {
+  const gltf = await new GLTFLoader().loadAsync(url);
+  const src = gltf.scene.getObjectByName('kid'); if (!src) throw new Error('kid');
+  const idle = gltf.animations.find((c) => c.name === 'kid_idle');
+  return { make: (look) => makeActor(src, idle, look) };
+}
+
+function makeActor(src, idle, look = {}) {
+  const root = SkeletonUtils.clone(src); root.position.set(0, 0, 0);
+  const holder = new THREE.Group(); holder.add(root);
+  // 색만 바꾼다(재질은 아이마다 따로 가진다)
+  const mats = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh) return; o.frustumCulled = false;
+    const one = (m) => { if (!mats.has(m)) { const c = m.clone(); const key = (m.name || '').replace(/^kid_/, ''); if (look[key] != null) c.color.set(look[key]); mats.set(m, c); } return mats.get(m); };
+    o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+  });
+  const B = {};
+  for (const n of BONES) { const re = new RegExp('^' + n.replace('.', '[.]?') + '(_[0-9]+)?$'); root.traverse((o) => { if (!B[n] && o.isBone && re.test(o.name)) B[n] = o; }); }
+  const mixer = new THREE.AnimationMixer(root); if (idle) mixer.clipAction(idle).play();
+  // 세워 둔 모습(움직임을 얹기 전)의 뼈 값. 팔과 다리는 매 장 여기서부터 겨눈다
+  holder.updateMatrixWorld(true);
+  const bind = {}, bindW = {};
+  for (const n of BONES) { bind[n] = B[n].quaternion.clone(); bindW[n] = B[n].getWorldQuaternion(new THREE.Quaternion()); }
+  const hipY = B.hips.position.y, L1 = B['shin.L'].position.length(), L2 = B['foot.L'].position.length();
+
+  const A = {
+    holder, root, bones: B, mixer, mats: [...mats.values()], yaw: 0, fwd: V(0, 0, 1), right: V(-1, 0, 0),
+    target: restPose(), cur: restPose(), follow: 0.09, gaze: null, gazeNow: { yaw: 0, pitch: 0 }, phase: Math.random() * 6, pace: 1,
+    place(x, y, z, yaw) { holder.position.set(x, y, z); holder.rotation.y = yaw; A.yaw = yaw; A.fwd.set(Math.sin(yaw), 0, Math.cos(yaw)); A.right.crossVectors(A.fwd, UP); holder.updateMatrixWorld(true); },
+    lookAt(p) { A.gaze = p; },
+    // 몸의 [바깥, 위, 앞]을 세상의 방향으로
+    dir(d, s, out = V()) { return out.set(0, 0, 0).addScaledVector(A.right, d[0] * s).addScaledVector(UP, d[1]).addScaledVector(A.fwd, d[2]).normalize(); },
+    hand(sd, out = V()) { const h = B['hand.' + sd]; h.updateWorldMatrix(true, false); const e = h.matrixWorld.elements; return out.setFromMatrixPosition(h.matrixWorld).add(V(e[4], e[5], e[6]).normalize().multiplyScalar(0.06)); },
+    chest(out = V()) { B.chest.updateWorldMatrix(true, false); return out.setFromMatrixPosition(B.chest.matrixWorld); },
+    tick,
+  };
+
+  const pb = V(), pc = V(), dq = new THREE.Quaternion(), wq = new THREE.Quaternion(), pq = new THREE.Quaternion(), tv = V(), q1 = new THREE.Quaternion(), e1 = new THREE.Euler();
+  function aim(b, ch, dir) {
+    b.updateWorldMatrix(true, true);
+    pb.setFromMatrixPosition(b.matrixWorld); pc.setFromMatrixPosition(ch.matrixWorld).sub(pb).normalize();
+    dq.setFromUnitVectors(pc, dir); b.getWorldQuaternion(wq).premultiply(dq); b.parent.getWorldQuaternion(pq).invert().multiply(wq); b.quaternion.copy(pq); b.updateWorldMatrix(false, true);
+  }
+  function tick(dt, t) {
+    mixer.update(dt * A.pace);
+    // 몸짓을 조금씩 따라간다(끊기지 않게, 그러나 늦지 않게)
+    const k = A.follow <= 0 ? 1 : 1 - Math.exp(-dt / A.follow), C = A.cur, T = A.target;
+    for (const sd of ['L', 'R']) { C[sd].u = mix3(C[sd].u, T[sd].u, k); C[sd].f = mix3(C[sd].f, T[sd].f, k); }
+    C.squat += ((T.squat || 0) - C.squat) * k; C.lean += ((T.lean || 0) - C.lean) * k;
+    // 앉기: 골반을 내리고, 무릎을 앞으로 굽히고, 발은 땅에 그대로
+    const sq = clamp01(C.squat), al = sq * 68 * D, be = Math.asin(Math.min(1, (L1 * Math.sin(al)) / L2));
+    B.hips.position.y -= L1 * (1 - Math.cos(al)) + L2 * (1 - Math.cos(be));
+    if (C.lean > 0.002) aim(B.spine, B.chest, tv.copy(UP).multiplyScalar(Math.cos(C.lean * 1.3)).addScaledVector(A.fwd, Math.sin(C.lean * 1.3)).normalize());
+    if (sq > 0.002) for (const [sd, s] of [['L', -1], ['R', 1]]) {
+      const th = B['thigh.' + sd], sh = B['shin.' + sd], ft = B['foot.' + sd], o = 0.16 * Math.sin(al);
+      aim(th, sh, A.dir([o, -Math.cos(al), Math.sin(al)], s, tv)); aim(sh, ft, A.dir([-o * L1 / L2, -Math.cos(be), -Math.sin(be)], s, tv));
+      holder.getWorldQuaternion(q1).multiply(bindW['foot.' + sd]); sh.getWorldQuaternion(pq).invert().multiply(q1); ft.quaternion.copy(pq);
+    }
+    // 팔: 세워 둔 모습에서부터 겨눈다
+    for (const [sd, s] of [['L', -1], ['R', 1]]) {
+      const so = B['shoulder.' + sd], ua = B['upperarm.' + sd], fa = B['forearm.' + sd], ha = B['hand.' + sd], p = C[sd];
+      so.quaternion.copy(bind['shoulder.' + sd]); ua.quaternion.copy(bind['upperarm.' + sd]); fa.quaternion.copy(bind['forearm.' + sd]); ha.quaternion.copy(bind['hand.' + sd]);
+      aim(so, ua, A.dir([1, 0.05 + 0.50 * Math.max(0, p.u[1]) - 0.04, 0.02 + 0.22 * Math.max(0, p.u[2])], s, tv));
+      aim(ua, fa, A.dir(p.u, s, tv)); aim(fa, ha, A.dir(p.f, s, tv));
+    }
+    // 고개: 보는 곳으로 천천히
+    let gy = 0, gp = 0;
+    if (A.gaze) { B.head.updateWorldMatrix(true, false); tv.setFromMatrixPosition(B.head.matrixWorld); tv.subVectors(A.gaze, tv); const f = tv.dot(A.fwd), l = -tv.dot(A.right), h = Math.hypot(f, l) || 1; gy = Math.max(-1.0, Math.min(1.0, Math.atan2(l, f))); gp = Math.max(-0.4, Math.min(0.45, -Math.atan2(tv.y, h))); }
+    const gk = 1 - Math.exp(-dt / 0.45); A.gazeNow.yaw += (gy - A.gazeNow.yaw) * gk; A.gazeNow.pitch += (gp - A.gazeNow.pitch) * gk;
+    for (const [n, w] of [['neck', 0.4], ['head', 0.6]]) { q1.setFromEuler(e1.set(A.gazeNow.pitch * w, A.gazeNow.yaw * w, 0, 'YXZ')); B[n].quaternion.multiply(q1); }
+    holder.updateMatrixWorld(true);
+  }
+  return A;
+}
