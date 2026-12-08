@@ -6,16 +6,63 @@
 <meta name="robots" content="noindex">
 <title>미용실에서 머리 자르기</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #e6e1d8; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; background: #e6e1d8; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  #veil { position: fixed; inset: 0; background: #e6e1d8; transition: opacity 1.2s ease; pointer-events: none; }
+  #veil { position: fixed; inset: 0; background: #e6e1d8; transition: opacity 1.2s ease; pointer-events: none; z-index: 9; }
   #veil.off { opacity: 0; }
+  .glass { background: rgba(255, 255, 255, 0.78); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px; box-shadow: 0 8px 24px rgba(31, 42, 48, 0.16); }
+  /* 보는 사람(어른)용 설명: 처음의 설명 판, 왼쪽 위의 「설명」 단추, 「설명과 함께 보기」에서만 나오는 아래 두 줄. 「아이처럼 해 보기」에서는 장면 위에 글이 없다 */
+  #intro { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(31, 42, 48, 0.2); transition: opacity 0.6s ease; user-select: text; -webkit-user-select: text; }
+  #intro.off { opacity: 0; pointer-events: none; }
+  #intro .panel { width: min(640px, 100%); max-height: 100%; overflow: auto; padding: clamp(16px, 3vh, 30px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.9); }
+  #intro .eye { margin: 0 0 6px; font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; font-weight: 700; }
+  #intro h1 { margin: 0 0 clamp(6px, 1.2vh, 10px); font-size: clamp(20px, 3.2vh, 27px); line-height: 1.25; word-break: keep-all; }
+  #intro h2 { margin: clamp(10px, 1.8vh, 16px) 0 4px; font-size: clamp(13px, 1.9vh, 15px); color: #2f7f86; font-weight: 700; }
+  #intro p, #intro li { font-size: clamp(14px, 2vh, 16.5px); line-height: 1.6; word-break: keep-all; }
+  #intro p { margin: 0; }
+  #intro ol { margin: 0; padding: 0 0 0 1.4em; }
+  #intro li b { font-weight: 700; }
+  #intro .note { margin-top: 6px; color: #3b4a52; }
+  #intro .go { display: flex; gap: 12px; margin-top: clamp(14px, 2.6vh, 24px); flex-wrap: wrap; }
+  #intro .go button { flex: 1 1 200px; min-height: 56px; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; color: #1f2a30; font: 700 clamp(16px, 2.3vh, 19px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  #intro .go button[data-m="explain"] { background: #1f2a30; color: #fff; border-color: #1f2a30; }
+  #intro button:focus-visible, #help:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  #intro small { display: block; margin-top: clamp(10px, 1.8vh, 16px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; }
+  #help { position: fixed; z-index: 4; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); min-height: 48px; min-width: 48px; padding: 0 16px; font: 700 16px system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; cursor: pointer; opacity: 0; transition: opacity 0.8s ease; }
+  .on #help { opacity: 1; }
+  .child #help { padding: 0; font-size: 20px; background: rgba(255, 255, 255, 0.5); }
+  #cap { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(820px, calc(100vw - 32px)); padding: 12px 18px; box-sizing: border-box; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
+  #cap.on { opacity: 1; }
+  #cap.swap { opacity: 0; transition-duration: 0.2s; }
+  #cap p { margin: 0; display: flex; gap: 12px; align-items: baseline; font-size: clamp(14px, 2.1vh, 17px); line-height: 1.5; word-break: keep-all; }
+  #cap p + p { margin-top: 4px; color: #3b4a52; }
+  #cap b { flex: 0 0 auto; width: 8.4em; white-space: nowrap; font-size: 0.82em; color: #2f7f86; }
+  @media (max-width: 760px) { #cap { padding: 10px 12px; } #cap p { display: block; } #cap b { display: block; width: auto; } }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
 </head>
 <body>
-<canvas id="view" aria-label="미용실. 미용 의자 뒤에서 본 큰 거울. 거울 속에 가운을 두른 아이와 뒤에 선 미용사가 비칩니다."></canvas>
+<canvas id="view" aria-label="미용실. 바닥을 누르면 아이가 그곳으로 걸어갑니다. 미용 의자를 누르면 가서 앉고, 거울 속에 아이와 미용사가 비칩니다."></canvas>
+<button id="help" class="glass" type="button" aria-label="설명 다시 보기">설명</button>
+<div id="cap" class="glass" hidden aria-live="polite"><p><b>지금</b><span data-k="now"></span></p><p><b>이렇게 해 보세요</b><span data-k="do"></span></p></div>
+<div id="intro" class="off" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
+  <p class="eye">장면 · 지역사회</p>
+  <h1 id="intro-t">미용실에서 머리 자르기</h1>
+  <h2>무엇인가</h2>
+  <p>미용실에서 머리를 자르는 차례를 3D 장면으로 미리 겪어 봅니다. 지금은 가게의 그림과 걸어 다니기, 의자에 앉기까지 만들어져 있습니다.</p>
+  <h2>움직이는 법</h2>
+  <ol>
+    <li><b>바닥을 한 번 누릅니다.</b> 아이가 그곳으로 걸어갑니다. 누른 자리에 밝은 점이 생기고, 도착하면 사라집니다.</li>
+    <li><b>바닥의 밝은 고리 넷은 가 볼 곳입니다.</b> 미용 의자, 도구 선반, 기다리는 의자, 문 앞에 하나씩 있습니다. 고리나 그 물건을 누르면 아이가 그 앞으로 가서 그쪽을 봅니다.</li>
+    <li><b>미용 의자(오른쪽 의자)를 누릅니다.</b> 아이가 걸어가서 앉습니다. 가운이 놓이고, 화면이 의자 뒤에서 거울을 보는 자리로 천천히 옮겨 갑니다. 거울 속에 아이와 미용사가 비칩니다.</li>
+    <li><b>앉아 있을 때 화면 아무 곳이나 누릅니다.</b> 아이가 일어나고, 다시 걸어 다닐 수 있습니다.</li>
+    <li><b>아이를 누릅니다.</b> 아이가 뒤로 돌고, 화면도 반대쪽을 봅니다. 문 쪽을 보고 싶을 때 씁니다.</li>
+  </ol>
+  <p class="note">쓰는 손짓은 「한 번 누르기」 하나뿐입니다. 끌기와 길게 누르기는 없습니다. 선반이나 벽처럼 갈 수 없는 곳을 누르면 가장 가까운 자리까지 갑니다. 잘못 누른 것은 없습니다. 컴퓨터에서는 마우스로 누릅니다.</p>
+  <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
+  <small>「설명과 함께 보기」는 화면 아래에 지금 할 수 있는 일을 두 줄로 알려 줍니다. 「아이처럼 해 보기」는 글 없이 장면만 보입니다. 이 설명은 왼쪽 위 단추로 언제든 다시 볼 수 있습니다.</small>
+</div></div>
 <div id="veil"></div>
-<script type="module" src="main.js?v=1"></script>
+<script type="module" src="main.js?v=3"></script>
 </body>
 </html>

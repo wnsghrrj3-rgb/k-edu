@@ -1,5 +1,5 @@
 // 화면 찍기(헤드리스 크롬, 서버 없이 파일을 바로 띄움 · ?shot)
-//   node special/scenes/haircut/tools/shot.mjs <out_dir> [이름=쿼리@초[:tap] …]   예: mirror=@4  high=sense=high@4
+//   node special/scenes/haircut/tools/shot.mjs <out_dir> [이름=쿼리@초[:tap] …]   예: start=sense=high@1  seat=sense=high&seat@4  go=mode=explain@9:chair(가 볼 곳 이름: chair · tools · sofa · door) · :intro 는 설명 판
 //   환경 변수: VIEW=1600x900 · CAM=x,y,z,lx,ly,lz(블렌더 좌표로 카메라를 옮겨 찍는다) · PLAYWRIGHT=<모듈 경로>
 import { createRequire } from 'node:module';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -25,9 +25,9 @@ for (const job of jobs) {
   const t0 = Date.now();
   await page.goto(`http://sp.test/special/scenes/haircut/?shot&${query}`);
   await page.waitForFunction(() => document.title === 'ready', null, { timeout: 240000 });
-  await page.evaluate(([sec, act, cam]) => { const S = window.__s; S.run(+sec || 0.05);
+  await page.evaluate(([sec, act, cam]) => { const S = window.__s; if (act === 'intro') { document.getElementById('intro').hidden = false; document.getElementById('intro').classList.remove('off'); } else if (act) S.scene.go(act); S.run(+sec || 0.05);
     if (cam) { const c = cam.split(',').map(Number); S.scene.camera.position.set(c[0], c[2], -c[1]); S.scene.camera.lookAt(c[3], c[5], -c[4]); S.scene.camera.updateMatrixWorld(); S.scene.render(); } }, [sec, act, process.env.CAM || '']);
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(900);
   await page.screenshot({ path: path.join(out, name + '.jpg'), type: 'jpeg', quality: 88, timeout: 240000 });
   console.log('찍음', name, ((Date.now() - t0) / 1000).toFixed(0) + '초', await page.evaluate(() => JSON.stringify({ q: window.__s.scene.quality, tris: window.__s.scene.renderer.info.render.triangles, calls: window.__s.scene.renderer.info.render.calls })));
   await page.close();

@@ -98,46 +98,46 @@ export async function createScene(canvas, opt = {}) {
     clips.idle?.play();
   }
   const kid = actors.kid, sty = actors.clerk;
+  let capeMesh = null; const capeMat = M('cape'); root.traverse((c) => { if (c.isMesh && c.material === capeMat) capeMesh = c; }); capeMesh ||= new THREE.Object3D();
   // 미용실에서는 가방을 벗어 두었다(모델은 그대로, 가방 조각만 그리지 않는다)
   if (kid) kid.root.traverse((c) => { if (c.isMesh && /^kid_(bag|bagtrim|badgebg|badge)$/.test(c.material.name)) c.visible = false; });
-  if (kid) { kid.holder.position.copy(B(SP.kid[0], SP.kid[1], SP.kid[2])); kid.holder.rotation.y = SP.kid_yaw; }
   const HEAD = B(...SP.head);
   if (sty) { sty.holder.position.copy(B(SP.stylist[0], SP.stylist[1], 0)); sty.holder.rotation.y = Math.atan2(HEAD.x - sty.holder.position.x, HEAD.z - sty.holder.position.z); sty.mixer.setTime(1.3); }
   // 뼈 하나를 돌려, 그 뼈에서 다음 뼈로 가는 쪽이 dir(세계 좌표)을 보게 한다
   const _a = V(), _b = V(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion();
-  function aim(b, child, dir) {
-    if (!b || !child) return; b.updateWorldMatrix(true, false); child.updateWorldMatrix(false, false);
+  const _q0 = new THREE.Quaternion();
+  function aim(b, child, dir, k = 1) {
+    if (!b || !child || k <= 0.001) return; _q0.copy(b.quaternion); b.updateWorldMatrix(true, false); child.updateWorldMatrix(false, false);
     _a.setFromMatrixPosition(b.matrixWorld); _b.setFromMatrixPosition(child.matrixWorld).sub(_a).normalize();
     _q.setFromUnitVectors(_b, _a.copy(dir).normalize()); b.getWorldQuaternion(_wq); b.parent.getWorldQuaternion(_pq);
-    b.quaternion.copy(_pq.invert().multiply(_q).multiply(_wq)); b.updateWorldMatrix(false, true);
+    b.quaternion.copy(_pq.invert().multiply(_q).multiply(_wq)); if (k < 1) b.quaternion.copy(_q0.slerp(b.quaternion, k)); b.updateWorldMatrix(false, true);
   }
-  const nod = (a, n, r) => { const b = a.bone(n); if (b) b.quaternion.multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), r)); };
+  const nod = (a, n, r) => { if (!r) return; const b = a.bone(n); if (b) b.quaternion.multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), r)); };
   // 미용사의 손이 가는 곳: 빗을 든 오른손은 아이 머리 옆, 왼손은 머리 뒤쪽. 머리에 닿지 않고 조금 떨어져 있다
   const comb = new THREE.Group();
   { const cm = new THREE.MeshStandardMaterial({ color: 0x2f7f86, roughness: 0.35 }); const spine = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.17, 0.005), cm); comb.add(spine);
     for (let i = 0; i < 20; i++) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.0035, 0.004), cm); t.position.set(0.016, -0.075 + i * 0.0079, 0); comb.add(t); } comb.traverse((c) => { c.castShadow = true; }); scene.add(comb); }
   const HR = B(SP.head[0] - 0.19, SP.head[1] - 0.06, SP.head[2] + 0.1), HL = B(SP.head[0] - 0.1, SP.head[1] - 0.2, SP.head[2] - 0.02);
-  function posePeople() {
-    if (kid) {                                             // 앉은 자세: 허벅지는 앞으로, 정강이는 아래로, 손은 무릎 위(가운 속)
-      const f = V(0, 0, -1);
+  function posePeople(k) {                                 // k: 0 서 있다 → 1 앉았다
+    if (kid && k > 0.001) {                                // 앉은 자세: 허벅지는 앞으로, 정강이는 아래로, 손은 무릎 위(가운 속)
       for (const s of ['L', 'R']) {
-        aim(kid.bone('thigh.' + s), kid.bone('shin.' + s), V(s === 'L' ? 0.06 : -0.06, -0.04, -1)); aim(kid.bone('shin.' + s), kid.bone('foot.' + s), V(0, -1, -0.06));
-        aim(kid.bone('upperarm.' + s), kid.bone('forearm.' + s), V(s === 'L' ? 0.12 : -0.12, -1, -0.25)); aim(kid.bone('forearm.' + s), kid.bone('hand.' + s), V(s === 'L' ? -0.2 : 0.2, -0.45, -1));
+        aim(kid.bone('thigh.' + s), kid.bone('shin.' + s), V(s === 'L' ? 0.06 : -0.06, -0.04, -1), k); aim(kid.bone('shin.' + s), kid.bone('foot.' + s), V(0, -1, -0.06), k);
+        aim(kid.bone('upperarm.' + s), kid.bone('forearm.' + s), V(s === 'L' ? 0.12 : -0.12, -1, -0.25), k); aim(kid.bone('forearm.' + s), kid.bone('hand.' + s), V(s === 'L' ? -0.2 : 0.2, -0.45, -1), k);
       }
-      void f;
     }
     if (sty) {
-      nod(sty, 'neck', 0.2); nod(sty, 'head', 0.24);       // 아이의 머리와 제 손을 본다. 거울 속에서 아이를 빤히 보지 않는다
+      nod(sty, 'neck', 0.2 * k); nod(sty, 'head', 0.24 * k);       // 아이의 머리와 제 손을 본다. 거울 속에서 아이를 빤히 보지 않는다
       const ua = sty.bone('upperarm.R'), fa = sty.bone('forearm.R'), ha = sty.bone('hand.R'), ub = sty.bone('upperarm.L'), fb = sty.bone('forearm.L'), hb = sty.bone('hand.L');
-      for (const [u, fo, h, T] of [[ua, fa, ha, HR], [ub, fo2(fb), hb, HL]]) {
-        if (!u) continue; u.updateWorldMatrix(true, false); const s = V().setFromMatrixPosition(u.matrixWorld);
-        aim(u, fo, V().copy(T).sub(s).normalize().addScaledVector(UP, -0.75).normalize()); fo.updateWorldMatrix(true, false);
-        aim(fo, h, V().copy(T).sub(V().setFromMatrixPosition(fo.matrixWorld)));
+      for (const [u, fo, h, T] of [[ua, fa, ha, HR], [ub, fb, hb, HL]]) {
+        if (!u || k <= 0.001) continue; u.updateWorldMatrix(true, false); const s = V().setFromMatrixPosition(u.matrixWorld);
+        aim(u, fo, V().copy(T).sub(s).normalize().addScaledVector(UP, -0.75).normalize(), k); fo.updateWorldMatrix(true, false);
+        aim(fo, h, V().copy(T).sub(V().setFromMatrixPosition(fo.matrixWorld)), k);
       }
-      if (ha) { ha.updateWorldMatrix(true, false); comb.position.setFromMatrixPosition(ha.matrixWorld).add(_a.set(0.035, 0.1, -0.02)); comb.rotation.set(0.15, 0.5, -0.25); }
+      comb.visible = k > 0.5;
+      if (ha && comb.visible) { ha.updateWorldMatrix(true, false); comb.position.setFromMatrixPosition(ha.matrixWorld).add(_a.set(0.035, 0.1, -0.02)); comb.rotation.set(0.15, 0.5, -0.25); }
     }
   }
-  const fo2 = (x) => x;
+
 
   // ── 거울: 거울 건너편에 세운 카메라로 방을 한 번 더 그려 그 그림을 거울 면에 입힌다
   const mir = (() => {
@@ -169,7 +169,7 @@ export async function createScene(canvas, opt = {}) {
     }
     return { mesh, rt, update, vcam };
   })();
-  const extras = () => {};
+  const extras = (on) => { for (const o of extrasList) o.visible = on; };
 
   // ── 주변이 비치는 그림(반사): 방 한가운데에서 한 번 찍어 둔다
   function bakeEnv() {
@@ -235,23 +235,116 @@ export async function createScene(canvas, opt = {}) {
     grade.uniforms.sat.value = S.sat; grade.uniforms.gain.value = S.gain;
   }
 
-  // ── 흐름: 관문 1 은 거울 한 장이다. 누를 것은 아직 없고, 두 사람이 숨 쉬듯 조금 움직인다
-  const st = { t: 0 };
+  // ── 걸어 다니기: 바닥을 누르면 그곳으로, 가 볼 곳(미용 의자 · 도구 선반 · 기다리는 의자 · 문)을 누르면 그 앞으로 간다. 미용 의자에서는 앉는다
+  const nav = (() => {
+    const C = 0.1, [X0, X1, Y0, Y1] = SP.room, NX = Math.round((X1 - X0) / C), NY = Math.round((Y1 - Y0) / C), blk = new Uint8Array(NX * NY), R = 0.2;
+    const I = (x) => Math.floor((x - X0) / C), J = (y) => Math.floor((y - Y0) / C), ok = (i, j) => i >= 0 && j >= 0 && i < NX && j < NY, PX = (i) => X0 + (i + 0.5) * C, PY = (j) => Y0 + (j + 0.5) * C;
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = PX(i), y = PY(j); let b = x < X0 + 0.3 || x > X1 - 0.3 || y < Y0 + 0.3 || y > Y1 - 0.3;
+      for (const o of SP.solid) b ||= o.length === 3 ? Math.hypot(x - o[0], y - o[1]) < o[2] + R : (x > o[0] - R && x < o[1] + R && y > o[2] - R && y < o[3] + R);
+      blk[j * NX + i] = b ? 1 : 0; }
+    const free = (x, y) => { const i = I(x), j = J(y); return ok(i, j) && !blk[j * NX + i]; };
+    function nearest(x, y, maxR = 3) { if (free(x, y)) return [x, y]; let best = null, bd = maxR * maxR; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (!blk[j * NX + i]) { const d = (PX(i) - x) ** 2 + (PY(j) - y) ** 2; if (d < bd) { bd = d; best = [PX(i), PY(j)]; } } return best; }
+    const los = (x0, y0, x1, y1) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.04)); for (let t = 0; t <= n; t++) if (!free(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n)) return false; return true; };
+    function path(from, to) {
+      const si = I(from[0]), sj = J(from[1]), ti = I(to[0]), tj = J(to[1]), N = NX * NY, g = new Float32Array(N).fill(1e9), came = new Int32Array(N).fill(-1), done = new Uint8Array(N), open = [sj * NX + si];
+      g[sj * NX + si] = 0; const hh = (k) => Math.hypot((k % NX) - ti, ((k / NX) | 0) - tj);
+      while (open.length) {
+        let bi = 0; for (let t = 1; t < open.length; t++) if (g[open[t]] + hh(open[t]) < g[open[bi]] + hh(open[bi])) bi = t;
+        const k = open.splice(bi, 1)[0]; if (done[k]) continue; done[k] = 1; const i = k % NX, j = (k / NX) | 0; if (i === ti && j === tj) break;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const u = i + di, v = j + dj; if (!ok(u, v) || blk[v * NX + u]) continue;
+          if (di && dj && (blk[j * NX + u] || blk[v * NX + i])) continue; const n = v * NX + u, ng = g[k] + (di && dj ? 1.414 : 1); if (ng < g[n]) { g[n] = ng; came[n] = k; open.push(n); } }
+      }
+      if (came[tj * NX + ti] < 0 && !(si === ti && sj === tj)) return null;
+      const pts = [to]; for (let k = came[tj * NX + ti]; k >= 0 && came[k] >= 0; k = came[k]) pts.push([PX(k % NX), PY((k / NX) | 0)]); pts.push(from); pts.reverse();
+      const out = [pts[0]]; let at = 0; while (at < pts.length - 1) { let nx = pts.length - 1; while (nx > at + 1 && !los(pts[at][0], pts[at][1], pts[nx][0], pts[nx][1])) nx--; out.push(pts[nx]); at = nx; }   // 곧게 갈 수 있는 데는 곧게
+      return out.slice(1);
+    }
+    return { nearest, path, free };
+  })();
+  // 가 볼 곳: 누르는 덩어리(안 보임), 바닥의 밝은 고리, 서는 자리와 보는 쪽
+  const spotHits = [], rings = [], glow = new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+  for (const sp of SP.places) {
+    const [bx, by, bz, sx, sy, sz] = sp.box, m = new THREE.Mesh(new THREE.BoxGeometry(sx, sz, sy), new THREE.MeshBasicMaterial({ visible: false })); m.position.copy(B(bx, by, bz)); m.userData.spot = sp; scene.add(m); spotHits.push(m);
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 20), new THREE.MeshBasicMaterial({ visible: false })); f.position.copy(B(sp.x, sp.y, 0.03)); f.userData.spot = sp; scene.add(f); spotHits.push(f);
+    const d = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 40), glow); d.rotation.x = -Math.PI / 2; d.position.copy(B(sp.x, sp.y, 0.012)); d.renderOrder = 3; scene.add(d); rings.push(d);
+  }
+  const goal = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); goal.rotation.x = -Math.PI / 2; goal.renderOrder = 4; scene.add(goal);
+  const floorHit = new THREE.Mesh(new THREE.PlaneGeometry(SP.room[1] - SP.room[0], SP.room[3] - SP.room[2]), new THREE.MeshBasicMaterial({ visible: false })); floorHit.rotation.x = -Math.PI / 2; floorHit.position.copy(B((SP.room[0] + SP.room[1]) / 2, (SP.room[2] + SP.room[3]) / 2, 0.001)); scene.add(floorHit);
+  const extrasList = [...rings, goal];
+  const SEATP = SP.kid, CHAIR = SP.places.find((p) => p.name === 'chair');
+  const K = { x: SP.start[0], y: SP.start[1], yaw: Math.PI, want: Math.PI, camYaw: Math.PI, path: null, seg: 0, face: null, then: null, goalOn: 0 };
+  const st = { t: 0, phase: 'walk', seat: 0, at: null, moved: 0 };          // phase: walk(걸어 다님) · sitting(앉는 중) · seated(앉음) · rising(일어나는 중)
+  const turn = (from, to, max) => { let d = (to - from) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return from + Math.max(-max, Math.min(max, d)); };
+  const play = (a, clip, fade = 0.3) => { if (!a || !a.clips[clip] || a.now === clip) return; const next = a.clips[clip]; next.reset().play(); if (a.now && a.clips[a.now]) a.clips[a.now].crossFadeTo(next, fade, false); a.now = clip; };
+  if (kid) kid.now = 'idle'; if (sty) sty.now = 'idle';
+  const listeners = []; const emit = (what) => listeners.forEach((fn) => fn(what, st));
+  function walkTo(x, y, face = null, then = null) {
+    if (st.phase !== 'walk') return false;
+    const to = nav.nearest(x, y), from = nav.nearest(K.x, K.y, 1.5); if (!to || !from) return false;
+    const pth = nav.path(from, to); if (!pth) return false;
+    K.face = face; K.then = then; st.at = null;
+    if (!pth.length) { arrive(); return true; }
+    K.path = pth; K.seg = 0; goal.position.copy(B(to[0], to[1], 0.014)); K.goalOn = 1; play(kid, 'walk', 0.25); emit('walking'); return true;
+  }
+  function arrive() { K.path = null; K.goalOn = 0; play(kid, 'idle', 0.4); if (K.face != null) K.want = K.face; const t = K.then; K.then = null; if (t) t(); else emit('arrived'); }
+  function go(name) {                       // 가 볼 곳 하나로 간다. 미용 의자면 가서 앉는다
+    const sp = SP.places.find((p) => p.name === name); if (!sp) return false;
+    return walkTo(sp.x, sp.y, sp.face, () => { st.at = name; if (name === 'chair') { st.phase = 'sitting'; emit('sitting'); } else emit('arrived'); });
+  }
+  function rise() { if (st.phase !== 'seated') return false; st.phase = 'rising'; emit('rising'); return true; }
+  function seatNow() { K.x = CHAIR.x; K.y = CHAIR.y; K.yaw = K.want = Math.PI; K.path = null; st.phase = 'seated'; st.seat = 1; st.at = 'chair'; cam.pos.copy(B(...SP.cam)); cam.look.copy(B(...SP.cam_look)); emit('seated'); }
+  const _cp = V(), _cl = V();
   function tick(dt) {
     st.t += dt;
-    for (const a of Object.values(actors)) a.mixer.update(dt * S.live);
-    posePeople();
+    for (const a of Object.values(actors)) a.mixer.update(dt * (a === kid && kid.now === 'walk' ? S.pace : S.live));
+    // 걷기
+    if (K.path) { let d = 0.82 * S.pace * dt; st.moved += d;
+      while (d > 0 && K.path) { const [tx, ty] = K.path[K.seg], dx = tx - K.x, dy = ty - K.y, L = Math.hypot(dx, dy);
+        if (L <= d) { K.x = tx; K.y = ty; d -= L; if (++K.seg >= K.path.length) arrive(); } else { K.x += dx / L * d; K.y += dy / L * d; K.want = Math.atan2(dx, -dy); d = 0; } } }
+    K.yaw = turn(K.yaw, K.want, dt * 4.5 * S.pace);
+    // 앉기와 일어나기: 천천히 자리로 옮겨 앉는다. 다 앉으면 가운이 놓이고 미용사가 빗을 든다
+    const want = st.phase === 'sitting' || st.phase === 'seated' ? 1 : 0;
+    st.seat += Math.sign(want - st.seat) * Math.min(Math.abs(want - st.seat), dt * 0.8 * S.pace);
+    if (st.phase === 'sitting') { K.want = Math.PI; if (st.seat >= 1) { st.phase = 'seated'; emit('seated'); } }
+    if (st.phase === 'rising') { if (st.seat <= 0) { st.phase = 'walk'; K.want = CHAIR.face; emit('arrived'); } }
+    const k = ease(st.seat), ks = ease(Math.max(0, Math.min(1, (st.seat - 0.15) / 0.6)));
+    if (kid) { kid.holder.position.copy(B(K.x + (SEATP[0] - K.x) * ks, K.y + (SEATP[1] - K.y) * ks, SEATP[2] * ks)); kid.holder.rotation.y = K.yaw; }
+    posePeople(k);
+    { const o = Math.max(0, Math.min(1, (st.seat - 0.7) / 0.3)); capeMesh.visible = o > 0.01; capeMat.transparent = o < 1; capeMat.opacity = o; capeMat.depthWrite = o >= 1; }
+    // 바닥의 고리와 가는 곳 표시: 걸어 다닐 때만 은은하게
+    glow.opacity += ((st.phase === 'walk' ? 0.42 : 0) - glow.opacity) * Math.min(1, dt * 2); K.goalOn = K.path ? 1 : Math.max(0, K.goalOn - dt * 2); goal.material.opacity = 0.5 * K.goalOn;
+    // 카메라: 걸어 다닐 때는 아이의 어깨 뒤를 따라가고, 앉으면 의자 뒤에서 거울을 본다
+    if (K.path) K.camYaw = turn(K.camYaw, K.want, dt * 0.9 * S.pace);
+    const fx = Math.sin(K.camYaw), fy = -Math.cos(K.camYaw), [RX0, RX1, RY0, RY1] = SP.room;                 // 블렌더 좌표의 앞쪽
+    let cx = K.x - fx * 2.1 + fy * 0.3, cy = K.y - fy * 2.1 - fx * 0.3; cx = Math.max(RX0 + 0.3, Math.min(RX1 - 0.3, cx)); cy = Math.max(RY0 + 0.28, Math.min(RY1 - 0.5, cy));
+    _cp.copy(B(cx, cy, 1.66)).lerp(B(...SP.cam), k); _cl.copy(B(K.x + fx * 1.3, K.y + fy * 1.3, 1.0)).lerp(B(...SP.cam_look), k);
+    const r = st.first ? 1 : Math.min(1, dt * 2.4 * S.pace); st.first = false; cam.pos.lerp(_cp, r); cam.look.lerp(_cl, r);
     const sway = S.calm ? 0 : 0.01 * S.live;
     camera.position.set(cam.pos.x + Math.sin(st.t * 0.31) * sway, cam.pos.y + Math.sin(st.t * 0.23 + 1) * sway * 0.6, cam.pos.z);
     camera.lookAt(cam.look); camera.updateMatrixWorld();
     dof.uniforms.focus.value = 6.5; dof.uniforms.range.value = 8;
-    if (bakeLater && --bakeLater === 0) bakeEnv();
   }
+  st.first = true;
   function render() { mir.update(); composer.render(); }
-  const pick = () => null, tap = () => null;
+  // 누르기 하나로 모은다. 앉아 있을 때: 어디든 → 일어난다. 걸어 다닐 때: 아이 → 뒤로 돈다 / 가 볼 곳 → 그 앞으로 / 바닥 → 거기까지
+  const ray = new THREE.Raycaster();
+  function pick(nx, ny) { if (st.phase === 'seated') return 'rise'; if (st.phase !== 'walk') return null; ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
+    const sh = ray.intersectObjects(spotHits, false)[0]; if (sh) return sh.object.userData.spot.name; return ray.intersectObject(floorHit, false).length ? 'floor' : null; }
+  function tap(nx, ny) {
+    if (st.phase === 'seated') return rise() ? 'rise' : null;
+    if (st.phase !== 'walk') return null;
+    ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
+    const kp = B(K.x, K.y, 0.8).project(camera);
+    if (kp.z < 1 && Math.hypot((kp.x - nx) * camera.aspect, kp.y - ny) < 0.16) { K.path = null; K.goalOn = 0; play(kid, 'idle', 0.3); K.want += Math.PI; K.camYaw = K.want; K.face = null; emit('turned'); return 'turn'; }
+    const sh = ray.intersectObjects(spotHits, false)[0], fl = ray.intersectObject(floorHit, false)[0];
+    if (sh && (!fl || sh.distance < fl.distance + 0.6)) { const n = sh.object.userData.spot.name; return go(n) ? n : null; }
+    if (fl) return walkTo(fl.point.x, -fl.point.z) ? 'floor' : null;
+    return null;
+  }
+  if (opt.seated) seatNow();
 
   resize(opt.width || 1280, opt.height || 720, opt.dpr || 1);
-  tick(0); bakeEnv();
+  extras(false); capeMesh.visible = false; tick(0); bakeEnv(); extras(true); st.first = true;
 
   function lower() {
     if (qName === 'low') return false; qName = qName === 'high' ? 'mid' : 'low'; Q = QUALITY[qName];
@@ -259,7 +352,7 @@ export async function createScene(canvas, opt = {}) {
     const w = W, h = Hh; W = 0; resize(opt.width || w, opt.height || h, opt.dpr || 1); return true;
   }
   return {
-    scene, camera, renderer, tick, render, pick, tap, applySense, lower, spots: SP, state: st, cam, actors, mir,
+    scene, camera, renderer, tick, render, pick, tap, go, rise, walkTo, seatNow, on: (fn) => listeners.push(fn), applySense, lower, spots: SP, state: st, cam, actors, mir, K,
     get quality() { return qName; },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };
