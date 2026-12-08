@@ -11,7 +11,7 @@ const T = {
   BUILT: ['R'],                       // 이번 묶음에 지어진 노선(play.html 이 여는 역)
   PIC: '../../assets/trainq/w_',      // 낱말 그림(models 도우미가 굽는다 — 없으면 색 동그라미)
   PLAY: 'play.html?lesson=',
-  V3: { R1: 'r1.html', R2: 'r2.html' },             // V3 로 다시 지은 역(준호 2026-12-03) — 나머지는 옛 판 그대로
+  V3: { R1: 'r1.html', R2: 'r2.html', R3: 'r3-1.html' },             // V3 로 다시 지은 역(준호 2026-12-03) — 나머지는 옛 판 그대로
   BACK: '../intro/index.html?village=1',
   SLIDE: 0.75,                        // 기차가 역으로 미끄러지는 초
   PITCH: 1.15, RATE: 0.95,            // 기기 음성(engine/voice.js 의 VOICE 와 같은 값)

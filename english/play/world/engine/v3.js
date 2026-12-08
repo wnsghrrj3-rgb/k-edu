@@ -216,6 +216,7 @@ export function createV3(cfg) {
  *     targets:{ big:{ art:'<svg…>' }  ← 아래 왼쪽 · 오른쪽의 큰 그림 단추   또는   { at:() => Vector3(무대의 그것), r:반지름(px) } ← 무대의 물건 위에 얹는 투명한 누름 자리 },
  *     line(w) → 부탁의 말(기본 "Big!") · wrongLine(w) → 틀린 것이 하는 말(기본 "Small!"),
  *     act(w, c) → 그 낱말의 일이 무대에서 일어난다(async · 끝나면 다음 누르기를 받을 수 있는 모습으로 되돌려 둔다). c = { phase:'demo'|'try'|'ask'|'wrong'|'party', n, want },
+ *     pairs:[[낱말, 낱말], [낱말, 낱말]](잔치 판 ③ — words 는 넷 · 부탁 여덟 · 화면에는 짝 하나씩 · open() 으로 장면을 연다 · line(w, i) 로 문장을 낼 수 있다),
  *     before(w, n) → 부탁에 앞서 무대를 맞춘다 · gain(n, w) → 맞을 때마다 쌓이는 것(n = 1~6) · party() → 끝 잔치의 장면을 연다 · finale() → 둘을 한 번씩 더 누른 뒤,
  *     from() → 고고의 손가락이 나오는 화면 자리 { x, y } })
  *   돌려주는 것: P.loop(stage, step)(돌리기 — 판의 매 장면 일 step(dt)) · P.wait(초) · P.tw(초, u => …)(놀이의 시계로 흐르는 움직임) · P.pulse(w)(누를 차례인 무대의 물건이 들썩이는 값 0~1) · P.say(말) · P.run()
@@ -233,7 +234,8 @@ export function createPlay2(cfg) {
   const roadEl = add('div', 'p2road', '', '<i></i><i></i><i></i>'), slot = roadEl.children[(cfg.slot || 1) - 1]; slot.classList.add('now'); if (log.flag(KEY) === 'done') slot.classList.add('got');
   const bigEl = add('div', 'p2big', '', '<b class="en"></b>'), confEl = add('div', 'p2conf');
   const fing = add('div', 'p2fing', '', '<svg viewBox="0 0 100 130"><path d="M38 12a11 11 0 0 1 22 0v40l18 4c9 2 14 9 13 18l-4 30c-1 9-8 15-17 15H45c-8 0-14-4-18-11L10 78c-3-6 4-12 10-8l18 14z" fill="#8fdc8a" stroke="#2f6b3a" stroke-width="5" stroke-linejoin="round"/></svg>');
-  const T = {}; words.forEach((w, i) => { const t = cfg.targets[w], e = add('button', '', 'p2t ' + (t.at ? 'hot' : 'pic ' + (i ? 'right' : 'left')), t.art || ''); e.dataset.w = w; e.setAttribute('aria-label', W[w].text); T[w] = { e, t, state: '' };
+  const PAIRS = cfg.pairs || [words], pairOf = w => PAIRS.find(p => p.includes(w)) || words;      // 잔치 판(낱말 넷)은 짝 둘 — 화면에는 한 번에 한 짝(둘)만 나온다
+  const T = {}; words.forEach(w => { const t = cfg.targets[w], i = pairOf(w).indexOf(w), e = add('button', '', 'p2t ' + (t.at ? 'hot' : 'pic ' + (i ? 'right' : 'left')) + (cfg.pairs ? ' off' : ''), t.art || ''); e.dataset.w = w; e.setAttribute('aria-label', W[w].text); T[w] = { e, t, state: '' };
     e.addEventListener('pointerdown', ev => { ev.preventDefault(); unlock(); press(w); }); });
   // ── 놀이의 시계(자동 확인에서는 빨리 흐른다)
   const timers = [], tweens = [];
@@ -243,6 +245,8 @@ export function createPlay2(cfg) {
   function freeze(key) { S.frozen = true; document.title = 'SHOT ' + key + ' ' + JSON.stringify(summary()); return never(); }
   async function gate(key) { S.trail.push(key); if (UNTIL !== key) return; if (HOLD) await wait(HOLD); return freeze(key); }
   const center = w => { const r = T[w].e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  /** 지금 화면에 나올 짝(잔치 판) — 나머지 둘은 감춘다. */
+  function showPair(pr) { for (const w of words) T[w].e.classList.toggle('off', !pr.includes(w)); }
   function setStates(allowed, glow) { for (const w of words) { const st = glow === w ? 'glow' : allowed.includes(w) ? 'turn' : allowed.length ? 'dim' : ''; T[w].state = st; T[w].e.className = T[w].e.className.replace(/ (glow|turn|dim)\b/g, '') + (st ? ' ' + st : ''); } }
   function tick(dt) {
     S.clock += dt; S.idle += dt;
@@ -254,7 +258,7 @@ export function createPlay2(cfg) {
     else if (S.idle > 7 && x.again) { S.idle = 0; x.again(); }                                // 가만히 있으면 부탁을 다시 들려준다(재촉하지 않는다 — 같은 말 한 번)
   }
   /** 누를 차례인 무대의 물건이 들썩이는 값(0~1) — 판이 그 물건의 높이 · 크기에 얹는다. */
-  const pulse = w => { const st = T[w].state; return st === 'glow' ? 0.5 + 0.5 * Math.sin(S.clock * 7) : st === 'turn' ? 0.5 + 0.5 * Math.sin(S.clock * 5 + (words.indexOf(w) ? 1.6 : 0)) : 0; };
+  const pulse = w => { const st = T[w].state; return st === 'glow' ? 0.5 + 0.5 * Math.sin(S.clock * 7) : st === 'turn' ? 0.5 + 0.5 * Math.sin(S.clock * 5 + (pairOf(w).indexOf(w) ? 1.6 : 0)) : 0; };
   function press(w) { const x = S.expect; if (!x || !x.allowed.includes(w) || S.frozen) return; S.expect = null; S.idle = 0; S.taps++; setStates([], null); T[w].e.classList.add('dn'); setTimeout(() => T[w].e.classList.remove('dn'), 220); x.res(w); }
   /** 누르기 하나를 기다린다. allowed = 지금 누를 수 있는 것 · glow = 반짝이는 것 · want = 맞는 것(확인용) */
   function tapOf(allowed, glow, o = {}) { setStates(allowed, glow); S.idle = 0; return new Promise(res => { S.expect = { allowed, glow, want: o.want, fooled: o.fooled, again: o.again, t: 0, res }; if (UNTIL === S.phase + ':' + S.n) freeze(UNTIL); }); }
@@ -272,7 +276,7 @@ export function createPlay2(cfg) {
     bigEl.firstChild.textContent = text; bigEl.classList.add('on'); const my = ++bigT; wait(1.5).then(() => { if (bigT === my) bigEl.classList.remove('on'); });
     await tts(text);
   }
-  const shout = w => W[w].text + '!', lineOf = w => (cfg.line && cfg.line(w)) || shout(w);
+  const shout = w => W[w].text + '!', lineOf = (w, i) => (cfg.line && cfg.line(w, i)) || shout(w);
   /** 그 낱말의 일이 일어난다(말과 함께). twice = 끝난 뒤 한 번 더 말한다. */
   async function happen(w, c, twice) { const p = Promise.resolve(cfg.act(w, c)).catch(e => errors.push('act ' + w + ': ' + (e && e.stack || e))); await gate(c.phase + ':' + c.n + ':act'); await say(c.phase === 'wrong' && cfg.wrongLine ? cfg.wrongLine(w) : shout(w)); await p; if (twice) await say(shout(w)); }
   /** 고고의 손가락이 그것을 누른다. */
@@ -288,7 +292,32 @@ export function createPlay2(cfg) {
   function confetti() { for (let i = 0; i < 40; i++) { const e = el('i'); e.style.left = Math.random() * 100 + 'vw'; e.style.background = pickOf(['#E8574E', '#FFD24A', '#6CC070', '#4E9BE8', '#9B6AD4']); e.style.animationDelay = Math.random() * 0.8 + 's'; confEl.appendChild(e); setTimeout(() => e.remove(), 3600); } }
   const summary = () => ({ id: PID, phase: S.phase, n: S.n, taps: S.taps, wrongs: S.wrongs, heard: S.heard, said: S.said.length, done: S.done, errors });
 
+  /** 부탁 하나: 말한다 → 누르기를 기다린다 → 틀린 것도 제 이름을 말하며 제 일을 한다 → 맞으면 그 일이 일어나고 쌓인다. among = 화면에 나와 있는 둘. */
+  async function askOne(i, w, among, gained) {
+    mark('ask', i); if (cfg.before) await cfg.before(w, i); let helped = i < 2, fooled = false;
+    for (;;) {
+      if (gogo) gogo.setMood('ask', 1.5); await say(lineOf(w, i));
+      const pick = await tapOf(helped && !fooled ? [w] : among, helped ? w : null, { want: w, fooled, again: () => say(lineOf(w, i)) });
+      if (pick === w) break;
+      S.wrongs++; fooled = true; helped = true; log.log(w, 'listen', 'wrong', { confused: pick });
+      await happen(pick, { phase: 'wrong', n: i, want: w }, false); if (gogo) gogo.act('shrug'); await wait(0.7);            // 틀린 것도 제 이름을 말하며 제 일을 한다 → 고고가 갸웃 → 같은 부탁을 다시
+    }
+    log.log(w, 'listen', helped ? 'assisted' : 'independent'); chime(); if (gogo) gogo.act('cheer', { mood: 'joy' });
+    await happen(w, { phase: 'ask', n: i }, false); if (cfg.gain) await cfg.gain(++gained, w); await wait(0.3); return gained;
+  }
+  /** 잔치 판(③ — cfg.pairs 가 있을 때): 해 보이기 · 눌러 보기 없이 부탁 여덟(낱말 넷 × 둘). 짝이 번갈아 나오고 화면에는 늘 둘뿐이다. 앞 둘은 맞는 것이 반짝인다. */
+  async function runFeast() {
+    mark('start', 0);
+    if (!auto) { const go = add('button', 'p2go', '', '<svg viewBox="0 0 100 100"><path d="M36 24v52l42-26z" fill="#fff"/></svg>'); await new Promise(r => go.addEventListener('pointerdown', ev => { ev.preventDefault(); unlock(); r(); }, { once: true })); go.remove(); }
+    await wait(0.4); if (cfg.open) await cfg.open();
+    const order = []; for (let r = 0; r < 2; r++) { const a = shuffle(PAIRS[0]), b = shuffle(PAIRS[1]); order.push(a[0], b[0], a[1], b[1]); }      // 짝 ① · 짝 ② 가 번갈아, 낱말마다 두 번
+    let gained = 0;
+    for (const [i, w] of order.entries()) { const pr = pairOf(w); showPair(pr); await wait(0.25); gained = await askOne(i, w, pr, gained); }
+    showPair([]); mark('party', 0); if (cfg.party) await cfg.party(); if (cfg.finale) await cfg.finale();
+    await stamp();
+  }
   async function run() {
+    if (cfg.pairs) return runFeast();
     // 시작: 브라우저는 손길 뒤에만 소리를 낸다 — 큰 단추 하나(자동 확인에서는 건너뛴다)
     mark('start', 0);
     if (!auto) { const go = add('button', 'p2go', '', '<svg viewBox="0 0 100 100"><path d="M36 24v52l42-26z" fill="#fff"/></svg>'); await new Promise(r => go.addEventListener('pointerdown', ev => { ev.preventDefault(); unlock(); r(); }, { once: true })); go.remove(); }
@@ -299,23 +328,15 @@ export function createPlay2(cfg) {
     for (const [i, w] of words.entries()) { mark('try', i); await tapOf([w], w, { want: w }); log.log(w, 'manip', 'seen'); await happen(w, { phase: 'try', n: i }, true); await wait(0.25); }
     // ③ 부탁 여섯: 앞 둘은 맞는 것만 반짝(틀릴 수 없다) · 뒤 넷은 혼자
     const seq = askOrder(); let gained = 0;
-    for (const [i, w] of seq.entries()) {
-      mark('ask', i); if (cfg.before) await cfg.before(w, i); let helped = i < 2, fooled = false;
-      for (;;) {
-        if (gogo) gogo.setMood('ask', 1.5); await say(lineOf(w));
-        const pick = await tapOf(helped && !fooled ? [w] : words, helped ? w : null, { want: w, fooled, again: () => say(lineOf(w)) });
-        if (pick === w) break;
-        S.wrongs++; fooled = true; helped = true; log.log(w, 'listen', 'wrong', { confused: pick });
-        await happen(pick, { phase: 'wrong', n: i, want: w }, false); if (gogo) gogo.act('shrug'); await wait(0.7);            // 틀린 것도 제 이름을 말하며 제 일을 한다 → 고고가 갸웃 → 같은 부탁을 다시
-      }
-      log.log(w, 'listen', helped ? 'assisted' : 'independent'); chime(); if (gogo) gogo.act('cheer', { mood: 'joy' });
-      await happen(w, { phase: 'ask', n: i }, false); if (cfg.gain) await cfg.gain(++gained, w); await wait(0.3);
-    }
+    for (const [i, w] of seq.entries()) gained = await askOne(i, w, words, gained);
     // ④ 끝 잔치: 둘을 한 번씩 더
     mark('party', 0); if (cfg.party) await cfg.party();
     for (let rest = words.slice(), n = 0; rest.length; n++) { mark('party', n); const w = await tapOf(rest, null, { want: rest[0] }); rest.splice(rest.indexOf(w), 1); log.log(w, 'game', 'independent'); await happen(w, { phase: 'party', n }, true); }
     if (cfg.finale) await cfg.finale();
-    // ⑤ 도장
+    await stamp();
+  }
+  // ⑤ 도장
+  async function stamp() {
     mark('stamp', 0); log.setFlag(KEY, 'done'); slot.classList.add('got', 'pop'); confetti(); chime(); if (gogo) gogo.act('cheer', { mood: 'joy' }); await gate('stamp'); await wait(1.2);
     const again = add('button', 'p2again', '', '<svg viewBox="0 0 48 48"><path d="M24 8a16 16 0 1 0 15.5 20h-5.3A11 11 0 1 1 24 13c3 0 5.800 1.200 7.800 3.200L26 22h14V8l-4.600 4.600A16 16 0 0 0 24 8z" fill="#fff"/></svg>'); again.addEventListener('pointerdown', () => location.reload());
     if (cfg.next) { const nx = add('a', 'p2next', '', '<svg viewBox="0 0 48 48"><path d="M16 8l18 16-18 16z" fill="#fff"/></svg>'); nx.href = cfg.next; } else homeEl.classList.add('ring');
