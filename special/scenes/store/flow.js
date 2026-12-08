@@ -237,8 +237,9 @@ export function createFlow(c) {
 
   // ── 도움 4단계: 0 기다림 → 1 밝힘 → 2 발자국과 짧은 말 → 3 본보기 친구. 틀림은 없고, 도움만 한 칸씩 늘어난다.
   //    혼자 해내면 다음번에는 한 칸 낮은 도움에서 시작한다(이 기기에만 적어 둔다)
-  const WAIT = 3, GAP = 9, HKEY = 'kedu-sp:help:v1';
-  let stored = {}; try { stored = JSON.parse(localStorage.getItem(HKEY) || '{}') || {}; } catch (_) {}
+  const WAIT = 3, GAP = 9;
+  // 도움 수준은 이 창이 열려 있는 동안만 기억한다. 기기에도 서버에도 남기지 않는다(동의된 아이의 저장은 뒤 관문)
+  const stored = {}; try { localStorage.removeItem('kedu-sp:help:v1'); } catch (_) {}
   const HP = { key: '', base: 1, max: 0, level: 0, said: false, demoAt: -99 };
   const TARGETS = {
     1: () => ({ pos: note.position, size: 0.5, say: '쪽지를 봐요' }),
@@ -298,7 +299,7 @@ export function createFlow(c) {
   function help(dt, t) {
     const s = F.step, key = String(s === 8 ? s + F.sub : s), mk = TARGETS[key];
     if (key !== HP.key) {                                  // 단계가 바뀜: 앞 단계에서 쓴 도움을 적어 두고 새로 시작
-      if (HP.key && TARGETS[HP.key]) { stored[HP.key] = Math.max(1, (HP.max || HP.base) - 1); try { localStorage.setItem(HKEY, JSON.stringify(stored)); } catch (_) {} }
+      if (HP.key && TARGETS[HP.key]) { stored[HP.key] = Math.max(1, (HP.max || HP.base) - 1); }
       HP.key = key; HP.base = Math.min(3, Math.max(1, stored[key] ?? 1)); HP.max = 0; HP.said = false; HP.demoAt = -99; F.idle = 0; stopDemo();
     }
     F.idle += dt; F.poke = Math.max(0, (F.poke || 0) - dt);

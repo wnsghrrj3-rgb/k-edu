@@ -5,8 +5,8 @@ const q = new URLSearchParams(location.search), shot = q.has('shot');
 const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const size = () => { const r = hero.getBoundingClientRect(); return [Math.max(2, Math.round(r.width)), Math.max(2, Math.round(r.height)), Math.min(window.devicePixelRatio || 1, 2)]; };
 try {
-  const { createScene } = await import('./store/scene.js?v=6');
-  const s = await createScene(canvas, { base: './store/assets/', quality: q.get('q') || 'high', shot, say: () => false, width: size()[0], height: size()[1], dpr: size()[2] });
+  const { createScene } = await import('./scenes/store/scene.js?v=7');
+  const s = await createScene(canvas, { base: './scenes/store/assets/', quality: q.get('q') || 'high', shot, say: () => false, width: size()[0], height: size()[1], dpr: size()[2] });
   s.applySense({ sound: 0, motion: still ? 0 : 2, color: 2, speed: 1, express: 0, praise: 0 });
   // 가로수와 화분의 잎이 아주 조금 흔들린다
   const wind = { value: 0 };

@@ -2,8 +2,8 @@
 // 한곳에 잠깐 머물면 그곳을 누른 것이 된다. 손가락으로 누르는 것과 똑같은 길(tapAt)로 들어간다.
 // 영상은 이 기기 안에서만 읽는다. 저장하지도 보내지도 않는다. 화면에는 손 윤곽만 그린다(얼굴 영상은 띄우지 않는다).
 
-const ENGINE = new URL('../../kmotion/kmotion.js', import.meta.url).href;
-const MODELS = new URL('../../kmotion/vendor/models/', import.meta.url).href;
+const ENGINE = new URL('../../../kmotion/kmotion.js', import.meta.url).href;
+const MODELS = new URL('../../../kmotion/vendor/models/', import.meta.url).href;
 const HOLD_MS = 1300, HOLD_R = 0.075, REACH = 1.55;   // 머무는 시간 · 머문 것으로 치는 반경(화면 짧은 변의 비율) · 손을 조금만 움직여도 화면 끝까지 닿게 하는 배율
 
 function loadEngine() {

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>장면 · 특수교육 영역</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { width: min(1180px, 100% - 40px); margin: 0 auto; }
+  header { height: 60px; display: flex; align-items: center; justify-content: space-between; }
+  header .name { font-weight: 800; font-size: 19px; letter-spacing: -0.01em; }
+  header nav { display: flex; gap: 22px; font-size: 16px; font-weight: 600; }
+  header nav span { color: rgba(31, 42, 48, 0.62); }
+  /* 머리: 영역 이름, 한 줄, 누가 언제 쓰나. 뒤에는 대표 장면의 그림 */
+  .head { position: relative; min-height: clamp(220px, 34vh, 380px); display: flex; align-items: flex-end; background: #dfe7ea url(../img/area_scenes.jpg) center 38% / cover no-repeat; }
+  .head::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgba(247, 245, 240, 0.94) 0%, rgba(247, 245, 240, 0.82) 30%, rgba(247, 245, 240, 0) 64%); }
+  .head .wrap { position: relative; padding: 0 0 clamp(16px, 3vh, 28px); }
+  .head .up { display: inline-block; font-size: 15px; font-weight: 700; color: var(--key); margin-bottom: 6px; }
+  .head h1 { margin: 0; font-size: clamp(30px, 5vh, 44px); letter-spacing: -0.02em; }
+  .head p { margin: 6px 0 0; font-size: clamp(17px, 2.4vh, 21px); font-weight: 700; word-break: keep-all; }
+  .head p.who { font-size: clamp(14px, 1.9vh, 16px); font-weight: 400; color: rgba(31, 42, 48, 0.8); }
+  /* 묶음 띠 */
+  .sets { display: flex; flex-wrap: wrap; gap: 8px; margin: clamp(16px, 3vh, 26px) 0; }
+  .sets button { font: 700 16px system-ui, 'Malgun Gothic', sans-serif; color: var(--ink); background: #fff; border: 1px solid rgba(31, 42, 48, 0.16); border-radius: 999px; padding: 10px 18px; min-height: 44px; cursor: pointer; }
+  .sets button[aria-selected="true"] { background: var(--key); color: #fff; border-color: var(--key); }
+  .sets button:focus-visible, .piece a:focus-visible, footer a:focus-visible, .name:focus-visible, .up:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
+  /* 열린 조각: 큰 카드, 한 줄에 둘 */
+  .pieces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .piece { background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 20px rgba(31, 42, 48, 0.1); }
+  .piece .pic { aspect-ratio: 16 / 9; overflow: hidden; }
+  .piece img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
+  .piece:hover img, .piece:active img { transform: scale(1.03); }
+  .piece .txt { padding: 14px 20px 18px; }
+  .piece h2 { margin: 0; font-size: clamp(20px, 2.6vh, 24px); letter-spacing: -0.01em; }
+  .piece .learn { margin: 4px 0 0; font-size: clamp(15px, 2vh, 17px); color: rgba(31, 42, 48, 0.8); }
+  .piece .lv { display: flex; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; font-weight: 700; }
+  .piece .lv li { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(31, 42, 48, 0.16); color: rgba(31, 42, 48, 0.5); }
+  .piece .lv li.on { background: rgba(47, 127, 134, 0.12); border-color: var(--key); color: var(--key); }
+  .piece .go { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .piece .go a { flex: 1 1 150px; text-align: center; padding: 13px 14px; border-radius: 14px; font-size: 16px; font-weight: 700; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; }
+  .piece .go a.main { background: var(--key); color: #fff; border-color: var(--key); }
+  /* 채워 갈 것: 글 목록 */
+  .todo { margin: clamp(20px, 3.4vh, 32px) 0 0; }
+  .todo h3 { margin: 0 0 6px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
+  .todo ul { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.9; color: rgba(31, 42, 48, 0.78); columns: 2; column-gap: 32px; }
+  .todo li { break-inside: avoid; }
+  .todo b { color: var(--ink); margin-right: 8px; }
+  footer { margin-top: clamp(22px, 4vh, 40px); border-top: 1px solid rgba(31, 42, 48, 0.12); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 16px 0 26px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
+  footer a { text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 900px) { .pieces { grid-template-columns: 1fr; } .todo ul { columns: 1; } }
+  @media (prefers-reduced-motion: reduce) { .piece img { transition: none; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="name" href="../">특수교육 영역</a>
+  <nav aria-label="홈"><span>소개</span><span>선생님</span></nav>
+</header>
+<section class="head">
+  <div class="wrap">
+    <a class="up" href="../">‹ 홈</a>
+    <h1>장면</h1>
+    <p>생활 속 상황을 미리 연습해요</p>
+    <p class="who">선생님과 아이가, 진짜 장소에 가 보기 전 수업 시간에 씁니다.</p>
+  </div>
+</section>
+<main class="wrap">
+  <div class="sets" role="tablist" aria-label="묶음"></div>
+  <div class="pieces" id="pieces"></div>
+  <section class="todo" id="todo"><h3>채워 갈 것</h3><ul></ul></section>
+</main>
+<footer><div class="wrap"><span>만든 곳 케이에듀</span><a href="/">케이에듀로 가기</a><a href="/privacy/">개인정보 안내</a></div></footer>
+<script>
+// 묶음 다섯. open 은 열린 조각(큰 카드), todo 는 채워 갈 것(이름과 가르치는 것만)
+const SETS = [
+  { name: '지역사회', open: [{ name: '편의점에서 물건 사기', learn: '찾기 · 기다리기 · 요청하기', pic: '../img/piece_store.jpg', alt: '계산대 앞에 줄을 선 아이', href: 'store/', levels: [true, false, false] }],
+    todo: [['횡단보도 건너기', '신호 보기, 멈추기, 좌우 살피기'], ['버스 타기', '줄 서기, 카드 찍기, 자리 앉기, 내릴 곳 알기'], ['병원, 치과 가기', '낯선 소리와 촉감 미리 겪기, 기다리기'], ['미용실 가기', '소리와 촉감 미리 겪기, 가만히 앉기']] },
+  { name: '학교생활', open: [], todo: [['급식실에서 밥 받기', '줄 서기, 받기, 인사, 자리 찾기'], ['화장실 쓰기', '순서, 문 잠그기, 손 씻기'], ['쉬는 시간', '놀이에 끼기, 차례 지키기'], ['교실 옮기기', '하던 것 멈추기, 줄 서서 이동하기'], ['도움 청하기', '손 들기, 「도와주세요」 전하기']] },
+  { name: '집', open: [], todo: [['아침 준비', '옷 입기, 양치, 가방 챙기기의 순서'], ['잠자리 준비', '씻기, 불 끄기, 눕기의 순서']] },
+  { name: '안전', open: [], todo: [['길을 잃었을 때', '멈추기, 도와줄 사람 찾기, 이름과 연락처 전하기'], ['불이 났을 때', '소리에 놀라지 않기, 따라 나가기'], ['모르는 사람이 말을 걸 때', '거절하기, 아는 어른에게 가기']] },
+  { name: '사회성', open: [], todo: [['인사하기', '만날 때와 헤어질 때'], ['같이 놀자고 하기', '다가가기, 말 걸기, 거절당했을 때'], ['싫다고 말하기', '거절 표현, 자리 피하기']] },
+];
+const LV = ['첫째', '둘째', '셋째'];
+const tabs = document.querySelector('.sets'), pieces = document.getElementById('pieces'), todo = document.querySelector('#todo ul');
+const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
+function show(i) {
+  [...tabs.children].forEach((b, k) => b.setAttribute('aria-selected', k === i ? 'true' : 'false'));
+  const s = SETS[i];
+  pieces.replaceChildren(...s.open.map((p) => el('article', { className: 'piece' }, [
+    el('div', { className: 'pic' }, [el('img', { src: p.pic, alt: p.alt, width: 1200, height: 675 })]),
+    el('div', { className: 'txt' }, [
+      el('h2', { textContent: p.name }), el('p', { className: 'learn', textContent: p.learn }),
+      el('ul', { className: 'lv', ariaLabel: '수준 층' }, LV.map((n, k) => el('li', { className: p.levels[k] ? 'on' : '', textContent: n }))),
+      el('div', { className: 'go' }, [el('a', { href: p.href + '?mode=child', textContent: '아이처럼 해 보기' }), el('a', { className: 'main', href: p.href + '?mode=explain', textContent: '설명과 함께 보기' })]),
+    ]),
+  ])));
+  pieces.hidden = !s.open.length;
+  todo.replaceChildren(...s.todo.map(([n, t]) => el('li', {}, [el('b', { textContent: n }), t])));
+}
+SETS.forEach((s, i) => tabs.append(el('button', { type: 'button', role: 'tab', textContent: s.name, onclick: () => show(i) })));
+show(0);
+</script>
+</body>
+</html>

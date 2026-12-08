@@ -1,8 +1,8 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=6';
-import { createMotion } from './motion.js?v=6';
-import { sense } from '../js/sense.js';
-import { sound } from '../js/sound.js';
+import { createScene } from './scene.js?v=7';
+import { createMotion } from './motion.js?v=7';
+import { sense } from '../../js/sense.js';
+import { sound } from '../../js/sound.js';
 
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
@@ -31,7 +31,7 @@ window.addEventListener('resize', () => s.setSize(...size()));
     if (n > 8) {
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
       again.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.thumbs[0], 240, 180), alt: '' })); back.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.rest_view, 240, 180), alt: '' }));
-      again.onclick = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }; back.onclick = () => { if (history.length > 1) history.back(); else location.href = '/'; };
+      again.onclick = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }; back.onclick = () => { location.href = '../'; };
       end.hidden = false; requestAnimationFrame(() => end.classList.add('on'));
     }
   });

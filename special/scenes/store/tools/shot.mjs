@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { readFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../../..');
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../../../..');
 const out = process.argv[2]; await mkdir(out, { recursive: true });
 const jobs = process.argv.slice(3); if (!jobs.length) jobs.push('front=@0');
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
