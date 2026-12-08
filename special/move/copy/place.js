@@ -18,7 +18,7 @@ export function height(x, z) {
 }
 
 // 자리: 주인공은 왼쪽 앞(뒷모습), 친구는 오른쪽에서 비스듬히 마주. 둘 사이는 비어 있다
-export const SPOT = { hero: [-0.66, -1.90], friend: [1.30, -3.25], cam: [0.40, 1.22, 0.20], look: [0.46, 0.79, -3.0], clear: [0.35, -2.35, 2.7], bow: [0.30, -3.75, 1.50, 2.05] };
+export const SPOT = { hero: [-0.66, -1.90], friend: [1.30, -3.25], cam: [0.40, 1.22, 0.20], look: [0.46, 0.79, -3.0], camTall: [0.22, 1.30, 0.95], lookTall: [0.10, 0.80, -3.0], clear: [0.35, -2.35, 2.7], bow: [0.30, -3.75, 1.50, 1.86] };
 
 export const LOOKS = {
   // 주인공이 고르는 세 모습(편의점과 같은 모델, 색만 다르다)
@@ -89,7 +89,7 @@ export function createCopy(stage, cast, opt = {}) {
     for (const [x, z] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 4), new THREE.MeshStandardMaterial({ color: 0x3a2f26 })); l.position.set(x, 2.3, z); balloon.add(l); } }
   balloon.position.set(opt.bx ?? 170, opt.by ?? 62, opt.bz ?? -430); scene.add(balloon);
 
-  const fx = createEffects(scene, S, gy);
+  const fx = createEffects(scene, S, gy); fx.train.like = opt.like || null;
   // 생기는 자리
   const G = (x, z, up = 0) => V(x, gy(x, z) + up, z);
   const bw = SPOT.bow, heroFeet = G(hp[0], hp[1]), friendFeet = G(fp[0], fp[1]), heroLight = G(hp[0] + 0.16, hp[1] - 0.22), friendLight = G(fp[0] - 0.06, fp[1] + 0.05);
@@ -114,7 +114,7 @@ export function createCopy(stage, cast, opt = {}) {
   function tick(dt) {
     dt = Math.min(dt, 0.1); st.t += dt;
     field.tick(dt);
-    const sw = S.sway, c = SPOT.cam, l = SPOT.look, by = gy(c[0], c[2]);
+    const tall = camera.aspect < 1, sw = S.sway, c = tall ? SPOT.camTall : SPOT.cam, l = tall ? SPOT.lookTall : SPOT.look, by = gy(SPOT.cam[0], SPOT.cam[2]);
     camera.position.set(c[0] + 0.010 * sw * Math.sin(st.t * 0.31), by + c[1] + 0.006 * sw * Math.sin(st.t * 0.47 + 1), c[2]);
     camera.lookAt(l[0], by + l[1], l[2]);
     if (place.view) { const v = place.view; if (v.pos) camera.position.copy(v.pos); camera.lookAt(v.look); if (camera.fov !== v.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); } } else if (camera.fov !== baseFov) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
@@ -169,7 +169,7 @@ export function createCopy(stage, cast, opt = {}) {
     fperf, hperf, spots: { heroFeet, friendFeet, heroLight, friendLight, orbA, orbB, holdAt, sproutAt, petalAt, mid, G, TREE_SPOTS }, mirror: false, guide: null, calm: false, friendGaze: null, heroGaze: null, heroLevel: hlevel, heroEvents: [],
     setTrees, get trees() { return trees; },
     friendDo: (n, o) => fperf.do(n, o), friendRelease: (d) => fperf.release(d), heroDo: (n, o) => hperf.do(n, o), heroRelease: (d) => hperf.release(d),
-    resize(w, h) { camera.aspect = w / h; baseFov = camera.aspect >= 1.5 ? 46 : camera.aspect >= 1 ? 54 : 68; camera.fov = baseFov; camera.updateProjectionMatrix(); field.resize(w, h); }, view: null,
+    resize(w, h) { camera.aspect = w / h; baseFov = camera.aspect >= 1.5 ? 46 : camera.aspect >= 1 ? 54 : 62; camera.fov = baseFov; camera.updateProjectionMatrix(); field.resize(w, h); }, view: null,
     auto: false, setLevel() {}, rest() {}, level: 0, progress: 0,
     info: () => `copy t=${st.t.toFixed(1)} f=${fperf.name}:${fperf.a.toFixed(2)} h=${hperf.name}:${hperf.a.toFixed(2)} rb=${fx.rainbow.now.toFixed(2)} kite=${fx.kite.now.toFixed(2)} made=${JSON.stringify(st.made)}`,
   };

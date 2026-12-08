@@ -13,9 +13,11 @@ import { loadCast, GESTURES } from './actors.js?v=1';
 import { createCopy } from './place.js?v=1';
 import { createBody, puppet } from './body.js?v=1';
 import { createPlay } from './play.js?v=1';
+import { createSound } from './sound.js?v=1';
 
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
+if (shot) { const st = document.createElement('style'); st.textContent = '* { transition: none !important; }'; document.head.append(st); }      // 찍을 때는 판이 바로 뜨고 진다
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 if (q.get('sense') === 'high') sense.set(sense.HIGH); else if (q.get('sense') === 'mid') sense.set({ sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 1 }); else sense.set(sense.LOW);
@@ -126,6 +128,20 @@ let chan = null; try { chan = new BroadcastChannel('kedu-sp-copy'); } catch (_) 
 let noteT = 0;
 function tell(text, warn = false) { if (chan) chan.postMessage({ type: 'note', text, warn, at: Date.now() }); if (q.has('teacher') || q.get('mode') === 'explain') { $('note').textContent = text; $('note').classList.add('on'); noteT = 9; } }
 
+// ── 소리(연출 설정이 허락할 때만. 처음 값은 끔이다)
+const sound = createSound();
+for (const n of ['pointerdown', 'keydown']) window.addEventListener(n, () => sound.wake(), { passive: true });
+const heard = { petals: 0, fly: 0, sprout: 0, motes: 0, rolling: false, train: 0 };
+function soundTick() {
+  const fx = place.fx; sound.tick({ rainbow: fx.rainbow.now, kite: fx.kite.now * fx.kite.on, rolling: fx.orb.rolling && fx.orb.state.trail, roll: fx.orb.state.k, calm: resting, gust: 0 });
+  if (fx.petals.count !== heard.petals) { heard.petals = fx.petals.count; sound.note(2 + (heard.petals % 4), 0.07, 1.6); sound.note(4 + (heard.petals % 2), 0.045, 1.9, 0.16); }
+  if (fx.butterfly.count !== heard.fly) { heard.fly = fx.butterfly.count; sound.note(4, 0.06, 2.2); sound.note(5, 0.05, 2.4, 0.5); }
+  if (fx.sprout.count !== heard.sprout) { heard.sprout = fx.sprout.count; sound.note(heard.sprout % 5, 0.08, 2.0); }
+  if (fx.motes.count !== heard.motes) { heard.motes = fx.motes.count; sound.note(3, 0.04, 1.8); }
+  if (fx.train.count !== heard.train) { heard.train = fx.train.count; sound.note(0, 0.05, 1.2); sound.note(2, 0.05, 1.4, 0.4); }
+  if (heard.rolling && !fx.orb.rolling) sound.note(1, 0.07, 2.0); heard.rolling = fx.orb.rolling && fx.orb.state.trail;
+}
+
 // ── 놀이의 일들
 play.on = (n, v) => {
   if (n === 'play') showStrip(v.index);
@@ -147,18 +163,19 @@ let simT = 0, act = null;
 const step = (dt) => {
   if (!(dt > 0)) return;
   if (shot) { simT += dt * 1000; if (act) body.feed(act(simT / 1000), simT); body.tick(simT); } else body.tick();
-  play.tick(dt); stage.tick(dt);
+  play.tick(dt); stage.tick(dt); soundTick();
   if (resting) { restT += dt; const p = stage.S.period, f = (restT / p) % 1, b = f < 0.42 ? 0.5 - 0.5 * Math.cos(Math.PI * f / 0.42) : 0.5 + 0.5 * Math.cos(Math.PI * (f - 0.42) / 0.58); $('breath').style.setProperty('--b', (0.25 + 0.45 * b).toFixed(3)); }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) $('note').classList.remove('on'); }
   showCards();
 };
 async function begin() {
   if (demo) { if (demo === 'all') place.demo(); return; }
+  sound.wake();
   if (!useCards && !shot) { const ok = await body.start(); if (!ok) useCards = true; }      // 몸 인식을 쓸 수 없으면 누르기로
   play.start();
 }
 if (shot) {
-  window.__s = { stage, sense, place, body, puppet, play, stats, setRest, child(fn) { act = fn; }, run(sec, d = 1 / 30) { for (let t = 0; t < sec - 1e-9; t += d) step(Math.min(d, sec - t)); stage.render(); } };
+  window.__s = { stage, sense, place, body, puppet, play, stats, setRest, sound, child(fn) { act = fn; }, run(sec, d = 1 / 30) { for (let t = 0; t < sec - 1e-9; t += d) step(Math.min(d, sec - t)); stage.render(); } };
   if (!demo) { useCards = q.get('input') !== 'body'; play.start(); } else if (demo === 'all') place.demo();
   window.__s.run(0.1);
 } else {

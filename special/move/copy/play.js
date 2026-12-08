@@ -62,6 +62,8 @@ export function createPlay(place, opt = {}) {
       if (g === 'push' && !fx.orb.state.on) fx.orb.show(spots.orbA);
       if (madeSince(S.m0, g) > 0) { S.st = 'enjoy'; S.t = CONT[g] ? 5.5 : g === 'push' ? 4.5 : 8; S.got = P.help; P.stats.follow.push({ gesture: g, prompt: P.helpMax, ms: Math.round(S.wait * 1000) }); clearHelp(); emit('made', { gesture: g }); return; }
       if (g === 'push' && ps.heroPushed && fperf.level.push > 0.6 && !fx.orb.rolling) { ps.heroPushed = false; fx.orb.roll(spots.orbA, spots.orbB, 3.4, () => { ps.made.push = (ps.made.push || 0) + 1; }); }
+      // 다른 몸짓을 해도 틀림이 아니다. 친구가 한 번 더 천천히 보여 줄 뿐이다
+      const hn = heroName(); if (hn && hn !== g && P.help === 0 && fperf.a >= 0.98) { S.other = (S.other || 0) + dt; if (S.other > 1.6) { S.other = 0; S.wait = Math.max(S.wait, P.waitSec * L.wait * (place.slow > 1 ? 1.25 : 1)); } }
       if (fperf.a >= 0.98 || S.redo) helpTick(dt, g);
     } else if (S.st === 'enjoy') {
       const cnt = madeSince(S.m0, g);
@@ -126,7 +128,7 @@ export function createPlay(place, opt = {}) {
   function tick(dt) {
     if (cardT > 0) { cardT -= dt; if (cardT <= 0) hperf.release(1.5); }
     if (P.paused || P.state === 'idle' || P.state === 'end') return;
-    if (S.resume > 0) { S.resume -= dt; return; }
+    if (S.resume > 0) { S.resume -= dt; if (S.resume <= 0) { if (P.state === 'follow' && S.seq && (S.st === 'show' || S.st === 'enjoy')) fperf.do(S.seq[S.k], { still: 0.6, dur: 1.9 }); if (P.state === 'pass' && S.st === 'friend') fperf.do('hold', { still: 0, dur: 0.9 }); if (P.state === 'pass' && S.st === 'friendPush') fperf.do('push', { still: 0.5, dur: 1.4 }); if (P.state === 'pass' && S.st !== 'gap') fx.turn.at(S.st === 'hero' ? spots.heroLight : spots.friendLight); if (P.state === 'lead' && S.st === 'go') fx.turn.at(spots.heroLight); if (P.state === 'bye' && S.on) fperf.do('wave', { still: 0.4, dur: 1.4 }); } return; }
     P.t += dt;
     if (P.state === 'follow') tickFollow(dt); else if (P.state === 'lead') tickLead(dt); else if (P.state === 'pass') tickPass(dt); else if (P.state === 'bye') tickBye(dt);
   }

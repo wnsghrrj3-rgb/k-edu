@@ -83,9 +83,9 @@ export function createEffects(scene, S, ground = () => 0) {
   const sproutG = new THREE.Group(); sproutG.visible = false; scene.add(sproutG);
   const stemMat = new THREE.MeshStandardMaterial({ color: 0x5d8a3a, roughness: 0.9 }), barkMat = new THREE.MeshStandardMaterial({ color: 0x8a6748, roughness: 1 }), leafMat = new THREE.MeshStandardMaterial({ color: 0x79b44a, roughness: 0.85, side: THREE.DoubleSide }), crownMat = new THREE.MeshStandardMaterial({ color: 0x6aa23c, roughness: 1, vertexColors: true });
   const leafGeo = (() => { const g = new THREE.PlaneGeometry(0.11, 0.2, 2, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) + 0.1; p.setY(i, y); p.setX(i, x * Math.sin(Math.PI * Math.min(1, y / 0.2 * 0.95 + 0.04))); p.setZ(i, -0.03 * (x / 0.055) ** 2 + 0.05 * (y / 0.2) ** 2); } g.computeVertexNormals(); return g; })();
-  const crownGeo = clumpGeometry(46, 0.29, 0.145, 21, 0.75);
+  const crownGeo = clumpGeometry(54, 0.33, 0.150, 21, 0.72);
   function makeTree() { const g = new THREE.Group(), trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1, 1, 8, 4), stemMat.clone()); trunk.geometry.translate(0, 0.5, 0); g.add(trunk); const leaves = []; for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(leafGeo, leafMat); l.rotation.order = 'YXZ'; g.add(l); leaves.push(l); } const crown = new THREE.Mesh(crownGeo, crownMat); g.add(crown); const st = { g, trunk, leaves, crown, s: 0 };
-    st.shape = (s, t = 0) => { const h = 0.10 + 0.66 * ss(0, 1, s) * (0.4 + 0.6 * s), r = 0.012 + 0.034 * s * s; trunk.scale.set(r, h, r); trunk.material.color.lerpColors(stemMat.color, barkMat.color, ss(0.45, 0.9, s));
+    st.shape = (s, t = 0) => { const h = 0.10 + 0.54 * ss(0, 1, s) * (0.4 + 0.6 * s), r = 0.012 + 0.034 * s * s; trunk.scale.set(r, h, r); trunk.material.color.lerpColors(stemMat.color, barkMat.color, ss(0.45, 0.9, s));
       for (let i = 0; i < 6; i++) { const l = leaves[i], born = i < 2 ? 0 : i < 4 ? 0.22 : 0.42, k = ss(born, born + 0.3, s) * (1 - ss(0.62, 0.92, s)), up = (i < 2 ? 1 : i < 4 ? 0.72 : 0.48); l.visible = k > 0.01; l.position.set(0, h * up, 0); l.scale.setScalar(k * (0.9 + 0.9 * s)); l.rotation.set(0.85 + 0.05 * Math.sin(t * 0.8 + i), i * Math.PI + (i >> 1) * 1.15, 0); }
       const ck = ss(0.5, 1, s); crown.visible = ck > 0.01; crown.position.set(0, h + 0.10 * ck, 0); crown.scale.setScalar(0.25 + 0.75 * ck); crown.rotation.y = 0.6; };
     return st; }
@@ -126,10 +126,23 @@ export function createEffects(scene, S, ground = () => 0) {
   fx.motes = { count: 0, puff(p, n = 7) { n = Math.max(3, Math.round(n * many())); let k = 0; for (const o of M) { if (o.on || k >= n) continue; k++; o.on = true; o.age = 0; o.life = 5 + 3 * R(); o.p.copy(p).add(V((R() - 0.5) * 0.5, (R() - 0.5) * 0.3, (R() - 0.5) * 0.4)); o.v.set((R() - 0.3) * 0.25, 0.12 + 0.2 * R(), (R() - 0.5) * 0.2); } fx.motes.count++; } };
 
   // ── 길잡이 빛(도움 2단계): 팔이 가야 할 쪽으로 부드러운 빛의 띠가 천천히 움직인다
-  const NG = 28, guide = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshBasicMaterial({ map: softDisc(), color: new THREE.Color(1.0, 0.88, 0.55), transparent: true, opacity: 0.55, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }), NG); guide.frustumCulled = false; guide.renderOrder = 7; scene.add(guide);
+  const NG = 28, guide = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshBasicMaterial({ map: softDisc(), color: new THREE.Color(1.0, 0.86, 0.5), transparent: true, opacity: 0.30, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }), NG); guide.frustumCulled = false; guide.renderOrder = 7; scene.add(guide);
   for (let i = 0; i < NG; i++) guide.setMatrixAt(i, zero);
   fx.guide = { paths: null, on: 0, ph: 0, set(paths) { fx.guide.paths = paths; } };
   fx.clear = () => { fx.rainbow.amount = fx.rainbow.now = fx.rainbow.reveal = 0; fx.kite.amount = fx.kite.now = fx.kite.on = 0; for (const o of P) o.on = false; for (let i = 0; i < NP; i++) petals.setMatrixAt(i, zero); petals.instanceMatrix.needsUpdate = true; for (const f of flies) { f.on = false; f.g.visible = false; } fx.sprout.reset(); O.on = false; O.lift = O.liftTo = 0; fx.orb.rolling = false; O.onArrive = null; fx.orb.clearTrail(); fx.turn.want = false; fx.turn.next = null; fx.turn.to = null; fx.turn.now = 0; for (const o of M) o.on = false; for (let i = 0; i < NM; i++) motes.setMatrixAt(i, zero); motes.instanceMatrix.needsUpdate = true; fx.guide.paths = null; fx.guide.on = 0; };
+
+  // ── 좋아하는 것: 기차를 좋아하는 아이의 무지개 위로는 작은 기차가 지나간다
+  const train = new THREE.Group(); train.visible = false; scene.add(train);
+  const cars = [];
+  { const M2 = (c, r = 0.6) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), wheelG = new THREE.CylinderGeometry(0.022, 0.022, 0.012, 12).rotateX(Math.PI / 2), dark = M2(0x3a3f4a, 0.5);
+    const car = (col, engine) => { const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.055, 0.075), M2(col)); body.position.y = 0.055; g.add(body);
+      if (engine) { const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.10, 14).rotateZ(Math.PI / 2), M2(col)); boiler.position.set(0.03, 0.098, 0); const cab = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.078), M2(0xF2B84B)); cab.position.set(-0.048, 0.118, 0); const roof = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.012, 0.09), dark); roof.position.set(-0.048, 0.160, 0); const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.010, 0.045, 10), dark); ch.position.set(0.058, 0.145, 0); g.add(boiler, cab, roof, ch); }
+      else { const top = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.04, 0.066), M2(0xF4E7C8)); top.position.y = 0.10; g.add(top); }
+      for (const x of [-0.045, 0.045]) for (const z of [-0.04, 0.04]) { const w = new THREE.Mesh(wheelG, dark); w.position.set(x, 0.024, z); g.add(w); }
+      train.add(g); cars.push(g); };
+    car(0xD9604C, true); car(0x4E9E99, false); car(0x7FA8E8, false); }
+  fx.train = { on: false, u: 0, ran: false, count: 0, like: null };
+  const trainPt = (th, out) => out.set(Math.cos(th) * (R1 - 0.035), Math.sin(th) * (R1 - 0.035), 0).applyMatrix4(rb.matrixWorld);
 
   let camQ = new THREE.Quaternion();
   function tick(dt, t, camera) {
@@ -138,6 +151,14 @@ export function createEffects(scene, S, ground = () => 0) {
     { const r = fx.rainbow; r.now += (r.amount - r.now) * (1 - Math.exp(-dt / 0.9));
       r.reveal = r.amount > 0.02 ? Math.min(1, r.reveal + dt / 2.6) : (r.now < 0.03 ? 0 : r.reveal);
       const u = rb.material.uniforms; u.uAmt.value = Math.min(1, r.now * 1.1); u.uReveal.value = r.reveal; u.uSoft.value = sf; rb.visible = u.uAmt.value > 0.003; }
+    // 기차: 무지개가 또렷해지면 한 번, 천천히 건너간다
+    { const T = fx.train, want = fx.train.like === 'train' && S.praise >= 2;
+      if (want && !T.on && !T.ran && fx.rainbow.now > 0.75 && fx.rainbow.reveal > 0.95) { T.on = true; T.u = 0; T.ran = true; T.count++; }
+      if (fx.rainbow.now < 0.05) T.ran = false;
+      if (T.on) { T.u += dt / 11; rb.updateMatrixWorld(); const a = V(), b = V(), sc = 0.9 * Math.min(1, fx.rainbow.now * 1.4);
+        cars.forEach((c, i) => { const th = Math.PI * (0.80 - 0.60 * T.u) + i * 0.105; trainPt(th, a); trainPt(th - 0.02, b); c.position.copy(a); const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz) || 1; c.quaternion.setFromUnitVectors(V(1, 0, 0), V(dx / L, dy / L, dz / L)); c.scale.setScalar(sc * ss(0, 0.06, T.u - i * 0.01) * (1 - ss(0.94, 1, T.u))); });
+        if (T.u >= 1 || fx.rainbow.now < 0.2) T.on = false; }
+      train.visible = T.on; }
     // 연
     { const k = fx.kite; k.on += ((k.amount > 0.04 ? 1 : 0) - k.on) * (1 - Math.exp(-dt / (k.amount > 0.04 ? 0.7 : 2.6))); k.now += (k.amount - k.now) * (1 - Math.exp(-dt / 0.55));
       kite.visible = string.visible = k.on > 0.01;
