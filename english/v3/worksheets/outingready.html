@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv4 #41 단락⑨ 「나들이 준비」 — animalday.html(Lv4 #33) 판형 계승, R트랙 초록 · 생성기 ws/gen_outingready.js
+     ★이 칸의 원리: 한 글에 지금 하는 일도, 늘 하는 일도 있어요(소풍 날 아침 두 편 · 일곱 줄씩 · ★never · often 이 처음 글에).
+     ★글판 2편(줄 번호) · ① 늘 / 지금 표(화면 손활동 문장 여섯 — 번호를 칸에) · ② 빈칸 둘(상자 보고 — 글과 같은 말) + T/F 하나 · ③ ea 상자(sweater · bread · head /에/ · eat · meat /이/ 나누기) · ④ 우리 집 소풍 준비 두 줄 + 그리기(상자 보고 고르기).
+     ★재료 일치: 지문 단어 + 기지어 bread(Lv3 #16) · head(#5) · meat(Lv3 #16) · 상자 a sweater · a jacket · rice · eggs · 그림 = 화면 vz() 마크업 그대로 · print-color-adjust: exact -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 12mm 12mm 10mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.45; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #0d7a5c; padding-bottom: 5px; }
+  .brand { font-size: 13px; font-weight: 700; color: #094c39; }
+  .brand .lv { background: #0d7a5c; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 70px; margin: 0 4px; }
+  .seed { margin-top: 6px; background: #e4f6ef; border: 2px solid #0d7a5c; border-radius: 12px; padding: 4px 14px; display: flex; align-items: center; gap: 12px; }
+  .seed .star { font-size: 22px; color: #ef9f27; line-height: 1; }
+  .seed .label { font-size: 10px; color: #094c39; font-weight: 700; letter-spacing: 1px; }
+  .seed .main { font-size: 14px; font-weight: 800; color: #08301f; }
+  .seed .main b { color: #0d7a5c; }
+  .board { margin-top: 5px; border: 1.5px solid #a9ddc9; border-radius: 10px; padding: 4px 5px; background: #f5fdfa; }
+  .blabel { font-size: 10px; color: #094c39; font-weight: 700; text-align: center; margin-bottom: 2px; }
+  .textrow { display: flex; gap: 6px; }
+  .tx { flex: 1; min-width: 0; border: 2px solid #0d7a5c; border-radius: 9px; background: #fff; padding: 3px 7px 4px; text-align: left; }
+  .tx .who { font-size: 10px; color: #094c39; font-weight: 700; text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .tx .ln { display: block; font-size: 12.5px; font-weight: 800; color: #08301f; line-height: 1.45; padding-left: 13px; text-indent: -13px; }
+  .tx .ln b { display: inline-block; width: 13px; text-indent: 0; font-size: 9px; color: #0d7a5c; }
+  h2.q { margin-top: 6px; font-size: 12.5px; color: #094c39; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  h2.q .n { background: #094c39; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2.q .sub { font-weight: 400; font-size: 10px; color: #888780; }
+  /* ① 늘 / 지금 표 */
+  .srow { margin-top: 3px; display: flex; gap: 8px; align-items: stretch; }
+  .sls { flex: 1.5; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 8px; }
+  .sl { font-size: 12px; font-weight: 800; color: #08301f; }
+  .sl b { display: inline-block; width: 16px; color: #0d7a5c; font-size: 11px; }
+  .sbx2 { flex: 1; display: flex; gap: 6px; }
+  .sbx { flex: 1; border: 2px solid #3B5BDB; border-radius: 10px; padding: 3px 6px; text-align: center; background: #F3F6FF; }
+  .sbx.e { border-color: #E8590C; background: #FFF9F2; }
+  .sbx .hd { font-size: 11px; font-weight: 800; color: #3B5BDB; }
+  .sbx.e .hd { color: #C2410C; }
+  .sbx .slots { margin-top: 3px; display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+  .sbx .slots span { width: 24px; height: 22px; border: 2px dashed #b4b2a9; border-radius: 6px; background: #fff; }
+  /* ② 빈칸 · T/F */
+  .fill { margin-top: 3px; display: flex; flex-direction: column; gap: 3px; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 10px; }
+  .fl { font-size: 14px; font-weight: 800; color: #08301f; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .fl .bw { display: inline-block; border-bottom: 2px solid #1f2430; width: 110px; height: 15px; }
+  .fl .bxw { font-size: 11.5px; color: #854f0b; border: 1.5px dashed #ef9f27; border-radius: 7px; background: #fffaf0; padding: 0 7px; }
+  .fl .tfk { font-size: 12.5px; }
+  .fl .ox { font-size: 13px; color: #5f5e5a; letter-spacing: 3px; }
+  /* ③ ea */
+  .eab { margin-top: 3px; display: flex; gap: 8px; align-items: center; }
+  .eab .pool { flex: 1.3; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 3px 10px; font-size: 17px; font-weight: 800; letter-spacing: 1px; color: #08301f; text-align: center; }
+  .eab .bx2 { flex: 1; border: 2px solid #E6A800; border-radius: 10px; padding: 2px 8px; height: 40px; font-size: 11px; font-weight: 800; color: #854f0b; background: #fffaf0; }
+  .eab .bx2.i { border-color: #74C0FC; color: #1864ab; background: #f3f9ff; }
+  /* ④ 우리 집 소풍 준비 */
+  .mine { margin-top: 3px; display: flex; gap: 8px; align-items: center; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 8px; }
+  .mine .pad { width: 150px; height: 66px; border: 2px dashed #a9ddc9; border-radius: 8px; background: #fbfffd; flex: none; }
+  .mine .line { font-size: 15px; font-weight: 800; color: #08301f; line-height: 1.7; }
+  .mine .line span { display: inline-block; border-bottom: 2px solid #1f2430; width: 90px; }
+  .mine .pk0 { line-height: 0; }
+  .wb4 { margin-top: 3px; text-align: center; font-size: 12px; font-weight: 800; color: #854f0b; border: 1.5px dashed #ef9f27; border-radius: 7px; background: #fffaf0; padding: 1px 8px; }
+  .recap { margin-top: 6px; background: #e4f6ef; border: 2px solid #0d7a5c; border-radius: 10px; padding: 3px 12px; font-size: 12px; text-align: center; color: #08301f; }
+  .recap b { color: #0d7a5c; }
+  .parent { margin-top: 4px; border-top: 1.5px dashed #b4b2a9; padding-top: 3px; font-size: 10px; color: #5f5e5a; line-height: 1.42; }
+  .parent b { color: #094c39; }
+  /* 화면 그림(Mina · Amy · 소풍 — vz() 마크업) — 화면 CSS 줄 그대로(VB301CSS · BOD · PSG441CSS) · 종이엔 움직임 0 */
+  .pk0 .vs, .pk0 .vs * { animation: none !important; }
+  .vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+  .vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+  .vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+  .vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+  .vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+  .vs .fg.fl .act{transform:scaleX(-1)}
+  .vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+  .vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+  .vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+  .vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+  .vs .tb::before{left:3px}
+  .vs .tb::after{right:3px}
+  .vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+  .vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+  .vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+  .vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+  .act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+  .act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+  .act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+  .act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+  .act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+  @keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+  @keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+  @keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+  @keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+  .act.a-hold .aR{transform:rotate(-18deg)}
+  .act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+  .act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+  @keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+  .act.a-rise .aL{transform:rotate(30deg)}
+  .act.a-rise .aR{transform:rotate(-70deg)}
+  .act.a-slide .aL{transform:rotate(40deg)}
+  .act.a-slide .aR{transform:rotate(-40deg)}
+  .act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+  .v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+  .v-go .ar{left:44px}
+  .v-go .pr{left:116px;top:34px}
+  @keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+  .v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+  .v-come .ar{left:70px}
+  @keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+  .v-give .fg{left:98px}
+  .v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+  .v-give .ar{left:52px}
+  @keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+  .v-get .fg{left:98px}
+  .v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+  .v-get .ar{left:62px}
+  @keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+  .v-take .fg{left:8px}
+  .v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+  .v-take .ar{left:100px;top:16px}
+  @keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+  .v-put .fg{left:8px}
+  .v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+  .v-put .ar{left:100px;top:16px}
+  @keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+  .v-make .fg{left:8px}
+  .v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+  .v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+  .v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+  .v-make .sk::after{content:'✦'}
+  @keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+  @keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+  @keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+  .v-help .fg{left:6px}
+  .v-help .fg.f2{left:58px}
+  .v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+  @keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+  .v-open .fg{left:8px}
+  .v-open .pr{left:60px;top:30px;font-size:24px}
+  .v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+  .v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+  .v-open .sk::after{content:'✦'}
+  @keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+  .v-play .pr{left:54px;top:16px;font-size:40px}
+  .v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+  @keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+  .vs.still,.vs.still *{animation:none!important}
+  .bod{position:relative;display:inline-block;width:6em;height:10em;font-size:10px;vertical-align:middle;flex:none}
+  .bod>i{position:absolute;display:block;font-style:normal}
+  .bod .hd{left:1.5em;top:.55em;width:3em;height:3.1em;border-radius:50%;background:#FFD9B8}
+  .bod .hr{left:1.35em;top:.25em;width:3.3em;height:1.35em;border-radius:1.65em 1.65em .5em .5em;background:#6B4A2E}
+  .bod .ey{left:2.15em;top:1.9em;width:.45em;height:.45em;border-radius:50%;background:#333;box-shadow:1.25em 0 0 #333}
+  .bod .ns{left:2.83em;top:2.25em;width:.34em;height:.5em;border-radius:.2em .2em .3em .3em;background:#E39A72}
+  .bod .mo{left:2.4em;top:2.75em;width:1.2em;height:.5em;border-bottom:.22em solid #D2453A;border-radius:0 0 .7em .7em}
+  .bod .tr{left:1.95em;top:3.75em;width:2.1em;height:3em;border-radius:.6em .6em .3em .3em;background:#7FB3E6}
+  .bod .ar{left:1.2em;top:3.9em;width:.65em;height:2.4em;border-radius:.3em;background:#FFD9B8;box-shadow:2.95em 0 0 #FFD9B8}
+  .bod .hn{left:1.02em;top:6.2em;width:1em;height:1em;border-radius:50%;background:#F7BE93;box-shadow:2.95em 0 0 #F7BE93}
+  .bod .lg{left:2.15em;top:6.7em;width:.7em;height:2.2em;background:#4A6FA5;box-shadow:1em 0 0 #4A6FA5}
+  .bod .ft{left:1.7em;top:8.8em;width:1.25em;height:.65em;border-radius:.65em .65em .2em .2em;background:#5A4030;box-shadow:1.35em 0 0 #5A4030}
+  .bod .bn{left:1.2em;top:3.9em;width:.65em;height:2.4em;border-radius:.3em;background:#3F4B57;opacity:0}
+  .bod .bn::before{content:'';position:absolute;left:.22em;top:.45em;width:.21em;height:1.5em;background:#fff;border-radius:.1em}
+  .bod .bn::after{content:'';position:absolute;left:.1em;top:.25em;width:.45em;height:.32em;border-radius:50%;background:#fff;box-shadow:0 1.6em 0 #fff}
+  .bod.p-bone .bn,.bod.xr .bn{opacity:1}
+  .bod .sp{border:.2em solid #FF3D7F;border-radius:50%;background:rgba(255,61,127,.13);opacity:0;pointer-events:none;z-index:6}
+  .bod[class*=" p-"] .sp{opacity:1;animation:bodpulse 1.3s ease-in-out infinite}
+  @keyframes bodpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  .bod.p-face .sp,.bod .z-face{left:1.1em;top:.2em;width:3.8em;height:3.8em}
+  .bod.p-hair .sp,.bod .z-hair{left:1.05em;top:-.25em;width:3.9em;height:1.95em}
+  .bod.p-eye .sp,.bod .z-eye{left:1.8em;top:1.45em;width:2.4em;height:1em}
+  .bod.p-nose .sp,.bod .z-nose{left:2.6em;top:2.05em;width:.8em;height:.9em}
+  .bod.p-smile .sp,.bod .z-smile{left:2.15em;top:2.95em;width:1.7em;height:.8em}
+  .bod.p-hand .sp,.bod .z-hand{left:.65em;top:5.85em;width:4.7em;height:1.7em}
+  .bod.p-bone .sp,.bod .z-bone{left:.85em;top:3.6em;width:1.35em;height:2.2em}
+  .bod.p-feet .sp,.bod .z-feet{left:1.3em;top:8.35em;width:3.4em;height:1.55em}
+  .bod .hz{border-radius:50%;cursor:pointer;z-index:2}
+  .bod .z-face{z-index:1}.bod .z-eye,.bod .z-nose,.bod .z-smile{z-index:4}
+  .bod .hz.hit{background:rgba(255,193,7,.35)}
+  .bod.blank .hz{border:.08em dashed rgba(217,112,42,.6)}
+  .bod.blank .hr,.bod.blank .ey,.bod.blank .ns,.bod.blank .mo{visibility:hidden}
+  .bod.blank.has-hair .hr,.bod.blank.has-eye .ey,.bod.blank.has-nose .ns,.bod.blank.has-smile .mo{visibility:visible;animation:bodpop .4s}
+  @keyframes bodpop{0%{transform:scale(.3)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+  .dyp{position:relative;display:inline-flex;align-items:center;justify-content:center;width:80px;height:64px;border-radius:14px;background:#FFFDF9;border:2px solid #F1DFCD;box-sizing:border-box;line-height:1;vertical-align:middle;overflow:hidden;text-align:center}
+  .dyz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+  .dyz>.dyp{position:absolute;left:0;top:0;transform-origin:0 0}
+  .dyp .cal{position:absolute;left:5px;right:5px;top:7px;height:14px;display:flex;gap:2px}
+  .dyp .cal i{flex:1;border-radius:3px;background:#FFF3E0;border:1px solid #E0C3A8;box-sizing:border-box}
+  .dyp .cal i.c6{background:#E3F2FD;border-color:#90CAF9}
+  .dyp .cal i.c7{background:#FFEBEE;border-color:#EF9A9A}
+  .dyp .fq437{position:absolute;left:0;top:0;width:80px;height:64px;display:block}
+  .dyp .fq437 .cal{top:15px;height:34px}
+  .dyp .sk437{position:absolute;left:5px;right:5px;top:15px;height:34px;display:flex;gap:2px}
+  .sk437 i{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;font-style:normal}
+  .sk437 i b{display:block;width:7px;height:7px;border-radius:50%;box-sizing:border-box}
+  .sk437 i b.d{background:#F03E3E;box-shadow:inset -1px -1px 0 rgba(0,0,0,.2)}
+  .sk437 i b.e{border:1.3px dashed #868E96;background:#fff}
+  .sk437 i.two b.d{width:7px;height:7px}
+  .sk437 i.x{visibility:hidden}
+  .vs .tc41{position:absolute;left:4px;top:2px;width:34px;height:30px;display:block;border-radius:50%;background:#51CF66;border:2px solid #2F9E44;box-sizing:border-box}
+  .vs .tk41{position:absolute;left:17px;top:28px;width:8px;height:30px;display:block;background:#8D6E63;border-radius:2px}
+  .vs .mt41{position:absolute;left:40px;top:42px;width:92px;height:18px;display:block;border-radius:3px;background:repeating-linear-gradient(90deg,rgba(250,82,82,.55) 0 8px,transparent 8px 16px),repeating-linear-gradient(0deg,rgba(250,82,82,.55) 0 6px,#fff 6px 12px);transform:skewX(-24deg);box-shadow:0 0 0 1.5px #FA5252}
+  .vs .bk41{position:absolute;left:72px;top:28px;width:30px;height:18px;display:block;border-radius:2px 2px 8px 8px;background:repeating-linear-gradient(90deg,#D9A066 0 4px,#C08548 4px 6px);border:2px solid #A9743A;box-sizing:border-box}
+  .vs .bk41::before{content:'';position:absolute;left:5px;top:-13px;width:16px;height:14px;border:3px solid #A9743A;border-bottom:0;border-radius:10px 10px 0 0;box-sizing:border-box}
+  .vs .lh41{position:absolute;left:56px;top:12px;width:28px;height:16px;display:block;border:4px solid #1C7ED6;border-bottom:0;border-radius:14px 14px 0 0;box-sizing:border-box}
+  .vs .lb41{position:absolute;left:40px;top:24px;width:60px;height:34px;display:block;border-radius:8px;background:#74C0FC;border:2px solid #1C7ED6;box-sizing:border-box}
+  .vs .lb41::before{content:'';position:absolute;left:-2px;right:-2px;top:-2px;height:12px;border-radius:8px 8px 2px 2px;background:#1C7ED6}
+  .vs .lb41::after{content:'';position:absolute;left:24px;top:8px;width:8px;height:7px;border-radius:2px;background:#FFD43B}
+  .vs .lb41.op::before,.vs .lb41.op::after{display:none}
+  .vs .lb41.op .fd41{position:absolute;left:3px;top:3px;right:3px;bottom:3px;display:block;border-radius:5px;background:radial-gradient(circle,#F03E3E 0 3px,transparent 3.5px) 4px 4px/16px 12px,radial-gradient(circle,#40C057 0 3px,transparent 3.5px) 12px 9px/16px 12px,#fff}
+  .vs .ld41{position:absolute;left:100px;top:10px;width:34px;height:11px;display:block;border-radius:8px 8px 2px 2px;background:#1C7ED6;transform:rotate(28deg)}
+  .pz439,.dz439{position:relative;display:inline-block;width:6em;height:11em;line-height:0;vertical-align:middle;text-align:left;flex:none}
+  .pz439>.bod,.dz439>.bod{position:absolute;left:0;top:1em;font-size:inherit}
+  .wr439{position:absolute;display:block;font-style:normal;line-height:1;pointer-events:none}
+  .wr439>i{display:inline-block;font-style:normal;line-height:1}
+  .wr439.w39-dress{left:.7em;top:4.25em;width:4.6em;height:4.6em;z-index:2}
+  .wr439.w39-dress>i{font-size:4.6em}
+  .wr439.w39-shoe{left:1.45em;top:9.45em;width:3em;height:1.5em;z-index:3;white-space:nowrap}
+  .wr439.w39-shoe>i{font-size:1.5em}
+  .wr439.w39-jacket{left:1.85em;top:4.65em;width:2.3em;height:3.2em;z-index:4;background:#0B7285;border-radius:.5em .5em .25em .25em}
+  .wr439.w39-jacket::before{content:'';position:absolute;left:-.75em;top:.2em;width:.85em;height:2.45em;border-radius:.35em;background:#0B7285;box-shadow:2.95em 0 0 #0B7285}
+  .wr439.w39-jacket::after{content:'';position:absolute;left:1.08em;top:.1em;width:.14em;height:3em;background:repeating-linear-gradient(#FFD43B 0 .12em,#5C940D .12em .22em)}
+  .wr439.w39-jacket .zt439{position:absolute;left:.97em;top:2.6em;width:.36em;height:.45em;border-radius:.1em;background:#FAB005;z-index:1}
+  .wr439.w39-sweater{left:1.85em;top:4.65em;width:2.3em;height:3.05em;z-index:2;background:repeating-linear-gradient(#F59F00 0 .35em,#FFD8A8 .35em .6em);border-radius:.6em .6em .25em .25em;border-bottom:.2em solid #E67700;box-sizing:border-box}
+  .wr439.w39-sweater::before{content:'';position:absolute;left:-.75em;top:.2em;width:.85em;height:2.45em;border-radius:.35em;background:repeating-linear-gradient(#F59F00 0 .35em,#FFD8A8 .35em .6em);box-shadow:2.95em 0 0 #F59F00}
+  .wr439.w39-sweater::after{content:'';position:absolute;left:.75em;top:-.05em;width:.8em;height:.4em;border-radius:0 0 .4em .4em;background:#E67700}
+  .nm439{display:inline-flex;align-items:center;gap:2px;font-size:14px;line-height:1.3;font-style:normal;background:#fff;border:2px solid #FF8A3D;color:#FF8A3D;border-radius:8px;padding:0 6px;font-family:'Jua',sans-serif}
+  .nm439 .dd439{font-size:16px;font-style:normal}
+  @keyframes wg439{0%,15%{transform:translateY(1.5em);opacity:.35}60%,100%{transform:translateY(0);opacity:1}}
+  .bod.p-head .sp,.bod .z-head{left:1.2em;top:-.35em;width:3.6em;height:4.05em}
+  .vs .sk32{position:absolute;left:3px;top:2px;width:134px;height:60px;border-radius:10px;overflow:hidden;display:block;box-sizing:border-box;border:2px solid rgba(0,0,0,.12)}
+  .sk32 .gd32{position:absolute;left:0;right:0;bottom:0;height:12px;display:block;background:#8CC66B}
+  .sk32 .sn32{position:absolute;width:20px;height:20px;border-radius:50%;display:block;background:#FFD43B;box-shadow:0 0 0 4px rgba(255,212,59,.35)}
+  .sk32 .kd32{position:absolute;left:62px;top:28px;width:10px;height:18px;display:block}
+  .sk32 .kd32::before{content:'';position:absolute;left:1px;top:0;width:8px;height:8px;border-radius:50%;background:#5C3B00}
+  .sk32 .kd32::after{content:'';position:absolute;left:2px;top:8px;width:6px;height:10px;border-radius:3px 3px 1px 1px;background:#E8590C}
+  .sk32 .sd32{position:absolute;top:44px;height:4px;border-radius:50%;display:block;background:rgba(0,0,0,.35)}
+  .k-no{background:linear-gradient(#4DABF7,#D0EBFF)}
+  .k-no .sn32{left:56px;top:3px}
+  .k-no .sd32{left:61px;width:12px}
+  .vs .dyp.fw441{position:absolute;left:44px;top:0}
+  .vs .qm441{position:absolute;left:62px;top:8px;font-size:28px;line-height:1;color:#FF8A3D;font-family:'Jua',sans-serif}
+  .v441-minasweater .w39-sweater{animation:wg439 2.4s ease-in-out infinite}
+  .v441-momtoo .pz439.fl441{left:26px}
+  .v441-momtoo .pz439.fr441{left:88px}
+  .v441-momtoo .e441-mom{left:2px;top:4px;font-size:20px}
+  .v441-momtoo .e441-mina{left:118px;top:4px;font-size:18px}
+  .v441-minaasks .e441-mina,.v441-wsweater .e441-mina,.v441-wjacket .e441-mina,.v441-wdress .e441-mina{left:16px;top:14px;font-size:34px}
+  .v441-minaasks .e441-ben{left:92px;top:14px;font-size:34px}
+  .v441-benno .e441-ben,.v441-benfeet .e441-ben{left:8px;top:14px;font-size:30px}
+  .v441-benno .e441-no{left:46px;top:24px;font-size:22px}
+  .v441-benno .pz439,.v441-benfeet .pz439{left:88px}
+  .v441-benweek .e441-ben{left:6px;top:18px;font-size:28px}
+  .vs .cf441 .bod .ft{background:#4DABF7;box-shadow:1.35em 0 0 #4DABF7}
+  .v441-making .e441-max{left:6px;top:26px;font-size:28px;animation:b441Bob 1.8s ease-in-out infinite}
+  .v441-making .lb41{animation:b441Bob 1.8s ease-in-out infinite;animation-delay:-.9s}
+  @keyframes b441Bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  .v441-riceday .e441-rice{left:18px;top:30px;font-size:22px}
+  .v441-puteggs .e441-egg{left:62px;top:2px;font-size:16px;animation:g441Drop 2s ease-in infinite}
+  @keyframes g441Drop{0%,20%{transform:translateY(-4px);opacity:.6}70%,100%{transform:translateY(24px);opacity:1}}
+  .v441-amyasks .e441-max{left:92px;top:14px;font-size:34px}
+  .v441-maxyes .e441-max{left:30px;top:10px;font-size:40px}
+  .v441-maxyes .e441-yes{left:84px;top:18px;font-size:28px}
+  .v441-maxegg .e441-max,.v441-maxrice .e441-max{left:40px;top:6px;font-size:46px}
+  .v441-maxegg .e441-egg{left:74px;top:32px;font-size:15px;animation:m441Bite 1.4s ease-in-out infinite}
+  .v441-maxrice .e441-rice{left:76px;top:30px;font-size:20px}
+  @keyframes m441Bite{0%,100%{transform:translateX(0)}50%{transform:translateX(-6px)}}
+  .v441-maxbig .e441-max{left:4px;top:20px;font-size:26px}
+  .vs .bg441{position:absolute;left:0;top:0;width:140px;height:64px;display:block;transform:scale(1.3);transform-origin:70% 100%}
+  .v441-maxput .e441-max{left:4px;top:18px;font-size:30px}
+  .v441-maxput .e441-egg{left:62px;top:4px;font-size:16px}
+  .v441-wsweater .pz439,.v441-wjacket .pz439,.v441-wdress .pz439{left:80px}
+  .v441-sweater .pz439,.v441-head .pz439{left:53px}
+  .v441-bread .e441-bread{left:48px;top:8px;font-size:44px}
+  .v441-never .dyp.fw441,.v441-often .dyp.fw441{left:30px}
+  .slide{justify-content:safe center} /*441 새 줄*/
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">K-edu 영어 <span class="lv">Lv4 · 41 단락 5 · 나들이 준비</span></div>
+    <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+  </div>
+
+  <div class="seed">
+    <div class="star">★</div>
+    <div>
+      <div class="label">오늘의 씨앗</div>
+      <div class="main">한 글에 <b>지금 하는 일</b>도, <b>늘 하는 일</b>도 있어요.</div>
+    </div>
+  </div>
+
+  <div class="board">
+    <div class="blabel">소풍 날 아침 두 편 · 소리 내어 한 번 더 읽어요</div>
+    <div class="textrow">
+      <div class="tx"><div class="who"><span class="pk0"><span class="vz" style="width:36px;height:17px"><span class="vs v441-minasweater" data-vs="minasweater" style="transform:scale(0.26)"><i class="nm439"><i class="dd439">👧</i>Mina</i><span class="pz439"><span class="bod" data-p=""><i class="hd"></i><i class="hr"></i><i class="ey"></i><i class="ns"></i><i class="mo"></i><i class="tr"></i><i class="ar"></i><i class="hn"></i><i class="lg"></i><i class="ft"></i><i class="bn"></i><i class="sp"></i></span><i class="wr439 w39-sweater" data-g="sweater"></i></span></span></span></span>1 · 따뜻하게 입어요</div><span class="ln"><b>1</b>It is a picnic day!</span><span class="ln"><b>2</b>I'm wearing a warm sweater.</span><span class="ln"><b>3</b>Mom is wearing a sweater too.</span><span class="ln"><b>4</b>"Are you wearing socks, Ben?"</span><span class="ln"><b>5</b>"No, I'm not!"</span><span class="ln"><b>6</b>Ben never wears socks.</span><span class="ln"><b>7</b>Ben's feet are very cold!</span></div>
+      <div class="tx"><div class="who"><span class="pk0"><span class="vz" style="width:36px;height:17px"><span class="vs v441-making" data-vs="making" style="transform:scale(0.26)"><i class="nm439">Amy</i><i class="pr e441-max">👦</i><b class="lh41"></b><b class="lb41"></b></span></span></span>2 · 도시락 싸기</div><span class="ln"><b>1</b>Max and I are making lunch.</span><span class="ln"><b>2</b>We eat rice for lunch.</span><span class="ln"><b>3</b>I put eggs in the lunchbox.</span><span class="ln"><b>4</b>"Do you like eggs, Max?"</span><span class="ln"><b>5</b>"Yes, I do!"</span><span class="ln"><b>6</b>Max is eating an egg now!</span><span class="ln"><b>7</b>He often eats my lunch!</span></div>
+    </div>
+  </div>
+
+  <h2 class="q"><span class="n">1</span> <b>지금</b>일까, <b>늘</b>일까 — 번호를 칸에 써요 <span class="sub">never · often 이 있는 줄은 늘</span></h2>
+  <div class="srow">
+    <div class="sls"><div class="sl"><b>1</b>Max and I are making lunch.</div><div class="sl"><b>2</b>I'm wearing a warm sweater.</div><div class="sl"><b>3</b>He often eats my lunch!</div><div class="sl"><b>4</b>Mom is wearing a sweater too.</div><div class="sl"><b>5</b>Max is eating an egg now!</div><div class="sl"><b>6</b>Ben never wears socks.</div></div>
+    <div class="sbx2"><div class="sbx n"><div class="hd">지금 · now</div><div class="slots"><span></span><span></span><span></span><span></span></div></div><div class="sbx e"><div class="hd">늘 · every day</div><div class="slots"><span></span><span></span></div></div></div>
+  </div>
+
+  <h2 class="q"><span class="n">2</span> 글과 <b>같은 말</b> — 빈칸을 채우고, 맞으면 ⭕ 아니면 ❌ <span class="sub">상자에서 골라요</span></h2>
+  <div class="fill">
+    <div class="fl">Ben's feet are very <span class="bw"></span>!<span class="bxw">cold · warm</span></div>
+    <div class="fl">I put eggs <span class="bw"></span>.<span class="bxw">in the lunchbox · in the box</span></div>
+    <div class="fl"><span class="tfk">Ben 은 양말을 신고 있어요.</span><span class="ox">⭕ ❌</span></div>
+  </div>
+
+  <h2 class="q"><span class="n">3</span> <b>ea</b> 소리 나누기 — 들어 보고 상자에 옮겨 써요 <span class="sub">둘 다 있어요</span></h2>
+  <div class="eab">
+    <div class="pool">sweater · bread · head · eat · meat</div>
+    <div class="bx2">/에/</div>
+    <div class="bx2 i">/이/</div>
+  </div>
+
+  <h2 class="q"><span class="n">4</span> 우리 집 소풍 준비 — 고르고 그려요 <span class="sub">정답 없음</span></h2>
+  <div class="mine">
+    <span class="pk0"><span class="vz" style="width:70px;height:32px"><span class="vs v441-picnicday" data-vs="picnicday" style="transform:scale(0.5)"><b class="tc41"></b><b class="tk41"></b><b class="mt41"></b><b class="bk41"></b></span></span></span>
+    <div><div class="line">I'm wearing <span></span>.</div><div class="line">We eat <span></span> for lunch.</div><div class="wb4">a sweater · a jacket · rice · eggs</div></div>
+    <div class="pad"></div>
+  </div>
+
+  <div class="recap">★ <b>지금 하는 일</b> = is · are · I'm + ~ing(now) · <b>늘 하는 일</b> = never · often + 동사</div>
+
+  <div class="parent">
+    <b>학습 안내</b> · 일곱 문장 <b>단락 글</b> 두 편입니다. 한 글 안에 <b>지금 하는 일</b>(Max is eating an egg now!)과 <b>늘 하는 일</b>(He often eats my lunch!)이 같이 나와요 — never · often 이 있는 줄을 함께 찾아보세요.
+    먼저 읽어 주지 마세요. <b>아이가 소리 내어 읽은 다음</b> 한 번 통으로 읽어 주세요. sweater · bread · head 의 ea 는 들려주기만 하고 받아쓰기로 확인하지 마세요.
+    정답 — ① 지금 <b>1 · 2 · 4 · 5</b> · 늘 <b>3 · 6</b> / ② cold · in the lunchbox · ❌ / ③ /에/ = sweater · bread · head · /이/ = eat · meat / ④ 정답 없음.
+  </div>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
