@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>선생님 · 우리 반</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; --soft: rgba(31, 42, 48, 0.62); --warn: #D9903A; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
+  .view { display: none; height: 100%; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) clamp(16px, 3vw, 40px) max(16px, env(safe-area-inset-bottom)); max-width: 1280px; margin: 0 auto; }
+  .view.on { display: flex; }
+  .head { flex: 0 0 auto; display: flex; align-items: center; gap: 14px; min-height: 56px; }
+  .head h1 { margin: 0; font-size: clamp(22px, 2.6vw, 28px); font-weight: 800; letter-spacing: -0.02em; }
+  .head .date { font-size: 15px; color: var(--soft); font-weight: 700; }
+  .head .ex { margin-left: auto; font-size: 14px; font-weight: 800; color: var(--key); }
+  .head .home { font-size: 15px; font-weight: 700; padding: 10px 4px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 22px; border-radius: 16px; font-size: 17px; font-weight: 800; background: var(--key); color: #fff; box-shadow: 0 6px 16px rgba(47, 127, 134, 0.28); }
+  .btn.soft { background: #fff; color: var(--ink); border: 1px solid rgba(31, 42, 48, 0.18); box-shadow: none; }
+  /* 카드: 두께와 부드러운 그림자 */
+  .card { background: #fff; border-radius: 22px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 3px 0 #E4DFD3, 0 14px 30px rgba(31, 42, 48, 0.12); overflow: hidden; }
+
+  /* 우리 반 */
+  .kids { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2.2vw, 28px); align-content: center; padding: 10px 0; }
+  .kid { position: relative; display: flex; flex-direction: column; text-align: left; height: min(100%, 62vh); min-height: 300px; transition: transform 0.25s ease, box-shadow 0.25s ease; }
+  .kid:hover { transform: translateY(-4px); }
+  .kid .pic { position: relative; flex: 2 1 0; min-height: 0; background: #DAD5C9; }
+  .kid .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 30%; display: block; }
+  .kid .txt { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 10px 18px 12px; }
+  .kid b { font-size: clamp(20px, 2.2vw, 24px); font-weight: 800; }
+  .kid .now { font-size: 16px; font-weight: 700; }
+  .kid .last { font-size: 14px; color: var(--soft); }
+  .kid .set { display: flex; gap: 6px; margin-top: 6px; min-height: 34px; align-items: center; }
+  .kid .set img { width: 46px; height: 34px; object-fit: cover; border-radius: 7px; box-shadow: 0 2px 5px rgba(31, 42, 48, 0.18); }
+  .kid .set span { font-size: 13px; color: var(--soft); }
+  /* 감정 온도계가 높았던 날: 가장자리에 색 한 줄. 글자는 없다 */
+  .kid.warm::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--warn); }
+  .foot { flex: 0 0 auto; display: flex; justify-content: center; padding-top: 4px; }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; background: rgba(31, 42, 48, 0.9); color: #fff; font-size: 14px; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
+  .toast.on { opacity: 1; }
+
+  /* 오늘 이것만: 한 화면에 다 들어온다. 내려 볼 것이 없다 */
+  #one .top { flex: 0 0 auto; display: flex; align-items: center; gap: 18px; padding: 6px 0 14px; }
+  #one .face { flex: 0 0 auto; width: clamp(84px, 11vh, 112px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 4px #fff, 0 8px 18px rgba(31, 42, 48, 0.18); background: #DAD5C9; }
+  #one .face img { width: 100%; height: 100%; object-fit: cover; object-position: 30% 14%; transform: scale(1.9); transform-origin: 31% 30%; display: block; }
+  #one .top h2 { margin: 0; font-size: clamp(26px, 3.2vw, 34px); font-weight: 800; letter-spacing: -0.02em; }
+  #one .word { position: relative; margin-left: 6px; padding: 12px 18px; border-radius: 18px; background: #fff; font-size: 16px; line-height: 1.5; box-shadow: 0 4px 14px rgba(31, 42, 48, 0.08); word-break: keep-all; }
+  #one .word small { display: block; font-size: 12px; font-weight: 800; color: var(--key); }
+  .grid { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1.5fr 1fr; gap: clamp(12px, 1.8vw, 22px); }
+  .box { min-height: 0; padding: clamp(14px, 2vh, 22px) clamp(16px, 2vw, 26px); display: flex; flex-direction: column; }
+  .box h3 { margin: 0 0 10px; font-size: 15px; font-weight: 800; color: var(--key); }
+  .todo { flex: 1 1 auto; min-height: 0; display: flex; gap: 16px; align-items: stretch; }
+  .piece { flex: 0 1 240px; min-width: 0; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: var(--bg); box-shadow: 0 3px 0 #E4DFD3, 0 8px 18px rgba(31, 42, 48, 0.12); }
+  .piece .pic { position: relative; flex: 1 1 auto; min-height: 60px; }
+  .piece .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .piece p { margin: 0; padding: 9px 12px 2px; font-size: 16px; font-weight: 800; }
+  .piece span { padding: 0 12px 10px; font-size: 14px; color: var(--soft); }
+  .none { align-self: center; font-size: 17px; color: var(--soft); }
+  .lines { margin: 0; padding: 0; list-style: none; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; }
+  .lines li { font-size: clamp(17px, 2.3vh, 21px); line-height: 1.45; font-weight: 700; word-break: keep-all; padding-left: 16px; border-left: 4px solid rgba(47, 127, 134, 0.35); }
+  .go { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; background: none; box-shadow: none; padding: 0; }
+  .go .btn { flex: 1 1 auto; min-height: 84px; font-size: clamp(24px, 3.4vh, 32px); border-radius: 24px; }
+  .go small { text-align: center; font-size: 13px; color: var(--soft); }
+  .go .btn[aria-disabled="true"] { background: #fff; color: var(--soft); box-shadow: none; border: 1px dashed rgba(31, 42, 48, 0.3); }
+  @media (max-width: 760px) {
+    .kids { grid-template-columns: 1fr; align-content: start; overflow: auto; } .kid { height: auto; flex-direction: row; min-height: 150px; } .kid .pic { flex: 0 0 38%; } .head .date { display: none; }
+    #one .word { display: none; } .grid { grid-template-columns: 1fr; grid-template-rows: auto; overflow: auto; } .todo { min-height: 170px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .kid { transition: none; } }
+</style>
+</head>
+<body>
+<!-- 우리 반 -->
+<main class="view on" id="room">
+  <div class="head"><a class="home" href="../">‹ 처음</a><h1>햇살반</h1><span class="date" id="date"></span><span class="ex">예시 기록입니다</span><button class="btn" id="all">모두 띄우기</button></div>
+  <div class="kids" id="kids"></div>
+  <div class="foot"><button class="btn soft" id="add">아이 더하기</button></div>
+</main>
+
+<!-- 오늘 이것만 -->
+<main class="view" id="one">
+  <div class="head"><a class="home" href="#" id="back">‹ 우리 반</a><span class="date">오늘 이것만</span><span class="ex">예시 기록입니다</span></div>
+  <div class="top"><div class="face"><img id="o-face" alt=""></div><h2 id="o-name"></h2><p class="word" id="o-word"><small>특수 선생님의 한마디</small><span></span></p></div>
+  <div class="grid">
+    <section class="card box"><h3>오늘 할 것</h3><div class="todo" id="o-todo"></div></section>
+    <section class="card box"><h3>이 아이에게 통하는 것</h3><ul class="lines" id="o-works"></ul></section>
+    <section class="card box"><h3>힘들어할 때</h3><ul class="lines" id="o-hard"></ul></section>
+    <section class="box go"><a class="btn" id="o-go">띄우기</a><small id="o-note"></small></section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// 선생님 관문 1: 우리 반과 오늘 이것만의 모양. 가짜 아이 세 명(예시). 아무것도 저장하지 않고 어디로도 보내지 않는다.
+// 화면에 사진, 실명, 학교 이름을 쓰지 않는다. 「오늘 이것만」에는 전문 용어를 쓰지 않고, 할 것만 적는다.
+const PIECES = { store: { name: '편의점', img: '../img/piece_store.jpg', go: '../scenes/store/?mode=child' } };
+const KIDS = [
+  { id: 'byeol', name: '별이', img: '../img/kids/byeol.jpg', now: '줄 서서 기다리기', last: '어제', warm: false,
+    today: [{ p: 'store', when: '2교시가 끝나고' }], word: '어제 줄 서기를 혼자 해냈어요. 오늘도 기다려 주세요.',
+    works: ['말로 묻기보다 그림 카드를 먼저 보여 주세요.', '큰 소리를 힘들어해요. 조용한 자리가 좋아요.', '기차 이야기를 좋아해요. 다 하고 나면 기차 그림을 보여 주세요.'],
+    hard: ['가방에 헤드폰이 있어요. 씌워 주세요.', '화면의 의자 그림을 눌러 주세요. 쉬는 화면이 나와요.'] },
+  { id: 'sol', name: '솔이', img: '../img/kids/sol.jpg', now: '「이거 주세요」 말하기', last: '이틀 전', warm: false,
+    today: [{ p: 'store', when: '점심 먹기 전에' }], word: '',
+    works: ['「이것 먼저, 그다음 이것」으로 말해 주세요.', '말이 나오지 않으면 그림 카드를 같이 보여 주세요.', '공룡 이야기를 좋아해요. 다 하고 나면 공룡 그림을 보여 주세요.'],
+    hard: ['옆에서 같이 천천히 숨을 쉬어 주세요.', '화면의 의자 그림을 눌러 주세요. 쉬는 화면이 나와요.'] },
+  { id: 'haneul', name: '하늘이', img: '../img/kids/haneul.jpg', now: '물건 찾기', last: '닷새 전', warm: true,
+    today: [], word: '오늘 아침에 조금 힘들어했어요. 천천히 시작해 주세요.',
+    works: ['말한 뒤 천천히 다섯을 세고 기다려 주세요.', '손으로 가리키면 그것이 대답이에요.', '그림 그리기를 좋아해요. 다 하고 나면 종이와 색연필을 주세요.'],
+    hard: ['옆에서 같이 천천히 숨을 쉬어 주세요.', '화면의 의자 그림을 눌러 주세요. 쉬는 화면이 나와요.'] },
+];
+const $ = (id) => document.getElementById(id);
+const d = new Date(); $('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;
+
+$('kids').innerHTML = KIDS.map((k) => `<button class="card kid${k.warm ? ' warm' : ''}" data-id="${k.id}" aria-label="${k.name}, 지금 익히는 것 ${k.now}">
+  <div class="pic"><img src="${k.img}" alt=""></div>
+  <div class="txt"><b>${k.name}</b><span class="now">${k.now}</span><span class="last">마지막으로 한 날 · ${k.last}</span>
+  <div class="set">${k.today.length ? k.today.map((t) => `<img src="${PIECES[t.p].img}" alt="${PIECES[t.p].name}">`).join('') : '<span>오늘 할 것이 아직 없어요</span>'}</div></div></button>`).join('');
+
+const open = (id) => {
+  const k = KIDS.find((x) => x.id === id); if (!k) return show('room');
+  $('o-face').src = k.img; $('o-name').textContent = k.name;
+  $('o-word').style.display = k.word ? '' : 'none'; $('o-word').querySelector('span').textContent = k.word;
+  $('o-todo').innerHTML = k.today.length ? k.today.map((t) => `<div class="piece"><div class="pic"><img src="${PIECES[t.p].img}" alt=""></div><p>${PIECES[t.p].name}</p><span>${t.when}</span></div>`).join('') : '<p class="none">오늘 할 것이 아직 없어요. 특수 선생님이 꾸리면 여기에 나와요.</p>';
+  $('o-works').innerHTML = k.works.map((t) => `<li>${t}</li>`).join(''); $('o-hard').innerHTML = k.hard.map((t) => `<li>${t}</li>`).join('');
+  const go = $('o-go');
+  if (k.today.length) { go.href = PIECES[k.today[0].p].go; go.removeAttribute('aria-disabled'); $('o-note').textContent = '이 기기에서 아이의 화면이 열려요'; }
+  else { go.removeAttribute('href'); go.setAttribute('aria-disabled', 'true'); $('o-note').textContent = '꾸려진 것이 있으면 띄울 수 있어요'; }
+  document.title = `선생님 · ${k.name}의 오늘 이것만`; show('one');
+};
+const show = (v) => { document.querySelectorAll('.view').forEach((el) => el.classList.toggle('on', el.id === v)); if (v === 'room') document.title = '선생님 · 우리 반'; };
+$('kids').addEventListener('click', (e) => { const b = e.target.closest('.kid'); if (b) location.hash = b.dataset.id; });
+$('back').onclick = (e) => { e.preventDefault(); history.replaceState(null, '', location.pathname + location.search); show('room'); };
+const route = () => { const h = location.hash.slice(1); if (h) open(h); else show('room'); };
+window.addEventListener('hashchange', route); route();
+// 모양만 있는 단추: 다음 관문에서 열린다
+let tt = 0; const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2200); };
+$('all').onclick = () => toast('예시 화면이에요. 아이마다 자기 기기에서 열리는 길은 아직 없어요.');
+$('add').onclick = () => toast('예시 화면이에요. 아이 더하기는 아직 없어요.');
+</script>
+</body>
+</html>

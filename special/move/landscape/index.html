@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>몸으로 움직이는 풍경</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #10142a; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #veil { position: fixed; inset: 0; background: #10142a; transition: opacity 1.6s ease; pointer-events: none; }
+  #veil.off { opacity: 0; }
+</style>
+<script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
+</head>
+<body>
+<canvas id="view" aria-label="해 뜨기 전의 바닷가. 물이 천천히 밀려 올라왔다가 물러나고, 해가 떠오릅니다."></canvas>
+<div id="veil"></div>
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>
