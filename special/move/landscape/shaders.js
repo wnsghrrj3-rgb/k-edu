@@ -4,7 +4,7 @@
 export const SKY = /* glsl */`
 uniform vec3 uZen, uMid, uHor, uGlow, uHalo, uCloudLit, uCloudDark, uLand, uSunDisk;
 uniform vec3 uSunDir;
-uniform float uCloudT, uStars, uCover;
+uniform float uCloudT, uStars, uCover, uRidge;
 uniform vec2 uCloudOff;
 uniform sampler2D tNoise;
 
@@ -56,6 +56,7 @@ float ridge(float a) {
 }
 float ridge2(float a) { return 0.115 * smoothstep(-0.62, -1.15, a) * (0.75 + 0.18 * sin(a * 6.0 + 2.0) + 0.07 * sin(a * 23.0 + 0.5)); }
 vec3 skyLand(vec3 d, vec3 c, float soft) {
+  if (uRidge < 0.5) return c;
   float a = atan(d.x, -d.z), y = d.y;
   float m1 = smoothstep(soft, -soft, y - ridge(a));
   c = mix(c, mix(uLand, uHor, 0.42), m1);

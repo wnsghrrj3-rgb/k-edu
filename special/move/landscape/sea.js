@@ -11,21 +11,9 @@
 //   sea.applySense(v)          연출 설정 { motion, color, speed, … }
 //   sea.tick(dt) · sea.render() · sea.setSize(w, h, dpr) · sea.lower()
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
-import { makeTextures } from './textures.js?v=1';
-import { createDolphin } from './dolphin.js?v=1';
-import { SKY_VERT, SKY_FRAG, GROUND_VERT, GROUND_FRAG, FINISH } from './shaders.js?v=1';
+import { createDolphin } from './dolphin.js?v=2';
+import { SKY_VERT, SKY_FRAG, GROUND_VERT, GROUND_FRAG } from './shaders.js?v=2';
 
-// 그리는 수준. 느린 기기에서는 한 단계씩 내려간다. 형태 · 재질 · 빛은 그대로 두고 해상도와 덧칠만 줄인다.
-const QUALITY = {
-  high: { px: 1.5, scale: 1, smaa: true, bloom: true },
-  mid: { px: 1.0, scale: 1, smaa: true, bloom: true },
-  low: { px: 1.0, scale: 0.72, smaa: false, bloom: true },
-};
 const LEVEL_LO = -0.095, LEVEL_HI = 0.100;      // 물의 높이(m): 0 과 1 에 해당
 const SUN_AZ = 0.115;                            // 해가 뜨는 방위(라디안, 오른쪽으로 조금)
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -59,21 +47,18 @@ function key(name, s, out) {
   return out.set(a[1][0] + (b[1][0] - a[1][0]) * t, a[1][1] + (b[1][1] - a[1][1]) * t, a[1][2] + (b[1][2] - a[1][2]) * t);
 }
 
-export function createSea(canvas, opt = {}) {
-  let qName = QUALITY[opt.quality] ? opt.quality : 'high', Q = QUALITY[qName];
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.shot });
-  renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // 톤과 색 공간은 마지막 단계에서 한 번만
+export function createSea(stage) {
+  const { tx, S } = stage;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 14000);
   const CAM = { x: 0, z: 7.3, eye: 1.15, pitch: -6.0 * Math.PI / 180 };
   const camY = sandH(CAM.x, CAM.z) + CAM.eye;
 
-  const tx = makeTextures(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const V3 = () => new THREE.Vector3();
   const U = {
     tNoise: { value: tx.noise }, tRipple: { value: tx.ripple },
     uZen: { value: V3() }, uMid: { value: V3() }, uHor: { value: V3() }, uGlow: { value: V3() }, uHalo: { value: V3() }, uCloudLit: { value: V3() }, uCloudDark: { value: V3() }, uLand: { value: V3() }, uSunDisk: { value: V3() },
-    uSunDir: { value: V3() }, uCloudT: { value: 0 }, uStars: { value: 1 }, uCover: { value: 0.47 }, uCloudOff: { value: new THREE.Vector2(0.8, 0.7) },
+    uSunDir: { value: V3() }, uCloudT: { value: 0 }, uStars: { value: 1 }, uCover: { value: 0.47 }, uRidge: { value: 1 }, uCloudOff: { value: new THREE.Vector2(0.8, 0.7) },
     uLevel: { value: LEVEL_LO }, uT: { value: 0 }, uLobeT: { value: 0 }, uCenter: { value: new THREE.Vector2(CAM.x, CAM.z) },
     uAmb: { value: V3() }, uSkyL: { value: V3() }, uSunL: { value: V3() }, uSunSpec: { value: V3() }, uDeep: { value: V3() }, uFoam: { value: V3() },
     uWetH: { value: LEVEL_HI + 0.02 }, uFilmH: { value: LEVEL_LO }, uRise: { value: 0 }, uFoamy: { value: 0.3 }, uAdv: { value: 0 }, uRip: { value: 0.085 }, uChop: { value: 0 }, uCalm: { value: 0 }, uPath: { value: 0 },
@@ -104,40 +89,15 @@ export function createSea(canvas, opt = {}) {
   const dolphin = createDolphin(scene);
   dolphin.place(-3.6, -15, 0.20);          // 멀리, 빛의 길 왼쪽에서 길 안으로 뛰어든다
 
-  // 덧칠: 번짐(해와 빛의 길) → 마무리(톤 · 채도) → 가장자리 다듬기
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true });
-  const composer = new EffectComposer(renderer, rt);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.45, 1.25); composer.addPass(bloom);
-  const finish = new ShaderPass(FINISH); composer.addPass(finish);
-  const smaa = new SMAAPass(4, 4); composer.addPass(smaa);
-
-  let W = 0, H = 0, last = [1280, 720, 1];
-  function setSize(w, h, dpr = 1) {
-    last = [w, h, dpr];
-    const px = Math.min(dpr, Q.px) * Q.scale, pw = Math.max(2, Math.round(w * px)), ph = Math.max(2, Math.round(h * px));
-    bloom.enabled = Q.bloom; smaa.enabled = Q.smaa;
-    if (pw === W && ph === H) return; W = pw; H = ph;
-    renderer.setPixelRatio(1); renderer.setSize(W, H, false); composer.setSize(W, H);
-    camera.aspect = W / H; camera.fov = camera.aspect >= 1.5 ? 48 : camera.aspect >= 1 ? 56 : 70; camera.updateProjectionMatrix();
-    dolphin.spray.uniforms.uPx.value = H / (2 * Math.tan((camera.fov * Math.PI) / 360));
-  }
-  function lower() {
-    if (qName === 'low') return false; qName = qName === 'high' ? 'mid' : 'low'; Q = QUALITY[qName]; W = 0; setSize(...last); return true;
-  }
-
-  // ── 연출 설정. 가장 낮아도 형태 · 재질 · 빛은 그대로이고, 채도 · 해의 밝기 · 숨의 속도 · 잔움직임만 줄어든다
-  const S = { sat: 0.62, sunGain: 0.6, bloom: 0.16, period: 7.0, drift: 0, sway: 0, flow: 0.55, calm: 1 };
-  function applySense(v = {}) {
-    const c = v.color ?? 0, m = v.motion ?? 0, sp = v.speed ?? 0;
-    S.sat = [0.62, 0.82, 1.0][c] ?? 1; S.sunGain = [0.58, 0.8, 1.0][c] ?? 1; S.bloom = [0.14, 0.22, 0.30][c] ?? 0.3;
-    S.drift = [0, 0.5, 1][m] ?? 1; S.sway = [0, 0.5, 1][m] ?? 1; S.flow = [0.55, 0.8, 1][m] ?? 1; S.calm = [1, 0.4, 0][m] ?? 0;
-    S.period = [7.0, 5.6][sp] ?? 5.6;
+  const look = { exp: 1.5, bloom: 0.3 };
+  function resize(w, h) {
+    camera.aspect = w / h; camera.fov = camera.aspect >= 1.5 ? 48 : camera.aspect >= 1 ? 56 : 70; camera.updateProjectionMatrix();
+    dolphin.spray.uniforms.uPx.value = h / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
 
   // ── 상태
   const st = {
-    t: 0, auto: true, input: 0, level: 0, phase: 0, speed: 0, chop: 0,
+    t: 0, auto: true, input: 0, level: 0, phase: 0, speed: 0, chop: 0, amp: 1, base: 0,
     sun: 0, sunTo: 0, full: false, fullT: 0, jumped: false, path: 0,
     wetH: LEVEL_HI + 0.02, filmH: LEVEL_LO, rise: 0, foamy: 0.3, cloudT: 0, waveT: 0, lobeT: 0,
   };
@@ -168,8 +128,8 @@ export function createSea(canvas, opt = {}) {
     u.uFoam.value.copy(u.uAmb.value).multiplyScalar(0.80).addScaledVector(u.uSunL.value, 0.16);
     u.uStars.value = 1 - sstep(0.05, 0.42, s);
     u.uCover.value = 0.475;
-    finish.uniforms.uExp.value = 1.5 - 0.55 * sstep(0.0, 0.6, s);
-    finish.uniforms.uSat.value = S.sat; bloom.strength = S.bloom;
+    look.exp = 1.5 - 0.55 * sstep(0.0, 0.6, s);
+    look.bloom = S.bloom;
     // 돌고래가 받는 빛
     hemi.color.setRGB(u.uAmb.value.x * 1.3, u.uAmb.value.y * 1.3, u.uAmb.value.z * 1.3); hemi.groundColor.setRGB(u.uDeep.value.x * 3, u.uDeep.value.y * 3, u.uDeep.value.z * 3); hemi.intensity = 1.6;
     sunLight.color.setRGB(u.uSunL.value.x, u.uSunL.value.y, u.uSunL.value.z); sunLight.intensity = 2.2;
@@ -181,14 +141,14 @@ export function createSea(canvas, opt = {}) {
     dt = Math.min(dt, 0.1); st.t += dt;
     // 1) 물의 높이
     const before = st.level;
-    if (st.auto) { st.phase += dt / S.period; st.input = breath(st.phase); }
+    if (st.auto) { st.phase += dt / S.period; st.input = st.base + st.amp * breath(st.phase); }
     st.level += (st.input - st.level) * (1 - Math.exp(-dt / rule.smooth));
     const dv = st.level - before, sp = Math.abs(dv) / dt;
     st.speed += (sp - st.speed) * (1 - Math.exp(-dt / 0.35));
     // 2) 해: 느린 오르내림만 해를 올린다. 물 높이가 움직인 거리를 세되, 빠를수록 덜 세고 fast 를 넘으면 세지 않는다.
     //    느리게 끝에서 끝까지 한 번 오르내리면(거리 2) 해가 1 / cycles 만큼 오른다. 빨리 흔들면 물만 찰랑인다(chop).
     const slow = 1 - sstep(rule.slow, rule.fast, st.speed);
-    if (!st.auto || rule.autoCounts) st.sunTo = clamp01(st.sunTo + (Math.abs(dv) * slow) / (2 * rule.cycles));
+    if (!st.auto || (rule.autoCounts && st.amp >= 1)) st.sunTo = clamp01(st.sunTo + (Math.abs(dv) * slow) / (2 * rule.cycles));
     st.sun += (st.sunTo - st.sun) * (1 - Math.exp(-dt / 1.4));
     if (st.sunTo >= 1 && st.sun > 0.997) st.sun = 1;
     st.chop += (clamp01((st.speed - rule.slow) / 1.5) - st.chop) * (1 - Math.exp(-dt / 0.5));
@@ -217,29 +177,36 @@ export function createSea(canvas, opt = {}) {
     paint();
     // 카메라: 물가에 선 아이의 눈높이. 움직임 설정이 높을 때만 아주 조금 숨 쉬듯 흔들린다
     const sw = S.sway;
-    camera.position.set(CAM.x + 0.012 * sw * Math.sin(st.t * 0.31), camY + 0.008 * sw * Math.sin(st.t * 0.47 + 1), CAM.z);
-    camera.rotation.set(CAM.pitch + 0.0016 * sw * Math.sin(st.t * 0.39 + 2), 0.0022 * sw * Math.sin(st.t * 0.23), 0, 'YXZ');
+    // 다른 풍경에서 넘어올 때는 조금 위 · 뒤에서 천천히 내려앉는다
+    const tr = -Math.min(0, sea.travel || 0) * S.travel;
+    camera.position.set(CAM.x + 0.012 * sw * Math.sin(st.t * 0.31), camY + 0.008 * sw * Math.sin(st.t * 0.47 + 1) + 1.6 * tr * tr, CAM.z + 2.5 * tr);
+    camera.rotation.set(CAM.pitch + 0.0016 * sw * Math.sin(st.t * 0.39 + 2) - 0.05 * tr, 0.0022 * sw * Math.sin(st.t * 0.23), 0, 'YXZ');
     camera.updateMatrixWorld();
   }
-  function render() { composer.render(); }
 
   const sea = {
-    renderer, scene, camera, dolphin, uniforms: U, state: st, rule, tick, render, setSize, lower, applySense,
+    scene, camera, look, resize, dolphin, uniforms: U, state: st, rule, tick, travel: 0,
+    render: () => stage.render(), setSize: (...a) => stage.setSize(...a), lower: () => stage.lower(), applySense: (v) => stage.applySense(v),
     get auto() { return st.auto; },
     set auto(v) {
       v = !!v; if (v === st.auto) return; st.auto = v;
+      st.amp = 1; st.base = 0;
       if (v) { const x = clamp01(st.level); st.phase = Math.floor(st.phase) + (0.42 * Math.acos(1 - 2 * x)) / Math.PI; }   // 지금 높이에서 끊김 없이 이어 쉰다
     },
+    // 지금 높이 언저리에서 작게 혼자 숨 쉰다(아이가 멈췄을 때). 이 작은 숨은 해를 올리지 않는다
+    rest(amp = 0.16) {
+      const x = clamp01(st.level); st.amp = amp; st.base = Math.min(1 - amp, Math.max(0, x - amp * 0.5));
+      const f = clamp01((x - st.base) / amp); st.phase = Math.floor(st.phase) + (0.42 * Math.acos(1 - 2 * f)) / Math.PI; st.auto = true;
+    },
+    get progress() { return st.sun; },
+    info: () => `sea t=${st.t.toFixed(1)} level=${st.level.toFixed(2)} sun=${st.sun.toFixed(3)} auto=${st.auto} amp=${st.amp} full=${st.full} jump=${st.jumped} tau=${dolphin.state.tau.toFixed(2)}`,
     setLevel(v) { if (Number.isFinite(v)) st.input = clamp01(v); },
     get level() { return st.level; },
     get sun() { return st.sun; },
     set sun(v) { st.sun = st.sunTo = clamp01(v); if (st.sun < 0.99) { st.full = false; st.jumped = false; st.path = 0; } },
-    get quality() { return qName; },
+    get quality() { return stage.quality; },
     on(name, fn) { if (fns[name]) fns[name].push(fn); },
     jump() { return dolphin.jump(); },
   };
-  setSize(opt.width || 1280, opt.height || 720, opt.dpr || 1);
-  applySense(opt.sense);
-  tick(1e-3);
   return sea;
 }
