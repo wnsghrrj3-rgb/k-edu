@@ -1,6 +1,6 @@
 // 횡단보도 건너기. 장면 속 물체를 눌러 여덟 단계를 차례로 한다.
 // 처음에 안내 판이 뜨고, 「설명과 함께 보기」면 단계마다 아래에 지금 누를 곳과 그 까닭이 나온다. 「아이처럼 해 보기」면 글이 없다.
-import { createScene } from './scene.js?v=2';
+import { createScene } from './scene.js?v=3';
 import { sense } from '../../js/sense.js';
 
 const q = new URLSearchParams(location.search);
@@ -28,16 +28,28 @@ const CAPS = [null,
   ['건너편 인도를 누르세요. 아이가 인도로 올라섭니다.', '인도 위에 올라서야 끝입니다.'],
   ['끝. 길을 건넜습니다.', '화면에서 혼자 해냈어도 진짜 길은 다릅니다. 반드시 어른이 손을 잡고 같이 건너 주세요.'],
 ];
+// 단계마다 화면에서 일어나는 움직임(아이 · 카메라 · 차 · 신호등)
+const MOVES = [null,
+  '아이가 인도를 따라 걸어와 노란 점자 블록 앞, 발자국 위에서 길 쪽으로 돌아섭니다. 화면은 아이의 어깨 뒤로 옮겨 갑니다. 그동안 차는 계속 지나갑니다.',
+  '화면이 건너편 신호등으로 다가가 빨간 사람(서 있는 모양)과 옆의 막대를 크게 보여 준 뒤 제자리로 돌아옵니다. 아이는 서 있습니다.',
+  '아이는 서서 기다립니다. 막대가 위에서부터 한 칸씩 꺼집니다. 막대가 절반쯤 남으면 차가 속도를 줄여 멈춤선 앞에 서고, 다 꺼지고 차가 모두 서면 초록 사람(걷는 모양)이 켜집니다.',
+  '화면이 다시 신호등으로 다가가고 초록 사람이 더 밝아졌다가 돌아옵니다. 차는 멈춤선 앞에 서 있습니다.',
+  '화면이 아이의 눈 자리에서 왼쪽으로 돕니다. 멈춤선 앞에 선 차와 멈춤선 위의 은은한 빛이 보이고, 잠시 뒤 앞을 보는 화면으로 돌아옵니다.',
+  '화면이 오른쪽으로 돌아 반대편 차선의 멈춘 차를 보여 주고 돌아옵니다. 이제 횡단보도가 열립니다.',
+  '아이가 오른손을 들고 고른 빠르기로 걷습니다. 화면은 뒤에서 따라갑니다. 건너편 턱 앞에 닿을 때까지 멈추지 않습니다.',
+  '아이가 인도로 올라서서 지나온 길 쪽으로 돌아섭니다. 화면은 건너편에서 지나온 횡단보도를 돌아봅니다.',
+  '아이는 건너편 인도에 서 있습니다. 「한 번 더」를 누르면 처음부터, 「돌아가기」를 누르면 장면 목록으로 갑니다.',
+];
 let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '', intro = false;
 {
-  const panel = document.getElementById('intro'), cap = document.getElementById('cap'), el = { n: cap.querySelector('[data-k="n"]'), do: cap.querySelector('[data-k="do"]'), why: cap.querySelector('[data-k="why"]') };
+  const panel = document.getElementById('intro'), cap = document.getElementById('cap'), el = { n: cap.querySelector('[data-k="n"]'), do: cap.querySelector('[data-k="do"]'), mv: cap.querySelector('[data-k="mv"]'), why: cap.querySelector('[data-k="why"]') };
   let shown = 0, timer = 0;
   const caption = (n) => {
     if (mode !== 'explain') return; n = Math.min(9, Math.max(1, n)); if (n === shown) return;
-    const put = () => { cap.classList.toggle('end', n === 9); el.n.textContent = n <= 8 ? `${n}단계 · ${NAMES[n]}` : NAMES[9]; el.do.textContent = CAPS[n][0]; el.why.textContent = CAPS[n][1]; cap.classList.remove('swap'); cap.classList.add('on'); };
+    const put = () => { cap.classList.toggle('end', n === 9); el.n.textContent = n <= 8 ? `${n}단계 · ${NAMES[n]}` : NAMES[9]; el.do.textContent = CAPS[n][0]; el.mv.textContent = MOVES[n]; el.why.textContent = CAPS[n][1]; cap.classList.remove('swap'); cap.classList.add('on'); };
     clearTimeout(timer); if (shown) { cap.classList.add('swap'); timer = setTimeout(put, 260); } else { cap.hidden = false; requestAnimationFrame(put); } shown = n;
   };
-  const pick = (m) => { mode = m; intro = false; s.flow.state.wait = m === 'explain' ? 1.2 : 3.5; panel.classList.add('off'); setTimeout(() => { panel.hidden = true; }, 900); caption(s.flow.state.step); };
+  const pick = (m) => { mode = m; intro = false; document.body.classList.toggle('child', m === 'child'); document.body.classList.toggle('explain', m === 'explain'); s.flow.state.wait = m === 'explain' ? 1.2 : 3.5; panel.classList.add('off'); setTimeout(() => { panel.hidden = true; }, 900); caption(s.flow.state.step); };
   s.flow.on((n) => {
     caption(n);
     if (n > 8) {   // 끝: 다음에 할 일 둘
@@ -47,12 +59,39 @@ let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '', in
       end.hidden = false; requestAnimationFrame(() => end.classList.add('on'));
     }
   });
+  // 설명 줄이기: 아래 설명이 장면을 가릴 때 「지금 할 일」 한 줄만 남긴다. 낮은 화면에서는 처음부터 줄여 둔다
+  { const b = document.getElementById('capt'); let min = window.innerHeight < 480; const put = () => { cap.classList.toggle('min', min); b.textContent = min ? '설명 모두' : '설명 줄이기'; b.setAttribute('aria-pressed', String(min)); }; b.onclick = () => { min = !min; put(); }; put(); }
+  // 도움말: 안내 판을 언제든 다시 연다(그동안 장면은 기다린다)
+  panel.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => pick(b.dataset.m); });
+  document.getElementById('help').onclick = () => { intro = true; panel.hidden = false; requestAnimationFrame(() => panel.classList.remove('off')); panel.querySelector('.panel').scrollTop = 0; };
   if (mode) pick(mode);
   else if (!shot || q.has('intro')) { intro = true; panel.hidden = false; panel.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => pick(b.dataset.m); }); panel.querySelector('[data-m="explain"]').focus({ preventScroll: true }); }
 }
 // 안내 판이 떠 있는 동안에는 장면이 기다린다
 const hold = () => { if (intro) s.flow.state.idle = 0; };
-canvas.addEventListener('pointerup', (e) => { if (intro) return; const r = canvas.getBoundingClientRect(); s.tap(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); });
+// 누르기와 확대. 짧게 누르면 장면의 물체를 누른 것이고, 확대한 채 끌면 보는 곳이 옮겨진다
+{
+  const pts = new Map(); let moved = 0, pinch = 0, down = null;
+  const rel = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  const label = document.getElementById('zv'), show = () => { label.textContent = s.zoom > 1.01 ? `${s.zoom.toFixed(1)}배` : '1배'; document.getElementById('z0').disabled = s.zoom <= 1.01; };
+  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, rel(e)); if (pts.size === 1) { moved = 0; down = rel(e); } if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); moved = 99; } });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return; const was = pts.get(e.pointerId), now = rel(e); pts.set(e.pointerId, now);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 0) s.zoomAt(s.zoom * d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; show(); }
+    else if (s.zoom > 1.01) { moved += Math.hypot(now[0] - was[0], now[1] - was[1]); if (moved > 0.012) s.panBy(now[0] - was[0], now[1] - was[1]); }
+    else moved += Math.hypot(now[0] - was[0], now[1] - was[1]);
+  });
+  const up = (e) => { if (!pts.has(e.pointerId)) return; const p = rel(e), one = pts.size === 1; pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
+    if (one && moved < 0.02 && !intro) s.tap(p[0] * 2 - 1, -(p[1] * 2 - 1)); };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); pinch = 0; });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); const p = rel(e); s.zoomAt(s.zoom * Math.exp(-e.deltaY * 0.0016), p[0], p[1]); show(); }, { passive: false });
+  document.getElementById('zi').onclick = () => { s.zoomAt(s.zoom * 1.4); show(); };
+  document.getElementById('zo').onclick = () => { s.zoomAt(s.zoom / 1.4); show(); };
+  document.getElementById('z0').onclick = () => { s.zoomAt(1); show(); };
+  window.addEventListener('keydown', (e) => { if (e.key === '+' || e.key === '=') { s.zoomAt(s.zoom * 1.4); show(); } else if (e.key === '-') { s.zoomAt(s.zoom / 1.4); show(); } else if (e.key === '0') { s.zoomAt(1); show(); }
+    else if (s.zoom > 1.01 && e.key.startsWith('Arrow')) { s.panBy(e.key === 'ArrowLeft' ? 0.15 : e.key === 'ArrowRight' ? -0.15 : 0, e.key === 'ArrowUp' ? 0.15 : e.key === 'ArrowDown' ? -0.15 : 0); } });
+  show(); document.body.classList.add('on');
+}
 
 if (shot) {
   // 확인용: 시간을 손으로 돌린다

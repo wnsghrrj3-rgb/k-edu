@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from '../store/textures.js';
-import { createFlow } from './flow.js?v=2';
+import { createFlow } from './flow.js?v=3';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -340,6 +340,7 @@ export async function createScene(canvas, opt = {}) {
     if (pw === W && ph === Hh) return; W = pw; Hh = ph;
     renderer.setPixelRatio(1); renderer.setSize(W, Hh, false); composer.setSize(W, Hh); gtao.setSize(W, Hh);
     camera.aspect = W / Hh; cam.baseFov = camera.aspect >= 1.5 ? 54 : camera.aspect >= 1 ? 62 : 76; camera.fov = cam.baseFov * cam.zoom; camera.updateProjectionMatrix();
+    if (typeof applyZoom === 'function' && camera.view) applyZoom();
     dof.uniforms.px.value.set(1 / W, 1 / Hh); dof.uniforms.near.value = camera.near; dof.uniforms.far.value = camera.far;
     gtao.enabled = Q.ao; bloom.enabled = Q.bloom; dof.enabled = Q.dof; smaa.enabled = Q.smaa;
   }
@@ -368,6 +369,16 @@ export async function createScene(canvas, opt = {}) {
     camera.position.set(cam.pos.x + Math.sin(st.t * 0.31) * sway, cam.pos.y + Math.sin(st.t * 0.23 + 1) * sway * 0.6, cam.pos.z);
     camera.lookAt(cam.look);
   }
+  // 확대: 화면의 한 부분만 크게 그린다. z = 배율(1~4), (cx, cy) = 보는 곳의 가운데(화면 왼쪽 위가 0, 0)
+  const UZ = { z: 1, cx: 0.5, cy: 0.5 };
+  function applyZoom() {
+    UZ.z = Math.max(1, Math.min(4, UZ.z)); const w = 1 / UZ.z;
+    UZ.cx = Math.max(w / 2, Math.min(1 - w / 2, UZ.cx)); UZ.cy = Math.max(w / 2, Math.min(1 - w / 2, UZ.cy));
+    if (UZ.z > 1.001) camera.setViewOffset(W, Hh, (UZ.cx - w / 2) * W, (UZ.cy - w / 2) * Hh, W * w, Hh * w); else if (camera.view) camera.clearViewOffset();
+  }
+  // 화면의 한 점(px, py: 0~1)을 그 자리에 둔 채 배율을 바꾼다
+  function zoomAt(z, px = 0.5, py = 0.5) { const w = 1 / UZ.z, fx = UZ.cx - w / 2 + px * w, fy = UZ.cy - w / 2 + py * w; UZ.z = Math.max(1, Math.min(4, z)); const w2 = 1 / UZ.z; UZ.cx = fx - px * w2 + w2 / 2; UZ.cy = fy - py * w2 + w2 / 2; applyZoom(); return UZ.z; }
+  function panBy(dx, dy) { const w = 1 / UZ.z; UZ.cx -= dx * w; UZ.cy -= dy * w; applyZoom(); }
   // 누르기: 그 점 아래에 있는 누르는 곳들을 모아 흐름에 넘긴다
   const ray = new THREE.Raycaster();
   function tap(nx, ny) { ray.setFromCamera(new THREE.Vector2(nx, ny), camera); return flow.tap(ray.intersectObjects(flow.hits, false).map((h) => h.object.name)); }
@@ -383,7 +394,7 @@ export async function createScene(canvas, opt = {}) {
     const w = W, h = Hh; W = 0; resize(opt.width || w, opt.height || h, opt.dpr || 1); return true;
   }
   return {
-    scene, camera, renderer, tick, render, resize, applySense, lower, setPed, tap, flow, RAISE, actors, spots: X, cam, state: st,
+    scene, camera, renderer, tick, render, resize, applySense, lower, setPed, tap, flow, RAISE, zoomAt, panBy, get zoom() { return UZ.z; }, actors, spots: X, cam, state: st,
     get quality() { return qName; },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };
