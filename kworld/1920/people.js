@@ -61,9 +61,10 @@ export function makePeople(scene, { mute = false, getS = null } = {}) {
     const tn = { shirt: o.shirt, pants: o.pants, cloth: o.scarf || 0xb8a888 };
     const add = (n, to = m) => { if (!n || !ART[n]) return null; const a = art(n, tn); to.add(a); return a; };
     if (o.hat === 'jcap') { add('cs_hat_jcap'); add('cs_jp_gear'); }
-    if (o.rifle) add('cs_rifle'); if (o.pack) add('cs_pack');
-    if (o.belt || o.rifle) { add('cs_belt'); add('cs_puttee_L', m.userData.legL); add('cs_puttee_R', m.userData.legR); }
-    if (o.satchel) add('cs_satchel'); if (o.beard) add('cs_mustache');
+    const gear = (a, k) => { if (a) a.userData.gear = k; return a; };   /* 자리마다 차림을 바꾼다(main.js outfit) */
+    if (o.rifle) add('cs_rifle'); if (o.pack) gear(add('cs_pack'), 'pack');
+    if (o.belt || o.rifle) { gear(add('cs_belt'), 'belt'); gear(add('cs_puttee_L', m.userData.legL), 'belt'); gear(add('cs_puttee_R', m.userData.legR), 'belt'); }
+    if (o.satchel) gear(add('cs_satchel'), 'satchel'); if (o.beard) add('cs_mustache');
     m.userData.cloak = add(ART.bo_raincloak ? 'bo_raincloak' : null); if (m.userData.cloak) m.userData.cloak.visible = !!o.cloak;
     m.userData.scope = add('cs_scope'); if (m.userData.scope) m.userData.scope.visible = false;
     return m;
