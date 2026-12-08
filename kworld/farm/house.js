@@ -18,8 +18,9 @@ export const CLOTH_GUNPO = 12;   /* 집에서 짠 군포 베 한 필 = 군포 12
 export const STARTS = {
   sojak: { name: '남의 땅 짓는 집', first: true, can: '땅 빌려 짓기 · 품팔이 · 장에 팔기', cant: '처음엔 소와 제 논이 없다', load: '거둔 것의 반은 땅 주인 몫', up: '넓게 지어 제 땅 사기', down: '빚 · 고을 떠나기', rice: 3, coin: 12 },
   jajak: { name: '제 땅 짓는 집', can: '위에 더해 논 늘리기 · 소 부리기', cant: '—', load: '세금이 다 내 몫', up: '부농 · 공명첩', down: '흉년 한 번에 땅 팔기', rice: 2, coin: 10, needDone: true },
-  nobi: { name: '노비', can: '주인집 일을 먼저 한 뒤 남는 시간에 내 일', cant: '고을 밖으로 못 나감 · 땅 문서에 내 이름 못 씀', load: '주인에게 바치는 몫', up: '돈을 모아 벗어나기 · 달아나기', down: '붙잡히면 더 무거운 일', later: true },
-  yangban: { name: '가난한 양반', can: '글 가르치기 · 문서 써 주기 · 군포 안 냄', cant: '장사와 품팔이를 하면 눈총(인심이 깎임)', load: '체면 · 제사', up: '과거 공부 · 고을 일', down: '땅을 다 팔고 이름만 남기', later: true } };
+  /* A 차례 6: 두 출발을 연다 — 한 번 1대를 끝내면 열리고(제 땅 짓는 집과 같다) «어려운 출발» 꼬리표. ?start=nobi · ?start=yangban 이면 바로 */
+  nobi: { name: '노비', hard: true, needDone: true, can: '주인집 일을 먼저 한 뒤 남는 시간에 내 일', cant: '고을 밖으로 못 나감 · 땅 문서에 내 이름 못 씀', load: '주인에게 바치는 몫', up: '돈을 모아 벗어나기 · 달아나기', down: '붙잡히면 더 무거운 일', rice: 2, coin: 4 },
+  yangban: { name: '가난한 양반', hard: true, needDone: true, can: '글 가르치기 · 문서 써 주기 · 군포 안 냄', cant: '장사와 품팔이를 하면 눈총(인심이 깎임)', load: '체면 · 제사', up: '과거 공부 · 고을 일', down: '땅을 다 팔고 이름만 남기', rice: 3, coin: 8 } };
 
 /* ───── 식구(A-5) — 나 말고 셋. 나이는 첫 해 나이, 해마다 한 살씩 ───── */
 export const FAMILY0 = () => [
@@ -29,7 +30,7 @@ export const FAMILY0 = () => [
 export const JOBS = {
   non: { t: '논일', ic: '🌾' }, bat: { t: '밭일', ic: '🥬' }, bae: { t: '베 짜기', ic: '🧵' }, so: { t: '소 돌보기', ic: '🐂' },
   pum: { t: '품팔이', ic: '🪙' }, jang: { t: '장에 가기', ic: '🧺' }, seodang: { t: '서당', ic: '📖' }, jip: { t: '집 지키기', ic: '🏠' },
-  hwa: { t: '화성 일꾼', ic: '🪨' } };   /* 2대 셋째 해 여름에만(A-5 「화성 일꾼(2대)」) — 칩은 ctx.order 에 있을 때만 보인다 */
+  hwa: { t: '화성 일꾼', ic: '🪨' }, hwajeon: { t: '화전 일', ic: '⛰' } };   /* hwajeon = 산골 비탈 뙈기밭(A 차례 6 — 산골에서만 칩이 보인다) */   /* 2대 셋째 해 여름에만(A-5 「화성 일꾼(2대)」) — 칩은 ctx.order 에 있을 때만 보인다 */
 export const HWA_PAY = { kid: 10, adult: 14 };   /* 식구를 화성에 보내면 철 끝에 받는 품삯(꾸민 값) */
 export const JOB_ORDER = ['non', 'bat', 'bae', 'so', 'pum', 'jang', 'seodang', 'jip'];
 export const EDU_NEED = 4;   /* 서당 네 철이면 글을 깨친다(📖) */
@@ -37,13 +38,15 @@ export const ageOf = (m, year) => m.age0 + year - 1;
 /* 못 하는 까닭(없으면 null) — 회색 칩에 한 줄로 */
 export function jobWhy(m, j, c) { const a = ageOf(m, c.year), sn = c.season;
   if (m.ill) return '앓아누웠다 — 이번 철은 쉰다';
+  if (c.san && !['hwajeon', 'bae', 'jip'].includes(j)) return '산골에선 못 하는 일';   /* A 차례 6: 산골 살림 — 화전 일 · 베 짜기 · 집 지키기만 */
   if (j === 'non') return sn === 3 ? '겨울엔 논일이 없다' : a < 11 ? '아직 어리다(열한 살부터)' : !c.paddies ? '지을 논이 없다' : null;
   if (j === 'bat') return sn === 3 ? '겨울엔 밭일이 없다' : !c.field ? '우리 밭이 없다' : null;
   if (j === 'bae') return a < 12 ? '아직 어리다(열두 살부터)' : null;
   if (j === 'so') return !c.ox ? '소가 없다' : null;
   if (j === 'pum') return a < 14 ? '아직 어리다(열네 살부터)' : null;
   if (j === 'jang') return sn < 2 ? '팔 것은 가을부터' : a < 15 ? '아직 어리다(열다섯 살부터)' : null;
-  if (j === 'seodang') return a > 15 ? '다 큰 사람은 서당에 안 간다' : null;
+  if (j === 'seodang') return c.san ? '산골엔 서당이 없다' : a > 15 ? '다 큰 사람은 서당에 안 간다' : null;
+  if (j === 'hwajeon') return !c.san ? '화전은 산골에서' : sn === 3 ? '겨울엔 화전 일이 없다' : a < 11 ? '아직 어리다(열한 살부터)' : null;
   if (j === 'hwa') return !c.hwa ? '화성 일은 셋째 해 여름 한 철' : a < 14 ? '아직 어리다(열네 살부터)' : null;
   return null; }
 /* 고르기 전에 무엇을 얻고 잃는지 */
@@ -52,7 +55,8 @@ export function jobGain(m, j, c) { const a = ageOf(m, c.year), sn = c.season, ki
   if (j === 'bat') return sn === 0 ? ((c.open || c.year) >= 2 ? '밭에 담배를 심는다(팔 것)' : '밭에 콩을 심는다') : sn === 1 ? '밭 김을 맨다' : '밭을 거둔다';
   if (j === 'bae') return `베 +${sn === 3 ? 2 : 1}필 — 군포를 베로 낸다`;
   if (j === 'so') return `소를 빌려주고 +${sn < 2 ? 4 : 2}냥`;
-  if (j === 'pum') return `+${(kid ? 4 : 6) / (sn === 3 ? 2 : 1)}냥`;
+  if (j === 'pum') return `+${(kid ? 4 : 6) / (sn === 3 ? 2 : 1)}냥${c.yb ? ' · 양반 집 눈총 🤝 −1' : ''}`;
+  if (j === 'hwajeon') return sn === 0 ? '비탈 덤불을 베고 감자 · 조를 심는다' : sn === 1 ? '뙈기밭 김을 맨다' : '감자를 캐고 조를 벤다';
   if (j === 'jang') return '남는 쌀과 베를 읍내에 판다';
   if (j === 'seodang') return `글 ${Math.min(EDU_NEED, m.edu + (sn === 3 ? 2 : 1))}/${EDU_NEED} · 일손 하나 빈다`;
   if (j === 'hwa') return `품삯 +${kid ? HWA_PAY.kid : HWA_PAY.adult}냥 · 돌 다듬는 솜씨`;
@@ -60,14 +64,14 @@ export function jobGain(m, j, c) { const a = ageOf(m, c.year), sn = c.season, ki
 /* 아무것도 고르지 않았을 때(가만히 눌러도) 이렇게 나눈다 */
 export function jobDefault(m, c) { const sn = c.season, ok = (j) => !jobWhy(m, j, c);
   const r = m.role || (m.id === 'sun' ? 'sp' : m.id === 'sam' ? 'son' : 'kid');   /* 2대 식구는 role 로(바깥양반은 베 대신 품팔이) */
-  const want = r === 'sp' ? (m.man ? (sn < 3 ? ['non', 'pum'] : ['pum', 'jip']) : sn < 3 ? ['non', 'bae'] : ['bae', 'jip']) : r === 'son' ? (sn < 3 ? ['non', 'jip'] : ['seodang', 'jip']) : (sn < 3 ? ['jip'] : ['seodang', 'jip']);
+  const want = c.san ? (r === 'kid' ? ['jip'] : sn < 3 ? ['hwajeon', 'jip'] : r === 'sp' ? ['bae', 'jip'] : ['jip']) : c.yb && r !== 'sp' ? ['seodang', 'jip'] : r === 'sp' ? (m.man ? (sn < 3 ? ['non', 'pum'] : ['pum', 'jip']) : sn < 3 ? ['non', 'bae'] : ['bae', 'jip']) : r === 'son' ? (sn < 3 ? ['non', 'jip'] : ['seodang', 'jip']) : (sn < 3 ? ['jip'] : ['seodang', 'jip']);
   if (m.mine && m.job && ok(m.job)) return m.job;   /* 내가 골라 준 일은 다음 철에도 그대로(그 철에 못 하는 일이면 다시 권함) */
   return want.find(ok) || 'jip'; }
 /* 클 때 한 일 → 물려받으면 첫 능력(A-10 3) */
 export function heirSkill(m) { const d = m.did || {}, s = (k) => d[k] || 0;
   if (m.edu >= EDU_NEED) return { k: 'geul', t: '📖 글을 안다', why: `서당 ${s('seodang')}철` };
-  const best = [['non', '🌾 논일 솜씨', '논일'], ['jang', '🪙 장사 눈', '장에 가기'], ['pum', '🪙 장사 눈', '품팔이'], ['bae', '🧵 베 짜는 솜씨', '베 짜기'], ['so', '🐂 소 다루는 솜씨', '소 돌보기'], ['bat', '🥬 밭 솜씨', '밭일'], ['hwa', '🪨 돌 다듬는 솜씨', '화성 일']].sort((x, y) => s(y[0]) - s(x[0]))[0];
-  return s(best[0]) ? { k: best[0], t: best[1], why: `${best[2]} ${s(best[0])}철` } : { k: 'jip', t: '🤝 이웃과 잘 지낸다', why: `집 지키기 ${s('jip')}철` }; }
+  const best = [['hwajeon', '🥬 밭 솜씨', '화전 일'], ['non', '🌾 논일 솜씨', '논일'], ['jang', '🪙 장사 눈', '장에 가기'], ['pum', '🪙 장사 눈', '품팔이'], ['bae', '🧵 베 짜는 솜씨', '베 짜기'], ['so', '🐂 소 다루는 솜씨', '소 돌보기'], ['bat', '🥬 밭 솜씨', '밭일'], ['hwa', '🪨 돌 다듬는 솜씨', '화성 일']].sort((x, y) => s(y[0]) - s(x[0]))[0];
+  return s(best[0]) ? { k: best[0] === 'hwajeon' ? 'bat' : best[0], t: best[1], why: `${best[2]} ${s(best[0])}철` } : { k: 'jip', t: '🤝 이웃과 잘 지낸다', why: `집 지키기 ${s('jip')}철` }; }
 
 /* ───── 식구 일 나누기 카드 ───── */
 export function famCard(el, { title, last, fam, ctx, onDone, me }) {

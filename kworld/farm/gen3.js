@@ -122,11 +122,13 @@ export const END8 = [
   { k: 'tenant', name: '남의 땅을 짓는 집', ic: '🌱', how: '땅은 없어도 끝까지 버텼다' },
   { k: 'free', name: '노비에서 벗어난 집', ic: '🕊', how: '노비 문서에서 벗어나 제 이름으로 산다' },
   { k: 'leave', name: '고을을 떠난 집', ic: '🌙', how: '산골이나 포구에서 새 삶을 산다 — 끝이 아니라 다른 삶이다' }];
-/* g1 · g2 = 집안 기록(kworld_farm_line_v1)의 1대 · 2대 줄, c = 3대 끝의 값 { fled, nobi, yangban, own, rank, raided, shop, meSkill } */
+/* g1 · g2 = 집안 기록(kworld_farm_line_v1)의 1대 · 2대 줄, c = 3대 끝의 값 { fled, san, nobi, yangban, own, rank, raided, shop, meSkill }
+   A 차례 6: 노비 출발(g1.start 'nobi') · 1대 빚 노비(a1.nobi)의 집안은 어느 대에서 벗어났는지(assets.freed) 까닭에 적는다 · 가난한 양반 출발은 「양반 이름을 지켰다」 */
 export function endOf(g1, g2, c) { const a1 = (g1 && g1.assets) || {}, a2 = (g2 && g2.assets) || {}, o1 = a1.own | 0, o2 = a2.own | 0; let k, rule;
-  if (c.fled) { k = 'leave'; rule = '3대 셋째 해에 밤길로 고을을 떠났다 — 포구에서 품을 팔며 산다'; }
-  else if (g1 && (g1.start === 'nobi' || a1.nobi) && !c.nobi) { k = 'free'; rule = g1.start === 'nobi' ? '노비로 출발해 문서에서 벗어났다' : '1대에 빚 문서를 쓰고 노비가 되었지만, 2대부터 제 이름으로 땅을 지었다'; }
-  else if (c.yangban || a2.yangban || a1.yangban) { k = 'yb'; rule = `${a1.yangban ? '1대' : a2.yangban ? '2대' : '3대'}에 이름 없는 임명장(공명첩)을 사서 양반이 되었다`; }
+  if (c.fled) { k = 'leave'; rule = c.san ? '3대 셋째 해에 밤길로 고을을 떠났다 — 산골에서 화전을 일구며 새 삶을 산다(끝이 아니라 다른 삶이다)' : '3대 셋째 해에 밤길로 고을을 떠났다 — 포구에서 품을 팔며 산다'; }
+  else if (g1 && (g1.start === 'nobi' || a1.nobi || a1.slave) && !c.nobi) { k = 'free'; const how = a1.freed === 'buy' ? '1대에 엽전을 모아 속량했다' : a1.freed === 'run' ? '1대에 밤길로 달아나 산골에서 제 이름으로 살았다' : a2.freed === 'buy' ? '2대에 엽전을 모아 속량했다' : a2.freed === 'run' ? '2대에 밤길로 달아나 산골에서 제 이름으로 살았다' : '3대에 노비가 크게 줄던 때 노비 문서에서 벗어났다';
+    rule = g1.start === 'nobi' ? `노비로 출발해 ${how}` : `1대에 빚 문서를 쓰고 노비가 되었지만, ${how}`; }
+  else if (c.yangban || a2.yangban || a1.yangban) { k = 'yb'; rule = g1 && g1.start === 'yangban' ? `가난한 양반으로 출발해 세 대 동안 양반 이름을 지켰다${c.own ? '' : ' — 땅은 다 팔고 «이름만 양반» 소리를 듣는다'}` : `${a1.yangban ? '1대' : a2.yangban ? '2대' : '3대'}에 이름 없는 임명장(공명첩)을 사서 양반이 되었다`; }
   else if (c.rank >= 3 && !c.raided && o2 >= o1 && c.own >= o2) { k = 'rich3'; rule = `내 논 ${o1} → ${o2} → ${c.own}배미 · 봉기의 밤에도 곳간을 지켰다`; }
   else if (g2 && g2.shop && c.shop) { k = 'trade'; rule = '2대에 포구 큰 장에 낸 가게가 3대까지 이어졌다'; }
   else if ((g2 && g2.stone) || c.meSkill === 'hwa') { k = 'craft'; rule = '2대에 화성 쌓는 터에서 배운 돌 다듬는 솜씨가 집안에 남았다'; }
