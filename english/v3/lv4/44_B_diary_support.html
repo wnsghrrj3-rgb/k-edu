@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<!-- ════════════════════════════════════════
+     K-edu 영어 v3 양산 · Lv4 #44-B 단락⑩ 관찰 일기 「보충」 단락⑩ 관찰 일기 — 헷갈린 글 한 줄씩 · 천천히 「보충」
+     베이스: lv4/41_B_outingready_support.html (★Lv4 R 보조 — ?miss= 놓친 글 먼저 짚어 읽기 둘 · 한 문장 ↔ 그림 둘 · 빈칸 한 줄 천천히(칩 둘 · 근거 줄 미리 형광) · 늘 / 지금 카드 하나(오답 하나 지운 2지) · 정리)
+     펼침 원천: handoff kedu/english/v3/lv4/44_paragraph10_diary.md
+     ════════════════════════════════════════ -->
+
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>K-edu | 영어 Lv4 — 단락 6 관찰 일기 · 한 줄씩 천천히 (44-B 보충)</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   골격 = 골든 불변 / 옷 = P트랙 파랑 #1565C0
+   두 글자 한 소리(이중자음) 블록은 자음이므로 파랑 유지 — 모음만 주황
+   ============================================================ */
+:root{
+  --bg:#F0F6FE; --card:#fff;
+  --primary:#1565C0; --primary-light:#E3EEFC; --secondary:#5B8DEF;
+  --vowel:#FF8A3D; --vowel-light:#FFF1E6;
+  --green:#4CAF50; --green-light:#E8F5E9; --red:#F44336; --red-light:#FFEBEE;
+  --yellow:#FFC107; --yellow-light:#FFF8E1;
+  --text:#333; --subtext:#888; --border:#D7E4F7;
+  --shadow:0 4px 16px rgba(0,0,0,.08); --radius:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Jua',sans-serif;background:var(--bg);color:var(--text);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);flex-shrink:0;gap:8px}
+.back{font-size:18px;color:var(--subtext);text-decoration:none}
+.progress-wrap{display:flex;align-items:center;gap:8px;flex:1;margin:0 4px}
+.progress-bar{flex:1;height:10px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:99px;transition:width .5s}
+.page-info{font-size:16px;color:var(--subtext);white-space:nowrap}
+.score-badge{background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:3px 12px;font-size:18px;color:#e6a800}
+.kedu-logo{display:flex;align-items:center;gap:4px;background:var(--primary);color:#fff;border-radius:99px;padding:4px 10px;font-size:14px}
+.kedu-logo .logo-circle{width:20px;height:20px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:12px}
+.slides{flex:1;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 18px;opacity:0;transform:translateX(60px);transition:all .4s cubic-bezier(.4,0,.2,1);pointer-events:none;overflow-y:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-60px)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;width:100%;max-width:560px;text-align:center}
+.slide-title{font-size:21px;color:var(--subtext);margin-bottom:8px}
+.badge{display:inline-block;background:var(--primary-light);color:var(--primary);border-radius:99px;padding:4px 14px;font-size:17px;margin-bottom:8px}
+.concept-text{font-size:24px;line-height:1.6;margin:8px 0}
+.highlight{color:var(--primary)}
+/* 표지 */
+.today-label{font-size:22px;color:var(--secondary);letter-spacing:.5px;margin:18px 0 18px}
+.today-en{font-size:42px;color:var(--primary);font-weight:bold;line-height:1.3;margin:8px 0}
+.today-ko{font-size:26px;color:#2B925E;line-height:1.4;margin:14px 0 18px}
+/* 형광 강조 */
+.hl{background:linear-gradient(transparent 58%,#FFE680 58%);background-repeat:no-repeat;background-size:0% 100%;transition:background-size .55s cubic-bezier(.4,0,.2,1) .15s;padding:0 3px;font-weight:bold;color:var(--text)}
+.slide.lit .hl{background-size:100% 100%}
+/* 탭 단계 등장 */
+.step{opacity:0;transform:translateY(34px) scale(.82);transition:opacity .26s ease,transform .42s cubic-bezier(.34,1.6,.5,1);pointer-events:none}
+.step.in{opacity:1;transform:none;pointer-events:auto}
+.concept-big{font-size:30px;line-height:1.5;margin:10px 0}
+@keyframes tapBlink{0%,100%{opacity:.4}50%{opacity:1}}
+.hl-slot{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:8px;padding:1px 8px;color:#e6a800}
+.kay-says{display:flex;align-items:center;gap:12px;background:var(--primary-light);border-radius:16px;padding:12px 16px;margin:10px 0;text-align:left}
+.kay-icon{font-size:30px;flex-shrink:0}
+.kay-text{font-size:21px;line-height:1.5}
+/* 소리 블록 — 파닉스 심장 */
+.sblocks{display:flex;gap:12px;justify-content:center;align-items:center;margin:14px 0;transition:gap .5s cubic-bezier(.4,0,.2,1);flex-wrap:wrap}
+.sblocks.merged{gap:2px}
+.sblock{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:12px 18px;font-size:40px;line-height:1;cursor:pointer;box-shadow:0 4px 0 rgba(21,101,192,.25);transition:transform .12s,box-shadow .3s;position:relative}
+.sblock .sko{font-size:14px;color:var(--subtext)}
+.sblock.vowel{border-color:var(--vowel);color:var(--vowel);box-shadow:0 4px 0 rgba(255,138,61,.3)}
+.sblock:active{transform:scale(.94)}
+.sblock.singing{transform:scale(1.15);box-shadow:0 0 0 5px var(--yellow-light),0 4px 0 rgba(21,101,192,.25)}
+.sblock.isnew::after{content:'NEW';position:absolute;top:-10px;right:-6px;background:var(--red);color:#fff;font-size:11px;padding:1px 6px;border-radius:99px}
+.sblock.used{opacity:.25;pointer-events:none}
+.sblock.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+/* 소리 슬롯 */
+.sslots{display:flex;gap:10px;justify-content:center;align-items:center;margin:14px 0;flex-wrap:wrap}
+.sslot{min-width:72px;height:70px;border:3px dashed #A8C4EA;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#A8C4EA;background:#F8FBFF;padding:0 10px;transition:all .3s}
+.sslot.filled{border-style:solid;border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.sslot.filled.vslot{border-color:var(--vowel);color:var(--vowel);background:var(--vowel-light)}
+.sslot.swap{animation:swapPop .5s ease}
+@keyframes swapPop{0%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.1);background:var(--yellow-light);border-color:var(--yellow)}100%{transform:translateY(0)}}
+.word-done{font-size:34px;color:var(--primary);margin:8px 0}
+.mean{font-size:20px;color:var(--subtext)}
+.pic{font-size:80px;margin:6px 0;line-height:1}
+@keyframes popIn{0%{transform:scale(0) rotate(-15deg)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+/* 합치기 다이어그램 */
+.blend-map{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;flex-wrap:wrap}
+.bm-piece{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:12px;padding:6px 14px;font-size:28px}
+.bm-piece.v{border-color:var(--vowel);color:var(--vowel)}
+.bm-arrow{font-size:26px;color:#e6a800;font-weight:bold}
+.bm-word{background:var(--yellow-light);border:3px solid var(--yellow);color:#e6a800;border-radius:12px;padding:6px 16px;font-size:30px;font-weight:bold}
+/* 문제 */
+.question-label{display:inline-flex;gap:6px;background:var(--primary);color:#fff;border-radius:99px;padding:5px 16px;font-size:17px;margin-bottom:8px}
+.stars{color:#FCD34D}
+.question-text{font-size:23px;margin:6px 0 12px;line-height:1.5}
+.choices{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}
+.choice-btn{background:#fff;border:3px solid var(--border);border-radius:16px;padding:12px 22px;font-family:'Jua',sans-serif;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06);color:var(--text)}
+.choice-btn .ko{display:block;font-size:14px;color:var(--subtext)}
+.choice-btn.big{font-size:40px;padding:10px 22px}
+.choice-btn.correct{background:var(--green-light);border-color:var(--green);animation:cpop .4s}
+@keyframes cpop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+.choice-btn.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.listen-btn{background:var(--primary-light);border:2px solid var(--primary);border-radius:12px;padding:8px 22px;font-family:'Jua',sans-serif;font-size:22px;cursor:pointer;color:var(--primary);margin:4px 0 8px}
+.feedback{font-size:19px;margin-top:10px;min-height:34px;border-radius:12px;padding:5px 12px;line-height:1.5}
+.feedback.ok{color:var(--green);background:var(--green-light)}
+.feedback.err{color:var(--red);background:var(--red-light)}
+.combo-toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) scale(0);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:6px 20px;font-size:22px;color:#e6a800;z-index:99;transition:transform .3s}
+.combo-toast.show{transform:translateX(-50%) scale(1)}
+.result-emoji{font-size:76px;margin:8px 0;animation:bounce 1s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.result-score{font-size:30px;color:#e6a800;margin:6px 0}
+.result-stars{font-size:34px;margin:4px 0}
+.nav{display:flex;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 8px rgba(0,0,0,.06);flex-shrink:0;gap:10px}
+.nav-btn{flex:1;max-width:200px;background:var(--primary);color:#fff;border:none;border-radius:14px;padding:13px 0;font-family:'Jua',sans-serif;font-size:20px;cursor:pointer}
+.nav-btn:disabled{opacity:.3}
+.hint{font-size:16px;color:var(--subtext);margin-top:6px}
+/* ── R트랙 초록 파생 (골격 무변경, 옷만 갈아입힘) ── */
+:root{
+  --bg:#F1FBF7;
+  --primary:#12B886; --primary-light:#E3F7EF; --secondary:#63D9B4;
+  --border:#CDEBE0;
+}
+/* 소환 카드 — 단어 + 뜻 + 배운 칸 번호 */
+.wcards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.wcard{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:14px;
+       padding:6px 11px;font-size:23px;cursor:pointer;box-shadow:0 3px 0 rgba(18,184,134,.25);transition:transform .1s}
+.wcard:active{transform:scale(.94)}
+.wcard.tapped{background:var(--green-light);border-color:var(--green)}
+.wcard .ko{display:block;font-size:12px;color:var(--subtext)}
+.wcard.isnew{border-color:#E6A800;box-shadow:0 3px 0 rgba(230,168,0,.3)}
+.rowlab{font-size:15px;color:var(--subtext);margin-top:6px}
+/* ★ N줄 문장틀 — 문장마다 한 줄, 칸은 줄을 이어 왼→오·위→아래로 짚는다(Lv1 #17 → Lv2 #17 두 줄 → Lv3 네 줄) */
+.frame{display:flex;flex-direction:column;align-items:center;gap:3px;margin:8px 0}
+.frow{display:flex;gap:5px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.fbox{display:flex;flex-direction:column;align-items:center;gap:1px}
+.fword{position:relative;background:#fff;border:3px solid var(--border);color:var(--subtext);border-radius:12px;
+       padding:5px 8px;font-size:22px;min-width:36px;transition:all .3s;cursor:pointer}
+.fword.now{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800;animation:tapBlink 1.2s infinite}
+.fword.read{border-color:var(--green);background:var(--green-light);color:var(--green);animation:none}
+.fdot{font-size:24px;color:var(--subtext);align-self:center}
+.fko{font-size:11px;color:var(--subtext);min-height:15px}
+.frame.demo .fword{cursor:default}
+/* 배운 칸 번호 — 시범에서 단어 위에 잠깐 떴다 사라진다(Lv2 #33 판형) */
+.kno{position:absolute;left:50%;top:-15px;transform:translateX(-50%);font-size:10px;font-style:normal;background:var(--yellow-light);border:1.5px solid var(--yellow);
+     color:#B07A00;border-radius:7px;padding:0 4px;line-height:1.35;opacity:0;transition:opacity .3s;white-space:nowrap}
+.kno.on{opacity:1}
+.sent-full{font-size:19px;color:var(--primary);margin:6px 0;letter-spacing:.3px;min-height:26px}
+.today-blank{color:#e6a800;background:var(--yellow-light);border-radius:8px;padding:0 10px}
+/* 문항 */
+.choice-btn.pic-btn{padding:10px 12px;min-width:104px;min-height:84px;font-size:32px;overflow:visible}
+.choice-btn.tf{font-size:27px;min-width:120px}
+.tfs{display:inline-block;font-size:20px;color:var(--text);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:12px;padding:5px 12px;margin:6px auto}
+.qline{font-size:22px;color:var(--primary);margin:6px 0}
+/* 스스로 읽기 — 🔊 는 읽은 뒤에만 열린다 */
+.selfrow{display:flex;gap:10px;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.sbtn{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:8px 16px;font-size:19px;font-family:inherit;cursor:pointer;box-shadow:0 3px 0 rgba(18,184,134,.25)}
+.sbtn.done{background:var(--green-light);border-color:var(--green);color:var(--green)}
+.sbtn.lock{opacity:.45;border-style:dashed}
+/* 원리 줄 */
+.mm-row{display:flex;align-items:center;justify-content:center;gap:7px;margin:10px 0;flex-wrap:wrap}
+.mm-box{border:3px solid var(--primary);background:var(--primary-light);border-radius:14px;padding:6px 10px;
+        font-size:18px;color:var(--primary);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mm-box .cap{display:block;font-size:12px;color:var(--subtext)}
+.mm-sign{font-size:22px;color:var(--subtext)}
+.choice-btn.hint{outline:3px dashed var(--yellow);outline-offset:2px}
+.cl{font-size:14px;color:var(--subtext)}
+.onerow{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+.onerow .qline{margin:0}
+/* 정리 — 두 일기 · 장면 · 첫 줄(#41 .trio 판형 · 줄 = .tr444 · 그림 = .pk444) */
+.trio{display:flex;flex-direction:column;gap:6px;align-items:stretch;max-width:370px;margin:8px auto}
+.trio .tr444{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--border);border-radius:14px;padding:5px 10px;text-align:left;font-size:15px}
+.trio .pk444{flex:none;line-height:0}
+.trio .en{color:var(--primary);font-size:16px}
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*PSG444CSS-BEGIN — Lv4 #44 단락⑩ ★합류 「관찰 일기」 · 칸·글·근거 줄·빈칸 칩·장면 그림·두 쪽 판·얼굴 칩·빛바랜 사진·작은 말 찾기 · 5파일 + 활동지 문자 단위 동일(blocks/PSG444CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv4_44 A · X)
+  ★글(.ptxt)·이름표(.nm)·be(.bev)·칸(.cel)·근거 줄(.ln.ev)·내용 일치(.mt)·빈칸 칩·띠(.strip) = Lv4 #33 PSG433CSS 의 #25 줄(Lv3 #18 → #43 · Lv4 #7 · #15 · #25 · #33 · #41 경유) 문자 그대로.
+  ★같은 단어 = 같은 그림(하네스 X — 줄 단위 그대로 옮겨 온 원천): .dyp 타일 · 요일 띠 = Lv3 #20 DAY320CSS · often 띠 = Lv4 #37 FRQ437CSS · 두 쪽 판 = Lv4 #18 CMP418CSS(#33 PSG433CSS 경유) · ing 꼬리(규칙 카드 ③ 넷째 줄) = CMP418CSS .ig418
+    · river · grass = Lv4 #2 NAT402CSS · morning · noon · night = Lv3 #32 TM332CSS · zoo = Lv3 #25 TWN325CSS · 잠 z = Lv3 #33 PSG333CSS · 김(cook) = Lv3 #8 VB308CSS · 숟가락(taste) = Lv3 #17 VB317CSS · 오븐(bake) = Lv3 #30 TS330CSS
+    · 얼굴 칩 = Lv3 #43(Lv4 #3 PSG403CSS 경유) · too 밑줄 = #31 값.
+  ★새 줄(444) = 장면 자리(v444-)·이 칸의 움직임·'s · for 밑줄(#26 · #34 값)·두 쪽 판 자리·「늘 / 지금」 구석·빛바랜 사진·일기장 한 쪽·작은 말 찾기·역할 읽기·합류 연출·소리 포인트 자리. -ing · -ed 표기 줄 0. */
+/* Lv4 #25 줄(#33 PSG433CSS 경유) 그대로 — 글 · 이름표 · be · 칸 · 근거 줄 · 내용 일치 · 빈칸 칩 · 띠 */
+.nm{display:inline-block;font-size:14px;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:9px;padding:0 5px;line-height:1.35;vertical-align:middle}
+.bev{color:#7950F2;border-bottom:3px dotted #7950F2}
+.ptxt{display:inline-block;text-align:left;font-size:21px;line-height:1.5;color:var(--text);background:#FBFEFD;border:2px solid var(--border);border-radius:14px;padding:6px 14px;margin:6px auto}
+.ptxt .ln{display:block}
+.cel{position:relative;min-width:0;border:2px dashed var(--border);border-radius:11px;background:#fff;min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px 1px 3px;overflow:visible;transition:all .3s}
+.cel .cno{position:absolute;left:5px;top:1px;font-size:11px;color:var(--subtext)}
+.cel .cp{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;font-size:22px;opacity:0;transform:scale(.4);transition:all .45s cubic-bezier(.34,1.6,.5,1)}
+.cel.on{border-style:solid;border-color:var(--green)}
+.cel.on .cp{opacity:1;transform:none}
+.cel.now{border-color:var(--yellow);background:var(--yellow-light);animation:tapBlink 1.2s infinite}
+.cel .ctx{font-size:10px;color:var(--primary);line-height:1.2;text-align:center}
+.cel .nm{font-size:11px;padding:0 3px}
+.ptxt .ln{border-radius:8px;padding:0 4px;transition:background .4s,box-shadow .4s}
+.ptxt .ln.ev{background:#FFF3BF;box-shadow:0 0 0 3px #FFD43B}
+.ptxt .ln.evx{background:#FFF5F5;box-shadow:0 0 0 3px #FFC9C9}
+.choices.col{flex-direction:column;align-items:center;gap:8px}
+.choice-btn.mt{font-size:19px;min-width:250px;padding:8px 14px;text-align:center}
+.bline{display:inline-block;font-size:24px;color:var(--text);background:#fff;border:3px solid var(--primary);border-radius:16px;padding:6px 14px;margin:6px auto;line-height:1.5}
+.bk{display:inline-block;min-width:78px;height:1.3em;vertical-align:-.3em;border-bottom:3px dashed #E6A800;background:var(--yellow-light);border-radius:8px 8px 0 0;text-align:center;margin:0 3px;transition:all .35s}
+.bk.fill{height:auto;vertical-align:baseline;padding:0 6px;color:var(--green);background:var(--green-light);border-bottom:3px solid var(--green);animation:bkIn .45s cubic-bezier(.34,1.6,.5,1)}
+@keyframes bkIn{0%{transform:translateY(34px) scale(.6);opacity:.3}100%{transform:none;opacity:1}}
+.choice-btn.chip{font-size:24px;min-width:96px;padding:8px 16px;border-radius:22px}
+.choice-btn.chip.correct{visibility:hidden}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:390px;margin:8px auto;padding:4px;border:3px solid transparent;border-radius:16px;transition:all .5s}
+.strip.merge{border-color:var(--primary);background:#fff;box-shadow:0 4px 0 rgba(18,184,134,.25)}
+/* Lv3 #20 .dyp 타일 · 요일 띠 — DAY320CSS 줄 그대로 · Lv4 #37 빈도 띠 — FRQ437CSS 줄 그대로 */
+.dyp{position:relative;display:inline-flex;align-items:center;justify-content:center;width:80px;height:64px;border-radius:14px;background:#FFFDF9;border:2px solid #F1DFCD;box-sizing:border-box;line-height:1;vertical-align:middle;overflow:hidden;text-align:center}
+.dyz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.dyz>.dyp{position:absolute;left:0;top:0;transform-origin:0 0}
+.dyp .cal{position:absolute;left:5px;right:5px;top:7px;height:14px;display:flex;gap:2px}
+.dyp .cal i{flex:1;border-radius:3px;background:#FFF3E0;border:1px solid #E0C3A8;box-sizing:border-box}
+.dyp .cal i.c6{background:#E3F2FD;border-color:#90CAF9}
+.dyp .cal i.c7{background:#FFEBEE;border-color:#EF9A9A}
+.dyp .fq437{position:absolute;left:0;top:0;width:80px;height:64px;display:block}
+.dyp .fq437 .cal{top:15px;height:34px}
+.dyp .sk437{position:absolute;left:5px;right:5px;top:15px;height:34px;display:flex;gap:2px}
+.sk437 i{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;font-style:normal}
+.sk437 i b{display:block;width:7px;height:7px;border-radius:50%;box-sizing:border-box}
+.sk437 i b.d{background:#F03E3E;box-shadow:inset -1px -1px 0 rgba(0,0,0,.2)}
+.sk437 i b.e{border:1.3px dashed #868E96;background:#fff}
+.sk437 i.two b.d{width:7px;height:7px}
+.sk437 i.x{visibility:hidden}
+/* Lv4 #18 every day / now 칸 · 두 쪽 판 그림 — CMP418CSS 줄(#33 PSG433CSS 경유) 그대로 · ing 꼬리 = CMP418CSS 줄 · too 밑줄 = #31 값 */
+.ed418{display:inline-block;border:2px dashed #E8590C;border-radius:8px;padding:0 5px;color:#C2410C;background:#FFF9F2}
+.nw418{display:inline-block;border:2px dashed #3B5BDB;border-radius:8px;padding:0 5px;color:#3B5BDB;background:#F3F6FF}
+.ev418{display:inline-flex;gap:2px;width:84px;height:17px;vertical-align:middle}
+.ev418 i{flex:1;display:block;border-radius:3px;box-sizing:border-box;border:1.5px solid #D7B899;background:radial-gradient(circle at 50% 50%,transparent 0 2.4px,#E8590C 2.6px 4px,transparent 4.2px),#FFFDF9}
+.ds418{position:relative;display:inline-flex;gap:2px;width:72px;height:15px;margin-top:12px;vertical-align:middle}
+.ds418 i{flex:1;display:block;border-radius:4px;border:1px solid rgba(0,0,0,.15);box-sizing:border-box}
+.ds418 .k1{background:linear-gradient(#FFF3BF,#FFD8A8)}
+.ds418 .k2{background:linear-gradient(#4DABF7,#D0EBFF)}
+.ds418 .k3{background:linear-gradient(#74C0FC,#FFF3BF)}
+.ds418 .k4{background:linear-gradient(#FF922B,#FFA8A8 70%,#F783AC)}
+.ds418 .k5{background:linear-gradient(#1C2A5A,#3B5BDB)}
+.ds418 .pt418{position:absolute;top:-12px;width:11px;height:12px;display:block;background:#E8590C;clip-path:polygon(0 0,100% 50%,0 100%);animation:n418Blink 1s ease-in-out infinite}
+.ds418 .pt418.p1{left:3px}.ds418 .pt418.p2{left:17px}.ds418 .pt418.p3{left:31px}.ds418 .pt418.p4{left:45px}.ds418 .pt418.p5{left:59px}
+@keyframes n418Blink{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes lit418{0%{box-shadow:0 0 0 0 rgba(255,193,7,.9);transform:scale(1)}50%{box-shadow:0 0 0 6px rgba(255,193,7,.35);transform:scale(1.12)}100%{box-shadow:0 0 0 0 rgba(255,193,7,0);transform:none}}
+.too431{text-decoration:none;border-bottom:3px solid #B197FC}
+.ig418{text-decoration:none;display:inline-block;background:var(--yellow-light);color:#B98600;border-radius:6px;padding:0 3px;margin-left:1px;border-bottom:2px solid var(--yellow)}
+/* Lv4 #2 river · grass — NAT402CSS 줄 그대로 · Lv4 #2 🦆 자리 0(이 칸 자리 줄) */
+.vs .bk402{position:absolute;left:4px;top:4px;width:132px;height:56px;display:block;border-radius:12px;background:#C5E1A5}
+.vs .rv402{position:absolute;top:12px;width:68px;height:40px;display:block;border:10px solid transparent;border-radius:50%;box-sizing:border-box}
+.vs .rv402.a{left:6px;border-top-color:#339AF0}
+.vs .rv402.b{left:66px;border-bottom-color:#339AF0}
+.vs .fw402{position:absolute;left:30px;top:13px;width:7px;height:7px;display:block;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg)}
+.vs .fw402.f2{left:96px;top:43px}
+.vs .gs402{position:absolute;left:4px;top:4px;width:132px;height:56px;display:block;border-radius:10px;background:linear-gradient(#E8F5E9 0 42%,#81C784 42%)}
+.vs .gl402{position:absolute;left:30px;top:14px;width:8px;height:26px;display:block;background:#2F9E44;border-radius:100% 0 100% 0;transform:rotate(-10deg)}
+.vs .gl402::before,.vs .gl402::after{content:'';position:absolute;top:6px;width:7px;height:21px;background:#37B24D}
+.vs .gl402::before{left:9px;border-radius:0 100% 0 100%;transform:rotate(24deg)}
+.vs .gl402::after{left:-9px;border-radius:100% 0 100% 0;transform:rotate(-24deg)}
+.vs .gl402.g2{left:66px;top:18px}
+.vs .gl402.g3{left:102px;top:12px}
+/* Lv3 #32 morning · noon · night — TM332CSS 줄 그대로 · Lv3 #33 잠 z — PSG333CSS 줄 그대로 */
+.vs .sk32{position:absolute;left:3px;top:2px;width:134px;height:60px;border-radius:10px;overflow:hidden;display:block;box-sizing:border-box;border:2px solid rgba(0,0,0,.12)}
+.sk32 .gd32{position:absolute;left:0;right:0;bottom:0;height:12px;display:block;background:#8CC66B}
+.sk32 .sn32{position:absolute;width:20px;height:20px;border-radius:50%;display:block;background:#FFD43B;box-shadow:0 0 0 4px rgba(255,212,59,.35)}
+.sk32 .kd32{position:absolute;left:62px;top:28px;width:10px;height:18px;display:block}
+.sk32 .kd32::before{content:'';position:absolute;left:1px;top:0;width:8px;height:8px;border-radius:50%;background:#5C3B00}
+.sk32 .kd32::after{content:'';position:absolute;left:2px;top:8px;width:6px;height:10px;border-radius:3px 3px 1px 1px;background:#E8590C}
+.sk32 .sd32{position:absolute;top:44px;height:4px;border-radius:50%;display:block;background:rgba(0,0,0,.35)}
+.k-mo{background:linear-gradient(#FFF3BF,#FFD8A8)}
+.k-mo .sn32{left:12px;top:36px;background:#FFC078;box-shadow:0 0 0 5px rgba(255,192,120,.35);animation:t32Rise 2.4s ease-out infinite}
+.k-no{background:linear-gradient(#4DABF7,#D0EBFF)}
+.k-no .sn32{left:56px;top:3px}
+.k-no .sd32{left:61px;width:12px}
+.k-ni{background:linear-gradient(#1C2A5A,#3B5BDB)}
+.k-ni .gd32{background:#2B3A2B}
+.k-ni .mn32{position:absolute;left:98px;top:7px;width:18px;height:18px;border-radius:50%;display:block;background:#FFF9DB;box-shadow:0 0 0 4px rgba(255,249,219,.2)}
+.k-ni .st32{position:absolute;left:14px;top:8px;width:2px;height:2px;border-radius:50%;display:block;background:#fff;box-shadow:18px 10px #fff,40px 2px #fff,58px 16px #fff,26px 24px #FFF3BF,70px 30px #fff,6px 30px #FFF3BF;animation:t32Twinkle 1.6s ease-in-out infinite}
+@keyframes t32Rise{0%{transform:translateY(8px)}100%{transform:translateY(0)}}
+.sk32 .zz33{position:absolute;left:88px;top:6px;display:block;color:#5C6BC0;font-size:16px;font-weight:700;line-height:1;font-style:normal}
+.sk32 .zz33::after{content:'z';display:block;animation:t33Z 2.4s ease-in-out infinite}
+@keyframes t33Z{0%{opacity:0;transform:translateY(4px)}40%,80%{opacity:1}100%{opacity:0;transform:translateY(-4px)}}
+/* Lv3 #25 zoo 타일 — TWN325CSS 줄 그대로 */
+.twp{position:relative;display:inline-flex;align-items:center;justify-content:center;width:80px;height:64px;border-radius:14px;background:#FFFDF9;border:2px solid #F1DFCD;box-sizing:border-box;line-height:1;vertical-align:middle;overflow:hidden;text-align:center}
+.twz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.twz>.twp{position:absolute;left:0;top:0;transform-origin:0 0}
+.twp b,.twp i{font-style:normal}
+.twp.t-zoo{background:#D6EEFF}
+.twp .zo{position:relative;display:flex;gap:4px;width:70px;height:50px;align-items:flex-end;justify-content:center}
+.twp .zo .cg{position:relative;display:flex;align-items:center;justify-content:center;width:32px;height:46px;border-top:5px solid #8D6E63;border-radius:6px;box-sizing:border-box;overflow:hidden}
+.twp .zo .cg::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(121,85,72,.4) 0 2px,transparent 2px 8px);z-index:1}
+.twp .zo .c1{background:linear-gradient(#FFF3D6,#F3DDA8)}
+.twp .zo .c2{background:linear-gradient(#DDF2C9,#B9DF97)}
+.twp .zo .cg i{font-size:24px;line-height:1}
+/* Lv3 #8 cook 김 — VB308CSS 줄 그대로 · Lv3 #17 taste 숟가락 — VB317CSS 줄 그대로 · Lv3 #30 bake 오븐 — TS330CSS 줄 그대로 */
+.vs .st{position:absolute;font-size:13px;line-height:1;font-style:normal;color:#B0BEC5;letter-spacing:-2px}
+@keyframes v8Steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+.vs .sp17{position:absolute;font-size:11px;line-height:1;font-style:normal;transform:rotate(-35deg)}
+@keyframes v17Sip{0%,100%{transform:rotate(-35deg)}50%{transform:rotate(-55deg)}}
+.vs .ov30{position:absolute;left:66px;top:14px;width:56px;height:46px;display:block;border-radius:6px;background:#868E96;border-top:7px solid #495057;box-sizing:border-box}
+.vs .ov30 .ow30{position:absolute;left:7px;top:6px;width:38px;height:24px;display:block;border-radius:4px;background:#FFA94D;border:3px solid #343A40;box-sizing:border-box;animation:t30Glow 1.6s ease-in-out infinite}
+.vs .ht30{position:absolute;left:78px;top:0;font-style:normal;line-height:1;font-size:12px;color:#FF922B;letter-spacing:3px;animation:t30Heat 1.4s ease-out infinite}
+.vs .ht30::before{content:'≀≀≀'}
+@keyframes t30Glow{0%,100%{background:#FFA94D}50%{background:#FF6B00}}
+@keyframes t30Heat{0%{transform:translateY(4px);opacity:0}40%{opacity:1}100%{transform:translateY(-4px);opacity:0}}
+/* Lv3 #43 얼굴 칩 — PSG403CSS 줄(Lv4 #3 경유) 그대로 */
+@keyframes plpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+.fc43{display:inline-flex;align-items:center;justify-content:center;width:1.3em;height:1.3em;margin-right:4px;border:2px dashed #CDEBE0;border-radius:50%;font-style:normal;font-size:.85em;line-height:1;vertical-align:-.2em;background:#fff;box-sizing:border-box;transition:all .3s}
+.fc43.on{border:2px solid #FF8A3D;background:#FFF4E6}
+.fc43.flash{animation:plpop .5s ease-out 2}
+.frow .fc43{align-self:center;font-size:20px;flex:none}
+/* ── 's · for 밑줄 — #26 뒷면 분홍 밑줄 값(.ps426 — 이름 + 's 째 · #29 · #41 판형) · #34 for 밑줄 값(.fr434) ── */
+.ps444{text-decoration:none;border-bottom:3px solid #F783AC}
+.fr444{text-decoration:none;border-bottom:3px solid #F783AC;padding:0 1px}
+/* ── 두 쪽 판(#18 회수 · #41 .bd441 판형) — 왼쪽 늘 쪽(every day + often 칸) / 오른쪽 지금 쪽 · 테두리 1회 켜짐(lit418 값) ── */
+.bd444{display:flex;gap:6px;justify-content:center;max-width:360px;margin:2px auto;flex-wrap:wrap}
+.bs444{flex:1;min-width:120px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 4px;border:2px dashed var(--border);border-radius:14px;background:#fff;font-family:inherit;cursor:pointer;line-height:1.2;color:var(--text)}
+.bs444 .bk444{font-size:13px;color:var(--subtext)}
+.bs444 .ev418{width:60px;height:12px}
+.bs444.e.seen{border-style:solid;border-color:#E8590C}
+.bs444.n.seen{border-style:solid;border-color:#3B5BDB}
+.bs444 .fq444{opacity:.3;transition:opacity .4s;line-height:0}
+.bs444.e.seen .fq444{opacity:1}
+.bs444.lit444,.ed418.lit444,.nw418.lit444{animation:lit418 .9s ease-out 1}
+/* ── 「늘 / 지금」 문항 구석 — 두 쪽 판 작은 짝 + 접힌 규칙 카드 ③ 네 줄(#41 .nc441 판형) ── */
+.nc444{display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap}
+.nc444 .sd444{display:inline-flex;gap:3px;font-size:13px}
+.nc444 .rfold{font-size:14px;padding:4px 10px;margin:0}
+.nc444 .rbody{flex-basis:100%}
+/* ── 보조 — 근거 줄 미리 켬(#41 .pre441 값) ── */
+.ptxt .ln.pre444{background:#FFF3BF;box-shadow:0 0 0 3px #FFD43B}
+/* ── 8줄 글 — 390px 에서 덜 길게(줄 사이 · 글자 한 단계 작게) ── */
+.ptxt.p8{font-size:18px;line-height:1.38;padding:4px 10px}
+/* ── 8줄 짚어 읽기 틀 — 칸 한 단계 작게(390px 세로 · 7줄 판 값에서 줄 간격만 줄임) ── */
+.frame.f8{gap:1px;margin:4px 0}
+.frame.f8 .fword{font-size:18px;padding:3px 6px;min-width:30px}
+.frame.f8 .fko{min-height:12px;font-size:10px}
+/* ── 빛바랜 사진(끝 줄 — 멈춘 장면 · 근거 그림 0) ── */
+.vs .ph444{position:absolute;left:12px;top:3px;width:116px;height:56px;display:block;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.vs .ph444 *{animation:none!important}
+/* ── 이 칸이 엮은 장면(v444-) — 조각 줄은 위 원 칸 줄 그대로 · 여기는 자리·크기·이 칸의 움직임만 ── */
+.vs .qm444{position:absolute;left:62px;top:8px;font-size:28px;line-height:1;color:#FF8A3D;font-family:'Jua',sans-serif}
+.vs .dyp.fw444{position:absolute;left:10px;top:0}
+.v444-sunny .e444-sun{left:102px;top:4px;font-size:22px}
+.v444-walkriver .e444-dad{left:18px;top:14px;font-size:26px}
+.v444-walkriver .e444-mina{left:46px;top:22px;font-size:22px}
+.v444-walkriver .wk444{animation:w444Step 1s ease-in-out infinite}
+.v444-walkriver .wk444.e444-mina{animation-delay:-.5s}
+.v444-walkriver .ar444{left:84px;top:22px;font-size:22px;color:#1C7ED6}
+@keyframes w444Step{0%,100%{transform:translate(0,0)}50%{transform:translate(4px,-3px)}}
+.v444-sitgrass .e444-dad{left:34px;top:28px;font-size:24px}
+.v444-sitgrass .e444-mina{left:70px;top:32px;font-size:20px}
+.v444-frogswim .e444-frog{left:52px;top:18px;font-size:24px;animation:s444Swim 2s ease-in-out infinite}
+@keyframes s444Swim{0%,100%{transform:translateX(-8px)}50%{transform:translateX(10px)}}
+.v444-minaasks .e444-mina,.v444-maxasks .e444-max{left:16px;top:14px;font-size:34px}
+.v444-minaasks .e444-dad,.v444-maxasks .e444-mom{left:92px;top:14px;font-size:34px}
+.v444-minaasks .e444-crayon{left:124px;top:38px;font-size:15px}
+.v444-dadyes .e444-dad,.v444-momyes .e444-mom{left:30px;top:10px;font-size:40px}
+.v444-dadyes .e444-yes,.v444-momyes .e444-yes{left:84px;top:18px;font-size:28px}
+.v444-bigeyes .e444-dad{left:4px;top:20px;font-size:26px}
+.vs .pg444{position:absolute;left:42px;top:3px;width:92px;height:58px;display:block;background:#fff;border:2px solid #CED4DA;border-radius:4px;box-sizing:border-box}
+.vs .pg444 .e444-duck{left:24px;top:8px;font-size:36px}
+.vs .ey444{position:absolute;left:44px;top:6px;width:16px;height:16px;display:block;border-radius:50%;background:radial-gradient(circle at 55% 55%,#212529 0 3px,#fff 3.5px);border:2px solid #212529;box-sizing:border-box;box-shadow:13px 2px 0 -2px #fff,13px 2px 0 0 #212529;animation:e444Pop 1.6s ease-in-out infinite}
+@keyframes e444Pop{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.v444-photo1 .e444-mina{left:22px;top:10px;font-size:28px}
+.v444-photo1 .e444-frog{left:66px;top:20px;font-size:24px}
+.v444-oftensoup .e444-soup{left:100px;top:20px;font-size:26px}
+.v444-cooking .e444-mom{left:6px;top:12px;font-size:30px}
+.v444-cooking .e444-dad{left:38px;top:12px;font-size:30px}
+.v444-cooking .e444-pan,.v444-maxcook .e444-pan{left:86px;top:30px;font-size:24px}
+.v444-cooking .st,.v444-maxcook .st,.v444-hot .st{left:92px;top:10px;animation:v8Steam 1.8s ease-out infinite}
+.v444-hot .e444-mom{left:16px;top:12px;font-size:34px}
+.v444-hot .sp17{left:60px;top:20px;font-size:14px;animation:v17Sip 1.4s ease-in-out infinite}
+.v444-hot .e444-soup{left:80px;top:30px;font-size:26px}
+.v444-hot .st{left:86px;top:8px}
+.v444-maxtaste .e444-max{left:8px;top:16px;font-size:30px}
+.vs .lg444{position:absolute;left:44px;top:0;width:44px;height:60px;display:block;border:0;padding:0;background:none;min-width:0}
+.vs .lg444 .sp17{left:0;top:6px;font-size:40px}
+.v444-maxtaste .e444-soup{left:96px;top:32px;font-size:26px}
+.v444-photo2 .e444-mom{left:10px;top:12px;font-size:24px}
+.v444-photo2 .e444-dad{left:38px;top:12px;font-size:24px}
+.v444-photo2 .e444-max{left:66px;top:16px;font-size:22px}
+.v444-photo2 .e444-soup{left:92px;top:28px;font-size:18px}
+.v444-frogsit .e444-frog{left:58px;top:24px;font-size:24px;animation:b444Bob 1.8s ease-in-out infinite}
+@keyframes b444Bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.v444-frogsleep .e444-rock{left:46px;top:30px;font-size:30px}
+.v444-frogsleep .e444-frog{left:54px;top:14px;font-size:20px}
+.v444-maxtaste2 .e444-max,.v444-maxcook .e444-max{left:18px;top:12px;font-size:34px}
+.v444-maxtaste2 .sp17{left:62px;top:24px;font-size:14px;animation:v17Sip 1.4s ease-in-out infinite}
+.v444-maxtaste2 .e444-soup{left:80px;top:30px;font-size:26px}
+.v444-maxbake .e444-max{left:8px;top:14px;font-size:34px}
+.v444-moon .e444-moon{left:48px;top:8px;font-size:44px}
+@media (prefers-reduced-motion:reduce){.v444-walkriver .wk444,.v444-frogswim .e444-frog,.v444-frogsit .e444-frog,.vs .ey444,.bs444.lit444,.ed418.lit444,.nw418.lit444,.ds418 .pt418{animation:none!important}}
+/* 390px — 8줄 글처럼 슬이 화면보다 길면 가운데 정렬이 위를 잘라 스크롤로도 못 본다 → 위부터 보이게(safe center · 남으면 가운데 그대로 · #41 교훈) */
+.slide{justify-content:safe center} /*444 새 줄*/
+/*PSG444CSS-END*/
+/*PTN8CSS-BEGIN — ★짚어 읽기 7·8줄 띠(Lv4 규약 §9-③) · PTN stripFit 이 붙이는 .strip.two .n7/.n8 — 390px 에서 두 줄 꺾임(7 = 4+3 가운데 · 8 = 4+4). Lv4 R 7·8줄 파일 공통(blocks/PTN8CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv4_00 B).
+  ★띠 바탕(.strip · .cel · .merge)은 그 칸 R CSS 블록(Lv3 PSG3xxCSS 줄)이 그대로 맡는다 — 여기는 칸 자리만 바꾼다(8열 격자 · 칸마다 2열 · 일곱 칸이면 5번째 칸이 2열째에서 시작해 아래 줄 셋이 가운데).
+  ★6줄 이하 = class 0 → 이 블록이 있어도 Lv3 띠 그대로. */
+.strip.two{grid-template-columns:repeat(8,1fr);row-gap:6px}
+.strip.two>.cel{grid-column:span 2}
+.strip.n7>.cel:nth-child(5){grid-column:2/span 2}
+.strip.two>.cel{min-height:76px}
+/*PTN8CSS-END*/
+</style>
+  <script src="/kedu_gate.js"></script>
+<script src="/kedu_boxbar.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="../index.html">🪜</a>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="page-info" id="pageInfo">1 / 8</span>
+  </div>
+  <div class="score-badge">⭐ <span id="scoreVal">0</span></div>
+  <div class="kedu-logo"><div class="logo-circle">K</div>영어</div>
+</div>
+<div class="combo-toast" id="comboToast"></div>
+
+<div class="slides" id="slidesContainer">
+  <!-- ━━━ S0 표지 ━━━ -->
+  <div class="slide active" data-steps>
+    <div class="card">
+      <div class="badge step">영어 Lv4 · 단락 6 · 44-B</div>
+      <div class="today-label step">한 번 더 ✏️</div>
+      <div class="today-en step" style="font-size:22px" id="missTitle"></div>
+      <div class="today-ko step">헷갈린 글부터 — 한 줄 = <span class="today-blank">한 칸</span>, 천천히</div>
+    </div>
+  </div>
+
+  <!-- ━━━ S1 짚어 읽기 — 놓친 글 첫째(M0) · 따옴표 줄 얼굴 칩 ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">👆 헷갈린 글 — 한 줄씩 짚어요</div>
+      <div class="frame f8" id="f1"></div>
+      <div class="sent-full" id="s1"></div>
+      <div class="strip" id="st1"></div>
+      <div class="feedback" id="fb1"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S2 확인1 — 문장 하나 ↔ 그림 둘 (A frog is swimming in the water. ↔ 헤엄치는 개구리 / 풀밭에 앉은 개구리) ━━━ -->
+  <div class="slide" data-correct="1" data-score="10" data-concept="reading.paragraph" data-skey="mina-river" data-kind="one" data-si="3">
+    <div class="card">
+      <div class="question-label">확인 1 <span class="stars">⭐</span></div>
+      <div class="question-text">이 <b>한 문장</b>이 말하는 그림은?</div>
+      <div class="onerow"><div class="qline"></div></div>
+      <div class="choices"></div>
+      <div class="feedback" id="fb2"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S3 짚어 읽기 — 놓친 글 둘째(M1) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">👆 다음 글 — 한 줄씩 짚어요</div>
+      <div class="frame f8" id="f3"></div>
+      <div class="sent-full" id="s3"></div>
+      <div class="strip" id="st3"></div>
+      <div class="feedback" id="fb3"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S4 확인2 — ★빈칸 한 줄 천천히(칩 둘 · Lunch is at ___. · noon / night — 근거 1번 줄이 먼저 형광) ━━━ -->
+  <div class="slide" data-correct="0" data-score="10" data-concept="reading.paragraph" data-skey="max-kitchen" data-kind="blank" data-bi="0" data-two="1">
+    <div class="card">
+      <div class="question-label">확인 2 <span class="stars">⭐</span></div>
+      <div class="question-text">부엌에서 글 — 형광 줄을 보고 <b>빈칸</b>의 단어를 골라요</div>
+      <div class="ptxt p8"></div>
+      <div class="bline"></div>
+      <div class="choices"></div>
+      <div class="feedback" id="fb4"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S5 확인3 — ★늘 / 지금 카드 하나(② 2번 줄 「늘」 · 내용 일치 2지 — 오답 하나(음식 바꾸기) 지움 · often ↔ never 만 남김) ━━━ -->
+  <div class="slide" data-correct="1" data-score="10" data-concept="reading.paragraph" data-skey="max-kitchen" data-kind="match" data-mi="0" data-two="1">
+    <div class="card">
+      <div class="question-label">확인 3 <span class="stars">⭐</span></div>
+      <div class="question-text">부엌에서 글 — <b>글과 맞는</b> 문장은?</div>
+      <div class="ptxt p8"></div>
+      <div class="choices col"></div>
+      <div class="feedback" id="fb5"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S6 정리 — 두 글 · 장면 + 첫 줄 ━━━ -->
+  <div class="slide" data-steps>
+    <div class="card">
+      <div class="slide-title step">🧺 두 일기 — <b>강가에서</b> · <b>부엌에서</b></div>
+      <div class="trio step" id="trio6"></div>
+      <div class="kay-says step">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">일기 첫 줄 = <span class="hl">언제</span> · 따옴표 = <b>누가 한 말</b> · 한 줄 = 한 칸.<br>often 이 있는 줄은 <b>늘</b> 하는 일!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━ S7 결과 ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <div style="font-size:26px">보충 끝!</div>
+      <div class="result-score">⭐ <span id="finalScore">0</span>점</div>
+      <div class="result-stars" id="resultStars">⭐⭐⭐</div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">한 줄씩 짚고, 근거 줄을 보고 골랐어요 🏆<br>이제 다시 — <span class="hl">혼자</span> 읽어 봐요!</div>
+      </div>
+      <button class="nav-btn" id="backBtn" style="margin-top:10px">▶ 다시 가기</button>
+      <button class="nav-btn" style="margin-top:10px;background:var(--secondary)" onclick="location.href='../index.html'">🪜 사다리로</button>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="prevSlide()" disabled>◀ 이전</button>
+  <button class="nav-btn" id="nextBtn" onclick="nextSlide()">다음 ▶</button>
+</div>
+
+<script src="../engine/k-tts.js"></script>
+<script src="../engine/k-diagnosis.js"></script>
+<script>
+let currentSlide=0,score=0,combo=0,answered={},unlocked=false,justUnlocked=false;
+const TOTAL=8;
+let audioCtx=null;
+function getCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(f,t,d,g=.3){getCtx();audioCtx.resume().then(()=>{const o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.connect(gn);gn.connect(audioCtx.destination);o.type=t;o.frequency.value=f;gn.gain.setValueAtTime(g,audioCtx.currentTime);gn.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.start();o.stop(audioCtx.currentTime+d);});}
+function playCorrect(){[523,659,784].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',.25),i*80));}
+function playWrong(){[220,196].forEach((f,i)=>setTimeout(()=>playTone(f,'sawtooth',.3),i*100));}
+function playClick(){playTone(880,'sine',.08,.2);}
+document.body.addEventListener('pointerdown',()=>{if(!unlocked){KTTS.unlock();unlocked=true;justUnlocked=true;setTimeout(()=>justUnlocked=false,350);
+  const cur=document.querySelectorAll('.slide')[currentSlide];
+  const last=cur&&cur.querySelectorAll('.step.in');
+  if(last&&last.length){speakStep(last[last.length-1]);}
+}},{once:true});
+
+/* ── 탭 기반 단계 등장 (자동 흐름 ❌) ── */
+let stepState={};
+function setupSlide(slide,idx){
+  slide.classList.add('lit');
+  const steps=slide.querySelectorAll('.step');
+  if(!steps.length)return;
+  if(stepState[idx]===undefined){
+    steps.forEach(s=>s.classList.remove('in'));
+    steps[0].classList.add('in');stepState[idx]=1;
+    speakStep(steps[0]);
+  }else{
+    steps.forEach(s=>s.classList.add('in'));stepState[idx]=steps.length;
+  }
+}
+function speakStep(el){
+  if(!unlocked||!el)return;
+  if(el.dataset.sound)KTTS.sound(el.dataset.sound);
+  else if(el.dataset.speakWord)KTTS.word(el.dataset.speakWord);
+  else if(el.dataset.speak)KTTS.sentence(el.dataset.speak);
+}
+function advanceStep(slide,idx){
+  const steps=[...slide.querySelectorAll('.step')];
+  if(stepState[idx]<steps.length){
+    const el=steps[stepState[idx]];
+    el.classList.add('in');playClick();speakStep(el);
+    stepState[idx]++;
+    return true;
+  }
+  return false;
+}
+function goSlide(n){
+  const sl=document.querySelectorAll('.slide');KTTS.stop();
+  sl[currentSlide].classList.remove('active');sl[currentSlide].classList.add('out');
+  setTimeout(()=>sl.forEach(s=>s.classList.remove('out')),400);
+  currentSlide=n;sl[n].classList.add('active');updateUI();
+  setupSlide(sl[n],n);
+}
+function nextSlide(){
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  if(slide.hasAttribute('data-steps')&&advanceStep(slide,currentSlide))return;
+  if(currentSlide<TOTAL-1)goSlide(currentSlide+1);
+}
+function prevSlide(){if(currentSlide>0)goSlide(currentSlide-1);}
+function updateUI(){
+  document.getElementById('progressFill').style.width=(currentSlide/(TOTAL-1)*100)+'%';
+  document.getElementById('pageInfo').textContent=(currentSlide+1)+' / '+TOTAL;
+  document.getElementById('prevBtn').disabled=currentSlide===0;
+  document.getElementById('nextBtn').disabled=currentSlide===TOTAL-1;
+  document.getElementById('scoreVal').textContent=score;
+  if(currentSlide===TOTAL-1){
+    document.getElementById('finalScore').textContent=score;
+    document.getElementById('resultStars').textContent=score>=70?'⭐⭐⭐⭐⭐':score>=45?'⭐⭐⭐⭐':'⭐⭐⭐';
+    document.getElementById('resultEmoji').textContent=score>=70?'🏆':'🎉';
+  }
+}
+function addScore(p){
+  const bonus=combo>=3?Math.floor(p*.5):0;
+  score+=p+bonus;combo++;
+  document.getElementById('scoreVal').textContent=score;
+  if(combo>=2){const t=document.getElementById('comboToast');t.textContent='🔥 '+combo+' 콤보!';t.classList.add('show');clearTimeout(addScore._t);addScore._t=setTimeout(()=>t.classList.remove('show'),1400);}
+}
+function setFB(id,msg,ok){const el=document.getElementById(id);if(el){el.innerHTML=msg;el.className='feedback '+(ok?'ok':'err');}}
+
+const OK_MSGS=['✅ 정답! +{p}점','🎯 바로 그거야! +{p}점','✨ 소리 박사인데? +{p}점'];
+const SAM_MSGS=['🙋 Sam: "나도 그거 골랐는데…" 다시 들어 봐!','🙋 Sam: "내가 맞다니까!" …아니래. 한 번 더!','🤔 Sam이 또 헷갈리게 했구나 — 소리를 잘 듣고 다시!'];
+function okMsg(p){return OK_MSGS[Math.floor(Math.random()*OK_MSGS.length)].replace('{p}',p);}
+function samMsg(){return SAM_MSGS[Math.floor(Math.random()*SAM_MSGS.length)];}
+/*PSG444-BEGIN — Lv4 #44 단락⑩ ★합류 「관찰 일기」 · 지문 2편(① Mina 「강가에서」 · ② Max 「부엌에서」 — 8문장씩 · 펼침 lv4/44_paragraph10_diary.md) · 5파일 + 활동지 문자 단위 동일(blocks/PSG444.js → sync_blocks.py, 하네스 smoke_en_v3_lv4_44 A).
+  ★좌표 = Lv4 레벨 심장(합류) · 계단참⑤ 둘째 단락 · 가장 긴 글(8문장 × 2 — 단어 40 · 38) · Lv4 R 25편의 마지막 두 편 · #41(7문장) 의 다음 단락.
+  ★이 칸이 정하는 것 — 새로 여는 것 0 · 연 것을 다 모은다: 작은 말 열한 개(in · on · and · very · to · has · at · It's · 's · too · for)가 두 편에 한 번 이상씩(SMALL444 · 44_3 「작은 말 찾기」)
+    · 관찰 일기 꼴 = 때 첫 줄 · 지금 보이는 일(진행형) · 대화 한 쌍(따옴표 대답 = "Yes, I am. + 한 문장" — 두 줄에 걸친 따옴표) · ★끝 문장 = 지난 일 한 줄(-ed 예열 — I watched the frog. · I helped Mom and Dad.)
+    · ② 늘 / 지금 이웃 줄(2번 We often eat soup for lunch. ↔ 3번 Mom and Dad are cooking now. — #41 판형 이어받기).
+  ★-ed 예열 줄(규약 §4-4b) = 본문 줄(줄 수에 든다) · 문항 · 빈칸 · 근거 · 오답 재료 0(ev 에 7 0 — 하네스) · -ed 표기 · 소리 포인트 0(mgw 가 건드리지 않는다) · 그림 = 빛바랜 사진(멈춘 장면 · .ph444 — 근거 그림 0).
+  ★단어 세 층(규약 §4-2) — 신출 0(NEW444 빈 칸 · _LV4_WORDBANK R 층 #44 「0」) · 재등장 = 전부(배운 칸 번호 KNO) · 오답 전용 = 그림(풀밭에 앉은 · 바위 위에서 자는 개구리 · 요리하는 · 빵 굽는 Max)
+    · 구 칩 on the hill · on the rock · Dad's soup · Mom's bread · 빈칸 칩 night · morning · 한국어 오답 문장(한 낱말만 · 두 글 뒤집기).
+  ★문법 통제 — am · is · are · I'm + -ing(지금) · 사람 주어 + often + 맨 동사(we — 늘) · Are you ~ing? / Yes, I am. · has(가지다 — have soup 0) · at(시각 앞 noon) · It's · 's(Mom's — 소유) · very · too(문장 끝) · for(밥때 앞)
+    · in · on · and(명사 and 명사) · to(움직이는 말 + to the 곳) · now(문장 끝) · 끝 줄 -ed 둘(그 줄만) · can · will · but · so · because · wh- · said · yesterday · ago · with · me · them 0.
+  ★화자 = 글 안에서(Lv3 #43 · 규약 §4-5): 따옴표 물음 = 글쓴이(Mina · Max — 1인칭) · 대답 = 물음 끝 부름 이름(Dad · Mom) · ★대답 따옴표가 두 줄에 걸친다("Yes, I am. ↵ It has big eyes!") → 둘째 줄도 같은 사람(speakers() 의 open 판형 그대로).
+  ★같은 단어 = 같은 그림(하네스 X — 원 칸 실물과 문자 대조): river · grass = Lv4 #2 NAT402 VSIN 그대로 · morning · noon · night = Lv3 #32 VSIN(sky32) 그대로 · often 띠 = Lv4 #37 strip437 · stk437 · STK437 · fq437 그대로
+    · 두 쪽 판 = Lv4 #18 EV18 · ds18 그대로 · zoo = Lv3 #25 PIN.zoo 그대로(.twp 타일) · 🐸 frog = Lv2 #6 · ☀️ sunny = Lv2 #20 · 👨 Dad · 👩 Mom = Lv1 #13 · 👧 Mina · 👦 Max = Lv3 #26 · 🥣 soup · 💧 water · 🍞 bread = Lv3 #16
+    · 🖍 draw = Lv3 #4 소품 · 🥄 taste = Lv3 #17 소품(.sp17) · 🍳 + ∿∿ cook = Lv3 #8 소품(.st) · 오븐 bake = Lv3 #30 (.ov30 · .ow30 · .ht30) · 🪨 rock = Lv4 #3 · 잠 z = Lv3 #33 .zz33 · 🌕 moon = Lv4 #6 · 🦆 duck = Lv4 #2 · 👍 Yes = Lv3 #14.
+  ★개그(채널②)는 칸 장면에만 · 문항 근거 0 — ① 7 아빠 그림은 아무리 봐도 오리(글 근거 = big eyes) · ② 7 Max 숟가락이 국자만 하다(먹보 — 글 근거 = I'm tasting … too). 선택지 그림 개그 0.
+  ★소리 포인트 = oo /우-/(noon ↔ moon · zoo) + 1줄 「cook(Lv3 #8) · book(Lv2 #4) 의 oo 는 짧게 — 둘 다 있어요」 · 단어째 낭독 · 낱소리 0 · 문항 0 · -ing · -ed 짚기 0. */
+const PSG={
+  'mina-river':{who:'Mina',time:'강가 관찰 일기',ttl:'강가에서',place:'walkriver',
+    s:[{en:"It's a sunny morning.",                 w:["It's",'a','sunny','morning'],                   p:'.', k:['(지금은) ~이에요','한','맑은','아침'],                     ko:'맑은 아침이에요.'},
+       {en:'Dad and I walk to the river.',          w:['Dad','and','I','walk','to','the','river'],      p:'.', k:['아빠','~와','나는','걸어가요','~로','그','강'],            ko:'아빠와 나는 강으로 걸어가요.'},
+       {en:'We sit on the grass.',                  w:['We','sit','on','the','grass'],                  p:'.', k:['우리는','앉아요','~위에','그','풀밭'],                     ko:'우리는 풀밭에 앉아요.'},
+       {en:'A frog is swimming in the water.',      w:['A','frog','is','swimming','in','the','water'],  p:'.', k:['한','개구리','지금 ~해요','헤엄치는','~안에서','그','물'],  ko:'개구리 한 마리가 물속에서 헤엄치고 있어요.'},
+       {en:'"Are you drawing the frog, Dad?"',      w:['"Are','you','drawing','the','frog,','Dad'],     p:'?"',k:['(묻는 말)','아빠는','그리는','그','개구리','아빠'],         ko:'"아빠, 개구리를 그리고 있어요?"'},
+       {en:'"Yes, I am.',                           w:['"Yes,','I','am'],                               p:'.', k:['응','나는','그래'],                                        ko:'"응, 그래.'},
+       {en:'It has big eyes!"',                     w:['It','has','big','eyes'],                        p:'!"',k:['그것은','가지고 있어','큰','눈들'],                         ko:'눈이 커!"'},
+       {en:'I watched the frog.',                   w:['I','watched','the','frog'],                     p:'.', k:['나는','지켜봤어요','그','개구리'],                         ko:'나는 개구리를 지켜봤어요.'}]},
+  'max-kitchen':{who:'Max',time:'부엌 관찰 일기',ttl:'부엌에서',place:'cooking',
+    s:[{en:'Lunch is at noon.',                     w:['Lunch','is','at','noon'],                       p:'.', k:['점심','~이에요','~에','낮 12시'],                          ko:'점심은 낮 12시예요.'},
+       {en:'We often eat soup for lunch.',          w:['We','often','eat','soup','for','lunch'],        p:'.', k:['우리는','자주','먹어요','수프','~으로','점심'],             ko:'우리는 점심으로 수프를 자주 먹어요.'},
+       {en:'Mom and Dad are cooking now.',          w:['Mom','and','Dad','are','cooking','now'],        p:'.', k:['엄마','~와','아빠','지금 ~해요','요리하는','지금'],         ko:'엄마와 아빠는 지금 요리하고 있어요.'},
+       {en:'"Are you tasting the soup, Mom?"',      w:['"Are','you','tasting','the','soup,','Mom'],     p:'?"',k:['(묻는 말)','엄마는','맛보는','그','수프','엄마'],           ko:'"엄마, 수프 맛보고 있어요?"'},
+       {en:'"Yes, I am.',                           w:['"Yes,','I','am'],                               p:'.', k:['응','나는','그래'],                                        ko:'"응, 그래.'},
+       {en:'It\'s very hot!"',                      w:["It's",'very','hot'],                            p:'!"',k:['그것은 ~이에요','아주','뜨거운'],                          ko:'아주 뜨거워!"'},
+       {en:"I'm tasting Mom's soup too!",           w:["I'm",'tasting',"Mom's",'soup','too'],           p:'!', k:['나는 ~해요','맛보는','엄마의','수프','~도'],               ko:'나도 엄마의 수프를 맛보고 있어요!'},
+       {en:'I helped Mom and Dad.',                 w:['I','helped','Mom','and','Dad'],                 p:'.', k:['나는','도왔어요','엄마','~와','아빠'],                     ko:'나는 엄마와 아빠를 도왔어요.'}]}
+};
+Object.keys(PSG).forEach(k=>{PSG[k].en=PSG[k].s.map(x=>x.en).join(' ');PSG[k].ko=PSG[k].s.map(x=>x.ko).join(' ');});
+const KEYS=['mina-river','max-kitchen'];
+/* 배운 칸 번호 — 실물 대조(하네스 W): Lv4 칸은 「#N」 · 앞 레벨은 「LvN #M」 · 여럿 · -ing · -ed 꼴 = 그 단어가 처음 잠긴 칸 */
+const KNO={"it's":'#24',a:'Lv1',sunny:'Lv2 #20',morning:'Lv3 #32',dad:'Lv1 #13',and:'#3',i:'Lv1',walk:'Lv3 #27',to:'#16',the:'Lv3 #25',river:'#2',
+  we:'Lv2 #27',sit:'Lv3 #12',on:'#2',grass:'#2',frog:'Lv2 #6',is:'Lv2 #10',swimming:'Lv2 #5',swim:'Lv2 #5',in:'#2',water:'Lv3 #16',are:'Lv2 #10',you:'Lv1',
+  drawing:'Lv3 #4',draw:'Lv3 #4',yes:'Lv3 #38',am:'Lv1 #10',it:'Lv1',has:'#19',big:'Lv1 #15',eyes:'Lv2 #15',watched:'Lv3 #12',watch:'Lv3 #12',
+  lunch:'Lv2 #1',at:'#22',noon:'Lv3 #32',often:'#37',eat:'Lv2 #21',soup:'Lv3 #16',for:'#34',mom:'Lv1 #13',cooking:'Lv3 #8',cook:'Lv3 #8',now:'#10',
+  tasting:'Lv3 #17',taste:'Lv3 #17',very:'#11',hot:'Lv1 #7',"i'm":'#4',"mom's":'#26',too:'#31',helped:'Lv3 #1',help:'Lv3 #1',
+  moon:'#6',zoo:'Lv3 #25',book:'Lv2 #4'};
+const NEW444={'mina-river':[],'max-kitchen':[]};
+/* ★-ed 예열 끝 줄(규약 §4-4b) — 편당 1 · 맨 끝 줄 · 그대로 붙는 동사만 · 문항 재료 0 */
+const ED444={'mina-river':7,'max-kitchen':7};
+/* 단어 = 앞 따옴표 · 몸 · 뒤 문장부호(쉼표 · 따옴표) — I'm · It's · Mom's 의 ' 는 몸에 남는다 */
+function split3(w){const m=w.match(/^([^A-Za-z]*)([A-Za-z']*[A-Za-z])(.*)$/);return m?[m[1],m[2],m[3]]:['',w,''];}
+const bare=w=>split3(w)[1];
+/* 표기 — be(am · is · are) 보라 점선(Lv2 #10) · often = #18 늘 쪽 빛깔(.ed418) · now = 지금 쪽 빛깔(.nw418) · too 밑줄(#31 값) · for 밑줄(#34 값) · 's = 이름 + 's 째 분홍 밑줄(#26 값 · It's 0)
+   · ★-ing 꼬리 색 0 · ★-ed(watched · helped) 표기 0 — 색으로만, 소리 0 */
+function mgw(w){
+  const [l,b,t]=split3(w);
+  if(b==='is'||b==='are'||b==='Are'||b==='am')return l+'<span class="bev">'+b+'</span>'+t;
+  if(b==='often')return l+'<span class="ed418">'+b+'</span>'+t;
+  if(b==='now')return l+'<span class="nw418">now</span>'+t;
+  if(b==='too')return l+'<u class="too431">too</u>'+t;
+  if(b==='for')return l+'<u class="fr444">for</u>'+t;
+  if(/'s$/.test(b)&&b!=="It's")return l+'<u class="ps444">'+b+'</u>'+t;
+  return w;
+}
+/* ★화자 — 글 안에서 정한다(따옴표 물음 = 글쓴이 · 그다음 따옴표 줄 = 물음 끝 부름 이름 · 닫는 따옴표까지 같은 사람 · Lv3 #43 · Lv4 #41 speakers() 판형) · 따옴표 밖 줄 = 없음 */
+function speakers(k){
+  const o={};let open=false,ans=null,cur=null;
+  PSG[k].s.forEach((x,i)=>{
+    const st=x.en.charAt(0)==='"';
+    if(!open&&!st)return;
+    if(!open){const q=x.en.indexOf('?')>=0;const m=x.en.match(/, ([A-Z][a-z]+)\?"$/);
+      if(q){cur=PSG[k].who.toLowerCase();ans=m?m[1].toLowerCase():null;}else{cur=ans;}}
+    o[i]=cur;open=!/"$/.test(x.en);
+  });
+  return o;
+}
+const SPK={};KEYS.forEach(k=>{SPK[k]=speakers(k);});
+/* 얼굴 — 👧 Mina · 👦 Max = Lv3 #26 · 👨 Dad · 👩 Mom = Lv1 #13 */
+const FACE={mina:'👧',max:'👦',dad:'👨',mom:'👩'},FNAME={mina:'Mina',max:'Max',dad:'아빠',mom:'엄마'};
+const fface=w=>FACE[w]||'';
+function fchip(who,on){return '<i class="fc43'+(on?' on':'')+'" data-who="'+who+'">'+(on?fface(who):'')+'</i>';}
+function litChip(f,fl){if(!f)return;f.classList.add('on');f.innerHTML=fface(f.dataset.who);if(fl){f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash');}}
+/* 글 — 맨글자 여덟 줄 · 따옴표 줄 왼쪽 = 얼굴 칩(빈 점선 — 정답 뒤 근거 줄에서만 켜진다) · 줄마다 번호(data-i) */
+function ptxt(k,on){return PSG[k].s.map((x,i)=>'<span class="ln" data-i="'+i+'">'+(i in SPK[k]?fchip(SPK[k][i],on):'')+x.en+'</span>').join('');}
+/* ── 원 칸 그림 — 함수·문자열을 그대로 옮긴다(블록째 주입 0 — VSIN · vz 이름이 겹친다) ── */
+const RIVER402='<b class="bk402"></b><b class="rv402 a"></b><b class="rv402 b"></b><b class="fw402"></b><b class="fw402 f2"></b>';   /* Lv4 #2 VSIN.river */
+const GRASS402='<b class="gs402"></b><b class="gl402"></b><b class="gl402 g2"></b><b class="gl402 g3"></b>';                       /* Lv4 #2 VSIN.grass */
+const MORN32='<b class="sk32 k-mo"><b class="sn32"></b><b class="gd32"></b></b>';                                                  /* Lv3 #32 VSIN.morning */
+const NOON32='<b class="sk32 k-no"><b class="sn32"></b><b class="kd32"></b><b class="sd32"></b><b class="gd32"></b></b>';         /* Lv3 #32 VSIN.noon */
+const NIGHT32='<b class="sk32 k-ni"><b class="mn32"></b><b class="st32"></b><b class="gd32"></b></b>';                             /* Lv3 #32 VSIN.night */
+const ZOO325='<span class="zo"><b class="cg c1"><i>🦁</i></b><b class="cg c2"><i>🦒</i></b></span>';                               /* Lv3 #25 PIN.zoo */
+/* Lv4 #37 빈도 띠 — STK437 · strip437 · stk437 · fq437 그대로(Lv3 #20 요일 띠 위 스티커 줄 · often = 넷 ●) */
+const STK437={
+  always:   [1,1,1,1,1,1,1],
+  usually:  [1,1,1,1,1,1,0],
+  often:    [1,0,1,0,1,0,1],
+  sometimes:[0,1,0,0,1,0,0],
+  never:    [0,0,0,0,0,0,0],
+  twice:    [-1,-1,-1,2,-1,-1,-1]
+};
+function strip437(n,ring){
+  let s='<b class="cal">';
+  for(let i=1;i<=7;i++)s+='<i class="c'+i+(i===n?' on':'')+(i===ring?' rg':'')+'"></i>';
+  return s+'</b>';
+}
+function stk437(a){return '<b class="sk437">'+a.map(v=>v<0?'<i class="x"></i>':'<i class="s'+(v>0?' on':'')+(v===2?' two':'')+'">'+(v===2?'<b class="d"></b><b class="d"></b>':v?'<b class="d"></b>':'<b class="e"></b>')+'</i>').join('')+'</b>';}
+function fq437(w){return '<b class="fq437">'+strip437(0)+stk437(STK437[w])+'</b>';}
+/* Lv4 #18 두 쪽 판 — EV18 · ds18 문자 그대로(달력 쪽 칸마다 도장 / 지금 쪽 하루 띠 + 깜빡 ▶ 점) */
+const EV18='<b class="ev418"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></b>';
+function ds18(pos){return '<b class="ds418"><i class="k1"></i><i class="k2"></i><i class="k3"></i><i class="k4"></i><i class="k5"></i><b class="pt418 p'+(pos||3)+'"></b></b>';}
+/* 이모지 주인 — 👧 · 👦 = Lv3 #26 · 👨 · 👩 = Lv1 #13 · 🐸 = Lv2 #6 · ☀️ = Lv2 #20 · 🥣 · 💧 · 🍞 = Lv3 #16 · 🖍 = Lv3 #4(draw 소품) · 🥄 = Lv3 #17(taste 소품) · 🍳 = Lv3 #8(cook 소품)
+   · 🪨 = Lv4 #3 · 🌕 = Lv4 #6 · 🦆 = Lv4 #2 · 👍 = Lv3 #14 */
+const E444={mina:'👧',max:'👦',dad:'👨',mom:'👩',frog:'🐸',sun:'☀️',soup:'🥣',water:'💧',bread:'🍞',crayon:'🖍',pan:'🍳',rock:'🪨',moon:'🌕',duck:'🦆',yes:'👍'};
+const PE=(w,c)=>'<i class="pr e444-'+w+(c?' '+c:'')+'">'+E444[w]+'</i>';
+const SPOON='<i class="sp17">🥄</i>';                /* Lv3 #17 VSIN.taste 의 숟가락 소품 그대로 */
+const STEAM='<i class="st">∿∿</i>';                   /* Lv3 #8 VSIN.cook 의 김 소품 그대로 */
+const OVEN30='<b class="ov30"><b class="ow30"></b></b><i class="ht30"></i>';   /* Lv3 #30 VSIN.bake 의 오븐 · 열기 그대로 */
+const ZZ='<i class="zz33"></i>';                      /* Lv3 #33 잠 z(.zz33 — 💤 0 · sk32 칸 안) */
+const FREQ=w=>'<span class="dyp fw444">'+fq437(w)+'</span>';
+const QM='<b class="qm444">?</b>';
+const PHOTO=h=>'<b class="ph444">'+h+'</b>';         /* 빛바랜 사진 — 멈춘 장면(움직임 0 · 근거 그림 0) */
+const VSIN={
+  /* ① Mina — 강가에서 */
+  sunny:      MORN32+PE('sun'),
+  walkriver:  RIVER402+PE('dad','wk444')+PE('mina','wk444')+'<i class="ar ar444">➡</i>',
+  sitgrass:   GRASS402+PE('dad')+PE('mina'),
+  frogswim:   RIVER402+PE('frog'),
+  minaasks:   PE('mina')+QM+PE('dad')+PE('crayon'),
+  dadyes:     PE('dad')+PE('yes'),
+  bigeyes:    PE('dad')+'<b class="pg444">'+PE('duck')+'<b class="ey444"></b></b>',
+  photo1:     PHOTO(PE('mina')+PE('frog')),
+  /* ② Max — 부엌에서 */
+  noon:       NOON32,
+  oftensoup:  FREQ('often')+PE('soup'),
+  cooking:    PE('mom')+PE('dad')+PE('pan')+STEAM,
+  maxasks:    PE('max')+QM+PE('mom'),
+  momyes:     PE('mom')+PE('yes'),
+  hot:        PE('mom')+SPOON+PE('soup')+STEAM,
+  maxtaste:   PE('max')+'<b class="lg444">'+SPOON+'</b>'+PE('soup'),
+  photo2:     PHOTO(PE('mom')+PE('dad')+PE('max')+PE('soup')),
+  /* 선택지 그림(①-1 · ②-3 · 보조) — 사실 그림 · 개그 0 · 셋 다 조금씩 움직인다(움직임이 정답 단서가 되지 않게) */
+  frogsit:    GRASS402+PE('frog'),
+  frogsleep:  '<b class="sk32 k-ni"><b class="mn32"></b><b class="st32"></b><b class="gd32"></b>'+ZZ+'</b>'+PE('rock')+PE('frog'),
+  maxtaste2:  PE('max')+SPOON+PE('soup'),
+  maxcook:    PE('max')+PE('pan')+STEAM,
+  maxbake:    PE('max')+OVEN30,
+  /* 소리 포인트 기지어 — noon(Lv3 #32) · moon 🌕(#6) */
+  moon:       PE('moon')
+};
+const VCL={};Object.keys(VSIN).forEach(k=>{VCL[k]='v444-'+k;});
+function vz(w,k,still){return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs '+VCL[w]+(still?' still':'')+'" data-vs="'+w+'" style="transform:scale('+k+')">'+VSIN[w]+'</span></span>';}
+/* zoo = Lv3 #25 pz() 타일 그대로(.twz · .twp t-zoo) */
+function zoo325(k){return '<span class="twz" style="width:'+Math.round(80*k)+'px;height:'+Math.round(64*k)+'px"><span class="twp t-zoo" data-twp="zoo" style="transform:scale('+k+')">'+ZOO325+'</span></span>';}
+/* 칸 장면 — 문장 하나 = 칸 하나(펼침 그림 1~7 — 6번 그림 「대답」 은 따옴표 두 줄이라 두 칸 · 끝 칸 = 빛바랜 사진은 멈춘 채) */
+const CELL={
+  'mina-river':['sunny','walkriver','sitgrass','frogswim','minaasks','dadyes','bigeyes','photo1'],
+  'max-kitchen':['noon','oftensoup','cooking','maxasks','momyes','hot','maxtaste','photo2']
+};
+function cell(k,i){return vz(CELL[k][i],.36,i===ED444[k]);}
+/* 선택지 그림 — 이름 하나에 셋(0 = 바른 그림 · 1 · 2 = 다른 것) · ★의외성 0 · 오답 = 같은 글 다른 줄(사람의 일과 섞기) · 먼 이웃(#43 뒷면 장면 — 빵 굽기) */
+const OPT={
+  frogq:  ()=>[vz('frogswim',.62),vz('frogsit',.62),vz('frogsleep',.62)],
+  maxnowq:()=>[vz('maxtaste2',.62),vz('maxcook',.62),vz('maxbake',.62)]
+};
+function opt(o,v){return OPT[o]()[v];}
+/* 그림 고르기 — ev = 근거 줄(배열) · side = 「지금」(n) / 「늘」(e) 문항 */
+const PICQ={
+  'mina-river':[{o:'frogq',ev:[3],q:'개구리는 <b>무엇</b>을 하고 있나요?'}],
+  'max-kitchen':[{o:'maxnowq',ev:[6],side:'n',q:'<b>지금</b> Max 는 무엇을 하고 있나요?'}]
+};
+/* ★빈칸-단어 칩(Lv3 규약 §8-④b) — ②-2 Lunch is at ___. → noon / night(Lv3 #32 — 넣어도 말이 된다) · morning(① 1번 줄 — 이웃 지문) */
+const BLANK={
+  'max-kitchen':[{si:0,ans:'noon',no:['night','morning']}]
+};
+/* ★빈칸-구 칩(공통 블록 PHR4 의 표) — ①-2 We sit ___. → on the grass / on the hill(#42) · on the rock(#3 · #7 — 같은 꼴)
+   · ②(단락 활동 — 꾸밈 구 's) I'm tasting ___ too! → Mom's soup / Dad's soup · Mom's bread(같은 꼴 ___'s ___ · 문법으로 못 가름) */
+const PHRASE={
+  'mina-river':[{si:2,ans:'on the grass',no:['on the hill','on the rock']}],
+  'max-kitchen':[{si:6,ans:"Mom's soup",no:["Dad's soup","Mom's bread"]}]
+};
+/* ★순서 배열 표(공통 블록 ORD4) — ① 3장 = 2 · 3 · 4번 줄(글 차례 = 일 차례 — 걸어감 → 앉음 → 개구리 · 첫 줄 때 · 따옴표 줄 · 예열 끝 줄 = 카드 0) */
+const ORDER={
+  'mina-river':[{si:[1,2,3]}]
+};
+/* ★내용 일치 3지 — ok = 글과 맞는 문장 · no = 한 낱말만 바꾼 문장(often ↔ never · 음식만 — #43 bread) · side:'e' = 「늘」 문항 */
+const MATCH={
+  'max-kitchen':[{ok:'Max 네 집은 점심에 수프를 자주 먹어요.',no:['Max 네 집은 점심에 수프를 한 번도 안 먹어요.','Max 네 집은 점심에 빵을 자주 먹어요.'],ev:1,side:'e'}]
+};
+/* ★두 편 섞기 내용 일치(44_3 — 합류 1회 · 근거 줄 넷 = ① 5 · 6 · ② 4 · 5) · 오답마다 놓친 글(miss — 게이트①): 두 글 뒤집기 = 둘 다 · Max 엄마 빵 굽기 = ② */
+const MIX={ok:'Mina 아빠는 그림을 그리고, Max 엄마는 수프를 맛보고 있어요.',
+  no:[{t:'Mina 아빠는 수프를 맛보고, Max 엄마는 그림을 그리고 있어요.',miss:['mina-river','max-kitchen']},{t:'Mina 아빠는 그림을 그리고, Max 엄마는 빵을 굽고 있어요.',miss:['max-kitchen']}],
+  ev:{'mina-river':[4,5],'max-kitchen':[3,4]}};
+/* 참·거짓(한국어 문장) — ①-3 ⭕ 근거 = 따옴표 안 물음 + 대답 두 줄(§8-④b ⑧ 보정) · ① 되묻기(연습) ⭕ 근거 2번 줄 */
+const TF={
+  'mina-river':[{t:'아빠는 개구리를 그리고 있어요.',ans:0,ev:[4,5],why:'<b>"Are you drawing the frog, Dad?" "Yes, I am.</b> — 아빠는 <b>응</b>이라고 했어요'},
+                {t:'Mina 와 아빠는 강으로 걸어가요.',ans:0,ev:[1],why:'<b>Dad and I walk to the river.</b> — 아빠와 나(Mina)는 <b>강으로</b> 걸어가요'}]
+};
+/* ★작은 말 지도(합류 — 44_3 손활동 「작은 말 찾기」 · 활동지 0) — [칩, 연 칸] · 두 편에 한 번 이상씩(하네스 L) */
+const SMALL444=[['in','#2'],['on','#2'],['and','#3'],['very','#11'],['to','#16'],['has','#19'],['at','#22'],["It's",'#24'],["'s",'#26'],['too','#31'],['for','#34']];
+function smallHit(chip,w){const b=bare(w);if(chip==="'s")return /'s$/.test(b)&&b!=="It's";if(chip==="It's")return b==="It's";return b.toLowerCase()===chip;}
+/* ★R 열(사다리 지도 — 합류 연출 · 단락 25편) */
+const RCOL444=[3,7,12,15,21,25,29,33,41,44];
+/* 빈칸 한 줄 — 그 줄의 단어 그대로, 정답 단어 하나만 빈 점선 칸(정답 뒤에만 채워진다 .fill) */
+function bline(k,bi){
+  const B=BLANK[k][bi],x=PSG[k].s[B.si];
+  return x.w.map(w=>{const [l,b,t]=split3(w);return b===B.ans?l+'<span class="bk"></span>'+t:w;}).join(' ')+x.p;
+}
+/* 문항 그리기 — 정답 자리는 정적 선언(data-correct) */
+function putPic(idx){
+  const sl=document.querySelectorAll('.slide')[idx],k=sl.dataset.skey,q=PICQ[k][+sl.dataset.pi],c=+sl.dataset.correct;
+  sl.querySelector('.question-text').innerHTML=q.q;
+  sl.querySelector('.ptxt').innerHTML=ptxt(k);
+  const o=[opt(q.o,1),opt(q.o,2)];o.splice(c,0,opt(q.o,0));
+  sl.querySelector('.choices').innerHTML=o.map((h,j)=>'<button class="choice-btn pic-btn" onclick="answer(this,'+j+')">'+h+'</button>').join('');
+  putSideCorner(sl,q.side);
+}
+/* 문장 하나 ↔ 그림 둘(44_B) — 2지: 바른 그림 / 같은 글 다른 줄(사람의 일과 섞기) */
+function putOne(idx,k,si,o){
+  const sl=document.querySelectorAll('.slide')[idx],c=+sl.dataset.correct;
+  sl.dataset.skey=k;sl.dataset.si=si;
+  sl.querySelector('.qline').textContent=PSG[k].s[si].en;
+  const a=[opt(o,1)];a.splice(c,0,opt(o,0));
+  sl.querySelector('.choices').innerHTML=a.map((h,j)=>'<button class="choice-btn pic-btn" onclick="answer(this,'+j+')">'+h+'</button>').join('');
+}
+function putTF(idx){
+  const sl=document.querySelectorAll('.slide')[idx],k=sl.dataset.skey;
+  sl.querySelector('.ptxt').innerHTML=ptxt(k);
+  sl.querySelector('.tfs').textContent=TF[k][+sl.dataset.tfi].t;
+}
+function putMatch(idx){
+  const sl=document.querySelectorAll('.slide')[idx],k=sl.dataset.skey,M=MATCH[k][+sl.dataset.mi],c=+sl.dataset.correct;
+  sl.querySelector('.ptxt').innerHTML=ptxt(k);
+  const o=sl.dataset.two==='1'?[M.no[0]]:M.no.slice();o.splice(c,0,M.ok);
+  sl.querySelector('.choices').innerHTML=o.map((h,j)=>'<button class="choice-btn mt" onclick="answer(this,'+j+')">'+h+'</button>').join('');
+  putSideCorner(sl,M.side);
+}
+/* ★두 편 섞기(44_3) — 글 둘(.ptxt[data-k]) · 보기 3 · mixMiss(j) = 그 보기를 고르면 놓친 글 */
+function putMix(idx){
+  const sl=document.querySelectorAll('.slide')[idx],c=+sl.dataset.correct;
+  sl.querySelectorAll('.ptxt[data-k]').forEach(p=>{p.innerHTML=ptxt(p.dataset.k);});
+  const o=MIX.no.map(x=>x.t);o.splice(c,0,MIX.ok);
+  sl.querySelector('.choices').innerHTML=o.map((h,j)=>'<button class="choice-btn mt" onclick="answer(this,'+j+')">'+h+'</button>').join('');
+}
+function mixMiss(sl,j){const c=+sl.dataset.correct;return j===c?[]:MIX.no[j<c?j:j-1].miss;}
+function putBlank(idx,o){
+  o=o||{};
+  const sl=document.querySelectorAll('.slide')[idx],k=sl.dataset.skey,B=BLANK[k][+sl.dataset.bi],c=+sl.dataset.correct;
+  sl.querySelector('.ptxt').innerHTML=ptxt(k);
+  sl.querySelector('.bline').innerHTML=bline(k,+sl.dataset.bi);
+  const ch=sl.dataset.two==='1'?[B.no[0]]:B.no.slice();ch.splice(c,0,B.ans);
+  sl.querySelector('.choices').innerHTML=ch.map((h,j)=>'<button class="choice-btn chip" onclick="answer(this,'+j+')">'+h+'</button>').join('');
+  /* pre:1 = 44_B 천천히(근거 줄이 먼저 형광) */
+  if(o.pre){const ln=sl.querySelector('.ptxt .ln[data-i="'+B.si+'"]');if(ln)ln.classList.add('pre444');}
+}
+/* ★빈칸-구 얇은 이음(PHR4 를 그대로 부른다 — 공통 블록 변경 0 · #33 · #41 putPhr 판형) */
+function putPhr(idx,o){
+  o=o||{};
+  return putPhrase(idx,o);
+}
+/* ★순서 배열 얇은 이음(ORD4 그대로 · 2회 틀리면 첫 칸 형광 — 차례 말 0 · hint 기본) · onFirst = 첫 완성에 한 번(게이트① wrongSents) */
+function ord444(idx,onFirst){return putOrder(idx,{onFirst:onFirst});}
+/* ★「늘 / 지금」 문항 구석 — #18 두 쪽 판 작은 짝(every day | now — 정답 뒤 그 쪽 테두리 1회) + 접힌 규칙 카드 ③ 네 줄(RULE3F 그대로 · 설명 0 · #41 판형 → 네 줄) */
+function putSideCorner(sl,side){
+  if(!side||sl.querySelector('.nc444'))return;
+  const q=sl.querySelector('.question-label');if(!q)return;
+  const rc=typeof C3F_COVER!=='undefined'?'<button class="rfold" type="button">'+C3F_COVER+'</button>':'';
+  q.insertAdjacentHTML('afterend','<div class="nc444" data-side="'+side+'"><span class="sd444"><span class="ed418">every day</span><span class="nw418">now</span></span>'+rc+'<div class="rbody" style="display:none"></div></div>');
+  const b=sl.querySelector('.nc444 .rfold'),body=sl.querySelector('.nc444 .rbody');
+  if(b)b.addEventListener('click',()=>{playClick();if(body.style.display==='none'){body.innerHTML=c3fHTML(4);body.style.display='block';ruleTap(body);c3fTap(body);}else body.style.display='none';});
+}
+/* 근거 줄 — 언제나 배열(섞기 = [[글, 줄] …]) */
+function evs(sl){
+  const k=sl.dataset.skey,kind=sl.dataset.kind;
+  if(kind==='mix')return KEYS.flatMap(kk=>MIX.ev[kk].map(i=>[kk,i]));
+  const e=kind==='tf'?TF[k][+sl.dataset.tfi].ev:kind==='match'?MATCH[k][+sl.dataset.mi].ev:kind==='blank'?BLANK[k][+sl.dataset.bi].si:kind==='pic'?PICQ[k][+sl.dataset.pi].ev:+sl.dataset.si;
+  return [].concat(e);
+}
+/* 맞힌 뒤 — 근거 줄만 낭독(언제나 지문 원문 · 틀린 꼴 소리 0) */
+function aftermath(sl){
+  const k=sl.dataset.skey,kind=sl.dataset.kind,E=evs(sl);
+  if(kind==='mix'){const say=E.map(p=>PSG[p[0]].s[p[1]].en).join(' ');
+    return {say:say,msg:'<b>'+say+'</b> — '+MIX.ok+' · 두 글의 근거 줄이 <span class="hl">함께 켜졌어요</span> — '+KEYS.map(kk=>PSG[kk].ttl+' 글 <b>'+MIX.ev[kk].map(i=>i+1).join('·')+'번 줄</b>').join(' · ')};}
+  const say=E.map(i=>PSG[k].s[i].en).join(' ');
+  const no=' — '+PSG[k].ttl+' 글 <b>'+E.map(i=>i+1).join('·')+'번 줄</b>';
+  if(kind==='tf')return {say:say,msg:TF[k][+sl.dataset.tfi].why+no};
+  if(kind==='match')return {say:say,msg:'<b>'+say+'</b> — '+MATCH[k][+sl.dataset.mi].ok+' · 근거 줄이 <span class="hl">글에서 켜졌어요</span>'+no};
+  if(kind==='blank')return {say:say,msg:'<b>'+say+'</b> — 빈칸의 답은 '+PSG[k].ttl+' 글 <b>'+(E[0]+1)+'번 줄</b>에 있었어요 · <span class="hl">글 속에 답이 있어요</span>'};
+  return {say:say,msg:'<b>'+say+'</b> '+E.map(i=>PSG[k].s[i].ko).join(' ')+no};
+}
+/* ★근거 줄 켜짐 — 정답 뒤에만 · 따옴표 줄이면 얼굴 칩도 켜짐 · 빈칸은 칩이 꽂힌다 · 「늘 / 지금」 문항 = 그 쪽 테두리 1회 + 규칙 카드 ③ 반짝 */
+function showEv(sl){
+  const lit=(p,k,i)=>{const ln=p&&p.querySelector('.ln[data-i="'+i+'"]');if(ln){ln.classList.add('ev');if(i in SPK[k])litChip(ln.querySelector('.fc43'),true);}};
+  if(sl.dataset.kind==='mix'){evs(sl).forEach(([k,i])=>lit(sl.querySelector('.ptxt[data-k="'+k+'"]'),k,i));return;}
+  const p=sl.querySelector('.ptxt');if(!p)return;
+  const k=sl.dataset.skey;
+  evs(sl).forEach(i=>lit(p,k,i));
+  const bk=sl.querySelector('.bline .bk');if(bk){bk.textContent=BLANK[k][+sl.dataset.bi].ans;bk.classList.add('fill');}
+  const nc=sl.querySelector('.nc444');
+  if(nc){const sd=nc.querySelector(nc.dataset.side==='e'?'.ed418':'.nw418');sd.classList.remove('lit444');void sd.offsetWidth;sd.classList.add('lit444');
+    const rf=nc.querySelector('.rfold');if(rf){rf.classList.remove('flash');void rf.offsetWidth;rf.classList.add('flash');}}
+}
+function wrongMsg(sl){
+  const k=sl.dataset.kind;
+  if(k==='tf')return '🙋 Sam: "그림만 봤나…" — 그림이 아니라 <b>글</b>에서 찾아요! 따옴표 안 <b>물음과 대답</b>을 같이 읽어요.';
+  if(k==='match')return '🙋 Sam: "한 낱말만 달라…" — <b>무엇을</b> · <b>늘인지 지금인지</b>, 그 줄을 끝까지 읽어요!';
+  if(k==='mix')return '🙋 Sam: "두 글이 섞였어…" — <b>Mina 의 글</b>에서 아빠를, <b>Max 의 글</b>에서 엄마를 따로 찾아요!';
+  if(k==='blank')return '🙋 Sam: "말은 되는데…" — <b>어느 글</b>의 그 줄인지 찾아, 진짜로 쓰인 <b>단어</b>를 봐요!';
+  return '🙋 Sam: "다른 줄이랑 섞였어…" — <b>누가</b> 하는 일인지, 그 사람의 줄을 찾아요!';
+}
+/* ★두 쪽 판(#18 회수 — 44_2 짚어 읽기 아래 작은 짝) — 왼쪽 늘 쪽(every day + #37 often 띠) / 오른쪽 지금 쪽(now 하루 띠 ▶) · lightSide(id,'e'|'n') = 그 쪽 테두리 1회 */
+function board444(id,fq){
+  const H=document.getElementById(id);if(!H)return;
+  H.innerHTML='<button type="button" class="bs444 e" data-side="e">'+EV18+'<span class="ed418">every day</span><span class="fq444" data-fq="'+fq+'">'+vz('oftensoup',.4)+'</span><span class="bk444">늘 그래요</span></button>'
+    +'<button type="button" class="bs444 n" data-side="n">'+ds18(3)+'<span class="nw418">now</span><span class="bk444">지금 하고 있어요</span></button>';
+  return H;
+}
+function lightSide(id,side){
+  const H=document.getElementById(id);if(!H)return;
+  const b=H.querySelector('.bs444.'+side);if(!b)return;
+  b.classList.remove('lit444');void b.offsetWidth;b.classList.add('lit444','seen');
+}
+/* ★짚어 읽기 이음 — PTN 을 그대로 부르고 그 뒤에 지켜본다(공통 블록 변경 0 · #41 hookPoint 판형):
+   · 따옴표 줄 왼쪽 빈 얼굴 칩 — 그 줄 끝 단어를 짚으면 말한 사람 얼굴이 켜진다
+   · 줄 끝 — 빈도 말(often) 줄 = 늘 쪽 · be/I'm + -ing 서술 줄 · now 줄 = 지금 쪽이 1회 켜짐 · ★-ed 끝 줄 = 아무것도 켜지지 않는다 */
+function sideOf(x){
+  if(x.w.some(w=>bare(w)==='often'))return 'e';
+  if(x.en.charAt(0)!=='"'&&(/\bnow\b/.test(x.en)||/\b(is|are|I'm) \w+ing\b/.test(x.en)))return 'n';
+  return '';
+}
+function hookPoint(frameId,key,boardId){
+  const box=document.getElementById(frameId);if(!box)return;
+  const rows=[...box.querySelectorAll('.frow')];
+  rows.forEach((r,i)=>{if(i in SPK[key])r.insertAdjacentHTML('afterbegin',fchip(SPK[key][i],false));});
+  const at={};
+  rows.forEach((r,i)=>{
+    const ws=[...r.querySelectorAll('.fword')],last=ws[ws.length-1],sd=sideOf(PSG[key].s[i]);
+    if(!last)return;
+    last.addEventListener('click',()=>{
+      if(!last.classList.contains('read')||last.dataset.d444)return;
+      last.dataset.d444='1';
+      litChip(r.querySelector('.fc43'),true);
+      if(sd&&boardId)lightSide(boardId,sd);
+    });
+    if(sd)at[i]=sd;
+  });
+  return at;
+}
+/*PSG444-END*/
+/*PTN-BEGIN — ★짚어 읽기 N줄(Lv3 규약 §8-② 양산 선행 — Lv2 buildPoint2 두 줄 → 문장 수만큼) + 네 칸 띠 + 스스로 읽기. Lv3 R칸 공통(blocks/PTN.js → sync_blocks.py, 하네스 A8c).
+  쓰는 것 = PSG[key].s[i].{en,w,k,p} · mgw(w) · bare(w) · cell(key,i). 짚는 순서 = 왼→오, 첫 줄 → 끝 줄 강제(Lv1 #17 계승).
+  한 문장 끝 = 그 문장 낭독 + 그 칸 하나 켜짐 · 끝 문장 끝 = 네 칸이 한 장면으로 묶이고(.merge) 글 전체 낭독.
+  ★낱소리·블렌딩 0 — 단어는 통째로(KTTS.word), 문장은 KTTS.sentence. 틀린 칸을 누르면 소리 0.
+  ★칸 수 = 문장 수(NK) — #5·#9 네 문장 · #13 다섯 문장(규약 §4-1 계단참②). 안내 글자도 문장 수를 따라간다.
+  ★Lv4 7·8줄(Lv4 규약 §9-③ — #21·#25·#29·#33·#41 = 7줄 · #44·#45 = 8줄): NK 여덟까지 · 띠는 stripFit 이 두 줄 꺾임 class(.two .n7/.n8 → PTN8CSS 블록 4+3 · 4+4).
+    6줄 이하는 class 0 — Lv3 산출(DOM) 그대로. 띠를 stripHTML 로 직접 채우는 곳(putTF 류)은 stripFit(el,key) 도 부른다. */
+const NK=['','한','두','세','네','다섯','여섯','일곱','여덟'];
+function stripHTML(key,on){
+  return PSG[key].s.map((x,i)=>'<div class="cel'+(on?' on':'')+'" data-i="'+i+'"><span class="cno">'+(i+1)+'</span><span class="cp">'+cell(key,i)+'</span><span class="ctx"></span></div>').join('');
+}
+function stripFit(el,key){const n=PSG[key].s.length;if(n>=7)el.classList.add('two','n'+n);return el;}
+function putStrip(id,key,on){const el=document.getElementById(id);el.innerHTML=stripHTML(key,on);stripFit(el,key);if(on)el.classList.add('merge');return el;}
+function buildPointN(key,frameId,sentId,stripId,fbId,slideIdx){
+  const P=PSG[key],box=document.getElementById(frameId);
+  const flat=[];
+  P.s.forEach((x,si)=>x.w.forEach((w,wi)=>flat.push({w:w,si:si,wi:wi})));
+  let n=0;
+  box.innerHTML=P.s.map(x=>'<div class="frow">'+x.w.map((w,wi)=>
+    '<div class="fbox"><div class="fword" data-i="'+(n++)+'">'+mgw(w)+'</div><div class="fko">'+x.k[wi]+'</div></div>').join('')
+    +'<span class="fdot">'+x.p+'</span></div>').join('');
+  const cells=[...box.querySelectorAll('.fword')];
+  const strip=putStrip(stripId,key,false);
+  let cur=0,fin=false;
+  function mark(){cells.forEach((c,i)=>c.classList.toggle('now',i===cur&&!fin));}
+  function shown(){
+    const done=flat.slice(0,cur);
+    return P.s.map((x,si)=>{const ws=done.filter(z=>z.si===si).map(z=>z.w);
+      return ws.length?ws.join(' ')+(ws.length===x.w.length?x.p:' …'):'';}).filter(Boolean).join(' ');
+  }
+  mark();
+  cells.forEach(c=>c.addEventListener('click',()=>{
+    if(fin)return;
+    const i=+c.dataset.i;
+    playClick();
+    if(i!==cur){setFB(fbId,'🙋 지금은 <b>'+bare(flat[cur].w)+'</b> 칸이에요 — 왼쪽부터, 첫 줄부터 짚어요!',false);return;}
+    const it=flat[i];
+    KTTS.word(bare(it.w));
+    c.classList.remove('now');c.classList.add('read');
+    cur++;
+    document.getElementById(sentId).textContent=shown();
+    const endSent=it.wi===P.s[it.si].w.length-1,isLast=cur>=flat.length;
+    if(isLast)fin=true;
+    mark();
+    if(!endSent){setFB(fbId,'✅ '+bare(it.w)+' = '+P.s[it.si].k[it.wi]+' — 다음은 <b>'+bare(flat[cur].w)+'</b>!',true);return;}
+    setTimeout(()=>{
+      KTTS.sentence(P.s[it.si].en);
+      const cl=strip.querySelector('.cel[data-i="'+it.si+'"]');if(cl)cl.classList.add('on');
+      if(!isLast){setFB(fbId,'✅ '+(it.si+1)+'번 문장 끝 — <b>'+P.s[it.si].en+'</b> '+P.s[it.si].ko+'<br>그림 칸 <b>'+(it.si+1)+'</b> 이 켜졌어요. 다음 줄!',true);return;}
+      setFB(fbId,'✅ 마지막 문장 끝 — 이제 <b>'+NK[P.s.length]+' 칸을 이어요</b>…',true);
+      setTimeout(()=>{
+        strip.classList.add('merge');
+        KTTS.sentence(P.en);
+        playCorrect();
+        if(!answered[slideIdx]){answered[slideIdx]=true;addScore(10);}
+        setFB(fbId,'🎉 '+NK[P.s.length]+' 문장 = <b>'+NK[P.s.length]+' 칸</b> = <span class="hl">한 장면</span> — '+P.who+' 의 '+P.time+'! +10점',true);
+      },1300);
+    },600);
+  }));
+}
+/* 스스로 읽기 — 🔊 는 「다 읽었어요」 전에는 잠겨 있다(먼저 들려주면 따라 말하기가 된다 · Lv2 #34 판정). 읽은 뒤 🔊 = 글 전체 + 네 칸 */
+function buildSelf(key,readId,lisId,stripId,fbId,slideIdx){
+  const rb=document.getElementById(readId),lb=document.getElementById(lisId);
+  const strip=putStrip(stripId,key,false);
+  let read=false;
+  rb.addEventListener('click',()=>{
+    if(read)return;
+    read=true;playClick();
+    rb.classList.add('done');lb.classList.remove('lock');
+    setFB(fbId,'👍 소리 내어 다 읽었어요 — 이제 🔊 로 <b>내가 읽은 것과 같은지</b> 들어 봐요!',true);
+  });
+  lb.addEventListener('click',()=>{
+    playClick();
+    if(!read){setFB(fbId,'🔒 먼저 <b>소리 내어 읽고</b> — 「다 읽었어요」를 눌러요!',false);return;}
+    KTTS.sentence(PSG[key].en);
+    strip.querySelectorAll('.cel').forEach(c=>c.classList.add('on'));strip.classList.add('merge');
+    if(!answered[slideIdx]){answered[slideIdx]=true;addScore(10);playCorrect();}
+    setFB(fbId,'🎉 내가 읽은 글 = 이 <b>'+NK[PSG[key].s.length]+' 칸 장면</b> — '+PSG[key].ko,true);
+  });
+}
+/*PTN-END*/
+
+/* 44-2·44-3 게이트①에서 넘어온 틀린 글 — 없으면 두 편 차례 그대로 · 대장 밖 키·겹친 키는 거른다 · M1 = 둘째 틀린 글(없으면 M0 다음 글) */
+function getMiss(){
+  const q=new URLSearchParams(location.search),p=q.get('miss');
+  const a=(p?p.split(','):[]).map(s=>s.trim()).filter((k,i,arr)=>KEYS.indexOf(k)>=0&&arr.indexOf(k)===i);
+  return a.length?a:KEYS.slice();
+}
+const MISS=getMiss();
+const M0=MISS[0],M1=MISS[1]||KEYS[(KEYS.indexOf(M0)+1)%KEYS.length];
+const FROM=new URLSearchParams(location.search).get('from')==='3'?3:2;
+document.getElementById('missTitle').textContent=PSG[M0].ttl+' · '+PSG[M1].ttl;
+buildPointN(M0,'f1','s1','st1','fb1',1);hookPoint('f1',M0);
+buildPointN(M1,'f3','s3','st3','fb3',3);hookPoint('f3',M1);
+putOne(2,'mina-river',3,'frogq');
+putBlank(4,{pre:1});
+putMatch(5);
+/* S6 정리 — 두 일기(장면 그림 + 첫 줄) */
+document.getElementById('trio6').innerHTML=KEYS.map(k=>'<div class="tr444"><span class="pk444">'+vz(PSG[k].place,.36)+'</span><span class="nm">'+PSG[k].ttl+'</span><span class="en">'+PSG[k].s[0].en+'</span></div>').join('');
+/* 결과 — 돌아갈 곳(from=2 → 단락 활동 · from=3 → 숙달) */
+document.getElementById('backBtn').textContent=FROM===3?'▶ 숙달로 가기':'▶ 단락 활동으로 가기';
+document.getElementById('backBtn').onclick=()=>location.href=FROM===3?'44_4_diary_master.html':'44_3_diary_activity.html';
+
+function answer(btn,idx){
+  if(answered[currentSlide])return;
+  try{if(window.KDiagnosis){var _dg=window.__diagDone||(window.__diagDone={});var _ds=document.querySelectorAll('.slide')[currentSlide];if(_ds&&_ds.dataset.concept&&!_dg[currentSlide]){_dg[currentSlide]=1;KDiagnosis.record(_ds.dataset.concept,idx===+_ds.dataset.correct);}}}catch(e){}
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  const correct=+slide.dataset.correct,pts=+slide.dataset.score||10;
+  playClick();
+  if(idx===correct){
+    btn.classList.add('correct');playCorrect();addScore(pts);answered[currentSlide]=true;
+    const a=aftermath(slide);
+    KTTS.sentence(a.say);showEv(slide);
+    setFB('fb'+currentSlide,okMsg(pts)+' — '+a.msg,true);
+  }else{
+    btn.classList.add('wrong');playWrong();combo=0;
+    setFB('fb'+currentSlide,wrongMsg(slide),false);
+    setTimeout(()=>btn.classList.remove('wrong'),500);
+  }
+}
+
+let tx=0,ty=0;
+const sc=document.getElementById('slidesContainer');
+sc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;});
+sc.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){d_swipe(dx);return;}
+});
+function d_swipe(dx){dx>0?prevSlide():nextSlide();}
+sc.addEventListener('click',e=>{
+  if(justUnlocked)return;
+  const w=e.target.closest('[data-sound]');
+  if(!w)return;
+  const host=w.classList.contains('step')?w:w.closest('.step');
+  if(!host||host.classList.contains('in'))KTTS.sound(w.dataset.sound);
+});
+updateUI();
+setupSlide(document.querySelectorAll('.slide')[0],0);
+</script>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
