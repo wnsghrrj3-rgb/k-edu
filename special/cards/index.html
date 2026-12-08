@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>그림 카드 한 벌 · 특수교육 영역</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; line-height: 1.6; }
+  header { padding: 18px 24px; }
+  header a { color: var(--key); text-decoration: none; font-weight: 600; }
+  header a:hover, header a:focus-visible { text-decoration: underline; }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 24px 72px; }
+  h1 { font-size: 1.7rem; margin: 12px 0 6px; letter-spacing: -0.01em; }
+  .lead { margin: 0 0 22px; max-width: 40em; }
+  .sheet { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(31, 42, 48, .14); }
+  h2 { font-size: 1.05rem; margin: 44px 0 14px; padding-left: 10px; border-left: 4px solid var(--key); }
+  h2 small { font-weight: 400; font-size: .85rem; margin-left: 6px; opacity: .7; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+  .card { margin: 0; }
+  .card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 10px; box-shadow: 0 2px 0 rgba(31, 42, 48, .10), 0 6px 14px rgba(31, 42, 48, .12); }
+  .card figcaption { margin-top: 7px; font-size: .86rem; text-align: center; }
+  footer { margin-top: 48px; font-size: .86rem; opacity: .8; }
+</style>
+</head>
+<body>
+<header><a href="../">특수교육 영역</a></header>
+<main>
+  <h1>그림 카드 한 벌</h1>
+  <p class="lead">일과표, 기다리기, 의사소통판, 한 줄 소식이 모두 같은 그림 카드를 씁니다. 카드 한 장은 작은 장면을 만들어 찍은 그림입니다.</p>
+  <img class="sheet" src="img/_sheet.jpg" width="1920" height="1080" alt="천을 댄 나무 판 위에 그림 카드 열여덟 장이 여섯 장씩 세 줄로 놓여 있다">
+  <div id="sets"></div>
+  <footer>선생님은 교실에서 찍은 사진으로 카드를 바꿔 넣을 수 있습니다. 사진에도 같은 둥근 모서리와 두께, 그림자가 입혀집니다.</footer>
+</main>
+<script>
+  fetch('cards.json').then(function (r) { return r.json(); }).then(function (cards) {
+    var box = document.getElementById('sets'), sets = [];
+    cards.forEach(function (c) { if (sets.indexOf(c.set) < 0) sets.push(c.set); });
+    sets.forEach(function (name) {
+      var mine = cards.filter(function (c) { return c.set === name; });
+      var h = document.createElement('h2'); h.textContent = name;
+      var n = document.createElement('small'); n.textContent = mine.length + '장'; h.appendChild(n); box.appendChild(h);
+      var ul = document.createElement('ul'); ul.className = 'grid';
+      mine.forEach(function (c) {
+        var li = document.createElement('li'), f = document.createElement('figure'), im = document.createElement('img'), cap = document.createElement('figcaption');
+        f.className = 'card'; im.src = c.img; im.alt = c.name + ' 카드'; im.width = 800; im.height = 600; im.loading = 'lazy'; cap.textContent = c.name;
+        f.appendChild(im); f.appendChild(cap); li.appendChild(f); ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    });
+  });
+</script>
+</body>
+</html>
