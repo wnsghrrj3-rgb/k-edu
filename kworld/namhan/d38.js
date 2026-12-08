@@ -30,7 +30,7 @@ export default function d38(c) {
   for (const g of G4) { const x = g.padP[0] + g.lat[0] * 3.2, z = g.padP[1] + g.lat[1] * 3.2; fort.put(ART.nh_lantern_post ? 'nh_lantern_post' : 'nh_torch_post', x, z, ryOut(g.ang), 1, [0.2, 2.2, 0.2, 0x5a4030]); const L = new THREE.PointLight(0xffb060, 12, 16, 1.6); L.position.set(x, H(x, z) + 2.5, z); scene.add(L); lights.push(L); glow(scene, x, H(x, z) + 2.1, z, 2.2, 0xffc080); }
   function ladder(g) { const top = ringAt(g.ang, 1), y0 = H(g.foot[0], g.foot[1]), h = H(top[0], top[1]) + WALL_H + 0.4 - y0;
     let m = null;
-    if (ART.nh_rope_ladder) m = fort.put('nh_rope_ladder', g.foot[0], g.foot[1], ryOut(g.ang), 1, null, null, y0);
+    if (ART.nh_rope_ladder) m = fort.put('nh_rope_ladder', g.foot[0], g.foot[1], ryOut(g.ang) + Math.PI, 1, null, null, y0 + h);   /* 원점 = 맨 윗단(갈고리) — 성벽 꼭대기에 걸고 6 m 아래로 늘어진다 */
     else { m = new THREE.Group(); const rope = M(0xc8b890), rung = M(0x8a6a44); for (const s of [-0.28, 0.28]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, h, 5), rope); r.position.set(s, h / 2, 0.15); m.add(r); const o = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 2.6), rope); o.position.set(s, h, 1.4); m.add(o); }
       for (let y = 0.4; y < h; y += 0.45) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.07, 0.08), rung); b.position.set(0, y, 0.15); m.add(b); } scene.add(m); m.position.set(g.foot[0], y0, g.foot[1]); m.rotation.y = ryOut(g.ang); }
     if (m) m.visible = false; g.lad = m; g.h = h; g.y0 = y0; }
