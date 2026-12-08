@@ -9,14 +9,20 @@ import { MAP_W, MAP_H, C, R, GATES, SIDES, PLACES, FIRES, CAMPS, ROAD, HOUSES, T
 import { dressFort, ryOut } from './dress.js';
 import { makePeople, avg } from './people.js';
 import { makeSnow, makeFire, glow, path, torchField } from './fx.js';
-import { BIG, ROLES, CHS, VALS, SIEGE, V0, PRESET, PRESET_T, SAVE_KEY, KING_KEY, RATION } from './days.js';
+import { BIG, ROLES, CHS, VALS, SIEGE, V0, PRESET, PRESET_T, SAVE_KEY, KING_KEY, RATION, dayName } from './days.js';
+import d00 from './d00.js';
 import d01 from './d01.js';
 import d03 from './d03.js';
 import d05 from './d05.js';
+import d09 from './d09.js';
+import d15 from './d15.js';
+import d19 from './d19.js';
+import d25 from './d25.js';
+import d29 from './d29.js';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.get('mute') === '1', LITE = Q.get('lite') === '1' || (navigator.hardwareConcurrency || 8) <= 4;
-const MODS = { d01, d03, d05 };
+const MODS = { d00, d01, d03, d05, d09, d15, d19, d25, d29 };
 const IDX = (id) => Math.max(0, CHS.findIndex((c) => c.id === id));
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -31,6 +37,7 @@ addEventListener('resize', resize); resize();
 try { await loadArt('people', 'nature', 'props'); } catch (e) { console.warn('art', e); }
 try { await loadArt('cheongsan'); } catch (e) { console.warn('cheongsan art', e); }
 try { await loadArt('namhan'); } catch (e) { console.warn('namhan art (아직 없음 — 네모로 대신)', e.message || e); }
+try { await loadArt('namhan2'); } catch (e) { console.warn('namhan2 art (아직 없음 — 네모로 대신)', e.message || e); }
 
 /* ───── 땅 · 숲 · 성 ───── */
 const terrain = buildTerrain(scene, { cs: LITE ? 3 : 2.5 });
@@ -93,7 +100,7 @@ function val(k, d, why, quiet) {
 function flash(id, bad) { const e = $(id); if (!e) return; e.classList.remove('hit', 'gain'); void e.offsetWidth; e.classList.add(bad ? 'hit' : 'gain'); }
 let popT = 0; function popText(t, col) { const p = $('pop'); p.textContent = t; p.style.color = col; p.style.transition = 'none'; p.style.top = '42%'; p.style.opacity = 1; void p.offsetWidth; p.style.transition = 'opacity .5s, top 1.2s'; p.style.top = '36%'; popT = 1.2; }
 function hud() { const V = S.v;
-  $('v_day').querySelector('b').textContent = `${V.day}일째`;
+  $('v_day').querySelector('b').textContent = dayName(V.day);
   const r = $('v_rice'); r.querySelector('b').textContent = `앞으로 ${Math.round(V.rice)}날`; r.querySelector('u').style.width = clamp(V.rice / 50, 0, 1) * 100 + '%'; r.classList.toggle('low', V.rice < 15);
   const w = $('v_wood'); w.querySelector('b').textContent = Math.round(V.wood); w.querySelector('u').style.width = clamp(V.wood, 0, 100) + '%'; w.classList.toggle('low', V.wood < 12);
   for (const e of $('v_mor').querySelectorAll('em')) { const m = V.mor[e.dataset.k]; e.querySelector('u').style.height = clamp(m, 4, 100) + '%'; e.classList.toggle('low', m < 40); }
@@ -200,7 +207,7 @@ function drawTodo() { const el = $('todo'); if (!CH) { el.innerHTML = ''; return
   if (el._h !== html) { el.innerHTML = html; el._h = html; } }
 const proxy = { get t() { return curTask ? curTask.t : (CH && CH.idle) || '기다린다'; }, how: () => touchKeys(curTask ? (typeof curTask.how === 'function' ? curTask.how() : curTask.how) : '') + '<i hidden>' + (curTask ? curTask.id + S.ci : '') + '</i>', n: () => (curTask && curTask.n ? curTask.n() : null), done: () => false, at: () => (curTask && !S.scoping ? curTask.at() : null), tag: () => { const g = curTask && curTask.tag; return typeof g === 'function' ? g() : g || '여기!'; } };
 const mis = missions(scene, cam, [proxy], { groundY: (x, z) => Hq(x, z), sound: !MUTE });
-function misHead() { const h = mis.card.firstElementChild, req = TL.filter((t) => t.req), C0 = CHS[S.ci], txt = CH ? `${C0.day}일째 · ${CH.place} · ${curTask && !curTask.req ? '골라서 할 일' : `꼭 할 일 ${req.filter((t) => t.ok).length}/${req.length}`}` : ''; if (h.textContent !== txt) h.textContent = txt; }
+function misHead() { const h = mis.card.firstElementChild, req = TL.filter((t) => t.req), C0 = CHS[S.ci], txt = CH ? `${dayName(C0.day)} · ${CH.place} · ${curTask && !curTask.req ? '골라서 할 일' : `꼭 할 일 ${req.filter((t) => t.ok).length}/${req.length}`}` : ''; if (h.textContent !== txt) h.textContent = txt; }
 
 /* ───── 날 넘기기 · 저장 ───── */
 const fires = [];
@@ -212,6 +219,7 @@ function ctxFor() { return { THREE, scene, cam, S, H: Hq, say, cmd, card, val, p
 function setLight(o) { if (o.sun) { sun.color.set(o.sun[0]); sun.intensity = o.sun[1]; } if (o.hemi) { hemi.color.set(o.hemi[0]); hemi.intensity = o.hemi[1]; if (o.hemi[2] != null) hemi.groundColor.set(o.hemi[2]); } if (o.fog) { scene.fog.color.set(o.fog[0]); scene.fog.near = o.fog[1]; scene.fog.far = o.fog[2]; } if (o.sky) sky.paint(o.sky[0], o.sky[1], o.sky[2], o.sky[3] || [-0.5, 0.35, 0.4], o.sky[4] != null ? o.sky[4] : 0.45); if (o.clouds) sky.setClouds(o.clouds[0], o.clouds[1]); if (o.exp) renderer.toneMappingExposure = o.exp; if (o.snow) snow.set(o.snow[0], o.snow[1]); }
 const DAY = { sun: [0xfff0dc, 2.1], hemi: [0xeef4ff, 1.35, 0x8a96a6], fog: [0xd6dee6, 120, 560], sky: [0x8aa4bc, 0xe6ebf0, 0xfff4e0], clouds: [0xffffff, 0.9], exp: 1.05, snow: [0.15, 0.4] };
 function startChapter(i, fromSave) {
+  clearTimeout(S.resT); $('ov').style.display = 'none';   /* 앞 날의 결과 판이 늦게 뜨지 않게 */
   timers = []; S.ci = i; S.cht = 0; S.said = {}; S.chLog = []; S.workT = 0; S.workKey = ''; S.camLift = 0; S.view = 0; S.zoom = 1; S.tension = 0; S.frozen = false; setScope(false); closeChoice();
   ppl.clear(); clearPads(); targets = []; S.mode = 'play'; if (CH && CH.dispose) CH.dispose(); for (const f of fires) f.dispose(); fires.length = 0;
   if (!BASE) BASE = new Set(scene.children); else for (const o of [...scene.children]) if (!BASE.has(o)) scene.remove(o);
@@ -220,7 +228,7 @@ function startChapter(i, fromSave) {
   setLight(DAY); const C0 = CHS[i]; S.v.day = C0.day;
   CH = MODS[C0.id](ctxFor()); CH.id = C0.id; S.idleT = 0; S.hinted = false; CH.start(fromSave);
   S.yaw = S.yawT = CH.yaw != null ? CH.yaw : 0; $('time').firstChild.textContent = CH.when + ' '; snow.place(cam);
-  card(`${C0.day}일째 · ${CH.title}`, CH.place + ' — ' + CH.when, 4.2, '병자호란 · 남한산성'); refreshTasks(); hud(); place(0);
+  card(`${dayName(C0.day)} · ${CH.title}`, CH.place + ' — ' + CH.when, 4.2, '병자호란 · 남한산성'); refreshTasks(); hud(); place(0);
 }
 function saveAt(ci, v, tg) { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, id: CHS[ci].id, val: v, tags: tg, at: Date.now() })); } catch (e) { /* 저장 못 해도 판은 그대로 */ } }
 function readSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!d || d.v !== 1 || !d.val) return null; const ci = CHS.findIndex((c) => c.id === d.id); return ci >= 0 ? { ...d, ci } : null; } catch (e) { return null; } }
@@ -238,42 +246,50 @@ function endChapter(res) {
   const quotes = res.quotes && res.quotes.length ? `<div class="quotes"><b>🌙 그날 밤 — 누가 뭐라고 했나</b>${res.quotes.map((q) => `<p><em>${q[0]}</em>「${q[1]}」</p>`).join('')}</div>` : '';
   const passed = res.pass ? `<div class="pass"><b>뒤의 날로 넘어가는 것</b>${res.pass.map((p) => `<span>${p}</span>`).join('')}</div>` : '';
   const morning = res.morning ? `<div class="morning"><small>이튿날 아침 보고</small>${res.morning}</div>` : '';
-  const gap = more ? CHS[next].day - C0.day : 0;
-  const ration = more ? `<div class="ration"><b>⏩ ${gap === 2 ? '이틀' : gap + '일'}이 흐른다 — ${CHS[next].day}일째 아침까지 배급을 어떻게 할까?</b><div class="rr">${RATION.map((r, i) => `<button data-i="${i}" class="${i === 1 ? 'mid' : ''}"><span>${r.ic}</span><b>${r.t}</b><small>${r.s}</small><i class="g">${r.gain ? '＋ ' + r.gain : ''}</i><i class="l">${r.loss ? '－ ' + r.loss : ''}</i><em>쌀 ${(r.per * gap).toFixed(1).replace('.0', '')}날 치</em></button>`).join('')}</div></div>` : '';
-  const html = `<div class="kick">${C0.day}일째 · ${CH.title}</div><h1>${res.head}</h1>${marks}${valRow(S.v, res.v0)}<ul class="why">${res.lines.map((l) => `<li>${l}</li>`).join('')}</ul>${quotes}${passed}${morning}${ration}${res.hist ? `<div class="hist">${res.hist}</div>` : ''}`;
-  setTimeout(() => {
-    const o = $('ov'); o.firstElementChild.innerHTML = html + `<div class="row">${more ? '' : `<button id="go">첫 사흘을 마치며 →</button>`}<button id="re1" class="sec">이 날만 다시</button></div>`;
+  const gap = more && C0.day > 0 ? CHS[next].day - C0.day : 0;   /* 떠나는 밤 → 첫날 밤은 이어진 밤이라 배급이 없다 */
+  const ration = more && gap > 0 ? `<div class="ration"><b>⏩ ${gap === 2 ? '이틀' : gap + '일'}이 흐른다 — ${CHS[next].day}일째 아침까지 배급을 어떻게 할까?</b><div class="rr">${RATION.map((r, i) => `<button data-i="${i}" class="${i === 1 ? 'mid' : ''}"><span>${r.ic}</span><b>${r.t}</b><small>${r.s}</small><i class="g">${r.gain ? '＋ ' + r.gain : ''}</i><i class="l">${r.loss ? '－ ' + r.loss : ''}</i><em>쌀 ${(r.per * gap).toFixed(1).replace('.0', '')}날 치</em></button>`).join('')}</div></div>` : '';
+  const html = `<div class="kick">${dayName(C0.day)} · ${CH.title}</div><h1>${res.head}</h1>${marks}${valRow(S.v, res.v0)}<ul class="why">${res.lines.map((l) => `<li>${l}</li>`).join('')}</ul>${quotes}${passed}${morning}${ration}${res.hist ? `<div class="hist">${res.hist}</div>` : ''}`;
+  clearTimeout(S.resT); S.resT = setTimeout(() => {
+    const o = $('ov'); o.firstElementChild.innerHTML = html + `<div class="row">${more ? (gap > 0 ? '' : `<button id="nx">${dayName(CHS[next].day)} 「${CHS[next].title}」 →</button>`) : `<button id="go">스무아흐레를 돌아보며 →</button>`}<button id="re1" class="sec">이 날만 다시</button></div>`;
     o.style.display = 'flex'; o.scrollTop = 0;
     for (const b of o.querySelectorAll('.ration button')) b.onclick = () => { resumeAudio(); passDays(RATION[+b.dataset.i], gap); o.style.display = 'none'; saveAt(next, S.v, S.tags); startChapter(next); };
-    const go = $('go'); if (go) go.onclick = () => { resumeAudio(); showFirstEnd(); };
+    const nx = $('nx'); if (nx) nx.onclick = () => { resumeAudio(); o.style.display = 'none'; saveAt(next, S.v, S.tags); startChapter(next); };
+    const go = $('go'); if (go) go.onclick = () => { resumeAudio(); showMidEnd(); };
     const thisCh = S.ci; $('re1').onclick = () => { resumeAudio(); o.style.display = 'none'; S.v = clone(LAST.v0 || S.v); S.tags = clone(LAST.t0 || S.tags); startChapter(thisCh); };
   }, res.delay != null ? res.delay * 1000 : 1600);
 }
 /* 큰 날 사이: 쌀은 배급대로, 땔감은 밤마다 탄다. 땔감이 모자라면 군사들이 언다 */
 function passDays(r, n) { const V = S.v; S.tags.rations = [...(S.tags.rations || []), r.k];
-  V.rice = Math.max(0, V.rice - r.per * n); const burn = 5 * n; if (V.wood >= burn) V.wood -= burn; else { const lack = burn - V.wood; V.wood = 0; for (const s in V.mor) V.mor[s] = clamp(V.mor[s] - lack * 0.6, 0, 100); }
-  for (const s in V.mor) V.mor[s] = clamp(V.mor[s] + r.mor * n / 2, 0, 100); V.folk = clamp(V.folk + r.folk * n / 2, 0, 100); }
+  /* 땔감은 밤마다 4. 모자라면 성 안 나무를 베어 버티되 군사들이 언다(한 번에 8까지만 빠진다 — 긴 사이에 값이 무너지지 않게) · 배급 기운은 나흘 치까지만 */
+  V.rice = Math.max(0, V.rice - r.per * n); const burn = 4 * n; if (V.wood >= burn) V.wood -= burn; else { const lack = burn - V.wood; V.wood = 0; S.tags.cutTrees = (S.tags.cutTrees || 0) + lack; for (const s in V.mor) V.mor[s] = clamp(V.mor[s] - Math.min(8, lack * 0.35), 0, 100); }
+  const k = Math.min(n, 4) / 4; for (const s in V.mor) V.mor[s] = clamp(V.mor[s] + r.mor * k, 0, 100); V.folk = clamp(V.folk + r.folk * k, 0, 100); }
 
-/* ───── 차례 1 끝: 첫 사흘 ───── */
-function showFirstEnd() {
-  const Tg = S.tags, V = S.v, carts = Tg.carts || [], fireOut = Tg.fireOut || [];
+/* ───── 차례 2 끝: 스무아흐레까지(임금 판 가운데) ─────
+   날마다 일기 한 줄: 1 · 3 · 5일째는 꼬리표로 짓고, 나머지 날은 그 날 모듈이 S.tags.diary[id] 에 넣은 한 줄을 쓴다. */
+function diaryLines(Tg) {
+  const carts = Tg.carts || [], fireOut = Tg.fireOut || [], D = Tg.diary || {};
   const cartName = { rice: '쌀', wood: '땔감과 솜옷', powder: '화약' };
-  const good = carts.length >= 2 && Tg.famHelped && (Tg.fireLeft || 0) >= 3, ok = carts.length >= 2 || (Tg.fireLeft || 0) >= 2;
-  const star = good ? 3 : ok ? 2 : 1;
-  const head = star === 3 ? '성 안에 불이 꺼지지 않았다' : star === 2 ? '첫 사흘을 버텼다' : '추운 첫 사흘';
-  const diary = [`첫날 밤 — ${carts.length ? carts.map((c) => cartName[c]).join(' · ') + ' 수레를 끌고' : '빈손으로'} 남문에 들었다.${Tg.lostCart ? ` ${cartName[Tg.lostCart]} 수레는 산길에 두고 왔다.` : ''}${Tg.famHelped ? ' 길에서 쓰러진 한 집 식구를 데리고 들어왔다.' : ''}`,
-    `사흘째 — 성을 돌아보았다(${(Tg.seenList || []).join(' · ') || '곳간'}). 솜옷은 ${({ sol: '군사들에게 먼저', folk: '백성에게 먼저', half: '반씩 나누어', none: '없어서 대신들 옷을 걷어' })[Tg.quilt] || '?'} 주었다.`,
-    `닷새째 밤 — ${({ robe: '임금의 옷과 이불을 군사들에게 내주었다', house: '빈 집을 헐어 땔감으로 썼다', endure: '참으라고 했다' })[Tg.d5] || ''}. 화톳불 넷 가운데 ${Tg.fireLeft != null ? Tg.fireLeft : '?'}개가 새벽까지 탔다.${fireOut.length ? ` (${fireOut.map((k) => SIDES.find((s) => s.k === k).name).join(' · ')} 불이 꺼졌다)` : ''}`];
-  const html = `<div class="kick">임금 판 · 첫 사흘(1 · 3 · 5일째) 끝 · ${'★'.repeat(star)}${'☆'.repeat(3 - star)}</div><h1>${head}</h1>
+  const fixed = {
+    d01: `첫날 밤 — ${carts.length ? carts.map((c) => cartName[c]).join(' · ') + ' 수레를 끌고' : '빈손으로'} 남문에 들었다.${Tg.lostCart ? ` ${cartName[Tg.lostCart]} 수레는 산길에 두고 왔다.` : ''}${Tg.famHelped ? ' 길에서 쓰러진 한 집 식구를 데리고 들어왔다.' : ''}`,
+    d03: Tg.quilt ? `사흘째 — 성을 돌아보았다(${(Tg.seenList || []).join(' · ') || '곳간'}). 솜옷은 ${({ sol: '군사들에게 먼저', folk: '백성에게 먼저', half: '반씩 나누어', none: '없어서 대신들 옷을 걷어' })[Tg.quilt] || '?'} 주었다.` : '',
+    d05: Tg.d5 ? `닷새째 밤 — ${({ robe: '임금의 옷과 이불을 군사들에게 내주었다', house: '빈 집을 헐어 땔감으로 썼다', endure: '참으라고 했다' })[Tg.d5] || ''}. 화톳불 넷 가운데 ${Tg.fireLeft != null ? Tg.fireLeft : '?'}개가 새벽까지 탔다.${fireOut.length ? ` (${fireOut.map((k) => SIDES.find((s) => s.k === k).name).join(' · ')} 불이 꺼졌다)` : ''}` : '' };
+  return CHS.map((c) => fixed[c.id] != null ? fixed[c.id] : D[c.id] || '').filter(Boolean); }
+function showMidEnd() {
+  const Tg = S.tags, V = S.v, keep = Math.round((avg(V.mor) + V.folk) / 2);
+  const star = keep >= 76 && V.rice >= 8 ? 3 : keep >= 50 ? 2 : 1;
+  const head = star === 3 ? '성 안의 사람들이 아직 함께 있다' : star === 2 ? '스무아흐레를 버텼다' : '지친 성';
+  const voice = V.voice > 15 ? '「끝까지 싸우자」 쪽으로 기울었다' : V.voice < -15 ? '「화친하자」 쪽으로 기울었다' : '두 목소리 가운데에 서 있다';
+  const html = `<div class="kick">임금 판 · 스무아흐레째까지(차례 2) 끝 · ${'★'.repeat(star)}${'☆'.repeat(3 - star)}</div><h1>${head}</h1>
     ${valRow(V)}
-    <div class="why"><b>✍ 내가 걸어온 길</b><ul>${diary.map((d) => `<li>${d}</li>`).join('')}</ul></div>
-    <div class="pass"><b>뒤의 날 · 뒤의 자리로 넘어가는 것</b><span>🧥 솜옷과 화톳불 — 병사 판에서 막동이의 동쪽 성벽에 그대로 내려온다</span><span>🏚 ${Tg.d5 === 'house' ? '헐린 집 — 백성 판에서 닷새째에 헐리는 집이 분이네 집이다' : '헐리지 않은 집 — 백성 판의 분이네 집은 그대로 선다'}</span><span>💥 ${carts.includes('powder') ? '화약 수레를 들였다 — 서른닷새째 기습에서 쓴다' : '화약 수레가 없다 — 서른닷새째 기습이 어렵다'}</span></div>
-    <div class="hist"><b>진짜 역사는</b><br>세력을 키운 여진은 나라 이름을 ‘청’으로 바꾸고 조선에 임금과 신하의 관계를 요구했다. 조선이 이를 거부하자 청이 침략했다(병자호란). <b>인조는 남한산성으로 피신했으나 곧 청군에 포위되었다.</b> 성안에서는 식량과 땔감, 무기가 모자랐고, 추운 날씨를 견디기 어려웠다.<br><small>수레 셋 · 피란 온 한 집 · 막동이 · 화톳불 넷 · 솜옷 나누기 · 모든 숫자(쌀 「앞으로 며칠」 · 땔감 · 기운)는 놀이로 꾸민 것이다. 「쌀 쉰 날 치」 「군사 일만 삼천」 「마흔이레」 같은 숫자는 이 판의 설계를 따른 것으로, 지도서에서 찾지 못했다.</small></div>
-    <div class="hist" style="color:#3a5a3a"><b>너라면?</b> 솜옷이 모자랄 때 — 성벽의 군사들과 성 안의 백성 가운데 누구에게 먼저 주겠는가?</div>
-    <p class="night">⏩ 다음 차례에 이어진다 — 아흐레째 「격문」 · 보름째 「구원군」 · 열아흐레째 「눈 속의 장터」 · 스무닷새째 「두 목소리」 · 스무아흐레째 「답장」. 지금 값은 이 기기에 남겨 둔다(로그인한 자리).</p>
-    <div class="row"><button id="go">처음 화면으로</button><button id="re" class="sec">첫날부터 다시</button></div>`;
+    <div class="why"><b>✍ 내가 걸어온 길</b><ul>${diaryLines(Tg).map((d) => `<li>${d}</li>`).join('')}</ul></div>
+    <div class="pass"><b>지금 성 안</b><span>👥 군사들과 백성의 마음 ${keep} — 성문을 나서는 날 함께 나설 사람의 수가 된다</span><span>⚖ 저울은 ${voice}</span><span>🍚 쌀 앞으로 ${Math.round(V.rice)}날 · 🔥 땔감 ${Math.round(V.wood)}</span>
+      <span>💥 ${(Tg.carts || []).includes('powder') ? '화약 수레를 들였다 — 서른닷새째 기습에서 쓴다' : '화약 수레가 없다 — 서른닷새째 기습이 어렵다'}</span><span>🏚 ${Tg.d5 === 'house' ? '헐린 집 — 백성 판에서 닷새째에 헐리는 집이 분이네 집이다' : '헐리지 않은 집 — 백성 판의 분이네 집은 그대로 선다'}</span></div>
+    <div class="hist"><b>진짜 역사는</b><br>청군이 남한산성을 포위하자 성안의 신하들은 <b>청과 끝까지 싸우자는 쪽</b>과 <b>청에 항복하고 전쟁을 끝내자는 쪽</b>으로 의견이 나뉘었다(지도서: 김상헌 등 척화파 · 최명길 등 주화파). 추위와 배고픔으로 전쟁 상황은 점점 어려워졌고, 포위를 뚫을 가능성도 점점 사라졌다.<br><small>격문을 들고 나간 사람 · 구원군 장면의 세 선택 · 장터의 다툼 · 찢어진 편지를 맞추는 놀이 · 청의 답장에 적힌 말 · 모든 숫자는 놀이로 꾸민 것이다. 「마흔이레」 「쌀 쉰 날 치」 같은 숫자는 설계를 따랐고 지도서에서 찾지 못했다.</small></div>
+    <div class="hist" style="color:#3a5a3a"><b>너라면?</b> 김상헌 「죽더라도 떳떳하게 싸워야 합니다」 · 최명길 「백성이 살아야 나라도 있습니다」 — 너는 어느 신하의 말을 따르겠는가? 까닭도 한 줄.</div>
+    <p class="night">⏩ 다음 차례에 이어진다 — 서른닷새째 「말을 잡다」 · 서른여드레째 「떠나는 사람들」 · 마흔이틀째 「섬이 무너졌다」 · 마흔닷새째 「마지막 회의」 · 마흔이레째 「성문을 나서다」. 지금 값은 이 기기에 남겨 둔다(로그인한 자리).</p>
+    <div class="row"><button id="go">처음 화면으로</button><button id="re" class="sec">처음부터 다시</button></div>`;
   const o = $('ov'); o.firstElementChild.innerHTML = html; o.style.display = 'flex'; o.scrollTop = 0; remember(o.firstElementChild); S.mode = 'end';
-  try { localStorage.setItem(KING_KEY, JSON.stringify({ v: 1, upto: 5, val: V, tags: Tg, star, at: Date.now() })); } catch (e) { /* 그대로 */ }
+  try { localStorage.setItem(KING_KEY, JSON.stringify({ v: 1, upto: CHS[CHS.length - 1].day, val: V, tags: Tg, star, at: Date.now() })); } catch (e) { /* 그대로 */ }
   clearSave();
   $('go').onclick = () => { o.style.display = 'none'; showTitle(); };
   $('re').onclick = () => { resumeAudio(); o.style.display = 'none'; S.v = clone(V0); S.tags = {}; startChapter(0); };
@@ -346,15 +362,15 @@ function showTitle() {
   setGates({ S: false, E: false, N: false, W: false });
   document.body.classList.add('titling'); $('ov').style.display = 'none';
   const d = readSave(), kg = king();
-  const where = d ? `📍 지금 — ${CHS[d.ci].day}일째 「${CHS[d.ci].title}」 앞 · 쌀 앞으로 ${Math.round(d.val.rice)}날` : kg ? `📍 첫 사흘을 마쳤다(${'★'.repeat(kg.star || 1)}) — 아흐레째 「격문」은 다음 차례에 열린다` : '📍 처음 — 첫날 밤 「성문이 닫히다」부터';
+  const where = d ? `📍 지금 — ${dayName(CHS[d.ci].day)} 「${CHS[d.ci].title}」 앞 · 쌀 앞으로 ${Math.round(d.val.rice)}날` : kg ? `📍 ${kg.upto >= 29 ? '스무아흐레째까지' : '첫 사흘을'} 마쳤다(${'★'.repeat(kg.star || 1)}) — ${kg.upto >= 29 ? '서른닷새째 「말을 잡다」는 다음 차례에 열린다' : '처음부터 다시 하면 아흐레째 「격문」까지 이어진다'}` : '📍 처음 — 「한양을 떠나는 밤」부터';
   const el = $('title');
   el.innerHTML = `<div class="tbox"><div class="kick">시간 탐험대 · 조선 · 병자호란</div><h1>남한산성<span>마흔이레</span></h1>
     <p class="lead">청나라 군대가 쳐들어와 임금과 군사와 백성이 남한산성에 갇혔다. 밖은 눈보라와 적이다.<br><b>이 판은 싸워서 이길 수 없다.</b> 이기는 것은 — 성문을 나서는 날, <b>얼마나 많은 사람이 함께 나서느냐</b>다.</p>
     <p class="where">${where}</p>
-    <div class="sh">큰 날 열넷 — 지금 열린 날은 셋</div><div class="days">${BIG.map((b) => `<div class="dy ${b.open ? 'open' : 'off'}${d && CHS[d.ci].day === b.d ? ' now' : ''}"><em>${b.d ? b.d + '일' : '앞'}</em><b>${b.name}</b></div>`).join('')}</div>
+    <div class="sh">큰 날 열넷 — 지금 열린 날은 ${BIG.filter((b) => b.open).length}</div><div class="days">${BIG.map((b) => `<div class="dy ${b.open ? 'open' : 'off'}${d && CHS[d.ci].day === b.d ? ' now' : ''}"><em>${b.d ? b.d + '일' : '앞'}</em><b>${b.name}</b></div>`).join('')}</div>
     <div class="sh">누구로 할까 — 자리 셋 · 내가 내린 명령을 내가 겪는다</div><div class="roles">${ROLES.map((r) => `<div class="role ${r.open ? 'open sel' : 'off'}"><b>${r.name}${r.first ? ' · 첫 판' : ''}</b><small>${r.who}</small><span>할 수 있는 일 — ${r.can}</span><span>못 하는 일 — ${r.cant}</span>${r.open ? '' : `<i>🔒 ${r.why}</i>`}</div>`).join('')}</div>
     <p class="keys">${ctl.isTouch ? '왼쪽 동그라미로 걷기 · 뛰기 · 보기(꾹)' : '방향키 걷기 · Shift 뛰기 · <b>Space 꾹</b> 멀리 보기 · V 시점 · Q/E 돌려 보기 · 숫자 1~3 카드 고르기'}<br>노란 고리 안에 <b>가만히 서면</b> 그 일을 한다 · 날이 끝날 때마다 저장(로그인한 자리)</p>
-    <div class="tbtn">${d ? `<button id="cont">이어서 하기 — ${CHS[d.ci].day}일째 ${CHS[d.ci].title}</button>` : ''}<button id="go" class="${d ? 'sec' : ''}">${d ? '첫날부터' : '첫날 밤 「성문이 닫히다」 시작'}</button></div>
+    <div class="tbtn">${d ? `<button id="cont">이어서 하기 — ${dayName(CHS[d.ci].day)} ${CHS[d.ci].title}</button>` : ''}<button id="go" class="${d ? 'sec' : ''}">${d ? '처음부터' : '「한양을 떠나는 밤」 시작'}</button></div>
     <p class="foot">설계: 시간 탐험대 큰 판 셋 v1 ④ · 교과서에 나오는 역사(5학년 2학기 사회)를 바탕으로, 사람과 숫자는 놀이로 꾸몄다.</p></div>`;
   el.classList.add('on');
   const begin = (i) => { resumeAudio(); el.classList.remove('on'); const id = CHS[i].id; S.v = { ...clone(V0), ...clone(PRESET[id] || {}) }; S.tags = clone(PRESET_T[id] || {}); startChapter(i); };
@@ -376,6 +392,6 @@ window.__scene = { S, ctl, cam, scene, ppl, pads, forest, fort, snow, CHS, info:
   step(sec, dt = 1 / 30) { for (let i = 0; i < sec / dt; i++) { update(dt); view(dt); mis.update(dt, S.mode === 'play'); } },
   frame(n = 1) { for (let i = 0; i < n; i++) step(1 / 30); }, settle() { for (let i = 0; i < 60; i++) view(1 / 30); },
   next() { const b = document.querySelector('#ov #go'); if (b && $('ov').style.display !== 'none') b.click(); },
-  ration(i = 1) { const b = document.querySelectorAll('#ov .ration button')[i]; if (b && $('ov').style.display !== 'none') { b.click(); return true; } return false; },
+  ration(i = 1) { if ($('ov').style.display === 'none') return false; const b = document.querySelectorAll('#ov .ration button')[i] || document.querySelector('#ov #nx'); if (b) { b.click(); return true; } return false; },
   key(code, down) { ctl.keys[code] = down; }, scope: setScope, pick, refreshTasks, readSave, clearSave, H: Hq, gy, showTitle, blocked, val, hud,
   view(n) { S.view = n; } };
