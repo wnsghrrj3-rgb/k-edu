@@ -38,34 +38,69 @@
   #end { position: fixed; z-index: 5; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 16px; opacity: 0; transition: opacity 1.2s ease; }
   #end.on { opacity: 1; }
   #end button { min-width: min(34vw, 200px); min-height: 60px; padding: 12px 20px; cursor: pointer; font: 700 clamp(16px, 2.4vh, 20px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; background: rgba(255, 255, 255, 0.82); }
+  /* 확대 단추와 도움말: 오른쪽 위에 작게 */
+  #zoom { position: fixed; z-index: 6; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 6px; align-items: center; padding: 6px; opacity: 0; transition: opacity 1.2s ease; font-family: system-ui, 'Malgun Gothic', sans-serif; }
+  .on #zoom { opacity: 1; }
+  #zoom button { min-width: 48px; height: 48px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(31, 42, 48, 0.18); background: rgba(255, 255, 255, 0.86); color: #1f2a30; font: 700 18px system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  #zoom button:disabled { opacity: 0.45; cursor: default; }
+  #zoom button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  #zoom #z0, #zoom #help, #zoom #capt { font-size: 14px; }
+  body:not(.explain) #capt { display: none; }
+  #cap.min p + p { display: none; }
+  @media (max-width: 760px) { #zoom button { min-width: 42px; height: 42px; padding: 0 8px; } #zv { min-width: 2.6em; } }
+  #zv { min-width: 3.2em; text-align: center; font-size: 14px; font-weight: 700; color: #1f2a30; }
+  .child #zoom #zv { display: none; }
+  #cap.end ~ #zoom { }
+  #cap.end { top: calc(max(12px, env(safe-area-inset-top)) + 72px); }
+  #intro table { border-collapse: collapse; width: 100%; margin-top: 2px; font-size: clamp(13px, 1.85vh, 15.5px); line-height: 1.5; }
+  #intro th, #intro td { text-align: left; vertical-align: top; padding: 5px 8px 5px 0; border-top: 1px solid rgba(31, 42, 48, 0.1); word-break: keep-all; }
+  #intro th { white-space: nowrap; font-weight: 700; color: #2f7f86; padding-right: 12px; }
+  #intro ul { margin: 0; padding-left: 1.3em; font-size: clamp(13.5px, 1.9vh, 16px); line-height: 1.6; word-break: keep-all; }
+  #intro .panel { width: min(760px, 100%); }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
 </head>
 <body>
 <canvas id="view" aria-label="횡단보도가 있는 동네 길. 장면 속 물체를 눌러 차례로 건넙니다."></canvas>
 <div id="veil"></div>
+<div id="zoom" class="glass"><button id="zo" type="button" aria-label="작게 보기">－</button><span id="zv" aria-live="polite">1배</span><button id="zi" type="button" aria-label="크게 보기">＋</button><button id="z0" type="button" aria-label="원래 크기로">원래</button><button id="capt" type="button" aria-pressed="false" aria-label="설명을 한 줄로 줄이기">설명 줄이기</button><button id="help" type="button" aria-label="하는 방법 다시 보기">도움말</button></div>
 <div id="end" hidden><button class="glass" type="button" data-a="again">한 번 더</button><button class="glass" type="button" data-a="back">돌아가기</button></div>
-<div id="cap" class="glass" hidden aria-live="polite"><div class="n" data-k="n"></div><p><b>지금 할 일</b><span data-k="do"></span></p><p><b>이렇게 만든 까닭</b><span data-k="why"></span></p></div>
+<div id="cap" class="glass" hidden aria-live="polite"><div class="n" data-k="n"></div><p><b>지금 할 일</b><span data-k="do"></span></p><p><b>화면의 움직임</b><span data-k="mv"></span></p><p><b>이렇게 만든 까닭</b><span data-k="why"></span></p></div>
 <div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
   <p class="eye">장면 · 지역사회</p>
   <h1 id="intro-t">횡단보도 건너기</h1>
   <h2>무엇인가</h2>
   <p>신호등이 있는 동네 횡단보도를 건너는 차례를 3D 장면으로 미리 겪어 봅니다. 화면에서는 몇 번이든 안전하게, 똑같은 길에서 연습할 수 있습니다.</p>
-  <h2>하는 방법</h2>
-  <p>장면 속의 물체를 손가락이나 마우스로 한 번 누르면 아이가 움직입니다. 끌거나 길게 누르지 않습니다. 어디를 눌러야 할지 모르면 잠깐 기다리세요. 눌러야 할 곳이 노랗게 밝아집니다.</p>
-  <ol class="do">
-    <li><b>발자국 자리</b>를 누르면 인도 끝 멈춤선 앞에 섭니다.</li>
-    <li><b>건너편 신호등</b>을 누르면 신호등이 크게 보입니다.</li>
-    <li>빨간불 동안은 <b>누르지 않고 기다립니다.</b> 신호등 옆 막대가 줄어듭니다.</li>
-    <li>초록불이 되면 <b>신호등</b>을 한 번 더 누릅니다.</li>
-    <li><b>왼쪽 찻길</b>을 눌러 차가 멈췄는지 봅니다.</li>
-    <li><b>오른쪽 찻길</b>을 눌러 차가 멈췄는지 봅니다.</li>
-    <li><b>횡단보도</b>를 누르면 손을 들고 끝까지 걸어갑니다.</li>
-    <li><b>건너편 인도</b>를 누르면 인도로 올라서고 끝납니다.</li>
-  </ol>
+  <h2>누르는 방법</h2>
+  <ul>
+    <li>장면 속의 물체를 손가락이나 마우스로 <b>한 번 짧게</b> 누릅니다. 누르면 아이가 스스로 걸어가거나 화면이 움직입니다.</li>
+    <li>어디를 눌러야 할지 모르면 잠깐 기다리세요. 눌러야 할 곳이 <b>노랗게 밝아진 채로</b> 있습니다. 깜빡이지 않습니다.</li>
+    <li>다른 곳을 눌러도 틀림이 아닙니다. 아무 일도 일어나지 않거나, 서 있을 자리가 밝아질 뿐입니다.</li>
+    <li>움직이는 동안(걷는 중, 화면이 도는 중)에는 누르기가 잠깐 쉬었다가, 멈추면 다시 됩니다.</li>
+  </ul>
+  <h2>크게 보기</h2>
+  <ul>
+    <li><b>크게</b>: 오른쪽 위의 ＋ 단추, 마우스 휠을 위로, 두 손가락을 벌리기, 자판의 + 가운데 하나. 4배까지 커집니다.</li>
+    <li><b>작게</b>: － 단추, 휠을 아래로, 두 손가락을 모으기, 자판의 −.</li>
+    <li><b>보는 곳 옮기기</b>: 크게 한 채로 화면을 끌거나 자판의 화살표를 누릅니다. 휠과 두 손가락은 가리킨 곳을 중심으로 커집니다.</li>
+    <li><b>설명 줄이기</b>: 아래 설명이 장면을 가리면 오른쪽 위의 「설명 줄이기」를 누릅니다. 「지금 할 일」 한 줄만 남고, 다시 누르면 모두 보입니다.</li>
+    <li><b>원래대로</b>: 「원래」 단추나 자판의 0. 크게 본 채로도 물체를 누를 수 있습니다.</li>
+    <li>신호등의 사람 모양, 멈춘 차, 점자 블록을 크게 보고 싶을 때 씁니다.</li>
+  </ul>
+  <h2>차례와 화면의 움직임</h2>
+  <table>
+    <tr><th>1 멈추기</th><td><b>발자국 자리</b>(인도 끝, 노란 블록 뒤)를 누릅니다. 아이가 인도를 걸어와 멈춤선 앞에 서고, 화면이 아이의 어깨 뒤로 옮겨 갑니다.</td></tr>
+    <tr><th>2 신호 찾기</th><td><b>건너편 신호등</b>을 누릅니다. 화면이 신호등으로 다가가 빨간 사람을 크게 보여 주고 돌아옵니다.</td></tr>
+    <tr><th>3 기다리기</th><td><b>누르지 않습니다.</b> 신호등 옆 막대가 위에서부터 꺼지고, 지나가던 차가 멈춤선 앞에 섭니다. 다 꺼지면 초록 사람이 켜집니다. 이때 횡단보도를 눌러도 아이는 길로 나서지 않습니다.</td></tr>
+    <tr><th>4 초록불 알아보기</th><td><b>신호등</b>을 한 번 더 누릅니다. 초록 사람이 더 밝아집니다. 아직 건너지 않습니다.</td></tr>
+    <tr><th>5 왼쪽 보기</th><td><b>횡단보도 왼쪽의 찻길</b>을 누릅니다. 화면이 아이의 고개처럼 왼쪽으로 돌아 멈춘 차를 보여 주고 돌아옵니다.</td></tr>
+    <tr><th>6 오른쪽 보기</th><td><b>횡단보도 오른쪽의 찻길</b>을 누릅니다. 화면이 오른쪽으로 돌았다가 돌아옵니다. 둘 다 봐야 횡단보도가 열립니다.</td></tr>
+    <tr><th>7 건너기</th><td><b>횡단보도의 흰 줄</b>을 누릅니다. 아이가 손을 들고 고른 빠르기로 끝까지 걷고, 화면이 뒤에서 따라갑니다. 건너는 동안에는 누를 것이 없습니다.</td></tr>
+    <tr><th>8 올라서기</th><td><b>건너편 인도</b>를 누릅니다. 아이가 인도로 올라서서 지나온 길을 돌아봅니다. 「끝」.</td></tr>
+  </table>
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
-  <small>「설명과 함께 보기」는 단계마다 화면 아래에 지금 누를 곳을 알려 줍니다. 「아이처럼 해 보기」는 글 없이 장면만 나옵니다. 틀림이나 시간 제한은 없습니다. 화면에서 해냈어도 진짜 길에서는 반드시 어른과 함께 건넙니다.</small>
+  <small>「설명과 함께 보기」는 단계마다 화면 아래에 지금 누를 곳, 화면의 움직임, 그렇게 만든 까닭을 알려 줍니다. 이 판은 오른쪽 위의 「도움말」로 언제든 다시 볼 수 있습니다. 「아이처럼 해 보기」는 글 없이 장면만 나옵니다. 틀림이나 시간 제한은 없습니다. 화면에서 해냈어도 진짜 길에서는 반드시 어른과 함께 건넙니다.</small>
 </div></div>
-<script type="module" src="main.js?v=2"></script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>
