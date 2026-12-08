@@ -30,6 +30,10 @@
   #intro small { display: block; margin-top: clamp(10px, 1.8vh, 16px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; }
   #help { position: fixed; z-index: 4; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); min-height: 48px; min-width: 48px; padding: 0 16px; font: 700 16px system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; cursor: pointer; opacity: 0; transition: opacity 0.8s ease; }
   .on #help { opacity: 1; }
+  .look { position: fixed; z-index: 4; bottom: max(16px, env(safe-area-inset-bottom)); min-height: 56px; min-width: 56px; padding: 0 14px; font: 700 15px system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
+  #lookL { left: max(16px, env(safe-area-inset-left)); } #lookR { right: max(16px, env(safe-area-inset-right)); }
+  .walk .look { opacity: 1; pointer-events: auto; }
+  .look:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
   .child #help { padding: 0; font-size: 20px; background: rgba(255, 255, 255, 0.5); }
   #cap { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(820px, calc(100vw - 32px)); padding: 12px 18px; box-sizing: border-box; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
   #cap.on { opacity: 1; }
@@ -38,11 +42,15 @@
   #cap p + p { margin-top: 4px; color: #3b4a52; }
   #cap b { flex: 0 0 auto; width: 8.4em; white-space: nowrap; font-size: 0.82em; color: #2f7f86; }
   @media (max-width: 760px) { #cap { padding: 10px 12px; } #cap p { display: block; } #cap b { display: block; width: auto; } }
+  @media (max-width: 1100px) { #cap { width: min(820px, calc(100vw - 260px)); } }
+  @media (max-width: 760px) { #cap { width: calc(100vw - 32px); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 66px); } }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
 </head>
 <body>
 <canvas id="view" aria-label="미용실. 바닥을 누르면 아이가 그곳으로 걸어갑니다. 미용 의자를 누르면 가서 앉고, 거울 속에 아이와 미용사가 비칩니다."></canvas>
+<button id="lookL" class="glass look" type="button" aria-label="왼쪽으로 돌기">◀ 왼쪽</button>
+<button id="lookR" class="glass look" type="button" aria-label="오른쪽으로 돌기">오른쪽 ▶</button>
 <button id="help" class="glass" type="button" aria-label="설명 다시 보기">설명</button>
 <div id="cap" class="glass" hidden aria-live="polite"><p><b>지금</b><span data-k="now"></span></p><p><b>이렇게 해 보세요</b><span data-k="do"></span></p></div>
 <div id="intro" class="off" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
@@ -56,13 +64,14 @@
     <li><b>바닥의 밝은 고리 넷은 가 볼 곳입니다.</b> 미용 의자, 도구 선반, 기다리는 의자, 문 앞에 하나씩 있습니다. 고리나 그 물건을 누르면 아이가 그 앞으로 가서 그쪽을 봅니다.</li>
     <li><b>미용 의자(오른쪽 의자)를 누릅니다.</b> 아이가 걸어가서 앉습니다. 가운이 놓이고, 화면이 의자 뒤에서 거울을 보는 자리로 천천히 옮겨 갑니다. 거울 속에 아이와 미용사가 비칩니다.</li>
     <li><b>앉아 있을 때 화면 아무 곳이나 누릅니다.</b> 아이가 일어나고, 다시 걸어 다닐 수 있습니다.</li>
-    <li><b>아이를 누릅니다.</b> 아이가 뒤로 돌고, 화면도 반대쪽을 봅니다. 문 쪽을 보고 싶을 때 씁니다.</li>
+    <li><b>화면 아래 양쪽 끝의 「◀ 왼쪽」「오른쪽 ▶」 단추를 누릅니다.</b> 아이가 제자리에서 그쪽으로 조금 돌고, 화면도 같이 돕니다. 가고 싶은 곳이 화면에 안 보일 때 씁니다. 여러 번 누르면 한 바퀴를 돌 수 있습니다.</li>
+      <li><b>아이를 누릅니다.</b> 아이가 뒤로 돌고, 화면도 반대쪽을 봅니다. 문 쪽을 보고 싶을 때 씁니다.</li>
   </ol>
   <p class="note">쓰는 손짓은 「한 번 누르기」 하나뿐입니다. 끌기와 길게 누르기는 없습니다. 선반이나 벽처럼 갈 수 없는 곳을 누르면 가장 가까운 자리까지 갑니다. 잘못 누른 것은 없습니다. 컴퓨터에서는 마우스로 누릅니다.</p>
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
   <small>「설명과 함께 보기」는 화면 아래에 지금 할 수 있는 일을 두 줄로 알려 줍니다. 「아이처럼 해 보기」는 글 없이 장면만 보입니다. 이 설명은 왼쪽 위 단추로 언제든 다시 볼 수 있습니다.</small>
 </div></div>
 <div id="veil"></div>
-<script type="module" src="main.js?v=3"></script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>

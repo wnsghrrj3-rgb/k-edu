@@ -271,7 +271,7 @@ export async function createScene(canvas, opt = {}) {
   const goal = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); goal.rotation.x = -Math.PI / 2; goal.renderOrder = 4; scene.add(goal);
   const floorHit = new THREE.Mesh(new THREE.PlaneGeometry(SP.room[1] - SP.room[0], SP.room[3] - SP.room[2]), new THREE.MeshBasicMaterial({ visible: false })); floorHit.rotation.x = -Math.PI / 2; floorHit.position.copy(B((SP.room[0] + SP.room[1]) / 2, (SP.room[2] + SP.room[3]) / 2, 0.001)); scene.add(floorHit);
   const extrasList = [...rings, goal];
-  const SEATP = SP.kid, CHAIR = SP.places.find((p) => p.name === 'chair');
+  const SEATP = SP.kid, FRONT = [SP.kid[0], SP.kid[1] + 0.42], CHAIR = SP.places.find((p) => p.name === 'chair');
   const K = { x: SP.start[0], y: SP.start[1], yaw: Math.PI, want: Math.PI, camYaw: Math.PI, path: null, seg: 0, face: null, then: null, goalOn: 0 };
   const st = { t: 0, phase: 'walk', seat: 0, at: null, moved: 0 };          // phase: walk(걸어 다님) · sitting(앉는 중) · seated(앉음) · rising(일어나는 중)
   const turn = (from, to, max) => { let d = (to - from) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return from + Math.max(-max, Math.min(max, d)); };
@@ -291,6 +291,7 @@ export async function createScene(canvas, opt = {}) {
     const sp = SP.places.find((p) => p.name === name); if (!sp) return false;
     return walkTo(sp.x, sp.y, sp.face, () => { st.at = name; if (name === 'chair') { st.phase = 'sitting'; emit('sitting'); } else emit('arrived'); });
   }
+  function look(a) { if (st.phase !== 'walk') return false; K.path = null; K.goalOn = 0; K.then = null; K.face = null; play(kid, 'idle', 0.3); K.want += a; K.camYaw = K.want; emit(Math.abs(a) > 3 ? 'turned' : 'looked'); return true; }   // 제자리에서 돈다(양수 = 오른쪽)
   function rise() { if (st.phase !== 'seated') return false; st.phase = 'rising'; emit('rising'); return true; }
   function seatNow() { K.x = CHAIR.x; K.y = CHAIR.y; K.yaw = K.want = Math.PI; K.path = null; st.phase = 'seated'; st.seat = 1; st.at = 'chair'; cam.pos.copy(B(...SP.cam)); cam.look.copy(B(...SP.cam_look)); emit('seated'); }
   const _cp = V(), _cl = V();
@@ -304,12 +305,13 @@ export async function createScene(canvas, opt = {}) {
     K.yaw = turn(K.yaw, K.want, dt * 4.5 * S.pace);
     // 앉기와 일어나기: 천천히 자리로 옮겨 앉는다. 다 앉으면 가운이 놓이고 미용사가 빗을 든다
     const want = st.phase === 'sitting' || st.phase === 'seated' ? 1 : 0;
-    st.seat += Math.sign(want - st.seat) * Math.min(Math.abs(want - st.seat), dt * 0.8 * S.pace);
-    if (st.phase === 'sitting') { K.want = Math.PI; if (st.seat >= 1) { st.phase = 'seated'; emit('seated'); } }
-    if (st.phase === 'rising') { if (st.seat <= 0) { st.phase = 'walk'; K.want = CHAIR.face; emit('arrived'); } }
-    const k = ease(st.seat), ks = ease(Math.max(0, Math.min(1, (st.seat - 0.15) / 0.6)));
-    if (kid) { kid.holder.position.copy(B(K.x + (SEATP[0] - K.x) * ks, K.y + (SEATP[1] - K.y) * ks, SEATP[2] * ks)); kid.holder.rotation.y = K.yaw; }
-    posePeople(k);
+    st.seat += Math.sign(want - st.seat) * Math.min(Math.abs(want - st.seat), dt * 0.5 * S.pace);
+    if (st.phase === 'sitting') { const walkIn = st.seat < 0.36; K.want = walkIn ? Math.atan2(FRONT[0] - K.x, -(FRONT[1] - K.y)) : Math.PI; play(kid, walkIn ? 'walk' : 'idle', 0.25); if (st.seat >= 1) { st.phase = 'seated'; emit('seated'); } }
+    if (st.phase === 'rising') { if (st.seat <= 0.4) { st.phase = 'walk'; st.seat = 0; K.x = FRONT[0]; K.y = FRONT[1]; K.want = K.yaw = K.camYaw = Math.PI; emit('arrived'); } }   // 의자 앞에 선 채로 끝난다
+    // 먼저 의자 앞으로 한 걸음 들어서고(0~0.4), 그다음 뒤로 앉는다(0.4~1)
+    const k = ease(st.seat), ka = ease(Math.min(1, st.seat / 0.4)), ks = ease(Math.max(0, (st.seat - 0.4) / 0.6));
+    if (kid) { const fx0 = K.x + (FRONT[0] - K.x) * ka, fy0 = K.y + (FRONT[1] - K.y) * ka; kid.holder.position.copy(B(fx0 + (SEATP[0] - fx0) * ks, fy0 + (SEATP[1] - fy0) * ks, SEATP[2] * ks)); kid.holder.rotation.y = K.yaw; }
+    posePeople(ks);
     { const o = Math.max(0, Math.min(1, (st.seat - 0.7) / 0.3)); capeMesh.visible = o > 0.01; capeMat.transparent = o < 1; capeMat.opacity = o; capeMat.depthWrite = o >= 1; }
     // 바닥의 고리와 가는 곳 표시: 걸어 다닐 때만 은은하게
     glow.opacity += ((st.phase === 'walk' ? 0.42 : 0) - glow.opacity) * Math.min(1, dt * 2); K.goalOn = K.path ? 1 : Math.max(0, K.goalOn - dt * 2); goal.material.opacity = 0.5 * K.goalOn;
@@ -335,8 +337,8 @@ export async function createScene(canvas, opt = {}) {
     if (st.phase !== 'walk') return null;
     ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
     const kp = B(K.x, K.y, 0.8).project(camera);
-    if (kp.z < 1 && Math.hypot((kp.x - nx) * camera.aspect, kp.y - ny) < 0.16) { K.path = null; K.goalOn = 0; play(kid, 'idle', 0.3); K.want += Math.PI; K.camYaw = K.want; K.face = null; emit('turned'); return 'turn'; }
-    const sh = ray.intersectObjects(spotHits, false)[0], fl = ray.intersectObject(floorHit, false)[0];
+    if (kp.z < 1 && Math.hypot((kp.x - nx) * camera.aspect, kp.y - ny) < 0.16) { look(Math.PI); return 'turn'; }
+    const _c = V(), shs = ray.intersectObjects(spotHits, false).sort((p, q) => ray.ray.distanceSqToPoint(p.object.getWorldPosition(_c)) - ray.ray.distanceSqToPoint(q.object.getWorldPosition(_c))), sh = shs[0], fl = ray.intersectObject(floorHit, false)[0];   // 겹쳐 보이면 가운데가 누른 곳에 더 가까운 쪽
     if (sh && (!fl || sh.distance < fl.distance + 0.6)) { const n = sh.object.userData.spot.name; return go(n) ? n : null; }
     if (fl) return walkTo(fl.point.x, -fl.point.z) ? 'floor' : null;
     return null;
@@ -352,7 +354,7 @@ export async function createScene(canvas, opt = {}) {
     const w = W, h = Hh; W = 0; resize(opt.width || w, opt.height || h, opt.dpr || 1); return true;
   }
   return {
-    scene, camera, renderer, tick, render, pick, tap, go, rise, walkTo, seatNow, on: (fn) => listeners.push(fn), applySense, lower, spots: SP, state: st, cam, actors, mir, K,
+    scene, camera, renderer, tick, render, pick, tap, go, rise, look, walkTo, seatNow, on: (fn) => listeners.push(fn), applySense, lower, spots: SP, state: st, cam, actors, mir, K,
     get quality() { return qName; },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };
