@@ -38,6 +38,7 @@ mat('panel', '#f4f1e8', 0.42); mat('door', '#fae7b4', 0.4); mat('edge_dark', '#8
 mat('counter', '#fbfaf6', 0.16); mat('cabinet', '#dcc29a', 0.5); mat('mirror', '#f2f5f6', 0.2, 1.0)
 mat('white_plastic', '#f6f6f3', 0.3); mat('dark_plastic', '#3c4347', 0.4); mat('paper', '#fbfaf5', 0.9)
 mat('soap', '#8fd0c4', 0.25); mat('pot', '#e9e2d4', 0.55); mat('leaf', '#5f9a56', 0.6); mat('leaf_b', '#7db36a', 0.6); mat('soil', '#4a3b2f', 0.95)
+mat('entry', '#e3cfa6', 0.45)
 mat('ind_free', '#35a868', 0.45); mat('ind_busy', '#d8503f', 0.45); mat('ind_mark', '#ffffff', 0.5)
 
 # ───────────────────────── 덩어리
@@ -157,6 +158,12 @@ def room():
     for x in ((WX0 + WX1) / 2,): box('alu', x - 0.02, x + 0.02, Y1 + 0.025, Y1 + 0.085, WZ0, WZ1, 0.004)
     obj([(WX0, Y1 + 0.06, WZ0), (WX1, Y1 + 0.06, WZ0), (WX1, Y1 + 0.06, WZ1), (WX0, Y1 + 0.06, WZ1)], [(0, 1, 2, 3)], 'frost', 'frost')
     box('sill', WX0 - 0.08, WX1 + 0.08, Y1 - 0.1, Y1 + 0.06, WZ0 - 0.04, WZ0, 0.012)
+    # 들어오는 문(복도 쪽 벽): 문틀 · 문짝 · 손잡이
+    dx0, dx1 = 0.55, 1.5
+    for (p0, p1, q0, q1) in ((dx0 - 0.06, dx0, 0, 2.11), (dx1, dx1 + 0.06, 0, 2.11), (dx0 - 0.06, dx1 + 0.06, 2.05, 2.11)): box('alu', p0, p1, Y0 - 0.01, Y0 + 0.035, q0, q1, 0.005)
+    box('entry', dx0 + 0.004, dx1 - 0.004, Y0 - 0.01, Y0 + 0.022, 0.006, 2.046, 0.006)
+    box('steel', dx0 + 0.02, dx1 - 0.02, Y0 + 0.02, Y0 + 0.026, 0.01, 0.26, 0.003)
+    tube('chrome', [(dx0 + 0.1, Y0 + 0.022, 0.92), (dx0 + 0.1, Y0 + 0.075, 0.92), (dx0 + 0.1, Y0 + 0.075, 1.2), (dx0 + 0.1, Y0 + 0.022, 1.2)], 0.011, 10, smooth=5)
     # 천장 조명 판
     for (x, y) in LAMPS:
         box('alu', x - 0.33, x + 0.33, y - 0.33, y + 0.33, H - 0.022, H + 0.01, 0.004)
@@ -311,6 +318,7 @@ for o in OBJ.values(): o.data.calc_loop_triangles(); tris += len(o.data.loop_tri
 SPOTS = {
     'room': [X0, X1, Y0, Y1, H],
     'kid': [-0.75, 1.0, 0.12], 'cam': [0.2, -1.35, 1.62], 'cam_look': [-0.05, 3.5, 1.0],
+    'stall_front': SYF, 'stall_x0': SX0, 'counter': [X0 + CD, CY0, CY1], 'towel': 3.85, 'dryer': 4.45,
     'stalls': [[SX0 + SW * (k + 0.5), SYF] for k in range(SN)], 'bowls': [[X0 + 0.31, y] for y in BOWLS],
     'window': [WX0, WX1, WZ0, WZ1], 'lamps': [list(l) for l in LAMPS],
     'mirror': [X0 + 0.0235, CY0 + 0.1, CY1 - 0.1, 0.98, 1.9],

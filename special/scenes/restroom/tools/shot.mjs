@@ -28,7 +28,7 @@ for (const job of jobs) {
   await page.evaluate(([sec, cam, refl, ev]) => { const S = window.__s;
     if (cam) { const c = cam.split(',').map(Number); S.scene.cam.pos.set(c[0], c[2], -c[1]); S.scene.cam.look.set(c[3], c[5], -c[4]); }
     if (refl) S.scene.reflU.uReflK.value = +refl;
-    if (ev) new Function('S', ev)(S.scene);
+    if (ev) { const [pre, post] = ev.split('@@'); if (pre) new Function('S', pre)(S.scene); if (post) { S.run(0.1); new Function('S', 'run', post)(S.scene, S.run); } }
     S.run(+sec || 0.05); }, [sec, process.env.CAM || '', process.env.REFL || '', process.env.EVAL || '']);
   await page.waitForTimeout(1600);   // 처음의 가림막이 다 걷힌 뒤에 찍는다
   await page.screenshot({ path: path.join(out, name + '.jpg'), type: 'jpeg', quality: 90, timeout: 240000 });
