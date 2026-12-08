@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv4 #45 졸업 미션 — Lv3 mission3.html 판형 계승, M트랙 금 · Lv4 졸업장 겸
+     ★미션 글 = 화면 PSG45 그대로(생성기 ws/gen_mission4.js) · 사건 네 줄 = 화면 EVT45.
+     ★① 사건 네 줄 차례 번호 + 따옴표 줄 말한 사람 2 ② 그림 둘 보고 지금 일 옮겨 쓰기 ③ 가족에게 묻기 ④ 졸업장 · 부모안내(Lv4 에서 뗀 것 6줄) · 정답. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 12mm 14mm 10mm 14mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --primary:#F59F00; --primary-light:#FFF3DB; --border:#F1DEB0; --subtext:#888780; --text:#1f2430; }
+  body { font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #C98A00; padding-bottom: 6px; }
+  .brand { font-size: 13px; font-weight: 700; color: #8A5A00; }
+  .brand .lv { background: #C98A00; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 70px; margin: 0 4px; }
+  .cert { margin-top: 8px; background: #FFF6E0; border: 2px solid #C98A00; border-radius: 12px; padding: 7px 14px; text-align: center; }
+  .cert .big { font-size: 20px; font-weight: 800; color: #8A5A00; letter-spacing: 1px; }
+  .cert .sub { font-size: 11px; color: #9a7a35; margin-top: 1px; }
+  .board { margin-top: 5px; display: grid; grid-template-columns: repeat(23, 1fr); gap: 3px; }
+  .board .d { aspect-ratio: 1; border: 1.5px solid; border-radius: 50%; font-size: 7.5px; display: flex; align-items: center; justify-content: center; }
+  .board .d.last { border: 2px solid #C98A00; color: #8A5A00; font-weight: 800; background: #fff; }
+  .legend { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+  .legend .bd { font-size: 9.5px; border: 1.5px solid; border-radius: 99px; padding: 0 7px; }
+  .b1 { background:#E7F5FF; border-color:#74C0FC; color:#1971C2; }
+  .b2 { background:#F3F0FF; border-color:#B197FC; color:#6741D9; }
+  .b3 { background:#EBFBEE; border-color:#8CE99A; color:#2B8A3E; }
+  .b4 { background:#FFF4E6; border-color:#FFC078; color:#D9480F; }
+  .b5 { background:#FFF9DB; border-color:#FFD43B; color:#B08900; }
+  .seed { margin-top: 7px; background: #FFF0CC; border: 2px solid #C98A00; border-radius: 12px; padding: 7px 14px; display: flex; align-items: center; gap: 12px; }
+  .seed .star { font-size: 26px; color: #F59F00; line-height: 1; }
+  .seed .label { font-size: 10px; color: #8A5A00; font-weight: 700; letter-spacing: 1px; }
+  .seed .main { font-size: 16px; font-weight: 800; color: #4d3300; }
+  .seed .main b { color: #C07A00; }
+  h2 { margin-top: 9px; font-size: 13px; color: #8A5A00; display: flex; align-items: center; gap: 7px; }
+  h2 .n { background: #8A5A00; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2 .hint { font-weight: 400; font-size: 10px; color: #888780; }
+  .psg { margin-top: 5px; border: 2px solid #C98A00; border-radius: 12px; background: #FFF6E0; padding: 6px 12px; display: flex; flex-direction: column; gap: 1px; }
+  .psg .by { font-size: 10px; color: #9a7a35; }
+  .psg .ln { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+  .psg .ln .no { width: 19px; height: 18px; flex-shrink: 0; }
+  .psg .ln .no.on { border: 1.5px solid #C98A00; border-radius: 5px; background: #fff; }
+  .psg .ln .s { font-size: 14.5px; font-weight: 800; color: #4d3300; letter-spacing: .3px; }
+  .psg .ln .who { font-size: 10px; color: #8A5A00; white-space: nowrap; margin-left: auto; }
+  .psg .ln .wl { display: inline-block; border-bottom: 1.5px solid #C98A00; width: 60px; height: 15px; }
+  .wbox { margin-top: 5px; border: 1.5px dashed #F59F00; border-radius: 9px; padding: 3px 10px; font-size: 14px; font-weight: 700; color: #8A5A00; text-align: center; }
+  .qrows { margin-top: 5px; display: flex; flex-direction: column; gap: 5px; }
+  .qrow { display: flex; align-items: center; gap: 10px; border: 1.5px solid #e3c887; border-radius: 10px; padding: 3px 12px; background: #FFFCF3; }
+  .qrow .pic { min-width: 120px; display: flex; align-items: center; gap: 3px; }
+  .qrow .em { font-size: 24px; line-height: 1.1; }
+  .qrow .em.sm { font-size: 17px; }
+  .qrow .nt { font-size: 12px; color: #8A5A00; }
+  .qrow .tg { font-size: 10px; font-weight: 800; color: #4d3300; border: 1.5px solid #C98A00; border-radius: 6px; padding: 0 4px; background: #fff; }
+  .qrow .ln2 { flex: 1; border-bottom: 1.5px solid #C98A00; height: 22px; }
+  .fam { margin-top: 5px; border: 1.5px dashed #e3c887; border-radius: 10px; padding: 6px 12px; background: #FFFCF3; display: flex; flex-direction: column; gap: 6px; }
+  .fam .row { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; font-size: 16px; font-weight: 800; color: #4d3300; }
+  .fam .row .lab { font-size: 10.5px; font-weight: 400; color: #888780; min-width: 56px; }
+  .fam .row .lab.ans { margin-left: 14px; min-width: 0; }
+  .fam .row .blank { display: inline-block; border-bottom: 1.5px solid #C98A00; width: 110px; height: 20px; }
+  .fam .row .cir { display: inline-block; border: 1.5px solid #e3c887; border-radius: 99px; padding: 0 10px; background: #fff; }
+  .stampzone { margin-top: 6px; display: flex; gap: 9px; align-items: stretch; }
+  .stampbox { flex: 1.4; border: 2px solid #C98A00; border-radius: 12px; background: #FFF6E0; padding: 7px 10px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .stampbox .ring { width: 44px; height: 44px; border: 2px dashed #C98A00; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #b39355; text-align: center; line-height: 1.3; flex-shrink: 0; }
+  .stampbox .txt { font-size: 12px; color: #4d3300; font-weight: 700; }
+  .stampbox .txt small { display: block; font-weight: 400; font-size: 9.5px; color: #9a7a35; margin-top: 2px; }
+  .stamp5 { flex: 1; border: 2px solid #FFD43B; border-radius: 12px; padding: 7px 10px; background: #FFF9DB; display: flex; align-items: center; gap: 8px; }
+  .stamp5 .ring { width: 38px; height: 38px; border: 2px dashed #FFD43B; border-radius: 50%; flex-shrink: 0; }
+  .stamp5 .t { font-size: 11px; font-weight: 800; color: #8A5A00; }
+  .stamp5 .t small { display: block; font-weight: 400; font-size: 9.5px; color: #9a7a35; }
+  .parent { margin-top: 6px; border-top: 1px dashed #b4b2a9; padding-top: 5px; font-size: 9.5px; color: #888780; line-height: 1.45; }
+  .parent b { color: #5f5e5a; }
+</style>
+  <script src="/kedu_gate.js"></script>
+<script src="/kedu_boxbar.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">K-edu 영어 <span class="lv">Lv4 · 졸업 미션 #45 🏁</span></div>
+    <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+  </div>
+
+  <div class="cert">
+    <div class="big">🏆 Lv4 완주!</div>
+    <div class="sub">지금 하는 일에서 시작해 관찰 일기 단락까지 — 45칸을 모두 지나왔습니다</div>
+    <div class="board"><div class="d b1">1</div><div class="d b1">2</div><div class="d b1">3</div><div class="d b1">4</div><div class="d b1">5</div><div class="d b1">6</div><div class="d b1">7</div><div class="d b1">8</div><div class="d b1">9</div><div class="d b2">10</div><div class="d b2">11</div><div class="d b2">12</div><div class="d b2">13</div><div class="d b2">14</div><div class="d b2">15</div><div class="d b2">16</div><div class="d b2">17</div><div class="d b2">18</div><div class="d b3">19</div><div class="d b3">20</div><div class="d b3">21</div><div class="d b3">22</div><div class="d b3">23</div><div class="d b3">24</div><div class="d b3">25</div><div class="d b3">26</div><div class="d b3">27</div><div class="d b4">28</div><div class="d b4">29</div><div class="d b4">30</div><div class="d b4">31</div><div class="d b4">32</div><div class="d b4">33</div><div class="d b4">34</div><div class="d b4">35</div><div class="d b4">36</div><div class="d b5">37</div><div class="d b5">38</div><div class="d b5">39</div><div class="d b5">40</div><div class="d b5">41</div><div class="d b5">42</div><div class="d b5">43</div><div class="d b5">44</div><div class="d b5 last">🏁</div></div>
+    <div class="legend"><span class="bd b1">① 지금 하고 있어요</span><span class="bd b2">② 계절이 지나가요</span><span class="bd b3">③ 몸과 하루</span><span class="bd b4">④ 자세히 보아요</span><span class="bd b5">⑤ 관찰 일기</span></div>
+  </div>
+
+  <div class="seed">
+    <div class="star">★</div>
+    <div>
+      <div class="label">오늘 진짜 남길 단 하나</div>
+      <div class="main">나는 <b>처음 보는 단락을 읽고, 그림을 보면 지금 일을 말한다.</b></div>
+    </div>
+  </div>
+
+  <h2><span class="n">1</span> 미션 글을 <b>다시 소리 내어 읽고</b>, 네모 칸에 <b>일이 일어난 차례</b>(1 ~ 4)를 써요 <span class="hint">따옴표 줄에는 말한 사람</span></h2>
+  <div class="psg"><div class="by">✏️ Amy 가 쓴 글</div><div class="ln"><span class="no"></span><span class="s">It's a windy day.</span></div><div class="ln"><span class="no"></span><span class="s">Ben and I are in the park.</span></div><div class="ln"><span class="no on"></span><span class="s">Ben is flying a kite.</span></div><div class="ln"><span class="no on"></span><span class="s">The kite is very high.</span></div><div class="ln"><span class="no"></span><span class="s">"Are you running, Ben?"</span><span class="who">누가? <span class="wl"></span></span></div><div class="ln"><span class="no"></span><span class="s">"Yes, I am!"</span><span class="who">누가? <span class="wl"></span></span></div><div class="ln"><span class="no on"></span><span class="s">The kite is in a tree now!</span></div><div class="ln"><span class="no on"></span><span class="s">Ben is climbing the tree.</span></div></div>
+
+  <h2><span class="n">2</span> 그림을 보고 <b>지금 일</b>을 써요 <span class="hint">아래 상자에서 골라 옮겨 써요</span></h2>
+  <div class="wbox">Birds are singing. &nbsp; / &nbsp; Max is eating an apple.</div>
+  <div class="qrows"><div class="qrow"><span class="pic"><span class="em">🌳</span><span class="em sm">🐦🐦🐦</span><span class="nt">♪♫</span></span><span class="ln2"></span></div><div class="qrow"><span class="pic"><span class="em">👦</span><span class="tg">Max</span><span class="em sm">🍎</span></span><span class="ln2"></span></div></div>
+
+  <h2><span class="n">3</span> 가족에게 물어봐요 <span class="hint">빈칸에 동사를 넣어 묻고, 가족의 대답에 동그라미</span></h2>
+  <div class="fam">
+    <div class="row"><span class="lab">내가 묻기</span>Are you <span class="blank"></span>ing? <span class="lab ans">가족 대답</span><span class="cir">Yes, I am.</span> <span class="cir">No, I'm not.</span></div>
+  </div>
+
+  <h2><span class="n">4</span> 졸업장 <span class="hint">이름과 날짜를 쓰고, 도장을 찍거나 그려 넣어요</span></h2>
+  <div class="stampzone">
+    <div class="stampbox">
+      <div class="ring">도장<br>자리</div>
+      <div class="txt">위 학생은 Lv4 45칸을 모두 마쳤습니다
+        <small>이름 ______________ / 날짜 ______________ / 확인 ______________</small>
+      </div>
+    </div>
+    <div class="stamp5">
+      <div class="ring"></div>
+      <div class="t">계단참⑤ 도장<small>「관찰 일기」 #37 ~ #45</small></div>
+    </div>
+  </div>
+
+  <div class="parent">
+    <b>학습 안내</b> · 이 활동지는 Lv4의 <b>졸업장</b>입니다. 아이는 지난 45칸에서 다음을 뗐습니다.
+    ① <b>5~8문장 단락 25편</b>을 스스로 읽고 내용 확인 ② <b>지금 하는 일</b> — am · is · are + ing
+    ③ <b>Are you ~ing?</b> / I'm not ~ing ④ <b>늘 하는 일과 지금 하는 일 가르기</b>(every day · always · often ↔ now)
+    ⑤ <b>작은 말</b> in · on · and · very · to · have · at · 's · too · for ⑥ <b>단어 약 800</b>.
+    오늘 미션 글은 <b>화면에서 처음 본 단락</b>입니다(단어는 모두 배운 단어). 일의 차례와 누가 말했는지까지 가렸다면 크게 칭찬해 주세요.
+    <b>지난 일(-ed)은 Lv5 에서</b> — 미리 가르치지 마세요.
+    이 종이는 <b>보고 옮겨 쓰는</b> 활동입니다. 받아쓰기로 확인하지 마세요. 화면 결과의 「한 번 더 보면 좋은 칸 하나」는 안 해도 다음으로 넘어가도 됩니다.<br>
+    <b>정답</b> · ① 차례 — 셋째 줄 <b>1</b> · 넷째 줄 <b>2</b> · 일곱째 줄 <b>3</b> · 여덟째 줄 <b>4</b> / 말한 사람 — 다섯째 줄 <b>Amy</b> · 여섯째 줄 <b>Ben</b> · ② 새 그림 <b>Birds are singing.</b> · Max 그림 <b>Max is eating an apple.</b> · ③ 가족의 대답 그대로
+  </div>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
