@@ -7,7 +7,7 @@
          군포(갓난아기·죽은 사람 몫) · 이름 없는 임명장으로 양반 되기 · 땅을 잃고 떠나는 이웃(내가 넓힌 만큼 누군가는 잃는다).
    좌표: x 동쪽(+), z 남쪽(+). 서쪽 우리 마을 → 가운데 들 → 동쪽 읍내 → 고개 너머 이웃 고을 장. 남쪽 강과 포구. */
 import * as THREE from 'three';
-import { $, clamp, lerp, dist, rng, stage, sunLight, M, box, cyl, at, flatMaker, skyDome, ringsFx, people, tone, noise, resumeAudio, sayLine, overlay, controls, followCam, edgeGoal, overBar, runLoop, loadArt, art as kitArt, artGeo, artMat, artInst as kitInst, scatter, missions } from '../scene/kit.js?v=5';
+import { $, clamp, lerp, dist, rng, stage, sunLight, M, box, cyl, at, flatMaker, skyDome, ringsFx, people, tone, noise, resumeAudio, sayLine, overlay as kitOverlay, controls, followCam, edgeGoal, overBar, runLoop, loadArt, art as kitArt, artGeo, artMat, artInst as kitInst, scatter, missions } from '../scene/kit.js?v=5';
 /* (예전 민짜 모델 묶음 people·nature·build·props·market·night·farm·farmset 은 이제 읽지 않는다 — 모두 구워 입힌 묶음 f*.glb 로 바뀜) */
 import { beastKit } from './beasts.js?v=3';
 import { makeLand, dikes, hAt, lineDist, STREAM } from './land.js?v=2';
@@ -19,10 +19,14 @@ await loadBaked('fhouse', 'ftown', 'ffolk', 'fbeasts', 'fyard', 'fprops');
    tools/blender/make_fplaces.py · make_fplaces2.py. 못 읽으면 B1 이 null 을 돌려주어 예전 도형이 그대로 선다(놀이는 같다) */
 await Promise.allSettled([loadBaked('fplaces'), loadBaked('fplaces2')]);
 import { folkKit } from './folk.js?v=3';
-import { GENS, CLOTH_GUNPO, STARTS, FAMILY0, EDU_NEED, ageOf, jobDefault, heirSkill, famCard, readLine, writeLine, JOB_ORDER, HWA_PAY } from './house.js?v=6';
+import { GENS, CLOTH_GUNPO, STARTS, FAMILY0, EDU_NEED, ageOf, jobDefault, heirSkill, famCard, readLine, writeLine, JOB_ORDER, HWA_PAY } from './house.js?v=7';
 import { GEN2_OPEN_YEARS, FAMILY2, G2_IDS, SKILL2, NB2, PRICE2, GOODS, TRUST, JANG, JANG_NAME, JANG_DAYS, jangHtml, choiceCard, HWA, C4, FAMINE, LEARN, C_NAME, compareCard, talkCard } from './gen2.js?v=2';
 import { GEN3_OPEN_YEARS, FAMILY3, BABY3, SKILL3, NB3, PRICE3, HWAN3, SAND, DOC, D3_NAME, H3LINE, N3LINE, sandPanel, docPanel, gunpoBars, PET, RISE, TAG1862, END8, endOf, jokboHtml } from './gen3.js?v=3';
-import { SOK, RUN_OK, MW, MW_T, DUES, YB, SANP, H6, MADE6, SAN_LINE, SAN_SAY, SAN_FOLK } from './start6.js?v=1';   /* A 차례 6: 출발 넷(노비 · 가난한 양반)과 산골 */   /* 3대 · 세도 정치 때(A 차례 4) */   /* 2대 · 정조 임금 때(A 차례 2) */   /* 「한 집안 백 년」 틀: 시절 · 출발 · 식구 · 집안 기록 */
+import { SOK, RUN_OK, MW, MW_T, DUES, YB, SANP, H6, MADE6, SAN_LINE, SAN_SAY, SAN_FOLK, MINE, MINE_LINE, MINE_SAY } from './start6.js?v=2';   /* A 차례 6: 출발 넷(노비 · 가난한 양반)과 산골 */   /* 3대 · 세도 정치 때(A 차례 4) */   /* 2대 · 정조 임금 때(A 차례 2) */   /* 「한 집안 백 년」 틀: 시절 · 출발 · 식구 · 집안 기록 */
+import { meet } from '../core/bigdogam.js';   /* 채우기 2: 큰 판 도감(사람 · 물건 · 곳) */
+import { fiveHtml, trailRow, writeTrail, DG } from './keep.js?v=1';   /* 채우기 2: 끝 화면 다섯 칸 · 족보 한 줄 · 도감 표 */
+/* 덮개: kit 의 overlay 는 「.marks」가 있으면 족보 줄(kworld_scene_trail)을 저절로 남긴다 — 해마다 · 대마다 줄이 쌓이던 것을 막고, 3대 끝에 한 줄만 직접 남긴다(keep.js writeTrail) */
+const overlay = (html, btn, fn) => kitOverlay(html.replace(/class="marks"/g, 'class="marks fm"'), btn, fn);
 const art = (n, tints, o) => (typeof n === 'string' && BAKED[n] ? bakedMesh(n, o) : kitArt(n, tints, o));
 const artInst = (sc, n, list, tints, o) => (typeof n === 'string' && BAKED[n] ? bakedInst(sc, n, list, o) : kitInst(sc, n, list, tints, o));
 const geoOf = (n) => (BAKED[n] ? BAKED[n].geo : artGeo(n)), matOf = (n) => (BAKED[n] ? BAKED[n].mat : artMat);   /* 벼·볏단처럼 직접 InstancedMesh 를 짓는 것용 */
@@ -438,7 +442,7 @@ const tagBox = $('tags'), tags = Array.from({ length: 16 }, () => { const d = do
    말풍선: 다가가면 돌아보고 한마디(처지·철·내 형편에 따라 다름) · 양반은 등을 돌림 · 부역엔 이웃도 나옴 · 쌀 꾸어 준 이웃은 품앗이를 옴 · 논을 사들인 이웃은 싸늘 · 개와 닭 */
 const talkBox = $('tags'), talks = Array.from({ length: 7 }, () => { const d = document.createElement('div'); d.className = 'talk'; talkBox.appendChild(d); return d; }), TALKERS = [];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-function talk(m, text, sec = 3.4, h = 3.3) { if (!m || !text) return; if (!TALKERS.includes(m)) TALKERS.push(m); m._talk = { text, t: sec, h }; if (dist(S.px, S.pz, m.position.x, m.position.z) < 30) tone(520 + Math.random() * 200, 700, 0.06, 'triangle', 0.05); }
+function talk(m, text, sec = 3.4, h = 3.3) { if (!m || !text) return; dgTalk(m); if (!TALKERS.includes(m)) TALKERS.push(m); m._talk = { text, t: sec, h }; if (dist(S.px, S.pz, m.position.x, m.position.z) < 30) tone(520 + Math.random() * 200, 700, 0.06, 'triangle', 0.05); }
 const nbCount = (k) => plots.filter((p) => p.farmer === k && p.kind === 'paddy').length;
 function nbLine(n) { const k = n.k, sn = S.season, my = paddies().length, his = nbCount(k);
   if (G3()) { const g = (S.greet3 || {})[k]; if (g && g.t && !g.done) { g.done = 1; return g.t; }   /* 3대: 이웃 손자의 첫인사 — 2대 흉년에 곳간을 열었나 */
@@ -552,7 +556,7 @@ function newGame() { R = rng(seed0 * 7 + 11); document.body.classList.remove('ni
   for (const p of plots) { p.owner = p.owner0; p.farmer = p.owner0 === 'lord' ? null : p.owner0; p.rent = null; p.keep = false; resetPlot(p);
     if (p.owner0 === 'me' && p.kind === 'paddy' && (S.start === 'sojak' || S.start === 'nobi' || (S.start === 'yangban' && ybN++ > 0))) { p.owner = 'lord'; p.farmer = 'me'; p.rent = 'half'; p.keep = true; } }   /* 노비: 주인댁 논 둘을 반씩 · 가난한 양반: 우리 논 하나 + 빌린 논 하나 */   /* 남의 땅 짓는 집: 우리 논 둘이 양반댁 논(반씩)으로 — 텃밭은 그대로 */
   for (const k in NB) { const n = NB[k]; n.name = n.name0; n.coin = k === 'B' ? 80 : 20; n.method = 'jik'; n.gone = false; n.trouble = false; n.rel = 0; n.helpY = 0; n.chatT = 0; n.cheer = 0; n.mesh.visible = true; if (n.house) n.house.visible = true; n.x = n.home[0]; n.z = n.home[1]; }
-  Object.assign(S, { t: 0, st: 0, year: 1, season: 0, px: HOME[0], pz: HOME[1] + 2, rice: 2, coin: 10, tob: 0, debt: 0, favor: 1, ox: false, yangban: false, knowMo: false, nursery: false, bo: 0, carry: null, taxDue: 0, taxPaid: false, drought: false, good: false, workT: 0, log: [], lost: [], gone: [], goals: [], servant: null, labor: 0, nobi: false, fled: false, nobiNB: [], slow: 0, flogN: 0, dutyN: 0, seizedN: 0, seizedOx: false, hwan: 0, duty: null, aj: null, debtY: 0, seenTown: 0, clothY: 0, nextY: 0, portY: 0, tobY: 0, rentY: 0, boughtY: 0, stats: { rented: 0, bought: 0, helped: 0, mo: 0, farMarket: 0 } });
+  Object.assign(S, { t: 0, st: 0, year: 1, season: 0, px: HOME[0], pz: HOME[1] + 2, rice: 2, coin: 10, tob: 0, debt: 0, favor: 1, ox: false, yangban: false, knowMo: false, nursery: false, bo: 0, carry: null, taxDue: 0, taxPaid: false, drought: false, good: false, workT: 0, log: [], lost: [], gone: [], goals: [], servant: null, labor: 0, nobi: false, fled: false, nobiNB: [], slow: 0, flogN: 0, dutyN: 0, dutyFamN: 0, seizedN: 0, seizedOx: false, hwan: 0, duty: null, aj: null, debtY: 0, seenTown: 0, clothY: 0, nextY: 0, portY: 0, tobY: 0, rentY: 0, boughtY: 0, stats: { rented: 0, bought: 0, helped: 0, mo: 0, farMarket: 0 } });
   Object.assign(S, { meName: null, meGirl: false, meSkill: null, meSkillT: '', meAge: 0, label1: '', c1: null, c2: null, ships: [], seenPort: 0, trusted: 0, trustDue: 0, farmOnly: false, tradeGain: 0, tradeGainAll: 0, tradeBuy: 0, tradeSold: 0, tradeLost: 0, passedY: 0, crossed: 0, passPick: null, rainOn: false, boriSownY: 0, boriY: 0, boriAll: 0, porter: null, nbNames: null, y2: [] });
   Object.assign(S, { c3: null, c4: null, c5: null, hwaReg: 0, hwaLift: 0, hwaDress: 0, hwaPay: 0, stoneSkill: false, hwaSeen: 0, payShown: 0, hwaFam: null, stoneFam: null, learn: null, sawTal: 0, sawJeon: 0, talGood: 0, shop: 0, shopTill: 0, shopAll: 0, memory: null, ration: 0, knocks: null, gaveN: 0, kingNews: 0, cheerY: 0, g1duty: null, choiceKind: null, rhyGoodJob: 0 });
   Object.assign(S, { d1: null, d2: null, d3: null, label2: '', elder: null, mem2: null, greet3: null, grudge: 0, hwanSack: 0, hwanGot: null, sandDone: 0, sandLeft: null, sandMiss: 0, sandHelp: 0, sandWho: null, docRows: null, docDone: 0, docFound: 0, docMiss: 0, docSaved: 0, docTax: null, gunpoBill: 0, gunpoPaid: 0, shareEach: 0, shareGot: null, shareIn: 0, y3: [], baby: null, seenLine: 0, donghak: 0, seenEmpty: 0, houseLabel3: '', leaveT: 0 });   /* 3대 */
@@ -566,7 +570,7 @@ function newGame() { R = rng(seed0 * 7 + 11); document.body.classList.remove('ni
 function resetPlot(p) { p.sow = 'none'; p.weed = 0; p.grow = 0; p.ripe = false; p.cut = false; p.dead = false; p.stub = false; p.weedBad = false; p.yield = 0; }
 
 /* ───── 중간 저장(준호 11-19): 철이 바뀔 때마다 이 기기에 적어 둔다 → 첫 화면 「이어서 하기」 ───── */
-const SAVE_KEY = 'kworld_farm_save_v2', OLD_SAVE_KEY = 'kworld_farm_save_v1', S_KEYS = ['gen', 'start', 'cloth', 'fam', 'famLast', 'famPrevJip', 'year', 'season', 'rice', 'coin', 'tob', 'debt', 'favor', 'ox', 'yangban', 'knowMo', 'nursery', 'bo', 'taxDue', 'taxPaid', 'drought', 'good', 'droughtYears', 'goodYear', 'log', 'lost', 'gone', 'servant', 'labor', 'soldY', 'harvY', 'lordY', 'stats', 'clothY', 'nextY', 'portY', 'tobY', 'rentY', 'boughtY', 'goals', 'taxOnTime', 'boY', 'oxY', 'ybY', 'tripY', 'seenTown', 'debtY', 'nobi', 'fled', 'nobiNB', 'slow', 'flogN', 'dutyN', 'seizedN', 'seizedOx', 'hwan',
+const SAVE_KEY = 'kworld_farm_save_v2', OLD_SAVE_KEY = 'kworld_farm_save_v1', S_KEYS = ['gen', 'start', 'cloth', 'fam', 'famLast', 'famPrevJip', 'year', 'season', 'rice', 'coin', 'tob', 'debt', 'favor', 'ox', 'yangban', 'knowMo', 'nursery', 'bo', 'taxDue', 'taxPaid', 'drought', 'good', 'droughtYears', 'goodYear', 'log', 'lost', 'gone', 'servant', 'labor', 'soldY', 'harvY', 'lordY', 'stats', 'clothY', 'nextY', 'portY', 'tobY', 'rentY', 'boughtY', 'goals', 'taxOnTime', 'boY', 'oxY', 'ybY', 'tripY', 'seenTown', 'debtY', 'nobi', 'fled', 'nobiNB', 'slow', 'flogN', 'dutyN', 'dutyFamN', 'seizedN', 'seizedOx', 'hwan',
   /* 2대 */ 'meName', 'meGirl', 'meSkill', 'meSkillT', 'meAge', 'label1', 'c1', 'c2', 'ships', 'seenPort', 'trusted', 'trustDue', 'farmOnly', 'tradeGain', 'tradeGainAll', 'tradeBuy', 'tradeSold', 'tradeLost', 'passedY', 'crossed', 'passPick', 'boriSownY', 'boriY', 'boriAll', 'porter', 'nbNames', 'y2',
   /* 2대 셋째~다섯째 해 */ 'c3', 'c4', 'c5', 'hwaReg', 'hwaLift', 'hwaDress', 'hwaPay', 'stoneSkill', 'hwaSeen', 'payShown', 'hwaFam', 'stoneFam', 'learn', 'sawTal', 'sawJeon', 'talGood', 'shop', 'shopTill', 'shopAll', 'memory', 'ration', 'knocks', 'gaveN', 'kingNews', 'cheerY', 'g1duty',
   /* 3대 */ 'd1', 'd2', 'd3', 'label2', 'elder', 'mem2', 'greet3', 'grudge', 'hwanSack', 'hwanGot', 'sandDone', 'sandLeft', 'sandMiss', 'sandHelp', 'sandWho', 'docRows', 'docDone', 'docFound', 'docMiss', 'docSaved', 'docTax', 'gunpoBill', 'gunpoPaid', 'shareEach', 'shareGot', 'shareIn', 'y3', 'baby', 'seenLine', 'donghak', 'seenEmpty', 'houseLabel3',
@@ -881,14 +885,19 @@ const letters = () => (S.fam || []).filter((m) => m.edu >= EDU_NEED).length + (G
 const famHome = (i) => (S.san ? [SAN_HOMEP[0] - 7 + i * 3.2, SAN_HOMEP[1] + 3] : [HOME[0] - 5 + i * 3.2, HOME[1] + 7]);
 function famPlace() { for (const k in FAM_M) FAM_M[k].visible = (S.fam || []).some((m) => m.id === k); (S.fam || []).forEach((m, i) => { const st = famSt[m.id], h = famHome(i); st.x = h[0]; st.z = h[1]; st.p = null; st.work = 0; st.sold = false; st.acts = 0; FAM_M[m.id].position.set(st.x, 0, st.z); FAM_M[m.id].rotation.y = 0; }); }
 const famCtx = () => { const hwa = G2() && S.year === 3 && S.season === 1 && S.c3 === 'fam'; return { year: S.year, open: OPEN(), season: S.season, paddies: paddies().length, field: !!myField(), ox: S.ox, hwa, san: !!S.san, yb: YB1(), order: S.san ? ['hwajeon', 'bae', 'jip'] : hwa ? [...JOB_ORDER, 'hwa'] : JOB_ORDER }; };
+/* 부역 나갈 식구: 열다섯 살이 된 큰아들(장정) — 앓는 식구는 빼고 · 다 큰 아들이 없는 해는 「나」 혼자 나간다(예전 그대로).
+   처음엔 짝도 보냈는데 1대 자동 판의 끝이 뒤집혀(가만히 → 노비) 무게를 줄였다(채우기 2 · README) */
+const dutyYear = () => (S.gen || 1) === 1 && !S.yangban && !S.ybBorn && !SLV() && !S.san;
+function awayPick() { return (S.fam || []).filter((m) => !m.ill && !m.girl && m.id !== 'sun' && m.role !== 'sp' && ageOf(m, S.year) >= 15).sort((a, b) => b.age0 - a.age0)[0] || null; }
 function openFam() { const sn = S.season; S.famKey = S.year * 10 + sn; S.mode = 'family'; let ill = null;
   if (!(S.year === 1 && sn === 0) && R() < [0.06, 0.1, 0.06, 0.16][sn] * (S.famPrevJip ? 0.5 : 1) * (G2() && S.cheerY === S.year ? 0.5 : 1)) { ill = S.fam[Math.floor(R() * S.fam.length)]; ill.ill = true; }   /* 식구가 앓으면 그 철은 일손이 하나 빈다 */
-  const c = famCtx(); for (const m of S.fam) if (!m.ill) m.job = jobDefault(m, c);   /* 앓은 식구는 골라 둔 일을 그대로 두고 쉰다 */
+  const away = sn === 1 && dutyYear() ? awayPick() : null; if (away) away.away = true;   /* 채우기 2(A-5): 1대 여름 부역 — 다 큰 식구 하나가 이번 철엔 없다(난수를 쓰지 않는다) */
+  const c = famCtx(); for (const m of S.fam) if (!m.ill && !m.away) m.job = jobDefault(m, c);   /* 앓은 식구 · 부역 나간 식구는 골라 둔 일을 그대로 두고 쉰다 */
   for (const k in famSt) { famSt[k].sold = false; famSt[k].acts = 0; famSt[k].work = 0; }
-  const last = [S.famLast ? '지난 철 — ' + S.famLast : '', ill ? `🤒 ${ill.name}이 앓아누웠다 — 이번 철은 일손이 하나 빈다` : ''].filter(Boolean).join('<br>');
+  const last = [S.famLast ? '지난 철 — ' + S.famLast : '', ill ? `🤒 ${ill.name}이 앓아누웠다 — 이번 철은 일손이 하나 빈다` : '', away ? `🚧 <b>이번 철 — ${away.name}${jo2(away.name, '이', '가')} 부역에 나간다 · 일손 하나가 빈다</b> (관아가 부른 길 닦기 — 품삯은 없다)` : ''].filter(Boolean).join('<br>');
   famCard($('fam'), { title: `${GEN().short} ${S.gen || 1}대 · ${S.year}번째 해 · ${SEASONS[sn]}`, last, fam: S.fam, ctx: c, onDone: () => { S.mode = 'play'; refreshTasks(); hud(); }, me: GL() ? `나 — <b>${S.meName}</b> ${S.meAge + S.year - 1}살 · 첫 솜씨 ${S.meSkillT} — ${(G3() ? SKILL3 : SKILL2)[S.meSkill] || ''} · ${G2() && S.year === 3 && sn === 1 && S.c3 === 'go' ? '이번 여름은 <b>화성 쌓는 터</b>에서 일한다(김매기는 식구에게)' : '가장 급한 일에 직접 붙는다'}` : me6() }); }
 function famSettle() { const sn = S.season, out = []; S.famSettled = S.famKey; S.famPrevJip = false;
-  for (const m of S.fam) { const st = famSt[m.id], j = m.job; if (m.ill) { m.ill = false; out.push(`${m.name} 앓음`); continue; } if (!j) continue; m.did[j] = (m.did[j] || 0) + 1; const kid = ageOf(m, S.year) < 15;
+  for (const m of S.fam) { const st = famSt[m.id], j = m.job; if (m.ill) { m.ill = false; out.push(`${m.name} 앓음`); continue; } if (m.away) { m.away = false; S.dutyFamN = (S.dutyFamN || 0) + 1; out.push(`${m.name} 부역(품삯 없음)`); continue; } if (!j) continue; m.did[j] = (m.did[j] || 0) + 1; const kid = ageOf(m, S.year) < 15;
     if (j === 'bae') { const n = (sn === 3 ? 2 : 1) + (GL() && S.meSkill === 'bae' ? 1 : 0); S.cloth = (S.cloth || 0) + n; out.push(`${m.name} 베 ${n}필`); }
     else if (j === 'so' && !S.ox) out.push(`${m.name} 소를 잃어 집일을 거들었다`);
     else if (j === 'so') { const n = sn < 2 ? 4 : 2; S.coin += n; out.push(`${m.name} 소 빌려주고 ${n}냥`); }
@@ -912,6 +921,7 @@ function famUpdate(dt) { if (!S.fam) return; const claimed = new Set(), sn = S.s
   S.fam.forEach((m, i) => { const st = famSt[m.id], mesh = FAM_M[m.id]; if (!st || !mesh) return; const kid = ageOf(m, S.year) < 15, slow = kid ? 1.5 : 1; let tgt = famHome(i), act = null, pose = null;
     const plotJob = (list, need) => { let p = st.p && list.includes(st.p) && need(st.p) && !claimed.has(st.p.id) ? st.p : list.find((q) => need(q) && !claimed.has(q.id)); if (!p) { st.p = null; return; } claimed.add(p.id); st.p = p; tgt = [p.x0 + 3 + i * 2.4, p.z0 + p.d - 4]; act = { need: [12, 9, 12][sn] * slow, kind: ['plant', 'weed', 'cut'][sn], fn: () => famDoPlot(m, p) }; };
     if (m.ill) { const d6 = S.san ? SAN_DOOR : DOOR; tgt = [d6[0] + 1.2 + i * 1.2, d6[1] + 1.6]; }
+    else if (m.away) { tgt = [DUTY[0] - 4 + i * 1.6, DUTY[1] + 3]; pose = 'dig'; }   /* 부역: 마을 앞 큰길에서 길을 닦는다 */
     else if (m.job === 'non' && sn <= 2) plotJob(paddies(), (p) => (sn === 0 ? p.sow === 'none' : sn === 1 ? p.sow !== 'none' && !p.dead && p.weed < (p.sow === 'jik' ? (S.st > SLEN[1] * 0.5 ? 2 : 1) : 1) : (p.ripe && !p.cut) || (GL() && S.st > SLEN[2] * 0.6 && p.cut && !p.barley && !p.dead && !(p.bRow && p.bRow.some((v) => v > 0)) && !paddies().some((q) => q.ripe && !q.cut))));   /* 2대 가을: 다 거둔 뒤, 가을이 깊으면 보리도 뿌린다(먼저 내 손으로 뿌려 보게 · 내가 뿌리던 논은 그대로 둔다) */
     else if (m.job === 'bat' && sn <= 2) { const f = myField(); if (f) plotJob([f], (p) => (sn === 0 ? p.sow === 'none' : sn === 1 ? p.sow !== 'none' && p.weed < 1 : p.ripe && !p.cut)); }
     else if (m.job === 'hwajeon' && S.san) { if (sn <= 2) { const r6 = sanFam(m, st, i, slow, claimed); if (r6) { tgt = r6.tgt; act = r6.act; } } }   /* 산골: 뙈기밭 일 */
@@ -928,7 +938,7 @@ function famUpdate(dt) { if (!S.fam) return; const claimed = new Set(), sn = S.s
     else if (act) { st.work += dt; pose = act.kind; if (st.work >= act.need) { st.work = 0; act.fn(); } }
     mesh.position.set(st.x, gy(st.x, st.z), st.z); mesh.rotation.y += Math.atan2(Math.sin(st.face - mesh.rotation.y), Math.cos(st.face - mesh.rotation.y)) * Math.min(1, dt * 8);
     walkAnim(mesh, S.t * 9 + i, mv); workPose(mesh, mv ? null : pose, S.t + i, dt);
-    st.cool -= dt; if (st.cool <= 0 && dist(S.px, S.pz, st.x, st.z) < 5 && !(Math.abs(S.t - (S.famTalkT ?? -99)) < 3.6)) { st.cool = 18; S.famTalkT = S.t; talk(mesh, m.ill ? '콜록… 이번 철은 미안해요.' : pick(FAM_LINE[m.job] || ['…']), 3.4, (m.sc < 0.9 ? 2.8 : 3.3) + gy(st.x, st.z)); } }); }
+    st.cool -= dt; if (st.cool <= 0 && dist(S.px, S.pz, st.x, st.z) < 5 && !(Math.abs(S.t - (S.famTalkT ?? -99)) < 3.6)) { st.cool = 18; S.famTalkT = S.t; talk(mesh, m.ill ? '콜록… 이번 철은 미안해요.' : m.away ? '관아 길 닦기에 끌려 나왔어요. 품삯은 없대요…' : pick(FAM_LINE[m.job] || ['…']), 3.4, (m.sc < 0.9 ? 2.8 : 3.3) + gy(st.x, st.z)); } }); }
 
 /* ───── 2대 · 정조 임금 때(A-8 · A-14 차례 2) — 포구 큰 장 · 배 · 장사 · 보리 ───── */
 const jo2 = (w, a, b) => { const c = (w || '').charCodeAt((w || '').length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? a : b; };
@@ -1537,23 +1547,26 @@ function end8Screen() { const { line, g1, g2, own, e, tag } = end3Rec(), h3 = he
     assets: { own, farm: S.fled ? 0 : paddies().length, ox: S.ox, coin: S.coin, debt: S.debt, favor: S.favor, letters: letters(), yangban: S.yangban, fled: !!S.fled, shop: !!S.shop, san: !!S.san, freed: S.freed || null },
     choices: { d1: S.d1, d2: S.d2, d3: S.d3, d4: S.d4, d5: S.d5 }, pet: { names: S.petNames || 0, ok: !!S.petOk }, raid: S.raid || null, years: Y.map((y) => ({ y: y.y, coin: y.coin, rice: y.rice, debt: y.debt, favor: y.favor, c: y.c, goal: y.goal })), end: { k: e.k, name: e.name, tag, tagK: S.d5 || null } };
   line.gens = line.gens.filter((g) => g.gen !== 3); line.gens.push(rec); line.end = { k: e.k, name: e.name, ic: e.ic, tag, tagK: S.d5 || null, san: !!S.san, at: rec.at, labels: [g1 ? g1.label : '', g2 ? g2.label : '', rec.label], names: ['나', g2 && g2.me ? g2.me.name : (g1 && g1.heir ? g1.heir.name : ''), nm] };
-  line.past = [{ ...line.end }, ...(line.past || [])].slice(0, 5); writeLine(line); clearSave(); S.endRec = { e, tag }; S.mode = 'g3card'; SFX[e.k === 'tenant' || e.k === 'leave' ? 'sad' : 'win']();
-  const why = [g1 ? `1대 · 영조 임금 때 — 「${g1.label}」: ${did1(g1)}` : '', g2 ? `2대 · 정조 임금 때 — 「${g2.label}」: ${did2(g2)}` : '', `3대 · 세도 정치 때 — ${did3()}`, `<b>${e.rule}</b>`].filter(Boolean);
+  line.past = [{ ...line.end }, ...(line.past || [])].slice(0, 5); line.seen = [...new Set([...(line.seen || []), ...line.past.map((x) => x.k).filter(Boolean), e.k])];   /* 채우기 2: 본 끝(다음에 열린 것 칸) */
+  { const runK = (g1 && g1.at) || rec.at; if (line.trailRun !== runK) { line.trailRun = runK; writeTrail(trailRow({ g1, g2, rec, e, tag, own, letters: letters(), san: !!S.san })); } }   /* 족보 한 줄 — 한 집안 한 판에 한 번(다시 열어도 또 쌓이지 않는다) */
+  writeLine(line); clearSave(); S.endRec = { e, tag }; S.mode = 'g3card'; SFX[e.k === 'tenant' || e.k === 'leave' ? 'sad' : 'win']();
+  const ORD = ['sojak', 'jajak', 'nobi', 'yangban'], alt = ORD[(ORD.indexOf((g1 || {}).start || S.start) + 1) % ORD.length];
+  const five = fiveHtml({ line, g1, g2, e, tag, d: { d1: S.d1, d2: S.d2, d3: S.d3, d4: S.d4, d5: S.d5 }, san: !!S.san, fled: !!S.fled, raid: S.raid || null, seen: line.seen, alt });   /* 다섯 칸 — 예전 「이렇게 된 까닭」 · 「세도 정치와 동학」 칸은 ① · ③ 으로 옮김 */
   overlay(`<h1 style="font-size:32px">끝 — ${e.ic} ${e.name}${S.san && e.k === 'leave' ? ' — 산골에서 새 삶' : ''}</h1><p>세 시절, 세 사람, 열다섯 해 · 1862년에 우리 집은 <b>「${tag}」</b></p>
     <div class="e8">${END8.map((x) => `<div class="e8c${x.k === e.k ? ' on' : ''}"><b>${x.ic} ${x.name}</b><small>${x.how}</small>${x.k === e.k ? '<em>우리 집안</em>' : ''}</div>`).join('')}</div>
-    <p style="text-align:left;font-size:14px;line-height:1.6;background:#262d3d;border-radius:10px;padding:8px 12px"><b>이렇게 된 까닭</b><br>· ${why.join('<br>· ')}</p>
     <div class="marks"><span class="${own >= 2 ? 'ok' : ''}">🌾 내 논 ${own}</span><span class="${S.coin > 0 ? 'ok' : ''}">🪙 ${S.coin}냥</span><span class="${S.debt ? '' : 'ok'}">📜 빚 ${S.debt ? S.debt + '냥' : '없음'}</span><span class="${S.favor >= 2 ? 'ok' : ''}">🤝 인심 ${S.favor}</span><span class="${letters() ? 'ok' : ''}">📖 글 ${letters()}</span><span class="ok">🔥 ${tag}</span></div>
-    <div class="fact">📜 <b>세도 정치와 동학</b> — 몇몇 힘센 집안이 나라 일을 쥐고 흔들었고, 돈으로 공명첩이나 족보를 사서 양반에 가까워지는 사람이 늘었다. 「사람이 곧 하늘」이라며 사람은 누구나 귀하다고 가르친 동학이 퍼졌다.<br><small style="opacity:.75">교과서 밖 이야기 — 환곡 · 땅 세금 문서 · 군포의 몫들 · 1862년 농민 봉기 · 장부 태우기 · 새 관리의 약속 · 모든 값과 이름</small></div>`, '📜 족보 보기', () => jokboPage(false)); }
+    ${five}${DGLINKS}`, '📜 우리 집안 족보 한 장', () => jokboPage(false)); }
+const DGLINKS = '<div class="dgl"><a href="/kworld/jokbo.html" target="_blank" rel="noopener">📜 족보 보기</a><a href="/kworld/dogam.html" target="_blank" rel="noopener">📖 도감 보기</a></div>';
 function jokboRows(line) { const g1 = line.gens.find((g) => g.gen === 1), g2 = line.gens.find((g) => g.gen === 2), g3 = line.gens.find((g) => g.gen === 3), rows = [];
   if (g1) rows.push({ n: 1, king: '영조 임금 때', who: '「나」 — 안사람 순덕과', label: g1.label, did: did1(g1), heir: g1.heir ? `${g1.heir.name}${jo(g1.heir.name, '이', '가')} 잇다 · ${g1.heir.skillT || ''}` : '—' });
   if (g2) rows.push({ n: 2, king: '정조 임금 때', who: g2.me && g2.me.name ? g2.me.name : (g1 && g1.heir ? g1.heir.name : '—'), label: g2.label, did: did2(g2), heir: g2.heir ? `${g2.heir.name}${jo(g2.heir.name, '이', '가')} 잇다 · ${g2.heir.skillT || ''}` : '—' });
   if (g3) { const c = g3.choices || {}; rows.push({ n: 3, king: '세도 정치 때', who: g3.me ? g3.me.name : '—', label: g3.label, did: [g3.assets && g3.assets.fled ? (g3.assets.san ? '밤에 고을을 떠나 산골에서 화전을 일구었다' : '밤에 고을을 떠나 포구에서 품을 팔았다') : g3.assets && g3.assets.freed === 'era' ? '노비 문서를 돌려받고 제 이름으로 살았다' : '', (g3.assets && g3.assets.san ? D4SAN : D4TXT)[c.d4] || '', g3.end ? `1862년 「${g3.end.tag}」` : ''].filter(Boolean).join(' · '), heir: g3.heir ? `${g3.heir.name} — 다음 대(${g3.heir.skillT || ''})` : '—' }); }
   return rows; }
-function jokboPage(fromTitle) { const line = readLine(), g3 = line.gens.find((g) => g.gen === 3), end = line.end || (g3 && g3.end) || { name: '—', ic: '📜', tag: '—' }, E0 = END8.find((x) => x.k === end.k) || { ic: end.ic || '📜', name: end.name }, E = { ...E0, name: E0.name + (end.san && end.k === 'leave' ? ' — 산골에서 새 삶' : '') };
+function jokboPage(fromTitle) { dg('jokbo'); const line = readLine(), g3 = line.gens.find((g) => g.gen === 3), end = line.end || (g3 && g3.end) || { name: '—', ic: '📜', tag: '—' }, E0 = END8.find((x) => x.k === end.k) || { ic: end.ic || '📜', name: end.name }, E = { ...E0, name: E0.name + (end.san && end.k === 'leave' ? ' — 산골에서 새 삶' : '') };
   if (!fromTitle) S.mode = 'end';
   const ORD = ['sojak', 'jajak', 'nobi', 'yangban'], alt = ORD[(ORD.indexOf((line.gens.find((g) => g.gen === 1) || {}).start || S.start) + 1) % ORD.length];   /* 다음 출발로 차례차례(A 차례 6: 넷) */
   overlay(`<h1 style="font-size:32px">📜 우리 집안 족보</h1>${jokboHtml({ head: `${g3 && g3.me ? g3.me.name : ''}네 집안 — 영조 임금 때부터 세도 정치 때까지`, rows: jokboRows(line), end: E, tag: end.tag })}
-    <div class="ifme"><b>너라면?</b> 1862년 그 봄밤, 너라면 앞장섰을까, 따라갔을까, 문을 닫았을까, 관아 편에 섰을까? — 할아버지 · 아버지 때 일이 그 밤을 어떻게 바꾸었는지 생각해 보자.</div>
+    ${DGLINKS}<div class="ifme"><b>너라면?</b> 1862년 그 봄밤, 너라면 앞장섰을까, 따라갔을까, 문을 닫았을까, 관아 편에 섰을까? — 할아버지 · 아버지 때 일이 그 밤을 어떻게 바꾸었는지 생각해 보자.</div>
     <div class="tbtn"><button id="again">처음부터 다시(다른 출발로 — ${STARTS[alt].name})</button></div>`, '처음 화면으로', () => { S.mode = 'title'; newGame(); for (const p of plots) drawPlot(p); hud(); showTitle(); });
   const b = document.getElementById('again'); if (b) b.onclick = () => { resumeAudio(); $('ov').style.display = 'none'; clearSave(); S.start = alt; S.startSel = alt; newGame(); S.mode = 'intro'; S.introT = 0; SFX.season(); }; }
 
@@ -1598,8 +1611,8 @@ function snapAt(P0, L0, fv, rd) { const cp = cam.position.clone(), fov = cam.fov
 function afterYears(heir) { const label = HOUSE_LABEL(), sk = heirSkill(heir), m = mine().filter((p) => p.kind === 'paddy').length, o = owned().filter((p) => p.kind === 'paddy').length;
   const line = readLine(); line.gens = line.gens.filter((g) => g.gen < 1); delete line.end;   /* 1대 기록은 가장 마지막 판 것 하나 — 새 1대면 뒤 대 기록은 새로(마친 집안은 line.past 에 남는다) */
   line.gens.push({ gen: 1, king: '영조', start: S.start, label, stars: rank(), at: new Date().toISOString(), heir: { id: heir.id, name: heir.name, girl: !!heir.girl, age: ageOf(heir, S.year) + 20, skill: sk.k, skillT: sk.t },
-    assets: { own: o, farm: m, ox: S.ox, coin: S.coin, debt: S.debt, favor: S.favor, letters: letters(), cloth: S.cloth || 0, yangban: S.yangban, nobi: !!S.nobi, fled: !!S.fled, bo: S.bo, duty: S.dutyN || 0, flog: S.flogN || 0, slave: SLV(), freed: S.freed || null, freedY: S.freedY || 0, san: !!S.san, ybBorn: !!S.ybBorn, office: !!S.office, exam: S.exam || 0, teach: S.teachN || 0, write: S.writeN || 0, nun: S.nunN || 0, mlate: S.mlate || 0, landSold: S.landSold || 0 }, nb: Object.values(NB).map((n) => ({ k: n.k, gone: n.gone, rel: n.rel || 0, servant: S.servant === n.name, nobi: (S.nobiNB || []).includes(n.name) })) });
-  writeLine(line); const img = snapPort();
+    assets: { own: o, farm: m, ox: S.ox, coin: S.coin, debt: S.debt, favor: S.favor, letters: letters(), cloth: S.cloth || 0, yangban: S.yangban, nobi: !!S.nobi, fled: !!S.fled, bo: S.bo, duty: S.dutyN || 0, dutyFam: S.dutyFamN || 0, flog: S.flogN || 0, slave: SLV(), freed: S.freed || null, freedY: S.freedY || 0, san: !!S.san, ybBorn: !!S.ybBorn, office: !!S.office, exam: S.exam || 0, teach: S.teachN || 0, write: S.writeN || 0, nun: S.nunN || 0, mlate: S.mlate || 0, landSold: S.landSold || 0 }, nb: Object.values(NB).map((n) => ({ k: n.k, gone: n.gone, rel: n.rel || 0, servant: S.servant === n.name, nobi: (S.nobiNB || []).includes(n.name) })) });
+  writeLine(line); dg('jokbo'); const img = snapPort();
   overlay(`<h1>그 뒤 스무 해</h1>${img ? `<img src="${img}" style="width:100%;max-width:560px;border-radius:12px;display:block;margin:6px auto">` : ''}<p style="text-align:left;line-height:1.7">· 영조 임금이 오래 다스린 뒤, 손자인 정조 임금이 왕위에 올랐다.<br>· 장과 포구가 커지고 상평통보가 널리 돈다. 벼를 벤 논에 보리를 심는 집도 늘었다.<br>· ${heir.name}${jo(heir.name, '은', '는')} 이제 ${ageOf(heir, S.year) + 20}살. 우리 집은 「${label}」로 2대를 맞는다 — 첫 솜씨 ${sk.t}.</p><p class="keys">족보에 1대 한 줄이 남았다. <b>2대 · 정조 임금 때가 열렸다</b> — 지금 이어 가거나, 처음 화면에서 고를 수 있다.</p><p><button id="to2">2대로 — ${heir.name}${jo(heir.name, '이', '가')} 집을 잇는다</button></p>`,
     '처음 화면으로', () => { S.mode = 'title'; newGame(); for (const p of plots) drawPlot(p); hud(); showTitle(); });
   const t2 = document.getElementById('to2'); if (t2) t2.onclick = () => { resumeAudio(); $('ov').style.display = 'none'; startGen2(); }; }
@@ -1641,7 +1654,7 @@ function showTitle() { const line = readLine(), done1 = line.gens.some((g) => g.
   const cb = document.getElementById('cont'); if (cb && !s2stop && !s3stop) cb.onclick = () => { resumeAudio(); $('ov').style.display = 'none'; S.mode = 'title'; loadGame(save); S.mode = 'play'; SFX.season(); }; }
 
 function update(dt) {
-  S.t += dt; if (S.mode !== 'family') sayTick(dt); ringsUpdate(dt);
+  dogamTick(dt); S.t += dt; if (S.mode !== 'family') sayTick(dt); ringsUpdate(dt);
   if (wx.m.visible) { wx.m.position.set(S.px, 0, S.pz); for (let i = 0; i < wx.N; i++) { wx.p[i * 3 + 1] -= (wx.rain ? 26 : 5) * dt; wx.p[i * 3] += Math.sin(S.t + i) * dt * 0.8; if (wx.p[i * 3 + 1] < 0) wx.p[i * 3 + 1] = 40; } wx.m.geometry.attributes.position.needsUpdate = true; }
   if (S.mode === 'intro') { S.introT += dt; if (S.introT > 5) { S.mode = 'play'; startSeason(0, true); } }
   if (S.mode === 'hand' && HAND) HAND.tick(dt); if (S.mode === 'leave') leaveTick(dt);   /* 3대 손 장면(모래 · 문서) · 밤에 떠나기 */
@@ -1835,6 +1848,7 @@ const SLV = () => !!S.slave && !S.freed && S.gen <= 2, SL1 = () => S.gen === 1 &
 const MW_AT = [LORD[0] + 7, LORD[1] + 7], TEACH_AT = [SEODANG[0] + 3.2, SEODANG[1] + 4.2];
 const SAN_R = [328, 30, 372, 100], SAN_HOME = [366, 82.5], SAN_HOMEP = [366, 88.5], SAN_DOOR = [366, 86.2], SAN_KILN = [353, 84], SAN_KILN_P = [353, 88.2], SAN_TRADE = [361, 96], SAN_TRADE_P = [358.6, 96.4], SAN_HERB = [[349, 37], [358, 40], [367, 36]];
 const SAN_P = [[337, 50, 'gamja'], [346, 50, 'jo'], [337, 62, 'jo'], [346, 62, 'gamja']], SAN_PW = 8, SAN_PD = 7;
+const MINE_DOOR = [330.9, 40.5], MINE_DOOR_P = [333.4, 40.6], MINE_SORT = [341.5, 35.6], MINE_SORT_P = [341.2, 38.3];   /* 채우기 2: 산골 비탈 위 광산 굴 입구 · 선광 자리(꾸민 자리) */
 const gy0 = (x, z) => Math.max(0, hAt(x, z)), gy = (x, z) => (S.san ? gy0(x, z) : 0), homeSpot = () => (S.san ? [SAN_DOOR[0], SAN_DOOR[1] + 2] : [HOME[0], HOME[1] + 2]);
 const D4TXT = { petition: '밤 모임에서 관아에 글을 올렸다', watch: '밤 모임을 지켜보았다', bribe: '아전에게 줄을 댔다' }, D4SAN = { petition: '산골 밤 모임에서 화전민들과 이름을 모았다', watch: '산골 밤 모임을 지켜보았다', bribe: '산길 장수에게 줄을 댔다' };
 pad('mw', ...MW_AT, 0xff9a4a); pad('teach', ...TEACH_AT); pad('write', 0, 0, 0xc8a0ff);
@@ -1904,7 +1918,7 @@ function im6k(m, k) { m.userData.list.forEach(([x, y, z, s, r], i) => { _q6.posi
   SANV.trader = mkP({ shirt: 0x6a5a7a, hat: 'paeraengi' }); SANV.trader.position.set(SAN_TRADE[0], gy0(SAN_TRADE[0], SAN_TRADE[1]), SAN_TRADE[1]); SANV.trader.rotation.y = -Math.PI / 2; SANG.add(SANV.trader);
   /* 산골 둘레 숲(소나무 · 떨기) — 뙈기밭 · 집 · 숯가마 · 약초 자리는 비운다 */
   const T = []; for (let k = 0; k < 70; k++) { const a = Math.sin(k * 12.9898) * 43758.5453, r1 = a - Math.floor(a), b = Math.sin(k * 78.233) * 12543.31, r2 = b - Math.floor(b), x = 329 + r1 * 42, z = 31 + r2 * 68;
-    if ((x > 326 && x < 356 && z > 40 && z < 72) || dist(x, z, SAN_HOME[0], SAN_HOME[1] + 2) < 10 || dist(x, z, SAN_KILN[0], SAN_KILN[1] + 2) < 6 || dist(x, z, SAN_TRADE[0], SAN_TRADE[1]) < 6 || dist(x, z, 358, 68) < 6 || SAN_HERB.some((h) => dist(x, z, h[0], h[1]) < 3.5) || SANV.folk.some((f) => dist(x, z, f.x, f.z) < 3) || (x > 350 && z > 74)) continue;
+    if ((x > 326 && x < 356 && z > 40 && z < 72) || dist(x, z, SAN_HOME[0], SAN_HOME[1] + 2) < 10 || dist(x, z, SAN_KILN[0], SAN_KILN[1] + 2) < 6 || dist(x, z, SAN_TRADE[0], SAN_TRADE[1]) < 6 || dist(x, z, 358, 68) < 6 || SAN_HERB.some((h) => dist(x, z, h[0], h[1]) < 3.5) || SANV.folk.some((f) => dist(x, z, f.x, f.z) < 3) || (x > 350 && z > 74) || dist(x, z, 335, 39) < 9) continue;   /* 광산 굴 입구 · 선광 자리도 비운다 */
     T.push([x, gy0(x, z) - 0.2, z, 0.8 + r1 * 0.5, r2 * 6]); }
   LITE.push(artInst(scene, 'ft_pine', T.filter((_, k) => k % 3 !== 2), {}, { shadow: true })); LITE.push(artInst(scene, 'ft_bush', T.filter((_, k) => k % 3 === 2), {}, { shadow: true })); }
 function sanDraw() { if (!S.san) return; const sn = S.season;
@@ -1917,6 +1931,7 @@ function sanDraw() { if (!S.san) return; const sn = S.season;
 /* ── 철 · 틱 · 일 ── */
 function season6(sn, first) { if (sn === 0 || !S.y6) S.y6 = { teach: 0, write: 0, nun: 0, late: 0, face: 0, jesa: 0, mw: 0 };
   if (S.san) { S.taxDue = 0; S.taxPaid = true; S.hwan = 0; S.dutyAt = 0; S.duty = null; S.injing = 0;
+    if (sn === 0) S.san.mineCut = 0; if (sn === 2 && S.san.mine && S.san.mine.y === S.year) { const N = S.san.mine; N.ore = 0; if (N.n < MINE.trips) S.log.push(`광산에서 광석 광주리를 ${N.n}번 날라 품삯 ${N.paid}냥 — 여름이 끝나 다 못 날랐다`); }   /* 채우기 2: 광산 */
     if (sn === 0) { S.san.cropY = 0; S.san.soldY = 0; S.san.herbY = 0; for (const p of S.san.p) { if (p.sow) { p.old++; p.sow = null; p.weed = 0; p.cut = 0; } if (p.old >= 2) { p.clear = 0; p.old = 0; } } }
     if (sn === 3) S.san.coalY = 0;
     SANV.dirty = true; say(SAN_SAY[sn] + (sn === 0 && S.san.p.some((p) => !p.clear) && S.san.y0 !== S.year - 1 ? ' · 두 해 지은 뙈기는 묵히고 새로 덤불을 벤다' : ''), null, 4.8); return; }
@@ -1931,6 +1946,7 @@ function tick6(dt) {
     if (k > MW.call && !S.said.mwc) { S.said.mwc = 1; say('「얘야, 어디 있느냐! 어서 오너라!」 — 마님이 부른다. 주인집 일부터(양반댁 대문 곁 주황 고리)', null, 4); SFX.bad(); }
     if (k > MW.auto) { S.mwork.done = true; S.mwork.late = true; S.mlate = (S.mlate || 0) + 1; S.y6.late++; const sp = (S.fam || []).find((m) => m.role === 'sp' || m.id === 'sun'), nm = sp ? sp.name : '식구', r = Math.min(S.rice, 1); S.rice -= r; if (!r) S.coin = Math.max(0, S.coin - 4);
       S.log.push(`주인집 일에 늦어 ${nm}${jo2(nm, '이', '가')} 대신 갔다 — ${r ? '쌀 한 섬' : '엽전 4냥'} 몫을 깎였다`); say(`${nm}${jo2(nm, '이', '가')} 주인집 일을 대신 하러 갔다 — ${r ? '쌀 한 섬' : '엽전 4냥'} 몫을 깎였다. 이제 우리 일을 하자`, null, 4); refreshTasks(); hud(); } }
+  if (S.san && MINEV.miner) { const w = MINEV.miner; w.cool -= dt; if (w.cool <= 0 && dist(S.px, S.pz, w.x, w.z) < 6) { w.cool = 14; talk(w.m, pick(MINE_SAY), 4.6, gy0(w.x, w.z) + 3.3); } }   /* 광산 우두머리 */
   if (S.san) { for (const f of SANV.folk) { f.cool -= dt; if (f.cool <= 0 && dist(S.px, S.pz, f.x, f.z) < 6) { f.cool = 14; talk(f.m, pick(SAN_FOLK), 4.6, gy0(f.x, f.z) + 3.3); } }
     SANV.trCool -= dt; if (SANV.trCool <= 0 && dist(S.px, S.pz, SAN_TRADE[0], SAN_TRADE[1]) < 7) { SANV.trCool = 16; talk(SANV.trader, pick(['약초 있소? 숯은? 고개 너머 장까지 지고 가 파는 게 내 일이오.', '감자 · 조도 남으면 사 가오.', '산골 사람들 숯이 좋아 장에서 잘 나가오.']), 4.4, gy0(SAN_TRADE[0], SAN_TRADE[1]) + 3.3); } } }
 function mwDone() { S.mwork.done = true; S.y6.mw++; SFX.good(); ring(MW_AT[0], MW_AT[1], 4, 0xff9a4a); say(`주인집 일을 마쳤다 — ${MW_T[S.season]} · 이제 남는 시간에 우리 일`, null, 3); }
@@ -1972,7 +1988,7 @@ function ledger6(rows) { const y = S.y6 || {};
 const me6 = () => (S.san ? '나 — 산골 살림 · 비탈 덤불 베기 · 뙈기밭 · 숯과 약초에 직접 붙는다 · 식구는 화전 일 · 베 짜기 · 집 지키기' : SL1() ? `나 — 노비 · 철마다 <b>주인집 일</b>을 먼저 하고 남는 시간에 우리 몫 논 · 속량까지 엽전 ${S.coin}/${SOK[1]}냥` : YB1() ? '나 — 가난한 양반 · 📖 글을 알아 <b>서당에서 글을 가르친다</b> · 아이들도 서당에 보내면 사례가 는다' : null);
 /* 식구 카드보다 먼저 여는 것: 노비 문서(겨울) · 가난한 양반(겨울 · 다섯째 해 봄 과거 날) · 3대 산골의 넷째 해 밤 모임 · 다섯째 해 1862년 */
 function preFam6() { const sn = S.season, k6 = (k) => { S.g6k = S.g6k || {}; if (S.g6k[k]) return false; S.g6k[k] = 1; return true; };
-  if (S.san) { if (G3() && S.year === 4 && sn === 1 && !S.d4) { sanH4(); return true; } if (G3() && S.year === 5 && sn === 0 && !S.d5) { sanH5(); return true; } return false; }
+  if (S.san) { if (G3() && S.year === 4 && sn === 1 && !S.d4) { sanH4(); return true; } if (G3() && S.year === 5 && sn === 0 && !S.d5) { sanH5(); return true; } if (sn === 1 && k6('mine' + S.gen + S.year)) { mineCard(); return true; } return false; }
   if (SLV() && sn === 3 && k6('free' + S.gen + S.year)) { openFree(); return true; }
   if (YB1() && sn === 3 && S.year < YEARS && k6('yb' + S.year)) { openYb(); return true; }
   if (YB1() && sn === 0 && S.year === YEARS && S.exam && k6('exam')) { examCard(); return true; }
@@ -2011,6 +2027,37 @@ function sanArrive(from) { S.mode = 'g3card'; document.body.classList.remove('ni
   overlay(`<h1 style="font-size:32px">⛰ 산골로 — 떠난 집의 새 삶</h1><p>${from === 'debt' ? '빚 문서를 피해 식구와 함께 밤길로 고개를 넘었다.' : '군포 고지서를 두고 식구와 함께 밤길로 고개를 넘었다.'} 사흘 뒤 <b>고개 너머 북쪽 산골</b>에 닿았다.</p>
     <p class="g2nb">· 비탈엔 덤불이 우거졌다 — 낫으로 덤불을 베고 돌을 골라 뙈기밭(화전)을 일군다.<br>· 감자와 조는 비탈에서도 자란다 · 숲 가장자리엔 약초, 겨울엔 숯을 구워 산길 장수에게 판다.<br>· 세금 고지서도 아전도 여기까지는 오지 않는다. 대신 땅이 척박해 두 해 지으면 새 뙈기를 일군다.${from === 'debt' && S.debt ? `<br>· 고을엔 빚 문서 ${S.debt}냥이 남았다.` : ''}</p>
     <div class="fact">📜 ${SAN_LINE}<br><small style="opacity:.75">${MADE6.san}</small></div>`, `${yr}번째 해 봄 — 산골에서`, () => { enterSan(from); S.year = yr; S.mode = 'play'; S.said = {}; startSeason(0); }); }
+/* ───── 산골 광산(채우기 2 · A-6 「광산 일꾼」): 비탈 위 굴 입구(어두운 문 · 나무 틀 · 레일 · 광차 · 광주리 · 등잔)와 선광 자리 — 우리가 만든 단순한 모양, 산골에서만 보인다.
+   굴 안으로는 들어가지 않는다(입구까지만) · 사고 · 무너짐 없음 · 교과서 밖 이야기 ───── */
+const MINEV = { lamp: null, basket: null, miner: null };
+{ const g = new THREE.Group(); SANG.add(g); const [dx, dz] = MINE_DOOR, dy = gy0(dx, dz), wood = 0x7a5634, oreC = [0x5f8a78, 0xa8acb4, 0x6e6458];
+  const ico = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, r > 2 ? 1 : 0), M(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const ore = (x, y, z, n, s = 0.16) => { for (let k = 0; k < n; k++) ico(s * (0.8 + (k % 3) * 0.2), oreC[k % 3], x + Math.sin(k * 2.3) * s * 1.6, y + (k % 2) * s * 0.8, z + Math.cos(k * 1.7) * s * 1.6); };
+  ico(4.6, 0x7a6e5c, dx - 3.3, dy - 0.7, dz, 1, 0.74, 1.35);   /* 굴이 뚫린 바위 비탈 */
+  for (const [x, z, r] of [[dx - 1.1, dz + 3.4, 1.1], [dx - 1.3, dz - 3.3, 0.9], [dx + 0.7, dz - 2.7, 0.45], [dx + 1.6, dz + 3.6, 0.4]]) ico(r, 0x8a7c68, x, gy0(x, z) + r * 0.3, z);
+  const hole = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.3, 1.9), new THREE.MeshBasicMaterial({ color: 0x0b0806 })); hole.position.set(dx - 0.1, dy + 1.15, dz); g.add(hole);   /* 어두운 굴 입구 */
+  for (const sd of [-1, 1]) g.add(at(box(0.32, 2.8, 0.32, wood), dx + 0.32, dy + 1.4, dz + sd * 1.12)); g.add(at(box(0.44, 0.36, 2.95, wood), dx + 0.32, dy + 2.88, dz)); g.add(at(box(0.08, 0.46, 1.5, 0x5a3e24), dx + 0.58, dy + 3.3, dz));   /* 나무 틀 · 이름 판 */
+  { const run = (x, z) => gy0(x, z) + 0.06; for (const sd of [-0.42, 0.42]) for (let k = 0; k < 5; k++) { const x = dx + 0.6 + k * 0.95, r = at(box(0.98, 0.07, 0.1, 0x4e4034), x, run(x, dz + sd), dz + sd); g.add(r); }
+    for (let k = 0; k < 6; k++) { const x = dx + 0.5 + k * 0.8; g.add(at(box(0.22, 0.06, 1.2, 0x6e5238), x, run(x, dz) - 0.03, dz)); } }   /* 레일 · 침목 */
+  { const cx = dx + 2.6, cz = dz, cy = gy0(cx, cz); g.add(at(box(1.5, 0.66, 1.0, 0x6a5a48), cx, cy + 0.72, cz)); for (const [ox, oz] of [[-0.5, -0.52], [0.5, -0.52], [-0.5, 0.52], [0.5, 0.52]]) { const w = cyl(0.24, 0.24, 0.1, 0x3a3028, 10); w.rotation.x = Math.PI / 2; w.position.set(cx + ox, cy + 0.26, cz + oz); g.add(w); } ore(cx, cy + 1.1, cz, 7, 0.17); }   /* 광차 */
+  for (const [x, z] of [[dx + 1.6, dz - 2.0], [dx + 2.5, dz - 2.5], [dx + 1.3, dz + 2.2]]) { const y = gy0(x, z); g.add(at(cyl(0.42, 0.32, 0.55, 0xc8a060, 10), x, y + 0.28, z)); ore(x, y + 0.6, z, 4, 0.13); }   /* 광주리 */
+  g.add(at(box(0.12, 1.7, 0.12, wood), dx + 1.0, dy + 0.85, dz - 1.55)); g.add(at(box(0.3, 0.36, 0.3, 0x3a2a1a), dx + 1.0, dy + 1.85, dz - 1.55)); g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd070 })), dx + 1.0, dy + 1.85, dz - 1.38));   /* 입구 등잔 */
+  { const [sx, sz] = MINE_SORT, sy = gy0(sx, sz); g.add(at(box(2.8, 0.32, 1.8, 0x8a8478), sx, sy + 0.16, sz)); ore(sx - 0.6, sy + 0.42, sz, 9, 0.18); ore(sx + 0.7, sy + 0.42, sz + 0.2, 6, 0.15); g.add(at(box(2.3, 0.36, 0.62, wood), sx, sy + 0.2, sz + 1.5)); g.add(at(box(2.1, 0.06, 0.48, 0x6aa0c0), sx, sy + 0.37, sz + 1.5)); g.add(at(cyl(0.42, 0.32, 0.5, 0xc8a060, 10), sx + 1.9, sy + 0.25, sz - 0.6));   /* 선광 자리: 돌 판 · 광석 더미 · 씻는 물통 */
+    const w = mkP({ shirt: 0x8a7a62, hat: 'scarf' }); w.position.set(sx - 1.9, gy0(sx - 1.9, sz + 0.3), sz + 0.3); w.rotation.y = Math.PI / 2; g.add(w); MINEV.miner = { m: w, x: sx - 1.9, z: sz + 0.3, cool: 0 }; }
+  { const L = new THREE.Group(); L.add(at(box(0.22, 0.26, 0.22, 0x3a2a1a), 0, 0, 0)); L.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd070 })), 0, 0, 0.12)); L.visible = false; scene.add(L); MINEV.lamp = L; }   /* 내가 드는 등잔 */
+  { const B = new THREE.Group(), bk = cyl(0.36, 0.28, 0.48, 0xc8a060, 10); B.add(bk); for (let k = 0; k < 4; k++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), M(oreC[k % 3])); o.position.set(Math.sin(k * 2.3) * 0.14, 0.26, Math.cos(k * 1.7) * 0.14); B.add(o); } B.visible = false; scene.add(B); MINEV.basket = B; }   /* 등에 진 광석 광주리 */
+  COL.push([dx - 3.3, dz, 3.4]); pad('zmine', ...MINE_DOOR_P, 0xff9a4a); pad('zsort', ...MINE_SORT_P, 0xff9a4a); }
+const mineY = () => !!(S.san && S.san.mine && S.san.mine.y === S.year && S.season === 1);   /* 올여름 광산 일꾼으로 나섰나 */
+function mineCard() { S.mode = 'choice'; S.choiceKind = 'mine'; const Z = S.san, all = MINE.trips * MINE.pay;
+  choiceCard($('chc'), { title: `⛏ 산골 ${S.year}번째 해 여름 — 비탈 위 광산에서 일꾼을 구한다`, lead: `비탈 위 굴(은 · 구리를 캐는 광산) 앞에서 광석 광주리를 날라 줄 일꾼을 구한다. 엽전 <b>${S.coin}냥</b> · 뙈기밭 ${Z.p.filter((p) => p.sow).length}곳에 감자 · 조가 자란다.`,
+    opts: [{ k: 'mine', ic: '⛏', t: '광산 일꾼 — 품삯은 좋지만 하루가 길다', gain: `광주리 하나 나를 때마다 엽전 ${MINE.pay}냥 — ${MINE.trips}번이면 ${all}냥`, lose: `이번 여름엔 뙈기밭을 못 돌본다 — 가을에 감자 · 조가 ${MINE.cropCut}섬 덜 난다`, risk: '여름이 끝나기 전에 다 날라야 품삯을 다 받는다', note: '굴은 입구까지만 — 등잔을 들고 광석을 담아 선광 자리로 나른다' },
+      { k: 'farm', def: true, ic: '🥔', t: '뙈기밭을 돌본다', gain: '가을에 거둘 것 그대로 · 김매기 · 약초 캐기', lose: '엽전은 약초 · 숯으로만 번다' }],
+    hist: MINE_LINE, made: '광산 · 품삯 · 값 · 일꾼 — <small>교과서 밖 이야기</small>',
+    onPick: (k) => { if (k === 'mine') { Z.mine = { y: S.year, n: 0, ore: 0, paid: 0 }; Z.mineCut = MINE.cropCut; Z.mineN = (Z.mineN || 0) + 1; S.log.push('여름 한 철 광산 일꾼이 되었다 — 품삯은 좋지만 하루가 길다'); say('비탈 위 굴 입구로 — 등잔을 들고 광석을 담아 선광 자리로 나르자', null, 4); }
+      else S.log.push('광산 일 대신 뙈기밭을 돌보기로 했다');
+      S.mode = 'play'; refreshTasks(); hud(); } }); }
+function minePay() { const N = S.san.mine; S.mode = 'choice'; S.choiceKind = 'minepay'; S.log.push(`광산에서 광석 광주리를 ${N.n}번 날라 품삯 ${N.paid}냥을 받았다 — 대신 가을 감자 · 조가 ${MINE.cropCut}섬 덜 난다`);
+  talkCard($('chc'), { title: '⛏ 광산 품삯', lines: [['광산 우두머리', `「광주리 ${N.n}번 — 품삯 ${N.paid}냥이오. 하루가 길었지요? 수고했소.」`], ['나', `엽전 +${N.paid}냥 (지금 ${S.coin}냥). 대신 이번 여름 뙈기밭은 식구가 돌봤다 — 가을에 감자 · 조가 ${MINE.cropCut}섬 덜 난다.`]], foot: MINE_LINE, made: '<small>교과서 밖 이야기</small> — 광산 · 우두머리 · 품삯 · 값', btn: '여름 일로 — 뙈기밭 · 약초', onOk: () => { S.mode = 'play'; refreshTasks(); hud(); } }); }
 function enterSan(from) { S.san = { from, y0: S.year, p: SAN_P.map(() => ({ clear: 0, sow: null, weed: 0, cut: 0, old: 0 })), herbY: 0, herb: 0, coal: 0, coalY: 0, cropY: 0, cropAll: 0, soldY: 0, soldAll: 0 }; S.fledPlace = '산골';
   if (from !== 'run') S.fled = true;
   for (const p of plots) { if (p.farmer === 'me') { p.farmer = null; p.rent = null; p.keep = false; } if (p.owner === 'me') p.owner = 'lord'; drawPlot(p); }
@@ -2019,7 +2066,8 @@ function enterSan(from) { S.san = { from, y0: S.year, p: SAN_P.map(() => ({ clea
 function sanTasks() { const sn = S.season, Z = S.san, P = Z.p, L = [], pat = (f) => { const i = P.findIndex(f); return i < 0 ? null : [SAN_P[i][0], SAN_P[i][1]]; }, sw = P.filter((p) => p.sow).length;
   if (sn === 0) { L.push({ id: 'zclear', req: true, t: '비탈 덤불 베기 — 뙈기밭 일구기', n: [P.filter((p) => p.clear).length, 4], how: '산비탈 덤불 칸(흰 테두리) <b>안에</b> 가만히 서기 · 낫으로 덤불을 베고 돌을 골라낸다(불은 쓰지 않는다)', done: () => P.every((p) => p.clear), at: () => pat((p) => !p.clear), tag: '⛰ 덤불 베기' });
     L.push({ id: 'zsow', req: true, t: '감자 · 조 심기 — 비탈 뙈기밭', n: [sw, 4], how: '일군 뙈기밭 안에 가만히 서기 · 감자는 비탈에서도 잘 자라고, 조는 가뭄에 강하다', why: '먼저 덤불을 베어야', can: () => P.some((p) => p.clear && !p.sow), done: () => P.every((p) => p.sow), at: () => pat((p) => p.clear && !p.sow), tag: '🌱 심기' }); }
-  if (sn === 1) L.push({ id: 'zweed', req: true, t: '뙈기밭 김매기', n: [P.filter((p) => p.sow && p.weed).length, sw], how: '풀이 오른 뙈기밭 안에 가만히 서기 · 김을 매면 가을에 한 섬 더', done: () => P.every((p) => !p.sow || p.weed), at: () => pat((p) => p.sow && !p.weed), tag: '🌿 김매기' });
+  if (mineY()) { const N = Z.mine; L.push({ id: 'zmine', req: true, t: '광산 일꾼 — 광석 광주리 나르기', n: [N.n, MINE.trips], how: N.ore ? '광주리를 지고 아래 선광 자리(주황 고리)로 — 내려놓으면 바로 품삯' : `비탈 위 굴 입구(주황 고리)에 가만히 서기 · 등잔을 들고 들어가 광석을 광주리에 담는다 · 한 번에 ${MINE.pay}냥`, done: () => N.n >= MINE.trips, at: () => (N.n >= MINE.trips ? null : N.ore ? MINE_SORT_P : MINE_DOOR_P), tag: () => (N.ore ? '🧺 선광 자리 — 내려놓기' : '⛏ 굴 입구 — 광석 담기') }); }   /* 채우기 2: 광산 일꾼(여름 한 철) */
+  if (sn === 1) L.push({ id: 'zweed', req: !mineY(), t: '뙈기밭 김매기', n: [P.filter((p) => p.sow && p.weed).length, sw], how: '풀이 오른 뙈기밭 안에 가만히 서기 · 김을 매면 가을에 한 섬 더', done: () => P.every((p) => !p.sow || p.weed), at: () => pat((p) => p.sow && !p.weed), tag: '🌿 김매기' });
   if (sn === 2) L.push({ id: 'zcut', req: true, t: '감자 캐고 조 베기', n: [P.filter((p) => p.cut).length, sw], how: '익은 뙈기밭 안에 가만히 서기 · 거둔 것은 곳간으로(감자 · 조도 끼니가 된다)', done: () => P.every((p) => !p.sow || p.cut), at: () => pat((p) => p.sow && !p.cut), tag: '🥔 거두기' });
   if (sn === 1 || sn === 2) L.push({ id: 'zherb', t: `숲 가장자리에서 약초 캐기 (한 줌 ${SANP.herb}냥)`, n: [Z.herbY, SANP.herbN], how: '숲 가장자리 초록 고리에 가만히 서기 · 캔 약초는 산길 장수에게 판다', done: () => Z.herbY >= SANP.herbN, at: () => (Z.herbY < SANP.herbN ? SAN_HERB[Z.herbY] : null), tag: '🌿 약초' });
   if (sn === 3) L.push({ id: 'zcoal', req: true, t: `숯 굽기 — 숯가마(한 번에 ${SANP.coalN}짐)`, n: [Math.min(Z.coalY, 1), 1], how: '숯가마 앞 주황 고리에 가만히 서기 · 나무를 쌓고 흙을 덮어 천천히 굽는다', done: () => Z.coalY > 0, at: () => SAN_KILN_P, tag: '🔥 숯 굽기' });
@@ -2027,6 +2075,9 @@ function sanTasks() { const sn = S.season, Z = S.san, P = Z.p, L = [], pat = (f)
   if (goods() || (sn === 3 && Z.coalY)) L.push({ id: 'zsell', req: sn === 3, t: `산길 장수에게 팔기 — 약초 ${Z.herb}줌 · 숯 ${Z.coal}짐${sn >= 2 && S.rice > FOOD ? ` · 남는 곡식 ${S.rice - FOOD}섬` : ''}`, how: `산길 장수(보라 고리) — 약초 ${SANP.herb}냥 · 숯 ${SANP.coal}냥 · 남는 감자 · 조 한 섬 4냥(먹을 ${FOOD}섬은 남긴다)`, done: () => !goods(), at: () => SAN_TRADE_P, tag: '🪙 산길 장수' });
   return L; }
 function sanJob(sn, D) { const Z = S.san, i = SAN_P.findIndex((q) => Math.abs(S.px - q[0]) < SAN_PW / 2 && Math.abs(S.pz - q[1]) < SAN_PD / 2);
+  if (mineY() && Z.mine.n < MINE.trips) { const N = Z.mine;   /* 광산: 굴 입구에서 담고 → 선광 자리에 내려놓기 */
+    if (!N.ore && near(MINE_DOOR_P, 2.2)) return { key: 'zmine' + N.n, need: MINE.fill * D, label: '등잔을 들고 굴에 들어가 광석 담기', fn: () => { N.ore = 1; SFX.pick(); ring(MINE_DOOR[0] + 1.6, MINE_DOOR[1], 4, 0xffc860); say(`광석을 광주리에 담았다 (${N.n + 1}/${MINE.trips}) — 아래 선광 자리로 지고 가자`, null, 2.6); refreshTasks(); hud(); } };
+    if (N.ore && near(MINE_SORT_P, 2.2)) return { key: 'zsort' + N.n, need: MINE.drop * D, label: '광석 내려놓기 — 선광 자리', fn: () => { N.ore = 0; N.n++; N.paid += MINE.pay; S.coin += MINE.pay; SFX.coin(); ring(MINE_SORT[0], MINE_SORT[1], 4, 0xffcf4d); say(`광주리 ${N.n}/${MINE.trips} — 품삯 ${MINE.pay}냥`, null, 2.4); refreshTasks(); hud(); if (N.n >= MINE.trips) minePay(); } }; }
   if (i >= 0) { const p = Z.p[i], gj = SAN_P[i][2] === 'gamja';
     if (sn === 0 && !p.clear) return { key: 'zc' + i, need: 3.2 * D, label: '덤불 베기 — 낫으로 베고 돌 골라내기', fn: () => sanDo(i, 'clear') };
     if (sn === 0 && !p.sow) return { key: 'zs' + i, need: 2.2 * D, label: gj ? '감자 심기' : '조 심기', fn: () => sanDo(i, 'sow') };
@@ -2041,7 +2092,7 @@ function sanDo(i, op, who) { const p = S.san.p[i], q = SAN_P[i], nm = q[2] === '
   if (op === 'clear') { if (p.clear) return; p.clear = 1; SFX.cut(); noise(0.15, 0.2, 400); ring(q[0], q[1], 7, 0xc8a060); say(`${w}비탈 덤불을 베고 돌을 골라냈다 — 뙈기밭 하나(불은 쓰지 않았다)`, null, 3); }
   else if (op === 'sow') { if (p.sow || !p.clear) return; p.sow = q[2]; SFX.plant(); ring(q[0], q[1], 6, 0x7ad65a); say(`${w}${nm}${jo2(nm, '을', '를')} 심었다 — ${q[2] === 'gamja' ? '감자는 비탈에서도 잘 자란다' : '조는 가뭄에 강하다'}`, null, 2.8); }
   else if (op === 'weed') { if (!p.sow || p.weed) return; p.weed = 1; SFX.cut(); ring(q[0], q[1], 5, 0x7ad65a); }
-  else if (op === 'cut') { if (!p.sow || p.cut) return; p.cut = 1; const y = Math.max(1, (q[2] === 'gamja' ? SANP.gamja : SANP.jo) + (p.weed ? SANP.weed : 0) - (p.old ? SANP.old : 0)); S.rice += y; S.harvY += y; S.san.cropY += y; S.san.cropAll = (S.san.cropAll || 0) + y; SFX.cut(); ring(q[0], q[1], 7, 0xe2b43a); say(`${w}${nm} ${y}섬을 거뒀다${p.old ? ' — 두 해째 땅이라 조금 덜 났다' : ''}`, null, 2.8); }
+  else if (op === 'cut') { if (!p.sow || p.cut) return; p.cut = 1; const y0 = Math.max(1, (q[2] === 'gamja' ? SANP.gamja : SANP.jo) + (p.weed ? SANP.weed : 0) - (p.old ? SANP.old : 0)), y = S.san.mineCut > 0 ? Math.max(1, y0 - 1) : y0; if (y < y0) S.san.mineCut--;   /* 여름에 광산 일을 했으면 모두 2섬 덜 */ S.rice += y; S.harvY += y; S.san.cropY += y; S.san.cropAll = (S.san.cropAll || 0) + y; SFX.cut(); ring(q[0], q[1], 7, 0xe2b43a); say(`${w}${nm} ${y}섬을 거뒀다${p.old ? ' — 두 해째 땅이라 조금 덜 났다' : ''}${y < y0 ? ' — 여름에 광산 일을 하느라 한 섬 덜 났다' : ''}`, null, 2.8); }
   SANV.dirty = true; hud(); }
 function sanSell() { const Z = S.san, b = G3() && S.petOk ? 1 : 0, r = S.season >= 2 ? Math.max(0, S.rice - FOOD) : 0, got = Z.herb * (SANP.herb + b) + Z.coal * (SANP.coal + b) + r * 4; S.coin += got; S.soldY += got; Z.soldY += got; Z.soldAll = (Z.soldAll || 0) + got; S.rice -= r;
   const t = [Z.herb ? `약초 ${Z.herb}줌` : '', Z.coal ? `숯 ${Z.coal}짐` : '', r ? `곡식 ${r}섬` : ''].filter(Boolean).join(' · '); Z.herb = 0; Z.coal = 0; SFX.coin(); ring(SAN_TRADE_P[0], SAN_TRADE_P[1], 4, 0xffcf4d); talk(SANV.trader, '좋은 물건이오! 고개 너머 장에 내다 팔겠소.', 3.4, gy0(SAN_TRADE[0], SAN_TRADE[1]) + 3.3); say(`${t}을 팔았다 — ${got}냥`, null, 3); hud(); }
@@ -2069,7 +2120,11 @@ function pads6(play, sn) { const key = S.year * 10 + sn, on = !!S.san;
   pads.teach.m.visible = play && YB1() && sn !== 2 && S.teachK !== key;
   { const w = YB1() ? writeWho() : null, pw = pads.write; pw.m.visible = play && !!w && S.writeK !== key; if (w) { const a = writeAt(w); pw.x = a[0]; pw.z = a[1]; pw.m.position.set(a[0], 0.09, a[1]); } }
   const zz = (k, vis, xz) => { const pd = pads[k]; pd.m.visible = vis; if (vis) { if (xz) { pd.x = xz[0]; pd.z = xz[1]; } pd.m.position.set(pd.x, gy0(pd.x, pd.z) + 0.14, pd.z); } };
-  zz('zdoor', play && on); zz('zkiln', play && on && sn === 3 && !S.san.coalY); zz('ztrade', play && on && (S.san.herb > 0 || S.san.coal > 0 || (sn >= 2 && S.rice > FOOD)));
+  zz('zdoor', play && on); zz('zmine', play && on && mineY() && S.san.mine.n < MINE.trips && !S.san.mine.ore); zz('zsort', play && on && mineY() && !!S.san.mine.ore);
+  { const mon = on && mineY() && S.san.mine.n < MINE.trips, PM = GL() && S.meGirl ? pMeshF : pMesh, fx = Math.cos(S.pdir), fz = Math.sin(S.pdir), y = gy0(S.px, S.pz);   /* 광산 일꾼: 등잔을 들고 · 광석 광주리를 등에 */
+    MINEV.lamp.visible = mon; if (mon) { MINEV.lamp.position.set(S.px + fx * 0.5 + fz * 0.42, y + 1.12, S.pz + fz * 0.5 - fx * 0.42); MINEV.lamp.rotation.y = PM.rotation.y; }
+    MINEV.basket.visible = mon && !!S.san.mine.ore; if (MINEV.basket.visible) { MINEV.basket.position.set(S.px - fx * 0.5, y + 1.3, S.pz - fz * 0.5); MINEV.basket.rotation.y = PM.rotation.y; }
+    if (on && MINEV.miner) workPose(MINEV.miner.m, 'cut', S.t + 2, 0.016); } zz('zkiln', play && on && sn === 3 && !S.san.coalY); zz('ztrade', play && on && (S.san.herb > 0 || S.san.coal > 0 || (sn >= 2 && S.rice > FOOD)));
   { const hi = on ? S.san.herbY : 9; zz('zherb', play && on && (sn === 1 || sn === 2) && hi < SANP.herbN, hi < SANP.herbN ? SAN_HERB[hi] : null); }
   if (on) { const t = S.t; SANV.smoke.forEach((s, k) => { const f = (t * 0.25 + k / SANV.smoke.length) % 1; s.position.y = gy0(SAN_KILN[0], SAN_KILN[1]) + 2.6 + f * 6; s.position.x = SAN_KILN[0] - 0.9 + Math.sin(t + k) * 0.4 * f; s.scale.setScalar(0.6 + f * 1.8); s.material.opacity = (sn === 3 ? 0.55 : 0.22) * (1 - f); });
     for (const f of SANV.folk) workPose(f.m, sn === 3 ? null : 'cut', t + f.x, 0.016); } }
@@ -2083,6 +2138,7 @@ function tags6(put, lab, sn) {
     put(cx, Y(cx, cz, 3), cz, t, (sn === 0 && (!p.clear || !p.sow)) || (sn === 1 && !!p.sow && !p.weed) || (sn === 2 && !!p.sow && !p.cut)); });
   const pl = (k, txt, h) => { const pd = pads[k]; if (!pd.m.visible || dist(S.px, S.pz, pd.x, pd.z) > 60) return; put(pd.x, Y(pd.x, pd.z, 2.4), pd.z, txt, h); };
   pl('zdoor', '철 넘기기'); pl('zkiln', `🔥 숯 굽기 — ${SANP.coalN}짐`, true); pl('ztrade', `🪙 산길 장수 — 약초 ${SANP.herb}냥 · 숯 ${SANP.coal}냥`); pl('zherb', `🌿 약초 캐기 ${S.san.herbY + 1}/${SANP.herbN}`, true);
+  if (dist(S.px, S.pz, MINE_DOOR[0], MINE_DOOR[1]) < 40) put(MINE_DOOR[0] + 0.4, Y(MINE_DOOR[0], MINE_DOOR[1], 4.6), MINE_DOOR[1], '⛏ 광산 — 은 · 구리 캐는 굴 <small style="opacity:.8">교과서 밖 이야기</small>');
   if (dist(S.px, S.pz, SAN_HOME[0], SAN_HOME[1]) < 40) put(SAN_HOME[0], Y(SAN_HOME[0], SAN_HOME[1], 6.5), SAN_HOME[1], '⛰ 산골 우리 움막 <small style="opacity:.8">교과서 밖 이야기</small>'); }
 /* ── 기록 · 까닭 · 이름표 ── */
 const ybLabel = () => (S.office ? '고을 일 보는 양반' : owned().some((p) => p.kind === 'paddy') ? '가난한 양반' : '이름만 양반');
@@ -2090,6 +2146,7 @@ function why6() { const w = [];
   if (S.slave && S.gen === 1) { w.push(`노비로 출발했다 — 철마다 주인집 일을 먼저 하고(늦어서 식구가 대신 간 철 ${S.mlate || 0}), 남는 시간에 우리 몫 논을 지었다.`); if (S.runTry && S.freed !== 'run') w.push(`밤길로 달아나다 붙잡힌 일 ${S.runTry}번 — 이듬해 주인집 일이 두 배였다.`);
     w.push(S.freed === 'buy' ? `${S.freedY}번째 해 겨울, 엽전 ${SOK[1]}냥을 모아 속량했다 — 노비 문서를 돌려받았다.` : S.freed === 'run' ? `${S.freedY}번째 해 겨울, 밤길로 달아나 고개 너머 산골에서 제 이름으로 살았다.` : '노비 문서는 그대로 — 자식에게 이어진다.'); }
   if (YB1()) { w.push(`가난한 양반 — 서당에서 글을 ${S.teachN || 0}철 가르치고 문서를 ${S.writeN || 0}번 써 주었다. 군포는 내지 않았다.`); if (S.nunN) w.push(`품을 팔거나 장에 나가 눈총을 받은 철 ${S.nunN}번 — 인심이 깎였다.`); if (S.exam) w.push(`아이에게 과거 공부를 ${S.exam}번 시켰다${S.examDone ? ' — 과거엔 붙지 못했다(지방 양반은 붙기조차 어려웠다)' : ''}.`); if (S.office) w.push('고을 일(향청)을 맡아 사례를 받았다.'); if (S.landSold) w.push(`논을 ${S.landSold}배미 팔았다${owned().some((p) => p.kind === 'paddy') ? '' : ' — 땅이 없는 «이름만 양반»이 되었다'}.`); }
+  if (S.san && S.san.mineN) w.push(`산골 여름 ${S.san.mineN}철, 광산 일꾼으로 광석 광주리를 날라 품삯을 받았다(그만큼 감자 · 조는 덜 났다).`);
   if (S.san && S.gen === 1) w.push(`산골에서 비탈 덤불을 베어 뙈기밭을 일구고 감자 · 조를 ${S.san.cropAll || 0}섬 거두었다 · 약초와 숯을 팔아 ${S.san.soldAll || 0}냥을 벌었다.`);
   return w; }
 const fact6 = () => (S.gen !== 1 ? '' : `${S.slave ? `<div class="fact">📜 <b>노비</b> — ${H6.nobi}<br><small style="opacity:.75">${MADE6.nobi}</small></div>` : ''}${S.ybBorn ? `<div class="fact">📜 <b>양반의 분화</b> — ${H6.yb}<br>📜 ${H6.paper}<br><small style="opacity:.75">${MADE6.yb}</small></div>` : ''}${S.san ? `<div class="fact">${SAN_LINE}<br><small style="opacity:.75">${MADE6.san}</small></div>` : ''}`);
@@ -2114,6 +2171,27 @@ function goLite() { if (PERF.lite) return; PERF.lite = true; for (const m of LIT
 if (new URLSearchParams(location.search).get('lite') === '1') goLite();
 runLoop((dt) => { if (S.mode === 'play' && !PERF.lite && PERF.t < 4) { PERF.t += dt; PERF.n++; if (PERF.t >= 4 && PERF.t / PERF.n > 0.04) goLite(); } update(dt); mis.update(dt, S.mode === 'play'); misHead(); }, view, () => renderer.render(scene, cam));
 { const b = $('rhyB'); if (b) { const f = (e) => { e.stopPropagation(); e.preventDefault(); S.rhyTap = true; }; b.addEventListener('pointerdown', f); b.addEventListener('touchstart', f, { passive: false }); } }   /* 박자 단추 */
+/* ───── 도감(채우기 2 · 설계 ①-7): 처음 말을 건 사람 · 처음 쓰거나 본 물건 · 처음 간 곳을 ../core/bigdogam.js 에 남긴다 — 놀이 규칙 · 난수는 건드리지 않는다.
+   처음 남으면(meet → true) 작은 알림 「📖 도감에 남았다 — ○○」(화면 아래 가운데 — 할 일 카드는 덮지 않는다). 표와 한 줄 글은 keep.js 의 DG ───── */
+const DGS = new Set(), DGQ = [], DGT = document.createElement('div'); DGT.id = 'dgt'; document.body.appendChild(DGT); let dgT = 0, dgGap = 0, dgC = 0, DGM = null;
+function dg(k, o) { if (DGS.has(k)) return; DGS.add(k); const e = o || DG[k]; if (!e) return; if (meet('farm', k, e)) DGQ.push(e.name); }
+function dgTalk(m) { try { if (dist(S.px, S.pz, m.position.x, m.position.z) > 9) return;   /* 가까이 와서 말을 건 사람만 */
+  if (!DGM) { DGM = new Map(); const put = (k, ...ms) => { for (const x of ms) if (x) DGM.set(x, k); };   /* 한 판에 15~30칸 — 자잘한 사람(장수 · 일꾼 · 식구 · 이웃)은 도감에 넣지 않는다 */
+    put('lord', extras[0]); put('ajeon', extras[1], ajeon); put('bobusang', peddler, ...passGang); put('gilson', traveller); put('gaekju', merchant);
+    put('jeongisu', talFolk.reader); put('seonbi', seonbi); put('santrader', SANV.trader); put('mineboss', MINEV.miner && MINEV.miner.m); }
+  const k = DGM.get(m); if (k) dg(k); } catch (e) { /* 도감은 못 남겨도 판은 그대로 */ } }
+function dogamTick(dt) {
+  if (dgT > 0) { dgT -= dt; if (dgT <= 0) { DGT.classList.remove('on'); dgGap = 0.4; } } else if (dgGap > 0) dgGap -= dt; else if (DGQ.length) { DGT.textContent = `📖 도감에 남았다 — ${DGQ.shift()}`; DGT.classList.add('on'); dgT = 2.4; }
+  if ((dgC -= dt) > 0) return; dgC = 0.4; if (S.mode === 'title' || S.mode === 'intro') return;
+  try { const P = (a, r) => dist(S.px, S.pz, a[0], a[1]) < r, Z = S.san;
+    if (S.mode === 'play' && !Z) dg('ourtown'); if (S.stats && S.stats.mo > 0) dg('modae'); if (S.duty) dg('buyeok'); if (S.season === 2 && S.gunpoNow > 0) dg('gunpo'); if (S.hwan > 0 || S.d1) dg('hwangok');
+    if (!Z && P(TOWN, 16)) dg('jangsi'); if (S.soldY > 0) dg('sangpyeong'); if (plots.some((p) => p.farmer === 'me' && p.sow === 'tob')) dg('dambae'); 
+    if (S.yangban && !S.ybBorn && !S.ybLine) dg('gongmyeong'); if (S.mode === 'play' && (S.fam || []).some((m) => m.job === 'seodang' && !m.ill && !m.away)) dg('seodang'); if (SLV()) dg('nobimun');
+    if (S.seenPort) dg('port'); if ((S.boriAll || 0) > 0) dg('bori'); if (G2() && S.year === 3 && (S.hwaReg || P([160, 200], 22))) dg('hwaseong'); if (S.hwaLift > 0) dg('geojunggi');
+    if (S.learn === 'sucha') dg('sucha'); if (S.learn === 'geoleum') dg('geoleum'); if (S.sawTal) dg('talnori'); if (S.sawJeon) { dg('hangeul'); dg('jeongisu'); } if (S.shop) dg('shop');
+    if (G3()) dg('sedo'); if (S.donghak) dg('donghak'); if (S.d5) dg('y1862');
+    if (Z) { dg('san'); if (Z.p.some((p) => p.clear)) dg('hwajeon'); if (Z.herbY > 0) dg('yakcho'); if (Z.mine || P(MINE_DOOR, 12)) dg('mine'); } } catch (e) { /* 도감은 못 남겨도 판은 그대로 */ } }
+
 window.__scene = { S, update, snapCam: () => { for (let i = 0; i < 90; i++) view(); },   /* 시험용(화면 찍기): 따라가는 카메라를 바로 붙인다 */ startGen3, ending3, end8Screen, jokboPage, fledStory, signAnswer, isRich, RISE_M, LEDGER, FIRE_G, LAMPS, RGATE, LEDG, FIRE, get hand() { return HAND; }, docBill, gunpoParts, readerName, G3G, G3Q, EMPTYG, traveller, TRAV, CAMV, scene, PERF, goLite, redraw() { for (const p of plots) drawPlot(p); }, beasts: { dog, hens, oxS, oxM, cartM }, ctl, plots, NB, mine, owned, job, price, rank, pads, shipIn, ACT, extras, get cur() { return curTask; }, guideAt() { return curTask ? routeTo(curTask.at()) : null; }, get TL() { return TL; }, saveGame, readSave, loadGame, readLine, showTitle, famSt, get fam() { return S.fam; }, famGo(plan) { if (plan) for (const m of S.fam) if (plan[m.id]) m.job = plan[m.id]; const b = document.getElementById('famGo'); if (b) b.click(); },
   go() { $('go').click(); S.introT = 99; update(0.01); }, snap(n = 240) { const m = S.mode; if (m === 'title' || m === 'intro') S.mode = 'hold'; for (let i = 0; i < n; i++) view(); S.mode = m; }, info() { renderer.render(scene, cam); const r = renderer.info.render; return { calls: r.calls, tris: r.triangles }; }, view(n) { S.view = n; }, step(sec) { for (let i = 0; i < sec * 30; i++) update(1 / 30); },
   next() { const b = document.querySelector('#ov button'); if (b && $('ov').style.display !== 'none') b.click(); },

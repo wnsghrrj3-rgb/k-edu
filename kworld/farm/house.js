@@ -38,6 +38,7 @@ export const ageOf = (m, year) => m.age0 + year - 1;
 /* 못 하는 까닭(없으면 null) — 회색 칩에 한 줄로 */
 export function jobWhy(m, j, c) { const a = ageOf(m, c.year), sn = c.season;
   if (m.ill) return '앓아누웠다 — 이번 철은 쉰다';
+  if (m.away) return '부역 — 이번 철은 없다';   /* 채우기 2(A-5): 1대 여름 부역에 나간 식구 */
   if (c.san && !['hwajeon', 'bae', 'jip'].includes(j)) return '산골에선 못 하는 일';   /* A 차례 6: 산골 살림 — 화전 일 · 베 짜기 · 집 지키기만 */
   if (j === 'non') return sn === 3 ? '겨울엔 논일이 없다' : a < 11 ? '아직 어리다(열한 살부터)' : !c.paddies ? '지을 논이 없다' : null;
   if (j === 'bat') return sn === 3 ? '겨울엔 밭일이 없다' : !c.field ? '우리 밭이 없다' : null;
@@ -77,7 +78,7 @@ export function heirSkill(m) { const d = m.did || {}, s = (k) => d[k] || 0;
 export function famCard(el, { title, last, fam, ctx, onDone, me }) {
   const draw = () => {
     el.innerHTML = `<div class="fbox"><h2>🏠 식구 일 나누기 <small>${title}</small></h2>${last ? `<p class="flast">${last}</p>` : ''}` +
-      fam.map((m, i) => `<div class="mem"><div class="who"><b>${m.name}</b> ${m.rel} · ${ageOf(m, ctx.year)}살${m.edu ? ` · 📖 ${Math.min(m.edu, EDU_NEED)}/${EDU_NEED}${m.edu >= EDU_NEED ? ' 글을 안다' : ''}` : ''}${m.ill ? ' · <span class="ill">🤒 앓아누웠다</span>' : ''}</div><div class="chips">` +
+      fam.map((m, i) => `<div class="mem"><div class="who"><b>${m.name}</b> ${m.rel} · ${ageOf(m, ctx.year)}살${m.edu ? ` · 📖 ${Math.min(m.edu, EDU_NEED)}/${EDU_NEED}${m.edu >= EDU_NEED ? ' 글을 안다' : ''}` : ''}${m.ill ? ' · <span class="ill">🤒 앓아누웠다</span>' : ''}${m.away ? ' · <span class="ill">🚧 부역에 나갔다 — 이번 철은 없다</span>' : ''}</div><div class="chips">` +
         (ctx.order || JOB_ORDER).map((j) => { const why = jobWhy(m, j, ctx), on = m.job === j; return `<button data-i="${i}" data-j="${j}" class="${on ? 'on' : ''}${why ? ' off' : ''}" ${why ? 'disabled' : ''}>${JOBS[j].ic} ${JOBS[j].t}<small>${why || jobGain(m, j, ctx)}</small></button>`; }).join('') + '</div></div>').join('') +
       `<p class="fme">🧑‍🌾 ${me || '나 — 가장 급한 일에 직접 붙는다(위의 길잡이 카드)'}</p><button id="famGo">이대로 — ${title.split('·').pop().trim()} 시작</button></div>`;
     el.querySelectorAll('.chips button:not(.off)').forEach((b) => { b.onclick = () => { fam[+b.dataset.i].job = b.dataset.j; fam[+b.dataset.i].mine = true; draw(); }; });

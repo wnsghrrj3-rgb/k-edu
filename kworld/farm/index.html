@@ -119,6 +119,17 @@ body.night3 #c{filter:brightness(.42) saturate(.55) hue-rotate(-8deg)}
 #chc .gpr i{display:block;height:13px;border-radius:7px;background:rgba(255,207,77,.55)}#chc .gpr.now i{background:#ff8a5a}#chc .gpr.now{font-weight:900}#chc .gpr b{text-align:right}
 #chc .gpp{font-size:13px;margin:4px 0 0;line-height:1.6}#chc .gpp span{white-space:nowrap}#chc .gpp b{color:#ffe08a}
 @media (max-width:640px){#chc .sfield{height:min(40vh,300px)}#chc .sfield span{width:34px;height:34px;margin:-17px 0 0 -17px}#chc .hstat{font-size:13.5px}#chc .hok{font-size:15.5px;padding:8px 20px}#chc .docs{grid-template-columns:1fr 1fr;gap:6px}#chc .dour,#chc .drow{font-size:12px;padding:4px 5px}#chc .dour small,#chc .drow small{font-size:10.5px}#chc .docs .cmpc{padding:6px 7px}#chc .docs .cmpc h3{font-size:13.5px}#chc .gpr{grid-template-columns:54px 1fr 42px;font-size:12px}}
+/* 채우기 2(12-09): 끝 화면 다섯 칸 · 족보/도감 단추 · 도감 알림 */
+#ov .box:has(.f5s){max-width:900px}
+#ov .f5s{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;text-align:left}
+#ov .f5{background:#262d3d;border-radius:12px;padding:8px 12px 9px;border-left:4px solid #ffcf4d;min-width:0}#ov .f5-1{grid-column:1/-1}#ov .f5-2{border-left-color:#c8a0ff}#ov .f5-3{border-left-color:#7ad65a}#ov .f5-4{border-left-color:#7ac8ff}#ov .f5-5{border-left-color:#ff9a4a}
+#ov .f5 h3{margin:0 0 5px;font-size:16px;color:#ffe08a}#ov .f5 h3 span{margin-right:6px}
+#ov .f5 ul,#ov .f5 ol{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55}#ov .f5 li{margin:1px 0}
+#ov .f5 ol.f5road{list-style:none;padding-left:0;columns:2;column-gap:18px}#ov .f5road li{break-inside:avoid}#ov .f5road li i{display:inline-block;font-style:normal;font-size:11px;font-weight:900;background:rgba(255,207,77,.2);color:#ffe08a;border-radius:6px;padding:0 5px;margin-right:6px}
+#ov .f5 p{margin:0;font-size:14px;line-height:1.55;text-align:left}#ov .f5 .f5rule{margin-top:5px;font-weight:800;color:#b8f0a0}#ov .f5 .f5out{font-size:12px;opacity:.75;margin-top:5px}
+#ov .dgl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}#ov .dgl a{color:#2a2410;background:#f6ecd2;border:2px solid #b8925a;border-radius:10px;padding:5px 12px;font-weight:900;font-size:14px;text-decoration:none}
+#dgt{position:fixed;left:50%;bottom:9%;transform:translate(-50%,12px);background:rgba(250,240,210,.97);color:#3a2a14;border:2px solid #b8925a;border-radius:14px;padding:7px 14px;font-weight:900;font-size:16px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:30;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 0 rgba(0,0,0,.25)}#dgt.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:640px){#ov .f5s{grid-template-columns:1fr}#ov .f5 ol.f5road{columns:1}#ov .f5 ul,#ov .f5 ol{font-size:13px}#ov .f5 h3{font-size:15px}#dgt{bottom:176px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -148,6 +159,6 @@ body.night3 #c{filter:brightness(.42) saturate(.55) hue-rotate(-8deg)}
   <p class="keys" id="keys">방향키 걷기 · Shift 뛰기 · 노란 고리나 논 <b>안에 가만히 서면</b> 그 일을 한다<br>V 시점 바꾸기(가까이 · 어깨 너머 · 온 고을 지도 · 논이 한눈에 드는 높이서) · Q/E 돌려 보기 · 휠 당겨 보기<br>철이 바뀔 때마다 저장된다(로그인한 자리) — 다음에 「이어서 하기」</p>
   <button id="go">첫 번째 해 봄으로</button>
 </div></div>
-<script type="module" src="./farm.js?v=32"></script>
+<script type="module" src="./farm.js?v=33"></script>
 </body>
 </html>
