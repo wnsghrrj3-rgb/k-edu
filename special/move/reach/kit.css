@@ -1,0 +1,67 @@
+/* 케이모션 놀이 셋(손을 뻗어요 · 듣고 움직여요 · 천천히 쿵)이 함께 쓰는 틀. 아이 화면에는 글자가 없다 */
+html, body { margin: 0; height: 100%; background: #1b2a3a; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font-family: Pretendard, system-ui, 'Malgun Gothic', sans-serif; color: #1F2A30; }
+canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#veil { position: fixed; inset: 0; background: #1b2a3a; transition: opacity 1.6s ease; pointer-events: none; z-index: 20; }
+#veil.off { opacity: 0; }
+button { font: inherit; color: inherit; -webkit-appearance: none; appearance: none; }
+[hidden] { display: none !important; }
+.glass { background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px; box-shadow: 0 8px 24px rgba(31, 42, 48, 0.16); }
+.ui { opacity: 0; transition: opacity 1.2s ease; }
+.on .ui { opacity: 1; }
+.corner { position: fixed; height: 11vh; min-height: 56px; padding: 6px; box-sizing: border-box; cursor: pointer; z-index: 3; }
+.corner img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; display: block; pointer-events: none; }
+/* 쉬기: 왼쪽 아래. 그림은 쉬는 자리 방석 */
+#rest { left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); aspect-ratio: 4 / 3; }
+#resting { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(27, 42, 58, 0.28); -webkit-backdrop-filter: blur(10px) saturate(0.8); backdrop-filter: blur(10px) saturate(0.8); opacity: 0; pointer-events: none; transition: opacity 1.2s ease; }
+.rest #resting { opacity: 1; pointer-events: auto; }
+#resting img { width: min(52vw, 70vh); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 26px; box-shadow: 0 18px 48px rgba(20, 30, 40, 0.35); border: 6px solid rgba(255, 255, 255, 0.85); }
+.rest #rest { box-shadow: 0 0 0 4px rgba(255, 244, 214, 0.95), 0 8px 24px rgba(31, 42, 48, 0.16); z-index: 10; }
+/* 어른용 나가기: 오른쪽 위. 꾹 0.6초 */
+#exit { right: max(16px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); aspect-ratio: 4 / 3; height: 8.5vh; min-height: 48px; padding: 5px; overflow: hidden; }
+#exit i { position: absolute; left: 5px; right: 5px; bottom: 5px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.95); transform-origin: left center; transform: scaleX(0); }
+#exit.hold i { transform: scaleX(1); transition: transform 0.6s linear; }
+#exittip { position: fixed; right: max(16px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + max(8.5vh, 48px) + 8px); padding: 7px 14px; font-size: clamp(13px, 2vh, 16px); font-weight: 700; opacity: 0; transition: opacity 0.7s ease; pointer-events: none; z-index: 3; }
+#exittip.on { opacity: 1; }
+/* 어른에게만 보이는 작은 한 줄(도움의 마지막 단계) */
+#note { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); padding: 7px 16px; font-weight: 700; font-size: clamp(13px, 2vh, 16px); opacity: 0; transition: opacity 1.2s ease; pointer-events: none; z-index: 3; white-space: nowrap; }
+#note.on { opacity: 1; }
+/* 몸짓 카드(듣고 움직여요): 화면 아래 가운데. 누를 수도 있다 */
+#cards { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 12px; padding: 8px; transition: opacity 1s ease; z-index: 3; }
+#cards.off { opacity: 0; pointer-events: none; }
+#cards button { height: 19vh; min-height: 84px; aspect-ratio: 3 / 4; padding: 5px; border-radius: 18px; border: 0; background: rgba(255, 255, 255, 0.62); cursor: pointer; transition: box-shadow 1.2s ease, opacity 0.9s ease, transform 0.9s ease; }
+#cards img { width: 100%; height: 100%; object-fit: cover; border-radius: 13px; display: block; pointer-events: none; }
+#cards button.glow { box-shadow: 0 0 0 5px rgba(255, 240, 200, 0.95), 0 0 34px rgba(255, 226, 150, 0.85); }
+#cards button.gone { opacity: 0; transform: translateY(10px); pointer-events: none; }
+/* 끝: 다음에 할 일 둘을 그림으로(한 번 더 · 돌아가기) */
+#end { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 16px; transition: opacity 1.4s ease; z-index: 6; opacity: 0; pointer-events: none; }
+#end.on { opacity: 1; pointer-events: auto; }
+#end button { width: min(24vw, 220px); padding: 8px; cursor: pointer; }
+#end img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; pointer-events: none; }
+.ended #rest, .ended #cards { opacity: 0 !important; pointer-events: none; }
+/* 처음 들어갈 때 어른에게 보이는 소개 판(편의점과 같은 틀) */
+#intro { position: fixed; inset: 0; z-index: 12; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(31, 42, 48, 0.18); transition: opacity 0.8s ease; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; user-select: text; -webkit-user-select: text; }
+#intro.off { opacity: 0; pointer-events: none; }
+#intro .panel { width: min(580px, 100%); max-height: 100%; overflow: auto; padding: clamp(16px, 3vh, 30px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.8); }
+#intro h1 { margin: 0 0 clamp(6px, 1.2vh, 10px); font-size: clamp(20px, 3.2vh, 27px); word-break: keep-all; line-height: 1.25; }
+#intro h2 { margin: clamp(8px, 1.6vh, 14px) 0 4px; font-size: clamp(13px, 1.9vh, 15px); color: #4d5f68; font-weight: 700; }
+#intro p { margin: 0; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.55; word-break: keep-all; }
+#intro .eye { font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; font-weight: 700; margin-bottom: 6px; }
+#intro .do { margin: 0; padding: 0 0 0 1.3em; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.65; word-break: keep-all; }
+#intro .pick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+#intro .pick button { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(31, 42, 48, 0.22); background: #fff; font: 700 clamp(14px, 1.9vh, 16px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
+#intro .pick button[aria-pressed="true"] { background: #2F7F86; border-color: #2F7F86; color: #fff; }
+#intro .pick span { font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; }
+#intro .go { display: flex; gap: 12px; margin-top: clamp(14px, 2.6vh, 24px); flex-wrap: wrap; }
+#intro .go button { flex: 1 1 200px; min-height: 56px; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; color: #1f2a30; font: 700 clamp(16px, 2.3vh, 19px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
+#intro .go button[data-m="explain"] { background: #1f2a30; color: #fff; border-color: #1f2a30; }
+#intro button:focus-visible, #end button:focus-visible, .corner:focus-visible, #cards button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+#intro small { display: block; margin-top: clamp(10px, 1.8vh, 16px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; }
+/* 설명과 함께 보기: 아래 두 줄 자막(지금 하는 일 / 이렇게 만든 이유) */
+#cap { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(780px, calc(100vw - 2 * (max(11vh, 56px) * 4 / 3 + 34px))); padding: 12px 18px; box-sizing: border-box; background: rgba(255, 255, 255, 0.8); font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+#cap.on { opacity: 1; }
+#cap.swap { opacity: 0; transition-duration: 0.3s; }
+#cap.up { bottom: calc(max(24px, env(safe-area-inset-bottom)) + min(24vw, 220px) * 0.75 + 34px); }
+#cap p { margin: 0; display: flex; gap: 12px; align-items: baseline; font-size: clamp(14px, 2.1vh, 17px); line-height: 1.5; word-break: keep-all; }
+#cap p + p { margin-top: 4px; color: #3b4a52; }
+#cap b { flex: 0 0 auto; width: 8.4em; white-space: nowrap; font-size: 0.82em; color: #4d5f68; }
+@media (max-width: 760px) { #cap { width: calc(100vw - 24px); } #cap p { display: block; } #cap b { display: block; width: auto; } #cards button { height: 15vh; } }
