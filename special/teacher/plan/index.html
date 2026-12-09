@@ -133,9 +133,9 @@
   <div class="head">
     <a class="home" href="../">‹ 우리 반</a><h1>오늘 할 것</h1>
     <nav class="who" id="who" aria-label="누구의 것인가"></nav>
-    <span class="ex">예시 기록입니다</span>
+    <span class="ex">예시</span>
   </div>
-  <p style="flex: 0 0 auto; margin: 0 0 6px; font-size: 15px; line-height: 1.5; font-weight: 600; color: rgba(31, 42, 48, 0.62); word-break: keep-all">특수 선생님이 아이의 오늘 할 것을 꾸리는 화면입니다. 아래의 조각을 위의 띠로 끌어 놓습니다. 예시라서 꾸린 것은 어디에도 남지 않습니다.</p>
+  <p style="flex: 0 0 auto; margin: 0 0 6px; font-size: 15px; line-height: 1.5; font-weight: 600; color: rgba(31, 42, 48, 0.62); word-break: keep-all">아이의 오늘 할 것을 꾸리는 화면입니다. 아래의 조각을 위의 띠로 끌어 놓습니다.</p>
   <div class="work">
     <div class="left">
       <div class="hint" id="hint"><p id="hint-t"></p><button class="btn small" id="hint-yes"></button><button class="btn small soft" id="hint-no">괜찮아요</button></div>
@@ -151,8 +151,7 @@
     <aside class="right">
       <a class="btn go" id="go">띄우기</a>
       <small id="go-note"></small>
-      <button class="btn soft" id="send">담임에게 보내기</button>
-      <div class="card word"><label for="word">특수 선생님의 한마디</label><textarea id="word" maxlength="80" placeholder="담임 선생님께 한마디"></textarea></div>
+      <div class="card word"><label for="word">오늘의 한마디</label><textarea id="word" maxlength="80" placeholder="한마디"></textarea></div>
     </aside>
   </div>
 </main>
@@ -299,7 +298,6 @@ $('hint-no').onclick = hush;
 $('word').addEventListener('input', () => { st().word = $('word').value; });
 $('go').addEventListener('click', (e) => { if ($('go').getAttribute('aria-disabled')) e.preventDefault(); });
 let tt = 0; const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2200); };
-$('send').onclick = () => toast('예시 화면이에요');
 
 const route = () => { for (const k in S) if (S[k].hint === 'going') S[k].hint = false; kid = KIDS.find((k) => k.id === location.hash.slice(1)) || KIDS[0]; open = ''; render(); };
 window.addEventListener('hashchange', route); route();

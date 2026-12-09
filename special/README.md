@@ -1,7 +1,7 @@
-# 편의점에서 우유 사기 (특수교육 영역 샘플 v2)
+# 특별한 수업 (`/special/`)
 
 - 주소: `/special/` → `/special/scenes/store/` 로 넘어간다.
-- 설계서(정본) · 만드는 차례 · 진행 상태: 핸드오프 저장소 `special/특수교육_샘플_설계_v2.md` · `특수교육_클로드코드_지시문_v2.md` · `특수교육_첫화면_만드는법.md` · `_STATUS.md`
+- 설계서(정본) · 만드는 차례 · 진행 상태: 핸드오프 저장소 `special/` 의 샘플 설계 v2 · 지시문 v2 · 첫 화면 만드는 법 · `_STATUS.md`
 - 원칙: 3D 장면이 곧 화면이다. 그림이 통과하기 전에는 기능을 얹지 않는다.
 
 ## 파일
@@ -35,4 +35,4 @@ blender -b --python special/scenes/store/tools/make_people.py -- special/scenes/
 
 ## 홈 (`/special/`)
 
-`index.html` + `home.js`. 첫 장면은 `scenes/store/scene.js` 를 그대로 불러 가게 앞을 살려 둔 것이다(누를 것 없음, 소리 없음, 잎이 조금 흔들림). 문 카드의 그림 `img/door_scenes.jpg` 는 편의점 장면에서 찍었다. 설계: 핸드오프 `special/특수교육_홈과_구조_설계_v1.md`.
+`index.html` + `home.js`. 첫 장면은 `scenes/store/scene.js` 를 그대로 불러 가게 앞을 살려 둔 것이다(누를 것 없음, 소리 없음, 잎이 조금 흔들림). 문 카드의 그림 `img/door_scenes.jpg` 는 편의점 장면에서 찍었다. 설계: 핸드오프 `special/` 의 홈과 구조 설계 v1.

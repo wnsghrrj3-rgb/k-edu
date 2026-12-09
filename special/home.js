@@ -44,4 +44,4 @@ try {
   }
   hero.classList.add('live');
 } catch (e) { console.error(e); hero.classList.add('still'); }
-document.title = '특수교육 영역'; document.documentElement.dataset.ready = '1';
+document.title = '특별한 수업'; document.documentElement.dataset.ready = '1';

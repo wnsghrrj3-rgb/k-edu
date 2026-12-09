@@ -1,4 +1,4 @@
-"""특수교육 샘플 · 편의점 장면 — 사람 셋(kid · clerk · customer)을 bpy 로 직접 빚는다 (화면 없이 실행)
+"""특별한 수업 · 편의점 장면 — 사람 셋(kid · clerk · customer)을 bpy 로 직접 빚는다 (화면 없이 실행)
    blender -b --python special/store/tools/make_people.py -- special/store/assets
    블렌더 좌표: Z 위 · 1 = 1m · 발바닥 Z = 0 · 사람은 원점에서 -Y 를 본다(glTF 로 나가면 +Z 를 본다).
    만드는 것: people.glb — 뼈대 'kid'(약 1.25m) · 'clerk'(약 1.65m) · 'customer'(약 1.72m), 저마다 살갗 입힌 그물 하나.

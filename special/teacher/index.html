@@ -125,8 +125,8 @@
 <body>
 <!-- 우리 반 -->
 <main class="view on" id="room">
-  <div class="head"><a class="home" href="../">‹ 처음</a><h1>햇살반</h1><span class="date" id="date"></span><span class="ex">예시 학급입니다 · 별이는 직접 해 볼 수 있어요</span></div>
-  <p class="what">담임 선생님이 아침에 1분 보는 화면입니다. 아이마다 오늘 할 것 하나와, 지난번에 어디까지 했는지가 나옵니다.</p>
+  <div class="head"><a class="home" href="../">‹ 처음</a><h1>햇살반</h1><span class="date" id="date"></span><span class="ex">예시</span></div>
+  <p class="what">선생님이 아침에 1분 보는 화면입니다. 아이마다 오늘 할 것 하나와, 지난번에 어디까지 했는지가 나옵니다.</p>
   <div class="kids" id="kids"></div>
 </main>
 
@@ -140,7 +140,7 @@
     <section class="card box" id="o-done"></section>
   </div>
   <div class="rowB">
-    <section class="card box"><h3>이 아이에게 통하는 것</h3><ul class="lines" id="o-works"></ul></section>
+    <section class="card box"><h3>이렇게 도와주세요</h3><ul class="lines" id="o-works"></ul></section>
     <section class="card box"><h3>힘들어할 때</h3><ul class="lines" id="o-hard"></ul></section>
     <section class="card box news" id="o-news" hidden></section>
   </div>
@@ -192,24 +192,24 @@ function one(id) {
   const k = KIDS.find((x) => x.id === id); if (!k) return show('room');
   const me = k.id === 'byeol', m = demo.get(), run = me ? lastRun(m) : null, prev = me ? prevRun(m) : null;
   $('o-face').src = k.img; $('o-name').textContent = k.name; $('o-plan').href = 'plan/#' + k.id;
-  $('o-ex').textContent = me ? '예시 학급입니다 · 별이는 직접 해 볼 수 있어요' : '예시 아이입니다';
-  // 특수 선생님의 한마디: 기록이 있으면 규칙으로 만든 초안, 고치면 고친 글
+  $('o-ex').textContent = '예시';
+  // 오늘의 한마디: 기록이 있으면 규칙으로 만든 초안, 고치면 고친 글
   const word = me && run ? (m.word || W.word(run)) : k.word;
   if (!editing) {
     $('o-word').style.display = word ? '' : 'none';
-    $('o-word').innerHTML = `<div><small>특수 선생님의 한마디${me && run && !m.word ? ' · 방금 한 것으로 쓴 초안' : ''}</small><span>${esc(word)}</span></div>${me && run ? '<button class="mini-btn" id="w-edit" type="button">고치기</button>' : ''}`;
+    $('o-word').innerHTML = `<div><small>오늘의 한마디</small><span>${esc(word)}</span></div>${me && run ? '<button class="mini-btn" id="w-edit" type="button">고치기</button>' : ''}`;
     if ($('w-edit')) $('w-edit').onclick = () => {
-      editing = true; $('o-word').innerHTML = `<div><small>특수 선생님의 한마디</small><textarea id="w-text" maxlength="120" aria-label="한마디"></textarea></div><button class="mini-btn" id="w-ok" type="button">다 됐어요</button>`;
+      editing = true; $('o-word').innerHTML = `<div><small>오늘의 한마디</small><textarea id="w-text" maxlength="120" aria-label="한마디"></textarea></div><button class="mini-btn" id="w-ok" type="button">다 됐어요</button>`;
       $('w-text').value = word; $('w-text').focus(); $('w-ok').onclick = () => { editing = false; demo.setWord($('w-text').value.trim()); one(id); };
     };
   }
   // 오늘 할 것
   const p = k.today[0] && PIECES[k.today[0].p];
-  $('o-todo').innerHTML = p ? `<div class="piece"><div class="pic"><img src="${p.img}" alt=""></div><p>${p.name}</p><span>${k.today[0].when}</span></div><a class="btn" href="${me ? p.mine : p.go}">띄우기</a><small>이 화면에서 아이의 화면이 열려요</small>`
-    : '<p class="none">오늘 할 것이 아직 없어요. 특수 선생님이 꾸리면 여기에 나와요.</p>';
+  $('o-todo').innerHTML = p ? `<div class="piece"><div class="pic"><img src="${p.img}" alt=""></div><p>${p.name}</p><span>${k.today[0].when}</span></div><a class="btn" href="${me ? p.mine : p.go}">띄우기</a>`
+    : '<p class="none">오늘 할 것이 아직 없어요. 꾸리면 여기에 나와요.</p>';
   // 오늘 한 것
   const box = $('o-done');
-  if (!me) box.innerHTML = '<h3>오늘 한 것</h3><p class="none">예시 아이입니다. 직접 해 보기는 별이로 할 수 있어요.</p>';
+  if (!me) box.innerHTML = '<h3>오늘 한 것</h3>';
   else if (!run) box.innerHTML = '<h3>오늘 한 것</h3><p class="none">띄우기를 누르면 별이의 화면이 열려요. 끝나면 여기에 나와요.</p>';
   else if (!sending || !$('send')) {
     const cmp = W.compare(run, prev);

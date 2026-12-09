@@ -28,7 +28,7 @@ export function compare(run, prev) {
   const was = ['', '살짝 알려 줬는데', '길을 알려 줬는데', '친구가 먼저 보여 줬는데'][b.from], now = ['혼자 했어요', '살짝만 알려 줘도 됐어요', '길만 알려 줘도 됐어요'][b.to];
   return `지난번에는 ${q(b.n)}에서 ${was}, 이번에는 ${now}.`;
 }
-// 특수 선생님의 한마디(담임에게)
+// 오늘의 한마디
 export function word(run) { const h = hardest(run); return h ? `오늘은 ${q(h.n)}에서 조금 기다려 주세요.` : '오늘은 옆에서 지켜보기만 해 주세요.'; }
 
 // 가정으로 가는 한 줄(두 문장까지)
