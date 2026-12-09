@@ -138,6 +138,12 @@ export default function r5(c) {
       for (const q of st.col) { const [bx, bz, br] = RD.at(Math.max(0, s - q.back)), u = q.u; u.x = bx + Math.cos(br) * q.side; u.z = bz - Math.sin(br) * q.side; u.ry = br + Math.PI;
         if (q.s) { q.s.position.set(u.x + 0.3, H(u.x, u.z) + 2.1, u.z); q.s.material.opacity = 0.75 + Math.sin(S.t * 9 + q.back) * 0.2; } } },
     colHide() { for (const q of st.col) { q.u.on = false; if (q.s) q.s.visible = false; } },
+    /* 채우기 3: 수색대 시계(가장 급한 마을) · 표시가 묻히는 시계 · 강 쪽 횃불 줄(걸음 · 작은 지도) */
+    clock() { if (st.ph === 'run' || st.ph === 'pick' || st.ph === 'sang') { const L = KEYS.filter((k) => !st.V[k].rung && !st.V[k].late); if (!L.length) return null; const k = L.sort((a, b) => st.dl[a] - st.dl[b])[0];
+        return { id: 'r5' + k, what: `${VN[k]}에 종을 치기까지 — 수색대가 어귀에 닿기 전에`, left: st.dl[k] - st.tr, total: st.dl[k], loss: `${VN[k]}이 빈다 — 사람들은 횃불을 보고 스스로 산에 오른다(🏘 −10)`, who: '아버지(강 포수)', hurry: `${VN[k]} 어귀로 횃불이 온다 — 뛰어라!`, noIntro: st.ph !== 'run' }; }
+      if (st.ph === 'back' && st.backT <= BURY) return { id: 'r5bury', what: '눈이 표시를 덮기 전에 모닥불까지', left: BURY - st.backT, total: BURY, loss: '표시가 반쯤 묻힌다 — 줄이 길을 더듬는다(👥 −2)', who: '석이', hurry: '눈발이 굵어진다 — 표시가 묻힌다!' }; return null; },
+    threats() { if (st.ph !== 'run' || !st.colHead) return null; const L = KEYS.filter((k) => !st.V[k].rung && !st.V[k].late); if (!L.length) return null; const k = L.sort((a, b) => st.dl[a] - st.dl[b])[0], g = VD[k].bell;
+      return [{ name: `수색대 횃불 → ${VN[k]}`, ic: '🔥', x: st.colHead[0], z: st.colHead[1], d: Math.max(0, (st.dl[k] - st.tr) * 2.2), sub: `${VN[k]} 어귀까지`, near: st.dl[k] - st.tr < 15, mini: '수색대' }]; },
     timeK() { if (st.ph === 'brief') return 1; if (!B2()) return clamp(1 - st.tr / st.dl.sang, 0, 1); if (st.ph === 'back') return clamp(1 - st.backT / BURY, 0, 1); return clamp(1 - (ORD.indexOf(st.ph) - 6) / 9, 0, 1); },
     /* ───── 한 걸음 ───── */
     update(dt) {
@@ -192,12 +198,12 @@ export default function r5(c) {
         ch.helperStep(k, dt); }
       ch.checkUp(); },
     checkUp() { if (st.ph === 'run' && KEYS.every((k) => st.V[k].late || (st.V[k].rung && st.V[k].help))) ch.enterUp(); },
-    ring(k) { const v = st.V[k]; if (v.rung || v.late) return; v.rung = true; v.by = 'me'; v.rungT = st.tr; st[k + 'Bell'].swing = 1; bellTone(k === 'ha' ? 0.9 : 1);
+    ring(k) { const v = st.V[k]; if (v.rung || v.late) return; v.rung = true; v.by = 'me'; v.rungT = st.tr; c.clockEnd('r5' + k, true, { k: clamp((st.dl[k] - st.tr) / st.dl[k], 0, 1), who: VD[k].helper.ex.name, line: '종소리다! 횃불이 저기 — 간신히 들었다', okLine: `${VN[k]}에 종을 쳤다 — 사람들이 깨어난다` }); st[k + 'Bell'].swing = 1; bellTone(k === 'ha' ? 0.9 : 1);
       band('village', 5, `${VN[k]}에 제때 알렸다`); if (k === 'jung') for (let i = 8; i < 13; i++) if (c.chimneys[i]) c.chimneys[i].on = false;
       for (const q of st.vp[k]) { q.u.on = true; q.self = true; }
       const sk = P['s' + k]; c.later(1.0, () => { ppl.talk(sk, VD[k].stuck.say, 4.2); say(`${jo(VD[k].stuck.ex.name, '은', '는')} 혼자 못 걷는다 — 나는 업을 수 없다. ${jo(VD[k].helper.ex.name, '을', '를')} 불러 오자`, null, 4); });
       c.refreshTasks(); },
-    arrive(k) { const v = st.V[k]; v.late = true; v.by = 'late'; band('village', -10, `${VN[k]}에 늦었다 — 마을이 비었다`);
+    arrive(k) { const v = st.V[k]; v.late = true; v.by = 'late'; c.clockEnd('r5' + k, false, { lost: `${VN[k]}에 늦었다 — 마을이 비었다(🏘 −10)`, road: '사람들은 횃불을 보고 스스로 산에 올랐다 — 다음 마을로!' }); band('village', -10, `${VN[k]}에 늦었다 — 마을이 비었다`);
       say(`${VN[k]} 어귀에 수색대 — 늦었다. 사람들은 횃불을 보고 스스로 산에 올랐다. 마을은 비었다`, 'late' + k, 4.4);
       for (const q of st.vp[k]) { q.u.on = true; q.self = true; } if (!v.help) ch.helpSelf(k, 'late');
       const sm = c.smokeColumn(scene, VD[k].smoke[0], VD[k].smoke[1], { h: 70, col: 0x5a5652, n: 12, w: 3.4 }); sm.on = false; st.smokes.push(sm); SFX.bad(); c.refreshTasks(); },
@@ -262,7 +268,7 @@ export default function r5(c) {
     look() { if (st.looked) return; st.looked = true; st.lookT = 0; SFX.good(); S.frozen = true;
       say('고개 너머 — 흰 숲이 조용하다. 사람도 불빛도 없다. 아버지가 말한 사냥막 지붕이 눈에 묻혀 있다', null, 4.2);
       c.later(3.4, () => { S.frozen = false; st.ph = 'back'; st.backT = 0; say('이제 부대에게 — 눈이 표시를 덮기 전에 모닥불까지 내려가자!', null, 3.4); c.refreshTasks(); }); c.refreshTasks(); },
-    report(by) { if (st.ph !== 'back') return; st.backBy = by; const late = st.backT > BURY;
+    report(by) { if (st.ph !== 'back') return; st.backBy = by; const late = st.backT > BURY; if (!st.buryBeat) { st.buryBeat = 1; c.clockEnd('r5bury', by === 'me' && !late, { k: clamp(1 - st.backT / BURY, 0, 1), who: '아버지(강 포수)', line: '눈이 덮기 직전이다 — 표시가 아직 보인다!', lost: '표시가 반쯤 눈에 묻혔다', road: '줄이 길을 더듬어 고개로 오른다', warm: '석이 — 「네 표시 덕에 발이 덜 빠진다」' }); }
       if (by === 'me') { ppl.talk(P.kang, late ? '늦었구나 — 표시가 반쯤 묻혔다. 그래도 찾아가 보자.' : '수고했다! 네 표시를 따라가자 — 앞장서라.', 3.4); if (late) band('troop', -2, '표시가 반쯤 눈에 묻혔다 — 줄이 길을 더듬었다'); else band('troop', 1, '표시가 묻히기 전에 돌아왔다'); }
       else { cmd('아버지(강 포수)', '표시가 다 묻혔다 — 내가 앞장서마. 길을 더듬어 가자.', 3.6); band('troop', -2, '표시가 눈에 묻혀 아버지가 길을 더듬었다'); st.lineSelf = true; st.assist.push('back'); }
       if (late || by !== 'me') { st.buried = true; for (const m of st.markM) m.scale.y = 0.55; }
@@ -367,7 +373,7 @@ export default function r5(c) {
       pads.back.m.visible = ph === 'back'; if (ph === 'back') pads.back.m.position.set(P.kang.x + 1.1, H(P.kang.x, P.kang.z) + 0.12, P.kang.z + 0.8);
       pads.bye.m.visible = ph === 'bye'; },
     /* 마을마다 눈금(왼쪽 아래) */
-    spot() { const el = $('spot'), on = (st.ph === 'sang' || st.ph === 'run' || st.ph === 'up') && !c.choosing(); if (!on) { if (el.style.display !== 'none') el.style.display = 'none'; return; } el.style.display = 'block'; const wide = innerWidth > 640, bt = wide ? '160px' : 'auto', tp = wide ? '' : '200px'; if (el.style.bottom !== bt) { el.style.bottom = bt; el.style.top = tp; }
+    spot() { const el = $('spot'), on = (st.ph === 'sang' || st.ph === 'run' || st.ph === 'up') && !c.choosing(); if (!on) { if (el.style.display !== 'none') el.style.display = 'none'; return; } el.style.display = 'block'; const wide = innerWidth > 640, bt = wide ? '160px' : '', tp = ''   /* 폰은 CSS 자리(아래 200px) — 할 일 카드를 가리지 않게 */; if (el.style.bottom !== bt) { el.style.bottom = bt; el.style.top = tp; }
       const bar = (k) => { const left = Math.max(0, Math.ceil(st.dl[k] - st.tr)), w = Math.round(clamp((st.dl[k] - st.tr) / st.dl.sang, 0, 1) * 80), col = left < 15 ? '#c0402a' : left < 35 ? '#d8902a' : '#5a8a4a'; return `<span style="display:inline-block;width:${w}px;height:8px;background:${col};border-radius:4px;vertical-align:middle"></span> <b style="color:${col}">${left}초</b>`; };
       const row = (k) => { const f = st.foot[k]; let s;
         if (k === 'sang') s = st.V.sang.by ? `<span style="color:#3a7a3a">✔ 친구네가 집집이 깨운다${st.V.sang.by === 'dad' ? '(아버지가 알림)' : ''}</span>` : bar(k);

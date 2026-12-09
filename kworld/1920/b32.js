@@ -76,6 +76,11 @@ export default function b32(c) {
       L.position.set(S.px, gy0, S.pz);
       st.lf.forEach((q, i) => { q.y -= q.vy * dt; q.x += Math.sin(S.t * 1.3 + q.ph) * 0.7 * dt; q.z += Math.cos(S.t * 0.9 + q.ph) * 0.4 * dt; if (q.y < -1) { q.y = 16 + Math.random() * 3; q.x = (Math.random() - 0.5) * 44; q.z = (Math.random() - 0.5) * 44; } a[i * 3] = q.x; a[i * 3 + 1] = q.y; a[i * 3 + 2] = q.z; });
       L.geometry.attributes.position.needsUpdate = true; },
+    /* 채우기 3: 고르는 마감 둘 · 뒤따르는 횃불(보이지 않는 추격 값 chase 를 거리로) · 드러남 */
+    clock() { if (st.ph === 'map' && !st.anim && c.choosing()) return { id: 'b32map' + st.step, what: '지도 판 — 어느 길로', left: PICK - st.pickT, total: PICK, loss: '참모가 능선 길로 정한다(🍚 +1)', who: '참모', hurry: '어서 정하게 — 해가 진다', noIntro: st.step > 0 };
+      if (st.ph === 'council' && st.sub === 'vote' && !st.council) return { id: 'b32vote', what: '숲속 회의 — 싸울까, 피할까', left: VOTE - st.voteT, total: VOTE, loss: '두 장군이 먼저 정한다 — 「싸운다」', who: '김좌진', hurry: '시간이 없소 — 정합시다' }; return null; },
+    threats() { if (st.ph === 'brief' || st.ph === 'chase' || st.done) return null; const k = st.chase; return [{ name: '뒤따르는 횃불', ic: '🔥', d: Math.max(20, (112 - k) * 3), sub: k >= 60 ? '우리 길을 찾았다' : k >= 35 ? '멀리 개 짖는 소리' : '아직 조용하다', near: k >= 60 }]; },
+    behind() { const k = st.chase; return k >= 60 ? { head: '뒤쪽 능선에 횃불 — 적이 우리 길을 찾았다', sub: '서두르자. 큰길 마을에 남긴 발자국이 길을 알려 주었다', cls: 'bad' } : k >= 35 ? { head: '멀리 개 짖는 소리 — 아직은 멀다', sub: '횃불은 보이지 않는다. 그래도 멈출 수는 없다', cls: '' } : { head: '뒤는 조용하다 — 발자국이 씻겼다', sub: '적은 아직 우리 길을 모른다', cls: 'good' }; },
     timeK() { if (st.ph === 'map') return st.anim ? 1 : clamp(1 - st.pickT / PICK, 0, 1); if (st.ph === 'council' && st.sub === 'vote') return clamp(1 - st.voteT / VOTE, 0, 1); return clamp(1 - st.t / LEN, 0, 1); },
     /* ───── 지도 판 ───── */
     eff(kind) { if (kind === 'road') return { hunger: -6, trace: 6, troop: 0, chase: 10, gain: '🍚 배고픔 −6 · 빠르다', loss: '👣 흔적 +6 — 밥을 내준 마을에 우리 발자국' };
@@ -90,7 +95,7 @@ export default function b32(c) {
       st.chase = clamp(st.chase + 15 + e.chase, 0, 100); if (kind === 'ridge') st.seenEnemy = true; st.taken.push(kind);
       st.last = `${R.icon} ${R.name} — ${kind === 'road' ? '길가 마을 할머니가 감자를 삶아 내주었다. 고맙지만 마당에 우리 발자국이 남았다' : kind === 'ridge' ? '능선에서 멀리 보았다 — 적의 큰 부대가 골짜기를 따라 올라온다' : hasCoat ? '차가운 물속을 걸었다 — 겨울옷 덕에 버텼다' : '차가운 물속을 걸었다 — 몇 사람이 감기에 걸려 뒤로 처졌다'}`;
       SFX.page(); st.anim = { kind, from: st.step, t: 0, sec: 2.4 }; },
-    arrive() { st.anim = null; st.step++; const s = st.step;
+    arrive() { st.anim = null; st.step++; const s = st.step; if (s === 2 || s === 3) c.reveal('뒤를 돌아본다 — 횃불이 보일까…', ch.behind());
       if (s === 2) ch.startCreek(); else if (s === 3) ch.startTree(); else if (s === 4) ch.startCouncil(); else ch.mapTurn(st.last); },
     /* ───── 걷는 장면 1: 개울가 ───── */
     walkIn(x, z, sub) { ch.board.hide(); S.frozen = false; S.px = x; S.pz = z; S.pdir2 = Math.PI; S.yaw = S.yawT = 0; S.view = 0; st.pt = 0; st.sub = sub; P.dok.m.visible = true; P.dok.x = P.dok.tx = x - 3; P.dok.z = P.dok.tz = z + 3; },
@@ -208,6 +213,7 @@ export default function b32(c) {
         { ic: '🌲', t: '피한다', s: '숲 깊이 비켜 가며 힘을 아낀다', gain: '🍚 배고픔 −6 · 👥 부대 +2 — 하룻밤 쉰다', loss: '4막 — 적이 더 가까이 와 있다', fn: () => ch.decide('avoid') }],
         `들은 소식: ${heard || '없음'} · ⏳ ${VOTE}초 안에 못 고르면 「싸운다」`); },
     decide(k, timeout) { if (st.council) return; st.council = k; st.timeout = !!timeout; S.tags.council = k;
+      c.reveal(k === 'fight' ? '밤새 자리를 잡는다 — 적은 어디까지 왔을까…' : '숲 깊이 하룻밤 쉰다 — 적은 어디까지 왔을까…', () => ({ head: k === 'fight' ? '남쪽 골짜기에 횃불 줄 — 그래도 우리가 먼저 자리를 잡았다' : '남쪽 골짜기에 횃불 줄 — 적이 더 가까이 와 있다', sub: k === 'fight' ? '「싸운다」 — 4막은 포위망이 덜 조여진 채 시작한다' : '「피한다」 — 쉬었으니 배는 덜 고프다. 대신 포위망이 더 조여 있다', cls: k === 'fight' ? '' : 'bad' }), { roll: 1.5, show: 3.2 });
       if (timeout) { closeChoice(); st.assist.push('vote'); say('시간이 없다 — 두 장군이 먼저 정했다: 싸운다', null, 3); }
       if (k === 'fight') band('hunger', 4, '밤새 자리를 잡았다'); else { band('hunger', -6, '숲에서 하룻밤 쉬었다'); band('troop', 2, '지친 사람들이 쉬었다'); }
       ppl.talk(k === 'fight' ? P.kjj : P.hong, k === 'fight' ? '좋소. 내일 아침, 골짜기에서 맞섭시다.' : '그럽시다. 오늘 밤은 숲 깊이 쉬어 갑시다.', 3.6);

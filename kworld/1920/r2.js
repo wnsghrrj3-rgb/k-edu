@@ -14,8 +14,8 @@
    사람 이름(윤 교관 · 오 조장 · 석이) · 매바위 · 능선 오솔길 · 흰 천 · 쪽지와 그 말 · 숫자는 놀이로 꾸민 것. 한 줄 가운데 슬래시 두 개 주석 금지. */
 import { clamp, dist } from '../scene/kit.js';
 import { flagRig } from './art1920.js?v=1';
-import { LOOKS } from './b22.js';
-import { BPATH } from './b23.js';
+import { LOOKS } from './b22.js?v=3';
+import { BPATH } from './b23.js?v=3';
 
 export const START = [135.5, 204], HONG = [139.4, 199.6], SEOK0 = [134.2, 207.6], YUN = [197.5, 137.8], OH = [231.6, 190.5], ROCK = [232, 240], HOLLOW = [214.5, 147];
 /* 서봉 → 골 위쪽을 가로질러 → 북봉(적이 멀 때만 건넌다) */

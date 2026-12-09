@@ -86,6 +86,11 @@ export default function b11(c) {
     ground(x, z) { return st.onIce ? ch.iceY(st.node, x, z) : null; },
     decoIce() { for (let i = 0; i < 26; i++) { const x = -40 + i * 17 + (i % 3) * 5; if (Object.values(ROUTES).some((R) => Math.abs(x - R.x) < 13)) continue; const r = 1.4 + (i % 4) * 0.7, z = 648 + (i * 13 % 18); st.deco.push({ x, z, r, sp: 0.35 + (i % 5) * 0.08, m: ch.iceMesh(r, i % 5 === 0 ? 'thin' : 'floe', i) }); } },
     timeK() { return clamp(1 - st.t / LEN, 0, 1); },
+    /* 채우기 3: 날이 새기 전 마감 · 가장 가까운 등불(걸음) · 멈춰 선 등불과 초소 불빛 줄기를 부채꼴로 보인다 */
+    clock() { if (!['bank', 'ice', 'shore'].includes(st.ph)) return null; return { id: 'b11dawn', what: '날이 새기 전에 강 건너 순이에게', left: LEN - st.t, total: LEN, loss: '날이 새면 — 강가에서 떨다 문 서방 쪽배로(🍚 +6 · 👣 +4)', who: '석이', hurry: '하늘이 밝아 온다 — 어서 건너자' }; },
+    threats() { if (!['bank', 'ice'].includes(st.ph)) return null; let b = null, bd = 1e9; for (const p of st.pat) { const d = dist(S.px, S.pz, p.m.x, p.m.z); if (d < bd) { bd = d; b = p; } } return b ? [{ name: '순찰 등불', ic: '🏮', x: b.m.x, z: b.m.z, d: bd, sub: b.stopT > 0 ? '멈춰 서서 강을 비춘다' : '둑길을 걷는다', near: bd < 16, mini: '등불' }] : null; },
+    cones() { if (st.cones) return; st.cones = st.pat.map((p) => c.hush({ visual: true, name: '순찰 등불', eye: () => [p.m.x, p.m.z], yaw: () => p.look, half: 0.5, range: 20, hot: () => S.det > 30, active: () => (st.ph === 'bank' || st.ph === 'ice') && p.stopT > 0 }));
+      st.cones.push(c.hush({ visual: true, name: '초소 불빛', eye: () => POST, yaw: () => st.postA, half: 0.24, range: 46, op: 0.1, hot: () => S.det > 30, active: () => st.ph === 'bank' || st.ph === 'ice' })); },
     update(dt) {
       st.t += dt; const t = S.t;
       /* 얼음장 움직이기 — 서 있던 얼음장이 나를 싣고 간다 */
@@ -99,7 +104,7 @@ export default function b11(c) {
       const ce = document.getElementById('ice');
       if (now && now.q.kind === 'thin') { const q = now.q, r = (S.running ? 70 : S.moving ? 24 : 9) * (S.crouch ? 0.32 : 1); q.crack = clamp(q.crack + r * dt, 0, 100); if (q.crack > 60) say('얼음이 쩍쩍 운다 — 엎드려(C) 기자! 서서 걸으면 깨진다', 'crk', 2.6); if (q.crack >= 100) ch.fall(now); if (ce) { ce.style.display = 'block'; ce.querySelector('i').style.width = q.crack + '%'; ce.className = 'gauge ' + (q.crack > 70 ? 'hot' : q.crack > 40 ? 'warn' : ''); ce.querySelector('.lt').textContent = q.crack > 70 ? '얼음이 깨진다! — 엎드려서 다음 얼음으로' : S.crouch ? '엎드려 기면 얼음이 덜 운다' : '금 간 얼음 — 서서 걸으면 깨진다'; } }
       else { for (const k of 'ABC') for (const q of ROUTES[k].nodes) if (q.kind === 'thin' && q.crack > 0 && !(q.broken > 0)) q.crack = Math.max(0, q.crack - 6 * dt); if (ce) ce.style.display = 'none'; }
-      ch.patrols(dt); ch.seek(dt); ch.seok(dt);
+      ch.patrols(dt); ch.seek(dt); ch.seok(dt); if (st.ph === 'bank' || st.ph === 'ice') ch.cones();
       /* 여울(가운데 길): 얕은 물을 지나면 발이 젖는다 */
       if (st.route && st.route.id === 'B' && !st.wadeWet && S.pz < 676 && S.pz > 672 && Math.abs(S.px - 150) < 8 && !st.onIce) { st.wadeWet = true; st.wet = true; band('hunger', 5, '여울물에 발이 젖었다 — 몸이 언다'); say('앗, 차다! 발이 젖었다 — 그래도 갈대가 몸을 가려 준다', null, 3); }
       if (st.ph === 'bank' && now && now.i === 0 && now.q.kind === 'shore' && now.R !== st.route) ch.pick(now.R, true);   /* 다른 길의 얼음 끝에 닿으면 그 길로 */
@@ -130,7 +135,7 @@ export default function b11(c) {
       { const d = dist(POST[0], POST[1], S.px, S.pz), brg = Math.atan2(S.px - POST[0], S.pz - POST[1]), dif = Math.abs(Math.atan2(Math.sin(brg - st.postA), Math.cos(brg - st.postA))); if (d < 46 && dif < 0.24) lit = Math.max(lit, 0.9 - d / 80); }
       S.detOn = st.ph === 'bank' || st.ph === 'ice' || S.det > 0;
       if (lit > 0) S.det += 70 * c.exposure() * cover * lit * dt; else S.det = Math.max(0, S.det - 12 * dt); S.det = clamp(S.det, 0, 100);
-      S.detLabel = S.det >= 100 ? '! 들켰다' : lit > 0 ? (S.crouch ? '불빛이 지나간다 — 꼼짝 마라' : '불빛 속이다 — 엎드려!') : S.crouch ? '어둠 속에 엎드려 있다' : '어둠 속';
+      S.detLabel = '👁 ' + (S.det >= 100 ? '! 들켰다' : lit > 0 ? (S.crouch ? '불빛이 지나간다 — 꼼짝 마라' : '불빛 속이다 — 엎드려!') : S.crouch ? '어둠 속에 엎드려 있다' : '어둠 속');
       if (lit > 0 && !S.crouch) say('불빛이 온다 — C 엎드려 가만히!', 'litHint', 2.6);
       if (S.det >= 100) ch.spotted(); },
     inReeds() { if (!st.reeds) return false; for (const r of st.reeds) if (dist(r[0], r[1], S.px, S.pz) < 3.2) return true; return false; },
@@ -158,7 +163,7 @@ export default function b11(c) {
       for (const q of R.nodes) { if (q.kind !== 'shore') q.ring = true; }
       ppl.talk(P.mun, R.id === 'A' ? '초소 불빛이 훑고 지나가면 그때 가게.' : R.id === 'B' ? '갈대숲에 엎드리면 불빛도 못 찾네.' : '금 간 얼음은 엎드려 기게. 몸을 넓게 펴면 덜 깨지네.', 3.6);
       say(`${R.name} — 둑 아래 강가 얼음 끝(노란 고리)까지. 불빛이 오면 C 로 엎드려 가만히`, null, 4.4); },
-    arrive(late) { if (st.ph === 'done') return; c.closeChoice(); const wasPh = st.ph; st.ph = 'done'; st.endT = 0; S.detOn = false; c.setCrouch(false);
+    arrive(late) { if (st.ph === 'done') return; c.closeChoice(); const wasPh = st.ph; c.clockEnd('b11dawn', !late, { k: clamp(1 - st.t / LEN, 0, 1), who: '순이', line: '왔구나! 하늘이 밝기 직전이야', lost: '날이 샜다 — 강가에서 떨다가 문 서방 쪽배로 건넜다', road: '젖은 몸으로 마을까지 — 발자국이 드러났다', warm: '순이 — 「추웠지? 우리 집 아궁이 불이 아직 따뜻해」' }); st.ph = 'done'; st.endT = 0; S.detOn = false; c.setCrouch(false);
       if (late) { st.late = true; if (!st.route) { st.route = ROUTES.B; S.tags.cross = 'B'; } band('hunger', 6, '날이 새도록 강가에서 떨었다'); band('trace', 4, '날이 밝아 강가 발자국이 드러났다'); cmd('문 서방', '날이 새네! — 내 쪽배로 어서!', 3.2); S.px = SUNI[0] + 3; S.pz = SUNI[1] + 4; P.seok.x = S.px + 1.5; P.seok.z = S.pz + 1; P.suni.m.visible = true; }
       const together = dist(P.seok.x, P.seok.z, S.px, S.pz) < 14 || late;
       st.together = together; if (together) band('troop', 4, '석이와 함께 건넜다 — 부대가 될 사람 하나');

@@ -6,7 +6,7 @@
    받는 값: lure(멈칫) · trace · fireLeft(수상해함) · grade(이긴 크기) · bigAt · stopAt · late(늦은 새벽 → 적이 가깝다).
    넘기는 값: win(0~1) · sigEarly · sigLate · spotted · boltOk. 숫자는 놀이로 꾸민 것. */
 import { clamp, dist } from '../scene/kit.js';
-import { LOOKS } from './b22.js';
+import { LOOKS } from './b22.js?v=3';
 import { firstArt } from './enemy.js';
 
 export const BPATH = [[170, 476], [180, 422], [190, 386], [186, 342], [176, 298], [178, 266], [184, 216], [184, 172], [160, 136], [146, 98], [140, 52], [138, -6]];
@@ -52,6 +52,12 @@ export default function b23(c) {
       c.later(0.5, () => cmd('홍범도', T.late ? '늦었네! 깃발 자리(붉은 고리)로 — 놈들이 벌써 중촌이야!' : '엎드리게. 꼬리가 장승을 다 지날 때까지 — 숨소리도 내지 마라.', 4.6));
       c.later(5.4, () => say('C 엎드리기 · Space 꾹 살피기 — 아래 「골짜기 눈금」에서 꼬리가 장승을 넘으면 F', null, 4.6));
     },
+    /* 채우기 3: 숨죽이는 마감(거꾸로 — 가만히 버틴다) → 깃발 때(아슬아슬) */
+    clock() { if (st.ph !== 'hide') return null; const col = st.col, tail = col.s - st.tailB, sp = Math.max(0.6, col.speed);
+      if (tail < st.sJ) return { id: 'b23hold', what: '꼬리가 장승을 지나기까지 — 꼼짝 말고 숨죽이기', left: (st.sJ - tail) / sp, total: st.sJ / sp, loss: '서 있으면 적이 봉우리를 올려다본다 — 먼저 들킨다', who: '홍범도', hurry: '꼼짝 마라 — 거의 다 들어왔다' };
+      return { id: 'b23win', what: '앞머리가 북쪽 산길에 닿기까지 — 지금 F', left: Math.max(0, (st.sX - col.s) / sp), total: Math.max(1, (st.sX - st.sJ - st.tailB) / sp), loss: '앞머리가 산길로 빠진다 — 이긴 크기가 준다', who: '홍범도', hurry: '지금이다 — 깃발!' }; },
+    threats() { if (st.ph !== 'hide') return null; const col = st.col, tail = col.s - st.tailB, tp = army.tailP(col), hp = army.headP(col);
+      return tail < st.sJ ? [{ name: '적의 꼬리 — 장승', ic: '🪵', x: tp[0], z: tp[1], d: Math.max(0, st.sJ - tail), mini: '꼬리', near: tail > st.sJ - 30 }] : [{ name: '적의 앞머리 — 북쪽 산길', ic: '⛰', x: hp[0], z: hp[1], d: Math.max(0, st.sX - col.s), mini: '앞머리', near: true }]; },
     timeK() { if (st.ph !== 'hide') return 0; const tail = st.col.s - st.tailB; return clamp(1 - tail / st.sJ, 0, 1); },
     update(dt) {
       st.t += dt; const col = st.col;
@@ -92,6 +98,11 @@ export default function b23(c) {
       st.win = clamp(st.inside * GK[grade] * (st.spotted ? 0.75 : 1) * (st.lateSig && stop !== 'north' ? 0.8 : 1), 0, 1);
       T.win = Math.round(st.win * 100) / 100; T.sigEarly = st.early ? 1 : 0; T.sigLate = st.lateSig ? 1 : 0; T.spotted = st.spotted ? 1 : 0;
       col.halt = 1e9; col.look = 1; band('ammo', -12, '세 봉우리가 한꺼번에 쏘았다');
+      { const sp = Math.max(0.6, col.speed), wk = clamp((st.sX - col.s) / sp / Math.max(1, (st.sX - st.sJ - st.tailB) / sp), 0, 1);   /* 깃발 때: 이르면 꼬리가 돌아서고, 늦으면 앞머리가 빠진다 — 말로만 */
+        if (st.spotted) c.clockEnd('b23win', false, { lost: '들켰다 — 꼬리가 다 들어오기 전에 총소리가 먼저 났다', road: '안에 든 적만 친다 — 비가 오면 빠진다' });
+        else if (st.early) c.clockEnd('b23win', false, { lost: '깃발이 일렀다 — 꼬리가 장승 밖에서 돌아섰다', road: '안에 든 적만 친다 — 이긴 크기가 준다' });
+        else if (st.lateSig) c.clockEnd('b23win', false, { lost: '깃발이 늦었다 — 앞머리가 북쪽 산길로 빠져나갔다', road: '막는 조가 앞머리를 막는다 — 이긴 크기가 준다' });
+        else c.clockEnd('b23win', true, { k: wk, who: '홍범도', line: '딱 그때였다 — 골짜기가 닫혔다!', warm: '윤 교관 — 「잘 참았다. 엎드린 채 숨도 안 쉬더구나」' }); }
       if (!auto) { SFX.flag(); ch.raiseFlag(); }
       cmd('홍범도', st.early ? '쳐라! — 꼬리가 아직 밖이다!' : st.lateSig ? '쳐라! 앞머리를 막아라!' : '지금이다 — 쳐라!', 3);
       for (const u of st.units) { u.u.on = true; }

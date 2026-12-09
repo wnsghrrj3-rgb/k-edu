@@ -22,7 +22,8 @@ export const ROUTE = {
 /* 적 줄이 도는 길(능선 너머 고원 → 왼쪽 빈 능선 등성이 바로 동쪽) */
 const EP = [[352, 316], [326, 326], [300, 336], [281, 341], [268, 344]];
 const DEAD = 55, ES0 = 30, CREST = 259.6, PICK_MAX = 15, HR = 2.6, SEOK_GO = 30;
-const GCYC = [['watch', 6], ['turn', 1.0], ['away', 4.6], ['turn', 1.0]], SCYC = [['sweep', 5.2], ['warn', 1.4], ['look', 3.2]];
+const GCYC = [['watch', 6], ['turn', 1.0], ['away', 4.6], ['turn', 1.0]], SCYC = [['sweep', 3.6], ['warn', 1.2], ['look', 4.2]];   /* 채우기 3: 지름길에 보는 눈(망원경) — 민둥 등성이가 길어지고 더 자주 본다(README ✋ 「지름길이 너무 빠르다」) */
+const RCOVER = [[255.2, 370, 1.9], [252.4, 361, 1.9], [250.1, 356, 1.9], [238.2, 300, 1.9], [236.4, 292, 1.9], [237.2, 284, 1.9]];   /* 너덜 큰 돌 — 그 뒤에 서면 망원경에 안 보인다 */
 
 export default function r4(c) {
   const { S, say, cmd, card, band, pad, pads, ppl, choose, SFX, H, THREE, scene, army } = c;
@@ -114,6 +115,9 @@ export default function r4(c) {
         T.tree.forEach((e, i) => { const t = e[1]; if (!nearW(t[0], t[2])) return; const L = [[T.mTree, i], [T.mMid, T.mid ? T.mid.findIndex((q) => q[1] === t) : -1], [T.mFar, T.far ? T.far.findIndex((q) => q[1][0] === t[0] && q[1][2] === t[2]) : -1]];
           for (const [m, j] of L) if (m && j >= 0 && m.setVisibleAt) { try { m.setVisibleAt(j, false); st.hidT.push([m, j]); } catch (er) { /* 그대로 */ } } }); } },
     timeK() { return st.ph === 'run' || st.ph === 'end' ? clamp(1 - st.clock / DEAD, 0, 1) : 1; },
+    /* 채우기 3: 마감 · 다가오는 것(적 줄 → 빈 능선) */
+    clock() { if (st.ph !== 'run' || st.late || st.by) return null; return { id: 'r4run', what: '적 줄이 빈 능선에 닿기까지', left: DEAD - st.clock, total: DEAD, loss: '왼쪽 능선 — 우리 편 줄이 물러난다', who: '석이', hurry: '뛰어! 적 줄이 거의 다 왔어!' }; },
+    threats() { if (st.ph !== 'run' && st.ph !== 'look' && st.ph !== 'pick') return null; if (st.back) return null; const q = army.center(st.col); if (!q) return null; return [{ name: '적 줄 — 빈 능선', ic: '⚔', x: q[0], z: q[1], d: st.late ? 0 : Math.max(0, st.col.p.L - 0.6 - st.col.s), mini: '적 줄', near: st.late || ch.kNow() > 0.66 }]; },
     kNow() { return clamp(st.clock / DEAD, 0, 1); },
     update(dt) {
       st.t += dt; const t = st.t;
@@ -162,7 +166,10 @@ export default function r4(c) {
       choose('홍범도 부대는 북쪽 건너 능선에 있다 — 어느 길로 뛸까?', [
         { ic: '⛰', t: ROUTE.ridge.name, s: '능선 아래 너덜길로 곧장 북쪽 — 짧다', gain: '가깝다 · 검문이 없다', loss: '너덜에서 뛰면 미끄러진다 · 민둥 등성이는 건너편 망원경에 보인다', fn: () => ch.take('ridge') },
         { ic: '🛤', t: ROUTE.road.name, s: '어랑촌으로 내려가 골짜기 큰길로 — 평평하다', gain: '내내 뛸 수 있다 · 적 눈에서 멀다', loss: '멀다 · 길목에 검문(순찰 둘)', fn: () => ch.take('road') }], '쪽지가 닿기 전에 적 줄이 빈 능선에 닿으면, 우리 편 줄이 물러나야 한다'); },
-    take(k, auto) { if (st.route) return; st.route = k; st.routeBy = auto ? 'dad' : 'me'; st.path = c.path(ROUTE[k].pts); st.meS = 0; st.seg = -1; st.ph = 'run'; st.stillT = 0;
+    take(k, auto) { if (st.route) return;
+      if (k === 'ridge') c.reveal('능선 지름길 — 건너편에서 누가 보고 있을까…', { head: '건너편 고원에 적 척후 — 망원경이 등성이를 훑는다', sub: '부채꼴이 나를 비추면 C 로 엎드리거나 큰 돌 뒤에 서자. 들키면 적 줄이 서두른다', cls: 'bad' });
+      else c.reveal('큰길 — 길목 검문은 어디를 보고 있을까…', { head: '순찰 둘 — 남쪽 길을 보다가, 총소리가 나면 동쪽을 본다', sub: '짚더미 · 수레 뒤에 숨어 기다렸다가 고개를 돌릴 때 지나가자', cls: '' });
+      st.route = k; st.routeBy = auto ? 'dad' : 'me'; st.path = c.path(ROUTE[k].pts); st.meS = 0; st.seg = -1; st.ph = 'run'; st.stillT = 0;
       ch.gapUi();
       if (auto) cmd('아버지(강 포수)', '망설이면 늦는다 — 큰길로 가거라! 검문에서는 숨었다가 지나가고.', 4.4);
       else if (k === 'ridge') say('능선 지름길 — 너덜에서는 걸어서, 민둥 등성이에서는 망원경을 조심', null, 3.6);
@@ -176,17 +183,18 @@ export default function r4(c) {
       /* 카메라: 길 마디가 바뀌면 그 마디 쪽을 보게(조작은 화면 기준) */
       let gi = p.segs.findIndex((q) => st.meS < q.s0 + q.l - 0.5); if (gi < 0) gi = p.segs.length - 1;
       if (gi !== st.seg && gi > st.seg) { st.seg = gi; const q = p.segs[Math.min(p.segs.length - 1, gi)], dx = q.b[0] - q.a[0], dz = q.b[1] - q.a[1]; S.yawT = Math.atan2(-dx, -dz); }
-      st.inBald = R === 'ridge' && s > sAt(p, 2) - 2 && s < sAt(p, 4) + 2 && d < 9;
+      st.inBald = R === 'ridge' && s > sAt(p, 1) + 4 && s < sAt(p, 6) && d < 9; st.rockHid = st.inBald && RCOVER.some((q) => dist(S.px, S.pz, q[0], q[1]) < q[2]);
       st.inScree = R === 'ridge' && d < 9 && (s < sAt(p, 2) - 1 || (s > sAt(p, 5) && s < p.L - 2));
       ch.scree(dt); ch.detect(dt);
       if (R === 'road' && !st.passed && S.pz < GATE[1] - 4 && Math.abs(S.px - 180) < 22) { st.passed = true; SFX.good(); say(st.caught ? '검문을 벗어났다 — 다시 뛰자!' : '검문을 몰래 지났다! — 이제 북쪽 능선으로', null, 3); }
       if (R === 'road' && !st.toldGate && dist(S.px, S.pz, GATE[0], GATE[1]) < 40 && !st.passed) { st.toldGate = true; say('길목에 검문 — 순찰이 남쪽을 볼 때는 짚더미 · 수레(초록 고리) 뒤에서 C 로 엎드려 기다리자', null, 5); }
+      if (R === 'ridge' && !st.eyeOn) { st.eyeOn = c.hush({ visual: true, name: '건너편 망원경', eye: () => SCOPE, yaw: () => st.scope.ry, half: 0.13, range: 78, col: 0xfff0b8, op: 0.13, hot: () => st.sS === 'look' && st.inBald && !S.crouch && !st.rockHid, active: () => st.ph === 'run' && st.route === 'ridge' && st.meS < sAt(st.path, 6) + 2 }); }
       if (st.inBald && !st.toldBald) { st.toldBald = true; say('민둥 등성이 — 건너편에서 망원경이 번쩍이면 C 로 엎드리자', null, 4.4); }
       if (st.inScree && !st.toldScree) { st.toldScree = true; say('너덜길 — 뛰면 돌이 굴러 미끄러진다. 걸어서!', null, 3.4); }
       if (!st.seokRun && st.clock > DEAD + 30 && !st.by) { st.seokRun = true; P.seok.speed = 9.2; ppl.talk(P.seok, '쪽지 이리 줘! 내가 대신 뛸게!', 3); say('석이가 쪽지를 받아 대신 뛴다 — 늦었다', null, 3.4); }
       if (!st.seokRun && st.clock > DEAD + 8 && st.clock - dt <= DEAD + 8) ppl.talk(P.seok, '늦었어도 가야 해 — 물러나는 줄을 덮어 줘야지!', 3.2);
       ch.still(dt); },
-    still(dt) { const busy = S.moving || (ch.job() && true) || S.frozen || c.choosing() || (st.hidIn && S.crouch) || (st.inBald && S.crouch); if (!busy) { st.stillT += dt; if (st.stillT > 12) { st.stillT = 0; say('연락원은 한곳에 머물지 않는다 — 쪽지가 기다린다!', null, 3); if (dist(P.seok.x, P.seok.z, S.px, S.pz) < 30) ppl.talk(P.seok, '뛰어! 해가 기운다!', 2.4); } } else st.stillT = 0; },
+    still(dt) { const busy = S.moving || (ch.job() && true) || S.frozen || c.choosing() || (st.hidIn && S.crouch) || (st.inBald && (S.crouch || st.rockHid)); if (!busy) { st.stillT += dt; if (st.stillT > 12) { st.stillT = 0; say('연락원은 한곳에 머물지 않는다 — 쪽지가 기다린다!', null, 3); if (dist(P.seok.x, P.seok.z, S.px, S.pz) < 30) ppl.talk(P.seok, '뛰어! 해가 기운다!', 2.4); } } else st.stillT = 0; },
     /* 너덜: 뛰면 흔들림이 차고, 꽉 차면 미끄러진다(잠깐 멈춤) */
     scree(dt) { if (st.inScree && S.running && S.moving) st.shake = Math.min(100, st.shake + dt * 48); else st.shake = Math.max(0, st.shake - dt * (S.moving ? 22 : 45));
       if (st.shake >= 100) { st.shake = 20; st.slips++; ch.freeze(1.5, 'slip'); SFX.rustle(); fx0(); say('미끄러졌다! 돌이 굴러 내려간다 — 너덜에서는 걸어서', null, 2.8); } },
@@ -199,7 +207,7 @@ export default function r4(c) {
     gateZone() { return st.ph === 'run' && st.route === 'road' && !st.passed && S.pz > GATE[1] - 4 && S.pz < GATE[1] + 36 && Math.abs(S.px - GATE[0]) < 18; },
     inHide() { return near(HAY, HR) ? 'hay' : near(CART, HR) ? 'cart' : null; },
     /* 망원경(건너편 적 척후): 딴 데를 살피다 → 번쩍(곧 이쪽) → 이쪽을 본다 */
-    scopeStep(dt) { st.sT += dt; const q = cyc(SCYC, st.sT); st.sS = q.k; st.sLeft = q.left; const u = st.scope; const at = Math.atan2(244 - SCOPE[0], 340 - SCOPE[1]);
+    scopeStep(dt) { st.sT += dt; const q = cyc(SCYC, st.sT); st.sS = q.k; st.sLeft = q.left; const u = st.scope; const at = st.inBald ? Math.atan2(S.px - SCOPE[0], S.pz - SCOPE[1]) : Math.atan2(244 - SCOPE[0], 340 - SCOPE[1]);
       u.ry = q.k === 'look' ? at : q.k === 'warn' ? at + Math.sin(st.sT * 6) * 0.25 : at + 0.9 * Math.sin(st.sT * 0.9);
       const g = st.glint, on = st.route === 'ridge' && st.ph === 'run'; g.visible = on && (q.k === 'look' || (q.k === 'warn' && Math.floor(st.sT * 8) % 2 === 0)); g.material.opacity = q.k === 'look' ? 1 : 0.7; },
     detect(dt) { if (st.grace > 0) { st.grace -= dt; S.det = Math.max(0, S.det - 10 * dt); S.detOn = S.det > 0; S.detLabel = '적이 이쪽을 살핀다 — 엎드려 기다리자'; return; }
@@ -209,16 +217,16 @@ export default function r4(c) {
         if (st.gS !== 'watch') st.hidMark = false;
         if (st.gS === 'watch' || st.gS === 'turn' && st.gNext === 'watch') { const f = hide ? (S.crouch ? 0 : 0.5) : S.crouch ? 0.4 : 1; rate += 62 * c.exposure() * prox * f * (st.gS === 'watch' ? 1 : 0.35); if (f > 0) { lab = hide ? '순찰이 이쪽을 본다 — C 엎드려!' : S.crouch ? '순찰이 남쪽을 본다 — 숨죽여' : '순찰이 이쪽을 본다 — 숨을 곳으로!'; src = 'gate'; } }
         else if (dg < 5) { rate += 30 * c.exposure(); lab = '순찰 바로 곁 — 살금살금'; src = 'gate'; } }
-      if (st.inBald && st.sS === 'look' && !S.frozen) { rate += 72 * c.exposure(); lab = S.crouch ? '망원경이 이쪽을 본다 — 엎드려 숨죽여' : '망원경이 이쪽을 본다! — C 엎드려'; src = 'scope'; }
+      if (st.inBald && st.sS === 'look' && !S.frozen && !st.rockHid) { rate += 72 * c.exposure(); lab = S.crouch ? '망원경이 이쪽을 본다 — 엎드려 숨죽여' : '망원경이 이쪽을 본다! — C 엎드려'; src = 'scope'; }
       if (rate > 0) S.det += rate * dt; else S.det = Math.max(0, S.det - 14 * dt); S.det = clamp(S.det, 0, 100); S.detOn = S.det > 0 || rate > 0; S.detLabel = lab;
       if (S.det >= 100) { if (src === 'gate' || (!src && ch.gateZone())) ch.caught(); else ch.spotted(); } },
     caught() { st.caught++; S.det = 0; S.detOn = false; st.gHold = 6.2; ch.freeze(6.2, 'caught'); c.setCrouch(false); SFX.whistle(); band('trace', 3, '검문에서 순찰에게 붙잡혔다 — 얼굴이 남았다');
       ppl.talk(P.ga, '거기 서라! 어디 가느냐?', 2.4); c.later(1.8, () => ppl.talk(c.me, '외갓집 소가 산으로 달아났어요… 찾으러 가요.', 2.8)); c.later(4.4, () => ppl.talk(P.gb, '총소리가 나는데 소는 무슨 — 얼른 가거라!', 2.6));
     },
-    spotted() { st.seen++; S.det = 25; st.grace = 5; st.clock += 10; SFX.whistle(); if (st.seen <= 3) band('trace', 3, '민둥 등성이에서 적 망원경에 들켰다');
+    spotted() { st.seen++; S.det = 25; st.grace = 3.5; st.clock += 16; ch.freeze(2.6, 'seen'); c.setCrouch(true); SFX.whistle();   /* 채우기 3: 들키면 말로만 — 돌 그늘에 엎드려 숨을 고르는 동안 적 줄이 서두른다 */ if (st.seen <= 3) band('trace', 3, '민둥 등성이에서 적 망원경에 들켰다');
       say('망원경에 들켰다! 적이 빈 능선 쪽을 눈치챘다 — 적 줄이 서두른다', null, 3.6); },
     /* 늦으면: 적 줄이 빈 능선에 닿는다 → 우리 편 줄이 다 함께 무사히 물러난다(홍범도 부대 쪽 능선으로) */
-    lateNow() { st.late = true; ch.pullBack(); band('troop', -3, '왼쪽 능선이 빈 채로 적 줄이 닿았다 — 능선 줄이 물러났다');
+    lateNow() { st.late = true; ch.pullBack(); c.clockEnd('r4run', false, { lost: '왼쪽 능선 — 우리 편 줄이 북쪽으로 물러났다(다 함께, 무사히)', road: '쪽지는 아직 품에 — 홍범도 부대가 물러나는 줄을 덮어 줄 수 있다' }); band('troop', -3, '왼쪽 능선이 빈 채로 적 줄이 닿았다 — 능선 줄이 물러났다');
       card('왼쪽 능선이 비어 있었다', '적 줄이 빈 능선에 닿았다 — 우리 편 줄이 북쪽으로 물러난다(다 함께, 무사히)', 4.4, '⛰ 해가 기운다');
       say('늦었다 — 그래도 홍범도 부대에 쪽지를! 물러나는 줄을 덮어 줘야 한다', null, 4.4); },
     pullBack() { if (st.pulled) return; st.pulled = true; st.pullT = 0;
@@ -227,6 +235,7 @@ export default function r4(c) {
     /* ───── 3. 홍범도에게 ───── */
     deliver(by) { if (st.by) return; st.by = by; st.arriveT = Math.round(st.clock); st.ph = 'end'; st.endT = 0; S.detOn = false; S.det = 0; c.setCrouch(false); SFX.page(); $('gap').style.display = 'none'; if (S.frozen) { S.frozen = false; st.frozenT = 0; }
       const ok = !st.late; st.filled = ok;
+      if (ok) c.clockEnd('r4run', true, { who: '홍범도', line: '제때 왔구나! 왼쪽 능선은 우리가 맡는다', okLine: by === 'me' ? '잘 달려 왔다 — 숨 좀 돌려라' : null, warm: '석이 — 「해냈다… 다리가 후들거려」' });
       P.hong.pose = 'stand';
       if (by === 'seok') { P.seok.x = P.seok.tx = HONG[0] - 1.2; P.seok.z = P.seok.tz = HONG[1] + 1.6; ppl.talk(P.hong, ok ? '«주먹밥이 온다 · 왼쪽 능선이 비었다»… 알았다! 가자!' : '늦었구나 — 그래도 물러나는 줄을 덮어 주마. 가자!', 3.6); }
       else ppl.talk(P.hong, ok ? '«주먹밥이 온다 · 왼쪽 능선이 비었다»… 알았다! 왼쪽 능선은 우리가 맡는다 — 가자!' : '늦었구나 — 그래도 물러나는 줄을 덮어 주마. 가자!', 3.8);

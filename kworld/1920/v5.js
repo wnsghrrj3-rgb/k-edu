@@ -374,7 +374,7 @@ export default function v5(c) {
       pads.top.m.visible = st.ph === 'up' || (run && !st.lineUp && st.lineS > 1 && dist(S.px, S.pz, UPP.at(st.lineS)[0], UPP.at(st.lineS)[1]) < 12);
       pads.bye.m.visible = st.ph === 'bye'; },
     /* 마을마다 눈금(왼쪽 아래) */
-    spot() { const el = $('spot'); if ((st.ph !== 'run' && st.ph !== 'up') || c.choosing()) { if (el.style.display !== 'none') el.style.display = 'none'; return; } el.style.display = 'block'; const wide = innerWidth > 640, bt = wide ? '160px' : 'auto', tp = wide ? '' : '200px'; if (el.style.bottom !== bt) { el.style.bottom = bt; el.style.top = tp; }
+    spot() { const el = $('spot'); if ((st.ph !== 'run' && st.ph !== 'up') || c.choosing()) { if (el.style.display !== 'none') el.style.display = 'none'; return; } el.style.display = 'block'; const wide = innerWidth > 640, bt = wide ? '160px' : '', tp = ''   /* 폰은 CSS 자리(아래 200px) — 할 일 카드를 가리지 않게 */; if (el.style.bottom !== bt) { el.style.bottom = bt; el.style.top = tp; }
       const bar = (k) => { const left = Math.max(0, Math.ceil(st.dl[k] - st.tr)), w = Math.round(clamp((st.dl[k] - st.tr) / st.dl.sang, 0, 1) * 80), col = left < 15 ? '#c0402a' : left < 35 ? '#d8902a' : '#5a8a4a'; return `<span style="display:inline-block;width:${w}px;height:8px;background:${col};border-radius:4px;vertical-align:middle"></span> <b style="color:${col}">${left}초</b>`; };
       const row = (k) => { const v = st.V[k], f = st.foot[k]; let s;
         if (v.late) s = '<span style="color:#7a7060">🌫 늦었다 — 빈 마을</span>';

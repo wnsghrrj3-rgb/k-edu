@@ -77,6 +77,8 @@ export default function v1(c) {
       const mt = F('ga_mat'); if (ART[mt]) put1(mt, YARD[0], YARD[1] + 9.8, 0, 1.4);
       const jr = F('bo_jars'); if (ART[jr]) put1(jr, MYH.dx - 2.4, MYH.dz + 4.2, 0.6, 0.9);
       const sk = F('ga_sack_pile'); if (ART[sk]) put1(sk, YARD[0] + 7, YARD[1] - 4, 0.4, 0.9); },
+    /* 채우기 3: 마감 칩 */
+    clock() { if (st.ph === 'done') return null; return { id: 'v1day', what: '해 지기 전에 — 쌀 모아 학교로', left: LEN - st.t, total: LEN, loss: '해가 지면 — 모은 만큼만 학교에', who: '어머니', hurry: '해가 기운다 — 남은 집을 서둘러 돌자', noIntro: st.t < 3 }; },
     timeK() { return clamp(1 - st.t / LEN, 0, 1); },
     update(dt) {
       st.t += dt; st.pT += dt;

@@ -138,6 +138,18 @@ export default function b51(c) {
       if (E.walk && !E.into) { const t = clamp(st.tr / v.dl, 0, 1); cx = E.from[0] + (E.home[0] - E.from[0]) * t; cz = E.from[1] + (E.home[1] - E.from[1]) * t; }
       if (E.into) { E.k = Math.min(1, (E.k || 0) + dt * 0.07); cx = E.home[0] + (d.bell[0] - E.home[0]) * E.k * 0.85; cz = E.home[1] + (d.bell[1] - E.home[1]) * E.k * 0.85; }
       for (const q of E.U) { const u = q.u; u.x = cx + u.ox; u.z = cz + u.oz; if (q.s) { q.s.position.set(u.x + 0.3, H(u.x, u.z) + 2.1, u.z); q.s.material.opacity = 0.75 + Math.sin(S.t * 9 + u.ox) * 0.2; } } },
+    /* 채우기 3: 마을마다 마감(가장 급한 마을) · 멀리 횃불 셋이 강가에서 마을로(작은 지도) · 업고 오르기(아슬아슬) */
+    clock() { if (st.ph !== 'run') return null;
+      if (st.carry) { const v = V[st.carry], left = v.dl - st.tr; if (left > 0) return { id: 'carry' + v.k, what: `${jo(v.d.who.name, '을', '를')} 업고 — 수색대가 ${v.d.name} 어귀에 닿기까지`, left, total: v.dl, loss: `업은 채 늦으면 ${v.d.name} 어귀에서 수색대 눈에 띈다 — 산길 어귀에 내려 주자`, who: v.d.son, hurry: '거의 다 왔소 — 조금만!' }; }
+      const ks = ch.pending().sort((a, b) => V[a].dl - V[b].dl); if (!ks.length) return null; const v = V[ks[0]];
+      return { id: 'v51' + v.k, what: `수색대가 ${v.d.name}에 닿기까지`, left: v.dl - st.tr, total: v.dl, loss: `${v.d.name} — 마을 −15(사람들은 연기를 보고 스스로 오른다)`, who: '강 포수', hurry: `${v.d.name}이 코앞일세 — 종을!` }; },
+    partyAt(k) { const v = V[k], t = clamp(st.tr / v.dl, 0, 1), g = v.d.gate; return [176 + (g[0] - 176) * t, 632 + (g[1] - 632) * t]; },
+    threats() { if (st.ph !== 'run' && st.ph !== 'up') return null; const L = [];
+      for (const k of KEYS) { const v = V[k]; if (v.arr || v.late) continue; const p = ch.partyAt(k); L.push({ name: `수색대 횃불 — ${v.d.name} 어귀`, ic: '🔥', x: p[0], z: p[1], d: v.rung ? null : dist(p[0], p[1], v.d.gate[0], v.d.gate[1]), mini: v.d.name, near: v.dl - st.tr < 20, dl: v.dl }); }
+      L.sort((a, b) => (a.d == null) - (b.d == null) || a.dl - b.dl); return L.length ? L : null; },
+    torchStep() { if (!st.tz) st.tz = []; const L = (st.ph === 'run' || st.ph === 'up') ? KEYS.filter((k) => k !== 'ha' && !V[k].arr && !V[k].late) : [];
+      let n = 0; for (const k of L) { const p = ch.partyAt(k); if (dist(p[0], p[1], S.px, S.pz) < 70) continue; for (let i = 0; i < 3; i++) { const q = st.tz[n] || (st.tz[n] = c.lamp(0xffb060, 2.6)); q.set(p[0] + (i - 1) * 2.4, H(p[0], p[1]) + 2.2, p[1] + (i % 2) * 2, true); q.s.material.opacity = 0.7 + Math.sin(S.t * 9 + i) * 0.2; n++; } }
+      for (let i = n; i < st.tz.length; i++) st.tz[i].off(); },
     timeK() { if (st.ph === 'brief') return 1; return clamp(1 - st.tr / st.dmax, 0, 1); },
     pending() { return KEYS.filter((k) => !V[k].rung && !V[k].late); },
     /* 길잡이: 업었으면 내려놓을 자리 → 막 알린 마을의 문(다음 마을이 넉넉할 때) → 다음 마을 종(처음 고른 마을 먼저, 그다음 수색대가 먼저 닿는 마을) */
@@ -152,7 +164,7 @@ export default function b51(c) {
     tail(v) { const n = v.members.length; const a = v.P.at(clamp(v.s - 1.5 * n, 0, v.P.L)); return [a[0], a[1]]; },
     sOn(v, x, z) { let bs = 0, bd = 1e9; for (let s = 0; s <= v.P.L; s += 1) { const a = v.P.at(s), dd = dist(x, z, a[0], a[1]); if (dd < bd) { bd = dd; bs = s; } } return { s: bs, d: bd }; },
     update(dt) {
-      st.t += dt; if (st.ph !== 'brief') st.tr += dt;
+      st.t += dt; if (st.ph !== 'brief') st.tr += dt; ch.torchStep();
       if (st.lamp) st.lamp.position.set(S.px + 0.6, H(S.px, S.pz) + 2.2, S.pz + 0.4);
       const li = Math.floor(st.t / 2); if (li !== st.lightI) { st.lightI = li; ch.dawn(st.ph === 'watch' ? 0.72 + 0.28 * clamp(st.watchT / 8, 0, 1) : clamp(st.tr / st.dmax, 0, 1) * 0.72); }
       ch.snowStep(dt);
@@ -184,7 +196,7 @@ export default function b51(c) {
       if (gk && gk !== st.lastG) { st.lastG = gk; const dx = g.x - S.px, dz = g.z - S.pz; if (Math.hypot(dx, dz) > 30) S.yawT = Math.atan2(-dx, -dz); } },
     /* 수색대가 어귀에 닿았다: 종을 못 쳤으면 늦었다(사람들은 연기 신호를 보고 먼저 올랐다) */
     arrive(v) { v.arr = true; ch.enemy(v.k); const d = v.d;
-      if (!v.rung) { v.late = true; if (v.visited && !st.order.includes(v.k)) st.order.push(v.k); band('village', -15, `${d.name}에 늦었다 — 마을이 비었다`); for (const c2 of v.chim) c2.on = false;
+      if (!v.rung) { v.late = true; c.clockEnd('v51' + v.k, false, { lost: `${d.name} — 종을 못 쳤다. 사람들은 북봉 연기를 보고 스스로 산에 올랐다(🏘 −15)`, road: ch.pending().length > 1 ? '남은 마을로 — 더 서둘러야 한다' : '마지막 마을로 — 지금 달리자' }); if (v.visited && !st.order.includes(v.k)) st.order.push(v.k); band('village', -15, `${d.name}에 늦었다 — 마을이 비었다`); for (const c2 of v.chim) c2.on = false;
         for (const h of v.houses) for (const u of h.ppl) u.on = false; for (const u of v.members) if (u.u) u.u.on = false; if (v.who.st !== 'me') { v.who.p.m.visible = false; v.who.son.m.visible = false; v.who.st = 'gone'; } else ch.handOff(v, true);
         say(`${d.name}에 늦었다 — 사람들은 북봉의 연기 신호를 보고 스스로 산에 올랐다. 마을은 비었다`, 'late' + v.k, 4.6); SFX.bad(); }
       else { const left = v.houses.filter((h) => h.knock && !v.knocked.has(h.i)).length; if (left && dist(S.px, S.pz, d.bell[0], d.bell[1]) < 120) say(`${d.name} 어귀에 수색대 — 문을 못 두드린 ${left}집도 연기 신호를 보고 뒷산으로 올랐다`, 'arr' + v.k, 3.6); }
@@ -253,6 +265,7 @@ export default function b51(c) {
       for (const h of v.houses) if (!h.knock) ch.wake(v, h);
       for (const c2 of v.chim) c2.on = false;
       if (by === 'me' && !st.order.includes(v.k)) st.order.push(v.k);
+      if (by === 'me') c.clockEnd('v51' + v.k, true, { k: clamp((v.dl - st.tr) / v.dl, 0, 1), who: v.d.son, line: '종소리다! 고맙네 — 다들 일어나게!' });
       if (by === 'me') { say(`${v.d.name}에 종을 쳤다 — 사람들이 나온다! 종소리를 못 들은 집(노란 고리)은 문을 두드리자`, null, 4); if (v.k === st.pick && v.k === st.rank[0]) SFX.good(); }
       else if (dist(S.px, S.pz, v.d.bell[0], v.d.bell[1]) < 160) say(`멀리서 종소리 — 강 포수가 ${v.d.name}에 알렸다`, null, 3.4);
       if (st.ph === 'run' && !ch.pending().length) ch.enterUp(); },
@@ -262,7 +275,7 @@ export default function b51(c) {
       else { const u = h.ppl[0]; if (u) say(['누구요? … 군인들이 온다고? 알겠소!', '아이고, 깜박 잠이 들었소. 곧 나가리다!', '고맙소, 애들 깨워 나가겠소!'][h.i % 3], null, 2.6); } },
     pick(v) { const w = v.who; if (w.st !== 'wait' || st.carry) return; w.st = 'me'; w.p.m.visible = false; ch.setCarry(v.k); SFX.rustle(); ppl.talk(w.son, '아버님을 부탁하오 — 길 어귀에서 받겠소!', 2.6);
       say(`${jo(v.d.who.name, '을', '를')} 업었다 — 걸음이 느리다. 길 어귀(초록 고리)나 마을 사람 줄까지`, null, 3.4); },
-    drop(v) { if (st.carry !== v.k) return; const w = v.who; ppl.talk(w.son, v.d.who.thank, 3); ch.handOff(v, true); SFX.good(); },
+    drop(v) { if (st.carry !== v.k) return; const w = v.who; c.clockEnd('carry' + v.k, true, { k: clamp((v.dl - st.tr) / v.dl, 0, 1), who: v.d.son, line: '받았소! 이제 산으로 — 고맙네' }); ppl.talk(w.son, v.d.who.thank, 3); ch.handOff(v, true); SFX.good(); },
     grainHide(v) { if (v.gran) return; v.gran = true; st.grain++; SFX.rustle(); band('village', 3, `${v.d.name} 곳간 곡식을 숨겼다 — 겨울을 날 양식`);
       say(`${v.d.name} 곳간 — 쌀가마를 짚더미 밑 구덩이에 묻었다`, null, 2.8); v.hideT = 0; },
     /* 수색대가 선 어귀(가까이 못 감) · 강 쪽 */
@@ -297,7 +310,7 @@ export default function b51(c) {
         pads['gran_' + k].m.visible = ok && v.rung && !v.gran && !st.carry;
         if (v.gran && v.hideT != null && v.hideT < 1) { v.hideT += 1 / 30; if (v.sacks) v.sacks.position.y -= 0.03; if (v.straw) { v.straw.visible = true; v.straw.scale.setScalar(0.9 * Math.min(1, v.hideT * 1.2)); } } } },
     /* 마을마다 눈금(왼쪽 아래) */
-    spot() { const el = $('spot'); if ((st.ph !== 'run' && st.ph !== 'up') || c.choosing()) { if (el.style.display !== 'none') el.style.display = 'none'; return; } el.style.display = 'block'; const wide = innerWidth > 640, bt = wide ? '160px' : 'auto', tp = wide ? '' : '200px'; if (el.style.bottom !== bt) { el.style.bottom = bt; el.style.top = tp; }
+    spot() { const el = $('spot'); if ((st.ph !== 'run' && st.ph !== 'up') || c.choosing()) { if (el.style.display !== 'none') el.style.display = 'none'; return; } el.style.display = 'block'; const wide = innerWidth > 640, bt = wide ? '160px' : '', tp = ''   /* 폰은 CSS 자리(아래 200px) — 할 일 카드를 가리지 않게 */; if (el.style.bottom !== bt) { el.style.bottom = bt; el.style.top = tp; }
       const row = (k) => { const v = V[k], f = st.foot[k], left = Math.max(0, Math.ceil(v.dl - st.tr)), w = Math.round(clamp((v.dl - st.tr) / st.dmax, 0, 1) * 90), col = left < 15 ? '#c0402a' : left < 35 ? '#d8902a' : '#5a8a4a';
         const s = v.late ? '<span style="color:#7a7060">🌫 늦었다 — 빈 마을</span>' : v.rung ? `<span style="color:#3a7a3a">✔ 알렸다${v.by === 'kang' ? '(강 포수)' : ''}${v.up ? ' · 산에 올랐다' : ''}</span>` : `<span style="display:inline-block;width:${w}px;height:8px;background:${col};border-radius:4px;vertical-align:middle"></span> <b style="color:${col}">${left}초</b>`;
         return `<tr><th>${VD[k].name} <small>${f ? '👣'.repeat(f) : ''}</small></th><td>${s}</td></tr>`; };

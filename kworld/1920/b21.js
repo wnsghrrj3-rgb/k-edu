@@ -42,9 +42,13 @@ export default function b21(c) {
       ok: (eye) => { const p = army.center(col); return p && c.losClear(eye.x, eye.y, eye.z, p[0], H(p[0], p[1]) + 1.6, p[1], 3); },
       label: () => `일본군 약 ${army.alive(col)}명<small>${st.ph === 'lure' ? '쫓아온다' : '빈 마을을 뒤진다 · 말 탄 장교 하나'}</small>`, line: () => `⚔ 일본군 약 ${army.alive(col)}명 — 나루에서 쉬며 빈 마을을 뒤진다`,
       onSeen: () => { if (st.seen) return; st.seen = true; col.seen = true; say('일흔 남짓 — 강 포수에게 가서 어디까지 들어갈지 정하자', null, 3.6); } }); },
+    /* 채우기 3: 먼지를 일으키며 따라오는 본대 — 「본대까지 N걸음」 */
+    threats() { if (st.ph !== 'lure' || !st.col) return null; const hp = army.headP(st.col); return [{ name: '본대', ic: '🌫', x: hp[0], z: hp[1], d: dist(S.px, S.pz, hp[0], hp[1]), sub: st.turned ? '돌아선다 — 다시 보여 주자' : st.anger < 25 ? '노여움이 식는다' : '먼지를 일으키며 따라온다', near: dist(S.px, S.pz, hp[0], hp[1]) < 26, mini: '본대' }]; },
+    dustStep(dt) { if (st.ph !== 'lure' || !st.col || st.col.speed <= 0) return; st.dustT = (st.dustT || 0) - dt; if (st.dustT > 0) return; st.dustT = 0.3; const col = st.col, p = army.headP(col), b = col.p.at(Math.max(0, col.s - 14));
+      for (const q of [p, b]) fx.puff(q[0] + (Math.random() - 0.5) * 4, H(q[0], q[1]) + 0.6, q[1] + (Math.random() - 0.5) * 4, { size: 3.2, life: 2.4, vy: 0.7, grow: 1.8, col: 0xd2bf94, op: 0.38 }); },
     timeK() { return st.ph === 'lure' ? clamp(st.anger / 100, 0, 1) : clamp(1 - st.t / LEN, 0, 1); },
     update(dt) {
-      st.t += dt; const tm = document.getElementById('time').firstChild, lab = st.ph === 'lure' ? '적의 노여움 ' : '1920년 여름 · 한낮 ';
+      st.t += dt; ch.dustStep(dt); const tm = document.getElementById('time').firstChild, lab = st.ph === 'lure' ? '적의 노여움 ' : '1920년 여름 · 한낮 ';
       if (tm.textContent !== lab) tm.textContent = lab;
       if (st.ph === 'sneak') ch.sneak(dt);
       if (st.ph === 'lure') ch.lure(dt);

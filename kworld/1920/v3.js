@@ -38,7 +38,9 @@ const HIDE = {
 const GUEST = [[186.2, 231.6], [186.8, 229.2]];
 /* 마을 끝 · 북쪽 산길(척후 장과 같은 길) */
 const BYE = [190, 191], BYEP = [189.2, 193.4], NPATH = [[185, 190], [184, 178], [178, 162], [164, 140], [154, 120], [147, 100], [141, 60]];
-const NT = 14, ORDER = ['brief', 'talk', 'give', 'erase', 'hide', 'bye', 'farewell', 'leave', 'done'];
+/* 채우기 3: 문간의 발소리 — 봄에 왔던 장사꾼이 마당을 기웃거린다(숨죽이는 장면 · 집 안쪽에서) */
+const SPY0 = [203, 247], SPYP = [190.4, 236.4], COVERP = [176.8, 231.2], HUSH = 18;
+const NT = 14, ORDER = ['brief', 'talk', 'give', 'erase', 'hide', 'hush', 'bye', 'farewell', 'leave', 'done'];
 
 export default function v3(c) {
   const { S, say, cmd, band, pad, pads, put, ppl, choose, SFX, H, scene, THREE, card, army, ART, fx } = c;
@@ -54,7 +56,7 @@ export default function v3(c) {
   const ch = {
     id: 'v3', title: '남는 쪽', when: '1920년 가을 · 서리 내린 아침', place: '봉오동 상촌', len: LEN, region: [150, 180, 222, 272], miniR: [140, 168, 228, 284], zones: ['sang', 'jang', 'north'], yaw: 0,
     goal: '부대가 떠난다 — 우리 집에서 보탤 것을 내주고, 흔적을 함께 지우고, 숨길 것을 숨기고, 마을 끝에서 배웅한다', idle: '서리가 녹아 간다',
-    get st() { return st; }, GIFTS, SPOTS, HIDE, MOMP, MEET, BYE, BYEP, P,
+    get st() { return st; }, GIFTS, SPOTS, HIDE, MOMP, MEET, BYE, BYEP, P, COVERP, SPYP,
     start() {
       st.b0 = { ...S.band }; st.t0 = { ...S.tags };
       S.px = DOOR[0] + 2.4; S.pz = DOOR[1] + 5.2; S.pdir2 = Math.PI;
@@ -142,6 +144,11 @@ export default function v3(c) {
       const cl = []; for (let i = 0; i < 3; i++) { const wc = modelOwn('y_wash_cloth', { cloth: [0x7a6a4c, 0x6e6248, 0x857256][i] }, { shadow: false }), m = wc || new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.05), new THREE.MeshStandardMaterial({ color: [0x7a6a4c, 0x6e6248, 0x857256][i], roughness: 1, side: THREE.DoubleSide, transparent: true })); if (wc) { wc.material.transparent = true; wc.receiveShadow = false; } m.position.set(s3.x - 1.5 + i * 1.5, H(s3.x, s3.z) + 1.5, s3.z); m.rotation.y = 0.05 * i; scene.add(m); cl.push(m); }
       V.wash = { cl };
       st.V = V; },
+    /* 채우기 3: 마감 셋(짐 · 흔적 · 문간의 발소리 — 마지막 것은 거꾸로, 가만히 버틴다) */
+    clock() { if (st.ph === 'give' && st.pick) return { id: 'v3give', what: '부대가 짐을 다 꾸리기까지', left: GT - st.gt, total: GT, loss: '못 나른 것은 집에 남는다', who: '어머니', hurry: '서두르자 — 다들 짐을 꾸린다' };
+      if (st.ph === 'erase') return { id: 'v3erase', what: '부대가 떠나기까지 — 흔적 지우기', left: ET - st.et, total: ET, loss: '못 지운 흔적은 👣 로 남아 겨울에 값을 치른다', who: '덕보', hurry: '우리 집 흔적은 너밖에 몰라 — 어서!' };
+      if (st.ph === 'hush' && st.hu && st.hu.on) return { id: 'v3hush', what: '장사꾼이 떠날 때까지 — 숨죽이기', left: HUSH - st.hu.wt, total: HUSH, loss: '들키면 — 빈 쌀독을 들킨다(감자 한 바구니 · 🍚 +3)', who: '어머니', hurry: '거의 갔다 — 조금만' }; return null; },
+    threats() { if (st.ph !== 'hush' || !P.spy || st.hu.gone) return null; return [{ name: '낯선 장사꾼', ic: '👁', x: P.spy.x, z: P.spy.z, d: dist(S.px, S.pz, P.spy.x, P.spy.z), sub: st.hu.on ? '마당을 둘러본다' : '문간으로 온다', near: true, mini: '장사꾼' }]; },
     timeK() { if (st.ph === 'give') return clamp(1 - st.gt / GT, 0, 1); if (st.ph === 'erase') return clamp(1 - st.et / ET, 0, 1); return clamp(1 - st.t / LEN, 0, 1); },
     update(dt) {
       st.t += dt;
@@ -150,7 +157,7 @@ export default function v3(c) {
       st.prev = [S.px, S.pz];
       const li = Math.floor(st.t / 4); if (li !== st.lightI) { st.lightI = li; ch.light(clamp(st.t / 300, 0, 1)); }
       if (st.frost) st.frost.opacity = 0.62 * clamp(1 - st.t / 170, 0, 1);
-      const tm = $('time').firstChild, lab = { brief: '서리 내린 아침 ', talk: '서리 내린 아침 ', give: '부대가 짐을 꾸린다 ', erase: '떠날 때까지 ', hide: '남는 사람들 ', bye: '떠나는 아침 ', farewell: '떠나는 아침 ', leave: '떠나는 아침 ', done: '떠나는 아침 ' }[st.ph]; if (tm && tm.textContent !== lab) tm.textContent = lab;
+      const tm = $('time').firstChild, lab = { brief: '서리 내린 아침 ', talk: '서리 내린 아침 ', give: '부대가 짐을 꾸린다 ', erase: '떠날 때까지 ', hide: '남는 사람들 ', hush: '문간에 발소리 ', bye: '떠나는 아침 ', farewell: '떠나는 아침 ', leave: '떠나는 아침 ', done: '떠나는 아침 ' }[st.ph]; if (tm && tm.textContent !== lab) tm.textContent = lab;
       const V = st.V; if (V && !st.erased.has('fire')) { st.puffT = (st.puffT || 0) - dt; if (st.puffT <= 0) { st.puffT = 0.45; fx.puff(SPOTS[1].x + (Math.random() - 0.5) * 0.6, H(SPOTS[1].x, SPOTS[1].z) + 1.2, SPOTS[1].z, { size: 1.1, life: 3, vy: 1.3, grow: 2.4, col: 0xd8d4cc, op: 0.42 }); } V.fire.glow.material.opacity = 0.7 + Math.sin(S.t * 9) * 0.15; }
       ch.fade(dt); ch.sib(dt);
       for (const q of st.troops) { const u = q.u; if (st.ph === 'leave' || st.ph === 'done') continue; const d = dist(u.x, u.z, q.tx, q.tz); if (d > 0.25) { const v = Math.min(d, q.sp * dt); u.x += (q.tx - u.x) / d * v; u.z += (q.tz - u.z) / d * v; u.ry = Math.atan2(q.tx - u.x, q.tz - u.z); } else if (q.ry != null) u.ry += (q.ry - u.ry) * Math.min(1, dt * 3); }
@@ -159,6 +166,7 @@ export default function v3(c) {
       else if (st.ph === 'give') ch.giveStep(dt);
       else if (st.ph === 'erase') ch.eraseStep(dt);
       else if (st.ph === 'hide') ch.hideStep(dt);
+      else if (st.ph === 'hush') ch.hushStep(dt);
       else if (st.ph === 'bye') ch.byeStep(dt);
       else if (st.ph === 'farewell') { st.ft += dt; ch.waveKids(); if (st.ft > 12.4) ch.leave(); }
       else if (st.ph === 'leave') ch.leaveStep(dt);
@@ -276,6 +284,7 @@ export default function v3(c) {
     finishErase() { if (st.ph !== 'erase') return; const left = SPOTS.filter((s) => !st.erased.has(s.id));
       if (left.length) band('trace', left.length * 6, `못 지운 흔적 ${left.length}곳 — ${left.map((s) => s.name).join(' · ')}`);
       S.tags.erased = st.erased.size; S.tags.eraseAll = SPOTS.length; $('gap').style.display = 'none';
+      c.clockEnd('v3erase', !left.length, { k: clamp(1 - st.et / ET, 0, 1), who: '덕보', line: '다 지웠다! 이제 그냥 가을 마을이다', lost: `못 지운 흔적 — ${left.map((s) => s.name).join(' · ')} (👣 +${left.length * 6})`, road: '겨울에 우리 마을이 먼저 위험해진다' });
       for (const s of SPOTS) if (s.who) { const p = P[s.who]; p.pose = 'stand'; const [x, z] = NP.at(s.id === 'drill' ? 0.5 : 1.5); p.tx = x + 1.4; p.tz = z + 1.6; p.speed = 3; }
       if (left.length) card('부대가 떠날 채비를 마쳤다', `못 지운 것 — ${left.map((s) => s.ic + ' ' + s.name).join(' · ')}`, 3.8, '👣 흔적'); else card('흔적을 다 지웠다', '군인이 머문 표시가 없다 — 그냥 가을 마을이다', 3.6, '👣 흔적');
       ch.startHide(); },
@@ -318,8 +327,37 @@ export default function v3(c) {
     endHide() { if (st.ph !== 'hide') return; const T = S.tags, alone = st.alone;
       const hidN = [st.books === 'floor' || st.books === 'jar' ? '학교 책' : null, st.ledger === 'jar' ? '쌀 낸 집 명단' : null].filter(Boolean);
       T.hid = !alone && hidN.length ? (hidN[0] === '학교 책' ? 'school' : 'ledger') : 0; T.hidName = !alone && hidN.length ? hidN.join(' · ') : '';
+      ch.startHush(); },
+    startBye() { if (st.ph === 'bye') return; if (P.gu) P.gu.m.visible = true; if (P.teach) P.teach.m.visible = true;
       st.ph = 'bye'; st.bt = 0; P.gu.tx = BYE[0] - 3; P.gu.tz = BYE[1] + 2.6; P.gu.speed = 2.6; P.teach.tx = BYE[0] - 4.4; P.teach.tz = BYE[1] + 5; P.teach.speed = 2.6; P.mom.tx = BYE[0] - 1.4; P.mom.tz = BYE[1] + 4.6; P.mom.speed = 3; P.mom.look = null;
       cmd('홍범도', '다 됐으면 마을 끝에서 보세.', 3); c.later(3.2, () => say('마을 끝(노란 고리) — 떠나는 줄을 배웅하자', null, 3.2)); c.refreshTasks(); },
+    /* ───── 4½. 문간의 발소리(채우기 3 · 숨죽이는 장면) — 움직이는 건 장사꾼이 딴 데를 볼 때만, 부엌 그늘에서는 서 있어도 안 보인다.
+       들키면 말로만(「쌀독은 왜 비었소?」 → 감자 한 바구니를 내주고 보낸다 · 🍚 +3). 가만히 있으면 어머니가 곁으로 부른다. ───── */
+    startHush() { st.ph = 'hush'; st.hu = { t: 0, wt: 0, on: false, yaw: 0, seen: 0, by: null, gone: false, said: {} }; SFX.knock();
+      P.spy = ppl.cast('spy', SPY0[0], SPY0[1], -2.2, { name: '낯선 장사꾼', role: '봄에 왔던 그 사람' }); P.spy.quiet = true; P.spy.speed = 1.7; P.spy.tx = SPYP[0]; P.spy.tz = SPYP[1];
+      P.mom.tx = COVERP[0] - 0.6; P.mom.tz = COVERP[1] - 0.8; P.mom.speed = 3; P.mom.look = 'me'; P.bok.tx = COVERP[0] + 0.7; P.bok.tz = COVERP[1] - 0.9; P.bok.speed = 3;
+      c.later(1.4, () => { if (P.gu) P.gu.m.visible = false; if (P.teach) P.teach.m.visible = false; });
+      pad('cover', COVERP[0], COVERP[1], 0x8ad08a, 1.9);
+      cmd('어머니', '쉿 — 문간에 발소리다. 봄에 왔던 그 장사꾼이야. 부엌 그늘(초록 고리)로, 소리 없이!', 4.4);
+      c.later(4.6, () => say('구장과 박 선생은 뒷문으로 빠져나갔다 — 장사꾼이 마당을 둘러본다. 볼 때는 가만히, 딴 데를 볼 때 움직이자', null, 4.6)); c.refreshTasks(); },
+    hushStep(dt) { const h = st.hu; h.t += dt; const sp = P.spy;
+      if (!h.on && !h.gone && dist(sp.x, sp.z, SPYP[0], SPYP[1]) < 0.8) { h.on = true; sp.pose = 'stand';
+        st.hctl = c.hush({ name: '문간의 장사꾼', eye: () => [P.spy.x, P.spy.z], yaw: () => st.hu.yaw, half: 0.5, range: 17, covers: [[COVERP[0], COVERP[1], 1.9], [181.2, 233.4, 1.2]], fill: 62, drain: 24, onSeen: (n) => ch.hushSeen(n),
+          lead: { path: [[S.px + (COVERP[0] - S.px) * 0.5, S.pz + (COVERP[1] - S.pz) * 0.5], COVERP], after: 8, who: '어머니', line: '얘야, 이리 와 — 엄마 곁에 앉아라', speed: 1.7 }, crouch: (v) => c.setCrouch(v), active: () => st.ph === 'hush' && st.hu.on,
+          seeWord: '이쪽을 본다! 멈춰!', hideWord: '숨죽여 — 그대로!', awayWord: '딴 데를 본다 — 지금 부엌 그늘로' });
+        ppl.talk(sp, '흠… 이 집은 조용하구먼.', 2.6); }
+      if (sp) { const base = Math.atan2(181 - sp.x, 230.5 - sp.z); h.yaw = base + 0.78 * Math.sin(h.t * 0.85); if (h.on) sp.ry = h.yaw; }
+      if (h.on) { h.wt += dt;
+        if (h.wt > 7 && !h.said.bok && dist(S.px, S.pz, COVERP[0], COVERP[1]) < 2.6) { h.said.bok = 1; ppl.talk(P.bok, '형… 배고파…', 2); c.later(1.6, () => ppl.talk(P.mom, '쉿 — 조금만.', 1.8)); }
+        if (h.wt > 12 && !h.said.spy) { h.said.spy = 1; ppl.talk(sp, '쌀독이… 다들 어디 갔나.', 2.4); }
+        if (h.wt >= HUSH) ch.hushEnd(); }
+      if (h.gone) { h.ge = (h.ge || 0) + dt; if (h.ge > 3.2) { if (P.spy) P.spy.m.visible = false; ch.startBye(); } } },
+    hushSeen(n) { const h = st.hu; h.seen = n; SFX.whistle(); ppl.talk(P.spy, n > 1 ? '거기 또 누구요?' : '거기 누구 있소? …이 집 쌀독은 왜 이리 비었소?', 3);
+      if (n === 1) { c.later(2.4, () => ppl.talk(P.mom, '겨울 양식이 모자라서요. 감자 한 바구니 드릴 테니 가 보시오.', 3.2)); band('hunger', 3, '장사꾼이 빈 쌀독을 눈여겨봤다 — 감자 한 바구니를 내주고 보냈다'); say('들켰다 — 어머니가 말로 둘러대고 감자 바구니를 내주었다', null, 3.4); } },
+    hushEnd() { const h = st.hu; if (h.gone) return; h.gone = true; h.on = false; h.by = st.hctl && st.hctl.led ? 'mom' : 'me'; if (st.hctl) st.hctl.stop(); c.setCrouch(false);
+      P.spy.tx = SPY0[0] + 6; P.spy.tz = SPY0[1] + 8; P.spy.speed = 2;
+      c.clockEnd('v3hush', !h.seen, { k: 0.5, lost: '장사꾼이 빈 쌀독을 보았다 — 감자 한 바구니를 내주었다(🍚 +3)', road: '그래도 책과 명단은 들키지 않았다' });
+      say(h.seen ? '장사꾼이 감자 바구니를 들고 간다 — 휴…' : '발소리가 멀어진다 — 휴…', null, 3); c.later(1.6, () => ppl.talk(P.mom, h.seen ? '괜찮다. 감자야 또 캐면 된다.' : '잘 참았다. 숨도 안 쉬더구나.', 3)); },
     /* ───── 5. 마을 끝 — 배웅 ───── */
     byeStep(dt) { st.bt += dt; if (st.bt > 14) { st.sibGo = true; P.sib.tx = BYEP[0] + 0.6; P.sib.tz = BYEP[1] + 0.8; if (!st.sibSaid2) { st.sibSaid2 = true; ppl.talk(P.sib, '형, 빨리 와! 다들 간대!', 2.4); } if (st.bt > 30 && !c.choosing()) { helpOnce('byeSib', '', 0); ch.wave(true); } } },
     wave(late) { if (st.ph !== 'bye') return; st.ph = 'farewell'; st.ft = 0; st.waved = !late; st.sibGo = false; c.refreshTasks();
@@ -364,10 +402,12 @@ export default function v3(c) {
       L.push({ id: 'ask', req: true, t: '숨길까, 태울까 — 구장 · 박 선생과 정하기', how: '우리 집 마당 — 박 선생 곁에 <b>가만히</b> · 우리말 책과 쌀 낸 집 명단', done: () => st.decided && !st.alone, gone: () => st.alone, at: () => (ph === 'hide' && !st.decided ? [P.teach.x, P.teach.z] : null), tag: '📚 박 선생 · 구장' });
       for (const k of Object.keys(HIDE)) if (st.need[k] && !st.alone) L.push({ id: 'h' + k, req: true, t: `${ch.what(k)} — ${HIDE[k].name}에`, how: `${HIDE[k].name}(${HIDE[k].col === 0xff9a4a ? '주황' : '노란'} 고리)에 <b>가만히</b>`, done: () => !!st.did[k], at: () => (ph === 'hide' && !st.did[k] ? HIDE[k].at : null), tag: `${HIDE[k].ic} ${HIDE[k].name}` });
       if (ph === 'hide' && st.alone) L.push({ id: 'wait', req: true, t: '구장이 정하는 동안 기다리기', how: '책은 마루 밑에, 명단은 아궁이에', done: () => after('hide'), at: () => [P.gu.x, P.gu.z], tag: '👴 구장' });
+      if (ph === 'hush') { const inC = dist(S.px, S.pz, COVERP[0], COVERP[1]) < 1.9; L.push({ id: 'hush', req: true, t: '문간의 발소리 — 부엌 그늘에서 숨죽이기', how: () => (inC ? '좋다 — 그늘 안이다. 장사꾼이 갈 때까지 <b>가만히</b>' : '장사꾼의 부채꼴이 나를 비추면 <b>멈추고</b>(C 엎드리기), 딴 데를 보면 초록 고리로'), done: () => after('hush'), at: () => (inC ? [S.px, S.pz] : COVERP), tag: inC ? '🤫 가만히' : '🌿 부엌 그늘' }); }
       L.push({ id: 'bye', req: true, t: '마을 끝 — 손 흔들어 배웅하기', how: '마을 끝 노란 고리에 <b>가만히</b>', done: () => after('bye'), at: () => (ph === 'bye' ? BYEP : null), tag: '👋 마을 끝' });
       if (ph === 'farewell') L.push({ id: 'fw', req: true, t: '떠나는 사람들의 말 듣기', how: '부대가 북쪽 산길로 줄을 선다', done: () => after('farewell'), at: () => [P.hong.x, P.hong.z], tag: '🧔 홍범도' });
       return L; },
     tags(put) { const ph = st.ph;
+      if (ph === 'hush' && P.spy && P.spy.m.visible) put(P.spy.x, H(P.spy.x, P.spy.z) + 2.6, P.spy.z, `👁 낯선 장사꾼<small>${st.hu.on ? (st.hctl && st.hctl.looking ? '이쪽을 본다!' : '딴 데를 본다') : st.hu.gone ? '간다' : '문간으로 온다'}</small>`, st.hctl && st.hctl.looking ? 'hot' : '');
       if (ph === 'give') { for (const k of GK) { if (st.given.includes(k)) continue; const G = GIFTS[k], on = st.load === k, mine = !st.pick || st.pick.includes(k); if (!mine || on) continue; put(G.at[0], H(G.at[0], G.at[1]) + 2.6, G.at[1], `${G.ic} ${G.toName}<small>${G.short} · ${G.eff}</small>`, on ? 'good' : ''); }
         if (!st.load && dist(S.px, S.pz, MOMP[0], MOMP[1]) < 40) { const nk = ch.nextGift(); if (!st.pick || nk) put(MOMP[0] + 1.6, H(MOMP[0], MOMP[1]) + 2.2, MOMP[1] - 0.4, !st.pick ? '🧺 쌀 · 짚신 · 솜옷' : `${GIFTS[nk].ic} ${GIFTS[nk].short}`); } }
       if (ph === 'erase') for (const s of SPOTS) if (!st.erased.has(s.id) && dist(S.px, S.pz, s.x, s.z) < 80) put(s.x, H(s.x, s.z) + 2.6, s.z, `${s.ic} ${s.name}${s.who ? `<small>${P[s.who].name}와 함께</small>` : '<small>마을 사람만 안다</small>'}`, 'hot');
@@ -383,13 +423,14 @@ export default function v3(c) {
       const ok = given.length >= 2 && erased >= all - 1;
       const gv = given.map((k) => GIFTS[k].short).join('과 ');
       const yl = `${gv ? gv + '을' : '아무것도 못'} 내주고, 흔적 ${all}곳 가운데 ${erased}곳을 지웠다. 명단은 ${{ stove: '태웠다', jar: '장독에 묻었다', take: '홍범도께 맡겼다' }[st.ledger] || '?'}.`;
-      T.v3 = { head: yl, ok, give: (st.pick || []).slice(), given: given.slice(), lean: st.lean ? 1 : 0, erased, eraseAll: all, left: leftS.map((s) => s.id), books: st.books, ledger: st.ledger, alone: st.alone ? 1 : 0, waved: st.waved ? 1 : 0, help: st.help.slice() };
+      T.v3 = { head: yl, ok, give: (st.pick || []).slice(), given: given.slice(), lean: st.lean ? 1 : 0, erased, eraseAll: all, left: leftS.map((s) => s.id), books: st.books, ledger: st.ledger, alone: st.alone ? 1 : 0, waved: st.waved ? 1 : 0, help: st.help.slice(), hush: st.hu ? { by: st.hu.by, seen: st.hu.seen } : null };
       const head = ok && st.ledger !== 'jar' && !st.alone ? '남는 쪽이 할 일을 다 했다' : ok ? '내주고, 지우고, 배웅했다' : given.length < 2 ? '다 내주지 못한 채 배웅했다' : '흔적을 남긴 채 배웅했다';
       c.endChapter({ b0: st.b0, t0: st.t0, head,
         marks: [{ t: `내준 것 ${given.map((k) => GIFTS[k].ic + GIFTS[k].short).join(' · ') || '없음'}`, ok: given.length >= 2 }, { t: `흔적 지움 ${erased}/${all}`, ok: erased >= all - 1 }, { t: st.alone ? '숨길 것은 구장이 정했다' : `우리말 책 — ${{ floor: '마루 밑', jar: '장독 속', stove: '태웠다' }[st.books] || '?'}`, ok: !st.alone && st.books !== 'stove' }, { t: `명단 — ${{ stove: '태웠다', jar: '장독에 묻었다', take: '홍범도께' }[st.ledger] || '?'}`, ok: st.ledger !== 'jar' }, { t: `👣 흔적 ${Math.round(B.trace)}`, ok: B.trace <= 25 }],
         lines: [`어머니와 정해 ${(st.pick || []).map((k) => GIFTS[k].name).join(' · ')}을(를) 내주기로 했다${st.lean ? ' — 우리 겨울은 감자로 난다' : ''}. ${given.length ? `${given.map((k) => GIFTS[k].toName).join(' · ')}에게 건넸다${st.help.some((h) => /^mom(rice|shoes|coat)$/.test(h)) ? '(어머니가 대신 나른 것이 있다)' : ''}.` : ''}${st.lateGive.length || given.length < (st.pick || []).length ? ' 못 다 나른 것은 집에 남았다.' : ''}`,
           leftS.length ? `못 지운 흔적 — ${leftS.map((s) => s.name).join(' · ')}. ${leftS.some((s) => !s.who) ? '우리 집 흔적은 마을 사람만 안다 — 내가 안 하면 아무도 못 한다.' : ''}` : '마당 발자국 · 큰 솥 자리는 병사들과 함께, 헛간 짚자리 · 빨랫줄 군복은 우리 집에서 — 다 지웠다.',
           st.alone ? '구장과 박 선생이 우리끼리 정했다 — 우리말 책은 마루 밑에, 명단은 아궁이에.' : `우리말 책은 ${{ floor: '우리 집 마루 밑에 숨겼다 — 봄이면 다시 편다', jar: '장독 속에 묻었다 — 봄이면 다시 편다', stove: '아궁이에 태웠다 — 아이들이 책을 잃었다' }[st.books] || '?'}. 쌀 낸 집 명단은 ${{ stove: '태웠다 — 누가 도왔는지 아무도 모른다', jar: '장독에 묻었다 — 찾아내면 도운 집이 드러난다', take: '홍범도께 맡겼다 — 마을에는 남지 않았다' }[st.ledger] || '?'}.`,
+          st.hu ? `문간에 봄의 그 장사꾼이 기웃거렸다 — ${st.hu.seen ? '들켜서 어머니가 감자 바구니를 내주고 보냈다' : st.hu.by === 'mom' ? '어머니 곁에 앉아 숨죽여 넘겼다' : '부엌 그늘에서 숨죽여 넘겼다'}. 책과 명단은 들키지 않았다.` : null,
           `${st.waved ? '마을 끝에서 손을 흔들었다' : '복남이 손에 끌려 마을 끝에 섰다'} — 줄은 노란 잎 사이 북쪽 산길로 작아졌다. 나는 남는 쪽이다.`],
         pass: [`🍚 ${given.includes('rice') ? '우리 쌀 한 자루가 숲에서 끼니가 된다' : '쌀은 우리 집 겨울 끼니로 남았다'}`, `🧥 ${given.includes('coat') ? '솜옷 두 벌이 숲의 추운 밤을 막는다' : '솜옷은 우리 집에 남았다'}`, `👣 흔적 ${Math.round(B.trace)} · 🏘 마을 ${Math.round(B.village)} — 겨울에 값을 치른다`, '4막 「주먹밥」 — 어랑촌에서 마을 사람들이 주먹밥을 뭉친다'],
         hist: '역사 한 줄: 홍범도를 중심으로 한 여러 독립군 부대는 봉오동에서 일본군을 물리쳤고, 뒤이어 김좌진 · 홍범도 등이 이끄는 독립군 연합 부대가 청산리 일대에서 이겼다(사회 5-2 지도서 287쪽).<br><small>큰 군대가 온다는 소식 · 부대가 마을을 떠난 아침 · 나 · 어머니 · 동생 복남이 · 구장 · 박 선생 · 봉이 · 솥단지 · 덕보 · 막둥이 · 쌀과 짚신과 솜옷 · 흔적 넷 · 우리말 책과 쌀 낸 집 명단 · 홍범도와 강 포수의 말은 교과서 밖이라 놀이로 꾸민 것이다. 부대가 언제 · 어느 길로 마을을 떠났는지는 교과서에 나오지 않는다. 마을 사람 자리는 싸움터에 들어가지 않는다.</small>', delay: 0.4 }); },

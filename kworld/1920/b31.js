@@ -120,9 +120,16 @@ export default function b31(c) {
       const lid = c.firstArt('cs_crate', 'bo_ammo_box'), lidM = has(lid) ? c.putArt(lid, s3.x - 1.8, s3.z - 1, 0.6, 0.8) : null;
       V.cache = { hole, heap, rim, a: [lidM].filter(Boolean) };
       st.V = V; },
+    /* 채우기 3: 마감 둘(짐 · 흔적) · 남쪽 길 먼지(멀리) */
+    clock() { if (st.ph === 'carry') return { id: 'b31carry', what: '부대가 짐을 꾸려 떠나기까지', left: CT - st.ct, total: CT, loss: '다 못 나른 짐은 두고 간다', who: '홍범도', hurry: '짐을 서두르게 — 곧 떠나네' };
+      if (st.ph === 'erase') return { id: 'b31erase', what: '부대가 떠나기까지 — 흔적 지우기', left: ET - st.et, total: ET, loss: '못 지운 흔적마다 👣 +6 — 겨울에 이 마을이 먼저 위험해진다', who: '홍범도', hurry: '가까운 것부터 지우게!' }; return null; },
+    dustAt() { const k = clamp(st.et / ET, 0, 1); return [176 + k * 2, 668 - k * 150]; },
+    threats() { if (st.ph !== 'erase') return null; const p = ch.dustAt(); return [{ name: '남쪽 길 먼지 — 마을 어귀', ic: '🌫', x: p[0], z: p[1], d: dist(p[0], p[1], c.JANG[0], c.JANG[1]), sub: '무엇이 오는지는 아직 모른다', near: st.et > ET * 0.66, mini: '먼지' }]; },
+    dustStep(dt) { if (st.ph !== 'erase') return; st.dustT = (st.dustT || 0) - dt; if (st.dustT > 0) return; st.dustT = 0.35; const p = ch.dustAt();
+      for (let i = 0; i < 2; i++) fx.puff(p[0] + (Math.random() - 0.5) * 10, H(p[0], p[1]) + 1 + Math.random() * 2, p[1] + Math.random() * 8, { size: 7, life: 3.6, vy: 1.2, grow: 1.6, col: 0xcbb68e, op: 0.42 }); },
     timeK() { if (st.ph === 'carry') return clamp(1 - st.ct / CT, 0, 1); if (st.ph === 'erase') return clamp(1 - st.et / ET, 0, 1); return clamp(1 - st.t / LEN, 0, 1); },
     update(dt) {
-      st.t += dt;
+      st.t += dt; ch.dustStep(dt);
       /* 짐을 지면 느리다 — 엔진이 옮긴 걸음을 줄인다(뛰어도 빨라지지 않는다) */
       if (st.prev && st.load) { const dx = S.px - st.prev[0], dz = S.pz - st.prev[1]; if (dx || dz) { const k = S.running ? 0.4 : 0.64; S.px = st.prev[0] + dx * k; S.pz = st.prev[1] + dz * k; } }
       st.prev = [S.px, S.pz];
@@ -201,6 +208,7 @@ export default function b31(c) {
       else if (d.st === 'toPack') { p.tx = PACK[0] - 2.4; p.tz = PACK[1] + 1.4; if (dist(p.x, p.z, p.tx, p.tz) < 0.8) { p.m.remove(d.m); d.m = null; ch.deliver(d.k); d.n++; p.speed = 3.2; d.st = d.n >= 2 ? 'rest' : 'toPile'; } }
       else { p.tx = 179; p.tz = 270; } },
     finishCarry(late) { if (st.ph !== 'carry') return; st.carry = st.slots.filter((k) => st.piles[k].got >= 2);
+      c.clockEnd('b31carry', !late && st.carry.length >= 2, { k: clamp(1 - st.ct / CT, 0, 1), who: '덕보', line: '다 실었다! 허리 한 번 펴자', lost: '다 꾸리지 못한 짐은 두고 간다', road: '가진 것만으로 숲까지 가야 한다' });
       const half = st.slots.filter((k) => st.piles[k].got < 2 && st.piles[k].got + (st.load === k ? 1 : 0) > 0);
       if (st.load) ch.setLoad(null); if (st.dok && st.dok.m) { P.dok.m.remove(st.dok.m); st.dok.m = null; } if (st.dok) st.dok.st = 'rest';
       S.tags.carry = st.carry.slice();
@@ -239,6 +247,7 @@ export default function b31(c) {
     finishErase() { if (st.ph !== 'erase') return; const left = SPOTS.filter((s) => !st.erased.has(s.id));
       if (left.length) band('trace', left.length * 6, `못 지운 흔적 ${left.length}곳 — ${left.map((s) => s.name).join(' · ')}`);
       S.tags.erased = st.erased.size; S.tags.eraseAll = SPOTS.length; $('gap').style.display = 'none';
+      c.clockEnd('b31erase', !left.length, { k: clamp(1 - st.et / ET, 0, 1), who: '홍범도', line: '됐네 — 빈 마을처럼 보이겠지', lost: `못 지운 흔적 ${left.length}곳 — ${left.map((s) => s.name).join(' · ')} (👣 +${left.length * 6})`, road: '겨울에 이 마을이 먼저 위험해진다 — 그때 더 빨리 달려야 한다', warm: '구장 — 「고맙네. 이제 남는 우리 몫은 우리가 지키겠네」' });
       if (left.length) card('부대가 떠날 때가 됐다', `못 지운 것 — ${left.map((s) => s.ic + ' ' + s.name).join(' · ')}`, 3.8, '👣 흔적'); else card('흔적을 다 지웠다', '빈 마을처럼 보인다 — 군인이 있었던 표시가 없다', 3.6, '👣 흔적');
       ch.startHide(); },
     /* ───── 4. 남는 사람들 — 숨길까, 태울까 ───── */

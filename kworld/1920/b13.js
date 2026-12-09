@@ -51,6 +51,19 @@ export default function b13(c) {
       const fu = F('ga_furrow'); if (ART[fu]) for (const [x, z, r] of [[222, 222, 0.2], [150, 192, -0.3], [204, 158, 0.1]]) put1(fu, x, z, r, 1);
       const pl = F('ga_bridge_plank'); if (ART[pl]) { const m = put1(pl, 152, 118, 0.4, 1); if (m) m.position.y = H(152, 118) + 0.05; } },
     clothName() { if (st.ph !== 'signal') return ''; const n = { white: '흰 천 — 기다려', red: '붉은 천 — 지금!', yellow: '노란 천 — 속지 마라' }[st.sig.col]; return S.scoping || dist(S.px, S.pz, P.yun.x, P.yun.z) < 18 || dist(S.px, S.pz, SIGP[0], SIGP[1]) < 2.4 ? n : '🚩 ? — 신호 자리(노란 고리)에 서자'; },
+    /* 채우기 3: 밤 마감 · 낯선 등불(작은 지도 · 걸음) · 등불 앞에서 고르기 → 드러남 */
+    clock() { if (st.ph === 'carry' && !st.reach) return { id: 'b13night', what: '날이 새기 전에 상촌 학교까지', left: NIGHT - st.pt, total: NIGHT, loss: '날이 새면 — 다 못 들인 짐은 잃는다', who: '윤 교관', hurry: '동이 튼다 — 서둘러라' };
+      if (st.ph === 'map') return { id: 'b13map', what: '지도 읽기 — 표시 셋 찾기', left: 150 - st.pt, total: 150, loss: '지도 읽기 「아쉬움」 — 2막 작은 지도가 낯설다', who: '윤 교관', hurry: '해가 진다 — 남은 표시를 찾아라' }; return null; },
+    threats() { const w = P.w || P.lv; if (st.ph !== 'carry' || !w || st.reach || (st.chkPick && !st.watch)) return null; const d = dist(S.px, S.pz, w.x, w.z); return [{ name: '낯선 등불', ic: '🏮', x: w.x, z: w.z, d, sub: st.alert > 0 ? '이쪽을 비춘다!' : P.w ? '고갯길 아래를 오간다' : '고갯길 아래에 멈춰 있다', near: d < 24, mini: '등불' }]; },
+    meetLamp() { const w = P.w || P.lv; if (st.chk || st.ph !== 'carry' || !w || st.reach || dist(S.px, S.pz, w.x, w.z) > (P.w ? 42 : 30)) return; st.chk = 1; st.chkT = 0;
+      choose('고갯길 아래 낯선 등불 — 어떻게 할까?', [
+        { ic: '🌿', t: '짐을 내리고 엎드린다', s: '덤불 옆에 짐을 내려 가리고, 등불이 지나가길 기다린다', gain: '밤 시간을 잃지 않는다', loss: '등불이 이쪽으로 오면 들킬 수도 있다', fn: () => ch.lampPick('hide') },
+        { ic: '🥾', t: '옛 사냥길로 돌아간다', s: '등불을 크게 비켜 동쪽 비탈로', gain: '등불이 멀어져 잘 안 들킨다', loss: '⏳ 밤 시간 −30초 · 💪 짐꾼들 힘 −15', fn: () => ch.lampPick('long') }], '⏳ 10초 안에 못 고르면 그 자리에 엎드린다'); },
+    lampPick(k, auto) { if (st.chkPick) return; st.chkPick = k; if (auto) c.closeChoice();
+      if (k === 'long') { st.pt += 30; st.stam = clamp(st.stam - 15, 0, 100); st.detour = true; }
+      const w = P.w, toward = w && Math.sign(S.px - w.x) === Math.sign(st.wx);
+      if (!w) { const v = P.lv; c.reveal(k === 'long' ? '옛 사냥길 — 저 등불은 누구였을까…' : '엎드려 숨죽인다 — 저 등불은 누구일까…', { head: '상촌 아주머니가 등불을 들고 마중 나왔다', sub: k === 'long' ? '괜히 먼 길로 돌았다 — 그래도 조심해서 나쁠 것은 없다' : '「짐꾼들 오느라 애썼소 — 학교까지 비춰 주리다」', cls: 'good' }); c.later(1.6, () => { if (v) { v.tx = SCHOOLP[0] - 2; v.tz = SCHOOLP[1] + 2; } }); return; }
+      c.reveal(k === 'long' ? '옛 사냥길 — 등불이 따라올까…' : '엎드려 숨죽인다 — 등불이 이쪽으로 올까…', k === 'long' ? { head: '등불이 고갯길에 남았다 — 멀리 비켜 간다', sub: '대신 밤이 짧아졌다. 짐꾼들이 숨을 몰아쉰다', cls: 'good' } : toward ? { head: '등불이 이쪽으로 온다 — 꼼짝 마라!', sub: '불빛이 지나갈 때까지 엎드려 있자. 짐꾼들도 엎드린다', cls: 'bad' } : { head: '등불이 반대쪽으로 멀어진다', sub: '지금이다 — 불빛이 돌아오기 전에 지나가자', cls: 'good' }); },
     timeK() { if (st.ph === 'carry') return clamp(1 - st.pt / NIGHT, 0, 1); if (st.ph === 'map') return clamp(1 - st.pt / 150, 0, 1); return clamp(st.train / 3, 0, 1); },
     update(dt) {
       st.t += dt; st.pt += dt;
@@ -100,6 +113,7 @@ export default function b13(c) {
       st.crowd = cr; for (let i = 0; i < NP; i++) st.porters.push({ u: cr.add({ x: PASS[0] - 1, z: PASS[1] - 3 - i * 2.4, ry: 0 }), gap: 3 + i * 2.6, lost: false, home: false, drop: false });
       st.crumbs = [[PASS[0], PASS[1] - 2], [S.px, S.pz]];
       st.watch = (S.tags.peddler === 'talk' && S.tags.tail !== 'seen') || S.band.trace >= 14 || S.tags.tail === 'lost';
+      if (!st.watch) { P.lv = ppl.cast('vilw', 171, 156, -Math.PI / 2, { lantern: true, name: '등불 든 사람', role: '고갯길 아래' }); P.lv.quiet = true; P.lv.speed = 1.2; }   /* 채우기 3: 낯선 등불이 없는 밤에도 고갯길 아래 등불 하나(누구인지는 고른 뒤에 드러난다) */
       if (st.watch) { P.w = ppl.cast('spy', 168, 150, Math.PI / 2, { lantern: true }); P.w.quiet = true; P.w.speed = 1.4; st.wx = 1; st.wspot = new THREE.SpotLight(0xffd890, 55, 22, 0.6, 0.55, 1.4); scene.add(st.wspot); scene.add(st.wspot.target); }
       pad('rest', REST[0] + 3, REST[1], 0x8ad0ff, 2.4); pad('school', SCHOOLP[0], SCHOOLP[1], 0x8ad08a, 4);
       card('그날 밤 — 북쪽 고개', '짐꾼 여섯 · 짐 여섯 · 날이 새기 전에 상촌 학교까지', 4, '1막 3장');
@@ -123,18 +137,19 @@ export default function b13(c) {
       g.querySelector('.lt').textContent = st.porters.some((q) => q.lost) ? '짐꾼이 처졌다 — 돌아가 데려오자' : k > 0.55 ? '줄이 늘어진다 — 멈춰서 기다리자' : S.running ? '뛰면 짐꾼이 못 따라온다' : '줄이 이어졌다'; g.querySelector('.fl').textContent = `💪 짐꾼들 힘 ${Math.round(st.stam)}`;
       if (st.crowd) st.crowd.flush(dt, S.t);
       if (st.watch) ch.watcher(dt);
+      if (st.ph === 'carry') { ch.meetLamp(); if (st.chk && !st.chkPick) { st.chkT += dt; if (st.chkT > 10) ch.lampPick('hide', true); } }
       if (!st.reach && dist(S.px, S.pz, SCHOOLP[0], SCHOOLP[1]) < 4) { st.reach = true; st.reachT = 0; say('학교 마당이다 — 짐꾼들이 다 들어오기를 기다리자', null, 3); }
       if (st.reach) { st.reachT += dt; const live = st.porters.filter((q) => !q.drop && !q.lost), home = live.filter((q) => q.home).length; if ((home >= live.length && live.length) || st.reachT > 25) ch.arrive(); }
       if (st.pt > NIGHT) ch.arrive(true); },
     regap() { let k = 0; for (const q of st.porters) if (!q.drop && !q.home) q.gap = 3 + (k++) * 2.6; },
     watcher(dt) { const w = P.w; if (!w) return; const x0 = 150, x1 = 204; if (st.alert > 0) { st.alert -= dt; w.tx = w.x; w.tz = w.z; } else { w.tx = st.wx > 0 ? x1 : x0; w.tz = 152; if (Math.abs(w.x - w.tx) < 1) st.wx = -st.wx; }
-      const look = st.alert > 0 ? Math.atan2(S.px - w.x, S.pz - w.z) : (st.wx > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.sin(S.t * 0.8) * 0.9; const y = H(w.x, w.z); st.wspot.position.set(w.x, y + 2, w.z); st.wspot.target.position.set(w.x + Math.sin(look) * 12, y - 1, w.z + Math.cos(look) * 12);
-      let lit = 0; const chk = (x, z, crouch) => { const d = dist(x, z, w.x, w.z), brg = Math.atan2(x - w.x, z - w.z), dif = Math.abs(Math.atan2(Math.sin(brg - look), Math.cos(brg - look))); if (d < 7 || (d < 20 && dif < 0.55)) { if (c.losClear(w.x, y + 1.6, w.z, x, H(x, z) + (crouch ? 0.4 : 1.4), z, 3)) lit = Math.max(lit, (1 - d / 24) * (crouch ? 0.08 : 1)); } };
+      const look = st.alert > 0 ? Math.atan2(S.px - w.x, S.pz - w.z) : (st.wx > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.sin(S.t * 0.8) * 0.9; st.wlook = look; if (!st.wcone) st.wcone = c.hush({ visual: true, name: '낯선 등불', eye: () => [P.w.x, P.w.z], yaw: () => st.wlook, half: 0.55, range: st.detour ? 14 : 20, hot: () => S.det > 25, active: () => st.ph === 'carry' }); const y = H(w.x, w.z); st.wspot.position.set(w.x, y + 2, w.z); st.wspot.target.position.set(w.x + Math.sin(look) * 12, y - 1, w.z + Math.cos(look) * 12);
+      let lit = 0; const chk = (x, z, crouch) => { const d = dist(x, z, w.x, w.z), brg = Math.atan2(x - w.x, z - w.z), dif = Math.abs(Math.atan2(Math.sin(brg - look), Math.cos(brg - look))); if (d < (st.detour ? 5 : 7) || (d < (st.detour ? 14 : 20) && dif < 0.55)) { if (c.losClear(w.x, y + 1.6, w.z, x, H(x, z) + (crouch ? 0.4 : 1.4), z, 3)) lit = Math.max(lit, (1 - d / 24) * (crouch ? 0.08 : 1)); } };
       chk(S.px, S.pz, S.crouch); for (const q of st.porters) if (!q.drop && !q.home && !q.lost) chk(q.u.x, q.u.z, S.crouch);
       S.detOn = lit > 0 || S.det > 0; if (lit > 0) S.det += 60 * (S.crouch ? 0.15 : S.moving ? 1 : 0.6) * lit * dt; else S.det = Math.max(0, S.det - 10 * dt); S.det = clamp(S.det, 0, 100);
       S.detLabel = lit > 0 ? (S.crouch ? '불빛이 지나간다 — 짐꾼들도 엎드렸다' : '낯선 등불! — 엎드려!') : '어둠 속';
       if (S.det >= 100) { S.det = 30; st.alert = 5; st.spotN++; const q = st.porters.filter((p) => !p.drop && !p.home && !p.lost).pop(); if (q) { q.drop = true; q.u.on = false; } band('trace', 5, '낯선 등불에 짐꾼 줄이 들켰다'); SFX.whistle(); say('들켰다! 맨 끝 짐꾼이 짐을 버리고 달아났다', null, 3.4); ch.regap(); } },
-    arrive(late) { if (st.ph !== 'carry') return; st.ph = 'done'; st.endT = 0; S.detOn = false; document.getElementById('gap').style.display = 'none';
+    arrive(late) { if (st.ph !== 'carry') return; c.clockEnd('b13night', !late, { k: clamp(1 - st.pt / NIGHT, 0, 1), who: '윤 교관', line: '날이 새기 직전이다 — 잘 이끌었다', lost: '날이 샜다 — 다 못 들인 짐은 고갯길에 두고 왔다', road: '짐 없이 부대는 2막을 맞는다', warm: '윤 교관 — 「다들 들어왔구나. 오늘 밤은 푹 자거라」' }); st.ph = 'done'; st.endT = 0; S.detOn = false; document.getElementById('gap').style.display = 'none';
       const n = st.porters.filter((q) => q.home || (!q.drop && !q.lost && dist(q.u.x, q.u.z, SCHOOLP[0], SCHOOLP[1]) < 30)).length; st.arrived = n;
       band('ammo', n * 6, `짐 ${n}짐을 상촌까지 날랐다`); if (late) band('trace', 3, '날이 새도록 짐을 날랐다 — 길에 발자국'); if (st.lostN === 0 && st.spotN === 0) band('village', 2, '짐꾼들이 무사히 돌아갔다');
       ppl.talk(P.yun, n >= NP ? '여섯 짐 다 왔구나! 수고했다, 척후.' : `${n}짐… 잃은 짐은 다음에 다시 나르자.`, 3.6); SFX.good(); },

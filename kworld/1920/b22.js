@@ -51,6 +51,8 @@ export default function b22(c) {
       c.setLight({ sun: [m(0xa8c0f0, 0xffc890), 0.95 + k * 1.0], hemi: [m(0x6070a0, 0xc8cce0), 0.95 + k * 0.3, m(0x222a1c, 0x4a5236)], fog: [m(0x1c2840, 0xc8b8a8), 70 + k * 70, 300 + k * 240], sky: [m(0x0c1628, 0x5a7ab0), m(0x26365a, 0xf0c8a0), m(0xdce6ff, 0xffd090), [0.4, 0.5 - k * 0.38, -0.6], 0.3 + k * 0.35], clouds: [m(0x7a86a0, 0xf4dcc8), 0.6 + k * 0.3], exp: 1.12 - k * 0.04 });
       if (st.lamp) st.lamp.intensity = (1 - k) * 26;
       ch.sunOff = [60, 70 - k * 40, -40]; },
+    /* 채우기 3: 마감 칩 */
+    clock() { if (st.ph !== 'night') return null; return { id: 'b22night', what: '날이 밝기 전에 — 피난 골 · 세 봉우리', left: LEN - st.t, total: LEN, loss: '날이 밝으면 — 못 한 일은 남은 채로 아침을 맞는다', who: '홍범도', hurry: '동쪽 하늘이 희끄무레하다 — 서둘러라' }; },
     timeK() { return clamp(1 - st.t / LEN, 0, 1); },
     upN() { return st.vill.filter((v) => v.up).length; },
     update(dt) {

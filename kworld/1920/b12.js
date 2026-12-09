@@ -61,6 +61,8 @@ export default function b12(c) {
       const sk = F('ga_sack_pile'); if (ART[sk]) put1(sk, MILL[0] - 2.5, MILL[1] + 1, 0.4, 1);
       const bd = F('ga_board'); if (ART[bd]) put1(bd, YARD[0] + 4, YARD[1] - 2.5, Math.PI + 0.3, 1);
       const mt = F('ga_mat'); if (ART[mt]) put1(mt, YARD[0] - 1, YARD[1] + 4.2, 0, 1.2); },
+    /* 채우기 3: 마감 칩 */
+    clock() { if (st.ph !== 'village') return null; return { id: 'b12day', what: '해 지기 전에 — 쌀 모아 학교로', left: LEN - st.t, total: LEN, loss: '해가 지면 — 모은 만큼만 학교에(덜 모인 쌀은 빈 그릇)', who: '구장', hurry: '해가 기운다 — 남은 집을 서둘러 돌자', noIntro: st.t < 3 }; },
     timeK() { return clamp(1 - st.t / LEN, 0, 1); },
     update(dt) {
       st.t += dt;

@@ -89,6 +89,8 @@ export default function v2(c) {
       st.nightK = k;
       c.setLight({ sun: [m(0xa8c0f0, 0xffc890), 0.95 + k * 1.0], hemi: [m(0x6070a0, 0xc8cce0), 0.95 + k * 0.3, m(0x222a1c, 0x4a5236)], fog: [m(0x1c2840, 0xc8b8a8), 70 + k * 70, 300 + k * 240], sky: [m(0x0c1628, 0x5a7ab0), m(0x26365a, 0xf0c8a0), m(0xdce6ff, 0xffd090), [0.4, 0.5 - k * 0.38, -0.6], 0.3 + k * 0.35], clouds: [m(0x7a86a0, 0xf4dcc8), 0.6 + k * 0.3], exp: 1.12 - k * 0.04 });
       ch.sunOff = [60, 70 - k * 40, -40]; },
+    /* 채우기 3: 마감 칩 */
+    clock() { if (st.ph !== 'night') return null; return { id: 'v2night', what: '날이 밝기 전에 — 이웃을 깨워 피난 골로', left: LEN - st.t, total: LEN, loss: '날이 밝으면 — 못 깨운 집은 스스로 뒤늦게 오른다', who: '어머니', hurry: '동쪽 하늘이 희끄무레하다 — 어서!' }; },
     timeK() { return st.ph === 'night' ? clamp(1 - st.t / LEN, 0, 1) : 0; },
     /* 누가 줄에 서나(차례대로 내 뒤에) */
     lineup() { const L = []; if (st.cow === 'led') L.push({ p: P.cow, gap: 2.8, sp: 2.5, name: '누렁이' }); L.push({ p: P.bong, gap: 5, sp: 2.8, name: '봉이' }, { p: P.boks, gap: 7, sp: 2.6, name: '복순 어멈' }, { p: P.kim, gap: 9.4, sp: 1.9, name: '김 노인', kim: true }, { p: P.mom, gap: 11.8, sp: 2.6, name: '어머니' });

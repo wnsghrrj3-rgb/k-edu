@@ -96,6 +96,8 @@ export default function v4(c) {
         T.tree.forEach((e, i) => { const t = e[1]; if (!near(t[0], t[2])) return; const L = [[T.mTree, i], [T.mMid, T.mid ? T.mid.findIndex((q) => q[1] === t) : -1], [T.mFar, T.far ? T.far.findIndex((q) => q[1][0] === t[0] && q[1][2] === t[2]) : -1]];
           for (const [m, j] of L) if (m && j >= 0 && m.setVisibleAt) { try { m.setVisibleAt(j, false); st.hidT.push([m, j]); } catch (er) { /* 그대로 */ } } }); } },
     timeK() { return st.held != null ? (st.held ? 1 : 0) : clamp(st.R / 100, 0, 1); },
+    /* 채우기 3: 능선 줄이 버티는 마감 — 광주리를 이고 오를 때 소리가 커지고, 늦으면 줄이 물러난다(다 함께, 무사히) */
+    clock() { if (st.held != null || st.pulled) return null; return { id: 'v4hold', what: st.lifted ? '광주리를 이고 — 능선 줄이 버티는 동안 바위까지' : '능선 줄이 버티는 동안 주먹밥을', left: HOLD * st.R / 100, total: HOLD, loss: '능선 줄이 북쪽 봉우리로 물러난다(다 함께, 무사히) — 주먹밥은 물러난 자리에서', who: '솥단지', hurry: '어서! 능선이 지쳐 간다!', noIntro: !st.lifted && st.t < 2 }; },
     count() { return Math.min(FULL, st.made); },
     showBalls() { const n = st.lifted ? st.carryN : ch.count(); st.balls.forEach((b, i) => { b.visible = i < n; }); if (st.tubRice) st.tubRice.scale.setScalar(clamp(1 - ch.count() / (FULL + 6), 0.25, 1)); },
     update(dt) {
@@ -121,7 +123,7 @@ export default function v4(c) {
       if (st.held == null && st.R < 18) say('능선이 더는 못 버틸 것 같다 — 어서!', 'r18', 3.2);
     },
     /* 멀리서 나는 소리(능선 너머) — 화면에는 연기뿐 */
-    far(dt) { st.boomT -= dt; if (st.boomT > 0 || st.ph === 'end' && st.endT > 6) return; st.boomT = 2.6 + Math.random() * 3.6; st.booms++; st.lastBoom = st.t; SFX.far(); if (Math.random() < 0.45) SFX.volley(0.05); },
+    far(dt) { st.boomT -= dt; if (st.boomT > 0 || st.ph === 'end' && st.endT > 6) return; const up = st.held == null && !st.pulled ? clamp(1 - st.R / 100, 0, 1) : 0; st.boomT = (2.6 + Math.random() * 3.6) * (1 - up * 0.55); st.booms++; st.lastBoom = st.t; SFX.far(); if (Math.random() < 0.45 + up * 0.3) SFX.volley(0.05 + up * 0.08); },   /* 채우기 3: 능선이 지칠수록 소리가 잦아지고 커진다 */
     /* ───── 마당: 손 놀이 · 아주머니들 · 도움 ───── */
     yard(dt) { const t = st.t;
       /* 아주머니들은 쉬지 않고 뭉친다(둘이서 5초에 하나) · 어머니가 거들면 더 빨리 */
@@ -180,6 +182,7 @@ export default function v4(c) {
       else say('비탈 지름길 — 가파르다. 걸어서, 광주리를 꼭 잡고', null, 3); },
     /* 능선 아래 바위에서 건네기 */
     deliver(by) { if (st.delivered) return; st.delivered = true; st.arriveT = Math.round(st.t); st.held = !st.pulled; st.ph = 'end'; st.endT = 0; c.closeChoice();
+      if (st.held) c.clockEnd('v4hold', by === 'me', { k: clamp(st.R / 100, 0, 1), who: '솥단지', line: '왔구나! 아직 버틴다 — 고맙다', warm: '어머니 — 「무릎이 다 젖었구나. 잘했다」', lost: '외숙모가 대신 이고 올랐다', road: '다음엔 내가 먼저 오르자' });
       const n = st.carryN, B = st.held ? 1 : 0.6;
       band('hunger', -Math.round(n * 0.6 * B), st.held ? `주먹밥 ${n}개가 제때 능선에 닿았다` : `주먹밥 ${n}개 — 물러난 자리에서 먹었다`);
       if (st.waterHave) { st.water = true; band('hunger', -3, '물 한 동이도 함께 닿았다'); }
@@ -195,7 +198,7 @@ export default function v4(c) {
       if (st.held) st.R = 100;
       c.later(1.9, () => (st.held ? card('능선이 버틴다', '주먹밥이 줄을 따라 하나씩 건너간다 — 우리 편 줄이 그 자리를 지킨다', 4.4, '⛰ 한낮') : card('뒤늦게 닿았다', '줄은 북쪽 봉우리로 옮겨 갔다 — 솥단지가 바위 밑에서 기다리고 있었다', 4.4, '⛰ 한낮'))); },
     /* 늦으면: 능선 줄이 북쪽 봉우리로 물러난다(다 함께 · 다친 사람 없이) */
-    pullBack() { st.pulled = true; st.pullT = 0;
+    pullBack() { st.pulled = true; st.pullT = 0; c.clockEnd('v4hold', false, { lost: '능선 줄이 북쪽 봉우리로 물러났다 — 다 함께, 무사히', road: '그래도 주먹밥을 — 물러난 자리까지 올라가자' });
       for (const q of st.line) { q.u.on = false; q.w = army.iaS[q.k].add({ x: q.x, z: q.z, ry: 0 }); q.tx = BACK[0] + ((q.k - 1) * 2.2) + (q.z - 380) * 0.08; q.tz = BACK[1] + (q.z - 380) * 0.12; }
       say('능선 줄이 뒤로 물러났다 — 배가 고파 더 버티지 못했다. 그래도 다 함께, 무사히. 주먹밥은 거기서라도 먹게 하자', null, 5.4);
       card('능선 줄이 물러났다', '우리 편이 북쪽 봉우리로 옮겨 간다 — 솥단지는 바위 밑에서 기다린다', 4.4, '⛰ 해가 기운다'); },

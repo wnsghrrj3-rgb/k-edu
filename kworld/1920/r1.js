@@ -65,6 +65,8 @@ export default function r1(c) {
       put1(F('cs_haystack', 'bo_stack'), HIDES[4].x - 2.3, HIDES[4].z + 0.4, 0.3, 1);
       put1(F('bo_shed'), SB[0] + 6, SB[1] - 3, 1.5, 0.9); put1(F('ga_sack_pile', 'ga_sack'), SB[0] + 3.5, SB[1] - 1, 0.6, 1);
       const az = [F('ga_azalea'), F('ga_azalea_b', 'ga_azalea')].filter((n) => ART[n]); if (az.length) { let k = 0; for (let i = 0; i < 160 && k < 22; i++) { const x = 140 + (i * 37 % 40), z = 128 + (i * 71 % 100), up = H(x, z) - c.floorAt(x, z); if (up < 2 || up > 16 || c.slopeAt(x, z) > 1.2) continue; put1(az[k % az.length], x, z, i, 0.8 + (i % 4) * 0.15); k++; } } },
+    /* 채우기 3: 마감 칩 */
+    clock() { if (st.ph !== 'lead') return null; return { id: 'r1dawn', what: '닭이 울기 전에 — 쪽지를 박 선생님께', left: NIGHT - st.pt, total: NIGHT, loss: '닭이 울면 — 짐꾼 줄이 날이 밝은 길에 드러난다', who: '아버지(강 포수)', hurry: '닭이 곧 운다 — 줄을 서둘러 이끌자' }; },
     timeK() { return clamp(1 - st.pt / NIGHT, 0, 1); },
     inHide() { for (let i = 0; i < HIDES.length; i++) if (dist(S.px, S.pz, HIDES[i].x, HIDES[i].z) < HR) return i; return -1; },
     nearHide() { let b = HIDES[0], bd = 1e9; for (const h of HIDES) { const d = dist(S.px, S.pz, h.x, h.z); if (d < bd) { bd = d; b = h; } } return b; },

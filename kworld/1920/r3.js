@@ -130,10 +130,13 @@ export default function r3(c) {
       if (st.east >= 0) { st.east += dt * (st.ph === 'done' ? 1.8 : 1.1); ch.placeMen(dt); return; }
       if (st.leave) { st.colS = Math.min(st.forkS, st.colS + 1.8 * dt); if (st.colS >= st.forkS) st.east = 0; ch.placeMen(dt); return; }
       if (!st.quizOn && st.colS < st.forkS) { st.colT += dt; if (st.colT % CCYC < CMOVE) st.colS = Math.min(st.forkS, st.colS + CSP * dt); }
-      if (!st.atFork && st.colS >= st.forkS) { st.atFork = true; st.forkT = st.t; if (!st.told) { say('부대가 갈림 바위에 닿았다 — 모일 곳을 몰라 숲속에 숨어 기다린다', null, 3.6); SFX.bad(); } }
+      if (!st.atFork && st.colS >= st.forkS) { st.atFork = true; st.forkT = st.t; if (!st.told) { say('부대가 갈림 바위에 닿았다 — 모일 곳을 몰라 숲속에 숨어 기다린다', null, 3.6); SFX.bad(); c.clockEnd('r3fork', false, { lost: '부대가 갈림 바위에서 떨며 기다린다(🍚)', road: '모일 곳을 가져가면 곧장 떠난다 — 서두르자' }); } }
       if (st.atFork && !st.told) st.lateT += dt;
       ch.placeMen(dt); },
     /* 남은 때(시계 띠): 부대가 갈림 바위에 닿기까지 */
+    /* 채우기 3: 부대가 갈림 바위에 닿기까지(마감) · 그 줄의 머리(걸음) — 검문은 원래의 부채꼴 둘 그대로 */
+    clock() { if (st.ph === 'brief' || st.told || st.atFork) return null; const tot = (st.forkS - S0) / CSP * (CCYC / CMOVE); return { id: 'r3fork', what: '부대가 갈림 바위에 닿기 전에 — 모일 곳을 홍범도에게', left: ch.timeK() * tot, total: tot, loss: '부대가 숲에서 떨며 기다린다(🍚 배고픔) — 오래면 아버지가 대신 다녀온다', who: '아버지(강 포수)', hurry: '부대가 갈림 바위 가까이 왔다 — 어서!' }; },
+    threats() { if (st.ph === 'brief' || st.told || st.colS < 0) return null; const [hx, hz] = ch.headAt(st.colS); return [{ name: '부대 — 갈림 바위', ic: '🪨', x: hx, z: hz, d: Math.max(0, st.forkS - st.colS), sub: '부대가 쉬엄쉬엄 올라온다', near: st.forkS - st.colS < 12, mini: '부대' }]; },
     timeK() { if (st.ph === 'brief') return 1; if (st.told) return 0; return clamp((st.forkS - st.colS) / (st.forkS - S0), 0, 1); },
     /* ───── 나무꾼과 군인 눈길 ───── */
     woodStep(dt) { const act = st.ph === 'out' || st.ph === 'tree' || st.ph === 'back', s1 = st.wp.segs[0].l; let busy = false;
@@ -164,7 +167,7 @@ export default function r3(c) {
       const hi = ch.inHide(), hid = hi >= 0 && S.crouch, k = ch.seesAt(S.px, S.pz), cone = ch.inCone(S.px, S.pz);
       const e = S.crouch ? (S.moving ? (cone ? 0.4 : 0.15) : 0.1) : S.running ? 2.2 : S.moving ? 1.0 : 0.55, f = hid ? 0 : (hi >= 0 ? 0.45 : 1) * e * (c.forestAt(S.px, S.pz) >= 3 ? 0.7 : 1), lit = open ? 0 : k * f;
       if (lit > 0) S.det += 70 * lit * dt; else S.det = Math.max(0, S.det - 12 * dt); S.det = clamp(S.det, 0, 100); S.detOn = true;
-      S.detLabel = hid ? '숨어 있다 — 군인이 보는 쪽을 보고 움직이자' : lit > 0 ? (S.crouch ? '군인 눈길이 스친다 — 숨을 곳으로' : '군인이 이쪽을 본다! — C 엎드려') : open ? '길로 걸어가면 군인이 묻는다' : '군인 눈 밖이다';
+      S.detLabel = '👁 검문 — ' + (hid ? '숨어 있다 — 군인이 보는 쪽을 보고 움직이자' : lit > 0 ? (S.crouch ? '군인 눈길이 스친다 — 숨을 곳으로' : '군인이 이쪽을 본다! — C 엎드려') : open ? '길로 걸어가면 군인이 묻는다' : '군인 눈 밖이다');
       if (S.det >= 100) ch.spotted(); },
     spotted() { st.seen++; S.det = 0; st.grace = 4; if (st.seen <= 2) band('trace', 3, '검문 군인이 숨어 가는 아이를 보았다'); SFX.whistle(); ch.call('seen'); },
     /* ───── 검문 앞: 둘러대기 ───── */
@@ -263,7 +266,7 @@ export default function r3(c) {
       c.later(2.2, () => { if (P.sc) { P.sc.tx = SCOUT0[0] - 1; P.sc.tz = SCOUT0[1] + 4; P.sc.speed = 3.4; } });
       c.addTarget({ id: 'clear', x: CLEAR[0], get y() { return H(CLEAR[0], CLEAR[1]) + 4; }, z: CLEAR[1], range: 140, need: 0.7, off: () => st.ph !== 'back' || st.peek || S.pz > 30, label: () => '가는 연기 하나<small>숲속 빈터</small>', line: () => '🔥 숲속 빈터의 모닥불 연기 — 저기서 모인다', onSeen: () => { st.peek = true; SFX.good(); say('빈터를 제 눈으로 보았다 — 홍범도에게 또렷이 말할 수 있다', null, 3); } }); },
     /* ───── 홍범도에게 ───── */
-    tell() { if (st.told || st.ph !== 'back' || !st.passed[2]) return; st.told = true; st.by = 'me'; S.frozen = true; st.quizOn = true; P.hong.tx = P.hong.x; P.hong.tz = P.hong.z;
+    tell() { if (st.told || st.ph !== 'back' || !st.passed[2]) return; c.clockEnd('r3fork', !st.atFork, { k: ch.timeK(), who: '홍범도', line: '갈림 바위 바로 앞이다 — 딱 맞춰 왔구나', lost: '부대가 갈림 바위에서 떨며 기다렸다', road: '그래도 모일 곳을 가져왔다 — 늦은 만큼 서두르자', warm: '아버지(강 포수) — 「검문을 두 번이나 넘었구나. 장하다」' }); st.told = true; st.by = 'me'; S.frozen = true; st.quizOn = true; P.hong.tx = P.hong.x; P.hong.tz = P.hong.z;
       if (st.carry === 'note') { SFX.page(); card('쪽지', `«${MEET}»`, 4, '김좌진 부대 척후의 쪽지'); ppl.talk(P.hong, '빈터, 해 질 녘, 동쪽 짐승 길이라… 잘 가져왔다.', 3.6); c.later(3.2, () => ch.wrap()); }
       else { ppl.talk(P.hong, '그래, 모일 곳이 어디라더냐?', 2.6); c.later(1.6, () => ch.quizAsk(0)); } },
     quizAsk(i) { st.qi = i; const Q = QUIZ[i];
