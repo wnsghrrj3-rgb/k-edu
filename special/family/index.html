@@ -12,7 +12,6 @@
   a { color: inherit; text-decoration: none; }
   /* 전화기 세로 화면 한 장. 넓은 화면에서는 전화기 폭으로 가운데에 놓인다. 내려 볼 것이 없다 */
   .page { position: relative; width: min(100%, 440px); height: 100%; min-height: 560px; margin: 0 auto; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
-  @media (min-width: 520px) { body { background: #ECE8DF; } .page { box-shadow: 0 0 40px rgba(31, 42, 48, 0.14); } }
   /* 오늘의 그림: 폭을 꽉 채우고 아래가 바탕으로 부드럽게 이어진다 */
   .pic { position: relative; flex: 1 1 50%; min-height: 0; }
   .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; display: block; opacity: 0; transition: opacity 1.2s ease; }
@@ -32,28 +31,64 @@
   .go a { flex: 1 1 0; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 58px; padding: 10px 8px; border-radius: 16px; font-size: 16px; font-weight: 800; background: var(--key); color: #fff; word-break: keep-all; }
   .go a + a { background: #fff; color: var(--ink); border: 1px solid rgba(31, 42, 48, 0.2); }
   a:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
+  .what { position: absolute; z-index: 2; left: 14px; right: 14px; top: calc(max(12px, env(safe-area-inset-top)) + 42px); margin: 0; padding: 7px 12px; border-radius: 12px; background: rgba(247, 245, 240, 0.86); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 12.5px; line-height: 1.45; font-weight: 700; word-break: keep-all; }
+  .who i { font-style: normal; margin-left: 8px; padding: 3px 9px; border-radius: 999px; background: #fff3cf; color: var(--ink); font-size: 12.5px; }
+  .hint { margin: 10px 0 0; font-size: 13px; color: rgba(31, 42, 48, 0.62); text-align: center; }
+  /* 넓은 화면(컴퓨터 · 전자칠판): 가운데에 휴대폰을 놓고 그 안에 화면을 넣는다. 옆 빈자리에 이 화면이 무엇인지 적는다 */
+  .wide, .phone { height: 100%; }
+  @media (min-width: 1700px) and (min-height: 900px) { .wide { zoom: 1.22; } }
+  .say { display: none; }
+  @media (min-width: 760px) {
+    body { background: #ECE8DF; }
+    .wide { height: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 72px); padding: 14px 24px; }
+    .phone { flex: 0 0 auto; height: min(100%, 880px); aspect-ratio: 9 / 18.6; padding: 11px; border-radius: 48px; background: linear-gradient(145deg, #3d474d, #1a2125); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 -2px 4px rgba(0, 0, 0, 0.55), 0 5px 0 #0f1417, 0 26px 50px rgba(31, 42, 48, 0.32); position: relative; }
+    .phone::before { content: ''; position: absolute; z-index: 6; left: 50%; top: 20px; width: 78px; height: 18px; margin-left: -39px; border-radius: 10px; background: #1a2125; }
+    .phone .page { width: 100%; height: 100%; min-height: 0; border-radius: 38px; box-shadow: none; }
+    .phone .top { padding-top: 34px; }
+    .say { display: block; flex: 0 1 340px; min-width: 200px; }
+    .say b { display: block; font-size: 14px; font-weight: 800; color: var(--key); margin-bottom: 10px; }
+    .say p { margin: 0 0 14px; font-size: clamp(19px, 2vw, 24px); line-height: 1.5; font-weight: 800; letter-spacing: -0.02em; word-break: keep-all; }
+    .say small { display: block; font-size: 16px; line-height: 1.6; color: rgba(31, 42, 48, 0.7); word-break: keep-all; }
+    .say a { display: inline-block; margin-top: 22px; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .what { display: none; }
+  }
   @media (max-height: 640px) { .try { margin-top: 10px; padding: 10px 14px; } .go { margin-top: 10px; } .go a { min-height: 52px; } }
   @media (prefers-reduced-motion: reduce) { .pic img { transition: none; } }
 </style>
 </head>
 <body>
+<div class="wide">
+<div class="phone">
 <main class="page">
   <div class="top"><span id="date"></span><span class="ex">예시입니다</span></div>
+  <p class="what">보호자가 휴대폰으로 받아 보는 화면입니다. 선생님이 보낸 한 줄만 옵니다.</p>
   <div class="pic"><img id="pic" src="../img/family_today.jpg" alt="가게 계산대 앞에 줄을 서 있는 별이"></div>
   <div class="body">
-    <p class="who">별이의 오늘</p>
+    <p class="who">별이의 오늘<i id="new" hidden>방금 선생님이 보냈어요</i></p>
     <p class="line" id="line"></p>
     <div class="try"><b>집에서 해 볼 것</b><p id="try"></p><small>하지 않아도 괜찮아요</small></div>
-    <div class="go"><a href="../scenes/store/?mode=child&amp;with=family">집에서 같이 하기</a><a href="visit/">진짜 가게에 갈 때</a></div>
+    <div class="go"><a href="../scenes/store/?mode=child&amp;ease=one&amp;with=family">집에서 같이 하기</a><a href="visit/">진짜 가게에 갈 때</a></div>
+    <p class="hint" id="hint" hidden>선생님 화면에서 보내면 이 자리가 바뀝니다</p>
   </div>
 </main>
-<script>
-// 가짜 아이 「별이」의 소식 한 장(예시). 한 줄과 해 볼 것은 기록에서 규칙으로 초안을 만들고 선생님이 보고 보내는 것이다(그 길은 뒤 관문).
-// 화면에 학교 이름, 아이의 실명, 점수, 단계 번호를 쓰지 않는다. 한 줄은 두 문장을 넘지 않는다.
+</div>
+<aside class="say"><b>가정 · 예시</b><p>보호자가 휴대폰으로 받아 보는 화면입니다. 선생님이 보낸 한 줄만 옵니다.</p><small>점수도 등수도 숙제도 없습니다.</small><a href="../">‹ 처음으로</a></aside>
+</div>
+<script type="module">
+// 예시 아이 「별이」의 소식 한 장. 선생님 화면에서 「가정에 보내기」를 누르면 그 한 줄이 이 자리에 온다(시연 기억: 이 창이 열려 있는 동안만, 서버로 가지 않는다).
+// 보낸 것이 없으면 예시 글이 보인다. 화면에 학교 이름, 아이의 실명, 점수, 단계 번호를 쓰지 않는다. 한 줄은 두 문장을 넘지 않는다.
+import { demo } from '../js/demo.js?v=1';
 const NEWS = { line: '오늘 편의점에서 우유 사기를 연습했어요. 줄 서서 기다리기를 처음으로 혼자 해냈어요.', tryit: '줄을 설 때 「앞사람이 끝나면 우리 차례야」라고 미리 말해 주세요.' };
-const d = new Date(); document.getElementById('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일`;
-document.getElementById('line').textContent = NEWS.line; document.getElementById('try').textContent = NEWS.tryit;
-const im = document.getElementById('pic'); const on = () => im.classList.add('on'); if (im.complete) on(); else im.onload = on;
+const $ = (id) => document.getElementById(id);
+const d = new Date(); $('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일`;
+const framed = window.top !== window;   // 따라 해 보기의 틀 안
+function draw() {
+  const sent = demo.get().sent;
+  $('line').textContent = sent ? sent.line : NEWS.line; $('try').textContent = sent && sent.tryit ? sent.tryit : NEWS.tryit;
+  $('new').hidden = !sent; $('hint').hidden = !!sent || !framed;
+}
+draw(); demo.on(draw);
+const im = $('pic'); const on = () => im.classList.add('on'); if (im.complete) on(); else im.onload = on;
 </script>
 </body>
 </html>

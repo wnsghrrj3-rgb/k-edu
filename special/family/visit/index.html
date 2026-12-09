@@ -13,7 +13,6 @@
   button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
   /* 전화기 세로 화면 한 장. 한 손으로 넘긴다. 소리는 어디에서도 나지 않는다 */
   .page { position: relative; width: min(100%, 440px); height: 100%; min-height: 560px; margin: 0 auto; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
-  @media (min-width: 520px) { body { background: #ECE8DF; } .page { box-shadow: 0 0 40px rgba(31, 42, 48, 0.14); } }
   .top { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: max(10px, env(safe-area-inset-top)) 14px 0; font-size: 14px; font-weight: 700; }
   .top a { padding: 8px 4px; }
   .top .ex { color: var(--key); }
@@ -76,9 +75,29 @@
   .done .d { flex: 0 0 auto; padding: 0 22px max(18px, env(safe-area-inset-bottom)); text-align: center; }
   .done h2 { margin: 0 0 8px; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
   .done p { margin: 0 0 16px; font-size: 15px; line-height: 1.55; color: rgba(31, 42, 48, 0.72); word-break: keep-all; }
+  /* 넓은 화면(컴퓨터 · 전자칠판): 가운데에 휴대폰을 놓고 그 안에 화면을 넣는다. 옆 빈자리에 이 화면이 무엇인지 적는다 */
+  .wide, .phone { height: 100%; }
+  @media (min-width: 1700px) and (min-height: 900px) { .wide { zoom: 1.22; } }
+  .say { display: none; }
+  @media (min-width: 760px) {
+    body { background: #ECE8DF; }
+    .wide { height: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 72px); padding: 14px 24px; }
+    .phone { flex: 0 0 auto; height: min(100%, 880px); aspect-ratio: 9 / 18.6; padding: 11px; border-radius: 48px; background: linear-gradient(145deg, #3d474d, #1a2125); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 -2px 4px rgba(0, 0, 0, 0.55), 0 5px 0 #0f1417, 0 26px 50px rgba(31, 42, 48, 0.32); position: relative; }
+    .phone::before { content: ''; position: absolute; z-index: 6; left: 50%; top: 20px; width: 78px; height: 18px; margin-left: -39px; border-radius: 10px; background: #1a2125; }
+    .phone .page { width: 100%; height: 100%; min-height: 0; border-radius: 38px; box-shadow: none; }
+    .phone .top { padding-top: 40px; }
+    .say { display: block; flex: 0 1 340px; min-width: 200px; }
+    .say b { display: block; font-size: 14px; font-weight: 800; color: var(--key); margin-bottom: 10px; }
+    .say p { margin: 0 0 14px; font-size: clamp(19px, 2vw, 24px); line-height: 1.5; font-weight: 800; letter-spacing: -0.02em; word-break: keep-all; }
+    .say small { display: block; font-size: 16px; line-height: 1.6; color: rgba(31, 42, 48, 0.7); word-break: keep-all; }
+    .say a { display: inline-block; margin-top: 22px; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  }
+  .done .d .btn + .btn { margin-top: 8px; }
 </style>
 </head>
 <body>
+<div class="wide">
+<div class="phone">
 <main class="page">
   <div class="top"><a href="../">‹ 오늘의 소식</a><span class="ex">예시입니다</span></div>
   <div class="tabs" role="tablist">
@@ -110,12 +129,17 @@
 
   <div class="done" id="done" role="dialog" aria-labelledby="done-h">
     <div class="shot"><img src="../../img/steps/s9.jpg" alt="우유를 들고 가게 앞에 서 있는 별이"></div>
-    <div class="d"><h2 id="done-h">다녀왔어요</h2><p id="done-p"></p><a class="btn" href="../">오늘의 소식으로</a></div>
+    <div class="d"><h2 id="done-h">선생님께 갔어요</h2><p id="done-p"></p><a class="btn" href="../../teacher/#byeol">선생님 화면에서 보기 ›</a><a class="btn soft" href="../">오늘의 소식으로</a></div>
   </div>
 </main>
-<script>
+</div>
+<aside class="say"><b>가정 · 예시</b><p>보호자가 아이와 진짜 가게에 갈 때 꺼내 보는 화면입니다.</p><small>화면에서 연습한 것과 똑같은 그림 여덟 장입니다. 다녀와서 선생님께 알릴 수 있습니다.</small><a href="../">‹ 오늘의 소식</a></aside>
+</div>
+<script type="module">
 // 진짜 가게에 갈 때(예시). 화면에서 연습한 것과 똑같은 그림 여덟 장을 쓴다.
-// 이 화면은 아무것도 저장하지 않고 어디로도 보내지 않는다. 누른 것은 화면을 닫으면 사라진다.
+// 「다녀와서」에서 보낸 것은 시연 기억으로만 간다(이 창이 열려 있는 동안만, 서버로 가지 않는다). 선생님 화면의 별이 카드에 「집에서 온 소식」으로 나온다.
+import { demo } from '../../js/demo.js?v=1';
+import { STEPS as NAMES } from '../../js/steps.js?v=1';
 // 단계 번호, 점수, 시간은 보이지 않는다. 소리는 나지 않는다.
 const STEPS = [
   ['살 것을 봐요', '쪽지에 그려진 우유'],
@@ -170,7 +194,8 @@ $('a-rows').innerHTML = STEPS.map((s, i) => `<li><div class="shot"><img src="${s
 $('a-rows').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.parentNode.dataset.i, k = +b.dataset.k; picked[i] = picked[i] === k ? -1 : k; [...b.parentNode.children].forEach((x, n) => x.setAttribute('aria-pressed', String(picked[i] === n))); });
 $('a-send').onclick = () => {
   const alone = picked.filter((k) => k === 0).length;
-  $('done-p').textContent = (alone ? '혼자 해낸 것이 있었네요. ' : '') + '예시 화면이라 실제로 보내지지는 않아요. 누른 것은 어디에도 남지 않아요.';
+  demo.visit({ did: picked.map((k, i) => (k === 0 || k === 1 ? NAMES[i] : null)).filter(Boolean), alone, word: $('a-word').value.trim().slice(0, 80) });
+  $('done-p').textContent = (alone ? '혼자 해낸 것이 있었네요. ' : '') + '예시라서 실제로는 어디에도 보내지지 않고, 이 창 안의 선생님 화면에만 나옵니다.';
   $('done').classList.add('on'); $('done').querySelector('a').focus({ preventScroll: true });
 };
 
