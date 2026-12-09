@@ -77,7 +77,8 @@ function clap(by) {
   if (prev != null) { const iv = now - prev, iv2 = G.claps.length > 2 ? prev - G.claps[G.claps.length - 3] : 9; if (iv < 3.3 && iv2 < 3.3) { const want = Math.min(BASE, Math.max(2.8, iv * 1.6)); G.P += (want - G.P) * 0.35; G.fastT = 4; kit.cap('아이가 빨라져 파도도 조금 빨라졌습니다. 다시 천천히 4초로 돌아갑니다.', '박자가 아이를 잠깐 따라갔다가 느린 쪽으로 끌어 줍니다. 빨리 친다고 더 얻는 것은 없습니다.'); } }
   // 가까이 맞았는가(파도가 발밑에 닿는 때의 앞뒤). 맞으면 물결에 빛이 번지고 돌고래가 한 번 뛴다. 어긋나면 아무 일도 없다
   const f = G.phase - Math.floor(G.phase), d = Math.min(Math.abs(f - PEAK), 1 - Math.abs(f - PEAK)) * G.P, wave = Math.round(G.phase - PEAK);
-  if (d < 0.62 && wave !== G.lastNearWave) { G.lastNearWave = wave; G.near++; spread(HP[0], HP[1]); sea.jump(); kit.snd.note(G.near % 5, 0.07, 2.2); kit.snd.note((G.near + 2) % 5, 0.04, 2.6, 0.5);
+  const calm = prev == null || now - prev > 1.4;      // 마구 두드리다 우연히 맞은 것은 세지 않는다(빨리 친다고 더 얻는 것이 없게)
+  if (d < 0.62 && calm && wave !== G.lastNearWave) { G.lastNearWave = wave; G.near++; spread(HP[0], HP[1]); sea.jump(); kit.snd.note(G.near % 5, 0.07, 2.2); kit.snd.note((G.near + 2) % 5, 0.04, 2.6, 0.5);
     if (G.fastT <= 0) kit.cap('파도에 가까이 맞았습니다. 물결에 빛이 번지고 돌고래가 한 번 뜁니다.', '어긋났을 때는 아무 일도 일어나지 않습니다. 틀렸다는 표시도, 점수도 없습니다.'); }
   kit.stats.rounds.push({ off: +d.toFixed(2), P: +G.P.toFixed(2) });
 }
