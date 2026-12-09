@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>학습 · 특별한 수업</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { width: min(1180px, 100% - 40px); margin: 0 auto; }
+  header { height: 60px; display: flex; align-items: center; justify-content: space-between; }
+  header .name { font-weight: 800; font-size: 19px; letter-spacing: -0.01em; }
+  header nav { display: flex; gap: 22px; font-size: 16px; font-weight: 600; }
+  header nav span { color: rgba(31, 42, 48, 0.62); }
+  /* 머리: 영역 이름, 한 줄, 누가 언제 쓰나. 뒤에는 대표 장면의 그림 */
+  .head { position: relative; min-height: clamp(220px, 34vh, 380px); display: flex; align-items: flex-end; background: #f3e3c9 url(art/bg.jpg) center 12% / cover no-repeat; }
+  .head::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgba(247, 245, 240, 0.94) 0%, rgba(247, 245, 240, 0.82) 30%, rgba(247, 245, 240, 0) 64%); }
+  .head .wrap { position: relative; padding: 0 0 clamp(16px, 3vh, 28px); }
+  .head .up { display: inline-block; font-size: 15px; font-weight: 700; color: var(--key); margin-bottom: 6px; }
+  .head h1 { margin: 0; font-size: clamp(30px, 5vh, 44px); letter-spacing: -0.02em; }
+  .head p { margin: 6px 0 0; font-size: clamp(17px, 2.4vh, 21px); font-weight: 700; word-break: keep-all; }
+  .head p.who { font-size: clamp(14px, 1.9vh, 16px); font-weight: 400; color: rgba(31, 42, 48, 0.8); }
+  /* 묶음 띠 */
+  .sets { display: flex; flex-wrap: wrap; gap: 8px; margin: clamp(16px, 3vh, 26px) 0; }
+  .sets button { font: 700 16px system-ui, 'Malgun Gothic', sans-serif; color: var(--ink); background: #fff; border: 1px solid rgba(31, 42, 48, 0.16); border-radius: 999px; padding: 10px 18px; min-height: 44px; cursor: pointer; }
+  .sets button[aria-selected="true"] { background: var(--key); color: #fff; border-color: var(--key); }
+  .sets button:focus-visible, .piece a:focus-visible, footer a:focus-visible, .name:focus-visible, .up:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
+  /* 열린 조각: 큰 카드, 한 줄에 둘 */
+  .pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .set { margin: clamp(18px, 3vh, 28px) 0 12px; font-size: clamp(20px, 2.8vh, 26px); letter-spacing: -0.01em; }
+  .set:first-child { margin-top: 0; }
+  .piece { background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 20px rgba(31, 42, 48, 0.1); }
+  .piece .pic { aspect-ratio: 4 / 3; overflow: hidden; }
+  .piece img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
+  .piece:hover img, .piece:active img { transform: scale(1.03); }
+  .piece .txt { padding: 14px 20px 18px; }
+  .piece h3 { margin: 0; font-size: clamp(20px, 2.6vh, 24px); letter-spacing: -0.01em; }
+  .piece .learn { margin: 4px 0 0; font-size: clamp(15px, 2vh, 17px); color: rgba(31, 42, 48, 0.8); }
+  .piece .lv { display: flex; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; font-weight: 700; }
+  .piece .lv li { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(31, 42, 48, 0.16); color: rgba(31, 42, 48, 0.5); }
+  .piece .lv li.on { background: rgba(47, 127, 134, 0.12); border-color: var(--key); color: var(--key); }
+  .piece .go { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .piece .go a { flex: 1 1 150px; text-align: center; padding: 13px 14px; border-radius: 14px; font-size: 16px; font-weight: 700; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; }
+  .piece .go a.main { background: var(--key); color: #fff; border-color: var(--key); }
+  /* 채워 갈 것: 글 목록 */
+  .todo { margin: clamp(20px, 3.4vh, 32px) 0 0; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
+  .todo h3 { margin: 0 0 6px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
+  .todo ul { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.9; color: rgba(31, 42, 48, 0.78); columns: 2; column-gap: 32px; }
+  .todo li { break-inside: avoid; }
+  .todo b { color: var(--ink); margin-right: 8px; }
+  footer { margin-top: clamp(22px, 4vh, 40px); border-top: 1px solid rgba(31, 42, 48, 0.12); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 16px 0 26px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
+  footer a { text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 900px) { .head::before { background: linear-gradient(to top, rgba(247, 245, 240, 0.96) 0%, rgba(247, 245, 240, 0.86) 46%, rgba(247, 245, 240, 0) 92%); } } @media (max-width: 1000px) { .pieces { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 620px) { .pieces { grid-template-columns: 1fr; } .todo ul { columns: 1; } }
+  @media (prefers-reduced-motion: reduce) { .piece img { transition: none; } }
+  .piece .cam { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: rgba(31, 42, 48, 0.62); }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="name" href="../">특별한 수업</a>
+  <nav aria-label="홈"><a href="../about/">소개</a></nav>
+</header>
+<section class="head">
+  <div class="wrap">
+    <a class="up" href="../">‹ 홈</a>
+    <h1>학습</h1>
+        <p>수와 한글을 한 걸음씩 익힙니다. 틀림이 없고, 어느 만큼의 도움으로 했는지만 남습니다.</p>
+  </div>
+</section>
+<main class="wrap" style="padding-top: clamp(16px, 3vh, 26px)">
+  <div id="sets"></div>
+  <p class="todo">걸음 안에서는 왼쪽 아래 그림이 쉬기, 오른쪽 아래 그림이 다시 듣기, 오른쪽 위 그림을 꾹 누르면 나가기입니다. 어느 걸음이든 바로 열 수 있습니다.</p>
+</main>
+<footer><div class="wrap"><span>만든 곳 케이에듀</span><a href="/">케이에듀로 가기</a><a href="/privacy/">개인정보 안내</a></div></footer>
+<script type="module">
+// 차시는 자료다(kids/data). 여기에는 열려 있는 걸음만 적는다
+const ALT = { M01: '책상 위에 우유 팩 셋이 한 줄로 놓여 있고, 선반 위에 바구니가 있다', M02: '책상 위에 우유 팩 다섯이 한 줄로 놓여 있다', M03: '책상 위에 노란 컵 다섯이 한 줄로 놓여 있다', K01: '글자 카드 둘. ㅏ 와 ㅓ', K02: '글자 카드 둘. ㅗ 와 ㅜ' };
+const SETS = [['math', '수'], ['korean', '한글']];
+const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
+const data = await Promise.all(SETS.map(([f]) => fetch('../../kids/data/' + f + '.json').then((r) => r.json())));
+document.getElementById('sets').replaceChildren(...SETS.flatMap(([, title], i) => [el('h2', { className: 'set', textContent: title }),
+  el('div', { className: 'pieces' }, data[i].lessons.filter((l) => l.special_name).map((l) => el('article', { className: 'piece' }, [
+    el('div', { className: 'pic' }, [el('img', { src: 'art/card_' + l.id + '.jpg', alt: ALT[l.id] || '', width: 800, height: 600 })]),
+    el('div', { className: 'txt' }, [el('h3', { textContent: l.special_name }), el('p', { className: 'learn', textContent: l.special.line }),
+      el('div', { className: 'go' }, [el('a', { href: 'play/?id=' + l.id + '&mode=explain', textContent: '설명과 함께 보기', className: 'main' }), el('a', { href: 'play/?id=' + l.id + '&mode=child', textContent: '아이처럼 해 보기' })])]),
+  ])))]));
+</script>
+</body>
+</html>
