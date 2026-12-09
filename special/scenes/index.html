@@ -39,6 +39,8 @@
   .piece .learn { margin: 4px 0 0; font-size: clamp(15px, 2vh, 17px); color: rgba(31, 42, 48, 0.8); }
   .piece .lv { display: flex; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; font-weight: 700; }
   .piece .lv li { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(31, 42, 48, 0.16); color: rgba(31, 42, 48, 0.5); }
+  .piece .lv li.mk { border-style: dashed; color: rgba(31, 42, 48, 0.72); }
+  [hidden] { display: none !important; }
   .piece .lv li.on { background: rgba(47, 127, 134, 0.12); border-color: var(--key); color: var(--key); }
   .piece .go { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   .piece .go a { flex: 1 1 150px; text-align: center; padding: 13px 14px; border-radius: 14px; font-size: 16px; font-weight: 700; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; }
@@ -78,13 +80,17 @@
 <script>
 // 묶음 다섯. open 은 열린 조각(큰 카드), todo 는 채워 갈 것(이름과 가르치는 것만)
 const SETS = [
-  { name: '지역사회', open: [{ name: '편의점에서 물건 사기', learn: '찾기 · 기다리기 · 요청하기', pic: '../img/piece_store.jpg', alt: '계산대 앞에 줄을 선 아이', href: 'store/', levels: [true, false, false] }],
-    todo: [['횡단보도 건너기', '신호 보기, 멈추기, 좌우 살피기'], ['버스 타기', '줄 서기, 카드 찍기, 자리 앉기, 내릴 곳 알기'], ['병원, 치과 가기', '낯선 소리와 촉감 미리 겪기, 기다리기'], ['미용실 가기', '소리와 촉감 미리 겪기, 가만히 앉기']] },
-  { name: '학교생활', open: [], todo: [['급식실에서 밥 받기', '줄 서기, 받기, 인사, 자리 찾기'], ['화장실 쓰기', '순서, 문 잠그기, 손 씻기'], ['쉬는 시간', '놀이에 끼기, 차례 지키기'], ['교실 옮기기', '하던 것 멈추기, 줄 서서 이동하기'], ['도움 청하기', '손 들기, 「도와주세요」 전하기']] },
+  { name: '지역사회', open: [{ name: '편의점에서 물건 사기', learn: '찾기 · 기다리기 · 요청하기', pic: '../img/piece_store.jpg', alt: '계산대 앞에 줄을 선 아이', href: 'store/', levels: [true, false, false] },
+      { name: '횡단보도 건너기', learn: '신호 보기 · 멈추기 · 좌우 살피기', pic: '../img/piece_crossing.jpg', alt: '횡단보도 앞 인도 끝에 선 아이', href: 'crossing/', making: '만드는 중 · 여덟 단계를 눌러 건너 볼 수 있어요' },
+      { name: '미용실 가기', learn: '소리와 촉감 미리 겪기 · 가만히 앉기', pic: '../img/piece_haircut.jpg', alt: '미용실 안, 의자와 거울 앞에 선 아이', href: 'haircut/', making: '만드는 중 · 걸어 다니고 앉아 볼 수 있어요' }],
+    todo: [['버스 타기', '줄 서기, 카드 찍기, 자리 앉기, 내릴 곳 알기'], ['병원, 치과 가기', '낯선 소리와 촉감 미리 겪기, 기다리기']] },
+  { name: '학교생활', open: [{ name: '화장실 쓰기', learn: '순서 · 문 잠그기 · 손 씻기', pic: '../img/piece_restroom.jpg', alt: '학교 화장실, 세면대와 칸 앞에 선 아이', href: 'restroom/', one: true, making: '만드는 중 · 그림과 걷기까지' }], todo: [['급식실에서 밥 받기', '줄 서기, 받기, 인사, 자리 찾기'], ['쉬는 시간', '놀이에 끼기, 차례 지키기'], ['교실 옮기기', '하던 것 멈추기, 줄 서서 이동하기'], ['도움 청하기', '손 들기, 「도와주세요」 전하기']] },
   { name: '집', open: [], todo: [['아침 준비', '옷 입기, 양치, 가방 챙기기의 순서'], ['잠자리 준비', '씻기, 불 끄기, 눕기의 순서']] },
   { name: '안전', open: [], todo: [['길을 잃었을 때', '멈추기, 도와줄 사람 찾기, 이름과 연락처 전하기'], ['불이 났을 때', '소리에 놀라지 않기, 따라 나가기'], ['모르는 사람이 말을 걸 때', '거절하기, 아는 어른에게 가기']] },
   { name: '사회성', open: [], todo: [['인사하기', '만날 때와 헤어질 때'], ['같이 놀자고 하기', '다가가기, 말 걸기, 거절당했을 때'], ['싫다고 말하기', '거절 표현, 자리 피하기']] },
 ];
+// 맨 앞 칸 「모두」: 열린 장면을 한 번에 놓고 고른다
+SETS.unshift({ name: '모두', open: SETS.flatMap((s) => s.open), todo: [] });
 const LV = ['첫째', '둘째', '셋째'];
 const tabs = document.querySelector('.sets'), pieces = document.getElementById('pieces'), todo = document.querySelector('#todo ul');
 const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
@@ -95,11 +101,12 @@ function show(i) {
     el('div', { className: 'pic' }, [el('img', { src: p.pic, alt: p.alt, width: 1200, height: 675 })]),
     el('div', { className: 'txt' }, [
       el('h2', { textContent: p.name }), el('p', { className: 'learn', textContent: p.learn }),
-      el('ul', { className: 'lv', ariaLabel: '수준 층' }, LV.map((n, k) => el('li', { className: p.levels[k] ? 'on' : '', textContent: n }))),
-      el('div', { className: 'go' }, [el('a', { href: p.href + '?mode=child', textContent: '아이처럼 해 보기' }), el('a', { className: 'main', href: p.href + '?mode=explain', textContent: '설명과 함께 보기' })]),
+      p.making ? el('ul', { className: 'lv' }, [el('li', { className: 'mk', textContent: p.making })]) : el('ul', { className: 'lv', ariaLabel: '수준 층' }, LV.map((n, k) => el('li', { className: p.levels[k] ? 'on' : '', textContent: n }))),
+      el('div', { className: 'go' }, p.one ? [el('a', { className: 'main', href: p.href + '?mode=child', textContent: '들어가 보기' })] : [el('a', { href: p.href + '?mode=child', textContent: '아이처럼 해 보기' }), el('a', { className: 'main', href: p.href + '?mode=explain', textContent: '설명과 함께 보기' })]),
     ]),
   ])));
   pieces.hidden = !s.open.length;
+  document.getElementById('todo').hidden = !s.todo.length;
   todo.replaceChildren(...s.todo.map(([n, t]) => el('li', {}, [el('b', { textContent: n }), t])));
 }
 SETS.forEach((s, i) => tabs.append(el('button', { type: 'button', role: 'tab', textContent: s.name, onclick: () => show(i) })));
