@@ -8,7 +8,7 @@
 //   ?wait=6                              도움이 나오기까지 기다리는 시간(초). 없으면 연출 설정의 빠르기를 따른다
 //   ?from=schedule | teacher             나갈 때 · 끝났을 때 돌아갈 곳(없으면 학습 영역 화면)
 //   ?seed= · ?visit=                     확인용: 문제의 차례 · 몇 번째로 여는가(재료가 바뀐다)
-import { createLesson } from '../../../kids/engine/lesson.js?v=1';
+import { createLesson } from '../../../kids/engine/lesson.js?v=2';
 import { PLAN } from '../../../kids/engine/rules.js?v=1';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js';
@@ -97,7 +97,7 @@ function open() {
 function finish(result) {
   S.ended = true; S.last = result; S.rounds++; document.body.classList.add('ended');
   // 기록: 혼자 하기의 문제마다 어느 도움으로 했는지. 이 창 안의 시연 기억에만 남는다(서버로 가지 않는다)
-  demo.addRun({ scene: 'learn', lesson: lesson.id, name, material: result.material, steps: result.steps.map((s) => ({ n: s.n, help: s.help, ms: s.ms })) });
+  demo.addRun({ scene: 'learn', lesson: lesson.id, name, count: isCount, next: ((set.lessons[set.lessons.indexOf(lesson) + 1] || {}).special_name) || '', did: lesson.special.did, home_try: lesson.special.home_try, material: result.material, steps: result.steps.map((s) => ({ n: s.n, help: s.help, ms: s.ms })) });
   say2(...CAP.done, true); setTimeout(() => end.classList.add('on'), 1500);
 }
 endAgain.addEventListener('click', open); endBack.addEventListener('click', leave);

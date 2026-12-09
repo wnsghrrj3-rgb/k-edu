@@ -3,10 +3,15 @@
 .kl button { font: inherit; color: inherit; -webkit-appearance: none; appearance: none; }
 .kl-stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(56.25vw, 100vh); transform: translate(-50%, -50%); transform-origin: 64% 18%; transition: transform 1.8s cubic-bezier(0.4, 0, 0.2, 1); }
 .kl-end .kl-stage { transform: translate(-50%, -50%) translate(-14%, 26%) scale(1.62); }
+/* 듣고 누르기의 끝: 선반에 남은 글자 카드가 가까이 보인다 */
+.kl[data-action="listen_tap"] .kl-stage { transform-origin: 34% 18%; }
+.kl[data-action="listen_tap"].kl-end .kl-stage { transform: translate(-50%, -50%) translate(13%, 27%) scale(1.5); }
 .kl-end .kl-beads { opacity: 0; }
 .kl-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.kl-basket { position: absolute; left: 48.45%; top: -9.7%; width: 31.1%; pointer-events: none; }
+.kl-basket { position: absolute; left: 48.45%; top: -9.7%; width: 31.1%; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 52%, #000 76%, transparent 97%); mask-image: radial-gradient(ellipse 50% 50% at 50% 52%, #000 76%, transparent 97%); }
 .kl-kept { position: absolute; inset: 0; pointer-events: none; }
+/* 물건 그림의 바닥 그림자는 가장자리에서 스며들게 */
+.kl-item img, img.kl-flyer, .kl-in-basket { -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 56%, #000 68%, transparent 94%); mask-image: radial-gradient(ellipse 50% 50% at 50% 56%, #000 68%, transparent 94%); }
 .kl-in-basket { position: absolute; transition: top 0.34s cubic-bezier(0.5, 0, 0.8, 0.6); }
 .kl-flyer { position: absolute; z-index: 4; pointer-events: none; transition: left 0.52s cubic-bezier(0.4, 0, 0.3, 1), top 0.52s cubic-bezier(0.2, 0.7, 0.3, 1), width 0.52s ease, height 0.52s ease; }
 .kl-field { position: absolute; left: 0; width: 100%; }

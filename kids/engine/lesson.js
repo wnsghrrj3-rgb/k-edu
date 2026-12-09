@@ -40,7 +40,7 @@ export function createLesson(o) {
   const stage = el('div', 'kl-stage', [pic(skin.bg, 'kl-bg'), shelf, pic(skin.basket, 'kl-basket'), kept, pic(skin.basketFront, 'kl-basket'), field, hand]);
   const total = plan.phases.filter((p) => p.name !== 'demo').reduce((n, p) => n + p.problems.length, 0);
   const beads = el('ol', 'kl-beads', Array.from({ length: total }, () => el('li'))); beads.setAttribute('aria-label', '남은 문제');
-  const root = el('div', 'kl', [stage, beads]); root.dataset.mode = mode; host.append(root);
+  const root = el('div', 'kl', [stage, beads]); root.dataset.mode = mode; root.dataset.action = lesson.action; host.append(root);
   const fit = () => root.style.setProperty('--kl-u', (stage.getBoundingClientRect().height / 100 || 8) + 'px'); fit(); window.addEventListener('resize', fit);
   const pct = (r) => { const s = stage.getBoundingClientRect(); return { l: ((r.left - s.left) / s.width) * 100, t: ((r.top - s.top) / s.height) * 100, w: (r.width / s.width) * 100, h: (r.height / s.height) * 100 }; };
   const place = (e, b) => { e.style.left = b.l + '%'; e.style.top = b.t + '%'; e.style.width = b.w + '%'; e.style.height = b.h + '%'; };
