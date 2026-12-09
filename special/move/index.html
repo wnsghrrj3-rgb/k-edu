@@ -54,6 +54,7 @@
   footer a { text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 900px) { .head::before { background: linear-gradient(to top, rgba(247, 245, 240, 0.96) 0%, rgba(247, 245, 240, 0.86) 46%, rgba(247, 245, 240, 0) 92%); } .pieces { grid-template-columns: 1fr; } .todo ul { columns: 1; } }
   @media (prefers-reduced-motion: reduce) { .piece img { transition: none; } }
+  .piece .cam { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: rgba(31, 42, 48, 0.62); }
 </style>
 </head>
 <body>
@@ -65,25 +66,28 @@
   <div class="wrap">
     <a class="up" href="../">‹ 홈</a>
     <h1>몸과 조절</h1>
-    <p>몸을 움직여 마음을 가라앉혀요</p>
-    <p class="who">쉬는 시간이나 마음이 힘들 때 잠깐 켜는 곳입니다. 점수도 시간 제한도 없습니다.</p>
+    <p>몸을 움직여 마음을 골라요</p>
+    <p class="who">몸을 움직여 마음을 고르는 곳입니다. 카메라가 아이의 몸짓을 알아보고 장면이 답합니다.</p>
   </div>
 </section>
 <main class="wrap" style="padding-top: clamp(16px, 3vh, 26px)">
   <div class="pieces" id="pieces"></div>
-  <p class="todo">더 채워 가는 중: 감정 온도계 · 쉬는 자리</p>
+  <p class="todo">놀이 안에서는 왼쪽 아래 그림이 쉬기, 오른쪽 위 그림을 꾹 누르면 나가기입니다. 더 채워 가는 중: 감정 온도계 · 쉬는 자리</p>
 </main>
 <footer><div class="wrap"><span>만든 곳 케이에듀</span><a href="/">케이에듀로 가기</a><a href="/privacy/">개인정보 안내</a></div></footer>
 <script>
 const OPEN = [
-  { name: '몸으로 움직이는 풍경', learn: '바다 · 들판 · 골짜기 · 언덕. 화면을 위아래로 끌면 풍경이 따라 움직여요', pic: '../img/door_move.jpg', alt: '해가 떠오르는 새벽 바다', go: [['landscape/?place=sea', '바다', true], ['landscape/?place=field', '들판', false], ['landscape/?place=valley', '골짜기', false], ['landscape/?place=hill', '언덕', false]] },
-  { name: '따라 하기 놀이', learn: '친구의 몸짓을 보고 따라 해요 · 만드는 중', pic: '../img/piece_copy.jpg', alt: '꽃밭에서 두 팔을 든 친구와 마주 선 아이', go: [['copy/', '들어가 보기', true]] },
+  { name: '몸으로 움직이는 풍경', learn: '몸의 움직임에 풍경이 따라 변해요. 천천히 움직일수록 해가 뜨고 꽃이 번져요', cam: '화면을 위아래로 끌어서 해요', pic: '../img/door_move.jpg', alt: '해가 떠오르는 새벽 바다', go: [['landscape/?place=sea', '바다', true], ['landscape/?place=field', '들판', false], ['landscape/?place=valley', '골짜기', false], ['landscape/?place=hill', '언덕', false]] },
+  { name: '따라 하기 놀이', learn: '친구의 몸짓을 보고 따라 하기 · 차례 주고받기', cam: '카메라 없이도 됩니다 · 만드는 중', pic: '../img/piece_copy.jpg', alt: '꽃밭에서 두 팔을 든 친구와 마주 선 아이', go: [['copy/', '들어가 보기', true]] },
+  { name: '손을 뻗어요', learn: '보고, 손을 뻗어 닿기. 가장 쉬운 첫걸음', cam: '카메라 없이도 됩니다', pic: '../img/piece_reach.jpg', alt: '들판에서 풍선에 손을 뻗는 아이. 하늘에 풍선 셋이 떠 있다', go: [['reach/?mode=child', '아이처럼 해 보기', false], ['reach/?mode=explain', '설명과 함께 보기', true]] },
+  { name: '듣고 움직여요', learn: '한 가지 말을 듣고 한 가지 몸짓 하기', cam: '카메라 없이도 됩니다', pic: '../img/piece_listen.jpg', alt: '두 팔을 든 아이와 친구 사이에 무지개가 떠 있다', go: [['listen/?mode=child', '아이처럼 해 보기', false], ['listen/?mode=explain', '설명과 함께 보기', true]] },
+  { name: '천천히 쿵', learn: '느린 박자에 몸 맞추기. 빠르게가 아니라 고르게', cam: '카메라 없이도 됩니다', pic: '../img/piece_beat.jpg', alt: '해 뜨는 바닷가에 선 두 아이. 멀리 돌고래가 뛰어오른다', go: [['beat/?mode=child', '아이처럼 해 보기', false], ['beat/?mode=explain', '설명과 함께 보기', true]] },
 ];
 const pieces = document.getElementById('pieces');
 const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
 pieces.replaceChildren(...OPEN.map((p) => el('article', { className: 'piece' }, [
   el('div', { className: 'pic' }, [el('img', { src: p.pic, alt: p.alt, width: 1200, height: 675 })]),
-  el('div', { className: 'txt' }, [el('h2', { textContent: p.name }), el('p', { className: 'learn', textContent: p.learn }),
+  el('div', { className: 'txt' }, [el('h2', { textContent: p.name }), el('p', { className: 'learn', textContent: p.learn }), el('p', { className: 'cam', textContent: p.cam }),
     el('div', { className: 'go' }, p.go.map(([href, t, main]) => el('a', { href, textContent: t, className: main ? 'main' : '' })))]),
 ])));
 </script>
