@@ -23,7 +23,13 @@ window.addEventListener('resize', () => s.setSize(...size()));
 const family = q.get('with') === 'family';
 const REC = Array.from({ length: 8 }, (_, i) => ({ n: i + 1, help: 0, ms: 0, idle: 0 })); let saved = false;
 const recTick = (dt) => { const F = s.flow.state, r = REC[F.step - 1]; if (!r || intro) return; r.ms += dt * 1000; r.help = Math.max(r.help, s.flow.help.level || 0); if (F.idle > 0.5) r.idle += dt * 1000; };
-const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle) })), rest: 0 }); };
+let rests = 0;
+const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle) })), rest: rests }); };
+// 쉬기: 장면이 멈추고 흐려지며 쉬는 자리 카드가 뜬다. 쉬는 동안은 시간이 흐르지 않고(도움도 오르지 않는다), 기록의 걸린 시간에도 들어가지 않는다
+let resting = false;
+{ const btn = document.getElementById('rest'), card = document.getElementById('restcard');
+  const setRest = (on) => { if (on === resting) return; resting = on; if (on) rests++; document.body.classList.toggle('resting', on); btn.setAttribute('aria-pressed', String(on)); card.classList.toggle('on', on); card.tabIndex = on ? 0 : -1; };
+  btn.addEventListener('click', () => setRest(!resting)); card.addEventListener('click', () => setRest(false)); }
 
 // 순서 띠와 쉬기 버튼의 그림은 이 장면을 작게 찍은 것이다
 {
@@ -101,9 +107,9 @@ const hold = () => { if (intro) s.flow.state.idle = 0; };
 // 누르기: 손가락이든, 케이모션의 손이든 같은 길로 들어온다
 // 쉬운 누르기(?ease=one): 화면 어디를 눌러도 지금 단계가 나아간다. 걸어갈 곳을 찾아 누르지 않아도 별이가 스스로 가서 한다.
 // 가만히 있으면 도움은 지금처럼 차례로 오른다(그래서 기다렸다 누르면 그 도움으로 해낸 것으로 남는다).
-const easy = q.get('ease') === 'one';
+const easy = q.get('ease') === 'one'; document.body.classList.toggle('easy', easy);
 const easeTap = () => { const F = s.flow.state; if (F.done || F.busy || s.kid.path) return 'busy'; if (F.step === 6) { F.poke = 3; return 'wait'; } return s.flow.act() ? 'act' : null; };
-const tapAt = (x, y) => { if (intro) return false; if (easy) return easeTap(); const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); };
+const tapAt = (x, y) => { if (intro || resting) return false; if (easy) return easeTap(); const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); };
 canvas.addEventListener('pointerup', (e) => tapAt(e.clientX, e.clientY));
 const motion = createMotion({ button: document.getElementById('hand'), box: document.getElementById('handbox'), cursor: document.getElementById('cursor'), tapAt, calm: () => sense.get().motion === 0 });
 if (q.has('hand')) motion.start();
@@ -116,7 +122,7 @@ if (shot) {
   let last = performance.now(), slow = 0, frames = 0, acc = 0;
   (function loop(now) {
     const dt = Math.min(0.25, (now - last) / 1000); last = now;
-    hold(); s.tick(dt); recTick(dt); famTick(dt); s.render();
+    if (!resting) { hold(); s.tick(dt); recTick(dt); famTick(dt); } s.render();
     // 끊기면 그리는 수준을 한 단계 내린다(형태 · 재질 · 빛은 그대로)
     frames++; acc += dt; if (acc > 2.5) { const fps = frames / acc; frames = 0; acc = 0; slow = fps < 26 ? slow + 1 : 0; if (slow >= 2) { s.lower(); slow = 0; } }
     requestAnimationFrame(loop);
