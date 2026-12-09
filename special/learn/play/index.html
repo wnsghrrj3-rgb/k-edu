@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>학습 · 특별한 수업</title>
+<link rel="stylesheet" href="../../move/reach/kit.css?v=2">
+<link rel="stylesheet" href="../../../kids/engine/lesson.css?v=1">
+<style>
+  html, body { background: #e7d8be; }
+  #host { position: fixed; inset: 0; }
+  /* 다시 듣기: 오른쪽 아래, 늘 같은 자리 */
+  #again { right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); aspect-ratio: 1; }
+  #again img { object-fit: contain; }
+  #again.off { opacity: 0.45; }
+  .ended #again { opacity: 0 !important; pointer-events: none; }
+  #end img { background: #efe6d4; }
+  #veil { background: #e7d8be; }
+</style>
+</head>
+<body>
+<div id="host" aria-label="벽에 달린 나무 선반과 바구니, 그 아래 책상. 책상 위의 것을 하나씩 누릅니다."></div>
+<div id="veil"></div>
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>
