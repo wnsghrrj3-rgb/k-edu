@@ -35,4 +35,4 @@ blender -b --python special/scenes/store/tools/make_people.py -- special/scenes/
 
 ## 홈 (`/special/`)
 
-`index.html` + `home.js`. 첫 장면은 `scenes/store/scene.js` 를 그대로 불러 가게 앞을 살려 둔 것이다(누를 것 없음, 소리 없음, 잎이 조금 흔들림). 문 카드의 그림 `img/door_scenes.jpg` 는 편의점 장면에서 찍었다. 설계: 핸드오프 `special/` 의 홈과 구조 설계 v1.
+`index.html` 하나. 3D 첫 장면은 뺐다(2026-12-09). 이름 + 한 줄 + 「하루 따라 해 보기」, 그 아래 문 카드 다섯이 한 줄. 문 그림: `img/door_scenes4.jpg`(네 장면 2×2, `piece_*.jpg` 넷을 모음) · `piece_schedule.jpg` · `door_move.jpg` · `door_teacher.jpg` · `door_family.jpg`(그림 카드의 「공부」「집에 가기」를 `CARD_SIZE=1200x900` 으로 크게 찍음).

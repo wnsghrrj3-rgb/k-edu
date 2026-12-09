@@ -21,7 +21,7 @@ while i < len(argv):
     elif a == '--sheet': SHEET = True
     else: KEYS.append(a)
     i += 1
-W, H = 800, 600
+W, H = [int(v) for v in os.environ.get('CARD_SIZE', '800x600').split('x')]   # 홈의 문 그림처럼 크게 찍을 때만 CARD_SIZE=1200x900
 rad = math.radians
 
 TEAL, YEL, CORAL, BLUE, GREEN, RED, PURPLE, PINK, CREAM, ORANGE = '#2f7f86', '#f2c14e', '#e07a5f', '#5b8fc7', '#7fb069', '#d9534f', '#9b7fc4', '#f0a6b8', '#f4efe4', '#ef8f3a'

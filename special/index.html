@@ -9,90 +9,69 @@
   :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
   a { color: inherit; text-decoration: none; }
-  .wrap { width: min(1180px, 100% - 40px); margin: 0 auto; }
-  /* 머리줄: 왼쪽 이름, 오른쪽 소개 · 선생님 */
-  header { height: 60px; display: flex; align-items: center; justify-content: space-between; }
+  .wrap { width: min(1560px, 100% - 48px); margin: 0 auto; }
+  /* 머리줄: 왼쪽 이름, 오른쪽 소개 */
+  header { flex: 0 0 auto; height: 60px; display: flex; align-items: center; justify-content: space-between; }
   header .name { font-weight: 800; font-size: 19px; letter-spacing: -0.01em; }
-  header nav { display: flex; gap: 22px; font-size: 16px; font-weight: 600; }
-  header nav span { color: rgba(31, 42, 48, 0.62); }
-  /* 첫 장면: 살아 있는 3D. 편의점 앞 거리 */
-  #hero { position: relative; height: clamp(340px, 62vh, 760px); background: #dfe7ea; overflow: hidden; }
-  #hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s ease; }
-  #hero.live canvas { opacity: 1; }
-  #hero.still { background: #dfe7ea url(img/door_scenes.jpg) center / cover no-repeat; }
-  #hero .say { position: absolute; left: max(20px, calc((100% - 1180px) / 2)); bottom: clamp(18px, 4vh, 40px); max-width: min(440px, calc(100% - 40px)); padding: clamp(16px, 2.6vh, 26px) clamp(18px, 2.4vw, 30px); background: rgba(255, 255, 255, 0.72); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 22px; box-shadow: 0 10px 30px rgba(31, 42, 48, 0.18); }
-  #hero .say b { display: block; font-size: clamp(14px, 1.9vh, 17px); color: var(--key); font-weight: 800; }
-  #hero .say p { margin: 6px 0 0; font-size: clamp(22px, 3.6vh, 34px); line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; word-break: keep-all; }
-  #hero .say a { display: inline-block; margin-top: clamp(12px, 2vh, 18px); padding: 13px 24px; border-radius: 14px; background: var(--key); color: #fff; font-size: clamp(16px, 2.1vh, 18px); font-weight: 700; }
-  #hero .say a:focus-visible, .door:focus-visible, footer a:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
-  /* 문: 열린 영역만 카드로. 그림이 카드의 3분의 2 이상 */
-  main { padding: clamp(22px, 4vh, 40px) 0 0; }
-  .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
-  .doors.one { grid-template-columns: minmax(0, 560px); }
+  header nav { font-size: 16px; font-weight: 600; }
+  /* 이름 + 한 줄 + 단추, 그 아래 문 다섯이 한 줄. 내리지 않고 한 화면 */
+  main { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; padding: clamp(8px, 2vh, 28px) 0 clamp(14px, 3vh, 36px); }
+  .say h1 { margin: 0; font-size: clamp(34px, 6.2vh, 68px); line-height: 1.15; letter-spacing: -0.03em; }
+  .say p { margin: clamp(6px, 1.2vh, 14px) 0 0; font-size: clamp(18px, 2.7vh, 28px); font-weight: 600; color: rgba(31, 42, 48, 0.78); word-break: keep-all; }
+  .say a { display: inline-block; margin-top: clamp(12px, 2.4vh, 26px); padding: clamp(11px, 1.6vh, 16px) clamp(22px, 1.6vw, 30px); border-radius: 14px; background: var(--key); color: #fff; font-size: clamp(16px, 2.1vh, 20px); font-weight: 700; }
+  .doors { margin-top: clamp(18px, 4.2vh, 48px); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(12px, 1.3vw, 24px); }
   .door { display: block; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 20px rgba(31, 42, 48, 0.1); }
-  .door .pic { aspect-ratio: 16 / 9; overflow: hidden; }
+  .door .pic { aspect-ratio: 4 / 3; overflow: hidden; background: #e9e5dc; }
   .door img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
   .door:hover img, .door:active img { transform: scale(1.03); }
-  .door .txt { padding: 14px 16px 16px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; }
-  .door h2 { margin: 0; font-size: clamp(19px, 2.4vh, 22px); letter-spacing: -0.01em; white-space: nowrap; }
-  .door p { margin: 0; grid-column: 1 / -1; word-break: keep-all; font-size: clamp(15px, 2vh, 17px); color: rgba(31, 42, 48, 0.78); }
-  .door .n { grid-row: 1; grid-column: 2; font-size: 14px; font-weight: 700; color: var(--key); }
-  .soon { margin: clamp(18px, 3vh, 28px) 0 0; font-size: clamp(14px, 1.9vh, 16px); line-height: 1.7; color: rgba(31, 42, 48, 0.78); word-break: keep-all; }
-  .soon b { color: var(--ink); margin-right: 10px; }
-  .soon span { white-space: nowrap; }
-  .soon span + span::before { content: '·'; margin: 0 10px; color: rgba(31, 42, 48, 0.4); }
-  .soon i { font-style: normal; font-weight: 700; color: var(--ink); margin-right: 6px; }
-  .trust a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  header nav a:focus-visible, .trust a:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
-  .trust { margin: clamp(22px, 4vh, 40px) 0 0; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
-  footer { margin-top: clamp(22px, 4vh, 40px); border-top: 1px solid rgba(31, 42, 48, 0.12); }
-  footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 16px 0 26px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
+  .door .txt { padding: clamp(11px, 1.6vh, 18px) clamp(13px, 1vw, 20px) clamp(13px, 1.9vh, 20px); }
+  .door h2 { margin: 0; font-size: clamp(19px, 2.6vh, 26px); letter-spacing: -0.01em; white-space: nowrap; }
+  .door p { margin: 3px 0 0; word-break: keep-all; font-size: clamp(14px, 1.9vh, 18px); color: rgba(31, 42, 48, 0.78); }
+  .say a:focus-visible, .door:focus-visible, footer a:focus-visible, header a:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
+  footer { flex: 0 0 auto; border-top: 1px solid rgba(31, 42, 48, 0.12); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 14px 0 16px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
   footer a { text-decoration: underline; text-underline-offset: 3px; }
-  @media (max-width: 900px) { .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .soon span { white-space: normal; display: block; } .soon span + span::before { content: none; } .soon b { display: block; } }
-  @media (prefers-reduced-motion: reduce) { .door img, #hero canvas { transition: none; } }
-  @media (max-width: 520px) { .doors { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { main { justify-content: flex-start; } .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
+  @media (max-width: 520px) { .wrap { width: calc(100% - 32px); } .doors { grid-template-columns: 1fr; } .door .pic { aspect-ratio: 16 / 9; } }
+  @media (prefers-reduced-motion: reduce) { .door img { transition: none; } }
 </style>
-<script type="importmap">{ "imports": { "three": "../labs/vendor/three185/three.module.min.js", "three/addons/": "../labs/vendor/three185/addons/" } }</script>
 </head>
 <body>
 <header class="wrap">
   <a class="name" href="./">특별한 수업</a>
   <nav aria-label="홈"><a href="about/">소개</a></nav>
 </header>
-<section id="hero" aria-label="편의점 앞 거리">
-  <canvas id="view" aria-hidden="true"></canvas>
+<main class="wrap">
   <div class="say">
-    <b>특별한 수업</b>
-    <p>진짜 가게에 가기 전에,<br>미리 가 보는 곳</p>
+    <h1>특별한 수업</h1>
+    <p>생활 속 일을 미리 해 보고, 몸으로 익혀요.</p>
     <a href="tour/">하루 따라 해 보기</a>
   </div>
-</section>
-<main class="wrap">
   <div class="doors">
     <a class="door" href="scenes/">
-      <div class="pic"><img src="img/door_scenes.jpg" alt="편의점 계산대 앞에 선 아이" width="1200" height="675"></div>
+      <div class="pic"><img src="img/door_scenes4.jpg" alt="편의점, 횡단보도, 미용실, 화장실의 네 장면" width="1200" height="900"></div>
       <div class="txt"><h2>장면</h2><p>생활 속 상황을 미리 연습해요</p></div>
     </a>
     <a class="door" href="tools/">
-      <div class="pic"><img src="img/piece_schedule.jpg" alt="교실 벽에 걸린 일과표 판" width="1200" height="675" loading="lazy"></div>
+      <div class="pic"><img src="img/piece_schedule.jpg" alt="교실 벽에 걸린 일과표 판" width="1200" height="675"></div>
       <div class="txt"><h2>교실 도구</h2><p>하루 종일 켜 두고 써요</p></div>
     </a>
     <a class="door" href="move/">
-      <div class="pic"><img src="img/door_move.jpg" alt="해가 떠오르는 새벽 바다" width="1280" height="720" loading="lazy"></div>
+      <div class="pic"><img src="img/door_move.jpg" alt="해가 떠오르는 새벽 바다" width="1280" height="720"></div>
       <div class="txt"><h2>몸과 조절</h2><p>몸을 움직여 마음을 가라앉혀요</p></div>
     </a>
     <a class="door" href="teacher/">
-      <div class="pic"><img src="img/kids/sol.jpg" alt="가게 앞에 서 있는 아이" width="720" height="540" loading="lazy" style="object-position: 30% 22%"></div>
+      <div class="pic"><img src="img/door_teacher.jpg" alt="책상 위에 펼쳐 놓은 공책과 연필" width="1200" height="900"></div>
       <div class="txt"><h2>선생님</h2><p>아이를 더 잘 알게 돼요</p></div>
     </a>
     <a class="door" href="family/">
-      <div class="pic"><img src="img/family_today.jpg" alt="계산대 앞에 줄을 선 아이" loading="lazy"></div>
+      <div class="pic"><img src="img/door_family.jpg" alt="학교 앞에 선 노란 버스" width="1200" height="900"></div>
       <div class="txt"><h2>가정</h2><p>집에서도 이어 가요</p></div>
     </a>
   </div>
 </main>
 <footer><div class="wrap"><span>만든 곳 케이에듀</span><a href="/">케이에듀로 가기</a><a href="/privacy/">개인정보 안내</a></div></footer>
-<script type="module" src="home.js?v=2"></script>
 </body>
 </html>
