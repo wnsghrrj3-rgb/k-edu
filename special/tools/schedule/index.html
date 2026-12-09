@@ -6,22 +6,98 @@
 <meta name="robots" content="noindex">
 <title>오늘의 일과표</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #F3F0E9; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; background: #F3F0E9; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; color: #1F2A30; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
   #veil { position: fixed; inset: 0; background: #F3F0E9; transition: opacity 1.2s ease; pointer-events: none; }
   #veil.off { opacity: 0; }
+  /* 먼저 까는 그림: 같은 카메라 자리에서 찍어 둔 판. 3D 가 첫 장을 그리면 0.4초에 걷힌다 */
+  #poster { position: fixed; inset: 0; overflow: hidden; background: #F3F0E9; pointer-events: none; transition: opacity 0.4s ease; }
+  #poster img { position: absolute; max-width: none; display: block; }
+  #poster.off { opacity: 0; }
   /* 쉬기: 늘 왼쪽 아래. 그림 카드를 작게 줄인 단추(글자 없음) */
-  #rest { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); width: clamp(56px, 8.5vmin, 84px); aspect-ratio: 4 / 3; padding: 3px; border: 0; border-radius: 10px; background: #fdfcf8; box-shadow: 0 1px 2px rgba(60, 50, 30, .22), 0 5px 14px rgba(60, 50, 30, .16); cursor: pointer; opacity: .92; }
+  #rest { position: fixed; z-index: 6; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); width: clamp(64px, 8.5vmin, 88px); aspect-ratio: 4 / 3; padding: 3px; border-radius: 10px; background: #fdfcf8; box-shadow: 0 1px 2px rgba(60, 50, 30, .22), 0 5px 14px rgba(60, 50, 30, .16); opacity: .92; transition: box-shadow .5s ease, transform .5s ease; }
   #rest img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 7px; pointer-events: none; }
-  #rest[aria-pressed="true"] { box-shadow: 0 0 0 3px rgba(255, 241, 196, .9), 0 5px 14px rgba(60, 50, 30, .16); }
-  #rest:focus-visible { outline: 3px solid #2F7F86; outline-offset: 2px; }
+  #rest[aria-pressed="true"] { opacity: 1; transform: scale(1.06); box-shadow: 0 0 0 4px rgba(255, 241, 196, .95), 0 0 26px 8px rgba(255, 236, 170, .7), 0 5px 14px rgba(60, 50, 30, .16); }
+  button:focus-visible { outline: 3px solid #2F7F86; outline-offset: 2px; }
+  /* 쉬는 자리: 흐려진 판 가운데에 쉬는 카드가 크게 뜬다. 누르면 돌아온다 */
+  #restcard { position: fixed; z-index: 5; left: 50%; top: 47%; width: min(58vw, 96vh); aspect-ratio: 4 / 3; padding: 1.1vmin; border-radius: 2.2vmin; background: #fdfcf8; box-shadow: 0 2px 0 #e9e3d6, 0 5px 0 #ddd6c7, 0 26px 60px rgba(60, 50, 30, .3); transform: translate(-50%, -46%) scale(.94); opacity: 0; pointer-events: none; transition: opacity 1.3s ease, transform 1.3s ease; }
+  #restcard img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 1.4vmin; pointer-events: none; }
+  #restcard.on { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+
+  /* 어른 손잡이: 오른쪽 아래의 나무 못. 꾹 누르면 아래에서 낮은 나무 선반이 올라온다 */
+  .wood { background-color: #d8b888; background-image: var(--wood, repeating-linear-gradient(91deg, rgba(122, 82, 40, .13) 0 2px, rgba(255, 240, 212, .08) 2px 8px, rgba(122, 82, 40, .06) 8px 13px, rgba(255, 240, 212, 0) 13px 23px), linear-gradient(180deg, #e5c898, #cfa870)); background-size: 420px auto; }
+  #peg { position: fixed; z-index: 8; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 64px; height: 64px; border-radius: 50%; touch-action: none;
+    box-shadow: inset 0 3px 3px rgba(255, 246, 224, .75), inset 0 -7px 10px rgba(92, 58, 22, .38), 0 2px 2px rgba(60, 40, 15, .35), 0 9px 16px rgba(60, 40, 15, .26); transition: transform .6s cubic-bezier(.3, 0, .6, 1), box-shadow .6s ease; }
+  #peg::before { content: ''; position: absolute; inset: 15px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, rgba(255, 248, 230, .7), rgba(255, 248, 230, 0) 55%), radial-gradient(circle at 60% 72%, rgba(80, 50, 20, .22), rgba(80, 50, 20, 0) 62%); box-shadow: inset 0 2px 4px rgba(80, 50, 20, .35), 0 1px 0 rgba(255, 246, 224, .6); }
+  #peg.hold { transform: scale(.86); box-shadow: inset 0 3px 3px rgba(255, 246, 224, .5), inset 0 -4px 8px rgba(92, 58, 22, .5), 0 0 0 5px rgba(255, 241, 196, .9), 0 2px 5px rgba(60, 40, 15, .3); }
+  #peg.open { transform: rotate(90deg); }
+  #pegtip { position: fixed; z-index: 8; right: calc(max(14px, env(safe-area-inset-right)) + 76px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 14px); padding: 9px 14px; border-radius: 10px; background: #fdfcf8; font-size: 15px; font-weight: 700; box-shadow: 0 2px 0 #ddd6c7, 0 8px 18px rgba(60, 50, 30, .2); opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+  #pegtip.on { opacity: 1; }
+  #tray { position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; padding: 0 max(12px, env(safe-area-inset-left)) 0 max(12px, env(safe-area-inset-left)); transform: translateY(110%); transition: transform .55s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
+  #tray.on { transform: none; pointer-events: auto; }
+  #tray .plank { position: relative; margin: 0 auto; max-width: 1500px; border-radius: 14px 14px 0 0; padding: 14px 92px max(16px, env(safe-area-inset-bottom)) 16px; box-shadow: inset 0 4px 3px rgba(255, 246, 224, .7), inset 0 -14px 16px rgba(92, 58, 22, .22), 0 -10px 30px rgba(60, 40, 15, .28); }
+  #tray .row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: flex-end; justify-content: center; }
+  #tray .grp { display: flex; gap: 8px; align-items: flex-end; }
+  #tray .cap { align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; font-size: 13px; font-weight: 800; color: #4a3414; text-shadow: 0 1px 0 rgba(255, 246, 224, .6); padding-bottom: 2px; }
+  #tray .cap img { width: 60px; height: 45px; object-fit: cover; border-radius: 7px; box-shadow: 0 2px 4px rgba(60, 40, 15, .35); display: block; }
+  /* 선반 위에 놓인 종이 카드 단추 */
+  .tb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 72px; min-height: 68px; padding: 5px 9px 7px; border-radius: 10px; background: #fdfcf8; font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 0 #e4dccb, 0 4px 0 #cfc5ae, 0 8px 12px rgba(60, 40, 15, .3); transition: transform .12s ease, box-shadow .12s ease, background .2s ease; }
+  .tb img { width: 68px; height: 51px; object-fit: cover; border-radius: 6px; display: block; pointer-events: none; }
+  .tb:active, .tb.down { transform: translateY(4px); box-shadow: 0 0 0 #e4dccb, 0 1px 0 #cfc5ae, 0 2px 4px rgba(60, 40, 15, .3); }
+  .tb[aria-pressed="true"] { background: #fff3cf; box-shadow: 0 0 0 3px rgba(255, 233, 160, .95), 0 4px 0 #cfc5ae, 0 8px 12px rgba(60, 40, 15, .3); }
+  .tb[hidden], .grp[hidden] { display: none; }
+  /* 카드 한 벌에서 고르기 */
+  #picker { display: none; margin: 0 auto 12px; max-width: 1500px; }
+  #picker.on { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+  #picker .tb { min-width: 0; font-size: 14px; padding: 5px 5px 7px; }
+  #picker .tb img { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+  #picker h2 { grid-column: 1 / -1; margin: 0; font-size: 15px; font-weight: 800; color: #4a3414; text-shadow: 0 1px 0 rgba(255, 246, 224, .6); }
+  /* 3D 가 뜨기 전에는 단추를 보이지 않는다(눌러도 받을 것이 없으므로) */
+  #rest, #peg { visibility: hidden; } .ready #rest, .ready #peg { visibility: visible; }
+  @media (max-width: 700px) { .tb { min-width: 64px; font-size: 14px; } #tray .plank { padding-right: 16px; padding-bottom: 88px; } #tray .cap img { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #tray, #peg, #restcard, #rest { transition: none; } }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="교실 벽에 걸린 오늘의 일과표. 가운데 큰 카드가 지금 하는 일입니다. 누르면 왼쪽 끝 주머니로 넘어갑니다."></canvas>
-<button id="rest" type="button" aria-label="쉬기" aria-pressed="false"><img src="../../cards/img/rest.jpg" alt=""></button>
 <div id="veil"></div>
-<script type="module" src="main.js?v=3"></script>
+<div id="poster" aria-hidden="true"><img id="posterimg" alt=""></div>
+<script>
+// 먼저 까는 그림: 3D 와 같은 셈으로 자리를 잡는다(판의 범위가 화면에 꼭 들어오게). 그림은 1920×1080 으로, 조금 물러난 자리에서 찍어 두었다
+(function () {
+  var q = new URLSearchParams(location.search), box = document.getElementById('poster'), im = document.getElementById('posterimg');
+  if (q.has('shot') || q.get('only')) { box.remove(); return; }
+  var cards = q.get('cards') || '', plain = q.get('sense') === 'mid' && !(Number(q.get('at')) > 0) && (q.get('level') || 'day') === 'day';
+  var name = plain && (!cards || cards === 'arrive,study,break,lunch,home') ? 'day' : plain && cards === 'arrive,study,store,lunch,home' ? 'demo' : 'empty';
+  var P = { w: 1920, h: 1080, cx: 0.45, cy: 0.075, d: 4.4 }, B = { x0: -0.92, x1: 1.82, y0: -0.52, y1: 0.67 }, tan = Math.tan(13 * Math.PI / 180);
+  function place() {
+    var w = innerWidth, h = innerHeight, asp = w / h, d = Math.max((B.y1 - B.y0) / 2 / tan, (B.x1 - B.x0) / 2 / (tan * asp)) + 0.14, hw = d * tan * asp, hh = d * tan;
+    var cx = Math.min(B.x0 + hw, Math.max(B.x1 - hw, 0)), cy = Math.min(B.y0 + hh, Math.max(B.y1 - hh, 0.02));
+    var ppuP = P.h / 2 / (P.d * tan), k = h / 2 / (d * tan) / ppuP;
+    im.style.width = P.w * k + 'px'; im.style.left = w / 2 - (P.w / 2 + (cx - P.cx) * ppuP) * k + 'px'; im.style.top = h / 2 - (P.h / 2 - (cy - P.cy) * ppuP) * k + 'px';
+  }
+  place(); addEventListener('resize', place); im.src = 'img/poster_' + name + '.jpg';
+})();
+</script>
+<button id="restcard" type="button" aria-label="쉬는 자리. 누르면 일과표로 돌아갑니다" tabindex="-1"><img src="../../cards/img/rest.jpg" alt=""></button>
+<button id="rest" type="button" aria-label="쉬기" aria-pressed="false"><img src="../../cards/img/rest.jpg" alt=""></button>
+<div id="tray" aria-label="선생님 손잡이" aria-hidden="true"><div class="plank wood">
+  <div id="picker"></div>
+  <div class="row">
+    <div class="grp"><button class="tb" id="t-next" type="button"><img alt="" id="t-next-img">다음으로</button></div>
+    <div class="grp" id="g-wait"><span class="cap"><img src="../../img/piece_wait.jpg" alt="">기다리기</span>
+      <button class="tb" type="button" data-wait="60">1분</button><button class="tb" type="button" data-wait="180">3분</button><button class="tb" type="button" data-wait="300">5분</button>
+      <button class="tb" type="button" id="t-more" hidden>조금 더<br>30초</button><button class="tb" type="button" id="t-pause" hidden>멈춤</button><button class="tb" type="button" id="t-stop" hidden>그만</button></div>
+    <div class="grp" id="g-change"><button class="tb" id="t-change" type="button"><img alt="" id="t-change-img">다음 카드 바꾸기</button></div>
+    <div class="grp" id="g-level"><span class="cap">보는 층</span>
+      <button class="tb" type="button" data-level="one">한 장</button><button class="tb" type="button" data-level="two">두 장</button><button class="tb" type="button" data-level="day">하루</button></div>
+    <div class="grp"><button class="tb" id="t-first" type="button"><img alt="" id="t-first-img">처음으로</button></div>
+  </div>
+</div></div>
+<div id="pegtip" role="status">선생님 손잡이 · 꾹 눌러요</div>
+<button id="peg" class="wood" type="button" aria-label="선생님 손잡이. 꾹 누르면 단추가 올라옵니다" aria-expanded="false"></button>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>

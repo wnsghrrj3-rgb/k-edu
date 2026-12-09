@@ -1,0 +1,32 @@
+// 시연 기억: 일과표 · 편의점 · 선생님 · 가정이 주고받는 것은 이 파일 하나를 거친다.
+// 자리는 sessionStorage 하나뿐이다. 창(탭)을 닫으면 사라지고, 서버로 가지 않고, localStorage 는 쓰지 않는다.
+// 아이는 예시 「별이」 하나로 못 박는다. 실제 아이의 것을 담는 그릇이 아니다.
+const KEY = 'kedu-sp:demo:v1';
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const blank = () => ({ v: 1, child: 'byeol', day: today(), board: null, runs: [], word: '', sent: null, visit: null, plan: null });
+let mem = null;   // 저장 자리를 못 쓰는 곳(막아 둔 브라우저)에서는 이 화면 안에서만 기억한다
+function read() {
+  try { const o = JSON.parse(sessionStorage.getItem(KEY)); if (o && o.v === 1 && o.day === today()) return { ...blank(), ...o }; } catch (_) { if (mem) return mem; }
+  return mem || blank();
+}
+const fns = [];
+let seen = '';
+function write(o) { mem = o; const s = JSON.stringify(o); try { sessionStorage.setItem(KEY, s); } catch (_) { /* 이 화면 안에서만 기억한다 */ } seen = s; fns.forEach((f) => f(o)); return o; }
+// 같은 창의 다른 틀이 고쳤는지: 다시 보일 때와 알림이 올 때 다시 읽는다
+function check() { let s = ''; try { s = sessionStorage.getItem(KEY) || ''; } catch (_) { return; } if (s === seen) return; seen = s; const o = read(); fns.forEach((f) => f(o)); }
+try { seen = sessionStorage.getItem(KEY) || ''; } catch (_) { /* 없음 */ }
+window.addEventListener('storage', check); window.addEventListener('pageshow', check); window.addEventListener('focus', check);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+
+export const demo = {
+  get: read,
+  addRun(run) { const o = read(); o.runs = [...o.runs, { scene: 'store', at: new Date().toISOString(), where: 'school', rest: 0, ...run }].slice(-6); return write(o); },
+  setBoard(board) { const o = read(); o.board = board; return write(o); },
+  setWord(word) { const o = read(); o.word = String(word || '').slice(0, 120); return write(o); },
+  setPlan(plan) { const o = read(); o.plan = plan; return write(o); },
+  send(line, tryit) { const o = read(); o.sent = { line: String(line || '').slice(0, 200), tryit: String(tryit || '').slice(0, 200), at: new Date().toISOString() }; return write(o); },
+  visit(v) { const o = read(); o.visit = { did: [], word: '', ...v, at: new Date().toISOString() }; return write(o); },
+  clear() { mem = null; try { sessionStorage.removeItem(KEY); } catch (_) { /* 없음 */ } seen = ''; const o = blank(); fns.forEach((f) => f(o)); return o; },
+  on(fn) { fns.push(fn); return () => fns.splice(fns.indexOf(fn), 1); },
+  check,
+};

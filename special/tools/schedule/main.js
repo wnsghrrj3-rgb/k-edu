@@ -9,8 +9,10 @@
 //   ?q=low | mid | high 그리는 수준
 //   ?mute               소리 없이
 //   ?shot               확인용: 시간을 손으로 돌린다(window.__s.run(초))
-//   확인용 글쇠: W 기다리기 3분 · M 조금 더 · P 멈춤/이어 가기 · C 다음 카드를 음악으로 바꿈 · 1 2 3 보는 층
-import { createBoard } from './board.js?v=3';
+//   어른 손잡이: 오른쪽 아래의 나무 못을 꾹(0.6초) 누르면 선반이 올라온다. 다음으로 · 기다리기 · 다음 카드 바꾸기 · 보는 층 · 처음으로
+//   글쇠(그대로 둔다): W 기다리기 3분 · M 조금 더 · P 멈춤/이어 가기 · C 다음 카드를 음악으로 바꿈 · 1 2 3 보는 층
+import { createBoard } from './board.js?v=4';
+import { demo } from '../../js/demo.js?v=1';
 import { paperSound, wake } from './paper.js?v=1';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js';
@@ -24,12 +26,14 @@ const restBtn = document.getElementById('rest');
 if (q.get('sense') === 'high') sense.set(sense.HIGH); else if (q.get('sense') === 'mid') sense.set({ sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 1 }); else sense.set(sense.LOW);
 
 // 이 프로그램의 조각으로 가는 길
-const PIECE = { store: '../../scenes/store/?mode=child&from=schedule', landscape: '../../move/landscape/?from=schedule' };
+const PIECE = { store: '../../scenes/store/?mode=child&ease=one&from=schedule', landscape: '../../move/landscape/?from=schedule' };
 
 const quiet = shot || q.has('mute');
 const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2)];
 const cards = (q.get('cards') || '').split(',').map((s) => s.trim()).filter(Boolean);
 const at = Math.max(0, Number(q.get('at')) | 0), back = q.get('back') || '';
+// 3D 가 뜨기 전에(먼저 깔린 그림 위에서) 누른 것은 적어 두었다가 뜨자마자 받는다
+let early = null; const keep = (e) => { early = e; }; canvas.addEventListener('pointerup', keep);
 const board = await createBoard(canvas, {
   quality: q.get('q') || 'high', shot, cards, width: size()[0], height: size()[1], dpr: size()[2],
   only: q.get('only'), after: q.get('after') || 'lunch', level: q.get('level') || 'day',
@@ -62,15 +66,72 @@ if (back && board.cards[at] && board.cards[at].key === back) {
 if (Number(q.get('wait')) > 0) board.wait.start(Number(q.get('wait')) * 1000);
 
 // 누르기: 「지금」 카드를 누르면 넘어간다
+const ndc = (e) => { const r = canvas.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1]; };
+// 손이 닿자마자 그 카드가 밝아진다(넘어가는 중이어도 「받았다」는 표시는 준다)
+canvas.addEventListener('pointerdown', (e) => { board.press(...ndc(e)); });
 canvas.addEventListener('pointerup', (e) => {
-  const r = canvas.getBoundingClientRect();
   if (!quiet && sense.derived().fx) wake();
-  board.tap(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  board.tap(...ndc(e));
 });
+canvas.removeEventListener('pointerup', keep); if (early) { board.press(...ndc(early)); board.later(0.25, () => board.tap(...ndc(early))); }
 canvas.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); board.next(); } });
 // 쉬기: 늘 왼쪽 아래. 누르면 판이 흐려지고 창가의 빛만 남는다. 다시 누르면 돌아온다
-restBtn.addEventListener('click', () => { restBtn.setAttribute('aria-pressed', String(board.rest())); });
-// 교사가 누르는 단추는 뒤 관문에서 만든다. 그때까지 확인용 글쇠만 둔다
+// 흐려진 판 가운데에 쉬는 자리 카드가 크게 뜬다. 그 카드를 눌러도, 밝아진 의자 단추를 눌러도 돌아온다
+const restCard = document.getElementById('restcard');
+const setRest = (on) => { on = board.rest(on); restBtn.setAttribute('aria-pressed', String(on)); restCard.classList.toggle('on', on); restCard.tabIndex = on ? 0 : -1; };
+restBtn.addEventListener('click', () => setRest(!board.state.resting));
+restCard.addEventListener('click', () => setRest(false));
+
+// ── 어른 손잡이: 나무 못을 꾹 누르면 선반이 올라온다. 5초 동안 안 누르면 내려간다. 모두 board 에 이미 있는 것을 부른다
+{
+  const $ = (id) => document.getElementById(id), peg = $('peg'), tray = $('tray'), tip = $('pegtip'), picker = $('picker');
+  const img = (key) => { const c = board.all.find((x) => x.key === key); return c ? '../../cards/' + c.img : ''; };
+  let open = false, hideT = 0, holdT = 0, tipT = 0;
+  // 넘어가는 중이면 끝나기를 기다렸다가 한다(눌렀는데 아무 일도 없는 단추가 없게)
+  const whenFree = (fn) => { let n = 0; (function go() { if (!board.state.busy || n++ > 100) fn(); else setTimeout(go, 100); })(); };
+  const refresh = () => {
+    const st = board.state, w = board.wait.state, now = board.cards[st.index], nx = board.cards[st.index + 1];
+    $('t-next').hidden = !now; if (now) $('t-next-img').src = img(now.key);
+    $('g-change').hidden = !nx; if (nx) $('t-change-img').src = img(nx.key);
+    if (board.cards[0]) $('t-first-img').src = img(board.cards[0].key);
+    const on = w.on && !w.done;
+    tray.querySelectorAll('[data-wait]').forEach((b) => { b.hidden = on; });
+    $('t-more').hidden = !on; $('t-pause').hidden = !on; $('t-stop').hidden = !w.on; $('t-pause').textContent = w.paused ? '이어 가기' : '멈춤';
+    tray.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === st.level)));
+  };
+  const stay = () => { clearTimeout(hideT); hideT = setTimeout(() => show(false), picker.classList.contains('on') ? 12000 : 5000); };
+  const show = (on) => { open = on; clearTimeout(hideT); tip.classList.remove('on'); tray.classList.toggle('on', on); tray.setAttribute('aria-hidden', String(!on)); peg.classList.toggle('open', on); peg.setAttribute('aria-expanded', String(on)); if (on) { refresh(); stay(); } else picker.classList.remove('on'); };
+  const say = (t) => { tip.textContent = t; tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), 2200); };
+  let wasOpen = false;
+  peg.addEventListener('pointerdown', (e) => { e.preventDefault(); wasOpen = open; if (open) return; peg.classList.add('hold'); holdT = setTimeout(() => { holdT = 0; peg.classList.remove('hold'); show(true); }, 600); });
+  const up = (e) => { if (holdT) { clearTimeout(holdT); holdT = 0; peg.classList.remove('hold'); say('선생님 손잡이 · 꾹 눌러요'); } else if (e.type === 'pointerup' && wasOpen && open) show(false); };
+  peg.addEventListener('pointerup', up); peg.addEventListener('pointerleave', up); peg.addEventListener('pointercancel', up);
+  peg.addEventListener('click', (e) => { if (!e.detail) show(!open); });   // 글쇠(엔터)로는 바로 열린다
+  peg.addEventListener('contextmenu', (e) => e.preventDefault());
+  tray.addEventListener('pointerdown', stay);
+  const act = (fn) => { stay(); whenFree(() => { fn(); setTimeout(refresh, 60); }); };
+  $('t-next').onclick = () => act(() => { const c = board.cards[board.state.index]; if (c && board.pieces.includes(c.key)) board.enter(); else board.next(); });
+  tray.querySelectorAll('[data-wait]').forEach((b) => { b.onclick = () => { if (!quiet && sense.derived().fx) wake(); board.wait.start(Number(b.dataset.wait) * 1000); stay(); refresh(); }; });
+  $('t-more').onclick = () => { board.wait.more(30000); stay(); refresh(); };
+  $('t-pause').onclick = () => { const w = board.wait; if (w.state.paused) w.resume(); else w.pause(); stay(); refresh(); };
+  $('t-stop').onclick = () => { board.wait.stop(); stay(); refresh(); };
+  tray.querySelectorAll('[data-level]').forEach((b) => { b.onclick = () => { board.setLevel(b.dataset.level); stay(); refresh(); }; });
+  $('t-change').onclick = () => {
+    if (picker.classList.toggle('on')) {
+      const nx = board.cards[board.state.index + 1], have = nx ? nx.key : '';
+      picker.innerHTML = '<h2>다음 카드를 무엇으로 바꿀까요</h2>' + board.all.filter((c) => c.key !== have).map((c) => `<button class="tb" type="button" data-key="${c.key}"><img src="../../cards/${c.img}" alt="">${c.name}</button>`).join('');
+    }
+    stay();
+  };
+  picker.addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (!b) return; picker.classList.remove('on'); act(() => board.change(board.state.index + 1, b.dataset.key)); });
+  $('t-first').onclick = () => { const u = new URL(location.href); ['at', 'back', 'change', 'wait'].forEach((k) => u.searchParams.delete(k)); demo.setBoard(null); location.replace(u); };
+  // 기다리기가 끝나거나 카드가 넘어가면 선반의 단추도 맞춘다
+  setInterval(() => { if (open) refresh(); }, 500);
+  // 나무결: 판의 틀과 같은 나무를 그대로 입힌다
+  try { const cv = board.textures.wood.image; document.documentElement.style.setProperty('--wood', `url(${cv.toDataURL('image/jpeg', 0.82)})`); } catch (_) { /* 그러데이션 나무결 그대로 */ }
+}
+// 시연 기억: 어디까지 넘어갔는지 적어 둔다(따라 해 보기의 길잡이가 본다)
+{ let seen = -1, ent = ''; setInterval(() => { const st = board.state; if (st.index === seen && st.entering === ent) return; seen = st.index; ent = st.entering; demo.setBoard({ cards: board.cards.map((c) => c.key), index: st.index, entering: ent }); }, 300); }
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase(), w = board.wait;
   if (k === 'w') { if (!quiet && sense.derived().fx) wake(); w.start(180000); } else if (k === 'm') w.more(30000); else if (k === 'p') { if (w.state.paused) w.resume(); else w.pause(); }
@@ -93,4 +154,7 @@ if (shot) {
   })(last);
 }
 document.getElementById('veil').classList.add('off');
-document.title = 'ready';
+document.body.classList.add('ready');
+// 3D 가 첫 장을 그렸다: 먼저 깔아 둔 그림을 0.4초에 걷는다
+{ const p = document.getElementById('poster'); if (p) requestAnimationFrame(() => requestAnimationFrame(() => { p.classList.add('off'); setTimeout(() => p.remove(), 600); })); }
+if (shot) document.title = 'ready';

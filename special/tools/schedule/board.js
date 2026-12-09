@@ -210,6 +210,9 @@ export async function createBoard(canvas, opt = {}) {
   // 기다린 뒤에 할 일(「다음」 카드)의 가장자리 빛: 꽃이 핀 뒤에 켜져 그대로 머문다. 카드에 붙어 함께 움직인다
   const halo2 = new THREE.Mesh(halo.geometry, halo.material.clone()); halo2.renderOrder = 2; halo2.position.z = -0.004; halo2.visible = false;
   const glow2 = { v: 0, to: 0, card: null };
+  // 누른 카드가 곧바로 밝아진다(「받았다」는 표시). 넘어가는 중에 눌러도 켜진다
+  const halo3 = new THREE.Mesh(halo.geometry, halo.material.clone()); halo3.renderOrder = 2; halo3.visible = false; onCloth.add(halo3);
+  const flash = { v: 0, card: null };
   const noAO = [], transit = new Set();   // transit: 틀의 가장자리에서 잘려 드나드는 중인 것(그늘 계산은 잘린 모양을 모른다)
 
   // 혼자 쓰기: 기다린 뒤에 할 일의 카드 한 장이 그릇 옆에 벽에 기대어 선다
@@ -243,7 +246,7 @@ export async function createBoard(canvas, opt = {}) {
   gtao.updateGtaoMaterial({ radius: 0.06, distanceExponent: 1.2, thickness: 1.0, scale: 1.0, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
   // 유리 · 가는 싹 · 가장자리 빛은 그늘 계산에서 뺀다(속이 찬 덩어리처럼 둘레가 어두워지지 않게)
-  { const r0 = gtao.render.bind(gtao); gtao.render = (...a) => { const gl = [...wait.group.userData.glass, wait.group.userData.thin, halo, halo2, ...noAO, ...transit], was = gl.map((m) => m.visible); gl.forEach((m) => { m.visible = false; }); r0(...a); gl.forEach((m, i) => { m.visible = was[i]; }); }; }
+  { const r0 = gtao.render.bind(gtao); gtao.render = (...a) => { const gl = [...wait.group.userData.glass, wait.group.userData.thin, halo, halo2, halo3, ...noAO, ...transit], was = gl.map((m) => m.visible); gl.forEach((m) => { m.visible = false; }); r0(...a); gl.forEach((m, i) => { m.visible = was[i]; }); }; }
   composer.addPass(gtao);
   composer.addPass(new OutputPass());
   // 색: 연출 설정의 「색과 빛」이 채도와 밝기를 정한다. 형태와 재질은 건드리지 않는다
@@ -323,7 +326,7 @@ export async function createBoard(canvas, opt = {}) {
     const above = POCKET.top + (order > 0 ? PEEK0 + (order - 1) * peekStep : 0) + ROW.s * 0.375 + 0.03;   // 먼저 들어간 카드의 위쪽보다 높이
     const endZ = inZ(order, order);
     // 1) 살짝 떠오른다
-    tw(0, tLift, (k) => { c.pose.z = lerp(from.z, liftZ, k); c.pose.s = from.s * (1 + 0.03 * k); put(c); });
+    tw(0, tLift, (k, raw) => { c.pose.z = lerp(from.z, liftZ, k); c.pose.s = from.s * (1 + 0.03 * k - 0.045 * Math.sin(Math.PI * clamp01(raw / 0.42))); put(c); });
     // 2) 천천히 뒤집히며 주머니 위로 간다(움직임이 가장 낮으면 뒤집지 않고 옮긴다)
     tw(tLift, tFly, (k, raw) => {
       c.pose.x = lerp(from.x, POCKET.x, ease(raw)); c.pose.y = lerp(from.y, above, ease(raw)) + Math.sin(Math.PI * raw) * 0.035;
@@ -362,6 +365,7 @@ export async function createBoard(canvas, opt = {}) {
   const ray = new THREE.Raycaster();
   function pick(nx, ny) { ray.setFromCamera({ x: nx, y: ny }, camera); const h = ray.intersectObjects(cards.filter((c) => c.g.visible).map((c) => c.body), false)[0]; return h ? h.object.userData.ref : null; }
   // 누르기: 「지금」이면 넘기고, 다른 카드면 「지금」을 밝힌다. 그 밖에는 아무 일도 없다
+  function press(nx, ny) { if (rest.to) return false; const c = pick(nx, ny); if (!c || c.place !== 'board') return false; flash.card = c; flash.v = 1; return true; }
   function tap(nx, ny) {
     if (st.busy || rest.to) return null;
     const c = pick(nx, ny); if (!c) return null;
@@ -481,6 +485,7 @@ export async function createBoard(canvas, opt = {}) {
     glow.v += Math.sign(glow.to - glow.v) * Math.min(Math.abs(glow.to - glow.v), dt / (glow.to ? 0.7 : 1.1));
     const c = now();
     if (c && glow.v > 0.002) { halo.visible = true; halo.position.set(c.pose.x, c.pose.y, 0.0022); halo.scale.setScalar(c.pose.s); halo.material.opacity = 0.5 * ease(glow.v); } else halo.visible = false;
+    if (flash.v > 0) { flash.v = Math.max(0, flash.v - dt / 0.8); const f = flash.card, on = flash.v > 0.002 && f && f.place === 'board'; halo3.visible = !!on; if (on) { halo3.position.set(f.pose.x, f.pose.y, 0.0024); halo3.scale.setScalar(f.pose.s); halo3.material.opacity = 0.85 * flash.v; } }
     // 보는 층의 덮개
     { const sp = dt / (2.0 * S.pace); if (lv.row !== lv.rowTo || lv.next !== lv.nextTo) { lv.row += Math.sign(lv.rowTo - lv.row) * Math.min(Math.abs(lv.rowTo - lv.row), sp); lv.next += Math.sign(lv.nextTo - lv.next) * Math.min(Math.abs(lv.nextTo - lv.next), sp); placeCovers(); } }
     // 마지막: 다가가기, 주머니 둘레의 빛, 한 줄
@@ -513,7 +518,7 @@ export async function createBoard(canvas, opt = {}) {
   }
 
   return {
-    scene, camera, renderer, tick, render, next, hint, tap, pick, applySense, lower, cards, pocket, after,
+    scene, camera, renderer, tick, render, next, hint, tap, press, pick, all, textures: T, applySense, lower, cards, pocket, after,
     // 보는 층 · 일과 바뀜 · 조각으로 들어가기 · 쉬기 · 조금 뒤에 하기
     setLevel, change, enter, rest: setRest, later, pieces: PIECES,
     // 기다리기: start(ms) · pause() · resume() · more(ms) · stop() · state { on, left, total, done, paused }
