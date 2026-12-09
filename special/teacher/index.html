@@ -174,8 +174,12 @@ const d = new Date(); $('date').textContent = `${d.getMonth() + 1}월 ${d.getDat
 const mark = (h) => `<span class="mk h${h}" role="img" aria-label="${HELP[h]}"></span>`;
 // 기록은 두 가지다: 편의점(여덟 단계)과 학습(혼자 하기의 문제들). 가장 최근 것이 「오늘 한 것」에 나오고, 견주기는 같은 것끼리 한다
 const isLearn = (r) => !!r && r.scene === 'learn';
-const lastRun = (m) => m.runs[m.runs.length - 1] || null;
-const prevRun = (m) => { const r = lastRun(m); if (!r) return null; const same = m.runs.slice(0, -1).filter((x) => (isLearn(r) ? isLearn(x) && x.lesson === r.lesson : !isLearn(x))); return same[same.length - 1] || null; };
+// 몸과 조절의 케이모션 놀이(scene 'move')는 도움 띠 없이 「…를 했어요」 한 줄만 남는다
+const isMove = (r) => !!r && r.scene === 'move';
+const main = (m) => m.runs.filter((r) => !isMove(r));
+const moveLines = (m) => [...new Set(m.runs.filter(isMove).map((r) => r.name))].map((n) => `${n}${/[가-힣]$/.test(n) && (n.charCodeAt(n.length - 1) - 0xac00) % 28 ? '을' : '를'} 했어요.`);
+const lastRun = (m) => main(m)[main(m).length - 1] || null;
+const prevRun = (m) => { const r = lastRun(m); if (!r) return null; const same = main(m).slice(0, -1).filter((x) => (isLearn(r) ? isLearn(x) && x.lesson === r.lesson : !isLearn(x))); return same[same.length - 1] || null; };
 const learnPic = (r) => `../learn/art/card_${r.lesson}.jpg`, learnGo = (r) => `../learn/play/?id=${r.lesson}&mode=child&from=teacher`;
 
 // ── 우리 반
@@ -249,6 +253,8 @@ function one(id) {
     $('s-again').onclick = () => form.classList.remove('sent');
     if (sending) panel.classList.add('on');
   }
+  // 몸과 조절에서 한 것: 한 줄씩
+  { const old = document.getElementById('o-move'); if (old) old.remove(); const ls = me ? moveLines(m) : []; if (ls.length) { const d = document.createElement('div'); d.id = 'o-move'; d.innerHTML = ls.map((t) => `<p class="sum">몸과 조절 · ${esc(t)}</p>`).join(''); box.append(d); } }
   $('o-works').innerHTML = k.works.map((t) => `<li>${t}</li>`).join(''); $('o-hard').innerHTML = k.hard.map((t) => `<li>${t}</li>`).join('');
   // 집에서 온 소식
   const news = $('o-news'), v = me ? m.visit : null; news.hidden = !v;

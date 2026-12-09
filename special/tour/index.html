@@ -90,7 +90,7 @@ $('g-go').onclick = () => { if (action) action(); };
 $('g-again').onclick = () => { demo.clear(); storeRuns = -1; go(DAY[0].src); };
 
 function guide() {
-  const w = where(), m = demo.get(), step = DAY.findIndex((d) => w.path.includes(d.at)), runs = m.runs.filter((r) => r.scene !== 'learn').length;
+  const w = where(), m = demo.get(), step = DAY.findIndex((d) => w.path.includes(d.at)), runs = m.runs.filter((r) => r.scene !== 'learn' && r.scene !== 'move').length;
   tabs.forEach((b, i) => { if (i === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   tabs[1].classList.toggle('did', runs > 0); tabs[2].classList.toggle('did', !!m.sent); tabs[3].classList.toggle('did', !!m.visit);
   if (step !== 1) storeRuns = -1;
