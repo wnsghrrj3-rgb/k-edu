@@ -34,6 +34,7 @@ const cards = (q.get('cards') || '').split(',').map((s) => s.trim()).filter(Bool
 const at = Math.max(0, Number(q.get('at')) | 0), back = q.get('back') || '';
 // 3D 가 뜨기 전에(먼저 깔린 그림 위에서) 누른 것은 적어 두었다가 뜨자마자 받는다
 let early = null; const keep = (e) => { early = e; }; canvas.addEventListener('pointerup', keep);
+let backTo = '';
 const board = await createBoard(canvas, {
   quality: q.get('q') || 'high', shot, cards, width: size()[0], height: size()[1], dpr: size()[2],
   only: q.get('only'), after: q.get('after') || 'lunch', level: q.get('level') || 'day',
@@ -44,6 +45,7 @@ const board = await createBoard(canvas, {
   // 조각 카드가 화면을 채운 뒤: 돌아올 주소(지금 몇 번째 · 어느 카드)를 적어 두고 그 조각으로 간다
   onEnter: (key, index) => {
     const u = new URL(location.href); u.searchParams.set('cards', board.cards.map((c) => c.key).join(',')); u.searchParams.set('at', index); u.searchParams.set('back', key); u.searchParams.delete('change');
+    backTo = u.search; demo.setBoard({ cards: board.cards.map((c) => c.key), index, entering: key, back: backTo });
     if (shot) { window.__s.went = { to: PIECE[key], back: u.search }; return; }
     try { history.replaceState(null, '', u); } catch (e) { /* 주소를 못 바꿔도 조각으로는 간다 */ }
     location.href = PIECE[key];
@@ -131,7 +133,7 @@ restCard.addEventListener('click', () => setRest(false));
   try { const cv = board.textures.wood.image; document.documentElement.style.setProperty('--wood', `url(${cv.toDataURL('image/jpeg', 0.82)})`); } catch (_) { /* 그러데이션 나무결 그대로 */ }
 }
 // 시연 기억: 어디까지 넘어갔는지 적어 둔다(따라 해 보기의 길잡이가 본다)
-{ let seen = -1, ent = ''; setInterval(() => { const st = board.state; if (st.index === seen && st.entering === ent) return; seen = st.index; ent = st.entering; demo.setBoard({ cards: board.cards.map((c) => c.key), index: st.index, entering: ent }); }, 300); }
+{ let seen = -1, ent = ''; setInterval(() => { const st = board.state; if (st.index === seen && st.entering === ent) return; seen = st.index; ent = st.entering; demo.setBoard({ cards: board.cards.map((c) => c.key), index: st.index, entering: ent, back: backTo }); }, 300); }
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase(), w = board.wait;
   if (k === 'w') { if (!quiet && sense.derived().fx) wake(); w.start(180000); } else if (k === 'm') w.more(30000); else if (k === 'p') { if (w.state.paused) w.resume(); else w.pause(); }

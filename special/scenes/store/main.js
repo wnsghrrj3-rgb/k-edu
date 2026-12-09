@@ -3,6 +3,7 @@ import { createScene } from './scene.js?v=7';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js';
+import { demo } from '../../js/demo.js?v=1';
 
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
@@ -17,6 +18,13 @@ s.applySense(sense.get());
 sense.on((v) => s.applySense(v));
 window.addEventListener('resize', () => s.setSize(...size()));
 
+// 기록 한 줄(시연 기억): 단계마다 그 단계에서 실제로 나온 가장 높은 도움과 걸린 시간을 모았다가, 끝 화면에서 한 번 적는다.
+// help 0 혼자 · 1 밝힘 · 2 안내 · 3 본보기. ms 는 단계가 열리고 끝나기까지, idle 은 그 가운데 누르기를 기다린 시간. 예시 아이 「별이」의 것으로만 남고 창을 닫으면 사라진다.
+const family = q.get('with') === 'family';
+const REC = Array.from({ length: 8 }, (_, i) => ({ n: i + 1, help: 0, ms: 0, idle: 0 })); let saved = false;
+const recTick = (dt) => { const F = s.flow.state, r = REC[F.step - 1]; if (!r || intro) return; r.ms += dt * 1000; r.help = Math.max(r.help, s.flow.help.level || 0); if (F.idle > 0.5) r.idle += dt * 1000; };
+const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle) })), rest: 0 }); };
+
 // 순서 띠와 쉬기 버튼의 그림은 이 장면을 작게 찍은 것이다
 {
   const strip = document.getElementById('strip');
@@ -29,9 +37,14 @@ window.addEventListener('resize', () => s.setSize(...size()));
     imgs.forEach((im, i) => { im.className = i + 1 === n ? 'now' : i + 1 < n ? 'done' : ''; });
     strip.setAttribute('aria-label', n > 8 ? '순서: 여덟 단계를 모두 마침' : `순서: 여덟 단계 가운데 ${n}째 단계`);
     if (n > 8) {
+      saveRun();
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
       again.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.thumbs[0], 240, 180), alt: '' })); back.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.rest_view, 240, 180), alt: '' }));
-      again.onclick = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }; back.onclick = () => { const up = new URL(q.get('with') === 'family' ? '../../family/' : q.get('from') === 'tour' ? '../../' : '../', location.href).href; try { window.top.location.href = up; } catch (_) { location.href = up; } };
+      again.onclick = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }; back.onclick = () => {
+        // 끝 화면의 길: 일과표에서 왔으면 일과표로(그 카드가 주머니로 들어간다), 선생님에게서 왔으면 별이 카드로, 집에서 같이 했으면 오늘의 소식으로. 이 셋은 같은 틀 안에서 넘어간다
+        const from = q.get('from'), b = demo.get().board, inside = family || from === 'schedule' || from === 'teacher';
+        const to = family ? '../../family/' : from === 'schedule' ? '../../tools/schedule/' + ((b && b.back) || '?sense=mid&cards=arrive,study,store,lunch,home&at=2&back=store') : from === 'teacher' ? '../../teacher/#byeol' : from === 'tour' ? '../../' : '../';
+        const up = new URL(to, location.href).href; if (inside) { location.href = up; return; } try { window.top.location.href = up; } catch (_) { location.href = up; } };
       end.hidden = false; requestAnimationFrame(() => end.classList.add('on'));
     }
   });
@@ -66,7 +79,6 @@ let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '', in
 }
 // 집에서 같이 하기(?with=family): 아래 가운데에 보호자를 위한 작은 한 줄. 아이의 화면을 가리지 않고, 누를 수 없다.
 // 학교와 집에서 어른이 같은 방식으로 돕게 하려는 줄이다. 재촉하지 않기, 대신해 주지 않기, 한 것을 그대로 말해 주기.
-const family = q.get('with') === 'family';
 const famTick = (() => {
   if (!family) return () => {};
   const el = document.getElementById('fam'); el.hidden = false; let cur = '', acc = 1;
@@ -87,24 +99,28 @@ const famTick = (() => {
 const hold = () => { if (intro) s.flow.state.idle = 0; };
 
 // 누르기: 손가락이든, 케이모션의 손이든 같은 길로 들어온다
-const tapAt = (x, y) => { if (intro) return false; const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); };
+// 쉬운 누르기(?ease=one): 화면 어디를 눌러도 지금 단계가 나아간다. 걸어갈 곳을 찾아 누르지 않아도 별이가 스스로 가서 한다.
+// 가만히 있으면 도움은 지금처럼 차례로 오른다(그래서 기다렸다 누르면 그 도움으로 해낸 것으로 남는다).
+const easy = q.get('ease') === 'one';
+const easeTap = () => { const F = s.flow.state; if (F.done || F.busy || s.kid.path) return 'busy'; if (F.step === 6) { F.poke = 3; return 'wait'; } return s.flow.act() ? 'act' : null; };
+const tapAt = (x, y) => { if (intro) return false; if (easy) return easeTap(); const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); };
 canvas.addEventListener('pointerup', (e) => tapAt(e.clientX, e.clientY));
 const motion = createMotion({ button: document.getElementById('hand'), box: document.getElementById('handbox'), cursor: document.getElementById('cursor'), tapAt, calm: () => sense.get().motion === 0 });
 if (q.has('hand')) motion.start();
 
 if (shot) {
   // 확인용: 시간을 손으로 돌린다
-  window.__s = { scene: s, motion, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); s.tick(step); famTick(step); } s.render(); }, sense };
+  window.__s = { scene: s, motion, rec: REC, easeTap, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); s.tick(step); recTick(step); famTick(step); } s.render(); }, sense };
   window.__s.run(0.1);
 } else {
   let last = performance.now(), slow = 0, frames = 0, acc = 0;
   (function loop(now) {
     const dt = Math.min(0.25, (now - last) / 1000); last = now;
-    hold(); s.tick(dt); famTick(dt); s.render();
+    hold(); s.tick(dt); recTick(dt); famTick(dt); s.render();
     // 끊기면 그리는 수준을 한 단계 내린다(형태 · 재질 · 빛은 그대로)
     frames++; acc += dt; if (acc > 2.5) { const fps = frames / acc; frames = 0; acc = 0; slow = fps < 26 ? slow + 1 : 0; if (slow >= 2) { s.lower(); slow = 0; } }
     requestAnimationFrame(loop);
   })(last);
 }
 document.getElementById('veil').classList.add('off');
-document.title = 'ready';
+if (shot) document.title = 'ready';

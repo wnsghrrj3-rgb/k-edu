@@ -78,4 +78,4 @@ if (shot) {
   })(last);
 }
 document.getElementById('veil').classList.add('off');
-document.title = 'ready';
+if (shot) document.title = 'ready';
