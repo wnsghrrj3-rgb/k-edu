@@ -318,6 +318,9 @@ export default function s35(c) {
     if (ph === 'queue') { while (st.ahead > 0) qStep(); S.px = pads.q.x; S.pz = pads.q.z; getBowl(); return; }
     if (ph === 'walk') { S.px = sitP[0]; S.pz = sitP[1]; sitDown(); return; }
     if (ph === 'share') { S.px = sitP[0]; S.pz = sitP[1]; st.graceT = 0; eat(); } };
+  /* 채우기 3: 북문이 닫히기 전에 */
+  c.clock({ id: 'ngate', total: 27, left: () => (st.ph === 'run' && !st.closed ? st.closeAt - S.cht : null), ok: () => inside(S.px, S.pz), label: '🚪 북문이 닫히기 전에',
+    miss: '문이 닫힌다 — 늦은 사람은 문 밖에서 기다려야 한다', who: '문지기', hurry: '문을 닫는다 — 서둘러라!', relief: '문지기 「들어왔다 — 닫아라!」' });
   ch.bot = { KD, line: () => at(-21, 0), follow: () => { const q = cen(); return [q[0] - dir[0] * 4, q[1] - dir[1] * 4]; }, kangDown: () => st.kangDown, kangPad: () => [pads.kang.x, pads.kang.z], inside: () => at(-7, 0.4), side: () => SP,
     take: () => [pads.take.x, pads.take.z], ld: () => LD, pot: () => potP, ef: () => EF, q: () => [pads.q.x, pads.q.z], sit: () => sitP, dol: () => dolP, graceOver: () => S.cht > st.graceT };
 

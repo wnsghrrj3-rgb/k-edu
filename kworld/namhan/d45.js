@@ -63,7 +63,8 @@ export default function d45(c) {
   fort.put('nh_screen', X, Z + 16.3, 0, 1.15, [2.6, 1.6, 0.12, 0xd8c8a0], null, Yf);
   fort.put('nh_desk', X, Z + 18.3, 0, 1.1, [0.95, 0.32, 0.46, 0x5a3a24], null, Yf);
   const candles = [[X - 0.3, Z + 18.3, Yf + 0.33], [X + 0.3, Z + 18.3, Yf + 0.33], [RX0 + 0.8, Z + 21, Yf], [RX1 - 0.8, Z + 21, Yf]];
-  for (const [x, z, y] of candles) { fort.put('nh_candle', x, z, 0, y > Yf + 0.1 ? 1 : 1.6, [0.08, 0.32, 0.08, 0xf2ead8], null, y); const g = glow(scene, x, y + (y > Yf + 0.1 ? 0.42 : 0.65), z, 0.8, 0xffb860); g.material.fog = false; }
+  const candleM = [];   /* 채우기 3: 서안 위 두 촛불이 회의 동안 타 들어간다 */
+  for (const [x, z, y] of candles) { const m = fort.put('nh_candle', x, z, 0, y > Yf + 0.1 ? 1 : 1.6, [0.08, 0.32, 0.08, 0xf2ead8], null, y); const g = glow(scene, x, y + (y > Yf + 0.1 ? 0.42 : 0.65), z, 0.8, 0xffb860); g.material.fog = false; if (y > Yf + 0.1) candleM.push({ m, g, y, s: m ? m.scale.y : 1, gy: g.position.y }); }
   for (const [x, z, i] of [[X, Z + 19.6, 34], [X - 4.5, Z + 22.5, 12], [X + 4.5, Z + 22.5, 12]]) { const L = new THREE.PointLight(0xffb060, i, 16, 1.3); L.position.set(x, Yf + 2.3, z); scene.add(L); }
   for (const x of [X - 5.6, X + 5.6]) { fort.put('nh_brazier', x, Z + 17.6, 0, 1, [0.8, 0.5, 0.7, 0x3a3230], null, Yf); c.makeFire(x, Z + 17.6, { s: 0.28, light: false, y: Yf + 0.4 }); }
   const tbl = (x) => fort.put('nh_desk', x, Z + 24.1, Math.PI / 2, 1.7, [0.95, 0.32, 0.46, 0x6a4a30], null, Yf);
@@ -168,12 +169,17 @@ export default function d45(c) {
     choose(goAlready ? '성문을 나서기로 했다 — 이제 날을 정할까?' : '마지막 회의 — 성문을 나설까?', [
       { ic: '🚪', t: '성문을 나서기로 한다 — 날을 정한다', s: '이틀 뒤 아침, 서문으로', gain: '더 잃지 않는다 · 백성 마음 +', loss: '「싸우자」던 사람들이 운다', fn: () => pick45('go') },
       { ic: '🧱', t: '아직 나가지 않는다 — 더 버틴다', s: goAlready ? '마음을 바꾼다' : '쌀이 떨어질 때까지', gain: '「싸우자」 쪽이 이를 악문다', loss: '쌀 − · 군사들 기운 − · 너무 늦을 수 있다', fn: () => pick45('hold') }],
-      `지키려 한 것 ${keep.length}장 · 쌀 앞으로 ${Math.round(S.v.rice)}날 · 군사들 ${Math.round(avg(S.v.mor))} · 백성 ${Math.round(S.v.folk)}`, { timer: 40, onTimeout: () => pick45('go') }); }
+      `지키려 한 것 ${keep.length}장 · 쌀 앞으로 ${Math.round(S.v.rice)}날 · 군사들 ${Math.round(avg(S.v.mor))} · 백성 ${Math.round(S.v.folk)}`, { timer: 40, miss: '정하지 못하면 대신들이 「날을 정하자」로 모은다', onTimeout: () => pick45('go') }); }
   function pick45(k) { if (st.pick) return; st.pick = k; S.tags.d45 = k; S.frozen = true; st.cineK = 'after';
     if (k === 'go') { val('voice', -10, '성문을 나설 날을 정했다'); val('folk', 4, '싸움이 끝난다'); cmd('내관', '날을 정했습니다 — 이틀 뒤 아침, 서문입니다.', 4); later(4.2, () => ppl.talk(kim, '……전하, 부디.', 2.6)); }
     else { val('voice', 8, '아직 나가지 않는다'); val('rice', -2, '더 버틴다'); val('mor', -5, '쌀도 땔감도 없이 버틴다'); ppl.talk(choi, '전하…!', 2.4); later(2.6, () => ppl.talk(kim, '……', 2.4)); later(3, () => say('촛불이 다 탈 때까지 아무도 일어나지 않았다', 'af', 3.4)); }
+    c.reveal(k === 'go' ? '날을 정했다 — 성 안 사람들은 무엇이라 할까…' : '아직이다 — 쌀은 며칠이나 버틸까…', k === 'go' ? '김상헌은 고개를 숙이고, 최명길은 소리 없이 운다. 「이틀 뒤 아침, 서문.」' : `쌀 앞으로 ${Math.max(0, Math.round(S.v.rice))}날 — 그 뒤엔 문이 저절로 열린다.`, null, { hold: 3 });
     later(6.4, finish); }
 
+  /* 채우기 3: 촛불 시계 — 다 타면 대신들이 늘 하던 대로 적는다(군사들 기운 −1) */
+  const CANDLE = 150;
+  c.clock({ id: 'candle', total: CANDLE, left: () => st.ph === 'sort' ? CANDLE - (st.cT || 0) : null, ok: () => !S.tags.sortHelp, label: '🕯 촛불이 다 타기 전에',
+    miss: '촛불이 다 탔다 — 대신들이 늘 하던 대로 적는다(군사들 기운 −1)', who: '내관', hurry: '전하, 촛불이 얼마 남지 않았습니다…', relief: '내관 「촛불이 꺼지기 전에 다 놓으셨습니다.」' });
   /* ───── 할 일 ───── */
   ch.tasks = () => [
     { id: 'seat', t: '병풍 앞 임금 자리로 — 회의를 연다', req: true, done: () => st.ph !== 'walk', at: () => (st.ph === 'walk' ? SEAT : null), how: '방 안 병풍 앞 노란 고리에 가만히 서기', tag: '🕯 임금 자리', wait: S.frozen && st.ph === 'walk' },
@@ -191,6 +197,8 @@ export default function d45(c) {
   ch.update = (dt) => {
     st.t += dt;
     if (st.leave && !near(st.leave === 'acc' ? ACC[0] : KEEP[0], ACC[1], 1.9)) st.leave = null;
+    if (st.ph === 'sort' || st.ph === 'same') { st.cT = (st.cT || 0) + dt; if (st.ph === 'sort' && st.cT >= CANDLE && !S.tags.sortHelp) ch.assist(2); }
+    { const k = Math.min(1, (st.cT || 0) / (CANDLE + 30)); for (const q of candleM) { if (q.m) q.m.scale.y = q.s * (1 - k * 0.7); q.g.position.y = q.gy - (q.gy - q.y) * k * 0.7; } }
     if (st.ph === 'walk' || st.ph === 'sort') { nae.tx = S.px + 1.2; nae.tz = S.pz + (inRoom(S.px, S.pz) ? 0.9 : 1.2); }
     pads.seat.m.visible = st.ph === 'walk'; pads.crowd.m.visible = st.ph === 'walk' && !st.heard; pads.acc.m.visible = pads.keep.m.visible = st.ph === 'sort';
   };

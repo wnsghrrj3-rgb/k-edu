@@ -103,7 +103,7 @@ export default function d35(c) {
       { ic: '🐴', t: '말을 잡아 군사들을 먹인다', s: '마구간의 말 네 마리', gain: '쌀 +4날 · 군사들 기운 +', loss: '다시는 말을 타고 나가 싸울 수 없다', fn: () => pick35('horse') },
       { ic: '🥣', t: '배급을 반으로 줄인다', s: '임금의 수라도 반으로', gain: '쌀 +3날', loss: '군사들 기운이 크게 떨어진다 · 백성 마음 −', fn: () => pick35('half') },
       { ic: '⚔', t: '성문을 열고 기습한다', s: '장수들 「한 번은 싸워 봐야 합니다」', gain: '「싸우자」 쪽이 힘을 얻는다 · 한 번은 이겨 볼 수도', loss: '나간 군사가 돌아오지 못할 수 있다', fn: () => pick35('raid') }],
-      `쌀 앞으로 ${Math.round(S.v.rice)}날 · 군사들 ${Math.round(avg(S.v.mor))} · ${POW ? '첫날 끌고 온 화약이 있다' : '화약은 없다'}`, { timer: 30, onTimeout: () => pick35('horse') }); }
+      `쌀 앞으로 ${Math.round(S.v.rice)}날 · 군사들 ${Math.round(avg(S.v.mor))} · ${POW ? '첫날 끌고 온 화약이 있다' : '화약은 없다'}`, { timer: 30, miss: '정하지 못하면 대신들이 「말을 잡자」로 정한다', onTimeout: () => pick35('horse') }); }
   function pick35(k) { st.pick = k; S.tags.d35 = k; st.mor0 = avg(S.v.mor);
     if (k !== 'raid' && !S.tags.mak) S.tags.mak = 'ok';
     if (k === 'horse') { val('rice', 4, '말을 잡았다'); val('mor', 2, '고깃국 냄새'); val('voice', -5, '다시는 말을 타고 나가지 않는다'); S.tags.noRide = 1; ppl.talk(choi, '…마부에게는 제가 말하겠습니다.', 3); ppl.talk(kim, '……', 2.4);
@@ -182,7 +182,7 @@ export default function d35(c) {
     for (const p of sideSol) p.m.visible = true; for (const f of FS) if (!sideFire[f.k]) { sideFire[f.k] = c.makeFire(f.x, f.z, { s: 0.7, light: f.k !== 's' }); sideFire[f.k].level = 0.4; }
     cmd('부엌 아낙', '죽이 끓었습니다! 식기 전에 성벽으로 날라 주세요!', 3.4); say('가마솥에서 죽 동이를 들고 — 식기 전에 성벽 네 쪽으로(셋은 꼭)', 'pt0', 3.6); }
   function takePot() { st.carry = { heat: 1 }; SFX.wood(); say('뜨거운 죽 한 동이 — 식기 전에!', 'tk' + Object.keys(st.deliv).length, 2); }
-  function deliver(f) { const warm = st.carry && st.carry.heat > 0; st.carry = null; st.deliv[f.k] = warm ? 2 : 1; SFX.good(); val('mor', { [f.k]: warm ? 3 : 1 }, warm ? '따뜻한 죽' : '식은 죽');
+  function deliver(f) { const warm = st.carry && st.carry.heat > 0; st.carry = null; st.deliv[f.k] = warm ? 2 : 1; st.lastWarm = warm; SFX.good(); val('mor', { [f.k]: warm ? 3 : 1 }, warm ? '따뜻한 죽' : '식은 죽');
     const p = sideSol.find((q) => q.side === f.k && q.key === 'mak') || sideSol.find((q) => q.side === f.k); for (const q of sideSol) if (q.side === f.k) q.pose = 'stand';
     ppl.talk(p, p.key === 'mak' ? (warm ? '전하가 직접 들고 오셨어! 따뜻해요!' : '식었어도 맛있어요, 전하!') : warm ? '따뜻하다…! 고맙습니다, 전하!' : '식었지만… 고맙습니다.', 3);
     if (st.ph === 'grace' && nd() >= 4) { st.ph = 'end'; later(2.4, finish); } else if (nd() >= 3 && st.graceT < 0) potsDone(); }
@@ -190,6 +190,7 @@ export default function d35(c) {
   /* ───── 반: 밤의 성벽 네 쪽 ───── */
   function startWalls() { S.frozen = false; st.ph = 'walls'; c.setLight(NIGHT); for (const p of sideSol) p.m.visible = true;
     for (const f of FS) { if (!sideFire[f.k]) sideFire[f.k] = c.makeFire(f.x, f.z, { s: 0.7, light: true }); sideFire[f.k].level = 0.45; }
+    st.wT0 = S.cht;   /* 채우기 3 · 얼어붙는 밤: 네 쪽 불가가 하나씩 사그라든다(찾아가 앉으면 다시 일어난다) */
     say('밤 — 반 그릇을 받은 군사들을 찾아간다(셋은 꼭)', 'hw0', 3.4); }
   const HALF = { n: '반 그릇이라도 전하와 같이 먹으니 낫습니다.', e: '전하도 반 그릇 드신다면서요? 그럼 저도 참을래요.', s: '배가 고파 잠이 안 와요… 그래도 성은 지킵니다.', w: '서쪽은 바람이 셉니다. 곁에 앉아 주셔서 고맙습니다.' };
   function visit(f) { st.vis[f.k] = 1; SFX.page(); val('mor', { [f.k]: 3 }, '임금이 곁에 앉았다'); for (const q of sideSol) if (q.side === f.k) q.pose = 'sit';
@@ -269,14 +270,15 @@ export default function d35(c) {
       if (POW) { st.smokeT -= dt; if (st.smokeT <= 0) { st.smokeT = 2.4; for (const s of [-1, 1]) { const w = ringAt(G.ang + s * 0.045, 1.0); puff(w[0], H(w[0], w[1]) + WALL_H + 1, w[1], 4, 0xd8d4cc, 0.7, 5, 1.4); const o = at(18 + Math.random() * 14, s * (6 + Math.random() * 6)); puff(o[0], H(o[0], o[1]) + 2, o[1], 7, 0xcfcac4, 0.55, 6, 0.8); } SFX.thunk(); } }
       const left = Math.max(0, st.closeAt - S.cht), g = document.getElementById('gauge');
       if (g) { g.querySelector('.lt').textContent = `🚪 문을 열어 둔다 — 돌아온 군사 ${n}/${RG.length}`; g.querySelector('i').style.width = Math.min(100, left / (st.cap - st.trapT - st.signal) * 100) + '%'; g.querySelector('.fl').textContent = onPad ? '문 곁에 서 있다 — 군사들이 들어온다' : `문 곁 고리로! 비워 두면 ${Math.ceil(left)}초 뒤 문이 닫힌다`; g.className = 'gauge' + (onPad ? ' ok' : ' hot'); }
-      S.tension = onPad ? 0.45 : 0.8;
+      S.tension = onPad ? 0.45 : 0.6;
       if (S.cht >= st.closeAt || (n >= RG.length && S.cht > st.trapT + st.signal + 3)) { S.tension = 0; closeGate(); } }
-    else if (ph === 'trap') { S.tension = 0.7; if (S.cht > st.trapT + 12) signal(true); }
+    else if (ph === 'trap') { S.tension = 0.6; if (S.cht > st.trapT + 12) signal(true); }
     else S.tension = 0;
     if (st.graceT > 0 && st.ph === 'grace' && S.cht > st.graceT && !st.carry) { st.ph = 'end'; finish(); }
     if (st.ph === 'grace' && st.carry && st.carry.heat <= 0 && S.cht > st.graceT) { st.carry = null; st.ph = 'end'; finish(); }
     const show = { stable: ph === 'walk' || ph === 'toStable', gr: ph === 'walk' && !st.heard.gr, porr: ph === 'walk' && !st.heard.porr, council: ph === 'toCouncil', drum: ph === 'drum', flag: ph === 'trap', gate: ph === 'hold' || ph === 'wait' || ph === 'open', pot: (ph === 'pots' || (ph === 'grace' && st.pick === 'horse')) && !st.carry };
     for (const k in show) pads[k].m.visible = show[k];
+    if (st.pick === 'half' && st.wT0 != null) for (const [i, f] of FS.entries()) if (sideFire[f.k]) sideFire[f.k].level = st.vis[f.k] ? 0.9 : Math.max(0.02, 0.45 * (1 - (S.cht - st.wT0) / (70 + i * 14)));
     for (const f of FS) pads['d_' + f.k].m.visible = ((ph === 'pots' || ph === 'grace') && st.pick === 'horse' && st.carry && !st.deliv[f.k]) || ((ph === 'walls' || ph === 'grace') && st.pick === 'half' && !st.vis[f.k]);
   };
   /* 장면 카메라 */
@@ -311,6 +313,16 @@ export default function d35(c) {
     if (st.ph === 'walk' || st.ph === 'toStable') dot(stableP, '#e8a020'); if (st.ph === 'toCouncil') dot(yard, '#e8a020');
     if (st.pick === 'raid') { dot(G.ix ? [G.ix, G.iz] : gateP, '#e8a020'); for (const r of RID) if (r.m.visible) dot([r.x, r.z], '#3a3a50'); }
     if (st.pick === 'horse' || st.pick === 'half') { const m = st.pick === 'horse' ? st.deliv : st.vis; for (const f of FS) dot([f.x, f.z], m[f.k] ? '#5ab05a' : '#f08a30'); if (st.pick === 'horse') dot(K, '#8a6440'); } };
+  /* 채우기 3: 식기 전에 · 「물러나라」 깃발 · 문이 닫히기 전에 · 얼어붙는 밤의 네 쪽 불가 */
+  c.clock({ id: 'heat', total: 30, left: () => st.carry && st.carry.heat > 0 ? st.carry.heat * 30 : null, ok: () => !!st.lastWarm, label: '🍲 죽이 식기 전에',
+    miss: '식은 죽 — 그 쪽 군사들 기운이 덜 오른다', who: '부엌 아낙', hurry: '죽이 식어요 — 서두르세요!', relief: '군사 「따뜻하다…!」' });
+  c.clock({ id: 'flag', total: 12, left: () => st.ph === 'trap' ? 12 - (S.cht - st.trapT) : null, ok: () => st.signal != null && st.signal < 11.9, label: '🚩 「물러나라」 깃발',
+    miss: '깃발이 늦다 — 돌아오는 길이 멀어진다', who: '장수', hurry: '전하, 함정입니다! 깃발을!', relief: '장수 「물러난다 — 모두 문으로!」' });
+  c.clock({ id: 'gate', total: 30, left: () => st.ph === 'hold' ? Math.min(30, st.closeAt - S.cht) : null, ok: () => inside() >= RG.length, label: '🚪 문이 닫히기 전에',
+    miss: '문 밖에 남은 군사 — 군사들 기운이 더 크게 준다', who: '장수', hurry: '전하, 문을 더는 열어 둘 수 없습니다!', relief: '장수 「마지막 군사까지 들어왔습니다!」', after: '문은 닫혔다 — 뒤처진 사람은 한참 뒤에야 돌아온다.' });
+  for (const [i, f] of FS.entries()) { const T = 70 + i * 14, lv = () => (st.wT0 != null ? Math.max(0, 1 - (S.cht - st.wT0) / T) : 0);
+    c.clock({ id: 'side_' + f.k, total: T, left: () => (st.ph === 'walls' || st.ph === 'grace') && st.pick === 'half' && !st.vis[f.k] ? lv() * T : null, ok: () => !!st.vis[f.k], label: `🔥 ${f.name} 불가`,
+      miss: `${f.name} 불가가 꺼졌다 — 그 쪽 군사들은 어둠 속에서 임금을 기다렸다`, who: '내관', hurry: `전하, ${f.name} 불가가 사그라듭니다.`, relief: `${f.name} 군사 「전하…! 불이 다시 일어납니다.」` }); }
   ch.bot = { via: () => [P.granary.x - 9, P.granary.z - 14], stable: () => stableP, gran: () => granP, porr: () => porrP, yard: () => yard, drum: () => drumP, flag: () => flagP, gate: () => gateP, pot: () => potP, carry: () => !!st.carry,
     nextDeliv: () => { const f = nextF(st.deliv); return f ? f.pd : null; }, nextVisit: () => { const f = nextF(st.vis); return f ? f.pd : null; }, inside: () => inside() };
 

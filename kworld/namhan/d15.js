@@ -153,7 +153,7 @@ export default function d15(c) {
     if (st.ph === 'watch') st.watchT += dt;
     if (st.clash >= 0 && !st.fallen) { st.clash += dt; for (const d of dust) { d.a += dt * (0.3 + d.k * 0.4); const x = BATTLE[0] + Math.cos(d.a) * d.r, z = BATTLE[1] + Math.sin(d.a) * d.r * 0.6; d.sp.position.set(x, H(x, z) + 3 + d.k * 6 + Math.sin(t * 2 + d.r) * 1.5, z); const s = 10 + d.k * 14; d.sp.scale.set(s, s, 1); d.sp.material.opacity = Math.min(0.75, st.clash / 3) * (0.55 + 0.3 * d.k); }
       A.ours.g.rotation.z = Math.sin(t * 7) * 0.05; A.qing.g.rotation.z = Math.cos(t * 6) * 0.05;
-      if (st.clash > 9) fall(); }
+      if (st.clash > 9 && !st.revOn) { st.revOn = true; c.reveal('먼지 속에 깃발이 엉킨다 — 구원군이 청군을 뚫을까…', '…우리 깃발이 쓰러진다. 구원군은 청군에 막혔다.', fall, { hold: 3.2 }); } }
     if (st.topple != null && st.topple >= 0) { st.topple += dt; const k = Math.min(1.0, st.topple * 0.4); A.ours.g.rotation.z = k; A.ours.g2.rotation.z = -k * 0.8; if (st.topple > 3) st.topple = -1; }
     if (st.fallen && !st.after) for (const d of dust) d.sp.material.opacity = Math.max(0, d.sp.material.opacity - dt * 0.08);
     /* 나간 군사들: 산길로 내려갔다가 나팔에 돌아온다 */
@@ -188,6 +188,9 @@ export default function d15(c) {
     if (st.onWall && !S.scoping && !st.fallen) put(BATTLE[0], H(BATTLE[0], BATTLE[1]) + 14, BATTLE[1], st.clash >= 0 ? '💨 먼지 — 깃발이 엉킨다' : '⛰ 남쪽 고개', st.clash >= 0 ? 'hot' : '');
   };
   ch.mini = (g, k, X, Z) => { if (st.ph === 'flags') for (const f of FL) { if (st.raised[f.k]) continue; g.fillStyle = f.k === 's' ? '#e8a020' : '#3a8ad0'; g.beginPath(); g.arc(X(f.x), Z(f.z), 5, 0, 6.28); g.fill(); } };
+  /* 채우기 3: 전령을 멀리 보기로 따라갈 시간 */
+  c.clock({ id: 'track', total: 19, left: () => st.runT >= 0 && !st.trackEnd ? 19 - st.runT : null, ok: () => !!st.trackDone, label: '🏃 전령이 골짜기로 사라지기 전에',
+    miss: '전령을 놓친다 — 구원군은 길을 모른다(군사들 기운 −2)', who: '장수', hurry: '전하, 전령이 골짜기 끝에 닿습니다!', relief: '장수 「닿았다! 길을 알렸습니다!」' });
   ch.timeK = () => (st.ph === 'flags' ? Math.max(0, 1 - (S.cht - 9.4) / 120) : 1);
 
   ch.assist = (lv) => {

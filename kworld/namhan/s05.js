@@ -199,7 +199,60 @@ export default function s05(c) {
   ch.mini = (g, k, X, Z) => { const dot = (p, col, r = 5) => { g.fillStyle = col; g.beginPath(); g.arc(X(p[0]), Z(p[1]), r, 0, 6.28); g.fill(); };
     dot([EF.x, EF.z], fire.level <= 0.02 ? '#555' : fire.level < 0.3 ? '#e04a2a' : '#f0a030', 4 + fire.level * 4);
     for (const kk in FR) dot([FR[kk].x, FR[kk].z], fc[kk] >= 68 ? '#e04a2a' : '#3a8ad0', 4); for (const q of SP) if (!q.got) dot(q.at, '#8a6440', 3); };
-  ch.bot = { setFc: (k, v) => { fc[k] = v; }, tents: () => [tA, tB], target: () => target(), fire: () => firePad, stack: () => stackP, fc: () => ({ ...fc }), level: () => fire.level, carry: () => st.carry };
+  /* ───── 채우기 3 · 숨죽이는 장면(꾸민 것): 암문 밖 솔가지 몰래 줍기 ─────
+     동쪽 성벽 남쪽 끝 암문 — 성 밖 비탈 가까이에 솔가지 단 셋. 멀리 청 진영의 등불이 천천히 이쪽으로 돌아본다(어둠 6초 → 도는 중 1.4초 → 비춤 3.6초).
+     비출 때 움직이면 👁 눈금이 찬다(눈 더미 · 눈 덮인 바위 곁에 멈추면 차지 않는다). 다 차면 「들켰다」 — 든 솔가지를 떨어뜨리고 암문 안으로 물러난다(말로만 · 다치지 않는다).
+     가만히 오래 있으면 석이 형이 앞장서 천천히 데려온다(솔가지 한 단). 값은 땔감뿐 — 별 · 동무 판정은 그대로. */
+  const { R: RR, wallD: WD } = c, aG = -0.205, rG = RR(aG), wk = (d) => 1 + d / rG;
+  const sn = { out: false, eye: 0, cyc: 0, lamp: 'dark', got: 0, caught: 0, help: 0, carry: 0, idle: 0, tw: [] };
+  st.sn = sn;
+  const gIn = ringAt(aG, wk(-3.6)), gOut = ringAt(aG, wk(3.8)), lampAt = ringAt(aG + 0.02, wk(40));
+  pad('gIn', gIn[0], gIn[1], 0x8ad0ff, 1.8); pad('gOut', gOut[0], gOut[1], 0x8ad0ff, 1.8);
+  fort.put('nh_rock_snow', ...ringAt(aG + 0.012, wk(-1.4)), 0.4, 0.8, [1.0, 0.6, 0.8, 0xd8dce4]);
+  const COV = [[aG - 0.022, 7.5], [aG + 0.018, 10.5], [aG - 0.006, 14]].map(([a, d], i) => { const p = ringAt(a, wk(d)); fort.put(i === 1 ? 'nh_drift' : 'nh_rock_snow', p[0], p[1], i * 1.7, 1.25, [1.6, 0.9, 1.2, 0xe4e8f0]); return p; });
+  COV.forEach((p, i) => { const q = ringAt(aG + [-0.022, 0.018, -0.006][i] + 0.006, wk([7.5, 10.5, 14][i] + 0.4)); const m = fort.put('nh_pine_twigs', q[0], q[1], i * 2.1, 0.9, [0.9, 0.35, 0.5, 0x5a4026]); sn.tw.push({ at: q, m, got: false }); pad('tw' + i, q[0], q[1], 0xffcf4d, 1.5); });
+  const lampG = glow(scene, lampAt[0], H(lampAt[0], lampAt[1]) + 2.4, lampAt[1], 3.2, 0xffb060), lampG2 = glow(scene, lampAt[0] + 6, H(lampAt[0] + 6, lampAt[1] - 4) + 2.4, lampAt[1] - 4, 2.2, 0xffa050);
+  const lampL = new THREE.PointLight(0xffb060, 0, 30, 1.5); lampL.position.set((gOut[0] + lampAt[0]) / 2, H(gOut[0], gOut[1]) + 6, (gOut[1] + lampAt[1]) / 2); scene.add(lampL); lights.push(lampL);
+  const covered = () => COV.some((p) => Math.hypot(S.px - p[0], S.pz - p[1]) < 2.6);
+  function goOut() { if (sn.out || st.ph !== 'night') return; sn.out = true; sn.eye = 0; sn.idle = 0; sn.t = 0; S.px = gOut[0]; S.pz = gOut[1]; SFX.door();
+    say('암문 밖 — 멀리 청 진영의 등불이 이쪽을 볼 때는 멈춘다', 'sn0', 3.4); ppl.talk(seok, '…등불이 돌면 바위 곁에 엎드려.', 2.6); }
+  function goIn(why) { sn.out = false; S.px = gIn[0]; S.pz = gIn[1]; SFX.door(); sn.carry = 0; if (why === 'ok' && sn.got) say(`솔가지 ${sn.got}단 — 아무도 모르게 들어왔다`, 'sn1', 3); }
+  function caughtS() { sn.caught++; const lost = sn.carry; st.carry = Math.max(0, st.carry - lost); drawArm(); for (const t of sn.tw) if (t.got && t.lost == null && lost > 0 && t.inArm) { t.got = false; t.inArm = false; if (t.m) t.m.visible = true; } sn.got -= lost; sn.carry = 0; sn.eye = 0;
+    SFX.bad(); c.beat('miss', { id: 'sn', miss: lost ? `들켰다 — 솔가지 ${lost}단을 떨어뜨렸다` : '들켰다', after: '암문 안으로 물러났다. 그 사이 불이 줄었다.' }); S.frozen = true; later(1.6, () => { S.frozen = false; goIn('caught'); }); }
+  function pickT(i) { const t = sn.tw[i]; if (t.got || st.carry >= 2) return; t.got = true; t.inArm = true; if (t.m) t.m.visible = false; sn.got++; sn.carry++; st.carry++; drawArm(); SFX.wood(); }
+  function snTick(dt) {
+    if (st.ph !== 'night') { if (sn.out) goIn('end'); lampL.intensity = 0; return; }
+    sn.cyc = (sn.cyc + dt) % 11; sn.lamp = sn.cyc < 6 ? 'dark' : sn.cyc < 7.4 ? 'turn' : 'lit';
+    const on = sn.lamp === 'lit' ? 1 : sn.lamp === 'turn' ? (sn.cyc - 6) / 1.4 * 0.5 : 0; lampG.scale.setScalar(3.2 + on * 5); lampG2.scale.setScalar(2.2 + on * 2); lampL.intensity = sn.out ? on * 9 : 0;
+    if (!sn.out || S.frozen) return;
+    sn.t = (sn.t || 0) + dt;
+    if (sn.lamp === 'lit' && !covered()) sn.eye += dt * (S.moving ? 0.5 : 0.07); else sn.eye = Math.max(0, sn.eye - dt * 0.12);
+    if (sn.eye >= 1) { caughtS(); return; }
+    if (S.moving) sn.idle = 0; else { sn.idle += dt; if (sn.idle > 14 && !sn.help) { sn.help = 1; S.tags.s05sneakHelp = 1; ppl.talk(seok, '막동아… 내 뒤로. 천천히.', 2.6); later(2.8, () => { if (!sn.out) return; const t = sn.tw.findIndex((q) => !q.got); if (t >= 0 && sn.carry === 0) pickT(t); for (const q of sn.tw) q.inArm = false; say('석이 형이 앞장서 천천히 데려왔다 — 솔가지 한 단', 'snh', 3); goIn('ok'); }); } }
+    S.tension = Math.max(S.tension, Math.min(0.7, sn.eye * 0.7 + (sn.lamp === 'lit' ? 0.2 : 0)));
+    const g = document.getElementById('gauge'); if (g) { g.querySelector('.fl').textContent = `👁 눈길 ${'▮'.repeat(Math.ceil(sn.eye * 5))}${'▯'.repeat(5 - Math.ceil(sn.eye * 5))} · 🏮 ${sn.lamp === 'lit' ? '등불이 이쪽을 본다 — 멈춰!' : sn.lamp === 'turn' ? '등불이 돈다…' : '어둡다 — 지금!'} · 🌿 ${sn.carry}단`; if (sn.eye > 0.5 || sn.lamp === 'lit') g.className = 'gauge hot'; } }
+  const job0 = ch.job; ch.job = () => {
+    if (st.ph !== 'night' || S.frozen) return null;
+    if (!sn.out && near('gIn', 2.4) && sn.got < 2) return { key: 'gIn', label: '🕳 암문으로 몰래 나간다', need: 0.8, fn: goOut };
+    if (sn.out) { for (let i = 0; i < 3; i++) if (!sn.tw[i].got && st.carry < 2 && near('tw' + i, 2.2)) return { key: 'tw' + i, label: '🌿 솔가지 단을 줍는다', need: 0.9, fn: () => pickT(i) };
+      if (near('gOut', 2.4) && (sn.carry > 0 || sn.t > 6)) return { key: 'gOut', label: '🕳 암문으로 돌아온다', need: 0.6, fn: () => { for (const q of sn.tw) q.inArm = false; goIn('ok'); } }; return null; }
+    return job0(); };
+  const tasks0 = ch.tasks; ch.tasks = () => { const L = tasks0(), nx = sn.tw.find((q) => !q.got);
+    L.push({ id: 'sneak', t: '(해도 되고 안 해도 된다) 암문 밖 솔가지 — 몰래 줍기', req: false, done: () => sn.got >= 2 && !sn.out, gone: () => st.ph !== 'night' && sn.got < 2, can: () => st.ph === 'night',
+      at: () => (st.ph !== 'night' ? null : !sn.out ? gIn : st.carry >= 2 || !nx ? gOut : nx.at), how: () => (!sn.out ? '동쪽 성벽 남쪽 끝 파란 고리 — 암문' : '🏮 등불이 이쪽을 보면 바위 · 눈 더미 곁에 멈춘다 — 어두울 때 움직인다'), tag: () => (sn.out ? `🌿 솔가지 ${sn.carry}` : '🕳 암문') });
+    if (sn.out) L[0] = { ...L[0], at: () => (st.carry >= 2 || !nx ? gOut : nx.at), how: () => '🏮 등불이 이쪽을 보면 멈춘다 — 다 주웠으면 암문(파란 고리)으로', tag: () => '🕳 암문 밖' };
+    return L; };
+  const update0 = ch.update; ch.update = (dt) => { update0(dt); snTick(dt);
+    pads.gIn.m.visible = st.ph === 'night' && !sn.out && sn.got < 2; pads.gOut.m.visible = sn.out; sn.tw.forEach((q, i) => { pads['tw' + i].m.visible = sn.out && !q.got && st.carry < 2; }); };
+  const tags0 = ch.tags; ch.tags = (put) => { tags0(put); if (st.ph !== 'night') return;
+    if (sn.out || Math.hypot(S.px - gIn[0], S.pz - gIn[1]) < 30) put(lampAt[0], H(lampAt[0], lampAt[1]) + 4, lampAt[1], sn.lamp === 'lit' ? '🏮 청 진영 등불 — 이쪽을 본다' : '🏮 청 진영 등불', sn.lamp === 'lit' ? 'hot' : '');
+    if (sn.out) put(S.px, H(S.px, S.pz) + 2.6, S.pz, covered() ? '🪨 숨었다' : `👁 ${Math.round(sn.eye * 100)}%`, covered() ? 'good' : sn.eye > 0.4 ? 'hot' : '');
+    else if (Math.hypot(S.px - gIn[0], S.pz - gIn[1]) < 25 && sn.got < 2) put(gIn[0], H(gIn[0], gIn[1]) + 2.2, gIn[1], '🕳 암문'); };
+  const assist0 = ch.assist; ch.assist = (lv) => { if (sn.out) { if (lv === 1) ppl.talk(seok, '등불이 돌 때는 멈춰라. 어두우면 가.', 2.6); else { for (const q of sn.tw) q.inArm = false; say('석이 형이 앞장서 데려왔다', 'sna', 2.6); goIn('ok'); } return; } assist0(lv); };
+  /* 동쪽 불 시계(꺼지기 전에) — 넣으면 다시 찬다 */
+  c.clock({ id: 'fire5', total: LEAN ? 80 : 95, refill: true, left: () => (st.ph === 'night' && !S.frozen ? fire.level * (LEAN ? 80 : 95) / (1 + 0.4 * Math.max(0, Math.sin(st.nightT * 0.13))) : null), ok: () => fire.level > 0.02, label: '🔥 동쪽 불이 꺼지기 전에',
+    miss: '불이 꺼지면 — 동무들이 빨리 언다', who: '강 포수', hurry: '불이 꺼져 간다! 탈 것!', relief: '돌쇠 「불이 살았다!」' });
+  ch.bot = { setFc: (k, v) => { fc[k] = v; }, tents: () => [tA, tB], target: () => target(), fire: () => firePad, stack: () => stackP, fc: () => ({ ...fc }), level: () => fire.level, carry: () => st.carry, sn: () => sn, gIn: () => gIn, gOut: () => gOut, cov: () => COV, tw: () => sn.tw.map((q) => ({ at: q.at, got: q.got })) };
 
   /* ───── 새벽 · 끝 ───── */
   function dawn() { if (st.ph !== 'night') return; st.ph = 'dawn'; S.frozen = true; S.tension = 0; gauge(false); SFX.gong();
@@ -209,7 +262,7 @@ export default function s05(c) {
   function finish() {
     if (st.done) return; st.done = true; st.ph = 'end'; S.frozen = false; gauge(false);
     const kept = st.outT < 8, B = S.v.bond || {}, frost = Object.keys(st.frost);
-    S.tags.s05 = { lean: LEAN ? 1 : 0, out: Math.round(st.outT), doze: st.doze, frost, share: st.share || '', found: S.tags.s05found || 0 };
+    S.tags.s05 = { lean: LEAN ? 1 : 0, out: Math.round(st.outT), doze: st.doze, frost, share: st.share || '', found: S.tags.s05found || 0, sneak: { got: sn.got, caught: sn.caught, help: sn.help } };
     if (st.frost.seok) S.tags.frLine = { ...(S.tags.frLine || {}), seok: '닷새째 밤 발이 얼어 절뚝인다' };
     const kTxt = (({ robe: '임금이 옷과 이불을 군사들에게 내줌', house: '빈 집을 헐어 땔감으로', endure: '「참으라」고만 함' })[D5]) + (LEAN ? ' · 동쪽 불은 꺼진 쪽' : '');
     const mTxt = (kept ? '동쪽 불을 새벽까지 지켰다' : st.outT > 40 ? (st.visits >= 2 ? '불이 오래 꺼져 동무들 곁을 돌며 버텼다' : '불이 오래 꺼져 밤새 떨었다') : '불이 몇 번 꺼졌지만 다시 살렸다') + (st.frost.seok ? ' · 석이 형 발이 얼었다' : '') + (D5 === 'robe' ? ` · 임금의 이불을 ${({ seok: '석이 형과', dol: '돌쇠와', me: '혼자' })[st.share] || ''} 덮었다` : '');
@@ -218,7 +271,7 @@ export default function s05(c) {
     const head = kept && !frost.length ? '동쪽 불이 새벽까지 탔다' : st.frost.seok ? '석이 형 발이 얼었다' : kept ? '불은 지켰다' : '긴 밤 — 그래도 새벽이 왔다';
     endChapter({ head, v0, t0,
       marks: [{ t: kept ? '동쪽 불을 지켰다' : `불이 꺼진 시간 ${Math.round(st.outT)}초`, ok: kept }, { t: frost.length ? '석이 형 발이 얼었다' : '아무도 얼지 않았다', ok: !frost.length }, { t: `동무를 깨운 번 ${st.visits}`, ok: st.visits >= 3 }, { t: `깜빡 졸음 ${st.doze}번`, ok: st.doze === 0 }],
-      lines: [`군관 — 「명령이 내려왔다. ${({ robe: '임금께서 당신 옷과 이불을 내리셨다', house: '골목 빈 집을 헐어 땔감으로 쓴다', endure: '참으라 하신다' })[D5]}.」`,
+      lines: [...(sn.got || sn.caught ? [`암문 밖 비탈 — 청 진영 등불이 돌 때마다 눈 위에 멈췄다. 솔가지 ${sn.got}단${sn.caught ? ` · 들킨 번 ${sn.caught}` : ''}${sn.help ? ' · 석이 형이 앞장섰다' : ''}.`] : []), `군관 — 「명령이 내려왔다. ${({ robe: '임금께서 당신 옷과 이불을 내리셨다', house: '골목 빈 집을 헐어 땔감으로 쓴다', endure: '참으라 하신다' })[D5]}.」`,
         D5 === 'robe' ? `내관이 임금의 이불을 들고 와 막동이 어깨를 감쌌다. ${({ seok: '석이 형과 함께 덮었다.', dol: '돌쇠와 함께 덮었다.', me: '혼자 덮었다.' })[st.share] || ''}` : D5 === 'house' ? '헐린 집에서 나온 땔감이 왔다. 「그 집 사람들은 어디서 자나」 — 석이 형이 중얼거렸다.' : '「참으라」 — 그 말뿐이었다. 돌쇠가 투덜거렸다.',
         LEAN ? `동쪽 불은 임금의 밤에 꺼진 불 가운데 하나였다 — 땔감이 오지 않아 군막 둘레에서 탈 것 ${S.tags.s05found || 0}개를 찾았다.` : '동쪽 불에는 땔감 단이 쌓여 있었다. 불 곁은 따뜻했지만 졸음과 싸웠다.',
         `${mTxt}.${st.frost.seok ? ' 석이 형은 맨 끝 보초 자리를 끝까지 비우지 않았다.' : ''}`],

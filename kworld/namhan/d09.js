@@ -160,7 +160,7 @@ export default function d09(c) {
     choose('격문을 누구에게 맡길까?', [
       { ic: '🧒', t: '막동이가 손을 든다', s: '열일곱 살 · 산 골짜기 길을 안다', gain: '골짜기로 숨어 가 틈이 넓다 · 동쪽 군사들 기운 +4', loss: '어린 군사를 위험한 길로 · 걸음이 조금 느리다', fn: () => pick9('mak') },
       { ic: '🏃', t: '날랜 전령 하나', s: '발 빠른 군사', gain: '빨리 빠져나간다', loss: '골짜기 길이 낯설다 — 틈이 좁다', fn: () => pick9('run') },
-      { ic: '👥', t: '둘 다 보낸다', s: '막동이와 전령이 따로 — 하나라도 닿으면', gain: '하나라도 빠져나갈 수 있다', loss: '둘이 움직이면 눈에 잘 띈다 · 둘 다 위험하다', fn: () => pick9('two') }], '서쪽 성벽 암문 — 청 순찰 횃불 무리가 성 밖 비탈 길을 돈다', { timer: 40, onTimeout: () => pick9('run') }); }
+      { ic: '👥', t: '둘 다 보낸다', s: '막동이와 전령이 따로 — 하나라도 닿으면', gain: '하나라도 빠져나갈 수 있다', loss: '둘이 움직이면 눈에 잘 띈다 · 둘 다 위험하다', fn: () => pick9('two') }], '서쪽 성벽 암문 — 청 순찰 횃불 무리가 성 밖 비탈 길을 돈다', { timer: 40, miss: '정하지 못하면 날랜 전령 하나만 간다', onTimeout: () => pick9('run') }); }
   function pick9(k) { if (st.who) return; st.who = k; S.tags.d9 = k; c.meet('gyeok'); S.frozen = false; st.ph = 'go';
     if (k === 'two') runner.delay = 0.9;
     if (k !== 'run') { val('mor', { e: 4 }, '막동이가 손을 들었다'); ppl.talk(mak, '꼭 전하겠습니다!', 2.4); } else ppl.talk(runner, '바람처럼 다녀오겠습니다!', 2.4);
@@ -195,8 +195,8 @@ export default function d09(c) {
     if (any) { st.result = st.tryN === 1 ? 'ok' : 'late'; st.ph = 'end'; SFX.good();
       const back = T.filter((m) => m.state === 'back');
       say(back.length ? `${back[0] === mak ? '막동이' : '전령'}는 돌아왔지만 — ${back[0] === mak ? '전령' : '막동이'}가 골짜기로 사라졌다` : `${T.length > 1 ? '막동이와 전령이' : T[0] === mak ? '막동이가' : '전령이'} 어둠 속 골짜기로 사라졌다`, 'gone', 3.2);
-      later(1.6, blink); return; }
-    if (st.tryN === 1) { st.tryN = 2; st.tryT = 0; st.hinted = false; SFX.bad();
+      later(0.4, () => c.reveal('먼 산등성이 — 등불이 깜박일까…', '하나… 둘… 셋! 빠져나갔다.', blink)); return; }
+    if (st.tryN === 1) { st.tryN = 2; st.tryT = 0; st.hinted = false; SFX.bad(); c.reveal('먼 산등성이 — 등불이 깜박일까…', '…깜박이지 않는다. 횃불이 너무 가까웠다.', null, { hold: 2.4 });
       say('횃불이 너무 가까웠다 — 바위 뒤에 엎드렸다가 암문으로 돌아왔다', 'bk1', 3.4);
       later(3.6, () => cmd('내관', '전하, 동트기 전에 — 한 번 더 할 수 있습니다.', 3));
       c.setLight({ sky: [0x101830, 0x34446a, 0x9aa4c4, [-0.3, 0.15, 0.6], 0.14], hemi: [0x46506e, 0.7, 0x1e2230] }); return; }
@@ -270,6 +270,11 @@ export default function d09(c) {
   };
   ch.mini = (g, k, X, Z) => { for (const p of pat) { if (!p.m.visible) continue; g.fillStyle = '#e04a2a'; g.beginPath(); g.arc(X(p.x), Z(p.z), 3, 0, 6.28); g.fill(); } const gp = at(1.0); g.fillStyle = '#222'; g.fillRect(X(gp[0]) - 3, Z(gp[1]) - 3, 6, 6); if (st.ph === 'go') { g.fillStyle = '#e8a020'; g.beginPath(); g.arc(X(WP[0]), Z(WP[1]), 5, 0, 6.28); g.fill(); } };
   ch.timeK = () => (st.ph === 'watch' ? Math.max(0, 1 - st.tryT / TRY_T) : 1);
+  /* 채우기 3: 붓 시간 · 「지금!」을 고를 시간 */
+  c.clock({ id: 'ink', total: WRITE_T, left: () => st.ph === 'write' && !st.inked && !st.autoInking ? WRITE_T - st.wT : null, ok: () => !st.autoInk, label: '🖌 먹이 마르기 전에',
+    miss: '내 손 글씨 — 내관이 대신 받아 적는다', who: '내관', hurry: '전하, 먹이 마릅니다 — 반짝이는 점을 이어 주시지요.', relief: '내관 「힘 있는 글씨입니다!」' });
+  c.clock({ id: 'sig', total: TRY_T, left: () => st.ph === 'watch' && !st.running ? TRY_T - st.tryT : null, ok: () => !st.autoSig, label: () => st.tryN === 1 ? '🏮 첫 신호' : '🏮 마지막 신호',
+    miss: '「지금!」을 고를 틈 — 내관이 대신 등불을 흔든다', who: '내관', hurry: '전하, 동이 트기 전에 신호를…!', relief: '장수 「지금이다 — 암문을 열어라!」' });
   ch.th = th; ch.farL = farL; ch.topY = topY; ch.ringAt = ringAt; ch.H = H; ch.ink = (n = 1) => inkTo(st.ink + n); ch.dots = dots.length; ch.signal = signal; ch.nearest = () => nearest(st.pt); ch.K = K; ch.WP = WP;
 
   ch.assist = (lv) => {

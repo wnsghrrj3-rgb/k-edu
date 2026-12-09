@@ -4,7 +4,7 @@
    카드: 싸우자고 한 신하들을 보낸다 · 보내지 않는다 · 답을 늦추는 편지로 시간을 번다 → 밤, 북쪽 성벽에서 적의 불을 본다 — 어린 군사의 물음.
    넘기는 값: d29 · pulls · envoySeen · d29ans. 한 줄 가운데 슬래시 두 개 주석 금지. */
 export default function d29(c) {
-  const { S, THREE, scene, say, cmd, val, pad, pads, ppl, choose, SFX, GATES, PLACES, CAMPS, later, endChapter, H, fort, ART, art, glow, ringAt, WALL_H, avg } = c;
+  const { S, THREE, scene, say, cmd, val, pad, pads, ppl, choose, SFX, GATES, PLACES, CAMPS, later, endChapter, H, fort, ART, art, glow, ringAt, WALL_H, avg, torchField } = c;
   const P = PLACES, v0 = JSON.parse(JSON.stringify(S.v)), t0 = JSON.parse(JSON.stringify(S.tags)), CYC = 2.4, WIN = 1.35;
   const ch = { title: '답장', place: '북문 · 행궁 앞마당', when: '스무아흐레째 · 흐린 낮', goal: '청나라의 답장을 받아 읽고 — 어떻게 답할지 정한다', len: 260, idle: '' };
   const st = { ph: 'walk', heard: {}, seen: false, pulls: 0, beat: 0, chose: false, ans: null, done: false, t: 0, lastWin: -1 };
@@ -33,6 +33,12 @@ export default function d29(c) {
   setBasket(0);
   /* 밤의 적 불(진영마다) */
   const campFires = [];
+  /* 채우기 3 · 밤의 낌새(꾸민 것): 북쪽 비탈을 오르는 횃불 한 줄 — 임금은 싸우지 않는다. 봉화를 올려 성벽 군사들을 깨우면 횃불이 물러간다 */
+  const RAID = 40, bcn = ringAt(G.ang - 0.13, 0.95), RN = 14; pad('beacon', bcn[0], bcn[1], 0xff9a4d, 2.2);
+  const raidT = torchField(scene, Array.from({ length: RN }, () => [0, 0]), { size: 2.6 }); raidT.show(0);
+  const rj = Array.from({ length: RN }, (_, i) => [((i % 7) - 3) * 0.011, Math.floor(i / 7) * 0.05 + (i % 3) * 0.012]);
+  const raidR = (k) => 1.78 - 0.5 * k, raidFront = (k) => ringAt(G.ang + 0.02, raidR(k));
+  function raidAt(k) { const r = raidR(k); for (let i = 0; i < RN; i++) { const [x, z] = ringAt(G.ang + 0.02 + rj[i][0], r + rj[i][1]); raidT.move(i, x, z); } }
 
   /* ───── 사람 ───── */
   const nae = ppl.cast('nae', S.px - 1.4, S.pz + 1.4, 0); nae.quiet = true; nae.speed = 5.4;
@@ -51,12 +57,13 @@ export default function d29(c) {
     later(4.4, () => { S.frozen = false; say('북문으로 — 성벽 위에서 사신을 본다', 'w0', 3); });
   };
   ch.assist = (lv) => {
-    if (lv === 1) { cmd('내관', st.ph === 'walk' ? '전하, 북문으로 가시지요.' : st.ph === 'look' ? '전하, 성문 위에 서서 성 밖을 내려다보십시오.' : st.ph === 'pull' ? '전하, 「영!」 소리에 맞춰 줄 곁에 서 계십시오.' : st.ph === 'carry' ? '전하, 대신들이 행궁 앞에서 기다립니다.' : st.ph === 'night' ? '전하, 북쪽 성벽에 군사들이 있습니다.' : '전하…', 3); return; }
+    if (lv === 1) { cmd('내관', st.ph === 'walk' ? '전하, 북문으로 가시지요.' : st.ph === 'look' ? '전하, 성문 위에 서서 성 밖을 내려다보십시오.' : st.ph === 'pull' ? '전하, 「영!」 소리에 맞춰 줄 곁에 서 계십시오.' : st.ph === 'carry' ? '전하, 대신들이 행궁 앞에서 기다립니다.' : st.ph === 'night' ? '전하, 북쪽 성벽에 군사들이 있습니다.' : st.ph === 'raid' ? '전하, 봉화대로 — 주황 고리입니다!' : '전하…', 3); return; }
     if (st.ph === 'walk') { S.px = gate[0]; S.pz = gate[1]; say('내관이 북문으로 모셨다', 'as1', 2.4); atGate(); return; }
     if (st.ph === 'look') { seeEnvoy(true); return; }
     if (st.ph === 'pull') { val('mor', -2, '임금이 줄을 잡지 않았다'); say('군사들이 저희끼리 줄을 끌어 올렸다', 'as3', 2.6); st.pulls = 3; S.tags.pullHelp = 1; pulled(); return; }
     if (st.ph === 'carry') { S.px = yard[0]; S.pz = yard[1] + 1; council(); return; }
     if (st.ph === 'night') { S.px = wallIn[0]; S.pz = wallIn[1]; nightTalk(); }
+    if (st.ph === 'raid') light('mak');
   };
 
   /* ───── 북문: 사신 보기 ───── */
@@ -112,7 +119,17 @@ export default function d29(c) {
     if (k === 'promise') { val('mor', 3, '임금의 약속'); ppl.talk(young, '네! 꼭이요!', 2.6); }
     if (k === 'quiet') { ppl.talk(young, '……', 2); }
     if (k === 'honest') { val('folk', 2, '임금이 솔직했다'); ppl.talk(young, '…네. 함께 버티겠습니다.', 3); }
-    later(3.4, finish); }
+    later(3.4, startRaid); }
+  /* 봉화대 둘레 · 북쪽 비탈의 나무를 이 밤만 숨긴다(카메라가 숲에 가리지 않게 · 끝나면 되돌린다) */
+  const treesOff = [];
+  function clearTrees() { const M = new THREE.Matrix4(), v = new THREE.Vector3();
+    scene.traverse((o) => { if (!o.isBatchedMesh) return; const n = o.instanceCount != null ? o.instanceCount : (o._instanceInfo || []).length; for (let i = 0; i < n; i++) { try { if (!o.getVisibleAt(i)) continue; o.getMatrixAt(i, M); } catch (e) { continue; } v.setFromMatrixPosition(M); if (Math.hypot(v.x - bcn[0], v.z - bcn[1]) < 13) { o.setVisibleAt(i, false); treesOff.push([o, i]); } } }); }
+  function startRaid() { if (st.ph !== 'night' || st.raidOn) return; st.raidOn = true; try { clearTrees(); } catch (e) { console.warn('trees', e); } st.ph = 'raid'; st.raidT = 0; st.rk = 0; S.frozen = false; raidAt(0); raidT.show(RN); SFX.horn();
+    ppl.talk(young, '전하, 저기! 북쪽 비탈에 횃불이 올라옵니다!', 3); young.tx = bcn[0] - 1.6; young.tz = bcn[1] + 1.2;
+    later(2.4, () => say('봉화대(주황 고리)에 불을 올려 북쪽 성벽 군사들을 깨운다 — 횃불이 성벽에 닿기 전에', 'rd0', 3.6)); }
+  function light(who) { if (st.lit || st.raidMiss || st.ph !== 'raid') return; st.lit = who; S.tags.d29fire = who; st.litK = st.rk; c.makeFire(bcn[0], bcn[1], { s: 1.3 }); SFX.fire(); SFX.drum(0.6);
+    cmd('장수', '봉화다! — 북쪽 성벽, 모두 일어나라!', 3); if (who === 'mak') ppl.talk(young, '제가 올렸습니다! 다들 깼어요!', 2.6); later(4.6, finish); }
+  function raidMissed() { if (st.lit || st.raidMiss) return; st.raidMiss = true; S.tags.d29fire = 'late'; st.litK = st.rk; val('mor', { n: -2 }, '북쪽 군사들이 늦게 깼다'); cmd('장수', '…횃불이 성벽 밑까지 왔다가 물러갑니다. 북쪽 군사들이 밤새 떨었습니다.', 3.6); later(4.6, finish); }
 
   /* ───── 할 일 ───── */
   const near = (k, r = 2.6) => pads[k] && Math.hypot(S.px - pads[k].x, S.pz - pads[k].z) < r;
@@ -123,7 +140,8 @@ export default function d29(c) {
     { id: 'look', t: '성벽 위에서 사신의 깃발을 본다', req: true, done: () => st.seen, at: () => st.ph === 'look' ? gate : null, how: '성문 곁 노란 고리에 가만히 서서 — 성 밖을 본다', tag: '🚩 사신', wait: st.ph === 'walk' },
     { id: 'pull', t: '줄 바구니를 끌어 올린다', req: true, done: () => st.pulls >= 3, at: () => st.ph === 'pull' ? rope : null, how: () => `줄 곁 노란 고리 — 「영!」 소리가 나는 동안 가만히 서기 (${st.pulls}/3)`, tag: () => inWin() ? '💪 영!' : '… 차!', n: () => [st.pulls, 3], wait: !st.seen || st.ph === 'look' },
     { id: 'council', t: '행궁 앞마당에서 답장을 읽는다', req: true, done: () => st.chose, at: () => st.ph === 'carry' ? yard : null, how: '대신들이 기다린다 — 노란 고리', tag: '🏛 행궁 앞마당', wait: !['carry'].includes(st.ph) },
-    { id: 'night', t: '밤 — 북쪽 성벽의 군사들', req: true, done: () => !!S.tags.d29ans, at: () => st.ph === 'night' && !st.talked ? wallIn : null, how: '북쪽 성벽 노란 고리에 가만히 서기', tag: '🌙 북쪽 성벽', wait: st.ph !== 'night' || st.talked }];
+    { id: 'night', t: '밤 — 북쪽 성벽의 군사들', req: true, done: () => !!S.tags.d29ans, at: () => st.ph === 'night' && !st.talked ? wallIn : null, how: '북쪽 성벽 노란 고리에 가만히 서기', tag: '🌙 북쪽 성벽', wait: st.ph !== 'night' || st.talked },
+    ...(st.raidOn ? [{ id: 'beacon', t: '봉화를 올려 북쪽 성벽을 깨운다', req: true, done: () => !!st.lit || !!st.raidMiss, at: () => st.ph === 'raid' && !st.lit && !st.raidMiss ? bcn : null, how: '주황 고리에 가만히 서기 — 횃불이 성벽에 닿기 전에', tag: '🔥 봉화대' }] : [])];
   ch.job = () => {
     if (st.ph === 'walk') {
       if (near('gate', 2.6)) return { key: 'gate', label: '🚪 북문 성벽에 오른다', need: 0.8, fn: atGate };
@@ -134,6 +152,7 @@ export default function d29(c) {
     if (st.ph === 'pull' && near('rope', 2.6) && inWin() && Math.floor(st.beat / CYC) !== st.lastWin) return { key: 'pull' + Math.floor(st.beat / CYC), label: '💪 영— 차!', need: 0.7, fn: pullOnce };
     if (st.ph === 'carry' && near('council', 2.8)) return { key: 'cc', label: '🏛 답장을 펼친다', need: 0.6, fn: council };
     if (st.ph === 'night' && !st.talked && near('nwall', 2.6)) return { key: 'nw', label: '🌙 성벽 위에 선다', need: 0.8, fn: nightTalk };
+    if (st.ph === 'raid' && !st.lit && !st.raidMiss && near('beacon', 2.6)) return { key: 'bcn', label: '🔥 봉화를 올린다', need: 1.2, fn: () => light('me') };
     return null; };
 
   function gauge(on) { const g = document.getElementById('gauge'); if (g) { g.style.display = on ? 'block' : 'none'; if (!on) g.className = 'gauge'; } }
@@ -146,12 +165,18 @@ export default function d29(c) {
       for (const p of pullers) p.pose = inWin() && near('rope') ? 'bent' : 'stand'; }
     pads.gate.m.visible = st.ph === 'walk'; pads.mur.m.visible = st.ph === 'walk' && !st.heard.mur; pads.gr.m.visible = st.ph === 'walk' && !st.heard.gr;
     pads.rope.m.visible = st.ph === 'pull'; pads.council.m.visible = st.ph === 'carry'; pads.nwall.m.visible = st.ph === 'night' && !st.talked;
+    pads.beacon.m.visible = st.ph === 'raid' && !st.lit && !st.raidMiss;
+    if (st.raidOn) { if (st.ph === 'raid' && !st.lit && !st.raidMiss) { st.raidT += dt; st.rk = Math.min(1, st.raidT / RAID); raidAt(st.rk);
+        if (st.raidT > RAID * 0.7 && (S.idleT || 0) > 6) light('mak');   /* 가만히 있으면 막동이가 천천히 대신 올린다(가운데 결과) */
+        if (st.raidT >= RAID) raidMissed(); }
+      else if (st.litK != null) { st.litK = Math.max(-0.4, st.litK - dt * 0.05); raidAt(st.litK); raidT.show(Math.max(0, Math.round(RN * (1 + st.litK * 2)))); } }
   };
   const cRope = ringAt(G.ang + 0.06, 0.86), campN = [...CAMPS].sort((a, b) => Math.hypot(a.x - G.x, a.z - G.z) - Math.hypot(b.x - G.x, b.z - G.z))[0];
   ch.cine = () => {
     if (st.lookC > 0) return { pos: [lookFrom[0], lookY, lookFrom[1]], look: [envoy[0], eY + 1.4, envoy[1]], fov: 55 };
     if (st.ph === 'council' && !st.chose) return { pos: [X + 1.5, H(X, Z + 17) + 3, Z + 27], look: [X, H(X, Z + 17) + 1.5, Z + 17.4], fov: 46 };
     if (st.ph === 'night' && st.talked && !S.tags.d29ans) { const b = ringAt(G.ang - 0.06, 0.975); return { pos: [b[0], H(b[0], b[1]) + WALL_H + 5, b[1]], look: [campN.x, H(campN.x, campN.z) + 4, campN.z], fov: 50 }; }
+    if (st.ph === 'raid' && st.raidT < 3.2) { const b = ringAt(G.ang - 0.04, 0.975), f = raidFront(st.rk); return { pos: [b[0], H(b[0], b[1]) + WALL_H + 6, b[1]], look: [f[0], H(f[0], f[1]) + 2, f[1]], fov: 46 }; }
     if (st.ph === 'carry' && st.t < 2.4) return { pos: [cRope[0], H(cRope[0], cRope[1]) + 7, cRope[1]], look: [bk.position.x, bk.position.y, bk.position.z], fov: 50 };
     return null; };
   ch.tags = (put) => {
@@ -161,25 +186,29 @@ export default function d29(c) {
   };
   ch.mini = (g, k, MX, MZ) => { const dot = (p, col) => { g.fillStyle = col; g.beginPath(); g.arc(MX(p[0]), MZ(p[1]), 5, 0, 6.28); g.fill(); };
     if (st.ph === 'walk' || st.ph === 'look') { dot(gate, '#e8a020'); dot(envoy, '#c8a84a'); } if (st.ph === 'pull') dot(rope, '#e8a020'); if (st.ph === 'carry') dot(yard, '#e8a020'); if (st.ph === 'night') dot(wallIn, '#e8a020'); };
-  ch.bot = { win: () => inWin(), rope: () => rope, gate: () => gate, yard: () => yard, wall: () => wallIn, };
+  ch.bot = { win: () => inWin(), rope: () => rope, gate: () => gate, yard: () => yard, wall: () => wallIn, beacon: () => bcn };
+  c.clock({ id: 'raid', total: RAID, left: () => st.ph === 'raid' && !st.lit && !st.raidMiss ? RAID - st.raidT : null, ok: () => !!st.lit, label: '🔥 봉화',
+    miss: '북쪽 군사들이 늦게 깬다(북쪽 기운 −2)', who: '막동이', hurry: '전하, 횃불이 성벽 가까이 왔어요! 봉화를!', relief: '막동이 「불이 올랐다! 다들 깼어요!」', after: '횃불은 성벽 밑까지 왔다가 물러갔다.' });
+  c.approach({ label: '청 횃불 줄', icon: '🔥', d: () => st.ph === 'raid' && !st.lit && !st.raidMiss ? Math.max(0, (raidR(st.rk) - 1.04) * c.R(G.ang)) : null, x: () => raidFront(st.rk)[0], z: () => raidFront(st.rk)[1], hot: 40 });
 
   function finish() {
     if (st.done) return; st.done = true; st.ph = 'end'; S.frozen = false; gauge(false);
     const k = S.tags.d29, V = S.v, kimD = S.tags.d25 === 'kim';
     const head = k === 'send' ? '싸우자던 신하들이 성을 나섰다' : k === 'refuse' ? '신하를 내주지 않았다' : '답을 늦추었다 — 하루를 벌었다';
     const line = `스무아흐레째 — 청이 「임금이 직접 나오고, 싸우자고 한 신하들을 보내라」고 답했다. ${k === 'send' ? '싸우자던 신하들을 보냈다' : k === 'refuse' ? '신하를 내주지 않았다' : '답을 늦추는 편지로 시간을 벌었다'}.${S.tags.d29ans === 'promise' ? ' 밤에 막동이에게 「꼭 함께 나간다」고 약속했다.' : ''}`;
+    const fireL = { me: '그 밤 북쪽 비탈에 횃불이 올라와 — 봉화를 올려 성벽을 깨웠다. 횃불은 물러갔다.', mak: '그 밤 북쪽 비탈에 횃불이 올라와 — 막동이가 봉화를 올렸다. 횃불은 물러갔다.', late: '그 밤 북쪽 비탈에 횃불이 올라왔다 — 봉화가 늦어 북쪽 군사들이 밤새 떨었다.' }[S.tags.d29fire];
     S.tags.diary = { ...(S.tags.diary || {}), d29: line };
     endChapter({ head, v0, t0,
       marks: [{ t: '사신의 깃발을 봤다', ok: !!S.tags.envoySeen }, { t: S.tags.pullHelp ? '군사들이 줄을 끌었다' : '함께 줄을 끌었다', ok: !S.tags.pullHelp }, { t: ({ send: '🚶 신하를 보냄', refuse: '✋ 보내지 않음', delay: '✍ 시간을 벌었다' })[k], ok: true }, { t: '수군거림을 들었다', ok: !!st.heard.mur }],
       lines: [`북문 밖에 청나라 사신이 왔다.${S.tags.envoySeen ? ' 성벽에서 노란 깃발을 보았다.' : ''} 줄 바구니로 답장을 끌어 올렸다${S.tags.pullHelp ? ' — 군사들이 저희끼리' : ' — 임금도 함께 「영차」'}.`,
         '답장 — 「임금이 직접 성 밖으로 나오라. 싸우자고 한 신하들을 보내라.」',
         k === 'send' ? '김상헌 들 싸우자던 신하들이 성을 나섰다. 적은 공격을 늦추었지만, 「싸우자」던 군사들은 고개를 떨구었다.' : k === 'refuse' ? `신하를 내주지 않았다.${kimD ? ' 스무닷새째 「끝까지 싸운다」고 한 말을 지켰다.' : ''} 적이 성 밑에 사다리를 세우기 시작했다.` : `최명길이 답을 늦추는 편지를 썼다.${S.tags.d25 === 'letter' ? ' 지난번 편지가 길을 터 두었다.' : ''} 하루를 벌었지만 쌀도 하루 줄었다.`,
-        ...(st.heard.mur ? ['북문 군막에서 「싸우자는 대감들 때문에 우리만 언다」는 수군거림을 들었다.'] : [])],
+        ...(st.heard.mur ? ['북문 군막에서 「싸우자는 대감들 때문에 우리만 언다」는 수군거림을 들었다.'] : []), ...(fireL ? [fireL] : [])],
       quotes: [['김상헌', k === 'send' ? '신은 떳떳합니다. 전하, 무릎만은…' : k === 'refuse' ? '전하의 뜻, 죽어도 잊지 않겠습니다.' : '……'], ['최명길', k === 'delay' ? '말 한 마디가 하루입니다.' : k === 'send' ? '대감, 부디…' : '성벽이 버텨 주어야 합니다.'], ['막동이', S.tags.d29ans === 'promise' ? '전하가 약속하셨어!' : '집에 가고 싶다…']],
       morning: k === 'refuse' ? '「적이 성 밑에 사다리를 세웠다(⛺ 넷째 칸). 군사들은 성벽 위에서 밤을 새웠다.」' : k === 'send' ? '「성 밖이 조용하다. 그러나 성 안의 저울이 한쪽으로 기울었다.」' : `「답장을 기다리는 동안 하루가 갔다. 쌀은 앞으로 ${Math.round(V.rice)}날.」`,
       pass: [`⚖ 두 목소리 — ${V.voice > 15 ? '「싸우자」 쪽' : V.voice < -15 ? '「화친하자」 쪽' : '가운데'} · 마지막 회의(마흔닷새째)로 이어진다`, '🗣 군사들의 수군거림 — 서른여드레째 「떠나는 사람들」에서 돌아온다'],
       hist: '<b>진짜 역사는</b> — 추위는 수그러들지 않고 군량은 하루하루 줄었으며, 포위를 뚫을 가능성도 점점 사라졌다. 성안의 장졸들은 지쳐 갔고, 1637년 1월 하순에는 행궁으로 몰려와 「싸우자고 한 신하들을 묶어 보내고 전쟁을 끝내자」고 하기도 했다(사회 5-2 지도서 참고 글).<br><small>사신 · 줄 바구니 · 답장에 적힌 말 · 세 가지 답 · 막동이의 물음은 놀이로 꾸민 것이다(답장의 내용은 지도서에서 찾지 못했다).</small>' });
   }
-  ch.dispose = () => { gauge(false); S.frozen = false; };
+  ch.dispose = () => { gauge(false); S.frozen = false; raidT.dispose(); for (const [o, i] of treesOff) { try { o.setVisibleAt(i, true); } catch (e) { /* 그대로 */ } } };
   return ch;
 }

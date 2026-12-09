@@ -215,6 +215,11 @@ export default function d25(c) {
     g.fillStyle = '#e8a020'; if (st.ph === 'walk') { g.beginPath(); g.arc(MX(yard[0]), MZ(yard[1]), 5, 0, 6.28); g.fill(); }
     if (st.ph === 'gather') for (const q of pcs) { if (q.got || q.lost) continue; g.fillStyle = q.i >= 5 ? '#e0602a' : '#f4ecd8'; g.beginPath(); g.arc(MX(q.x), MZ(q.z), 4, 0, 6.28); g.fill(); }
     if (st.ph === 'walls') for (const w of wallPts) { if (st.sides[w.k]) continue; g.fillStyle = '#e8a020'; g.beginPath(); g.arc(MX(w.x), MZ(w.z), 5, 0, 6.28); g.fill(); } };
+  /* 채우기 3: 바람이 조각을 다 날리기 전에 · 새벽 전에 네 쪽에 알리기 */
+  c.clock({ id: 'gather', total: GATHER, left: () => st.ph === 'gather' ? GATHER - st.t : null, ok: () => !st.lost, label: '🌬 바람이 다 날리기 전에',
+    miss: '못 주운 조각 — 편지가 다 맞춰지지 않는다', who: '내관', hurry: '전하, 바람이 거세집니다 — 조각이 날아갑니다!', relief: '내관 「다 주웠습니다!」' });
+  c.clock({ id: 'walls', total: WALLS, left: () => st.ph === 'walls' ? WALLS - st.t : null, ok: () => wallPts.every((q) => st.sides[q.k]), label: '🌙 새벽까지',
+    miss: '못 알린 쪽 — 그 쪽 군사들은 임금의 말을 못 듣는다', who: '김상헌', hurry: '전하, 곧 새벽입니다 — 남은 쪽에도!', relief: '김상헌 「네 쪽이 다 들었습니다!」' });
   ch.timeK = () => st.ph === 'gather' ? Math.max(0, 1 - st.t / GATHER) : st.ph === 'walls' ? Math.max(0, 1 - st.t / WALLS) : 1;
   /* 몰이꾼 손잡이 */
   ch.bot = { pieces: () => pcs.map((q) => ({ i: q.i, x: q.x, z: q.z, got: q.got, lost: q.lost, placed: q.placed })), place: (i) => placePiece(i), walls: () => wallPts.map((w) => ({ k: w.k, x: w.x, z: w.z, done: !!st.sides[w.k] })), brz: () => [pads.vig.x, pads.vig.z] };

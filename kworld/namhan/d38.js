@@ -109,7 +109,9 @@ export default function d38(c) {
   function leaveOnOwn(g) { g.st = 'missed'; st.missed++; st.let++; val('mor', { [g.k]: -1 }, '닿기 전에 넘어갔다', true); say(`${g.name} 성벽 — 닿기 전에 넘어갔다`, 'ms' + g.k, 3); resolve(g, 'go'); }
   function dawn() { if (st.ph === 'dawn') return; st.ph = 'dawn'; S.frozen = true; SFX.gong();
     c.setLight({ sun: [0xffc8a0, 0.9], hemi: [0x8a94b4, 0.95, 0x40465a], fog: [0x6a7088, 50, 340], sky: [0x2a3456, 0xc89a8a, 0xffb080, [-0.9, 0.08, 0.2], 0.6], clouds: [0x7a7a90, 0.5], exp: 1.18, snow: [0.04, 0.3] });
-    say('동이 튼다', 'dawn', 2.6); later(4, finish); }
+    say('동이 튼다', 'dawn', 2.6); later(4, finish);
+    /* 채우기 3: 고비 뒤의 조용한 숨 — 아침의 빈자리 */
+    later(0.8, () => c.card(st.goneN ? '줄사다리가 걸렸던 자리' : '네 쪽 성벽 — 모두 제자리에', st.goneN ? '눈 위에 발자국만 남았다. 장수 「…그래도 남은 사람이 있습니다, 전하.」' : '장수 「아무도 넘지 않았습니다. 다들 불가에 있습니다.」', 3.2, '새벽 · 빈자리')); }
 
   /* ───── 할 일 ───── */
   const near = (p, r = 2.8) => Math.hypot(S.px - p[0], S.pz - p[1]) < r;
@@ -143,6 +145,9 @@ export default function d38(c) {
     if (makAlive && mak && gE.st !== 'hidden' && !gE.res) put(mak.x, H(mak.x, mak.z) + 2.4, mak.z, makHurt ? '🧒 막동이(다쳤다)' : '🧒 막동이');
   };
   ch.mini = (g, k, MX, MZ) => { for (const q of G4) { if (q.st === 'hidden') continue; g.fillStyle = q.st === 'wait' ? '#e8a020' : q.res === 'stay' ? '#5ab05a' : '#555'; g.beginPath(); g.arc(MX(q.padP[0]), MZ(q.padP[1]), q.st === 'wait' ? 6 : 4, 0, 6.28); g.fill(); } };
+  /* 채우기 3: 무리마다 작은 시계 — 닿기 전에 넘어가면 함께 나설 군사가 준다 */
+  for (const g of G4) c.clock({ id: 'grp_' + g.k, total: LEAVE, left: () => g.st === 'wait' ? g.appT + LEAVE - S.cht : null, ok: () => g.st !== 'missed', label: `🪢 ${g.name} 줄사다리`,
+    miss: `${g.name} 무리 — 닿기 전에 넘어갔다(그 쪽 군사들 기운 −1)`, who: '장수', hurry: `${g.name} 성벽 — 줄사다리를 내립니다!`, relief: `${g.mak ? '돌쇠' : '군사'} 「…전하!」` });
   ch.bot = { waiting: () => waiting().map((g) => ({ k: g.k, x: g.padP[0], z: g.padP[1], mak: !!g.mak })), groups: () => G4.map((g) => ({ k: g.k, st: g.st, res: g.res })) };
 
   function finish() {

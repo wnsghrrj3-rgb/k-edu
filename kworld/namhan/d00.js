@@ -65,6 +65,10 @@ export default function d00(c) {
   const NT = 120, spots = [];
   for (let i = 0; i < NT; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, r = 150 + Math.random() * 60; spots.push([cx + Math.cos(a) * r * 1.2, cz + Math.sin(a) * r - 40]); }
   const far = torchField(scene, spots, { size: 3.2 }); far.show(0);
+  /* 채우기 3 · 다가오는 것: 큰길 북쪽 끝에서 내려오는 청 선봉 기병의 횃불 한 줄(멀리 작게) — 새벽 북에 가까울수록 갈림길 쪽으로 */
+  const RN = 10, riders = torchField(scene, Array.from({ length: RN }, () => [0, 0]), { size: 2.8 }); riders.show(0);
+  const rFar = [cx - fwd[0] * 40, cz - 330], rNear = [cx - fwd[0] * 20, cz - 128], rPos = (k) => [rFar[0] + (rNear[0] - rFar[0]) * k, rFar[1] + (rNear[1] - rFar[1]) * k];
+  function placeRiders(k) { const [x, z] = rPos(k); for (let i = 0; i < RN; i++) riders.move(i, x + Math.sin(i * 2.3) * 3, z - i * 4.2); }
 
   const near = (k, r) => pads[k] && Math.hypot(S.px - pads[k].x, S.pz - pads[k].z) < (r || pads[k].r + 0.4);
   const decided = () => Object.keys(st.pick).length;
@@ -130,7 +134,8 @@ export default function d00(c) {
   ch.update = (dt) => {
     lamp.position.set(nae.x, H(nae.x, nae.z) + 2.6, nae.z);
     nae.tx = S.px + 1.6; nae.tz = S.pz + 1.4;
-    if (st.ph === 'sort' || st.ph === 'lead') { st.t += dt; far.show(12 + (NT - 12) * Math.min(1, st.t / DAWN)); }
+    if (st.ph === 'sort' || st.ph === 'lead') { st.t += dt; far.show(12 + (NT - 12) * Math.min(1, st.t / DAWN)); riders.show(RN); placeRiders(Math.min(1, st.t / DAWN)); }
+    if (st.ph === 'leave') riders.show(0);
     if (st.ph === 'sort' && st.t > DAWN * 0.55 && decided() < 4 && !st.asked) { autoRest('북쪽 언덕의 횃불이 가깝다 — 내관이 남은 무리를 강화도 길로 보낸다'); }
     if (st.ph === 'lead') {
       /* 함께 가는 사람들 — 임금 뒤를 줄지어 따른다 */
@@ -138,7 +143,7 @@ export default function d00(c) {
       f.forEach((p, i) => { const d = Math.hypot(p.x - lead[0], p.z - lead[1]); if (d > 2.2 + (i % 3) * 0.4) { p.tx = lead[0] + (Math.random() - 0.5) * 0.4; p.tz = lead[1]; } lead = [p.x, p.z]; });
       const far1 = f.length ? Math.max(...f.map((p) => Math.hypot(p.x - S.px, p.z - S.pz))) : 0;
       if (far1 > 26) say('뒤에서 사람들이 처진다 — 조금 기다리자', 'lag', 2.2);
-      if (st.t > DAWN && !st.arrived) { say('새벽 북이 울린다! — 서둘러 떠난다', 'dawn', 3); S.px = END[0]; S.pz = END[1]; arrive(); }
+      if (st.t > DAWN && !st.arrived) { st.late = true; say('새벽 북이 울린다! — 서둘러 떠난다', 'dawn', 3); S.px = END[0]; S.pz = END[1]; arrive(); }
     }
     if (st.ph === 'leave') { st.leaveT += dt; const f = followers(); f.forEach((p, i) => { const [x, z] = road.at(48 + i * 1.3 + st.leaveT * 2.4); p.tx = x; p.tz = z; }); }
     if (st.palGo) { const k = Math.min(1, (st.palT = (st.palT || 0) + dt) / 30), [x, z, ry] = kh.at(8 + k * 90); palq.position.set(x, H(x, z), z); palq.rotation.y = ry + Math.PI; }
@@ -156,6 +161,10 @@ export default function d00(c) {
   ch.mini = (g, k, X, Z) => { for (const kk in G) { if (st.pick[kk]) continue; g.fillStyle = '#e8a020'; g.beginPath(); g.arc(X(G[kk].at[0]), Z(G[kk].at[1]), 5, 0, 6.28); g.fill(); } if (st.ph === 'lead') { g.fillStyle = '#3a8ad0'; g.beginPath(); g.arc(X(END[0]), Z(END[1]), 6, 0, 6.28); g.fill(); } };
   ch.timeK = () => (st.ph === 'sort' || st.ph === 'lead') ? Math.max(0, 1 - st.t / DAWN) : 1;
   ch.G = G; ch.END = END; ch.followers = followers;
+  /* 채우기 3: 새벽 북 시계 · 청 선봉까지 걸음 */
+  c.clock({ id: 'dawn', total: DAWN, left: () => (st.ph === 'sort' || st.ph === 'lead') && !st.arrived ? DAWN - st.t : null, ok: () => st.arrived && !st.late, label: '🥁 새벽 북까지',
+    miss: '새벽 북 — 서두르다 함께 가는 사람들이 처진다(백성 마음 −)', who: '내관', hurry: '전하, 새벽 북이 곧 울립니다! 서두르셔야…', relief: '내관 「휴 — 북이 울리기 전에 떠났습니다.」', after: '처진 사람들은 내관이 등불을 들고 데리러 간다.' });
+  c.approach({ label: '청 선봉 횃불', icon: '🔥', d: () => (st.ph === 'sort' || st.ph === 'lead') ? Math.hypot(rPos(Math.min(1, st.t / DAWN))[0] - S.px, rPos(Math.min(1, st.t / DAWN))[1] - S.pz) : null, x: () => rPos(Math.min(1, st.t / DAWN))[0], z: () => rPos(Math.min(1, st.t / DAWN))[1], hot: 160 });
 
   ch.assist = (lv) => {
     if (lv === 1) { cmd('내관', st.ph === 'sort' ? '전하, 저 무리들이 명을 기다립니다 — 고리로 가 보시지요.' : '전하, 큰길로 — 서두르셔야 합니다!', 3); return; }
@@ -178,6 +187,6 @@ export default function d00(c) {
       pass: [p.troops === 'with' ? '🛡 호위 군사가 곁에 — 군사들 기운이 높다' : '🛡 호위 군사는 왕자 일행과 갔다', p.folk === 'with' ? '👥 따라온 백성 — 성 안 백성이 된다(쌀은 빨리 준다)' : '👥 백성은 흩어졌다', p.prince === 'kh' ? '👑 왕자와 왕실 식구는 강화도에 — 마흔이틀째에 다시 듣는다' : '👑 왕자와 왕실 식구가 곁에 있다', p.elders === 'with' ? '📜 늙은 대신들이 회의에 함께한다' : '📜 늙은 대신들은 강화도로'],
       hist: '<b>진짜 역사는</b> — 세력을 키운 여진은 나라 이름을 ‘청’으로 바꾸고 조선에 임금과 신하의 관계를 요구했다. <b>조선이 이를 거부하자 청은 조선을 침략했다(병자호란).</b>(사회 5-2)<br><small>갈림길 · 네 무리 · 가마 · 새벽 북 · 누가 강화도로 갔는지와 모든 숫자는 놀이로 꾸민 것이다(지도서에서 찾지 못함).</small>' });
   }
-  ch.dispose = () => { for (const [o, i] of cleared) o.setVisibleAt(i, true); scene.remove(lamp); far.dispose(); for (const o of objs) scene.remove(o); const g = document.getElementById('gauge'); if (g) g.style.display = 'none'; S.frozen = false; };
+  ch.dispose = () => { for (const [o, i] of cleared) o.setVisibleAt(i, true); scene.remove(lamp); far.dispose(); riders.dispose(); for (const o of objs) scene.remove(o); const g = document.getElementById('gauge'); if (g) g.style.display = 'none'; S.frozen = false; };
   return ch;
 }

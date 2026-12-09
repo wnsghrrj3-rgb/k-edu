@@ -245,7 +245,44 @@ export default function f05(c) {
   ch.mini = (g, k, MX, MZ) => { const dot = (q, col, r = 5) => { if (!q) return; g.fillStyle = col; g.beginPath(); g.arc(MX(q[0]), MZ(q[1]), r, 0, 6.28); g.fill(); };
     dot(SHED, '#c8a050', 6); if (st.ph === 'carry') { for (const q of ITEMS) if (!st.saved.includes(q.k) && st.carry !== q.k) dot(q.at, '#e8a020', 4); if (!st.hSaved) dot(HB.at, '#3a8ad0', 4); }
     if (st.ph === 'straw') dot(STRAW, '#e8a020'); if (st.ph === 'look') dot(LOOK, '#e8a020'); if (st.ph === 'give' && collector) dot([collector.x, collector.z], '#e04a2a'); };
-  ch.bot = { mode: () => (HOUSE ? 'house' : 'shoes'), next: () => { const q = ITEMS.find((i) => !st.saved.includes(i.k) && st.carry !== i.k); return st.carry ? DROP : q ? q.at : null; }, hb: HB.at, drop: DROP, sit: SIT, straw: STRAW, mat: MAT, bro: () => [pads.bro.x, pads.bro.z], basket: () => [basketObj.position.x + 0.8, basketObj.position.z], give: () => [pads.give.x, pads.give.z], look: LOOK, win: () => inWin() };
+  /* ───── 채우기 3 · 숨죽이는 장면(가볍게 · 꾸민 것): 골목 순라 ─────
+     살림(또는 짚단)을 나르는 길 한가운데를 순라 한 사람이 등불을 들고 오간다. 끝에 서면 등불을 들어 골목을 비춘다.
+     등불 둘레에서 움직이면 👁 눈금이 찬다(짚가리 곁에 멈추면 차지 않는다). 다 차면 「들켰다」 — 순라가 든 것을 제자리에 두고 오라 한다(말로만 · 시간이 든다). */
+  const RA = HOUSE ? at(home, -1, 5.6) : STRAW, RB = HOUSE ? DROP : MAT, rdx = RB[0] - RA[0], rdz = RB[1] - RA[1], rdl = Math.hypot(rdx, rdz) || 1, rux = rdx / rdl, ruz = rdz / rdl, rnx = -ruz, rnz = rux;
+  const rmx = RA[0] + rdx * 0.55, rmz = RA[1] + rdz * 0.55, SPA = [rmx + rnx * 9, rmz + rnz * 9], SPB = [rmx - rnx * 9, rmz - rnz * 9];
+  const sunra = ppl.cast('gen', SPA[0], SPA[1], 0, { name: '순라', shirt: 0x4a3a5a, pants: 0x2a2a34, lantern: true }); sunra.quiet = true; sunra.speed = 2.0;
+  const sunL = new THREE.PointLight(0xffc070, 0, 9, 1.6); scene.add(sunL);
+  const SCOV = [[rmx - rux * 2.4 + rnx * 1.3, rmz - ruz * 2.4 + rnz * 1.3], [rmx + rux * 2.2 - rnx * 1.3, rmz + ruz * 2.2 - rnz * 1.3]];
+  for (const [i, p] of SCOV.entries()) fort.put('nh_straw_stook', p[0], p[1], i * 1.9, 1.15, [0.9, 1.1, 0.9, 0xc8a85a]);
+  const sr = { eye: 0, caught: 0, look: 0, to: 1, cool: 0, near: false };
+  st.sr = sr;
+  const srOn = () => (HOUSE ? st.ph === 'carry' : st.ph === 'straw') && !S.frozen;
+  const srCov = () => SCOV.some((p) => Math.hypot(S.px - p[0], S.pz - p[1]) < 1.9);
+  const srR = () => (sr.look > 0 ? 4.4 : 2.6);
+  function srCaught() { sr.caught++; S.tags.f05Sunra = sr.caught; sr.eye = 0; sr.cool = 6; const k = st.carry; SFX.bad(); S.frozen = true;
+    ppl.talk(sunra, k ? '거기 누구냐! …분이로구나. 밤길에 짐 들고 뛰지 말고, 그건 제자리에 두고 다시 오너라.' : '거기 누구냐! …분이로구나. 조심해 가거라.', 3.4);
+    c.beat('miss', { id: 'sr', miss: k ? '들켰다 — 든 것을 제자리에 두고 다시' : '들켰다 — 잠깐 붙들렸다', after: '순라에게 붙들려 시간이 흘렀다.' });
+    later(2.2, () => { if (k) { setHeld(null); if (itemObj[k]) itemObj[k].visible = true; S.px = RA[0] + rnx * 0.8; S.pz = RA[1] + rnz * 0.8; } S.frozen = false; }); }
+  function srTick(dt) {
+    const act = HOUSE ? st.ph === 'carry' || st.ph === 'intro' : st.ph === 'straw' || st.ph === 'intro'; sunra.m.visible = act; sunL.intensity = act ? 5 + (sr.look > 0 ? 4 : 0) : 0; if (!act) { sr.near = false; return; }
+    sunL.position.set(sunra.x, H(sunra.x, sunra.z) + (sr.look > 0 ? 2.8 : 2.0), sunra.z);
+    if (sr.look > 0) { sr.look -= dt; if (sr.look <= 0) { sr.to = 1 - sr.to; const p = sr.to ? SPA : SPB; sunra.tx = p[0]; sunra.tz = p[1]; } }
+    else { const p = sr.to ? SPA : SPB; sunra.tx = p[0]; sunra.tz = p[1]; if (Math.hypot(sunra.x - p[0], sunra.z - p[1]) < 0.6) { sr.look = 3.0; sunra.look = 'me'; } }
+    if (sr.cool > 0) { sr.cool -= dt; sr.eye = 0; return; }
+    if (!srOn()) return;
+    const d = Math.hypot(S.px - sunra.x, S.pz - sunra.z); sr.near = d < srR() + 2;
+    if (d < srR() && !srCov()) sr.eye += dt * (S.moving ? 0.55 : 0.08) * (sr.look > 0 ? 1.3 : 1); else sr.eye = Math.max(0, sr.eye - dt * 0.25);
+    if (sr.eye >= 1) srCaught();
+    if (sr.eye > 0) S.tension = Math.max(S.tension, Math.min(0.6, sr.eye * 0.6)); }
+  /* 지붕 시계(살림을 다 옮기기 전에) */
+  if (HOUSE) c.clock({ id: 'roof', total: ROOF, left: () => (st.ph === 'carry' && st.saved.length < ITEMS.length ? ROOF - st.roofT : null), ok: () => st.saved.length >= ITEMS.length, label: '🏚 지붕이 내려오기 전에',
+    miss: '지붕이 내려오면 — 남은 살림은 잃는다', who: '어머니', hurry: '분아, 서둘러! 지붕이 내려온다!', relief: '어머니 「다 옮겼구나…!」' });
+  const updF = ch.update; ch.update = (dt) => { updF(dt); srTick(dt); };
+  const tagsF = ch.tags; ch.tags = (put) => { tagsF(put); if (!sunra.m.visible || Math.hypot(S.px - sunra.x, S.pz - sunra.z) > 32) return;
+    put(sunra.x, H(sunra.x, sunra.z) + 2.6, sunra.z, sr.look > 0 ? '🏮 순라 — 골목을 비춘다' : '🏮 순라', sr.look > 0 || sr.eye > 0.3 ? 'hot' : '');
+    if (sr.near || sr.eye > 0) put(S.px, H(S.px, S.pz) + 2.2, S.pz, srCov() ? '🌾 숨었다' : `👁 ${Math.round(sr.eye * 100)}%`, srCov() ? 'good' : sr.eye > 0.4 ? 'hot' : ''); };
+  const miniF = ch.mini; ch.mini = (g, k, MX, MZ) => { miniF(g, k, MX, MZ); if (sunra.m.visible) { g.fillStyle = '#e8b040'; g.beginPath(); g.arc(MX(sunra.x), MZ(sunra.z), 4, 0, 6.28); g.fill(); } };
+  ch.bot = { mode: () => (HOUSE ? 'house' : 'shoes'), next: () => { const q = ITEMS.find((i) => !st.saved.includes(i.k) && st.carry !== i.k); return st.carry ? DROP : q ? q.at : null; }, hb: HB.at, drop: DROP, sr: () => ({ x: sunra.x, z: sunra.z, look: sr.look, eye: sr.eye, R: srR(), cool: sr.cool, caught: sr.caught }), scov: SCOV, sit: SIT, straw: STRAW, mat: MAT, bro: () => [pads.bro.x, pads.bro.z], basket: () => [basketObj.position.x + 0.8, basketObj.position.z], give: () => [pads.give.x, pads.give.z], look: LOOK, win: () => inWin() };
 
   function finish() {
     if (st.done) return; st.done = true; st.ph = 'end'; S.frozen = false; S.tension = 0; gauge(false);
@@ -268,6 +305,6 @@ export default function f05(c) {
       pass: HOUSE ? ['🏚 우리 집 — 헐렸다 · 이제 장터 곁 헛간에서 산다', st.lost.includes('shoes') ? '👟 순돌이 짚신 — 깔렸다' : '👟 순돌이 짚신 — 챙겼다'] : [`🤲 일손 — 짚신 ${st.mine}켤레`, `📜 임금이 고른 것 — ${KL}`],
       hist: '<b>진짜 역사는</b> — 남한산성 안에서는 식량과 땔감, 무기가 모자랐고, 추운 날씨를 견디기 어려웠다(사회 5-2 지도서).<br><small>분이네 식구 · 빈 집을 헐어 땔감으로 쓰는 명령 · 헛간의 밤 · 짚신 삼기 · 성벽 불빛 · 모든 숫자는 놀이로 꾸민 것이다.</small>' });
   }
-  ch.dispose = () => { me.remove(held); me.rotation.x = 0; bro.m.rotation.z = 0; gauge(false); for (const q of puffs) scene.remove(q.sp); puffs.length = 0; S.frozen = false; S.tension = 0; S.zoom = 1; };
+  ch.dispose = () => { scene.remove(sunL); me.remove(held); me.rotation.x = 0; bro.m.rotation.z = 0; gauge(false); for (const q of puffs) scene.remove(q.sp); puffs.length = 0; S.frozen = false; S.tension = 0; S.zoom = 1; };
   return ch;
 }

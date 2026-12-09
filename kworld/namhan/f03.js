@@ -105,7 +105,7 @@ export default function f03(c) {
   function toCarry() { if (st.ph !== 'ice') return; st.ph = 'carry'; ppl.talk(wellF[0], seen.well ? '아까 임금님 일행이 우물에 들러 얼음을 같이 깨 주셨대!' : '물 나온다! 분이가 깼네.', 3.4);
     later(3.6, () => { st.hMet = true; ppl.talk(halmi, '아이고 허리야… 이 물동이를 어찌 들고 가나.', 3.6); }); say('두레박으로 물을 떠 물동이에 담는다 — 노란 고리', 'c0', 2.8); }
   /* ───── 2. 물 나르기 ───── */
-  function fill() { setCarry('w'); SFX.wood(); N(); say('물동이가 무겁다 — 집 물독으로 (천천히)', 'f' + st.trips, 2.2);
+  function fill() { st.wT = 0; st.skin = false; setCarry('w'); SFX.wood(); N(); say('물동이가 무겁다 — 집 물독으로 (천천히)', 'f' + st.trips, 2.2);
     if (st.trips === 0) ppl.talk(bro, '누나, 내가 하나 들까? …앗 차가워!', 2.8); else if (st.trips === 1) ppl.talk(wellF[2], '임금님이 오늘 동쪽 성벽까지 도신대.', 3); }
   function N() { SFX.crunch(); }
   function pour(byHelp) { st.trips++; setWater(st.trips); setCarry(null); SFX.page(); if (!byHelp) { val('cold', -1, '집 앞', true); }
@@ -231,6 +231,11 @@ export default function f03(c) {
   };
   ch.mini = (g, k, MX, MZ) => { const dot = (q, col, r = 5) => { if (!q) return; g.fillStyle = col; g.beginPath(); g.arc(MX(q[0]), MZ(q[1]), r, 0, 6.28); g.fill(); };
     dot(WELL, '#5aa0e0', 5); dot(JAR, '#b07a40', 5); if (st.hMet && !st.hDone) dot(padH, '#3a8ad0', 4); if (st.proc === 1 || st.proc === 2) { dot([king.x, king.z], '#e04a2a', 6); dot(BOW, '#e8a020', 5); } if (st.ph === 'dusk') dot(BRZ, '#ff8a3a', 5); };
+  /* 채우기 3: 물동이에 살얼음이 끼기 전에 — 끼면 손이 더 시리다(추위 +2) */
+  const SKIN = 50;
+  c.clock({ id: 'skin', total: SKIN, left: () => (st.ph === 'carry' && st.carry === 'w' ? SKIN - (st.wT || 0) : null), ok: () => !st.skin, label: '🧊 물에 살얼음이 끼기 전에',
+    miss: '살얼음이 꼈다 — 톡톡 깨서 붓는다(손이 더 시리다)', who: '어머니', hurry: '분아, 물이 언다 — 어서!', relief: '어머니 「언 데 없이 왔구나!」' });
+  const updW = ch.update; ch.update = (dt) => { updW(dt); if (st.ph === 'carry' && st.carry === 'w' && !S.frozen) { st.wT = (st.wT || 0) + dt; if (st.wT >= SKIN && !st.skin) { st.skin = true; val('cold', 2, '물동이에 살얼음', true); } } };
   ch.bot = { padW, padJ, padH, padHJ, bow: BOW, seat: SEAT };
 
   function finish() {

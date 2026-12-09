@@ -13,31 +13,31 @@ import { BOARD, DG, WHO, SELF } from './dogam.js?v=10';
 import { SCHS, FCHS, FRIENDS, FAMILY, SV0, FV0, KING_HIST, WORLD, SOLDIER_KEY, FOLK_KEY } from './roles.js';
 import { makeSnow, makeFire, glow, path, torchField } from './fx.js';
 import { BIG, ROLES, CHS as KCHS, VALS, SIEGE, V0, PRESET, PRESET_T, SAVE_KEY, KING_KEY, GENTLE_KEY, RATION, dayName } from './days.js';
-import d00 from './d00.js?v=9';
-import d01 from './d01.js?v=10';
-import d03 from './d03.js?v=10';
-import d05 from './d05.js?v=10';
-import d09 from './d09.js?v=10';
-import d15 from './d15.js?v=10';
-import d19 from './d19.js?v=9';
-import d25 from './d25.js?v=10';
-import d29 from './d29.js';
-import d35 from './d35.js';
-import d38 from './d38.js?v=10';
-import d42 from './d42.js?v=10';
-import d45 from './d45.js?v=9';
+import d00 from './d00.js?v=11';
+import d01 from './d01.js?v=11';
+import d03 from './d03.js?v=11';
+import d05 from './d05.js?v=11';
+import d09 from './d09.js?v=11';
+import d15 from './d15.js?v=11';
+import d19 from './d19.js?v=11';
+import d25 from './d25.js?v=11';
+import d29 from './d29.js?v=11';
+import d35 from './d35.js?v=11';
+import d38 from './d38.js?v=11';
+import d42 from './d42.js?v=11';
+import d45 from './d45.js?v=11';
 import d47 from './d47.js?v=10';
-import s03 from './s03.js?v=10';
-import s05 from './s05.js?v=10';
+import s03 from './s03.js?v=11';
+import s05 from './s05.js?v=11';
 import s09 from './s09.js?v=10';
-import s35 from './s35.js?v=10';
-import s38 from './s38.js?v=10';
+import s35 from './s35.js?v=11';
+import s38 from './s38.js?v=11';
 import s47 from './s47.js';
-import f03 from './f03.js?v=10';
-import f05 from './f05.js?v=9';
-import f19 from './f19.js?v=9';
-import f35 from './f35.js?v=10';
-import f42 from './f42.js?v=10';
+import f03 from './f03.js?v=11';
+import f05 from './f05.js?v=11';
+import f19 from './f19.js?v=11';
+import f35 from './f35.js?v=11';
+import f42 from './f42.js?v=11';
 import f47 from './f47.js?v=10';
 
 const Q = new URLSearchParams(location.search);
@@ -86,7 +86,7 @@ let me = ppl.mk({ shirt: 0xb8302a, pants: 0x8a2a24, hat: 'iksun', robe: 'king' }
 const meRing = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.8, 28), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.75, depthWrite: false })); meRing.rotation.x = -Math.PI / 2; scene.add(meRing);
 
 /* ───── 소리 ───── */
-const T = (...a) => { if (!MUTE) tone(...a); }, N = (...a) => { if (!MUTE) noise(...a); };
+const T = (...a) => { if (!MUTE && !document.hidden) tone(...a); }, N = (...a) => { if (!MUTE && !document.hidden) noise(...a); };   /* 채우기 3: 창이 가려져 있으면 소리 없음 */
 const SFX = {
   drum: (v = 0.35) => { T(90, 50, 0.32, 'sine', v); N(0.08, v * 0.4, 200); }, gong: () => { T(180, 140, 2.2, 'sine', 0.2); T(362, 300, 1.6, 'sine', 0.07); },
   horn: () => { T(220, 230, 1.2, 'sawtooth', 0.05); T(330, 330, 1.0, 'triangle', 0.05, 0.2); }, thunk: () => { N(0.06, 0.35, 380); T(140, 70, 0.2, 'square', 0.12); },
@@ -94,7 +94,10 @@ const SFX = {
   step: () => N(0.05, 0.035, 900), crunch: () => N(0.07, 0.05, 1400), knock: () => { N(0.05, 0.2, 500); N(0.05, 0.2, 500, 0.18); },
   wood: () => { N(0.08, 0.2, 700); N(0.06, 0.16, 500, 0.1); }, fire: () => { N(0.4, 0.12, 1800); T(220, 440, 0.2, 'triangle', 0.05); },
   good: () => { T(660, 660, 0.12, 'triangle', 0.12); T(880, 880, 0.12, 'triangle', 0.12, 0.11); T(1320, 1320, 0.22, 'triangle', 0.1, 0.22); },
-  bad: () => { T(300, 180, 0.4, 'square', 0.08); }, page: () => T(440, 660, 0.1, 'triangle', 0.1), tick: () => T(980, 980, 0.05, 'square', 0.05) };
+  bad: () => { T(300, 180, 0.4, 'square', 0.08); }, page: () => T(440, 660, 0.1, 'triangle', 0.1), tick: () => T(980, 980, 0.05, 'square', 0.05),
+  /* 채우기 3: 조용한 째깍 · 간신히(밝은 소리) · 놓침(낮은 소리) · 두구두구(드러나기 전) · 멀리 쿵 */
+  tock: (v = 0.035) => { T(760, 700, 0.04, 'triangle', v); N(0.03, v * 0.5, 2400); }, sting: () => { T(784, 784, 0.14, 'triangle', 0.11); T(988, 988, 0.14, 'triangle', 0.1, 0.09); T(1318, 1318, 0.34, 'sine', 0.1, 0.18); },
+  lose: () => { T(330, 220, 0.6, 'sine', 0.09); T(262, 175, 0.8, 'sine', 0.06, 0.2); }, roll: () => { N(0.07, 0.07, 160); T(84, 70, 0.08, 'sine', 0.08); }, thud: (v = 0.3) => { T(55, 32, 0.9, 'sine', v); N(0.5, v * 0.5, 120); } };
 
 /* ───── 상태 ───── */
 const S = { mode: 'title', view: 0, yaw: 0, yawT: 0, zoom: 1, camYaw: 0, t: 0, px: C[0], pz: C[1], pdir: 0, moving: false, running: false, said: {}, sayT: 0,
@@ -155,7 +158,7 @@ function hud() { const V = S.v;
     const dk = ROLE === 'soldier' ? 'v_bond' : 'v_fam', dv = V[ROLE === 'soldier' ? 'bond' : 'fam'] || {}, away = S.tags.away || {}; for (const e of ($(dk) ? $(dk).querySelectorAll('em') : [])) { const m = away[e.dataset.k] ? 0 : dv[e.dataset.k] || 0; e.querySelector('u').style.height = clamp(m, 4, 100) + '%'; e.classList.toggle('low', m < 35); e.classList.toggle('gone', !!away[e.dataset.k]); }
     const kc = $('v_kcmd'); if (kc) kc.querySelector('b').textContent = S.kcmd || '—';
     if (V.mor) fort.setFlags(V.mor); if (V.rice != null) fort.setRice(V.rice); if (V.wood != null) fort.setWood(V.wood); return; }
-  const r = $('v_rice'); r.querySelector('b').textContent = `앞으로 ${Math.round(V.rice)}날`; r.querySelector('u').style.width = clamp(V.rice / 50, 0, 1) * 100 + '%'; r.classList.toggle('low', V.rice < 15);
+  const r = $('v_rice'); r.querySelector('b').textContent = `앞으로 ${Math.round(V.rice)}날`; r.querySelector('u').style.width = clamp(V.rice / 50, 0, 1) * 100 + '%'; r.classList.toggle('low', V.rice < 15); r.classList.toggle('tight', V.rice < 5);   /* 채우기 3: 닷새 아래면 쌀 칩이 뛴다 */
   const w = $('v_wood'); w.querySelector('b').textContent = Math.round(V.wood); w.querySelector('u').style.width = clamp(V.wood, 0, 100) + '%'; w.classList.toggle('low', V.wood < 12);
   for (const e of $('v_mor').querySelectorAll('em')) { const m = V.mor[e.dataset.k]; e.querySelector('u').style.height = clamp(m, 4, 100) + '%'; e.classList.toggle('low', m < 40); }
   for (const e of $('v_siege').querySelectorAll('em')) e.classList.toggle('on', +e.dataset.i < Math.round(V.siege));
@@ -179,13 +182,79 @@ function put(x, y, z, html, cls = '') { const d = tags[ti]; if (!d) return false
 
 /* ───── 고르기 카드(얻는 것 · 잃는 것을 고르기 전에) · 째깍 시간(첫날 수레처럼) ───── */
 let choiceFns = null, choiceTimer = null;
-function choose(q, opts, sub = '', o = {}) { const e = $('choice'); e.innerHTML = `<div class="q">${q}${sub ? `<small>${sub}</small>` : ''}${o.timer ? `<span class="cd" id="cd">${o.timer}</span>` : ''}</div><div class="cc">` + opts.map((p, i) => `<button data-i="${i}" ${p.off ? 'disabled' : ''}><kbd>${i + 1}</kbd><span class="ic">${p.ic || '•'}</span><b>${p.t}</b>${p.s ? `<small>${p.s}</small>` : ''}${p.gain ? `<i class="g">＋ ${p.gain}</i>` : ''}${p.loss ? `<i class="l">－ ${p.loss}</i>` : ''}${p.off && p.why ? `<i class="w">${p.why}</i>` : ''}</button>`).join('') + '</div>';
+function choose(q, opts, sub = '', o = {}) { const e = $('choice'); e.innerHTML = `<div class="q">${q}${sub ? `<small>${sub}</small>` : ''}${o.timer ? `<span class="cd" id="cd">${o.timer}</span>` : ''}${o.timer && o.miss ? `<em class="miss">놓치면 — ${o.miss}</em>` : ''}</div><div class="cc">` + opts.map((p, i) => `<button data-i="${i}" ${p.off ? 'disabled' : ''}><kbd>${i + 1}</kbd><span class="ic">${p.ic || '•'}</span><b>${p.t}</b>${p.s ? `<small>${p.s}</small>` : ''}${p.gain ? `<i class="g">＋ ${p.gain}</i>` : ''}${p.loss ? `<i class="l">－ ${p.loss}</i>` : ''}${p.off && p.why ? `<i class="w">${p.why}</i>` : ''}</button>`).join('') + '</div>';
   e.style.display = 'flex'; choiceFns = opts; document.body.classList.add('choosing'); $('cmd').style.opacity = 0; cmdT = 0;
-  choiceTimer = o.timer ? { t: o.timer, fn: o.onTimeout, last: o.timer } : null;
+  choiceTimer = o.timer ? { t: o.timer, total: o.timer, fn: o.onTimeout, last: o.timer, miss: o.miss, after: o.after, relief: o.relief, who: o.who, id: o.id || 'card' } : null;
   e.querySelectorAll('button').forEach((b) => b.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); pick(+b.dataset.i); })); }
-function pick(i) { if (!choiceFns || !choiceFns[i] || choiceFns[i].off) return; const f = choiceFns[i].fn; closeChoice(); SFX.page(); f(); }
+/* 째깍 카드를 마지막 15% 안에 고르면 「간신히!」, 시간이 다 가면 무엇을 잃었는지 보여 준다(채우기 3 · 도구 3) */
+function pick(i) { if (!choiceFns || !choiceFns[i] || choiceFns[i].off) return; const f = choiceFns[i].fn, ct = choiceTimer; closeChoice(); SFX.page(); if (ct && ct.t / ct.total < 0.15) beat('clutch', ct); f(); }
 function closeChoice() { document.body.classList.remove('choosing'); $('choice').style.display = 'none'; $('choice').innerHTML = ''; choiceFns = null; choiceTimer = null; }
-function tickChoice(dt) { if (!choiceTimer) return; choiceTimer.t -= dt; const n = Math.ceil(choiceTimer.t); if (n !== choiceTimer.last) { choiceTimer.last = n; const e = $('cd'); if (e) { e.textContent = Math.max(0, n); e.classList.toggle('hot', n <= 5); } if (n <= 5 && n > 0) SFX.tick(); } if (choiceTimer.t <= 0) { const f = choiceTimer.fn; closeChoice(); if (f) f(); } }
+function tickChoice(dt) { if (!choiceTimer) return; choiceTimer.t -= dt; const n = Math.ceil(choiceTimer.t); if (n !== choiceTimer.last) { choiceTimer.last = n; const e = $('cd'); if (e) { e.textContent = Math.max(0, n); e.classList.toggle('hot', n <= Math.max(5, choiceTimer.total / 3)); } if (n <= 5 && n > 0) SFX.tick(); } if (choiceTimer.t <= 0) { const f = choiceTimer.fn, ct = choiceTimer; closeChoice(); if (ct.miss) beat('miss', ct); if (f) f(); } }
+
+/* ───── 채우기 3 · 긴장(설계 ①-5 「마감이 있고, 놓치면 잃는다」) ─────
+   ① 조여 오는 마감 — 날 모듈이 c.clock({ id, total, left, ok, miss, who, hurry, relief, after, label, refill }) 로 시계를 건다(left() 가 null 이면 쉬는 중).
+      가장 급한 시계 하나가 길잡이 카드 아래 「⏳ N초 · 놓치면 — ○○」. 마지막 셋째 토막: 띠가 뛰고 · 화면 가장자리가 어둡게 물들고(빨간 번쩍임 아님) · 째깍이 빨라지고 · 그 사람이 한 번 재촉한다.
+   ③ 아슬아슬 — 남은 시간 15% 안에 해내면 「간신히!」(살짝 다가가는 카메라 · 밝은 소리 · 그 사람의 안도). 놓치면 잃은 것을 한 줄로 보여 주고 판은 더 어려운 길로 이어진다. 모두 게임 시간(dt).
+   ⑤ 모른 채 고르기 → 드러남 — c.reveal(물음, 답, 뒤에 할 일) : 두구두구 1.5초(게임 시간) 뒤에 카드가 뒤집힌다.
+   ② 다가오는 것 — c.approach({ label, d, x, z }) : 「○○까지 N걸음」 칩 · 작은 지도의 붉은 점. */
+const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+let clocks = [], CK = null, heat = 0, tockT = 0, beatGap = 0, beatT = 0, pushT = 0, REV = null, apps = [];
+const clkEl = document.createElement('div'); clkEl.className = 'mclk';
+const beatEl = document.createElement('div'); beatEl.id = 'beat'; document.body.appendChild(beatEl);
+const revEl = document.createElement('div'); revEl.id = 'rev'; document.body.appendChild(revEl);
+const dchEl = document.createElement('div'); dchEl.id = 'dchip'; document.body.appendChild(dchEl);
+function clock(d) { Object.assign(d, { k: null, hurried: false, out: false }); clocks.push(d); return d; }
+function approach(d) { apps.push(d); return d; }
+function hurry(who, text) { const e = $('cmd'); e.innerHTML = `<small>${who || ''}</small>${text}`; e.style.opacity = choiceFns ? 0 : 1; cmdT = 2.8; }
+const VV = (x) => (typeof x === 'function' ? x() : x);
+function beat(kind, d = {}, o = {}) {
+  if (S.mode !== 'play' && !o.force) return; const rec = { kind, id: d.id || o.id || '', miss: kind === 'miss' ? VV(d.miss) || o.miss || '' : '', t: Math.round(S.cht) }; (S.beats || (S.beats = [])).push(rec);
+  if (beatGap > 0 && kind === beatEl.dataset.k) return; beatGap = 3.2; beatEl.dataset.k = kind;
+  if (kind === 'clutch') { beatEl.innerHTML = `<b>간신히!</b>${d.relief ? `<span>${VV(d.relief)}</span>` : ''}`; SFX.sting(); if (!RM) pushT = 1; }
+  else { beatEl.innerHTML = `<b>놓쳤다 — ${VV(d.miss) || o.miss || ''}</b><span>${VV(d.after) || o.after || '그래도 끝나지 않는다 — 더 어려운 길로 이어진다.'}</span>`; SFX.lose(); }
+  beatEl.className = 'on ' + kind; beatT = kind === 'clutch' ? 2.2 : 3.4; }
+function endClock(d, ok, lastK) { if (d.show) return; if (ok === true && lastK < 0.15) beat('clutch', d); else if (ok === false) beat('miss', d); }
+function clockTick(dt) {
+  let best = null;
+  for (const d of clocks) { let L = null; try { L = d.left(); } catch (e) { L = null; } const was = d.k;
+    if (L == null) { if (was != null && was > 0 && !d.out) endClock(d, d.ok ? !!d.ok() : null, was); d.k = null; d.out = false; continue; }
+    const k = clamp(L / d.total, 0, 1);
+    if (was != null && d.refill && was < 0.15 && k > was + 0.2 && !d.out) beat('clutch', d);
+    if (d.out && k > 0.05) d.out = false;
+    if (was != null && was > 0 && k <= 0 && !d.out) { d.out = true; endClock(d, d.ok ? !!d.ok() : false, was); }
+    if (d.refill && k > 0.6) d.hurried = false;
+    d.k = k; if (k > 0 && (!best || k < best.k)) best = d;
+    if (k > 0 && k < 1 / 3 && !d.hurried) { d.hurried = true; if (d.hurry) hurry(VV(d.who), VV(d.hurry)); } }
+  CK = best; const h = CK ? clamp((1 / 3 - CK.k) * 3, 0, 1) : 0; heat = lerp(heat, h, Math.min(1, dt * 4));
+  document.body.classList.toggle('hurry', h > 0);
+  if (CK) { const L = Math.max(0, Math.ceil(CK.k * CK.total)), html = `<b>⏳ ${L}초</b>${CK.label ? ` · ${typeof CK.label === 'function' ? CK.label() : CK.label}` : ''}${CK.miss ? `<small>놓치면 — ${VV(CK.miss)}</small>` : ''}`; if (clkEl._h !== html) { clkEl.innerHTML = html; clkEl._h = html; } clkEl.classList.toggle('hot', h > 0); if (!clkEl.parentNode) mis.card.appendChild(clkEl); clkEl.style.display = ''; }
+  else clkEl.style.display = 'none';
+  if (h > 0) { tockT -= dt; if (tockT <= 0) { tockT = lerp(0.95, 0.32, h); SFX.tock(0.02 + h * 0.03); } }
+  /* 다가오는 것: 가장 가까운 하나 */
+  let ap = null, ad = 1e9; for (const a of apps) { let d = null; try { d = a.d(); } catch (e) { d = null; } if (d != null && d < ad) { ad = d; ap = a; } }
+  if (ap) { const html = `${ap.icon || '🔥'} ${typeof ap.label === 'function' ? ap.label() : ap.label}까지 <b>${Math.max(0, Math.round(ad))}</b>걸음`; if (dchEl._h !== html) { dchEl.innerHTML = html; dchEl._h = html; } dchEl.classList.add('on'); dchEl.classList.toggle('hot', ad < (ap.hot || 30)); } else dchEl.classList.remove('on');
+  S.appNow = ap ? { label: typeof ap.label === 'function' ? ap.label() : ap.label, d: Math.round(ad) } : null; }
+function reveal(q, a, fn, o = {}) { if (REV && !REV.done && REV.fn) REV.fn(); REV = { t: 0, fn, flip: o.wait || 1.5, hold: o.hold || 3, done: false, rollT: 0 };
+  revEl.innerHTML = `<div class="rc"><div class="rq">${q}<i>두구두구…</i></div><div class="ra">${a}</div></div>`; revEl.className = 'on'; S.rev = 1; (S.reveals || (S.reveals = [])).push({ q: q.replace(/<[^>]+>/g, ''), a: a.replace(/<[^>]+>/g, '') }); }
+function revTick(dt) { if (!REV) return; REV.t += dt;
+  if (!REV.done) { REV.rollT -= dt; if (REV.rollT <= 0) { REV.rollT = 0.13; SFX.roll(); } if (REV.t >= REV.flip) { REV.done = true; revEl.className = 'on flip'; SFX.page(); const f = REV.fn; REV.fn = null; if (f) f(); } }
+  else if (REV.t >= REV.flip + REV.hold) { revEl.className = ''; REV = null; S.rev = 0; } }
+function tenseTick(dt) { if (beatGap > 0) beatGap -= dt; if (beatT > 0) { beatT -= dt; if (beatT <= 0) beatEl.className = ''; } if (pushT > 0) pushT = Math.max(0, pushT - dt / 1.1); revTick(dt); }
+function tenseReset() { clocks = []; apps = []; CK = null; heat = 0; beatT = 0; beatGap = 0; pushT = 0; beatEl.className = ''; clkEl.style.display = 'none'; dchEl.classList.remove('on'); document.body.classList.remove('hurry'); if (REV) { revEl.className = ''; REV = null; } S.rev = 0; S.beats = []; S.reveals = []; S.appNow = null; }
+/* 밤 카드: 성벽에서 본 산 아래 청 진영의 불(날이 갈수록 는다 · 멀리 작은 불빛만) */
+function campStrip(day) {
+  const n = Math.min(160, Math.round(5 + day * 3.1)); let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const ridge = (x) => 46 + Math.sin(x * 0.019) * 9 + Math.sin(x * 0.051 + 1) * 5, dots = [];
+  for (let i = 0; i < n; i++) { const x = 8 + rnd() * 584, y = ridge(x) + 6 + rnd() * 30, r = 0.9 + rnd() * 1.3; dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#ffb45a" opacity="${(0.55 + rnd() * 0.45).toFixed(2)}"/>`); }
+  let rp = 'M0 100 L0 ' + ridge(0).toFixed(1); for (let x = 20; x <= 600; x += 20) rp += ` L${x} ${ridge(x).toFixed(1)}`; rp += ' L600 100 Z';
+  let wall = 'M0 112 L0 96'; for (let x = 0; x < 600; x += 24) wall += ` L${x} 96 L${x} 91 L${x + 14} 91 L${x + 14} 96`; wall += ' L600 96 L600 112 Z';
+  return `<div class="camps"><svg viewBox="0 0 600 112" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1222"/><stop offset="1" stop-color="#26324c"/></linearGradient></defs><rect width="600" height="112" fill="url(#cg)"/><path d="${rp}" fill="#141c2c"/>${dots.join('')}<path d="${wall}" fill="#06080e"/></svg><small>🔥 ${dayName(day)} 밤, 성벽에서 — 산 아래 청 진영의 불 <b>${n}</b>${day > 3 ? ' · 밤마다 는다' : ''}</small></div>`; }
+/* 날 끝 카드의 마지막 줄: 다음 날에 정말 오는 것 한 줄(병사 · 백성 판은 임금의 고름에 따라) */
+function nextLine(id) { const K = S.tags.K || {};
+  const L = { d01: '앞에서 누군가 말을 달려온다 — 「길이 막혔습니다!」', d03: '날이 밝으면 성을 걸어 돌아본다. 곳간의 쌀가마는 몇이나 남았을까.', d05: '눈 오는 밤, 동쪽 성벽에서 발이 언 군사를 만난다.', d09: '그믐 밤 — 성 밖으로 보낼 글 한 장. 누가 들고 나갈까.', d15: '맑은 새벽, 남쪽 봉우리에 연기가 오른다. 「구원군입니다!」', d19: '곳간 앞에서 군사와 백성이 맞선다.', d25: '깊은 밤, 두 신하가 마주 선다.', d29: '북문 밖에 청의 사신이 왔다.', d35: '쌀이 얼마 남지 않았다. 마구간에서 말이 운다.', d38: '달 없는 밤, 성벽에 줄사다리가 걸린다.', d42: '쾅! — 동쪽 등성이에서 처음 듣는 소리.', d45: '촛불 하나 아래, 마지막 회의.', d47: '푸른 옷 · 서문 · 문이 열린다.',
+    s05: '눈 오는 밤 — 동쪽 화톳불을 새벽까지.', s09: '그믐 밤, 서쪽 암문 밖은 청 순찰의 횃불.', s35: K.d35 === 'raid' ? '북문 위에서 북이 울린다 — 기습이다.' : K.d35 === 'horse' ? '마구간의 누렁이와 마지막 새벽.' : '반 그릇 줄이 길다.', s38: '달 없는 밤, 돌쇠가 품에서 줄을 꺼낸다.', s47: '성문이 열리는 아침.',
+    f05: '눈 오는 밤, 군관이 골목에 명령을 들고 온다.', f19: '곳간 앞 긴 줄 — 순돌이가 자꾸 줄 밖으로.', f35: K.d35 === 'raid' ? '북문 쪽에서 북소리 — 주먹밥을 꾹꾹 쥔다.' : K.d35 === 'horse' ? '해 질 녘, 마구간이 조용하다.' : '반 그릇 — 물을 더 붓고 끓이자.', f42: '쾅! — 골목에 커지는 그림자.', f47: '문이 열리는 아침, 길가에서 식구를 찾는다.' };
+  return L[id] || ''; }
 
 /* ───── 살피기(Space 꾹) ───── */
 function setScope(v) { if (S.mode !== 'play' && v) return; if (v === S.scoping) return; S.scoping = v; $('bLook').classList.toggle('on', v); $('kS').classList.toggle('on', v); $('scope').style.display = v ? 'block' : 'none'; $('scopeT').style.display = v ? 'block' : 'none';
@@ -220,6 +289,7 @@ function drawMini() {
   for (const g of Object.values(GATES)) lab(g.name, g.x, g.z, '#9a2a1a');
   for (const kk of ['palace', 'granary', 'market', 'jangdae', 'alley']) lab(P[kk].name, P[kk].x, P[kk].z);
   if (CH && CH.mini) CH.mini(mg, k, X, Z);
+  for (const a of apps) { if (!a.x || a.d() == null) continue; const r = 4 + 2 * Math.abs(Math.sin(S.t * 4)); mg.fillStyle = 'rgba(224,74,42,.9)'; mg.strokeStyle = '#fff'; mg.lineWidth = 1.5; mg.beginPath(); mg.arc(X(a.x()), Z(a.z()), r, 0, 6.28); mg.fill(); mg.stroke(); }
   mg.save(); mg.translate(X(S.px), Z(S.pz)); mg.rotate(-me.rotation.y + Math.PI); mg.fillStyle = '#d83a2a'; mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(0, -9); mg.lineTo(6, 6); mg.lineTo(0, 3); mg.lineTo(-6, 6); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
 }
 
@@ -231,14 +301,15 @@ function view(dt = 1 / 30) {
   if (S.mode === 'title') { const a = S.t * 0.045 + 2.2, rr = 175; cam.position.set(C[0] + Math.cos(a) * rr, 108, C[1] + Math.sin(a) * rr); cam.lookAt(C[0] - 10, 34, C[1]); setFov(44); setNear(1); return; }
   if (S.scoping) { setFov(16); setNear(0.5); const e = CH && CH.eye ? CH.eye() : null; if (e) eye.set(e[0], e[1], e[2]); else eye.set(S.px, py + 1.65, S.pz); cam.position.copy(eye); const cp = Math.cos(S.scopePitch); look.set(eye.x + Math.sin(S.scopeYaw) * cp * 50, eye.y + Math.sin(S.scopePitch) * 50, eye.z + Math.cos(S.scopeYaw) * cp * 50); cam.lookAt(look); cinemaOn(false); return; }
   const cn = S.mode === 'play' && CH && CH.cine ? CH.cine() : null; cinemaOn(!!cn);
-  if (cn) { setFov(cn.fov || 42); setNear(0.5); camGoal.set(cn.pos[0], Math.max(cn.pos[1], Hq(cn.pos[0], cn.pos[2]) + 2), cn.pos[2]); cam.position.lerp(camGoal, cn.snap ? 1 : 0.05); cam.lookAt(cn.look[0], cn.look[1], cn.look[2]); return; }
+  const pk = pushT > 0 ? Math.sin(Math.min(1, pushT) * Math.PI) : 0;   /* 「간신히!」 — 살짝 다가가는 카메라(움직임 줄이기면 없음) */
+  if (cn) { setFov((cn.fov || 42) - pk * 5); setNear(0.5); camGoal.set(cn.pos[0], Math.max(cn.pos[1], Hq(cn.pos[0], cn.pos[2]) + 2), cn.pos[2]); cam.position.lerp(camGoal, cn.snap ? 1 : 0.05); cam.lookAt(cn.look[0], cn.look[1], cn.look[2]); return; }
   if (S.view === 3) { const Rg = (CH && CH.region) || [C[0] - 120, C[1] - 120, C[0] + 120, C[1] + 120], cx = (Rg[0] + Rg[2]) / 2, cz = (Rg[1] + Rg[3]) / 2, fov = 30, t = Math.tan(fov * Math.PI / 360), h = Math.max((Rg[3] - Rg[1]) / (2 * t), (Rg[2] - Rg[0]) / (2 * t * cam.aspect)) + 60; setFov(fov); camGoal.set(cx, h, cz + h * 0.12); cam.position.lerp(camGoal, 0.12); cam.lookAt(cx, 30, cz); return; }
   const d = S.yawT - S.yaw; S.yaw += d * 0.14; const a = S.yaw;
   let hh, bk, ahead, fov;
   if (S.view === 1) { hh = 8.5; bk = 11; ahead = 3; fov = 50; }
   else if (S.view === 2) { setFov(60); const fx2 = Math.sin(S.pdir2 || 0), fz = Math.cos(S.pdir2 || 0); camGoal.set(S.px - fx2 * 6.2, py + 3.4, S.pz - fz * 6.2); camGoal.y = Math.max(camGoal.y, Hq(camGoal.x, camGoal.z) + 1.5); cam.position.lerp(camGoal, 0.15); cam.lookAt(S.px + fx2 * 6, py + 1.4, S.pz + fz * 6); return; }
   else { hh = 17; bk = 21; ahead = 5; fov = 40; }
-  hh *= S.zoom; bk *= S.zoom; setFov(fov);
+  hh *= S.zoom * (1 - pk * 0.16); bk *= S.zoom * (1 - pk * 0.16); setFov(fov);
   const tx = S.px - Math.sin(a) * ahead, tz = S.pz - Math.cos(a) * ahead, ty = py + 1;
   camGoal.set(tx + Math.sin(a) * bk, ty + hh + S.camLift, tz + Math.cos(a) * bk);
   const gh = Hq(camGoal.x, camGoal.z) + 4, wd = wallD(camGoal.x, camGoal.z); if (camGoal.y < gh) camGoal.y = gh; if (Math.abs(wd) < 5) camGoal.y = Math.max(camGoal.y, Hq(camGoal.x, camGoal.z) + WALL_H + 3);
@@ -268,14 +339,14 @@ const fires = [];
 function setGates(o) { Object.assign(S.gates, o); for (const k in o) if (fort.doors[k]) fort.doors[k].set(o[k] ? 1 : 0); }
 function ctxFor() { return { THREE, scene, cam, S, H: Hq, say, cmd, card, val, pad, pads, put, choose, closeChoice, SFX, ppl, me, path, groundRing, art, artOwn, artInst, ART, sky, sun, hemi, snow, fort, glow, torchField, MUTE, LITE,
   makeFire: (x, z, o) => { const f = makeFire(scene, x, z, o); fires.push(f); return f; }, C, R, GATES, SIDES, PLACES, FIRES, CAMPS, ROAD, HOUSES, TENTS, WALL_H, polar, ringAt, angD, wallD, gateAt, sideOf, ryOut, avg, gy, setGates,
-  gentle: gentle(), ending: () => endingOf(), role: ROLE, meet: (id) => dg(id), K: S.tags.K || {}, FRIENDS, FAMILY, kingCmd: (t) => { S.kcmd = t; hud(); }, mini: () => drawMini(), refreshTasks: () => refreshTasks(), get CH() { return CH; }, addTarget: (g) => { targets.push(g); return g; }, later: (sec, fn) => { timers.push({ t: S.cht + sec, fn }); }, endChapter, choosing: () => !!choiceFns, setLight, setScope, mapImg: MIMG }; }
+  gentle: gentle(), ending: () => endingOf(), role: ROLE, meet: (id) => dg(id), K: S.tags.K || {}, FRIENDS, FAMILY, kingCmd: (t) => { S.kcmd = t; hud(); }, mini: () => drawMini(), refreshTasks: () => refreshTasks(), get CH() { return CH; }, addTarget: (g) => { targets.push(g); return g; }, later: (sec, fn) => { timers.push({ t: S.cht + sec, fn }); }, endChapter, choosing: () => !!choiceFns, setLight, setScope, mapImg: MIMG, clock, approach, reveal, beat, hurry, RM }; }
 /* 빛: 날마다 시각 — { sun:[색,세기], hemi:[색,세기,땅색], fog:[색,가까이,멀리], sky:[위,아래,해,해방향,세기], clouds:[색,짙기], exp, snow:[세기,바람] } */
 function setLight(o) { if (o.sun) { sun.color.set(o.sun[0]); sun.intensity = o.sun[1]; } if (o.hemi) { hemi.color.set(o.hemi[0]); hemi.intensity = o.hemi[1]; if (o.hemi[2] != null) hemi.groundColor.set(o.hemi[2]); } if (o.fog) { scene.fog.color.set(o.fog[0]); scene.fog.near = o.fog[1]; scene.fog.far = o.fog[2]; } if (o.sky) sky.paint(o.sky[0], o.sky[1], o.sky[2], o.sky[3] || [-0.5, 0.35, 0.4], o.sky[4] != null ? o.sky[4] : 0.45); if (o.clouds) sky.setClouds(o.clouds[0], o.clouds[1]); if (o.exp) renderer.toneMappingExposure = o.exp; if (o.snow) snow.set(o.snow[0], o.snow[1]); }
 const DAY = { sun: [0xfff0dc, 2.1], hemi: [0xeef4ff, 1.35, 0x8a96a6], fog: [0xd6dee6, 120, 560], sky: [0x8aa4bc, 0xe6ebf0, 0xfff4e0], clouds: [0xffffff, 0.9], exp: 1.05, snow: [0.15, 0.4] };
 function startChapter(i, fromSave) {
   clearTimeout(S.resT); $('ov').style.display = 'none';   /* 앞 날의 결과 판이 늦게 뜨지 않게 */
   timers = []; S.ci = i; S.cht = 0; S.said = {}; S.chLog = []; S.workT = 0; S.workKey = ''; S.camLift = 0; S.view = 0; S.zoom = 1; S.tension = 0; S.frozen = false; setScope(false); closeChoice();
-  ppl.clear(); clearPads(); targets = []; S.mode = 'play'; if (CH && CH.dispose) CH.dispose(); for (const f of fires) f.dispose(); fires.length = 0;
+  ppl.clear(); clearPads(); targets = []; tenseReset(); S.mode = 'play'; if (CH && CH.dispose) CH.dispose(); for (const f of fires) f.dispose(); fires.length = 0;
   if (!BASE) BASE = new Set(scene.children); else for (const o of [...scene.children]) if (!BASE.has(o)) scene.remove(o);
   fort.unruin(); setGates({ S: false, E: false, N: false, W: false });
   $('cmd').style.opacity = 0; cmdT = 0; $('say').style.opacity = 0; S.sayT = 0; $('title').classList.remove('on'); $('title').innerHTML = ''; document.body.classList.remove('titling');
@@ -298,7 +369,7 @@ const valRow = (V, V0) => { const dd = (a, b, bad) => { const d = Math.round(a -
 const roleRow = (V) => { const L = ROLE === 'soldier' ? FRIENDS : FAMILY, D = V[ROLE === 'soldier' ? 'bond' : 'fam'] || {}, away = S.tags.away || {};
   return `<div class="bands"><span>🥶 추위 <b>${Math.round(V.cold || 0)}</b></span>${V.sleep != null && ROLE === 'soldier' ? `<span>😴 졸음 <b>${Math.round(V.sleep)}</b></span>` : ''}<span>🍚 배 <b>${Math.round(V.belly || 0)}</b></span>${ROLE === 'folk' ? `<span>🤲 일손 <b>${Math.round(V.hands || 0)}</b></span>` : ''}<span>${ROLE === 'soldier' ? '👥' : '🏠'} ${L.map((f) => `${f.name} <b>${away[f.k] ? '—' : Math.round(D[f.k] || 0)}</b>`).join(' · ')}</span></div>`; };
 function endChapter(res) {
-  if (S.mode !== 'play') return; S.mode = 'result'; setScope(false); closeChoice(); LAST = res; cinemaOn(false);
+  if (S.mode !== 'play') return; S.mode = 'result'; setScope(false); closeChoice(); LAST = res; cinemaOn(false); clkEl.style.display = 'none'; dchEl.classList.remove('on'); document.body.classList.remove('hurry'); $('vig').style.boxShadow = 'none';
   const next = S.ci + 1, more = next < CHS.length, C0 = CHS[S.ci];
   if (more) saveAt(S.ci, res.v0 || S.v, res.t0 || S.tags);   /* 결과에서 나가면 이 날 처음부터(배급을 고르면 다음 날로 저장) */
   const marks = res.marks ? `<div class="marks">${res.marks.map((m) => `<span class="${m.ok ? 'ok' : ''}">${m.ok ? '✔' : '✘'} ${m.t}</span>`).join('')}</div>` : '';
@@ -308,7 +379,8 @@ function endChapter(res) {
   const gap = more && C0.day > 0 ? CHS[next].day - C0.day : 0;   /* 떠나는 밤 → 첫날 밤은 이어진 밤이라 배급이 없다 */
   const ration = ROLE === 'king' && more && gap > 0 ? `<div class="ration"><b>⏩ ${gap === 2 ? '이틀' : gap + '일'}이 흐른다 — ${CHS[next].day}일째 아침까지 배급을 어떻게 할까?</b><div class="rr">${RATION.map((r, i) => `<button data-i="${i}" class="${i === 1 ? 'mid' : ''}"><span>${r.ic}</span><b>${r.t}</b><small>${r.s}</small><i class="g">${r.gain ? '＋ ' + r.gain : ''}</i><i class="l">${r.loss ? '－ ' + r.loss : ''}</i><em>쌀 ${(r.per * gap).toFixed(1).replace('.0', '')}날 치</em></button>`).join('')}</div></div>` : '';
   const flow = ROLE !== 'king' && more && gap > 0 ? `<p class="night">⏩ ${gap === 2 ? '이틀' : gap + '일'}이 흐른다 — ${dayName(CHS[next].day)} 「${CHS[next].title}」까지. 배급은 임금이 정한다(${rationWord()}).</p>` : '';
-  const html = `<div class="kick">${dayName(S.v.day)} · ${CH.title}</div><h1>${res.head}</h1>${marks}${ROLE === 'king' ? valRow(S.v, res.v0) : roleRow(S.v)}<ul class="why">${res.lines.map((l) => `<li>${l}</li>`).join('')}</ul>${quotes}${passed}${morning}${ration}${flow}${res.hist ? `<div class="hist">${res.hist}</div>` : ''}`;
+  const camps = more && C0.id !== 'd00' ? campStrip(S.v.day) : '', nl = more ? nextLine(CHS[next].id) : '', cliff = nl ? `<p class="cliff">다음 — ${nl}</p>` : '';   /* 채우기 3: 밤 카드의 청 진영 불 · 다음 날 한 줄 */
+  const html = `<div class="kick">${dayName(S.v.day)} · ${CH.title}</div>${camps}<h1>${res.head}</h1>${marks}${ROLE === 'king' ? valRow(S.v, res.v0) : roleRow(S.v)}<ul class="why">${res.lines.map((l) => `<li>${l}</li>`).join('')}</ul>${quotes}${passed}${morning}${ration}${flow}${res.hist ? `<div class="hist">${res.hist}</div>` : ''}${cliff}`;
   clearTimeout(S.resT); S.resT = setTimeout(() => {
     const o = $('ov'); o.firstElementChild.innerHTML = html + `<div class="row">${more ? (ROLE === 'king' && gap > 0 ? '' : `<button id="nx">${dayName(CHS[next].day)} 「${CHS[next].title}」 →</button>`) : `<button id="go">${ROLE === 'soldier' ? '동무 셋을 돌아보며' : ROLE === 'folk' ? '우리 식구를 돌아보며' : '마흔이레를 돌아보며'} →</button>`}<button id="re1" class="sec">이 날만 다시</button>${ROLE === 'king' && EARLY.includes(C0.id) && !S.tags.early ? '<button id="early" class="sec">🚪 이대로 성문을 연다</button>' : ''}</div>`;
     o.style.display = 'flex'; o.scrollTop = 0;
@@ -558,7 +630,7 @@ function blocked(nx, nz) {
   for (const o of OBST) if (dist(nx, nz, o[0], o[1]) < o[2]) return 'obst';
   return null; }
 function update(dt) {
-  S.t += dt; sayTick(dt); tickChoice(dt); dgTick(dt); snow.update(dt, cam, S.t); for (const f of fires) f.update(dt, S.t);
+  S.t += dt; sayTick(dt); tickChoice(dt); dgTick(dt); tenseTick(dt); snow.update(dt, cam, S.t); for (const f of fires) f.update(dt, S.t);
   if (cmdT > 0) { cmdT -= dt; if (cmdT <= 0) $('cmd').style.opacity = 0; }
   if (cardT > 0) { cardT -= dt; if (cardT <= 0) $('card').classList.remove('on'); }
   if (popT > 0) { popT -= dt; if (popT <= 0) $('pop').style.opacity = 0; }
@@ -582,8 +654,10 @@ function update(dt) {
   S.jobLabel = j ? (S.moving ? j.label + ' — 가만히 서기' : j.label) : '';
   overBar($('work'), cam, S.px, gy(S.px, S.pz) + 2.8, S.pz, j && S.workT > 0.05 ? S.workT / j.need : null);
   if (j && S.workT >= j.need) { S.workT = 0; S.workKey = ''; j.fn(); refreshTasks(); }
-  S.beatT -= dt; const ten = clamp(S.tension, 0, 1); if (ten > 0.15 && S.beatT <= 0) { S.beatT = lerp(1.1, 0.42, ten); SFX.drum(0.05 + ten * 0.2); }
-  $('vig').style.boxShadow = `inset 0 0 ${120 + ten * 120}px ${30 + ten * 60}px rgba(170,30,20,${ten * 0.34})`;
+  clockTick(dt);
+  S.beatT -= dt; const ten = clamp(S.tension, 0, 1); if (ten > 0.15 && S.beatT <= 0 && heat < 0.05) { S.beatT = lerp(1.1, 0.42, ten); SFX.drum(0.05 + ten * 0.2); }
+  /* 가장자리 물들기: 빨간 번쩍임 대신 어두운 호박빛(채우기 3) — 장면의 긴장 · 마감 셋째 토막 가운데 큰 쪽 */
+  const vg = Math.max(ten * 0.85, heat); $('vig').style.boxShadow = vg > 0.01 ? `inset 0 0 ${110 + vg * 130}px ${24 + vg * 52}px rgba(46,22,8,${(vg * 0.5).toFixed(3)})` : 'none';
   /* 가만히 오래 있으면 곁의 사람이 돕는다(첫째: 한마디, 둘째: 대신 한다 — 값은 덜 좋게) */
   if (!S.moving && !choiceFns && !S.frozen && !S.scoping && !(j && S.workT > 0) && !document.body.classList.contains('cine')) S.idleT = (S.idleT || 0) + dt; else S.idleT = 0;
   if (CH && CH.assist && S.idleT > 30 && !S.hinted) { S.hinted = true; CH.assist(1); }
@@ -612,7 +686,7 @@ function place(dt) {
 
 /* ───── 첫 화면: 큰 날 열넷 · 자리 셋 · 이어서 하기 ───── */
 function showTitle() {
-  S.mode = 'title'; S.kcmd = ''; if (CH && CH.dispose) CH.dispose(); CH = null; ppl.clear(); clearPads(); for (const f of fires) f.dispose(); fires.length = 0; fort.unruin();
+  S.mode = 'title'; S.kcmd = ''; tenseReset(); if (CH && CH.dispose) CH.dispose(); CH = null; ppl.clear(); clearPads(); for (const f of fires) f.dispose(); fires.length = 0; fort.unruin();
   setLight({ ...DAY, sun: [0xffd9b0, 2.0], sky: [0x7e9cc0, 0xf0e2d0, 0xffd8a0, [-0.7, 0.18, 0.2], 0.7], fog: [0xe4dcd2, 160, 700], snow: [0.35, 0.5] }); snow.place(cam);
   if (BASE) for (const o of [...scene.children]) if (!BASE.has(o)) scene.remove(o);
   setGates({ S: false, E: false, N: false, W: false });
@@ -652,7 +726,7 @@ function step(dt) { update(dt); view(dt); mis.update(dt, S.mode === 'play' && !S
 requestAnimationFrame(frame);
 
 /* ───── 자동 판 고리: window.__scene ───── */
-window.__scene = { S, ctl, cam, scene, ppl, pads, forest, fort, snow, get CHS() { return CHS; }, get ROLE() { return ROLE; }, role: (r) => setRole(r), roleStart, info: () => { renderer.render(scene, cam); const r = renderer.info.render; return { calls: r.calls, tris: r.triangles }; }, get CH() { return CH; }, get cur() { return curTask; }, get TL() { return TL; }, get targets() { return targets; }, get LAST() { return LAST; }, get choosing() { return !!choiceFns; },
+window.__scene = { S, ctl, cam, scene, ppl, pads, forest, fort, snow, get CHS() { return CHS; }, get ROLE() { return ROLE; }, role: (r) => setRole(r), roleStart, info: () => { renderer.render(scene, cam); const r = renderer.info.render; return { calls: r.calls, tris: r.triangles }; }, get CH() { return CH; }, get cur() { return curTask; }, get TL() { return TL; }, get targets() { return targets; }, get LAST() { return LAST; }, get choosing() { return !!choiceFns; }, get clocks() { return clocks.map((d) => ({ id: d.id, k: d.k, miss: VV(d.miss) })); }, get CK() { return CK && { id: CK.id, k: CK.k, miss: VV(CK.miss) }; }, get REV() { return REV; }, campStrip, nextLine,
   go(ci = 0, v, tg) { if (typeof ci === 'string') { setRole(roleOf(ci)); ci = IDX(ci); } $('title').classList.remove('on'); $('ov').style.display = 'none'; const id = CHS[ci].id; if (ROLE === 'king') { S.v = { ...clone(V0), ...clone(PRESET[id] || {}), ...(v ? clone(v) : {}) }; S.tags = { ...clone(PRESET_T[id] || {}), ...(tg ? clone(tg) : {}) }; } else { roleStart(ROLE, id, null); if (v) Object.assign(S.v, clone(v)); if (tg) Object.assign(S.tags, clone(tg)); } startChapter(ci); cardT = 0.01; },
   step(sec, dt = 1 / 30) { for (let i = 0; i < sec / dt; i++) { update(dt); view(dt); mis.update(dt, S.mode === 'play'); } },
   frame(n = 1) { for (let i = 0; i < n; i++) step(1 / 30); }, settle() { for (let i = 0; i < 60; i++) view(1 / 30); },

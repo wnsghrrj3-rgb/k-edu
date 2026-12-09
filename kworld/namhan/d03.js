@@ -110,6 +110,9 @@ export default function d03(c) {
     pads.council.m.visible = ((st.seen.granary && st.seen.jangdae) || st.dusk) && !S.tags.quilt;
     if (st.onJ) pads.jangdae.m.visible = false;
   };
+  /* 채우기 3: 해 지기까지 — 못 본 곳은 회의에서 모른 채 고른다 */
+  c.clock({ id: 'dusk', total: DAYLEN, left: () => st.ph === 'walk' && !st.dusk && !st.council && !S.tags.quilt ? DAYLEN + 11.6 - S.cht : null, ok: () => !st.dusk, label: '🌇 해 지기까지',
+    miss: '해가 졌다 — 못 본 곳은 모른 채 회의에 든다', who: '내관', hurry: '전하, 해가 기웁니다 — 더 보실 곳을 고르시지요.', relief: '내관 「해 지기 전에 다 보셨습니다.」', after: '회의에서 고를 거리는 본 것만큼이다.' });
   ch.timeK = () => st.ph === 'walk' ? Math.max(0, 1 - (S.cht - 11.6) / DAYLEN) : 1;
   ch.tags = (put) => { for (const k in SPOT) { if (st.seen[k] || st.ph !== 'walk' || st.dusk) continue; const q = SPOT[k]; if (Math.hypot(S.px - q.at[0], S.pz - q.at[1]) < 70) put(q.at[0], H(q.at[0], q.at[1]) + 3.2, q.at[1], q.tag, q.req ? '' : 'good'); } };
   ch.mini = (g, k, X, Z) => { for (const kk in SPOT) { if (st.seen[kk]) continue; const q = SPOT[kk]; g.fillStyle = SPOT[kk].req ? '#e8a020' : '#3a8ad0'; g.beginPath(); g.arc(X(q.at[0]), Z(q.at[1]), 5, 0, 6.28); g.fill(); } };

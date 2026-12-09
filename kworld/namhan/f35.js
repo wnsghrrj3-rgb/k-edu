@@ -315,6 +315,10 @@ export default function f35(c) {
     if (KD === 'half') { if (st.ph === 'queue') dot(qSlot(Math.max(0, st.slot)), '#e8a020'); dot(home, '#e8a020', 4); }
     if (KD === 'horse') { dot(KP, '#8a6440'); for (const e of ELD) dot(e.at, st.deliv[e.i] ? '#5ab05a' : '#f08a30', 4); }
     if (KD === 'raid') { dot(matP, '#e8a020', 4); dot(handPad, '#e8a020', 4); for (const p of RG) if (p.m.visible) dot([p.x, p.z], '#3a3a50', 3); } };
+  /* 채우기 3: 북소리 아래 주먹밥 — 군사들이 돌아오기 전에(보이기만 하는 시계) · 비탈을 올라오는 맨 앞 사람까지 N걸음 */
+  c.clock({ id: 'balls', show: true, total: BALLT, left: () => (st.ph === 'balls' ? Math.max(0.01, BALLT - st.ballT) : null), label: '🍙 군사들이 돌아오기 전에', who: '어머니', hurry: '분아, 곧 문이 열린다 — 꾹, 꾹!' });
+  const comer = () => { if (st.ph !== 'hand' || typeof RG === 'undefined') return null; let b = null, bd = 1e9; for (const p of RG) { if (p.given || p.state !== 'in') continue; const d = Math.hypot(p.x - S.px, p.z - S.pz); if (d < bd) { bd = d; b = p; } } return b ? { p: b, d: bd } : null; };
+  c.approach({ label: '올라오는 맨 앞 사람', icon: '🚶', d: () => { const q = comer(); return q ? q.d : null; }, x: () => { const q = comer(); return q ? q.p.x : S.px; }, z: () => { const q = comer(); return q ? q.p.z : S.pz; }, hot: 5 });
   ch.bot = { kd: KD, slot: () => qSlot(Math.max(0, st.slot)), slotN: () => st.slot, home: () => home, hpot: () => homePot, drift: () => { const d = nextD(); return d ? d.q : null; }, carry: () => st.carry, pot: () => potPad, eat: () => eatH,
     nextE: () => { const e = nextE(); return e ? e.pd : null; }, mat: () => matPad, hand: () => handPad, beat: () => beatP(), onMat: () => st.onMat, press: () => press(), waiting: () => !!waiting() };
 

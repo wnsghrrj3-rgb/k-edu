@@ -86,6 +86,10 @@ export default function d05(c) {
   };
   ch.mini = (g, k, X, Z) => { for (const f of F) { const L = f.fire.level; g.fillStyle = L <= 0 ? '#555' : L < 0.3 ? '#e04a2a' : '#f0a030'; g.beginPath(); g.arc(X(f.x), Z(f.z), 4 + L * 4, 0, 6.28); g.fill(); } g.fillStyle = '#8a6440'; g.fillRect(X(WP[0]) - 4, Z(WP[1]) - 4, 8, 8); if (wood2) g.fillRect(X(wood2[0]) - 4, Z(wood2[1]) - 4, 8, 8); };
   ch.F = F; ch.lowF = lowF; ch.WP = WP; ch.wood2 = () => wood2; ch.PER = PER;
+  /* 채우기 3: 불마다 작은 시계(땔감을 넣으면 다시 찬다) — 꺼지면 그 쪽 군사들이 언다 */
+  const gustK = () => 1 + 0.45 * Math.max(0, Math.sin(st.nightT * 0.11));
+  for (const f of F) c.clock({ id: 'fire_' + f.k, total: BURN, refill: true, left: () => st.ph === 'fires' ? f.fire.level * BURN / gustK() : null, ok: () => f.fire.level > 0, label: `🔥 ${f.name} 불`,
+    miss: `${f.name} 불 — 그 쪽 군사들이 언다(기운 −)`, who: '장수', hurry: `${f.name} 불이 꺼져 갑니다!`, relief: `${f.name} 군사 「불이 살았다!」`, after: '꺼진 불은 땔감 한 단으로 다시 살릴 수 있다.' });
   ch.timeK = () => st.ph === 'fires' ? Math.max(0, 1 - st.nightT / NIGHT) : 1;
 
   function dawn() { st.dawn = true; st.ph = 'dawn'; S.tension = 0; document.getElementById('gauge').style.display = 'none'; SFX.gong();

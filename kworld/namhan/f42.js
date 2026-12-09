@@ -271,6 +271,7 @@ export default function f42(c) {
     if (st.cam === 'eve') { const e = [SPOT[0] - 4.6, SPOT[1] + 7.4]; return { pos: [e[0], H(e[0], e[1]) + 4.6, e[1]], look: [SPOT[0] + 0.6, H(SPOT[0], SPOT[1]) - 0.4, SPOT[1] - 0.6], fov: fv(46), snap }; }
     return null; };
   ch.tags = (put) => {
+    for (const o of shells) { const n = Math.min(3, Math.floor(o.t) + 1); if (Math.hypot(o.x - S.px, o.z - S.pz) < 30) put(o.x, H(o.x, o.z) + 1.6, o.z, `💥 번쩍! — ${['하나', '둘', '셋'].slice(0, n).join(' · ')}…`, 'hot'); }   /* 채우기 3: 번쩍과 쿵 사이를 센다 */
     if (st.ph === 'boom') { const cn = CAN[1]; if (st.cam === 'wall') put(cn.x, H(cn.x, cn.z) + 7, cn.z, '💥 청나라 대포 — 성 밖', 'hot'); return; }
     if (st.ph === 'gather' || st.ph === 'walk') {
       const guided = ['bro', 'mom', 'halmi'].find((k) => F[k].st === 'home');   /* 길잡이 꼬리표가 이미 붙은 사람은 건너뛴다 */
@@ -284,6 +285,9 @@ export default function f42(c) {
     if (st.ph === 'gather' || st.ph === 'walk') { for (const kk of ['bro', 'mom', 'halmi']) { const f = F[kk]; if (f.st === 'home' || f.st === 'lag' || f.st === 'scared') dot([f.p.x, f.p.z], f.st === 'home' ? '#4aa0e0' : '#e04a2a'); } dot(SH, '#3aa04a', 6); for (const o of shells) dot([o.x, o.z], '#202020', 3); }
     if (st.ph === 'shelter') dot(SPOT, '#e8a020'); };
   ch.miniR = [SH[0] - 24, Math.min(SH[1], startP[1]) - 40, Math.max(startP[0], P.alley.x) + 26, Math.max(SH[1], startP[1]) + 34];
+  /* 채우기 3: 뒤처진 할머니 곁으로 — 놓치면 길이 갈린다 */
+  c.clock({ id: 'halmi', total: LAG_MAX, left: () => (F.halmi.st === 'lag' ? LAG_MAX - st.lagT : null), ok: () => F.halmi.st !== 'gone', label: '👵 할머니 곁으로',
+    miss: '할머니와 길이 갈린다', who: '순돌이', hurry: '누나! 할머니가 뒤에 앉아 계셔!', relief: '할머니 「돌아와 줬구나…」' });
   ch.bot = { fam: () => Object.fromEntries(Object.entries(F).map(([k, f]) => [k, { st: f.st, x: f.p.x, z: f.p.z }])), shells: () => shells.map((o) => ({ x: o.x, z: o.z, t: o.t })), RS, sh: SH, spot: SPOT, pile: () => [pads.pile.x, pads.pile.z], sp: (i) => SP[i], carry: () => st.carry, straw: () => st.straw, hand: () => st.hand, lagT: () => st.lagT };
 
   function finish() {

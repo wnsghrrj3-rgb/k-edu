@@ -79,7 +79,7 @@ export default function d01(c) {
     choose('수레가 셋인데 — 둘만 끌고 들어갈 수 있다', [
       mk('rice', 'wood', '🍚🔥', '쌀 · 땔감과 솜옷', '버틸 날 · 추운 밤을 버틴다', '화약 — 성벽에서 싸울 힘'),
       mk('rice', 'powder', '🍚💥', '쌀 · 화약', '버틸 날 · 싸울 힘', '땔감과 솜옷 — 추운 밤'),
-      mk('wood', 'powder', '🔥💥', '땔감과 솜옷 · 화약', '추운 밤 · 싸울 힘', '쌀 — 버틸 날이 준다')], '뒤에서 횃불이 다가온다 — 열셋을 세기 전에!', { timer: 13, onTimeout: () => { say('말을 정하지 못했다 — 수레꾼들이 흩어지고, 쌀 수레 하나만 남았다', 'tmo', 3.6); SFX.bad(); go(['rice']); } });
+      mk('wood', 'powder', '🔥💥', '땔감과 솜옷 · 화약', '추운 밤 · 싸울 힘', '쌀 — 버틸 날이 준다')], '뒤에서 횃불이 다가온다 — 열셋을 세기 전에!', { timer: 13, miss: '수레를 못 고르면 쌀 수레 하나만 남는다', relief: '수레꾼 「예이! 끌어라!」', onTimeout: () => { say('말을 정하지 못했다 — 수레꾼들이 흩어지고, 쌀 수레 하나만 남았다', 'tmo', 3.6); SFX.bad(); go(['rice']); } });
   }
   function go(list) { st.chosen = true; st.ph = 'haul'; S.tags.choseCarts = list.slice(); c.meet('carts');
     convoy = list.map((k) => carts.find((q) => q.k === k)); convoy.forEach((q, i) => { q.on = true; q.s = sMe() - 6 - i * 7; placeCart(q); });
@@ -154,7 +154,7 @@ export default function d01(c) {
     }
     if (st.ph === 'carts' || st.ph === 'msg') { st.sT += 0.6 * dt; placeTorches(); }
     if (st.closeT >= 0 && st.closeT < 6) { st.closeT += dt; const v = Math.max(0, 1 - st.closeT / 2.4); fort.doors.S.set(v); if (v === 0 && !S.gates.S === false) setGates({ S: false });
-      if (st.closeT > 2.5 && !arrow.visible) { arrow.visible = true; const ox = Math.cos(G.ang), oz = Math.sin(G.ang); const dS = fort.doors.S, ay = dS && dS.leaves[0] ? dS.leaves[0].hinge.parent.position.y + 2.75 : H(G.x, G.z) + 2.2; /* 문짝 높이에 맞춘다 — 땅 높이로 재면 무지개 돌 속에 묻혔다 */ arrow.position.set(G.x + ox * 0.9 + 0.4, ay, G.z + oz * 0.9); arrow.lookAt(G.x - ox * 5, ay + 0.2, G.z - oz * 5); SFX.thunk(); say('탁! — 닫힌 문짝에 화살이 꽂혔다', 'arrow', 2.6); }
+      if (st.closeT > 2.5 && !arrow.visible) { arrow.visible = true; const ox = Math.cos(G.ang), oz = Math.sin(G.ang); const dS = fort.doors.S, ay = dS && dS.leaves[0] ? dS.leaves[0].hinge.parent.position.y + 2.75 : H(G.x, G.z) + 2.2; /* 문짝 높이에 맞춘다 — 땅 높이로 재면 무지개 돌 속에 묻혔다 */ arrow.position.set(G.x + ox * 0.9 + 0.4, ay, G.z + oz * 0.9); arrow.lookAt(G.x - ox * 5, ay + 0.2, G.z - oz * 5); SFX.thunk(); say('탁! — 닫힌 문짝에 화살이 꽂혔다', 'arrow', 2.6); later(0.6, () => c.reveal('화살에 종이 한 장이 묶여 있다 — 무엇이라 적혔을까…', '「성은 이미 둘러싸였다.」<small style="display:block;font-size:12px;margin-top:4px">장수가 종이를 구겨 쥔다 (꾸민 글)</small>', null, { hold: 2.6 })); }
       if (st.closeT > 5.2 && S.frozen && st.wallT < 0) { S.frozen = false; setGates({ S: false }); st.ph = 'in'; say('성벽에 올라 성 밖을 보자 — 문 안쪽 고리', 'w0', 2.6); }
       st.sT = Math.min(st.sT + dt * 3, sGate - 40); placeTorches(); }
     if (st.wallT >= 0) { st.wallT += dt; if (S.scoping) { st.count = Math.min(420, st.count + dt * 70); far.show(st.count); } }
@@ -170,6 +170,9 @@ export default function d01(c) {
   };
   ch.mini = (g, k, X, Z) => { if (st.ph === 'haul') { g.fillStyle = '#e0501e'; const [x, z] = road.at(Math.max(0, st.sT)); g.beginPath(); g.arc(X(x), Z(z), 6, 0, 6.28); g.fill(); for (const q of convoy) { g.fillStyle = '#e8c070'; g.fillRect(X(q.x) - 3, Z(q.z) - 3, 6, 6); } } };
   ch.road = road; ch.sGate = sGate; ch.sMe = sMe; ch.lastS = lastS; ch.famPad = famPad;
+  /* 채우기 3: 횃불이 맨 뒤 수레에 닿기까지 · 남문이 닫히기 전에(간신히) */
+  c.clock({ id: 'torch', total: 30, left: () => st.ph === 'haul' && convoy.length ? Math.max(0, lastS() - st.sT - 4) / 2.4 : null, ok: () => st.inside, label: '🔥 횃불이 맨 뒤 수레까지',
+    miss: () => `맨 뒤 ${convoy.length ? CART_N[convoy[convoy.length - 1].k] : '수레'}`, who: '수레꾼', hurry: '횃불이 코앞입니다! 수레 곁에서 이끌어 주십시오!', relief: '장수 「다 들어왔다 — 성문을 닫아라!」', after: '그 수레는 산길에 두고, 남은 수레로 남문까지 간다.' });
   ch.timeK = () => st.ph === 'haul' ? Math.max(0, Math.min(1, (lastS() - st.sT) / 70)) : 1;
 
   function finish() {

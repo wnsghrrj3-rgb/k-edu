@@ -281,6 +281,44 @@ body #mis{top:100px}
 #dgam.on{opacity:1;transform:translate(-50%,0)}
 body.choosing #dgam,body.titling #dgam{display:none}
 @media (max-width:640px){#dgam{left:8px;bottom:168px;transform:none;max-width:250px;font-size:13px;padding:6px 11px}#dgam.on{transform:none}#ov ol.rd li{grid-template-columns:54px 1fr}#ov .fv{padding:9px 11px 10px}}
+/* 채우기 3 · 긴장: 마감 칩 · 간신히/놓쳤다 · 드러남 카드 · 다가오는 것 칩 · 밤 카드의 청 진영 불 · 다음 줄 */
+#mis .mclk{margin-top:6px;padding:5px 9px 6px;border-radius:8px;background:rgba(42,36,16,.08);font-size:13.5px;font-weight:800;color:#3a2a10;line-height:1.35}
+#mis .mclk b{font-size:16px;font-variant-numeric:tabular-nums}
+#mis .mclk small{display:block;font-size:12px;font-weight:800;color:#9a3a1a;margin-top:1px}
+#mis .mclk.hot{background:rgba(200,80,30,.16);animation:clk .9s ease-in-out infinite}
+#mis .mclk.hot b{color:#b2361a}
+@keyframes clk{50%{background:rgba(200,80,30,.3)}}
+body.hurry #gauge .tr i,body.hurry #time i{animation:clk2 .8s ease-in-out infinite}
+@keyframes clk2{50%{filter:brightness(1.45) saturate(1.3)}}
+#vig{pointer-events:none;transition:box-shadow .35s}
+#beat{position:fixed;left:50%;top:21%;transform:translate(-50%,-8px);z-index:7;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;text-align:center;max-width:min(560px,90vw)}
+#beat.on{opacity:1;transform:translate(-50%,0)}
+#beat b{display:inline-block;font-family:var(--serif);font-size:30px;font-weight:900;color:#fff4c8;text-shadow:0 2px 10px rgba(0,0,0,.85);letter-spacing:.04em}
+#beat.clutch b{color:#fff1a0;text-shadow:0 0 18px rgba(255,210,90,.7),0 2px 8px rgba(0,0,0,.8)}
+#beat.miss b{font-size:21px;color:#ffd2c0;background:rgba(30,18,14,.82);border:1px solid rgba(255,170,130,.4);border-radius:8px;padding:6px 14px}
+#beat span{display:block;margin-top:5px;font-size:14.5px;font-weight:800;color:#f2e6c8;text-shadow:0 1px 4px #000}
+body.choosing #beat{opacity:0}
+#rev{position:fixed;left:50%;top:15%;transform:translateX(-50%);z-index:7;pointer-events:none;opacity:0;transition:opacity .3s;perspective:700px}
+#rev.on{opacity:1}
+#rev .rc{position:relative;width:min(430px,88vw);min-height:92px;transform-style:preserve-3d;transition:transform .55s}
+#rev.flip .rc{transform:rotateY(180deg)}
+#rev .rq,#rev .ra{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;padding:14px 18px;box-sizing:border-box;font-family:var(--serif);font-weight:900;font-size:18px;line-height:1.45;display:flex;flex-direction:column;justify-content:center;text-align:center}
+#rev .rq{background:rgba(14,20,16,.92);color:#f6ecd0;border:1px solid rgba(216,169,74,.55)}
+#rev .rq i{font-style:normal;font-family:var(--sans);font-size:13px;color:#d8a94a;margin-top:4px;animation:pul .4s infinite}
+#rev .ra{background:linear-gradient(180deg,#f6efda,#e8dbb8);color:#2a2410;border:2px solid #d8a94a;transform:rotateY(180deg)}
+@media (prefers-reduced-motion:reduce){#rev .rc{transition:none}#mis .mclk.hot,body.hurry #gauge .tr i,body.hurry #time i,#rev .rq i{animation:none}#beat,#beat.on{transform:translateX(-50%)}}
+#dchip{position:fixed;left:50%;right:auto;transform:translateX(-50%);top:84px;bottom:auto;white-space:nowrap;z-index:5;pointer-events:none;background:rgba(14,20,16,.86);color:#f6ecd0;border:1px solid rgba(216,169,74,.45);border-radius:20px;padding:5px 13px;font-size:14px;font-weight:800;opacity:0;transition:opacity .3s}
+#dchip.on{opacity:1}#dchip b{font-size:17px;color:#ffe08a;font-variant-numeric:tabular-nums}#dchip.hot b{color:#ff9a6a}
+body.cine #dchip,body.choosing #dchip,body.titling #dchip{opacity:0}
+#choice .q .miss{display:block;font-style:normal;font-family:var(--sans);font-size:13px;font-weight:800;color:#ffb89a;margin-top:6px}
+.vp.tight{animation:tight 1s ease-in-out infinite}@keyframes tight{50%{box-shadow:0 0 0 2px rgba(224,90,58,.85),0 0 14px rgba(224,90,58,.55)}}
+#ov .camps{margin:2px 0 12px;border-radius:6px;overflow:hidden;border:1px solid rgba(60,40,10,.35)}
+#ov .camps svg{display:block;width:100%;height:74px}
+#ov .camps small{display:block;background:#1a1f2c;color:#f3dfb0;font-size:12.5px;font-weight:800;padding:4px 10px 5px}
+#ov .camps small b{color:#ffb45a}
+#ov .cliff{margin:14px 0 4px;padding:9px 12px;border-left:4px solid #7a4a1a;background:rgba(122,74,26,.09);font-family:var(--serif);font-weight:900;font-size:15.5px;color:#4a2a10}
+@media (max-width:640px){#beat{top:30%}#beat b{font-size:24px}#beat.miss b{font-size:16px}#beat span{font-size:12.5px}#rev{top:31%}#rev .rq,#rev .ra{font-size:15px;padding:10px 12px}#dchip{top:auto;bottom:158px;font-size:12.5px}#mis .mclk{font-size:12px;padding:4px 8px}#mis .mclk b{font-size:14px}#ov .camps svg{height:56px}}
+@media (prefers-reduced-motion:reduce){.vp.tight{animation:none;box-shadow:0 0 0 2px rgba(224,90,58,.85)}}
 </style>
 </head>
 <body class="titling">
@@ -310,6 +348,6 @@ body.choosing #dgam,body.titling #dgam{display:none}
 <button class="btn btn2" id="bLook">보기</button>
 <a id="back2" href="/kworld/scenes.html">← 케이월드</a>
 <div id="ov"><div class="box"></div></div>
-<script type="module" src="./main.js?v=10"></script>
+<script type="module" src="./main.js?v=11"></script>
 </body>
 </html>

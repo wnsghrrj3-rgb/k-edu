@@ -134,6 +134,9 @@ export default function d19(c) {
   ch.mini = (g, k, X, Z) => { const dot = (x, z, col) => { g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), 5, 0, 6.28); g.fill(); };
     if (st.ph === 'listen') { for (const kk in SPOT) if (!st.heard[kk]) dot(SPOT[kk].at[0], SPOT[kk].at[1], '#3a8ad0'); dot(face[0], face[1], '#e8a020'); }
     if (st.ph === 'line') { for (const q of groups) if (q.state === 'wait') dot(q.x, q.z, '#3a8ad0'); dot(linePad[0], linePad[1], '#e8a020'); } };
+  /* 채우기 3: 배급 종까지 — 줄 밖 사람은 못 받는다 */
+  c.clock({ id: 'bell', total: BELL, left: () => st.ph === 'line' ? BELL - st.bellT : null, ok: () => st.line >= 4, label: '🔔 배급 종까지',
+    miss: () => `줄 밖 무리 ${4 - st.line} — ${st.pick === 'open' ? '죽을 못 받고' : ''} 또 다툼(백성 마음 −)`, who: '곳간지기', hurry: '곧 종을 칩니다! 줄을 서지 않은 사람은 못 받습니다!', relief: '곳간지기 「다 섰다 — 차례대로 나눕니다.」', after: '종이 울렸다. 줄 밖 사람들은 곳간 앞을 떠나지 않는다.' });
   ch.timeK = () => (st.ph === 'line' ? Math.max(0, 1 - st.bellT / BELL) : 1);
 
   ch.assist = (lv) => {

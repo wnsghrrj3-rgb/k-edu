@@ -259,6 +259,9 @@ export default function s38(c) {
   ch.mini = (g, k, MX, MZ) => { const dot = (q, col, r = 5) => { if (!q) return; g.fillStyle = col; g.beginPath(); g.arc(MX(q[0]), MZ(q[1]), r, 0, 6.28); g.fill(); };
     dot(FX, '#ff8a3a', 4); if (st.ph === 'watch') dot(beat[st.next], '#e8a020'); if (st.ph === 'patrol' && kingP.m.visible) dot([kingP.x, kingP.z], '#ffe08a', 6);
     if (st.ph === 'answer') { dot(ropePad, '#e8a020', 6); if (!st.fetched.includes('kang')) dot(tentPad, '#4aa0e0'); if (!st.fetched.includes('seok')) dot(seokPad, '#4aa0e0'); } };
+  /* 채우기 3: 닭 울기 전에 */
+  c.clock({ id: 'cock', total: ANSWER, left: () => (st.ph === 'answer' && !st.res ? ANSWER - st.ansT : null), ok: () => !!st.res, label: '🐓 닭 울기 전에',
+    miss: '닭이 운다 — 돌쇠가 줄을 잡는다(그 자리에서 정해야 한다)', who: '돌쇠', hurry: '막동아… 곧 닭이 울어.', relief: '돌쇠 「…알았어.」' });
   ch.bot = { beat: () => beat[st.next], kind: () => { const q = KIND.find((x) => !st.got[x.k] && st.carry !== x.k); return st.carry ? seatMe : q ? q.at : null; }, pads: () => ({ d: padD, k: padK, s: padS, sit: seatMe, post, rope: ropePad, tent: tentPad, seok: seokPad }), stance: () => stance };
 
   function finish() {

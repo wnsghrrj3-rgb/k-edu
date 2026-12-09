@@ -234,8 +234,13 @@ export default function d42(c) {
     if (st.cineK === 'bundle') { const e = [bPos[0] + gin[0] * 1.1, bPos[1] + gin[1] * 1.1]; return { pos: [e[0], bY + 2.1, e[1]], look: [bPos[0] - gin[0] * 0.2, bY + 0.1, bPos[1] - gin[1] * 0.2], fov: 40, snap: st.cineT === 0 }; }
     if (st.cineK === 'after') { const e = [wPad[0] + gin[0] * 6, wPad[1] + gin[1] * 6]; return { pos: [e[0], H(e[0], e[1]) + 3.4, e[1]], look: [wPad[0], H(wPad[0], wPad[1]) + 1.4, wPad[1]], fov: 46 }; }
     return null; };
+  /* 채우기 3: 해가 기울기 전에 — 못 하면 장수가 남은 사람을 데려간다(군사들 기운 −3) */
+  c.clock({ id: 'shell', total: SHELL_T, left: () => st.ph === 'shell' ? SHELL_T - st.shellT : null, ok: () => !S.tags.ledHelp, label: '🌇 해가 기울기 전에',
+    miss: '해가 기운다 — 장수가 남은 사람을 데려간다(군사들 기운 −3)', who: '장수', hurry: '전하, 해가 기웁니다 — 남은 사람들을 서둘러!', relief: '장수 「모두 안쪽 마당에 들었습니다!」' });
+  c.approach({ label: '다음 포탄', icon: '💥', d: () => { if (st.ph !== 'shell' || !shells.length) return null; let m = 1e9; for (const o of shells) m = Math.min(m, Math.hypot(o.x - S.px, o.z - S.pz)); return m; }, x: () => (shells[0] ? shells[0].x : S.px), z: () => (shells[0] ? shells[0].z : S.pz), hot: 6 });
   ch.tags = (put) => {
     if (st.ph === 'boom') put(CAN[1].x, H(CAN[1].x, CAN[1].z) + 4, CAN[1].z, '💥 청나라 대포', 'hot');
+    if (st.ph === 'shell') for (const o of shells) { const n = Math.min(3, Math.floor(o.t) + 1); put(o.x, H(o.x, o.z) + 1.6, o.z, `💥 번쩍! — ${['하나', '둘', '셋'].slice(0, n).join(' · ')}…`, 'hot'); }   /* 채우기 3: 번쩍과 쿵 사이를 센다 */
     if (st.ph === 'shell') { for (const g of waitG()) put(g.x, H(g.x, g.z) + 2.8, g.z, g.fallen ? `🙋 넘어졌다 ${g.list.length}명<small>곁에 서서 일으킨다</small>` : `🙋 ${g.list.length}명`, 'hot');
       put(yardP[0], yardY + 2.6, yardP[1], `🟢 안쪽 마당 ${safeN()}/${TOTAL}`, 'good'); }
     if (st.ph === 'palace') put(pillarAt[0], H(pillarAt[0], pillarAt[1]) + 2.4, pillarAt[1], '🏛 부러진 기둥');

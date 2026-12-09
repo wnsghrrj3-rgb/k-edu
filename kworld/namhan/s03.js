@@ -230,6 +230,9 @@ export default function s03(c) {
     if (st.ph === 'post' && !st.check && st.shift > 30) put(off.x, H(off.x, off.z) + 2.6, off.z, '👀 군관이 살피러 온다', 'hot'); };
   ch.mini = (g, k, X, Z) => { const dot = (p, col) => { g.fillStyle = col; g.beginPath(); g.arc(X(p[0]), Z(p[1]), 5, 0, 6.28); g.fill(); };
     if (st.ph === 'post') { dot(post, '#e8a020'); dot(beat, '#3a8ad0'); } if (st.ph === 'stones') { dot(pile, '#e8a020'); dot(brk, '#e05a2a'); } if (st.ph === 'dusk') dot(coatAt, '#e8a020'); if (st.tour >= 0 && !st.tourDone) dot([king.x, king.z], '#c8302a'); };
+  /* 채우기 3: 졸음 시계 — 서 있으면 차오르고, 걸으면 다시 멀어진다 */
+  c.clock({ id: 'doze', total: 24, refill: true, left: () => { if (!(st.ph === 'post' && st.onPost && !S.frozen)) return null; if (st.doze !== (st._dz || 0)) { st._dz = st.doze; st._hit = 1; return 0; } return S.v.sleep > 60 ? (100 - S.v.sleep) / 1.7 : null; }, ok: () => { const h = !st._hit; st._hit = 0; return h; }, label: '😴 깜빡 졸기 전에',
+    miss: '깜빡 졸았다 — 보초 자리에 「졸음」이 남는다', who: '돌쇠', hurry: '야, 막동아! 졸지 마 — 걸어!', relief: '돌쇠 「휴, 깼다!」' });
   ch.bot = { post: () => post, beat: () => beat, pile: () => pile, brk: () => brk, coat: () => coatSpot, fp: (k) => FP[k], lapTo: () => (st.lapTo === 'beat' ? beat : post) };
 
   /* ───── 끝 ───── */

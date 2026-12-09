@@ -264,6 +264,8 @@ export default function f19(c) {
     if (st.carry && ph === 'carry') put(S.px, y(me2(), 2.1), S.pz, st.got === 'half' ? '🥣 반 그릇' : st.got === 'rice' ? '🍚 따뜻한 밥' : '🥣 따뜻한 죽', 'good'); };
   ch.mini = (g, k, X, Z) => { const dot = (p, col, r = 5) => { g.fillStyle = col; g.beginPath(); g.arc(X(p[0]), Z(p[1]), r, 0, 6.28); g.fill(); };
     dot(table, '#8a6440', 4); if (st.ph === 'line' || st.ph === 'serve') dot(slotP(), '#e8a020'); if (st.bro === 'off') dot(broAt(), '#3a8ad0'); if (['home', 'carry'].includes(st.ph)) dot(famSpot, '#e8a020'); };
+  /* 채우기 3: 솥이 바닥나 간다(보이기만 하는 시계 — 놓쳐도 잃는 것은 이 판의 원래 흐름대로) */
+  c.clock({ id: 'pot', show: true, total: CUT * ADV, left: () => (st.ph === 'line' ? Math.max(0.01, (CUT - st.served) * ADV - (st.advT || 0)) : null), label: '🍲 솥이 바닥나기까지', who: '배급 군사', hurry: '솥이 바닥을 보인다!' });
   ch.bot = { end: () => qSlot(13), slot: () => slotP(), bro: () => broAt(), broOff: () => st.bro === 'off', fam: () => famSpot, old: () => oldP, well: () => wellP, pot: () => potPad, away: () => away(), slotN: () => st.slot };
 
   /* ───── 끝 ───── */
