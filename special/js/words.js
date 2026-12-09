@@ -51,3 +51,20 @@ const TRY = [
   '계산할 때 물건을 아이가 직접 올려놓게 기다려 주세요.', '계산할 때 물건을 아이가 직접 올려놓게 기다려 주세요.',
 ];
 export function tryit(run) { const h = hardest(run); return h ? TRY[h.n - 1] : '이번 주에 진짜 가게에 같이 가 보세요. 살 것은 하나만요.'; }
+
+// ── 학습(수와 한글): 한 판의 기록은 혼자 하기의 문제마다 어느 도움으로 했는지(run.steps)뿐이다. 통과 · 탈락은 없다
+export const LEARN_HELP = ['혼자', '누를 것을 밝혀 줌', '손 그림이 가리킴', '손 그림이 같이 함'];
+const TIMES = ['', '한', '두', '세', '네', '다섯'];
+const times = (run) => { const all = steps(run).length, n = aloneCount(run); return n === all ? `${TIMES[all]} 번 모두 혼자 했어요.` : n === 0 ? null : `${TIMES[all]} 번 가운데 ${TIMES[n]} 번을 혼자 했어요.`; };
+// 선생님이 보는 한 줄
+export function learnSummary(run) { return `${run.name}: ${times(run) || `${TIMES[steps(run).length]} 번 모두 도움을 받아 끝까지 했어요.`}`; }
+// 권하기: 이 걸음의 최근 두 번을 모두 혼자 했으면 다음 걸음, 그 밖에는 같은 걸음을 한 번 더. 여는 것은 선생님이다
+export function learnNext(run, prev) {
+  const clean = (r) => r && steps(r).length > 0 && aloneCount(r) === steps(r).length;
+  if (clean(run) && clean(prev) && run.next) return `다음 걸음 『${run.next}』를 권해요.`;
+  return run.count ? '같은 걸음을 다른 물건으로 한 번 더 권해요.' : '같은 걸음을 한 번 더 권해요.';
+}
+export function learnWord(run) { return aloneCount(run) === steps(run).length ? '오늘은 옆에서 지켜보기만 해 주세요.' : '누르기 전에 조금 기다려 주세요. 가만히 있으면 화면이 먼저 도와줘요.'; }
+// 가정으로 가는 한 줄(두 문장까지). 못한 것 · 도움의 이름은 넣지 않는다
+export function learnLine(run) { return `오늘 ${run.did}. ${times(run) || '끝까지 했어요.'}`; }
+export function learnTry(run) { return run.home_try || ''; }

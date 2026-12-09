@@ -24,7 +24,7 @@ export const demo = {
   setBoard(board) { const o = read(); o.board = board; return write(o); },
   setWord(word) { const o = read(); o.word = String(word || '').slice(0, 120); return write(o); },
   setPlan(plan) { const o = read(); o.plan = plan; return write(o); },
-  send(line, tryit) { const o = read(); o.sent = { line: String(line || '').slice(0, 200), tryit: String(tryit || '').slice(0, 200), at: new Date().toISOString() }; return write(o); },
+  send(line, tryit, pic = '') { const o = read(); o.sent = { line: String(line || '').slice(0, 200), tryit: String(tryit || '').slice(0, 200), pic: pic === 'learn' ? 'learn' : '', at: new Date().toISOString() }; return write(o); },   // pic: 소식 위의 그림(학습이면 바구니 그림)
   visit(v) { const o = read(); o.visit = { did: [], word: '', ...v, at: new Date().toISOString() }; return write(o); },
   clear() { mem = null; try { sessionStorage.removeItem(KEY); } catch (_) { /* 없음 */ } seen = ''; const o = blank(); fns.forEach((f) => f(o)); return o; },
   on(fn) { fns.push(fn); return () => fns.splice(fns.indexOf(fn), 1); },
