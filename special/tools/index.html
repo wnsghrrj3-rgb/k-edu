@@ -44,7 +44,7 @@
   .piece .go a { flex: 1 1 150px; text-align: center; padding: 13px 14px; border-radius: 14px; font-size: 16px; font-weight: 700; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; }
   .piece .go a.main { background: var(--key); color: #fff; border-color: var(--key); }
   /* 채워 갈 것: 글 목록 */
-  .todo { margin: clamp(20px, 3.4vh, 32px) 0 0; }
+  .todo { margin: clamp(20px, 3.4vh, 32px) 0 0; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
   .todo h3 { margin: 0 0 6px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
   .todo ul { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.9; color: rgba(31, 42, 48, 0.78); columns: 2; column-gap: 32px; }
   .todo li { break-inside: avoid; }
@@ -66,29 +66,27 @@
     <a class="up" href="../">‹ 홈</a>
     <h1>교실 도구</h1>
     <p>하루 종일 켜 두고 써요</p>
-    <p class="who">선생님이 교실 화면에 띄워 두고, 아이가 하루 내내 봅니다.</p>
+    <p class="who">교실 화면에 하루 종일 띄워 두는 판입니다. 장면은 잠깐 들어가 연습하는 곳이고, 도구는 늘 걸려 있는 곳입니다.</p>
   </div>
 </section>
 <main class="wrap" style="padding-top: clamp(16px, 3vh, 26px)">
   <div class="pieces" id="pieces"></div>
-  <section class="todo" id="todo"><h3>채워 갈 것</h3><ul></ul></section>
+  <p class="todo" id="todo">더 채워 가는 중: 기다리기 · 의사소통판 · 선택판 · 토큰판</p>
 </main>
 <footer><div class="wrap"><span>만든 곳 케이에듀</span><a href="/">케이에듀로 가기</a><a href="/privacy/">개인정보 안내</a></div></footer>
 <script>
 // 교실 도구는 누르면 바로 뜬다. 소개 판을 거치지 않는다.
 const OPEN = [
-  { name: '시각 일과표', learn: '다음을 미리 알기 · 끝을 알기', pic: '../img/piece_schedule.jpg', alt: '교실 벽에 걸린 판에 그림 카드가 놓여 있다', go: [['schedule/?sense=mid', '띄우기', true]] },
+  { name: '시각 일과표', learn: '다음을 미리 알기 · 끝을 알기 · 오른쪽 아래 나무 못을 꾹 누르면 선생님 단추가 올라와요', pic: '../img/piece_schedule.jpg', alt: '교실 벽에 걸린 판에 그림 카드가 놓여 있다', go: [['schedule/?sense=mid', '띄우기', true]] },
   { name: '그림 카드 한 벌', learn: '일과표 · 기다리기 · 한 줄 소식이 함께 쓰는 열여덟 장', pic: '../cards/img/_sheet.jpg', alt: '판 위에 놓인 그림 카드 열여덟 장', go: [['../cards/', '카드 보기', false]] },
 ];
-const TODO = [['기다리기 도구', '줄어드는 물로 남은 시간 보기 (만드는 중)'], ['의사소통판', '그림 카드로 원하는 것 전하기'], ['선택판', '둘 가운데 하나 고르기'], ['토큰판', '모으면 좋아하는 것으로 바꾸기']];
-const pieces = document.getElementById('pieces'), todo = document.querySelector('#todo ul');
+const pieces = document.getElementById('pieces');
 const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
 pieces.replaceChildren(...OPEN.map((p) => el('article', { className: 'piece' }, [
   el('div', { className: 'pic' }, [el('img', { src: p.pic, alt: p.alt, width: 1200, height: 675 })]),
   el('div', { className: 'txt' }, [el('h2', { textContent: p.name }), el('p', { className: 'learn', textContent: p.learn }),
     el('div', { className: 'go' }, p.go.map(([href, t, main]) => el('a', { href, textContent: t, className: main ? 'main' : '' })))]),
 ])));
-todo.replaceChildren(...TODO.map(([n, t]) => el('li', {}, [el('b', { textContent: n }), t])));
 </script>
 </body>
 </html>

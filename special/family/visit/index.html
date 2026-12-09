@@ -82,9 +82,9 @@
   @media (min-width: 760px) {
     body { background: #ECE8DF; }
     .wide { height: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 72px); padding: 14px 24px; }
-    .phone { flex: 0 0 auto; height: min(100%, 880px); aspect-ratio: 9 / 18.6; padding: 11px; border-radius: 48px; background: linear-gradient(145deg, #3d474d, #1a2125); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 -2px 4px rgba(0, 0, 0, 0.55), 0 5px 0 #0f1417, 0 26px 50px rgba(31, 42, 48, 0.32); position: relative; }
+    .phone { flex: 0 0 auto; height: min(100%, 880px); padding: 11px; border-radius: 48px; background: linear-gradient(145deg, #3d474d, #1a2125); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 -2px 4px rgba(0, 0, 0, 0.55), 0 5px 0 #0f1417, 0 26px 50px rgba(31, 42, 48, 0.32); position: relative; }
     .phone::before { content: ''; position: absolute; z-index: 6; left: 50%; top: 20px; width: 78px; height: 18px; margin-left: -39px; border-radius: 10px; background: #1a2125; }
-    .phone .page { width: 100%; height: 100%; min-height: 0; border-radius: 38px; box-shadow: none; }
+    .phone .page { width: 390px; height: 806px; min-height: 0; border-radius: calc(38px / var(--k, 1)); box-shadow: none; zoom: 0.85; }
     .phone .top { padding-top: 40px; }
     .say { display: block; flex: 0 1 340px; min-width: 200px; }
     .say b { display: block; font-size: 14px; font-weight: 800; color: var(--key); margin-bottom: 10px; }
@@ -199,6 +199,10 @@ $('a-send').onclick = () => {
   $('done').classList.add('on'); $('done').querySelector('a').focus({ preventScroll: true });
 };
 
+// 넓은 화면: 휴대폰 안의 화면은 늘 390×806 으로 그리고, 휴대폰 높이에 맞춰 통째로 줄이거나 키운다(글과 그림의 비례가 진짜 휴대폰과 같게)
+{ const ph = document.querySelector('.phone'), pg = document.querySelector('.page'), mq = window.matchMedia('(min-width: 760px)');
+  const fit = () => { if (!mq.matches) { pg.style.zoom = ''; return; } pg.style.zoom = 1; const k = Math.max(0.4, (ph.clientHeight - 22) / 806); pg.style.zoom = k.toFixed(3); pg.style.setProperty('--k', k.toFixed(3)); };
+  fit(); window.addEventListener('resize', fit); mq.addEventListener('change', fit); }
 before(); front();
 const h = location.hash.slice(1); if (['before', 'front', 'after'].includes(h)) show(h);
 // 확인용: ?b=3 은 가기 전 넷째 그림, ?f=5 는 가게 앞에서 여섯째, ?sent 는 보낸 뒤
