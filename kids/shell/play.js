@@ -2,7 +2,7 @@
 //   왼쪽 위 돌아가기(「그만할까?」) · 오른쪽 위 작은 퍼즐 판 · 왼쪽 아래 단짝 · 오른쪽 아래 다시 듣기 · 끝의 차례(별 → 조각 → 카드 → 단추 둘) · 옆 판
 // 아이 화면에는 글 · 숫자 · ✗ 가 없다. 단짝은 답을 말하지 않는다.
 //   ?id=M01 · ?seed= · ?wait=(초, 확인용) · ?day=(확인용)
-import { createLesson } from '../engine/lesson.js?v=4';
+import { createLesson } from '../engine/lesson.js?v=5';
 import { span } from '../engine/voice.js';
 import { installDefs, KIND, svg } from '../art/defs.js';
 import { buddySvg, setFace, hop, tilt, nod } from '../art/buddy.js';

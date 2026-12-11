@@ -84,12 +84,13 @@ export function fx(name) {
   else if (name === 'piece') { tone(523, 0, 0.25); tone(659, 0.07, 0.25); tone(784, 0.14, 0.4); }
   else if (name === 'pop') tone(440, 0, 0.1, 'triangle', 0.1);
   else if (name === 'bloom') { tone(659, 0, 0.3, 'sine', 0.1); tone(880, 0.15, 0.5, 'sine', 0.1); }
+  else if (name === 'bell') { tone(1319, 0, 0.9, 'sine', 0.13); tone(1976, 0, 0.6, 'sine', 0.05); tone(2637, 0.01, 0.35, 'sine', 0.03); }      // 수만큼 담기의 종: 「딩」
 }
 
 // ── 자료
 const DATA = new URL('../data/', import.meta.url).href;
 let cache = null;
-export const DATA_V = 4;      // 자료를 고치면 하나 올린다(브라우저가 예전 자료를 쓰지 않게)
+export const DATA_V = 5;      // 자료를 고치면 하나 올린다(브라우저가 예전 자료를 쓰지 않게)
 export async function loadData() {
   if (cache) return cache;
   const [math, korean, english, stages] = await Promise.all(['math', 'korean', 'english', 'stages'].map((n) => fetch(DATA + n + '.json?v=' + DATA_V).then((r) => r.json())));

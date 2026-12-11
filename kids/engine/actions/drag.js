@@ -6,13 +6,13 @@
 // - 도움 3단계 · 보기: carry() 가 손 그림과 함께 집어 옮긴다.
 // 자리는 모두 field 의 % 로 잡는다(field 는 position:absolute 인 상자).
 
-export function dragger(ctx, { field, accept, onDrop, onPick = () => {} }) {
+export function dragger(ctx, { field, accept, onDrop, onPick = () => {}, canPick = (el) => !el.classList.contains('kl-in'), back = null }) {
   const { T } = ctx; let held = null, drag = null, enabled = true;
   const zones = new Set();
   const fr = () => field.getBoundingClientRect();
   const pctOf = (x, y) => { const r = fr(); return [((x - r.left) / r.width) * 100, ((y - r.top) / r.height) * 100]; };
   const setPos = (el, l, t) => { el.style.left = l + '%'; el.style.top = t + '%'; };
-  const home = (el) => { el.classList.remove('kl-lift', 'kl-held', 'kl-dragging'); setPos(el, +el.dataset.hl, +el.dataset.ht); };
+  const home = (el) => { el.classList.remove('kl-lift', 'kl-held', 'kl-dragging'); if (back && back(el)) return; setPos(el, +el.dataset.hl, +el.dataset.ht); };      // back: 부품이 돌아갈 자리를 따로 정할 때(바구니 속 것은 바구니로)
   const overlap = (a, b) => { const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)), y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return (x * y) / Math.max(1, a.width * a.height); };
   const zoneAt = (el) => { const a = el.getBoundingClientRect(); let best = null, bo = 0; for (const z of zones) { const o = overlap(a, z.getBoundingClientRect()); if (o > bo) { bo = o; best = z; } } return bo >= 0.5 ? best : null; };
   const lit = (on) => zones.forEach((z) => z.classList.toggle('kl-on', !!on && !z.classList.contains('kl-closed')));
@@ -35,7 +35,7 @@ export function dragger(ctx, { field, accept, onDrop, onPick = () => {} }) {
   const onDown = (e) => {
     if (!enabled) return; const el = e.target.closest('.kl-drag-it'); const z = e.target.closest('.kl-zone');
     if (z && field.contains(z) && held && !el) { e.preventDefault(); const h = held; unhold(); carry(h, z, 'child'); return; }      // 들고 있는 것을 자리로
-    if (!el || !field.contains(el) || el.classList.contains('kl-in')) return;
+    if (!el || !field.contains(el) || el.classList.contains('kl-carry') || !canPick(el)) return;      // 날아가는 중인 것은 집지 않는다
     e.preventDefault(); ctx.progress(); try { el.setPointerCapture(e.pointerId); } catch (_) { /* 없음 */ }
     const r = el.getBoundingClientRect(); drag = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, dx: r.width / 2, dy: r.height * 0.86 };
     el.classList.add('kl-lift'); onPick(el);
@@ -73,12 +73,19 @@ export function binBox(label = '바구니') {
   const pile = document.createElement('div'); pile.className = 'kl-pile'; z.append(pile); return z;
 }
 // 바구니 안 자리(무대 % 가 아니라 바구니 상자의 %): 입 위에 겹쳐 쌓인다
-export const PILE = [[50, 20], [30, 26], [70, 26], [40, 8], [60, 8], [20, 12], [80, 12], [50, -4], [32, -8]];
+export const PILE = [[20, 44], [50, 46], [80, 44], [35, 28], [65, 28], [20, 12], [50, 12], [80, 12], [50, -4]];      // 바구니 입 안쪽부터      // 셀 수 있게 겹치지 않는 자리(아래 줄이 앞)
+export const pileZ = (k) => 30 - [0, 0, 0, 5, 5, 10, 10, 10, 15][k % 9] + (k % 3);
+// 바구니 상자 안 자리 → field %
+export function pileAt(field, bin, el, k) {
+  const [px, py] = PILE[k % PILE.length], r = bin.getBoundingClientRect(), f = field.getBoundingClientRect();
+  const l = ((r.left - f.left) + (px / 100) * r.width) / f.width * 100, t = ((r.top - f.top) + (py / 100) * r.height) / f.height * 100;
+  return [l - el.offsetWidth / f.width * 50, t - el.offsetHeight / f.height * 50];
+}
 // 끌 것이 놓이는 왼쪽 자리(field %): 한 줄 또는 흩어짐
 export function leftSpots(n, layout, spots, area) {
   const [x0, x1, y0, y1] = area;
   if (layout === 'scatter' && spots) return spots.map(([u, v]) => [x0 + u * (x1 - x0), y0 + v * (y1 - y0)]);
-  const rows = n <= 5 ? 1 : 2, per = Math.ceil(n / rows), out = [];
+  const rows = n <= 3 ? 1 : n <= 6 ? 2 : 3, per = Math.ceil(n / rows), out = [];      // 한 줄에 셋까지(손가락 크기의 물건이 겹치지 않게)
   for (let i = 0; i < n; i++) { const r = Math.floor(i / per), c = i % per, cnt = Math.min(per, n - r * per); out.push([x0 + ((c + 0.5) / cnt) * (x1 - x0), rows === 1 ? (y0 + y1) / 2 : y0 + ((r + 0.5) / rows) * (y1 - y0)]); }
   return out;
 }

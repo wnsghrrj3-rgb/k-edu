@@ -9,7 +9,9 @@ import { lines as linesOf, span, fill } from './voice.js';
 import * as tap_count from './actions/tap_count.js';
 import * as listen_tap from './actions/listen_tap.js';
 import * as drag_count from './actions/drag_count.js';
-const ACTIONS = { tap_count, listen_tap, drag_count };
+import * as pick_numeral from './actions/pick_numeral.js';
+import * as put_n from './actions/put_n.js';
+const ACTIONS = { tap_count, listen_tap, drag_count, pick_numeral, put_n };
 export const ACTION_NAMES = Object.keys(ACTIONS);
 
 // 내가 정한 수치는 여기 한 곳에(ms)
@@ -42,7 +44,7 @@ export function createLesson(o) {
   const stage = el('div', 'kl-stage', [pic(skin.bg, 'kl-bg'), shelf, pic(skin.basket, 'kl-basket'), kept, pic(skin.basketFront, 'kl-basket'), field, hand]);
   const total = plan.phases.filter((p) => p.name !== 'demo').reduce((n, p) => n + p.problems.length, 0);
   const beads = el('ol', 'kl-beads', Array.from({ length: total }, () => el('li'))); beads.setAttribute('aria-label', '남은 문제');
-  const root = el('div', 'kl', [stage, beads]); root.dataset.mode = mode; root.dataset.action = lesson.action; host.append(root);
+  const root = el('div', 'kl', [stage, beads]); root.dataset.mode = mode; root.dataset.action = [].concat(lesson.action)[0]; host.append(root);
   const fit = () => root.style.setProperty('--kl-u', (stage.getBoundingClientRect().height / 100 || 8) + 'px'); fit(); window.addEventListener('resize', fit);
   const pct = (r) => { const s = stage.getBoundingClientRect(); return { l: ((r.left - s.left) / s.width) * 100, t: ((r.top - s.top) / s.height) * 100, w: (r.width / s.width) * 100, h: (r.height / s.height) * 100 }; };
   const place = (e, b) => { e.style.left = b.l + '%'; e.style.top = b.t + '%'; e.style.width = b.w + '%'; e.style.height = b.h + '%'; };
@@ -96,7 +98,7 @@ export function createLesson(o) {
 
   // 누를 수 없는 곳을 눌러도 작은 반응이 있다
   root.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.kl-item, .kl-card:not(.kl-flyer)')) return; const r = root.getBoundingClientRect(), d = el('i', 'kl-ripple'); d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; root.append(d); setTimeout(() => d.remove(), 600);
+    if (e.target.closest('.kl-item, .kl-card:not(.kl-flyer), .kl-zone, .kl-bell')) return; const r = root.getBoundingClientRect(), d = el('i', 'kl-ripple'); d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; root.append(d); setTimeout(() => d.remove(), 600);
   });
 
   // ── 한 문제
@@ -106,7 +108,7 @@ export function createLesson(o) {
   async function one(phase, p, k) {
     const src = lessons.find((l) => l.id === (p.from || p.lesson)) || lesson; ctx.lines = linesOf(src, mode); slips = 0; floor = 0; lad = null; early = false;
     if (p.from) ctx.lines = { ...ctx.lines, intro: linesOf(lesson, mode).intro || ctx.lines.intro };      // 고비 판: 첫 말은 고비 판의 것, 나머지 말은 문제가 온 차시의 것
-    const act = ACTIONS[p.action].mount(ctx, p); cur = act; on('problem', { phase, index: k, problem: p, lesson: src });
+    root.dataset.action = p.action; const act = ACTIONS[p.action].mount(ctx, p); cur = act; on('problem', { phase, index: k, problem: p, lesson: src });
     await sleep(T.appearAll + (p.n || 2) * T.appear);
     const t0 = clock;
     if (phase === 'demo') await act.demo();

@@ -58,7 +58,7 @@
 @media (prefers-reduced-motion: reduce) { .kl-stage { transition: none; } .kl-hand.bob, .kl-bright:not(.kl-counted) img { animation: none; } }
 /* ── 끄는 부품(담으며 세기 · 수만큼 담기): 왼쪽에 물건, 오른쪽에 문제용 바구니. 자리는 field 의 % */
 .kl-dragf { top: 40%; height: 58%; }
-.kl-dragf .kl-item, .kl-scatter .kl-item { position: absolute; width: 12%; height: auto; aspect-ratio: 1; flex: none; touch-action: none; transition: left 0.42s cubic-bezier(0.3, 1.3, 0.5, 1), top 0.42s cubic-bezier(0.3, 1.3, 0.5, 1), scale 0.18s ease, translate 0.18s ease; z-index: 3; }
+.kl-dragf .kl-item, .kl-scatter .kl-item { position: absolute; width: 10%; height: auto; aspect-ratio: 1; flex: none; touch-action: none; transition: left 0.42s cubic-bezier(0.3, 1.3, 0.5, 1), top 0.42s cubic-bezier(0.3, 1.3, 0.5, 1), scale 0.18s ease, translate 0.18s ease; z-index: 3; }
 .kl-dragf .kl-item img, .kl-scatter .kl-item img { left: 0; top: 0; width: 100%; height: 100%; margin: 0; }
 .kl-scatter { display: block; top: 46%; height: 50%; }
 .kl-dragf .kl-item.kl-lift { scale: 1.12; z-index: 20; }
@@ -77,3 +77,25 @@
 .kl-numeral span { font: 900 70cqh/1 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; color: #e8584a; }
 .kl-pop { animation: kl-popin 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 @keyframes kl-popin { from { transform: scale(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 숫자 고르기: 왼쪽에 숫자 카드 셋, 오른쪽에 물건이 담긴 바구니 */
+.kl-pickf .kl-card { position: absolute; height: auto; aspect-ratio: 3 / 4; transition: left 0.6s cubic-bezier(0.4, 0, 0.3, 1), top 0.6s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.5s ease, box-shadow 0.3s ease; z-index: 6; }
+.kl-pickf .kl-card.kl-fly { z-index: 40; }
+.kl-dragf .kl-item.kl-twinkle img, .kl-item.kl-twinkle img { animation: kl-twinkle 0.56s ease; }
+@keyframes kl-twinkle { 0%, 100% { filter: none; transform: none; } 45% { filter: brightness(1.2) drop-shadow(0 0 calc(var(--kl-u) * 2.4) rgba(255, 236, 160, 1)); transform: translateY(-10%); } }
+/* 수만큼 담기: 위에 큰 숫자, 왼쪽 아래 물건, 가운데 종, 오른쪽 바구니 */
+.kl-putf { top: 30%; height: 68%; }
+.kl-numeral.kl-big { z-index: 5; }
+.kl-numeral.kl-pulse { animation: kl-pulse 1.2s ease-in-out infinite; }
+@keyframes kl-pulse { 0%, 100% { transform: none; } 50% { transform: scale(1.14); } }
+.kl-bell { position: absolute; z-index: 6; aspect-ratio: 1; padding: 0; border: 0; cursor: pointer; outline: none; border-radius: 50% 50% 18% 18%; background: radial-gradient(circle at 40% 30%, #fff3c4 0, #f4b740 46%, #c98a1e 100%); transform-origin: 50% 10%; }
+.kl-bell::before { content: ''; position: absolute; left: 40%; bottom: -8%; width: 20%; aspect-ratio: 1; border-radius: 50%; background: #c98a1e; }
+.kl-bell.kl-ding { animation: kl-ding 0.6s ease; }
+@keyframes kl-ding { 0%, 100% { transform: none; } 20% { transform: rotate(-14deg); } 45% { transform: rotate(12deg); } 70% { transform: rotate(-6deg); } }
+.kl-bell:focus-visible { filter: drop-shadow(0 0 calc(var(--kl-u) * 1.2) #f2c14e); }
+.kl-mat { position: absolute; z-index: 0; border-radius: 6%; pointer-events: none; transition: background 0.3s ease; }
+.kl-mat:not(.kl-closed) { pointer-events: auto; background: rgba(255, 255, 255, 0.16); }
+.kl-mat.kl-on { background: rgba(255, 244, 200, 0.4); }
+.kl-bin.kl-open { animation: kl-wiggle 0.5s ease; }
+.kl-bin.kl-still { pointer-events: none; }
+.kl-putf.kl-opened .kl-item.kl-inbin { pointer-events: auto; cursor: grab; }      /* 넘쳤을 때: 담은 것을 꺼낼 수 있다 */
+.kl-putf.kl-opened .kl-item.kl-inbin img { animation: kl-bright 1.7s ease-in-out infinite; }

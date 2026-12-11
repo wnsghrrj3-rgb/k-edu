@@ -3,7 +3,7 @@
 // 판정은 rules.js 의 dragCount 하나(틀릴 길이 없다 — 담을 것이 n개뿐이다). 바깥에 놓는 것은 미끄러짐이고 헛누름이 아니다.
 import { dragCount } from '../rules.js';
 import { COUNT, fill } from '../voice.js';
-import { dragger, thingBtn, binBox, PILE, leftSpots } from './drag.js';
+import { dragger, thingBtn, binBox, pileAt, pileZ, leftSpots } from './drag.js';
 
 export const AREA = { kids: [13, 52, 16, 74], special: [18, 50, 24, 70] };      // 왼쪽 아래 구석은 단짝 자리라 비운다      // 끌 것이 놓이는 곳(field %) — special 은 끄는 길이 짧다
 export const BIN = { kids: [60, 6, 32, 88], special: [54, 2, 38, 94] };        // 바구니 상자(left · top · width · height, field %) — special 은 더 크다
@@ -16,18 +16,16 @@ export function mount(ctx, problem, o = {}) {
   const D = dragger(ctx, { field, accept: (el, z) => (z === bin && !el.classList.contains('kl-in') ? 'in' : 'out'), onDrop: (el) => drop(el) });
   D.zone(bin);
   const pos = leftSpots(n, problem.layout, problem.spots, AREA[mode]);
-  const items = pos.map(([cx, cy], i) => { const b = thingBtn(ctx, problem.material, i); field.append(b); const w = 12, h = w * (field.clientWidth / Math.max(1, field.clientHeight)) || 36; return D.item(b, cx - w / 2, cy - h / 2); });
+  const items = pos.map(([cx, cy], i) => { const b = thingBtn(ctx, problem.material, i); field.append(b); const w = 10, h = w * (field.clientWidth / Math.max(1, field.clientHeight)) || 36; return D.item(b, cx - w / 2, cy - h / 2); });
   const pile = bin.querySelector('.kl-pile');
   async function drop(el) {
     if (el.classList.contains('kl-in')) return; el.classList.add('kl-in', 'kl-hop'); inBin++;
-    const k = (inBin - 1) % PILE.length, [px, py] = PILE[k], r = bin.getBoundingClientRect(), f = field.getBoundingClientRect();
-    const l = ((r.left - f.left) + (px / 100) * r.width) / f.width * 100, t = ((r.top - f.top) + (py / 100) * r.height) / f.height * 100;
-    el.classList.add('kl-inbin'); D.setPos(el, l - el.offsetWidth / f.width * 50, t - el.offsetHeight / f.height * 50); el.style.zIndex = 2 + inBin;
+    const [l, t] = pileAt(field, bin, el, inBin - 1); el.classList.add('kl-inbin'); D.setPos(el, l, t); el.style.zIndex = pileZ(inBin - 1);
     ctx.fx('tap'); const wait = ctx.say(COUNT[inBin]);
     const r2 = dragCount(n, inBin); if (!r2.done) return;
     over = true; D.enabled = false; ctx.busy(true);
     await ctx.sleep(Math.max(T.afterCount, wait));
-    await ctx.sleep(ctx.say(fill(ctx.lines.all || '모두 {n}!', { n })) + T.afterAll);
+    if (!o.quiet) await ctx.sleep(ctx.say(fill(ctx.lines.all || '모두 {n}!', { n })) + T.afterAll);      // quiet: 숫자 고르기 앞의 담기(답을 말하지 않는다)
     if (problem.show_numeral) {      // 다 담긴 뒤 바구니 위에 숫자가 크게 뜬다(보기만). 단짝이 가리키며 읽는다
       const big = document.createElement('div'); big.className = 'kl-numeral kl-pop'; big.dataset.n = n; const s = document.createElement('span'); s.textContent = n; big.append(s);
       Object.assign(big.style, { left: (bl + bw / 2 - 7) + '%', top: (bt - 30) + '%' }); field.append(big); ctx.fx('star');

@@ -58,7 +58,7 @@ export function spots(n, rand, cols = n <= 6 ? 3 : 4, rows = n <= 6 ? 2 : 3) {
   return cells.map((c) => { const cx = c % cols, cy = Math.floor(c / cols); return [+((cx + 0.5 + (rand() - 0.5) * 0.36) / cols).toFixed(3), +((cy + 0.5 + (rand() - 0.5) * 0.36) / rows).toFixed(3)]; });
 }
 // 답의 자리: 한 걸음 안에서 자리마다 고르게(앞 · 가운데 · 뒤가 치우치지 않게)
-function places(count, k, rand) { let bag = []; for (let i = 0; i < count; i++) bag.push(i % k); return shuffle(rand, bag); }
+function places(count, k, rand) { const off = Math.floor(rand() * k), bag = []; for (let i = 0; i < count; i++) bag.push((i + off) % k); return shuffle(rand, bag); }      // 몫이 남는 자리도 씨앗마다 돌아간다
 // 숫자 고르기의 고를 것 셋: 답 + 1 차이 나는 수 + 2 넘게 차이 나는 수(범위 안에 없으면 2 차이). 0 은 쓰지 않는다(M19 전)
 export function numeralChoices(n, lo, hi, rand, at) {
   const top = Math.max(hi, 5), near = shuffle(rand, [n - 1, n + 1].filter((v) => v >= 1 && v <= top))[0];
