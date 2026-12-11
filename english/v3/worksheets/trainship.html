@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv5 #43 논픽션④ 기차와 배 1편(14문장 · 두 마당 7 + 7 = 기차 / 배) — Lv5 #37 활동지 판형 계승, R트랙 초록 · 생성기 ws/gen_trainship.js
+     ★그림 = 화면과 같은 그림(VB301CSS · PSG543CSS 블록 그대로) — 그림 마크업 = 화면 PSG543 vz(w,k,true) 를 그대로 뽑음 + .still(움직임 끔) · 빛바랜 사진 0.
+     ★글판 1편(앞 마당 기차 · 뒤 마당 배 두 칸 · 그림 띠 · 줄 번호) · ① 기차 / 배 칸에 그림 기호 쓰기 6(화면 정보 지도 칩) · ② 다니는 차례 그림 4장에 1~4 번호(화면 장면 카드 줄) · ③ 굴 · 등대 그림에 dark / bright ○ · ④ I go to ___ by ___. 그리기 · 부모안내 + 정답. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 12mm 12mm 10mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.45; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #0d7a5c; padding-bottom: 5px; }
+  .brand { font-size: 13px; font-weight: 700; color: #094c39; }
+  .brand .lv { background: #0d7a5c; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 70px; margin: 0 4px; }
+  .seed { margin-top: 6px; background: #e4f6ef; border: 2px solid #0d7a5c; border-radius: 12px; padding: 4px 14px; display: flex; align-items: center; gap: 12px; }
+  .seed .star { font-size: 22px; color: #ef9f27; line-height: 1; }
+  .seed .label { font-size: 10px; color: #094c39; font-weight: 700; letter-spacing: 1px; }
+  .seed .main { font-size: 14px; font-weight: 800; color: #08301f; }
+  .seed .main b { color: #0d7a5c; }
+  .board { margin-top: 5px; border: 1.5px solid #a9ddc9; border-radius: 10px; padding: 4px 5px; background: #f5fdfa; }
+  .blabel { font-size: 10px; color: #094c39; font-weight: 700; text-align: center; margin-bottom: 2px; }
+  .textrow { display: flex; gap: 6px; }
+  .tx { flex: 1; min-width: 0; border: 2px solid #0d7a5c; border-radius: 9px; background: #fff; padding: 3px 7px 4px; text-align: left; }
+  .tx .who { font-size: 10px; color: #094c39; font-weight: 700; text-align: center; }
+  .tx .gs { display: flex; justify-content: center; gap: 2px; margin: 1px 0 2px; }
+  .tx .ln { display: block; font-size: 12.5px; font-weight: 800; color: #08301f; line-height: 1.45; padding-left: 15px; text-indent: -15px; }
+  .tx .ln b { display: inline-block; width: 15px; text-indent: 0; font-size: 9px; color: #0d7a5c; }
+  h2.q { margin-top: 6px; font-size: 12.5px; color: #094c39; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  h2.q .n { background: #094c39; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2.q .sub { font-weight: 400; font-size: 10px; color: #888780; }
+  .pk0 { line-height: 0; display: inline-block; vertical-align: middle; }
+  .pk0 .vs, .pk0 .vs * { animation: none !important; }
+  /* ① 기차 / 배 칸 — 그림 기호 쓰기 */
+  .ch543w { margin-top: 3px; display: flex; gap: 6px; justify-content: space-between; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 8px; }
+  .ch543w .ci, .sc4w .si4, .db543 .dc { display: flex; align-items: center; gap: 3px; }
+  .ch543w .ci>b, .sc4w .si4>b, .db543 .dc>b { font-size: 12px; color: #0d7a5c; }
+  .bn543w { margin-top: 4px; display: flex; gap: 8px; }
+  .bn543w .bw { flex: 1; display: flex; align-items: center; gap: 8px; border: 2px solid; border-radius: 10px; padding: 4px 10px; font-size: 12px; color: #08301f; }
+  .bn543w .bw.z-tr { background: #D3F9D8; border-color: #8CE99A; }
+  .bn543w .bw.z-sh { background: #A5D8FF; border-color: #4DABF7; }
+  .bn543w .bw i { display: inline-block; width: 26px; height: 24px; border: 2px solid #094c39; border-radius: 6px; background: #fff; }
+  /* ② 다니는 차례 번호 */
+  .sc4w { margin-top: 3px; display: flex; gap: 6px; justify-content: space-between; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 8px; }
+  .sc4w .nb { display: inline-block; width: 22px; height: 22px; border: 2px solid #094c39; border-radius: 6px; }
+  /* ③ dark / bright ○ */
+  .db543 { margin-top: 3px; display: flex; flex-direction: column; gap: 6px; }
+  .db543 .dw { font-size: 13px; font-weight: 800; color: #08301f; letter-spacing: .5px; }
+  .row2 { display: flex; gap: 8px; margin-top: 3px; }
+  .feel, .mine { flex: 1; min-width: 0; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 8px; }
+  .line { font-size: 13.5px; font-weight: 800; color: #08301f; line-height: 1.7; text-align: center; }
+  .line span { display: inline-block; border-bottom: 2px solid #1f2430; width: 64px; }
+  .mine .pad { height: 84px; border: 2px dashed #a9ddc9; border-radius: 8px; background: #fbfffd; }
+  .mine .ex { font-size: 10px; color: #854f0b; text-align: center; }
+  .recap { margin-top: 6px; background: #e4f6ef; border: 2px solid #0d7a5c; border-radius: 10px; padding: 3px 12px; font-size: 12px; text-align: center; color: #08301f; }
+  .recap b { color: #0d7a5c; }
+  .parent { margin-top: 4px; border-top: 1.5px dashed #b4b2a9; padding-top: 3px; font-size: 10px; color: #5f5e5a; line-height: 1.42; }
+  .parent b { color: #094c39; }
+  /* ── 화면 그림 CSS(VB301CSS · PSG543CSS 블록 그대로) ── */
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*PSG543CSS-BEGIN — Lv5 #43 논픽션④ 기차와 배 · 글 · 칸 · 근거 줄 · 문항 · 칸 장면 · 선택지 그림 · 표지 · 두 마당 띠 · 소리 포인트 · 정보 지도 · 주제 문장 · 손판 CSS(blocks/PSG543CSS.css → sync_blocks.py 주입 · 5파일 + 활동지 그림 줄 문자 단위 동일, 하네스 smoke_en_v3_lv5_43 A).
+  ★짜임 = 「← 원천 파일 · 무엇」 머리 아래 줄은 그 원천의 줄을 「줄째」 그대로(하네스 X 가 원천 파일에서 같은 줄을 찾는다 — 값 · 차례 · 공백 그대로) · 「⇐ Lv5 #N … 꼬리 → 543x 만 바꿈」 머리 아래 줄 = 원천 줄에서 class 꼬리만 바꿈(하네스 X 가 꼬리를 되돌려 원천에서 찾는다) · 「── 543 새 줄 ──」 머리
+  ★원 칸 그림 = 원 칸 줄(꼬리만) — 이 칸 장면 자리만 .v543-* 줄이 더한다 · 사실 글 = 빛바랜 사진(PH5) 0 · 처음 · 일 · 끝 띠 0 · 말꼬리 칩 0.
+  ★굴 · 어두운 굴 · 등대 · 빛살 = 이 칸 CSS(#41 · #42 실물 전 — 합류 뒤 그 그림과 대조) · ★안쪽 화살표 = 이 칸 CSS(파란 화살표 값 = Lv5 #39 표지 화살표 값 · 이름만 543).
+  ★지칭어 탭 판(.ref5) · 장면 카드 판(.scn5) = 공용 블록 CSS(REF5CSS · SCN5CSS) — 이 블록은 그 판 안을 꾸미지 않는다.
+  ★390px — 판 · 칩 열 · 띠 = max-width 360px 안 · 누를 곳 44px↑ · 맨 끝 .slide safe center(넘친 슬도 위가 잘리지 않게). */
+/* ← parts/L4_44_1.part · Lv4 #44 R 칸 줄(소환 카드 · N줄 문장틀 · 문항 · 스스로 읽기) */
+.wcards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.wcard{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:14px;
+       padding:6px 11px;font-size:23px;cursor:pointer;box-shadow:0 3px 0 rgba(18,184,134,.25);transition:transform .1s}
+.wcard:active{transform:scale(.94)}
+.wcard.tapped{background:var(--green-light);border-color:var(--green)}
+.wcard .ko{display:block;font-size:12px;color:var(--subtext)}
+.wcard.isnew{border-color:#E6A800;box-shadow:0 3px 0 rgba(230,168,0,.3)}
+.rowlab{font-size:15px;color:var(--subtext);margin-top:6px}
+.frame{display:flex;flex-direction:column;align-items:center;gap:3px;margin:8px 0}
+.frow{display:flex;gap:5px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.fbox{display:flex;flex-direction:column;align-items:center;gap:1px}
+.fword{position:relative;background:#fff;border:3px solid var(--border);color:var(--subtext);border-radius:12px;
+       padding:5px 8px;font-size:22px;min-width:36px;transition:all .3s;cursor:pointer}
+.fword.now{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800;animation:tapBlink 1.2s infinite}
+.fword.read{border-color:var(--green);background:var(--green-light);color:var(--green);animation:none}
+.fdot{font-size:24px;color:var(--subtext);align-self:center}
+.fko{font-size:11px;color:var(--subtext);min-height:15px}
+.sent-full{font-size:19px;color:var(--primary);margin:6px 0;letter-spacing:.3px;min-height:26px}
+.today-blank{color:#e6a800;background:var(--yellow-light);border-radius:8px;padding:0 10px}
+.choice-btn.pic-btn{padding:10px 12px;min-width:104px;min-height:84px;font-size:32px;overflow:visible}
+.choice-btn.tf{font-size:27px;min-width:120px}
+.tfs{display:inline-block;font-size:20px;color:var(--text);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:12px;padding:5px 12px;margin:6px auto}
+.qline{font-size:22px;color:var(--primary);margin:6px 0}
+.selfrow{display:flex;gap:10px;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.sbtn{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:8px 16px;font-size:19px;font-family:inherit;cursor:pointer;box-shadow:0 3px 0 rgba(18,184,134,.25)}
+.sbtn.done{background:var(--green-light);border-color:var(--green);color:var(--green)}
+.sbtn.lock{opacity:.45;border-style:dashed}
+.choice-btn.hint{outline:3px dashed var(--yellow);outline-offset:2px}
+.cl{font-size:14px;color:var(--subtext)}
+/* ← blocks/PSG444CSS.css · Lv4 #44 PSG444CSS 줄(be · 칸 · 근거 줄 · 내용 일치 · 빈칸 칩 · 띠 · 얼굴 칩) */
+.bev{color:#7950F2;border-bottom:3px dotted #7950F2}
+.ptxt{display:inline-block;text-align:left;font-size:21px;line-height:1.5;color:var(--text);background:#FBFEFD;border:2px solid var(--border);border-radius:14px;padding:6px 14px;margin:6px auto}
+.ptxt .ln{display:block}
+.cel{position:relative;min-width:0;border:2px dashed var(--border);border-radius:11px;background:#fff;min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px 1px 3px;overflow:visible;transition:all .3s}
+.cel .cno{position:absolute;left:5px;top:1px;font-size:11px;color:var(--subtext)}
+.cel .cp{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;font-size:22px;opacity:0;transform:scale(.4);transition:all .45s cubic-bezier(.34,1.6,.5,1)}
+.cel.on{border-style:solid;border-color:var(--green)}
+.cel.on .cp{opacity:1;transform:none}
+.cel.now{border-color:var(--yellow);background:var(--yellow-light);animation:tapBlink 1.2s infinite}
+.cel .ctx{font-size:10px;color:var(--primary);line-height:1.2;text-align:center}
+.ptxt .ln{border-radius:8px;padding:0 4px;transition:background .4s,box-shadow .4s}
+.ptxt .ln.ev{background:#FFF3BF;box-shadow:0 0 0 3px #FFD43B}
+.choices.col{flex-direction:column;align-items:center;gap:8px}
+.choice-btn.mt{font-size:19px;min-width:250px;padding:8px 14px;text-align:center}
+.bline{display:inline-block;font-size:24px;color:var(--text);background:#fff;border:3px solid var(--primary);border-radius:16px;padding:6px 14px;margin:6px auto;line-height:1.5}
+.bk{display:inline-block;min-width:78px;height:1.3em;vertical-align:-.3em;border-bottom:3px dashed #E6A800;background:var(--yellow-light);border-radius:8px 8px 0 0;text-align:center;margin:0 3px;transition:all .35s}
+.bk.fill{height:auto;vertical-align:baseline;padding:0 6px;color:var(--green);background:var(--green-light);border-bottom:3px solid var(--green);animation:bkIn .45s cubic-bezier(.34,1.6,.5,1)}
+@keyframes bkIn{0%{transform:translateY(34px) scale(.6);opacity:.3}100%{transform:none;opacity:1}}
+.choice-btn.chip{font-size:24px;min-width:96px;padding:8px 16px;border-radius:22px}
+.choice-btn.chip.correct{visibility:hidden}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:390px;margin:8px auto;padding:4px;border:3px solid transparent;border-radius:16px;transition:all .5s}
+.strip.merge{border-color:var(--primary);background:#fff;box-shadow:0 4px 0 rgba(18,184,134,.25)}
+@keyframes plpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+/* ⇐ Lv5 #11 · 탈것 그림 · 길 바탕(땅 위 레일 · 땅속 굴 · 물결 띠) — 줄 그대로에서 class 꼬리 511 → 543t 만 바꿈 */
+.vs .pr.em543t{left:46px;top:2px;font-size:44px}
+.vs .pr.em543t.b{left:42px;top:-2px;font-size:50px}
+.vs .pr.em543t.u{left:52px;top:22px;font-size:30px}
+.vs .gr543t{position:absolute;left:0;top:50px;width:140px;height:14px;background:#8CE99A;border-radius:0 0 8px 8px}
+.vs .rl543t{position:absolute;left:4px;top:50px;width:132px;height:4px;background:repeating-linear-gradient(90deg,#868E96 0 3px,#CED4DA 3px 9px);border-top:2px solid #495057}
+.vs .ug543t{position:absolute;left:0;top:0;width:140px;height:64px;background:linear-gradient(#8CE99A 0 8px,#C69C6D 8px);border-radius:8px}
+.vs .tn543t{position:absolute;left:24px;top:18px;width:96px;height:40px;background:#343A40;border-radius:20px}
+.vs .sea543t{position:absolute;left:0;top:44px;width:140px;height:20px;background:repeating-radial-gradient(circle at 7px -2px,#74C0FC 0 7px,#4DABF7 7px 8px);border-radius:0 0 8px 8px}
+/* ⇐ Lv5 #14 · station(🚉 + 승강장 + 🚆) — 줄 그대로에서 class 꼬리 514 → 543p 만 바꿈 */
+.vs .pr.em543p{left:44px;top:4px;font-size:50px}
+.vs .sp543p{position:absolute;left:4px;top:52px;width:132px;height:9px;background:#ADB5BD;border-top:3px solid #FAB005;border-radius:2px;box-sizing:border-box}
+.vs .pr.tr543p{left:104px;top:26px;font-size:22px}
+/* ⇐ Lv5 #39 · leave · sail 표지 화살표 · 물결 — 줄 그대로에서 class 꼬리 → 543j 만 바꿈 */
+.vs .ar543j{position:absolute;display:block;height:3px;background:#1C7ED6;border-radius:2px}
+.vs .ar543j::after{content:'';position:absolute;right:-8px;top:-5px;border-left:9px solid #1C7ED6;border-top:6.5px solid transparent;border-bottom:6.5px solid transparent}
+.vs .wv543j{position:absolute;left:0;top:46px;width:140px;height:14px;background:radial-gradient(circle at 10px 0,transparent 8px,#74C0FC 9px) 0 0/20px 14px repeat-x}
+/* ← blocks/NAT402CSS.css · Lv4 #2 river(풀밭 · 굽은 강 둘 · 물살 둘) */
+.vs .bk402{position:absolute;left:4px;top:4px;width:132px;height:56px;display:block;border-radius:12px;background:#C5E1A5}
+.vs .rv402{position:absolute;top:12px;width:68px;height:40px;display:block;border:10px solid transparent;border-radius:50%;box-sizing:border-box}
+.vs .rv402.a{left:6px;border-top-color:#339AF0}
+.vs .rv402.b{left:66px;border-bottom-color:#339AF0}
+.vs .fw402{position:absolute;left:30px;top:13px;width:7px;height:7px;display:block;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg)}
+.vs .fw402.f2{left:96px;top:43px}
+/* ← blocks/SKY406CSS.css · Lv4 #6 star(별) */
+.vs .sr406{position:absolute;left:44px;top:4px;width:54px;height:54px;display:block;background:linear-gradient(#FFE066,#FAB005);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+/* ← blocks/EV341CSS.css · Lv3 #34 we34(We 주어 — 「나」 + 친구) */
+.vs .we34{position:absolute;left:0;top:28px;display:inline-flex;align-items:center;gap:1px;padding:2px 3px;border-radius:9px;background:#FFF3BF;border:2px solid #F0C419;font-style:normal;line-height:1}
+.vs .we34 .me{position:static;width:20px;height:20px;font-size:9px}
+.vs .we34 .wh{font-size:16px;font-style:normal;line-height:1}
+/* ── 543 새 줄 ── */
+/* ── R트랙 초록 파생(골격 무변경 · Lv4 R 칸 :root 값 한 줄로) ── */
+:root{--bg:#F1FBF7;--primary:#12B886;--primary-light:#E3F7EF;--secondary:#63D9B4;--border:#CDEBE0}
+/* 짚어 읽기 틀(43_B 보조에만) — 마당 한 슬 7줄(.fp5 · .fl5) = 한 단계 작게(390px) */
+.frame.fp5{gap:2px;margin:4px 0}
+.frame.fp5 .fword{font-size:18px;padding:3px 6px;min-width:28px}
+.frame.fp5 .fko{font-size:10px;min-height:12px}
+.frame.fp5 .fdot{font-size:20px}
+.strip.p5 .cel{min-height:68px}
+/* 표지 — 기차 · 배 두 그림 · 두 마당 = 두 주제 띠 · 계단참⑤ 띠 · 「사실 글」 한 줄 */
+.cast543{display:flex;align-items:center;justify-content:center;gap:8px;max-width:360px;margin:8px auto;background:#fff;border:3px solid var(--border);border-radius:14px;padding:6px 10px;text-align:left}
+.cast543 .pk{flex:none;line-height:0}
+.lg543{display:inline-block;margin:4px auto;padding:2px 12px;border:2px solid #E6A800;border-radius:99px;background:var(--yellow-light);color:#B07D00;font-size:14px}
+.md543{display:flex;gap:6px;justify-content:center;max-width:360px;margin:6px auto}
+.md543 i{flex:1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:var(--subtext);background:#fff;border:3px dashed var(--border);border-radius:12px;transition:all .35s}
+.md543 i b{font-family:'Jua',sans-serif;font-size:17px;font-weight:400}
+.md543 i.on{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.fact543{display:inline-block;max-width:360px;margin:6px auto;padding:4px 12px;border:2px dashed var(--primary);border-radius:12px;background:#fff;font-size:15px;color:var(--text)}
+/* 소리 포인트 ch — school 의 ch = /ㅋ/ ↔ chair · chips 의 ch = /ㅊ/ · 단어째 낭독 · ch 조각 = 단어 위 작은 칩 · 낱소리 0 · 그림 0 */
+.ch543{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:360px;margin:6px auto}
+.ch543 .oc{display:flex;flex-direction:column;align-items:center;gap:2px;border:3px solid var(--border);border-radius:14px;background:#fff;padding:6px 2px;min-height:44px;font-family:inherit;cursor:pointer;color:var(--text)}
+.ch543 .oc.heard{border-color:var(--green);background:var(--green-light)}
+.ch543 .oc .wc{font-size:13px;line-height:1.2;border:2px solid #E6A800;border-radius:10px;padding:0 6px;background:var(--yellow-light);color:#E6A800}
+.ch543 .oc.k .wc{border-color:#1C7ED6;background:#E7F5FF;color:#1C7ED6}
+.ch543 .ow{font-size:23px;letter-spacing:1px}
+.ch543 .ok{font-size:12px;color:var(--subtext)}
+.hb543{max-width:360px;margin:4px auto;font-size:14px;color:var(--subtext)}
+/* 다시 보기 띠 자리 · 정보 지도 · 장면 카드 위 띠(펼치면 스크롤) · 지문 펼친 채(43_B · 14px) · 문장 탭 표시 */
+.rc5w{width:min(370px,100%);margin:0 auto}
+.rc5w.sm543 .rc5b{max-height:200px;overflow-y:auto}
+.rc5w.sc543 .rc5b{max-height:240px;overflow-y:auto}
+.ptxt.p543{font-size:14px;line-height:1.34;padding:4px 10px;max-width:360px;box-sizing:border-box}
+.ptxt.p543 .ln{display:block}
+.ptxt.p543.sc543{max-height:190px;overflow-y:auto}
+.sil5 .ln.tk543{background:var(--primary-light)}
+/* ★정보 지도 판(논픽션판 NN_3) — 「기차 / 배」 두 칸(칸 색 = Lv5 #11 길 지도 층 색 · 땅 위 / 물) · 칩 44px↑ · 칩 열 = 아래 줄 바꿈(가로 스크롤 0) · 판 360px 안 */
+.inf543{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:360px;margin:4px auto;box-sizing:border-box}
+.inf543 .ib{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+.inf543 .bn{position:relative;min-height:96px;border:3px solid;border-radius:14px;padding:18px 3px 4px;cursor:pointer;box-sizing:border-box;transition:box-shadow .3s}
+.inf543 .bn .bh{position:absolute;left:0;right:0;top:2px;font-size:14px;font-weight:400;color:#343A40;text-align:center;font-family:'Jua',sans-serif}
+.inf543 .bn .bc{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-items:center;min-height:44px}
+.inf543 .bn.z-tr{background:#D3F9D8;border-color:#8CE99A}
+.inf543 .bn.z-sh{background:#A5D8FF;border-color:#4DABF7}
+.inf543 .bn.sel{box-shadow:0 0 0 4px #FFE066}
+.inf543 .bn.hint{box-shadow:0 0 0 4px #FFE066;animation:tapBlink 1.2s infinite}
+.inf543 .bn.read{box-shadow:0 0 0 3px var(--green)}
+.inf543 .bn.bounce,.inf543 .ch.bounce,.so543 .bounce{animation:nd5Shake .4s}
+.inf543 .pc{min-height:44px;padding:2px;border:2px solid var(--primary);border-radius:10px;background:#fff;line-height:0;cursor:pointer}
+.inf543 .pc.keep{border-color:var(--green);cursor:default}
+.inf543 .cp{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}
+.inf543 .ch{min-height:44px;padding:3px;border:2px solid var(--primary);border-radius:12px;background:#fff;line-height:0;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.inf543 .ch.used{visibility:hidden}
+/* ★주제 문장 1슬(43_1 · 43_2) — 그 마당 일곱 줄 · 맨 처음 줄(이름표)을 누르면 형광 · 다른 줄 = 흔들림만 */
+.tp543{display:flex;flex-direction:column;gap:4px;max-width:360px;margin:6px auto}
+.tl543{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;background:#fff;border:2px solid var(--border);border-radius:12px;padding:3px 8px;text-align:left;font-size:15px;line-height:1.25;min-height:44px;cursor:pointer;font-family:inherit;color:var(--text)}
+.tl543 .tn{flex:none;font-size:11px;color:var(--subtext);min-width:14px}
+.tl543 .tt{flex:1;min-width:0}
+.tl543.top{border-color:#E6A800;background:#FFF3BF;box-shadow:0 0 0 3px #FFD43B}
+.tl543.no{animation:nd5Shake .4s}
+.tp543.done .tl543:not(.top){opacity:.55}
+/* 어두운 굴 · 밝은 등대(43_2) · 작은 배 / 큰 배(43_B) — 두 칸 나란히(칸마다 그 줄 낭독 · 판정 0) */
+.fl543{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-width:360px;margin:6px auto}
+.fl543 .fc543{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;border:3px solid var(--border);border-radius:14px;background:#fff;padding:4px 4px 6px;font-family:inherit;cursor:pointer;color:var(--text);line-height:1.25}
+.fl543 .fc543 .nh{font-size:12px;color:var(--subtext)}
+.fl543 .fc543 .nt{font-size:14px}
+.fl543 .fc543 .np{line-height:0;opacity:.3;transition:opacity .35s}
+.fl543 .fc543.on .np{opacity:1}
+.fl543 .fc543.on{border-color:var(--green);background:var(--green-light);animation:fl543 .5s ease-out}
+@keyframes fl543{0%{transform:rotateY(90deg)}100%{transform:none}}
+.fl543.done .fc543{box-shadow:0 0 0 3px #FFE066}
+/* 손판 「기차 / 배 나누기」(43_3) — 🚆 · 🚢 상자 둘 · 문장 카드 여섯(고르기 = 노란 테 → 상자 누르기) */
+.so543{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:360px;margin:4px auto}
+.so543 .bx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+.so543 .bb{min-height:64px;border:3px dashed;border-radius:14px;padding:4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;box-sizing:border-box}
+.so543 .bb.z-tr{background:#D3F9D8;border-color:#8CE99A}
+.so543 .bb.z-sh{background:#A5D8FF;border-color:#4DABF7}
+.so543 .bb .bi{font-size:26px;line-height:1}
+.so543 .bb .in{font-size:11px;line-height:1.25;color:#343A40;text-align:left;width:100%}
+.so543 .cs{display:flex;flex-direction:column;gap:4px;width:100%}
+.so543 .sc{min-height:44px;padding:3px 8px;border:2px solid var(--primary);border-radius:12px;background:#fff;font-family:inherit;font-size:15px;color:var(--text);text-align:left;cursor:pointer}
+.so543 .sc.sel{border-color:#E6A800;box-shadow:0 0 0 3px #FFE066}
+.so543 .sc.gone{display:none}
+/* 결과 — 사실 글 도장 3 */
+.st543{display:inline-flex;align-items:center;gap:6px;margin:6px auto;padding:4px 14px;border:3px solid var(--primary);border-radius:99px;background:var(--primary-light);color:var(--primary);font-family:'Jua',sans-serif;font-size:18px}
+/* ── 이 칸 소품 — 객차 · 노선 · 매표 창구 · 굴(언덕 + 반원 입구) · 안쪽 화살표 · 어두운 굴 틀 · 등대 · 빛살 · 밤 · 등대 빛 · 다리 · 땅 띠 ── */
+.vs .cr543{position:absolute;left:4px;top:10px;width:132px;height:50px;background:#E7F5FF;border:3px solid #4DABF7;border-radius:14px;box-sizing:border-box}
+.vs .rt543{position:absolute;left:10px;top:44px;width:120px;height:4px;background:#495057;border-radius:2px}
+.vs .sd543{position:absolute;top:39px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #495057;box-sizing:border-box}
+.vs .sd543.d1{left:6px}.vs .sd543.d2{left:44px}.vs .sd543.d3{left:82px}.vs .sd543.d4{left:120px}
+.vs .bt543{position:absolute;left:84px;top:8px;width:52px;height:54px;background:#FFF3BF;border:3px solid #E67700;border-radius:4px;box-sizing:border-box}
+.vs .bt543::before{content:'';position:absolute;left:8px;top:8px;width:30px;height:16px;background:#D0EBFF;border:2px solid #495057;border-radius:3px}
+.vs .hl543{position:absolute;left:46px;top:8px;width:94px;height:56px;background:#A9805B;border-radius:47px 47px 6px 6px}
+.vs .tm543{position:absolute;left:72px;top:30px;width:42px;height:34px;background:#212529;border-radius:21px 21px 0 0}
+.vs .in543{position:absolute;left:44px;top:46px;width:22px;height:3px;background:#1C7ED6;border-radius:2px}
+.vs .in543::after{content:'';position:absolute;right:-8px;top:-5px;border-left:9px solid #1C7ED6;border-top:6.5px solid transparent;border-bottom:6.5px solid transparent}
+.vs .dk543{position:absolute;left:14px;top:4px;width:112px;height:58px;background:#212529;border:6px solid #868E96;border-bottom:0;border-radius:40px 40px 4px 4px;box-sizing:border-box}
+.vs .dk543.on{background:#FFF9DB}
+.vs .lt543{position:absolute;top:20px;width:7px;height:7px;border-radius:50%;background:#FAB005;box-shadow:0 0 4px #FAB005}
+.vs .lt543.l1{left:44px}.vs .lt543.l2{left:90px}
+.vs .lh543{position:absolute;left:62px;top:4px;width:16px;height:34px;background:repeating-linear-gradient(#FA5252 0 6px,#fff 6px 12px);border:2px solid #495057;border-radius:3px 3px 1px 1px;box-sizing:border-box}
+.vs .lh543::before{content:'';position:absolute;left:-2px;top:-11px;width:16px;height:10px;background:#FFE066;border:2px solid #495057;border-radius:6px 6px 0 0;box-sizing:border-box}
+.vs .lh543.n{top:24px}
+.vs .lh543.n::before{box-shadow:0 0 12px 6px #FFE066}
+.vs .lh543.s{left:112px;top:22px;width:12px;height:26px}
+.vs .lh543.s::before{width:12px;height:8px;top:-9px;box-shadow:0 0 8px 4px #FFE066}
+.vs .lh543.b{top:0}
+.vs .lh543.t{left:85px;top:40px;width:12px;height:24px}
+.vs .lh543.t::before{width:12px;height:8px;top:-9px}
+.vs .ry543{position:absolute;left:0;top:2px;width:140px;height:34px;background:rgba(255,224,102,.8);clip-path:polygon(50% 50%,0 0,0 100%,50% 50%,100% 100%,100% 0)}
+.vs .nt543{position:absolute;left:0;top:0;width:140px;height:64px;background:#1B2A4A;border-radius:8px}
+.vs .bm543{position:absolute;left:24px;top:8px;width:94px;height:20px;background:rgba(255,224,102,.75);clip-path:polygon(100% 50%,0 0,0 100%)}
+.vs .bd543{position:absolute;left:4px;top:30px;width:132px;height:30px;border:7px solid #A9805B;border-bottom:0;border-radius:66px 66px 0 0;box-sizing:border-box}
+.vs .gd543{position:absolute;left:0;top:50px;width:140px;height:14px;background:#8CE99A;border-radius:0 0 8px 8px}
+/* ── 칸 장면(140×64 .vs) — 543 자리 ── */
+.vs .e543-seat.s1{left:12px;top:20px;font-size:28px}
+.vs .e543-seat.s2{left:54px;top:20px;font-size:28px}
+.vs .e543-seat.s3{left:96px;top:20px;font-size:28px}
+.vs .e543-train.rt{left:50px;top:4px;font-size:30px}
+.vs .tc543{position:absolute;width:30px;height:20px;box-sizing:border-box;background:linear-gradient(90deg,transparent 13px,#E67700 13px,#E67700 15px,transparent 15px) center/100% 60% no-repeat,#FFD43B;border:2px solid #E67700;border-radius:4px}
+.vs .tc543::before,.vs .tc543::after{content:'';position:absolute;top:4px;width:7px;height:8px;border-radius:50%;background:#fff}
+.vs .tc543::before{left:-5px}
+.vs .tc543::after{right:-5px}
+.vs .tc543.tk{left:50px;top:24px}
+.v543-buyticket .we34{left:2px}
+.v543-leaves .ar543j{left:98px;top:16px;width:26px}
+.v543-toschool .we34{left:6px;top:26px}
+.v543-toschool .pr.em543t.u{left:64px}
+.vs .e543-school.sg{left:110px;top:-6px;font-size:22px}
+.vs .e543-subway.it{left:10px;top:30px;font-size:26px}
+.vs .e543-ship.bg{left:36px;top:-8px;font-size:58px}
+.vs .e543-ship.s1{left:10px;top:14px;font-size:32px}
+.vs .e543-ship.s2{left:58px;top:16px;font-size:32px}
+.v543-sailships .ar543j{left:104px;top:32px;width:24px}
+.vs .e543-ship.sx{left:28px;top:8px;font-size:46px}
+.vs .e543-box.x1{left:50px;top:2px;font-size:16px}
+.vs .e543-box.x2{left:68px;top:2px;font-size:16px}
+.vs .e543-box.x3{left:86px;top:2px;font-size:16px}
+.vs .e543-boat.rv{left:56px;top:14px;font-size:26px}
+.vs .e543-rock.rk{left:48px;top:28px;font-size:34px}
+.v543-lhrock .lh543{top:8px}
+.vs .e543-moon.mn{left:6px;top:2px;font-size:18px}
+.v543-shinesea .sr406{left:34px;top:6px;width:12px;height:12px}
+.vs .e543-boat.sb{left:34px;top:28px;font-size:18px}
+.vs .e543-ship.ob{left:42px;top:-2px;font-size:50px}
+.vs .e543-school.os{left:48px;top:2px;font-size:44px}
+.vs .e543-seat.o1,.vs .e543-box.o1{left:10px;top:14px;font-size:32px}
+.vs .tc543.o1{left:11px;top:20px}
+.vs .e543-seat.o2,.vs .e543-box.o2{left:52px;top:14px;font-size:32px}
+.vs .tc543.o2{left:53px;top:20px}
+.vs .e543-seat.o3,.vs .e543-box.o3{left:94px;top:14px;font-size:32px}
+.vs .tc543.o3{left:95px;top:20px}
+.vs .e543-sea.os{left:52px;top:4px;font-size:34px}
+.slide{justify-content:safe center} /*543 새 줄*/
+/*PSG543CSS-END*/
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">K-edu 영어 <span class="lv">Lv5 · 사실 글 #43 · 기차와 배</span></div>
+    <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+  </div>
+
+  <div class="seed">
+    <div class="star">★</div>
+    <div>
+      <div class="label">오늘의 씨앗</div>
+      <div class="main">사실 글은 <b>두 마당이 두 주제</b> — 앞 마당은 기차, 뒤 마당은 배 이야기예요.</div>
+    </div>
+  </div>
+
+  <div class="board">
+    <div class="blabel">기차와 배 — 긴 사실 글 한 편 · 먼저 눈으로 읽어요</div>
+    <div class="textrow">
+      <div class="tx"><div class="who">앞 마당 · 기차 · 1~7번 줄</div><div class="gs"><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-seats still" data-vs="seats" style="transform:scale(0.24)"><b class="cr543"></b><i class="pr e543-seat s1">💺</i><i class="pr e543-seat s2">💺</i><i class="pr e543-seat s3">💺</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-route still" data-vs="route" style="transform:scale(0.24)"><b class="rt543"></b><b class="sd543 d1"></b><b class="sd543 d2"></b><b class="sd543 d3"></b><b class="sd543 d4"></b><i class="pr e543-train rt">🚆</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-buyticket still" data-vs="buyticket" style="transform:scale(0.24)"><b class="bt543"></b><i class="we34"><b class="me">나</b><i class="wh">👧</i></i><i class="tc543 tk"></i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-leaves still" data-vs="leaves" style="transform:scale(0.24)"><b class="sp543p"></b><i class="pr em543p">🚉</i><i class="pr tr543p">🚆</i><i class="ar543j"></i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-toschool still" data-vs="toschool" style="transform:scale(0.24)"><b class="ug543t"></b><b class="tn543t"></b><i class="pr em543t u">🚇</i><i class="we34"><b class="me">나</b><i class="wh">👧</i></i><i class="pr e543-school sg">🏫</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-intotunnel still" data-vs="intotunnel" style="transform:scale(0.24)"><b class="hl543"></b><b class="tm543"></b><i class="pr e543-subway it">🚇</i><b class="in543"></b></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-darktunnel still" data-vs="darktunnel" style="transform:scale(0.24)"><b class="dk543"></b><b class="lt543 l1"></b><b class="lt543 l2"></b></span></span></span></div><span class="ln"><b>1</b>A train has many seats.</span><span class="ln"><b>2</b>Trains travel to many stations.</span><span class="ln"><b>3</b>We buy tickets in the station.</span><span class="ln"><b>4</b>The train leaves the station.</span><span class="ln"><b>5</b>We go to school by subway.</span><span class="ln"><b>6</b>A subway goes into a tunnel.</span><span class="ln"><b>7</b>The tunnel is very dark.</span></div>
+      <div class="tx"><div class="who">뒤 마당 · 배 · 8~14번 줄</div><div class="gs"><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-bigship still" data-vs="bigship" style="transform:scale(0.24)"><b class="sea543t"></b><i class="pr e543-ship bg">🚢</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-sailships still" data-vs="sailships" style="transform:scale(0.24)"><b class="wv543j"></b><i class="pr e543-ship s1">🚢</i><i class="pr e543-ship s2">🚢</i><i class="ar543j"></i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-shipboxes still" data-vs="shipboxes" style="transform:scale(0.24)"><b class="sea543t"></b><i class="pr e543-ship sx">🚢</i><i class="pr e543-box x1">📦</i><i class="pr e543-box x2">📦</i><i class="pr e543-box x3">📦</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-boatriver still" data-vs="boatriver" style="transform:scale(0.24)"><b class="bk402"></b><b class="rv402 a"></b><b class="rv402 b"></b><b class="fw402"></b><b class="fw402 f2"></b><i class="pr e543-boat rv">⛵</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-lhrock still" data-vs="lhrock" style="transform:scale(0.24)"><b class="sea543t"></b><i class="pr e543-rock rk">🪨</i><b class="lh543"></b></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-brightlh still" data-vs="brightlh" style="transform:scale(0.24)"><b class="nt543"></b><b class="lh543 n"></b><b class="ry543"></b></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v543-shinesea still" data-vs="shinesea" style="transform:scale(0.24)"><b class="nt543"></b><i class="pr e543-moon mn">🌕</i><b class="sr406"></b><b class="sea543t"></b><b class="lh543 s"></b><b class="bm543"></b><i class="pr e543-boat sb">⛵</i></span></span></span></div><span class="ln"><b>8</b>A ship is very big.</span><span class="ln"><b>9</b>Big ships sail on the sea.</span><span class="ln"><b>10</b>They carry many big boxes.</span><span class="ln"><b>11</b>A small boat goes on the river.</span><span class="ln"><b>12</b>A lighthouse is on a rock.</span><span class="ln"><b>13</b>The lighthouse is very bright.</span><span class="ln"><b>14</b>It shines on the sea every night.</span></div>
+    </div>
+  </div>
+
+  <h2 class="q"><span class="n">1</span> <b>기차</b> 칸 · <b>배</b> 칸에 그림 기호를 써요 <span class="sub">글에서 찾아요</span></h2>
+  <div class="ch543w"><span class="ci"><b>㉠</b><span class="pk0"><span class="vz" style="width:50px;height:23px"><span class="vs v543-sailships still" data-vs="sailships" style="transform:scale(0.36)"><b class="wv543j"></b><i class="pr e543-ship s1">🚢</i><i class="pr e543-ship s2">🚢</i><i class="ar543j"></i></span></span></span></span><span class="ci"><b>㉡</b><span class="pk0"><span class="vz" style="width:50px;height:23px"><span class="vs v543-seats still" data-vs="seats" style="transform:scale(0.36)"><b class="cr543"></b><i class="pr e543-seat s1">💺</i><i class="pr e543-seat s2">💺</i><i class="pr e543-seat s3">💺</i></span></span></span></span><span class="ci"><b>㉢</b><span class="pk0"><span class="vz" style="width:50px;height:23px"><span class="vs v543-shipboxes still" data-vs="shipboxes" style="transform:scale(0.36)"><b class="sea543t"></b><i class="pr e543-ship sx">🚢</i><i class="pr e543-box x1">📦</i><i class="pr e543-box x2">📦</i><i class="pr e543-box x3">📦</i></span></span></span></span><span class="ci"><b>㉣</b><span class="pk0"><span class="vz" style="width:50px;height:23px"><span class="vs v543-buyticket still" data-vs="buyticket" style="transform:scale(0.36)"><b class="bt543"></b><i class="we34"><b class="me">나</b><i class="wh">👧</i></i><i class="tc543 tk"></i></span></span></span></span><span class="ci"><b>㉤</b><span class="pk0"><span class="vz" style="width:50px;height:23px"><span class="vs v543-lhrock still" data-vs="lhrock" style="transform:scale(0.36)"><b class="sea543t"></b><i class="pr e543-rock rk">🪨</i><b class="lh543"></b></span></span></span></span><span class="ci"><b>㉥</b><span class="pk0"><span class="vz" style="width:50px;height:23px"><span class="vs v543-intotunnel still" data-vs="intotunnel" style="transform:scale(0.36)"><b class="hl543"></b><b class="tm543"></b><i class="pr e543-subway it">🚇</i><b class="in543"></b></span></span></span></span></div><div class="bn543w"><span class="bw z-tr"><b>🚆 기차는 —</b><i></i><i></i><i></i></span><span class="bw z-sh"><b>🚢 배는 —</b><i></i><i></i><i></i></span></div>
+
+  <h2 class="q"><span class="n">2</span> 그림에 <b>1 · 2 · 3 · 4</b> 번호를 써요 <span class="sub">글에 나온 차례대로</span></h2>
+  <div class="sc4w"><span class="si4"><b>㉠</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v543-leaves still" data-vs="leaves" style="transform:scale(0.42)"><b class="sp543p"></b><i class="pr em543p">🚉</i><i class="pr tr543p">🚆</i><i class="ar543j"></i></span></span></span><i class="nb"></i></span><span class="si4"><b>㉡</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v543-route still" data-vs="route" style="transform:scale(0.42)"><b class="rt543"></b><b class="sd543 d1"></b><b class="sd543 d2"></b><b class="sd543 d3"></b><b class="sd543 d4"></b><i class="pr e543-train rt">🚆</i></span></span></span><i class="nb"></i></span><span class="si4"><b>㉢</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v543-intotunnel still" data-vs="intotunnel" style="transform:scale(0.42)"><b class="hl543"></b><b class="tm543"></b><i class="pr e543-subway it">🚇</i><b class="in543"></b></span></span></span><i class="nb"></i></span><span class="si4"><b>㉣</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v543-buyticket still" data-vs="buyticket" style="transform:scale(0.42)"><b class="bt543"></b><i class="we34"><b class="me">나</b><i class="wh">👧</i></i><i class="tc543 tk"></i></span></span></span><i class="nb"></i></span></div>
+
+  <div class="row2">
+    <div class="feel">
+      <h2 class="q" style="margin-top:0"><span class="n">3</span> 그림에 맞는 말에 <b>○</b></h2>
+      <div class="db543"><span class="dc"><b>1</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v543-darktunnel still" data-vs="darktunnel" style="transform:scale(0.42)"><b class="dk543"></b><b class="lt543 l1"></b><b class="lt543 l2"></b></span></span></span><span class="dw">dark · bright</span></span><span class="dc"><b>2</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v543-brightlh still" data-vs="brightlh" style="transform:scale(0.42)"><b class="nt543"></b><b class="lh543 n"></b><b class="ry543"></b></span></span></span><span class="dw">dark · bright</span></span></div>
+    </div>
+    <div class="mine">
+      <h2 class="q" style="margin-top:0"><span class="n">4</span> 나는 <b>무엇을 타고</b> 갈까? 그리기 <span class="sub">정답 없음</span></h2>
+      <div class="pad"></div>
+      <div class="line">I go to <span></span> by <span></span>.</div>
+      <div class="ex">보기 — school · the park · Grandma's house / bus · subway · train · boat</div>
+    </div>
+  </div>
+
+  <div class="recap">★ 굴 속은 <b>very dark</b> · 등대는 <b>very bright</b> — 두 마당을 잇는 반대말 짝</div>
+
+  <div class="parent">
+    <b>학습 안내</b> · 열네 문장 <b>「기차와 배」</b> 한 편 — 이야기가 아니라 <b>사실 글</b>이에요. 늘 그런 사실이라 문장이 모두 <b>지금 꼴</b>(travel · sail · shines)이에요. 글을 <b>먼저 눈으로</b> 읽어요 — 소리는 아이가 원할 때만 들려주세요.
+    앞 마당(기차)과 뒤 마당(배)의 <b>두 주제를 견주어</b> 보게 해 주세요 — 무엇이 많은지 · 어디로 다니는지. 받아쓰기 금지 — ④ 는 아이가 고르고 그리는 칸이에요.
+    정답 — ① 기차 ㉡㉣㉥ · 배 ㉠㉢㉤ / ② ㉠ 3 · ㉡ 1 · ㉢ 4 · ㉣ 2 / ③ 1 dark · 2 bright / ④ 정답 없음.
+  </div>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
