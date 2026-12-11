@@ -5,7 +5,8 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFile
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const R = await import(pathToFileURL(path.join(root, 'kids/engine/rules.js')).href);
 const load = (n) => JSON.parse(fs.readFileSync(path.join(root, 'kids/data', n + '.json'), 'utf8')).lessons;
-const SETS = { math: load('math'), korean: load('korean') }; let fails = 0, runs = 0; const bad = (m) => { fails++; if (fails < 12) console.log('✗', m); };
+const FIRST = ['M01', 'M02', 'M03', 'K01', 'K02'];      // 첫 묶음의 다섯 차시(눌러 세기 · 듣고 누르기). 둘째 묶음의 부품은 smoke_kids_actions.mjs 가 본다
+const SETS = { math: load('math').filter((l) => FIRST.includes(l.id)), korean: load('korean').filter((l) => FIRST.includes(l.id)) }; let fails = 0, runs = 0; const bad = (m) => { fails++; if (fails < 12) console.log('✗', m); };
 const N = 3000;
 for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons) for (let seed = 1; seed <= N; seed++) {
   runs++;

@@ -5,10 +5,12 @@
 //   on(type, data)  'phase' · 'problem' · 'help' · 'bead' · 'done'   → 겉(쉬기 · 나가기 · 자막 · 끝 단추)은 차림의 화면이 맡는다
 // 주인공 · 길 · 스티커 · 기록 화면은 여기에 없다(/kids/ 의 몫).
 import { build, judge } from './rules.js';
-import { lines as linesOf, span } from './voice.js';
+import { lines as linesOf, span, fill } from './voice.js';
 import * as tap_count from './actions/tap_count.js';
 import * as listen_tap from './actions/listen_tap.js';
-const ACTIONS = { tap_count, listen_tap };
+import * as drag_count from './actions/drag_count.js';
+const ACTIONS = { tap_count, listen_tap, drag_count };
+export const ACTION_NAMES = Object.keys(ACTIONS);
 
 // 내가 정한 수치는 여기 한 곳에(ms)
 export const TIMES = {
@@ -102,13 +104,15 @@ export function createLesson(o) {
   const ctx = { field, stage, T, mode, lines: {}, art: skin.art, say, sleep, hand: H, keep, fx: (n) => skin.fx && skin.fx(n),
     progress: calm, slip(kind) { slips++; if (kind === 'other') floor = Math.max(floor, 1); if (lad) lad.idle = 0; }, busy(v) { early = !!v; if (lad) lad.off = !!v; if (v) { H.hide(); if (cur) cur.hint(false); } } };
   async function one(phase, p, k) {
-    const src = lessons.find((l) => l.id === p.lesson) || lesson; ctx.lines = linesOf(src, mode); slips = 0; floor = 0; lad = null; early = false;
+    const src = lessons.find((l) => l.id === (p.from || p.lesson)) || lesson; ctx.lines = linesOf(src, mode); slips = 0; floor = 0; lad = null; early = false;
+    if (p.from) ctx.lines = { ...ctx.lines, intro: linesOf(lesson, mode).intro || ctx.lines.intro };      // 고비 판: 첫 말은 고비 판의 것, 나머지 말은 문제가 온 차시의 것
     const act = ACTIONS[p.action].mount(ctx, p); cur = act; on('problem', { phase, index: k, problem: p, lesson: src });
     await sleep(T.appearAll + (p.n || 2) * T.appear);
     const t0 = clock;
     if (phase === 'demo') await act.demo();
     else {
       let w = 0; if (phase === 'together' && k === 0 && act.intro()) w = say(act.intro());      // 첫 말은 같이 하기의 첫 문제에만
+      if (p.tell) { await sleep(w ? w + 200 : 0); w = say(fill(p.tell, { n: p.n, ...(p.tellVars || {}) })); }      // 고비 판: 문제마다 이야기 한 줄
       if (act.ask) { await sleep(w ? w + 200 : 0); say(act.ask()); }
       lad = { act, idle: 0, level: 0, max: 0, busy: false, off: early, wait: (skin.wait || 6) * 1000 * (phase === 'alone' ? T.aloneLate : 1) };
       await act.done; const help = Math.max(lad.max, floor); lad = null; H.hide(); act.destroy(); cur = null;
@@ -128,7 +132,7 @@ export function createLesson(o) {
       }
     }
     const alone = all.filter((r) => r.phase === 'alone');
-    const result = { lesson: lesson.id, mode, material: plan.material, seed: plan.seed, visit: plan.visit, steps: alone.map((r, i) => ({ n: i + 1, help: r.help, ms: r.ms, slips: r.slips })), all, ...judge(mode, alone) };
+    const result = { lesson: lesson.id, mode, material: plan.material, seed: plan.seed, visit: plan.visit, steps: alone.map((r, i) => ({ n: i + 1, help: r.help, ms: r.ms, slips: r.slips })), all, ...judge(mode, alone, lesson) };
     root.classList.add('kl-end'); api.result = result; on('done', result); return result;      // 끝: 선반의 바구니가 가까이 보인다
   }
   const api = {

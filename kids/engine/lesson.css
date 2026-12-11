@@ -56,3 +56,24 @@
 @keyframes kl-bob { 0%, 100% { transform: none; } 50% { transform: translate(-4%, -4%); } }
 @keyframes kl-ripple { from { transform: scale(0.3); opacity: 0.9; } to { transform: scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .kl-stage { transition: none; } .kl-hand.bob, .kl-bright:not(.kl-counted) img { animation: none; } }
+/* ── 끄는 부품(담으며 세기 · 수만큼 담기): 왼쪽에 물건, 오른쪽에 문제용 바구니. 자리는 field 의 % */
+.kl-dragf { top: 40%; height: 58%; }
+.kl-dragf .kl-item, .kl-scatter .kl-item { position: absolute; width: 12%; height: auto; aspect-ratio: 1; flex: none; touch-action: none; transition: left 0.42s cubic-bezier(0.3, 1.3, 0.5, 1), top 0.42s cubic-bezier(0.3, 1.3, 0.5, 1), scale 0.18s ease, translate 0.18s ease; z-index: 3; }
+.kl-dragf .kl-item img, .kl-scatter .kl-item img { left: 0; top: 0; width: 100%; height: 100%; margin: 0; }
+.kl-scatter { display: block; top: 46%; height: 50%; }
+.kl-dragf .kl-item.kl-lift { scale: 1.12; z-index: 20; }
+.kl-dragf .kl-item.kl-dragging { transition: scale 0.18s ease; z-index: 20; }
+.kl-dragf .kl-item.kl-held img { filter: drop-shadow(0 0 calc(var(--kl-u) * 1.8) rgba(255, 236, 160, 1)); }
+.kl-dragf .kl-item.kl-held { translate: 0 -8%; scale: 1.1; z-index: 20; }
+.kl-dragf .kl-item.kl-carry { transition: left 0.56s cubic-bezier(0.4, 0, 0.3, 1), top 0.56s cubic-bezier(0.2, 0.7, 0.3, 1); z-index: 20; }
+.kl-dragf .kl-item.kl-inbin { scale: 0.72; pointer-events: none; }
+.kl-dragf .kl-item.kl-bounce img { animation: kl-wiggle 0.42s ease; }
+.kl-bin { position: absolute; z-index: 1; border-radius: 0 0 30% 30% / 0 0 22% 22%; background: linear-gradient(180deg, #a9d8f2 0%, #6fb2dc 100%) 50% 100% / 92% 64% no-repeat; outline: none; transition: filter 0.25s ease, transform 0.25s ease; cursor: pointer; }
+.kl-bin::before { content: ''; position: absolute; left: 2%; right: 2%; top: 30%; height: 14%; border-radius: 50%; background: #c4e6f7; box-shadow: inset 0 calc(var(--kl-u) * -0.8) 0 #5e9cc2; }
+.kl-bin.kl-on { filter: brightness(1.08) drop-shadow(0 0 calc(var(--kl-u) * 2.4) rgba(255, 236, 160, 0.95)); transform: scale(1.03); }
+.kl-pile { position: absolute; inset: 0; pointer-events: none; }
+/* 숫자(보기만 · 고르기 카드): 차림이 그린 숫자를 덮어씌운다. 없으면 글씨 */
+.kl-numeral { position: absolute; z-index: 8; width: 14%; aspect-ratio: 3 / 4; display: flex; align-items: center; justify-content: center; border-radius: 12% / 9%; background: linear-gradient(160deg, #fffdf8 0%, #f6f0e2 100%); box-shadow: 0 calc(var(--kl-u) * 1.2) calc(var(--kl-u) * 2.4) rgba(70, 45, 20, 0.28); container-type: size; pointer-events: none; }
+.kl-numeral span { font: 900 70cqh/1 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; color: #e8584a; }
+.kl-pop { animation: kl-popin 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes kl-popin { from { transform: scale(0.2); opacity: 0; } to { transform: none; opacity: 1; } }

@@ -12,6 +12,10 @@ export function mount(ctx, problem) {
     const im = new Image(); im.src = ctx.art(problem.material); im.alt = ''; im.draggable = false; const drop = document.createElement('i'); drop.className = 'kl-drop';
     b.append(im, drop); b.style.animationDelay = (i * T.appear) + 'ms'; field.append(b); return b;
   });
+  if (problem.layout === 'scatter' && problem.spots) {      // 흩어져 있음(M05 · layout: scatter): 무대 가운데에 겹치지 않게. 씨앗이 같으면 자리도 같다
+    field.classList.add('kl-scatter'); const W = 12, H = W * (field.clientWidth / Math.max(1, field.clientHeight)) || 30;
+    items.forEach((b, i) => { const [u, v] = problem.spots[i]; b.style.left = (14 + u * 72 - W / 2) + '%'; b.style.top = (Math.max(0, Math.min(100 - H, v * 100 - H / 2))) + '%'; });
+  }
   async function press(i, by) {
     if (over || busy) return;
     const r = tapCount(n, counted, i), el = items[i];

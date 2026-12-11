@@ -55,7 +55,7 @@ export const VOWEL = {
   'ㅣ': [[45, 20, 45, 100]],
 };
 export const VOWEL_SAY = { 'ㅏ': '아', 'ㅓ': '어', 'ㅗ': '오', 'ㅜ': '우', 'ㅡ': '으', 'ㅣ': '이' };
-const TONE = { coral: ['#FF8F80', '#E8584A', '#FFC9C0'], mint: ['#7FDDC6', '#2FA88C', '#C9F5EA'], grape: ['#A190F5', '#6650D2', '#DCD4FF'] };
+const TONE = { coral: ['#FF8F80', '#E8584A', '#FFC9C0'], mint: ['#7FDDC6', '#2FA88C', '#C9F5EA'], grape: ['#A190F5', '#6650D2', '#DCD4FF'], sun: ['#FFC23D', '#D98E1E', '#FFF0B8'] };
 export function letterGlyph(ch, tone = 'coral', w = 15) {
   const s = VOWEL[ch]; if (!s) return ''; const [m, d, l] = TONE[tone] || TONE.coral;
   const P = s.map(([a, b, c, e]) => `M${a} ${b}L${c} ${e}`).join('');
@@ -80,11 +80,58 @@ export function cardArt(c) {
   if (c.kind === 'letter') return letterCard(c.text, c.tone || 'coral');
   if (c.kind === 'number') {
     const dots = (DOTS[c.n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y + 2}" r="10" fill="#C98A1E" opacity=".45"/><circle cx="${x}" cy="${y}" r="10" fill="url(#k-gold)"/>${shine(x - 3, y - 4, 3.5, 2, -30, 0.8)}`).join('');
+    if (c.numeral) return paper() + `<g transform="translate(13.5 -2) scale(.7)">${dots}</g><g transform="translate(24 60) scale(.47)">${digitGlyph(c.n, 'coral', 15)}</g>` + shine(20, 16, 8, 3, -18, 0.8);      // M06 뒤: 점 카드에 숫자가 붙는다
     return paper() + dots + shine(20, 16, 8, 3, -18, 0.8);
   }
+  if (c.kind === 'numeral') return numeralCard(c.n);
   if (c.kind === 'word') return paper() + `<g transform="translate(7 22) scale(.633)">${thing(c.art)}</g>` + shine(20, 16, 8, 3, -18, 0.8);
   return paper();
 }
 const ccache = {};
 export const cardSvg = (c, o = {}) => svg(cardArt(c), 90, 120, o);
 export const cardUrl = (c) => ccache[c.id] || (ccache[c.id] = url(svg(cardArt(c), 90, 120, { defs: true })));
+
+// ── 숫자: 글자와 같은 손맛(둥근 끝의 굵은 선 · 아래 그늘 · 위 반짝임). 90×120 칸 안, 높이 24~96
+export const DIGIT = {
+  0: 'M45 24C26 24 24 50 24 60C24 74 28 96 45 96C62 96 66 74 66 60C66 46 62 24 45 24Z',
+  1: 'M33 37L48 24V96',
+  2: 'M25 40C25 24 66 18 66 42C66 58 42 74 24 96H68',
+  3: 'M26 32C40 18 66 24 64 42C62 54 52 58 43 58C58 58 68 66 66 80C64 98 36 100 24 88',
+  4: 'M56 96V24L22 74H70',
+  5: 'M64 26H33L29 56C41 49 66 50 66 74C66 96 36 100 24 88',
+  6: 'M60 28C40 22 26 44 26 70C26 90 40 98 50 96C62 94 68 84 66 72C64 58 50 54 40 58C32 62 27 68 26 72',
+  7: 'M24 26H66L40 96',
+  8: 'M45 58C30 56 26 46 28 38C30 26 60 24 62 38C64 48 58 56 45 58C28 60 24 72 26 82C28 96 62 98 64 82C66 70 60 60 45 58Z',
+  9: 'M64 46C62 32 50 26 40 28C28 30 24 42 26 50C28 62 44 66 56 58C62 54 64 50 64 46C64 70 56 92 30 94',
+};
+export function digitGlyph(n, tone = 'coral', w = 14) {
+  const ds = String(n).split(''), [m, d, l] = TONE[tone] || TONE.coral, k = ds.length > 1 ? 0.62 : 1;
+  return ds.map((ch, i) => { const P = DIGIT[ch] || ''; const dx = ds.length > 1 ? (i ? 45 : -2) * k + (i ? 4 : 0) : 0;
+    return `<g transform="translate(${dx} ${ds.length > 1 ? 23 : 0}) scale(${k})"><path d="${P}" transform="translate(0 2.5)" fill="none" stroke="${d}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`
+      + `<path d="${P}" fill="none" stroke="${m}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
+      + `<path d="${P}" transform="translate(-1.6 -2)" fill="none" stroke="${l}" stroke-width="${w * 0.24}" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></g>`; }).join('');
+}
+// 숫자 카드 한 장(90×120): 고르기 카드 · 도감의 숫자
+export function numeralCard(n, tone = 'coral') {
+  return `<ellipse cx="45" cy="116" rx="36" ry="4" fill="${INK}" opacity=".12"/><rect x="4" y="4" width="82" height="108" rx="16" fill="url(#k-cream)"/><rect x="4" y="4" width="82" height="108" rx="16" fill="url(#k-shade)" opacity=".6"/>`
+    + `<rect x="9" y="9" width="72" height="98" rx="12" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/><g transform="translate(0 -1)">${digitGlyph(n, tone)}</g>` + shine(20, 16, 8, 3, -18, 0.8);
+}
+const dcache = {};
+export const digitUrl = (n, tone = 'coral') => dcache[n + tone] || (dcache[n + tone] = url(svg(digitGlyph(n, tone), 90, 120, { defs: true })));
+// ── 문제용 바구니(240×200): 단짝의 갈색 바구니와 다르게 하늘색 등나무 · 손잡이. 위가 열려 물건이 들어가는 자리(입 y 70)
+export function bin() {
+  const rim = 'M22 74C22 60 218 60 218 74C218 88 22 88 22 74Z', body = 'M26 78L42 168C44 180 196 180 198 168L214 78C190 92 50 92 26 78Z';
+  return `${shadow(120, 186, 96, 10, 0.14)}<path d="M52 72C52 14 188 14 188 72" fill="none" stroke="#7FB8D9" stroke-width="12" stroke-linecap="round"/><path d="M52 72C52 14 188 14 188 72" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5" transform="translate(-2 -3)"/>`
+    + `<path d="${body}" fill="url(#k-skyball)"/><path d="${body}" fill="url(#k-shade)" opacity=".7"/>`
+    + `${[0, 1, 2, 3].map((i) => `<path d="M${36 + i * 2} ${98 + i * 20}C90 ${110 + i * 20} 150 ${110 + i * 20} ${204 - i * 2} ${98 + i * 20}" fill="none" stroke="#fff" stroke-width="3" opacity=".45"/>`).join('')}`
+    + `${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${50 + i * 28} 90L${58 + i * 24} 170" stroke="#5E9CC2" stroke-width="2.5" opacity=".35"/>`).join('')}`
+    + `<path d="${rim}" fill="#9CCDEB"/><path d="${rim}" fill="url(#k-shade)" opacity=".4"/><path d="M34 74C34 66 206 66 206 74C206 80 34 80 34 74Z" fill="#5E9CC2" opacity=".55"/>${shine(70, 66, 30, 4, -4, 0.7)}`;
+}
+export const binUrl = () => dcache.bin || (dcache.bin = url(svg(bin(), 240, 200, { defs: true })));
+// ── 종(120×120): 금빛 종 · 나무 받침. 누르면 「딩」
+export function bell() {
+  return `${shadow(60, 110, 40, 6, 0.14)}<rect x="24" y="96" width="72" height="12" rx="6" fill="url(#k-brown)"/><path d="M60 14V24" stroke="#C98A1E" stroke-width="6" stroke-linecap="round"/>`
+    + `<path d="M60 22C38 22 32 44 30 64C29 74 24 80 20 86H100C96 80 91 74 90 64C88 44 82 22 60 22Z" fill="url(#k-gold)"/><path d="M60 22C38 22 32 44 30 64C29 74 24 80 20 86H100C96 80 91 74 90 64C88 44 82 22 60 22Z" fill="url(#k-shade)" opacity=".55"/>`
+    + `<rect x="18" y="82" width="84" height="10" rx="5" fill="#F4B740"/><circle cx="60" cy="94" r="7" fill="#C98A1E"/>${shine(46, 42, 6, 14, 12, 0.7)}`;
+}
+export const bellUrl = () => dcache.bell || (dcache.bell = url(svg(bell(), 120, 120, { defs: true })));

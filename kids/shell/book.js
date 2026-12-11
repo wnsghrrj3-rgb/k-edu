@@ -26,7 +26,7 @@ const all = {}; for (const L of D.lessons) for (const c of L.cards || []) all[c.
 const got = state.cards.map((id) => all[id]).filter(Boolean);
 const TABS = [
   { key: 'letter', label: '글자', icon: svg(`<g transform="translate(60 62) scale(.95)">${glyph('korean', 14)}</g>`, 120, 120), cards: got.filter((c) => c.kind === 'letter') },
-  { key: 'number', label: '수', icon: svg(`<g transform="translate(60 62) scale(.95)">${glyph('math', 14)}</g>`, 120, 120), cards: got.filter((c) => c.kind === 'number') },
+  { key: 'number', label: '수', icon: svg(`<g transform="translate(60 62) scale(.95)">${glyph('math', 14)}</g>`, 120, 120), cards: (() => { const nums = new Set(got.filter((c) => c.kind === 'number' && c.numeral).map((c) => c.n)); return got.filter((c) => c.kind === 'number' && !c.numeral).map((c) => (nums.has(c.n) ? { ...c, numeral: true } : c)); })() },      // M06 뒤에는 점 카드에 숫자가 붙는다(카드가 늘지 않는다)
   { key: 'word', label: '낱말', icon: thingSvg('apple'), cards: got.filter((c) => c.kind === 'word') },
   { key: 'pic', label: '그림', icon: svg(piece(), 120, 120), cards: D.stages.filter((s) => state.stages[s.id] && state.stages[s.id].cleared).map((s) => ({ id: 'pz-' + s.id, kind: 'pic', stage: s.id })) },
 ];

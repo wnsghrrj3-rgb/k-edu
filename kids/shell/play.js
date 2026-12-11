@@ -2,11 +2,11 @@
 //   왼쪽 위 돌아가기(「그만할까?」) · 오른쪽 위 작은 퍼즐 판 · 왼쪽 아래 단짝 · 오른쪽 아래 다시 듣기 · 끝의 차례(별 → 조각 → 카드 → 단추 둘) · 옆 판
 // 아이 화면에는 글 · 숫자 · ✗ 가 없다. 단짝은 답을 말하지 않는다.
 //   ?id=M01 · ?seed= · ?wait=(초, 확인용) · ?day=(확인용)
-import { createLesson } from '../engine/lesson.js?v=3';
+import { createLesson } from '../engine/lesson.js?v=4';
 import { span } from '../engine/voice.js';
 import { installDefs, KIND, svg } from '../art/defs.js';
 import { buddySvg, setFace, hop, tilt, nod } from '../art/buddy.js';
-import { thingUrl, letterGlyphUrl, cardUrl } from '../art/things.js';
+import { thingUrl, letterGlyphUrl, cardUrl, digitUrl, binUrl, bellUrl } from '../art/things.js';
 import { sceneUrl, EDGE } from '../art/scenes.js';
 import { handUrl, basketUrl, basketFrontUrl, HAND_TIP, button, star, piece, sprout, flower as flowerArt, book, rotate } from '../art/ui.js';
 import { boardSvg } from '../art/puzzles.js';
@@ -39,6 +39,9 @@ document.documentElement.style.setProperty('--edge-top', EDGE[stage.scene][0]); 
 {
   const css = []; for (const L of D.bySubject.korean) for (const ch of L.letters || []) for (const tone of ['coral', 'mint'])
     css.push(`.kids${tone === 'mint' ? '.tone-mint' : ''} .kl-card[data-ch="${ch}"]{background:url("${letterGlyphUrl(ch, tone)}") 50% 46%/78% auto no-repeat,linear-gradient(160deg,#fffdf8 0%,#f6f0e2 100%)}`);
+  // 숫자(뜨는 숫자 · 고르기 카드) · 문제용 바구니 · 종: 진행기의 글씨 · 모양 대신 그린 것을 입힌다
+  for (let n = 0; n <= 9; n++) css.push(`.kids .kl-numeral[data-n="${n}"],.kids .kl-card[data-num="${n}"]{background:url("${digitUrl(n)}") 50% 46%/78% auto no-repeat,linear-gradient(160deg,#fffdf8 0%,#f6f0e2 100%)}`);
+  css.push(`.kids .kl-numeral span,.kids .kl-card[data-num] span{opacity:0}.kids .kl-bin{background:url("${binUrl()}") 50% 100%/100% auto no-repeat;border-radius:0}.kids .kl-bin::before{display:none}.kids .kl-bell{background:url("${bellUrl()}") 50% 50%/contain no-repeat}.kids .kl-bell::before{display:none}`);
   document.head.append(el('style', { textContent: css.join('\n') }));
 }
 

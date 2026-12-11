@@ -4,6 +4,11 @@ export const PLAN = {
   kids: { review: 2, demo: 1, together: 3, alone: 5 },      // 되살리기 2 · 보기 1 · 같이 3 · 혼자 5
   special: { review: 1, demo: 1, together: 2, alone: 3 },   // 되살리기 1 · 보기 1 · 같이 2 · 혼자 3
 };
+// 고비 판(차시 자료에 mix 가 있는 차시): 보기 없이 같이 2 · 혼자 8(그 단계의 차시들에서 고르게)
+export const BOSS_PLAN = {
+  kids: { review: 0, demo: 0, together: 2, alone: 8 },
+  special: { review: 0, demo: 0, together: 1, alone: 4 },
+};
 export const NEW_KINDS = ['조작', '재료', '범위', '배치', '표현'];
 
 // 씨앗이 같으면 같은 차례가 나오는 난수
@@ -13,7 +18,7 @@ const shuffle = (rand, list) => { const a = [...list]; for (let i = a.length - 1
 
 // 재료: 차림마다 그림 묶음이 다르다. special 은 special_material 의 차례를 쓴다(다시 열면 다음 것)
 export function material(lesson, mode = 'kids', visit = 0) {
-  if (lesson.action !== 'tap_count') return null;
+  if (!lesson.material) return null;      // 재료가 있는 조작(눌러 세기 · 담으며 세기 · 숫자 고르기 · 수만큼 담기 …)만
   if (mode === 'special' && lesson.special_material) { const m = [].concat(lesson.special_material); return m[visit % m.length]; }
   return lesson.material;
 }
@@ -47,16 +52,56 @@ function turns(letters, count, rand) {
   return Array.from({ length: count }, (_, i) => letters[i % letters.length]);
 }
 
+// 흩어진 자리(layout: scatter): 단위 정사각형을 칸으로 나눠 n 칸을 고르고 칸 안에서 조금 흔든다 — 겹치지 않고, 씨앗이 같으면 자리도 같다
+export function spots(n, rand, cols = n <= 6 ? 3 : 4, rows = n <= 6 ? 2 : 3) {
+  const cells = shuffle(rand, Array.from({ length: cols * rows }, (_, i) => i)).slice(0, n);
+  return cells.map((c) => { const cx = c % cols, cy = Math.floor(c / cols); return [+((cx + 0.5 + (rand() - 0.5) * 0.36) / cols).toFixed(3), +((cy + 0.5 + (rand() - 0.5) * 0.36) / rows).toFixed(3)]; });
+}
+// 답의 자리: 한 걸음 안에서 자리마다 고르게(앞 · 가운데 · 뒤가 치우치지 않게)
+function places(count, k, rand) { let bag = []; for (let i = 0; i < count; i++) bag.push(i % k); return shuffle(rand, bag); }
+// 숫자 고르기의 고를 것 셋: 답 + 1 차이 나는 수 + 2 넘게 차이 나는 수(범위 안에 없으면 2 차이). 0 은 쓰지 않는다(M19 전)
+export function numeralChoices(n, lo, hi, rand, at) {
+  const top = Math.max(hi, 5), near = shuffle(rand, [n - 1, n + 1].filter((v) => v >= 1 && v <= top))[0];
+  const pool = (d) => { const out = []; for (let v = 1; v <= top; v++) if (v !== n && v !== near && Math.abs(v - n) > d) out.push(v); return out; };
+  const farList = pool(2).length ? pool(2) : pool(1), far = farList[Math.floor(rand() * farList.length)];
+  const rest = shuffle(rand, [near, far]), out = []; let r = 0;
+  for (let i = 0; i < 3; i++) out.push(i === at ? n : rest[r++]);
+  return out;
+}
+// 같은 차례의 수(눌러 세기 · 담으며 세기 · 숫자 고르기 · 수만큼 담기가 함께 쓴다)
+function numbersFor(lesson, phase, count, rand) {
+  const [lo, hi] = lesson.range;
+  if (phase === 'demo') return Array(count).fill(Math.min(hi, Math.max(lo, lesson.action === 'tap_count' || lesson.action === 'drag_count' ? 2 : 3)));
+  if (phase === 'together') return rising(lo, hi, count);
+  if (phase === 'review') return counts(Math.max(lo, Math.min(hi, 2)), hi, count, rand);
+  return counts(lo, hi, count, rand);
+}
+const actionAt = (lesson, phase, k, count) => {      // 조작이 둘인 차시: 혼자 하기의 앞 셋은 첫 조작, 뒤 둘은 둘째 조작(같이 하기는 앞 반 · 뒤 반)
+  if (!Array.isArray(lesson.action)) return lesson.action;
+  const [a, b] = lesson.action; if (phase === 'demo' || phase === 'review') return a;
+  const cut = phase === 'alone' ? Math.ceil(count * 0.6) : Math.ceil(count / 2); return k < cut ? a : b;
+};
 // 한 걸음의 문제들. phase: review | demo | together | alone
 export function problems(lesson, phase, count, rand) {
   if (count <= 0) return [];
-  if (lesson.action === 'tap_count') {
-    const [lo, hi] = lesson.range; let ns;
-    if (phase === 'demo') ns = Array(count).fill(Math.min(hi, Math.max(lo, 2)));
-    else if (phase === 'together') ns = rising(lo, hi, count);
-    else if (phase === 'review') ns = counts(Math.max(lo, Math.min(hi, 2)), hi, count, rand);
-    else ns = counts(lo, hi, count, rand);
-    return ns.map((n) => ({ action: 'tap_count', lesson: lesson.id, phase, n }));
+  if (Array.isArray(lesson.action)) {      // 조작이 둘: 조작마다 따로 내고 자리에 맞춰 잇는다
+    const [a, b] = lesson.action, want = Array.from({ length: count }, (_, k) => actionAt(lesson, phase, k, count));
+    const na = want.filter((x) => x === a).length, pa = problems({ ...lesson, action: a }, phase, na, rand), pb = problems({ ...lesson, action: b }, phase, count - na, rand);
+    let ia = 0, ib = 0; return want.map((x) => (x === a ? pa[ia++] : pb[ib++]));
+  }
+  const base = { action: lesson.action, lesson: lesson.id, phase };
+  if (lesson.action === 'tap_count' || lesson.action === 'drag_count') {
+    const ns = numbersFor(lesson, phase, count, rand);
+    return ns.map((n) => ({ ...base, n, ...(lesson.layout === 'scatter' ? { layout: 'scatter', spots: spots(n, rand) } : {}), ...(lesson.action === 'drag_count' && lesson.show_numeral ? { show_numeral: true } : {}) }));
+  }
+  if (lesson.action === 'pick_numeral') {
+    const [lo, hi] = lesson.range, ns = numbersFor(lesson, phase, count, rand), at = places(count, 3, rand);
+    const warm = phase === 'together' && lesson.warm_action === 'drag_count';      // 같이 하기: 먼저 담으며 센 뒤(아는 일) 숫자를 고른다
+    return ns.map((n, i) => ({ ...base, n, choices: numeralChoices(n, lo, hi, rand, at[i]), ...(warm ? { warm: true } : {}) }));
+  }
+  if (lesson.action === 'put_n') {
+    const ns = numbersFor(lesson, phase, count, rand);
+    return ns.map((n) => { const pool = Math.min(9, n + 2 + Math.floor(rand() * 3)); return { ...base, n, pool }; });
   }
   if (lesson.action === 'listen_tap') {
     const L = lesson.letters, ts = turns(L, count, rand), flip = rand() < 0.5 ? 0 : 1;      // 두 글자의 자리는 문제마다 바뀐다
@@ -68,11 +113,24 @@ export function problems(lesson, phase, count, rand) {
 // 한 차시의 모든 걸음. lessons 는 같은 과목의 차시 목록(되살리기가 앞 차시를 찾는다)
 // counts: 차림이 한 판만 문제 수를 바꿀 때(어린이 차림의 옆 판 · 다시 여는 새싹 차시). 없으면 PLAN 그대로
 export function build(lesson, lessons, mode = 'kids', seed = 1, visit = 0, counts = null) {
+  if (lesson.mix) return buildBoss(lesson, lessons, mode, seed, visit, counts);
   const plan = counts ? { ...PLAN[mode], ...counts } : PLAN[mode], rand = rng(seed), phases = [];
   const from = (lesson.review_from || []).map((id) => lessons.find((l) => l.id === id)).filter(Boolean);
   if (from.length && plan.review) { const list = []; for (let i = 0; i < plan.review; i++) { const src = from[i % from.length]; list.push({ ...problems(src, 'review', 1, rand)[0], material: material(src, mode, visit) }); } phases.push({ name: 'review', problems: list }); }
   for (const name of ['demo', 'together', 'alone']) phases.push({ name, problems: problems(lesson, name, plan[name], rand).map((p) => ({ ...p, material: material(lesson, mode, visit) })) });
   return { id: lesson.id, mode, seed, visit, material: material(lesson, mode, visit), phases };
+}
+
+// 고비 판: 그 단계의 차시들(mix)에서 돌아가며 한 문제씩. 이야기 한 줄(tell)이 문제마다 붙는다(차시 자료의 boss_tell)
+export function buildBoss(lesson, lessons, mode = 'kids', seed = 1, visit = 0, counts = null) {
+  const plan = counts ? { ...BOSS_PLAN[mode], ...counts } : BOSS_PLAN[mode], rand = rng(seed), phases = [];
+  const from = lesson.mix.map((id) => lessons.find((l) => l.id === id)).filter(Boolean); if (!from.length) throw new Error('고비 판의 mix 가 비었다: ' + lesson.id);
+  let turn = 0; const order = () => { const cyc = Math.floor(turn / from.length), list = shuffle(rng(seed * 31 + cyc), from); return list[turn++ % from.length]; };
+  for (const name of ['demo', 'together', 'alone']) {
+    const list = []; for (let i = 0; i < (plan[name] || 0); i++) { const src = order(); const p = problems(src, name === 'together' ? 'together' : 'alone', 1, rand)[0]; list.push({ ...p, lesson: lesson.id, from: src.id, material: material(src, mode, visit), tell: (lesson.boss_tell || {})[src.action] || null }); }
+    phases.push({ name, problems: list });
+  }
+  return { id: lesson.id, mode, seed, visit, material: null, boss: true, phases };
 }
 
 // ── 조작의 판정(차림과 상관없이 하나)
@@ -84,12 +142,19 @@ export function tapCount(n, counted, i) {
 }
 // 듣고 누르기
 export function listenTap(problem, letter) { return { ok: letter === problem.target }; }
+// 담으며 세기: 담긴 수 = n 이면 끝(틀릴 길이 없다)
+export function dragCount(n, inBasket) { return { count: inBasket, done: inBasket >= n }; }
+// 숫자 고르기
+export function pickNumeral(problem, v) { return { ok: +v === problem.n }; }
+// 수만큼 담기: 종을 칠 때 담긴 수 = n
+export function putN(n, inBasket) { return { ok: inBasket === n, short: inBasket < n, over: inBasket > n }; }
 
 // 깨끗한 문제: 도움이 나오기 전에, 헛누름 없이 끝낸 문제
 export const clean = (r) => r.help === 0 && !r.slips;
 // 통과(kids 차림만): 혼자 하기 다섯 중 넷이 깨끗하다. special 차림에는 통과 · 탈락이 없다
-export function judge(mode, alone) {
+export function judge(mode, alone, lesson = null) {
   const alone0 = alone.filter((r) => r.help === 0).length;
+  if (lesson && lesson.judged === false) return { passed: mode === 'special' ? null : true, judged: false, alone: alone0, of: alone.length };      // 판정이 없는 차시(만나기만): 끝까지 하면 통과
   if (mode === 'special') return { passed: null, alone: alone0, of: alone.length };
   return { passed: alone.filter(clean).length >= Math.ceil(alone.length * 0.8), alone: alone0, of: alone.length };
 }
