@@ -44,8 +44,8 @@
   #field .tag { display: block; margin: 0 0 6px 4px; font-size: 15px; font-weight: 800; color: var(--key); }
   #field .next .tag { color: rgba(31, 42, 48, 0.62); }
   #field .next p { margin: 8px 0 0; font-size: 18px; font-weight: 800; text-align: center; word-break: keep-all; }
-  #field .btn { margin-top: 4px; min-height: 64px; font-size: 19px; }
-  @media (max-width: 560px) { #field .two { grid-template-columns: 1fr; } #field .next { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; background: #fff; } #field .next .shot { flex: 0 0 104px; border-radius: 12px; box-shadow: none; } #field .next .tag { margin: 0; } #field .next p { margin: 0; text-align: left; } }
+  #field .btn { width: 100%; margin-top: 4px; min-height: 64px; font-size: 19px; }
+  @media (max-width: 560px) { #field .two { grid-template-columns: 1fr; } #field .next { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; background: #fff; } #field .next .shot { flex: 0 0 104px; border-radius: 12px; box-shadow: none; } #field .next .tag { margin: 0; flex: 0 0 auto; } #field .next p { margin: 0; text-align: left; } }
   /* 다녀와서: 한 것에 표시. 누르지 않은 줄은 그대로 둔다 */
   #after ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   #after li { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; background: #fff; border: 1px solid rgba(31, 42, 48, 0.1); }
@@ -82,7 +82,7 @@
   <section class="pane" id="field" role="tabpanel">
     <div class="two">
       <div class="now"><span class="tag">지금</span><div class="shot"><img id="f-img" alt=""></div><p class="big" id="f-cap"></p></div>
-      <div class="next" id="f-next"><div class="shot"><img id="f-nimg" alt=""></div><div><span class="tag">다음</span><p id="f-ncap"></p></div></div>
+      <div class="next" id="f-next"><span class="tag">다음</span><div class="shot"><img id="f-nimg" alt=""></div><p id="f-ncap"></p></div>
     </div>
     <button class="btn" id="f-go" type="button">다 했어요</button>
     <p class="note">화단 옆에서 아이에게 보여 주세요. 「지금」 한 장과 「다음」 한 장만 보입니다.</p>
