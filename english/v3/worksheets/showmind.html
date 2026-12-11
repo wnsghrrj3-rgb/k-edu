@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv5 #30 감정④ 몸으로 드러나는 마음 10단어 cry·laugh·shout·whisper·scream·frown·sigh·smile·nod·hug — Lv5 #22 활동지 판형 계승, V트랙 주황
+     ★그림 = 화면과 같은 그림(ACT · VB301CSS · BOD · FEL530CSS 블록 그대로) — 그림 마크업 = 화면 FEL530 vs(w,true) 를 생성기 ws/gen_showmind.js 로 그대로 뽑음 + .still(움직임 끔).
+     ★「마음은 몸으로 나와요 — 얼굴로, 목소리로.」 · 마음 → 몸 화살표 그림 · ① 따라쓰기 10(목소리 판 / 얼굴·몸 판) · ② 상자 나누기(보기 열) · ③ 짝 고르기 4(shout / whisper · laugh / smile)
+     · ④ 오늘 내 얼굴 그리기 + I ___ .(보기 laugh · smile · cry · sigh) + 부모안내 + 정답. 받아쓰기 금지. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root { --primary:#FF8A3D; --green:#4CAF50; --red:#F44336; --subtext:#888780; --border:#F7DFCB; --text:#1f2430; --green-light:#E8F5E9; --yellow:#FFC107; --yellow-light:#FFF8E1; }
+  @page { size: A4; margin: 10mm 12mm 8mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.45; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #d9702a; padding-bottom: 5px; }
+  .brand { font-size: 13px; font-weight: 700; color: #9c4d13; }
+  .brand .lv { background: #d9702a; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 70px; margin: 0 4px; }
+  .seed { margin-top: 7px; background: #fdeee1; border: 2px solid #d9702a; border-radius: 12px; padding: 7px 13px; display: flex; align-items: center; gap: 12px; }
+  .seed .star { font-size: 24px; color: #ef9f27; line-height: 1; }
+  .seed .label { font-size: 10px; color: #9c4d13; font-weight: 700; letter-spacing: 1px; }
+  .seed .main { font-size: 15px; font-weight: 800; color: #4a2408; }
+  .rowlab { margin-top: 5px; font-size: 10.5px; font-weight: 700; color: #9c4d13; }
+  h2 { margin-top: 7px; font-size: 13px; color: #9c4d13; display: flex; align-items: center; gap: 7px; }
+  h2 .n { background: #9c4d13; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2 .hint { font-weight: 400; font-size: 10px; color: #888780; }
+  .trace { display: flex; gap: 8px; margin-top: 3px; }
+  .traceword { text-align: center; flex: 1; min-width: 56px; position: relative; }
+  .traceword .outline { font-size: 18px; font-weight: 800; color: transparent; -webkit-text-stroke: 1.4px #c4c2b8; letter-spacing: 1px; }
+  .traceword .line { border-bottom: 1.5px solid #d3d1c7; height: 14px; margin-top: 2px; }
+  .twocol { display: flex; gap: 10px; margin-top: 2px; align-items: stretch; }
+  .recap { margin-top: 7px; background: #4a2408; color: #fdeee1; border-radius: 10px; padding: 6px 13px; text-align: center; font-size: 12px; }
+  .recap b { color: #fac775; }
+  .parent { margin-top: 6px; border-top: 1px dashed #b4b2a9; padding-top: 5px; font-size: 9.5px; color: #888780; line-height: 1.45; }
+  .parent b { color: #5f5e5a; }
+  /* 그림 — 화면 블록 그대로(움직임은 .still 로 꺼짐) */
+  .pic { position: relative; display: inline-block; overflow: hidden; width: 70px; height: 32px; vertical-align: middle; }
+  .pic .vs { transform-origin: 0 0; transform: scale(.5); }
+/*ACT-BEGIN — 동작 도형 8종 공통 규격. 4파일 문자 단위 동일(하네스 A3).
+  ★#7 판정: 8동작을 전부 「같은 사람 도형 + 움직임만 다름」으로 세운다.
+    이모지를 섞으면 선택지에서 「이모지냐 도형이냐」가 그 자체로 단서가 된다
+    (#5 「도형이 정답 단서가 되지 않게」 원칙). 그리고 🛑 은 표지판이지 동작이 아니다.
+    동사의 뜻은 「사람이 무엇을 하는가」라 사람 그림만이 정직한 근거다.
+  마크업은 8종이 완전히 같다 — 클래스 a-xxx 하나만 바뀐다. */
+.aw{display:inline-block;line-height:0;vertical-align:middle}
+.act{position:relative;display:inline-block;width:46px;height:52px;vertical-align:middle}
+.act b{position:absolute;display:block;background:#E8823C;border-radius:3px}
+.act .hd{left:15px;top:0;width:16px;height:16px;border-radius:50%}
+.act .bd{left:21px;top:16px;width:5px;height:20px}
+.act .aL{left:8px;top:19px;width:14px;height:5px;transform-origin:right center}
+.act .aR{left:24px;top:19px;width:14px;height:5px;transform-origin:left center}
+.act .lL{left:14px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .lR{left:27px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .ob{left:36px;top:16px;width:11px;height:11px;border-radius:50%;background:#3C7FE8}
+.act .sh{left:11px;top:50px;width:24px;height:5px;border-radius:50%;background:rgba(0,0,0,.15)}
+.act .wv{left:-3px;top:44px;width:52px;height:0;background:none;border-top:3px dotted #3C7FE8;border-radius:0}
+.act .sp{left:36px;top:2px;width:13px;height:13px;background:none;color:#E8A93C;font-size:14px;line-height:13px;text-align:center;font-weight:700}
+/* 부품 표시 — 그 동작에 필요한 것만 나온다(장식 0) */
+.act .ob,.act .wv,.act .sp{display:none}
+.act.a-drop .ob,.act.a-grab .ob{display:block}
+.act.a-swim .wv{display:block}
+.act.a-clap .sp,.act.a-snap .sp,.act.a-spin .sp{display:block}
+.act.a-clap .sp::after{content:'✦'}
+.act.a-snap .sp::after{content:'✦'}
+.act.a-spin .sp::after{content:'↻'}
+/* ── stop : 걸어오다 손을 들고 「딱」 멈춘다 ── */
+.act.a-stop .aR{animation:aStopArm 2.2s infinite}
+.act.a-stop .aR::after{content:'';position:absolute;right:-7px;top:-4px;width:10px;height:13px;background:#E8823C;border-radius:3px}
+.act.a-stop .lL{animation:aStopLegL 2.2s infinite}
+.act.a-stop .lR{animation:aStopLegR 2.2s infinite}
+@keyframes aStopArm{0%,42%{transform:rotate(0)}54%,100%{transform:rotate(-74deg)}}
+@keyframes aStopLegL{0%{transform:rotate(15deg)}21%{transform:rotate(-15deg)}42%{transform:rotate(15deg)}54%,100%{transform:rotate(0)}}
+@keyframes aStopLegR{0%{transform:rotate(-15deg)}21%{transform:rotate(15deg)}42%{transform:rotate(-15deg)}54%,100%{transform:rotate(0)}}
+/* ── swim : 두 팔이 번갈아 크게 돌고 물결이 흐른다 ── */
+.act.a-swim .aL{animation:aSwimArm 1s linear infinite}
+.act.a-swim .aR{animation:aSwimArm 1s linear infinite -.5s}
+.act.a-swim .wv{animation:aSwimWave 1.2s linear infinite}
+@keyframes aSwimArm{0%{transform:rotate(0)}100%{transform:rotate(-360deg)}}
+@keyframes aSwimWave{0%{transform:translateX(-9px)}100%{transform:translateX(0)}}
+/* ── clap : 두 손이 가운데서 만난다(두 손 — snap 과 갈리는 자리) ── */
+.act.a-clap .aL{animation:aClapL .52s ease-in-out infinite}
+.act.a-clap .aR{animation:aClapR .52s ease-in-out infinite}
+.act.a-clap .sp{left:17px;top:14px;animation:aSpark .52s ease-out infinite}
+@keyframes aClapL{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+@keyframes aClapR{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@keyframes aSpark{0%,38%{opacity:0;transform:scale(.4)}54%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5)}}
+/* ── snap : 한 손만 위로 올려 「딱」 튕긴다(한 손 — clap 과 갈리는 자리) ── */
+.act.a-snap .aR{animation:aSnapArm .95s ease-in-out infinite}
+.act.a-snap .sp{left:37px;top:0;animation:aSnapSpark .95s ease-out infinite}
+@keyframes aSnapArm{0%,56%{transform:rotate(-56deg)}64%{transform:rotate(-74deg)}72%,100%{transform:rotate(-56deg)}}
+@keyframes aSnapSpark{0%,56%{opacity:0;transform:scale(.4)}66%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
+/* ── drop : 들고 있던 것이 손에서 「간다」(grab 의 반대 방향) ── */
+.act.a-drop .aR{transform:rotate(-12deg)}
+.act.a-drop .ob{animation:aDropOb 1.7s ease-in infinite}
+@keyframes aDropOb{0%,14%{transform:translateY(0);opacity:1}68%{transform:translateY(29px)}78%{transform:translateY(22px)}88%{transform:translateY(29px);opacity:1}100%{transform:translateY(29px);opacity:0}}
+/* ── grab : 팔이 뻗어 나가 붙잡아 「온다」(drop 의 반대 방향) ── */
+.act.a-grab .aR{animation:aGrabArm 1.7s ease-in-out infinite}
+.act.a-grab .ob{animation:aGrabOb 1.7s ease-in-out infinite}
+@keyframes aGrabArm{0%,18%{transform:scaleX(1)}44%{transform:scaleX(1.5)}72%,100%{transform:scaleX(1)}}
+@keyframes aGrabOb{0%,44%{transform:translateX(15px)}72%,100%{transform:translateX(0)}}
+/* ── spin : 몸 전체가 빙글 돈다 ── */
+.act.a-spin{animation:aSpinBody 1.5s linear infinite}
+@keyframes aSpinBody{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+/* ── jump : 몸이 뜨고 그림자가 작아진다 ── */
+.act.a-jump{animation:aJumpBody 1s ease-in-out infinite}
+.act.a-jump .sh{animation:aJumpSh 1s ease-in-out infinite}
+.act.a-jump .aL{transform:rotate(-42deg)}
+.act.a-jump .aR{transform:rotate(42deg)}
+@keyframes aJumpBody{0%,100%{transform:translateY(0)}46%{transform:translateY(-17px)}}
+@keyframes aJumpSh{0%,100%{transform:scaleX(1);opacity:1}46%{transform:scaleX(.55);opacity:.35}}
+/*ACT-END*/
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*BOD-BEGIN — #15 몸 그림 단일 원천(blocks/BOD.css → sync_blocks.py 주입, 하네스가 4파일 동일 검사).
+  ★같은 사람 한 명 + 「어디를 감싸느냐」만 바뀐다(.sp 분홍 동그라미) — #7 .act · Lv1 #15 ⭐ 크기 계보.
+    이모지를 쓰면 face 😀 · smile 😊 가 둘 다 웃는 얼굴이라 그림에서 갈리지 않는다(#11·#13 이모지 그대로 못 씀).
+  ★bone 은 몸 「안」 — 왼팔 엑스레이 창(.bn)으로만 보인다. hand 는 「밖」(팔 끝).
+  ★감싸는 자리(.p-* .sp)와 짚는 자리(.z-*)는 같은 좌표 선언 하나 — 그림과 손이 어긋날 수 없다. */
+.bod{position:relative;display:inline-block;width:6em;height:10em;font-size:10px;vertical-align:middle;flex:none}
+.bod>i{position:absolute;display:block;font-style:normal}
+.bod .hd{left:1.5em;top:.55em;width:3em;height:3.1em;border-radius:50%;background:#FFD9B8}
+.bod .hr{left:1.35em;top:.25em;width:3.3em;height:1.35em;border-radius:1.65em 1.65em .5em .5em;background:#6B4A2E}
+.bod .ey{left:2.15em;top:1.9em;width:.45em;height:.45em;border-radius:50%;background:#333;box-shadow:1.25em 0 0 #333}
+.bod .ns{left:2.83em;top:2.25em;width:.34em;height:.5em;border-radius:.2em .2em .3em .3em;background:#E39A72}
+.bod .mo{left:2.4em;top:2.75em;width:1.2em;height:.5em;border-bottom:.22em solid #D2453A;border-radius:0 0 .7em .7em}
+.bod .tr{left:1.95em;top:3.75em;width:2.1em;height:3em;border-radius:.6em .6em .3em .3em;background:#7FB3E6}
+.bod .ar{left:1.2em;top:3.9em;width:.65em;height:2.4em;border-radius:.3em;background:#FFD9B8;box-shadow:2.95em 0 0 #FFD9B8}
+.bod .hn{left:1.02em;top:6.2em;width:1em;height:1em;border-radius:50%;background:#F7BE93;box-shadow:2.95em 0 0 #F7BE93}
+.bod .lg{left:2.15em;top:6.7em;width:.7em;height:2.2em;background:#4A6FA5;box-shadow:1em 0 0 #4A6FA5}
+.bod .ft{left:1.7em;top:8.8em;width:1.25em;height:.65em;border-radius:.65em .65em .2em .2em;background:#5A4030;box-shadow:1.35em 0 0 #5A4030}
+.bod .bn{left:1.2em;top:3.9em;width:.65em;height:2.4em;border-radius:.3em;background:#3F4B57;opacity:0}
+.bod .bn::before{content:'';position:absolute;left:.22em;top:.45em;width:.21em;height:1.5em;background:#fff;border-radius:.1em}
+.bod .bn::after{content:'';position:absolute;left:.1em;top:.25em;width:.45em;height:.32em;border-radius:50%;background:#fff;box-shadow:0 1.6em 0 #fff}
+.bod.p-bone .bn,.bod.xr .bn{opacity:1}
+.bod .sp{border:.2em solid #FF3D7F;border-radius:50%;background:rgba(255,61,127,.13);opacity:0;pointer-events:none;z-index:6}
+.bod[class*=" p-"] .sp{opacity:1;animation:bodpulse 1.3s ease-in-out infinite}
+@keyframes bodpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.bod.p-face .sp,.bod .z-face{left:1.1em;top:.2em;width:3.8em;height:3.8em}
+.bod.p-hair .sp,.bod .z-hair{left:1.05em;top:-.25em;width:3.9em;height:1.95em}
+.bod.p-eye .sp,.bod .z-eye{left:1.8em;top:1.45em;width:2.4em;height:1em}
+.bod.p-nose .sp,.bod .z-nose{left:2.6em;top:2.05em;width:.8em;height:.9em}
+.bod.p-smile .sp,.bod .z-smile{left:2.15em;top:2.95em;width:1.7em;height:.8em}
+.bod.p-hand .sp,.bod .z-hand{left:.65em;top:5.85em;width:4.7em;height:1.7em}
+.bod.p-bone .sp,.bod .z-bone{left:.85em;top:3.6em;width:1.35em;height:2.2em}
+.bod.p-feet .sp,.bod .z-feet{left:1.3em;top:8.35em;width:3.4em;height:1.55em}
+.bod .hz{border-radius:50%;cursor:pointer;z-index:2}
+.bod .z-face{z-index:1}.bod .z-eye,.bod .z-nose,.bod .z-smile{z-index:4}
+.bod .hz.hit{background:rgba(255,193,7,.35)}
+.bod.blank .hz{border:.08em dashed rgba(217,112,42,.6)}
+.bod.blank .hr,.bod.blank .ey,.bod.blank .ns,.bod.blank .mo{visibility:hidden}
+.bod.blank.has-hair .hr,.bod.blank.has-eye .ey,.bod.blank.has-nose .ns,.bod.blank.has-smile .mo{visibility:visible;animation:bodpop .4s}
+@keyframes bodpop{0%{transform:scale(.3)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+/*BOD-END*/
+/*FEL530CSS-BEGIN — Lv5 #30 감정④ 몸으로 드러나는 마음 그림 · 뒷면 장면 · 장면 카드 · 원리 1슬 · 두 판 · 배지 · 문장 표기(blocks/FEL530CSS.css → sync_blocks.py 주입 · 4파일 + 활동지 문자 단위 동일).
+  ★그림 상자 = .vs(Lv3 #1 VB301CSS 의 .vs · .me · .fg · .pr · .still 그대로) · 얼굴 = Lv2 #15 BOD 한 사람(BOD · BODJS 블록째) + Lv4 #19 얼굴 창 · Lv4 #28 두 눈(아래 원 칸 줄 문자 그대로).
+  ★같은 표지 = 같은 그림 — 열 그림 모두 같은 상자(140×64) · 일곱 얼굴 = 같은 얼굴 틀 · 같은 자리(.fz428) · 움직임은 .still(VB301CSS)로 꺼진다(짚기 전 · 활동지).
+  ★소리 물결 = CSS(글자 0) — laugh 둥근 둘 · shout 큰 세 겹 · whisper 작은 점선 하나 · scream 지그재그 · sigh 긴 바람 줄기. ★카드 테두리 = 하는 일 둥근(Lv4 #28 .rd428 값) · 마음 이름 칩 = 사각(Lv5 #22 값 3px).
+  ★오늘 단어 노란 바탕(.swt) = 낱말째 · am · is · are 보라 점선(.bev530 = Lv2 #30 .bev 값). */
+/* ← Lv4 #19 FAC419CSS · 얼굴 창(같은 사람 머리 확대) — 줄 문자 그대로 */
+.pz419{position:relative;display:inline-block;width:4.3em;height:4.6em;overflow:hidden;line-height:0;vertical-align:middle;text-align:left;border-radius:.45em;background:#FFFDF8}
+.pz419>.bod{position:absolute;left:-.85em;top:-.05em;font-size:inherit}
+.pz419>i{position:absolute;display:block;font-style:normal}
+.bod .er419{left:4.3em;top:1.75em;width:.45em;height:.8em;border-radius:50%;background:#F7BE93;box-shadow:-3.05em 0 0 #F7BE93}
+.bod .fh419{left:2.05em;top:1.02em;width:1.9em;height:.7em;border-radius:.95em .95em .25em .25em;background:#FFD9B8}
+.bod .eb419{left:2.05em;top:1.66em;width:.65em;height:.14em;border-radius:.1em;background:#6B4A2E;box-shadow:1.25em 0 0 #6B4A2E}
+.bod .ck419{left:1.85em;top:2.5em;width:.5em;height:.34em;border-radius:50%;background:rgba(255,135,135,.45);box-shadow:1.8em 0 0 rgba(255,135,135,.45)}
+.bod .om419{left:2.57em;top:2.84em;width:.86em;height:.66em;box-sizing:border-box;border:.09em solid #E64980;border-radius:45%;background:#8B1E2B;display:none}
+.bod .om419 i{position:absolute;display:block}
+.bod .th419{left:.22em;top:0;width:.24em;height:.17em;border-radius:0 0 .06em .06em;background:#fff}
+.bod .tg419{left:.1em;top:.24em;width:.48em;height:.24em;border-radius:.24em .24em .1em .1em;background:#F06595}
+.bod.ah419 .om419{display:block}
+.bod.ah419 .mo{visibility:hidden}
+.bod .bd419{left:2.1em;top:3.45em;width:1.8em;height:1.05em;border-radius:.3em .3em .9em .9em;background:#7B5B3A;display:none}
+.bod.hb419 .bd419{display:block}
+.bod.b419 .sp{border-width:.08em}
+/* ← Lv4 #28 MOV428CSS · 두 눈 · 끄덕 · 얼굴 자리 · smile(Lv2 #32 ACT32CSS 줄) — 줄 문자 그대로 */
+.vs .bod .ar{font-size:inherit}
+.act.a-smile .hd{animation:aSmileHead 1.6s ease-in-out infinite}
+.act.a-smile .hd::before{content:'';position:absolute;left:4px;top:5px;width:2.5px;height:2.5px;border-radius:50%;background:#7A3A10;box-shadow:6px 0 #7A3A10}
+.act.a-smile .hd::after{content:'';position:absolute;left:3px;top:6px;width:10px;height:6px;border:solid #7A3A10;border-width:0 0 2.5px;border-radius:0 0 7px 7px;box-sizing:border-box;animation:aSmileMouth 1.6s ease-in-out infinite}
+.act.a-smile .aL{transform:rotate(-70deg)}
+.act.a-smile .aR{transform:rotate(70deg)}
+@keyframes aSmileHead{0%,100%{transform:scale(1.15)}50%{transform:scale(1.3)}}
+@keyframes aSmileMouth{0%,100%{transform:scaleX(.7)}50%{transform:scaleX(1.1)}}
+.bod.fc428 .ey{visibility:hidden}
+.bod .el428,.bod .ei428{top:1.9em;width:.45em;height:.45em;border-radius:50%;background:#333}
+.bod .el428{left:2.15em}
+.bod .ei428{left:3.4em}
+.bod.nd428{animation:v428Nod 2.2s ease-in-out infinite}
+@keyframes v428Nod{0%,18%,62%,100%{transform:translateY(0)}32%{transform:translateY(.4em)}46%{transform:translateY(-.08em)}}
+.vs .fz428{position:absolute;left:41px;top:1px;font-size:13.5px}
+.vs .ud428{position:absolute;left:104px;top:16px;font-size:26px;line-height:1;font-style:normal;color:#F08C00;animation:v428Nod 2.2s ease-in-out infinite}
+/* ── 530 새 줄 ── */
+.vs.v530-smile .fg{left:47px;top:8px;transform:none}
+/* cry — 눈물 두 줄기 + 내려간 입꼬리 + 어깨 들썩 */
+.bod.cr530 .mo{top:3.05em;border-bottom:0;border-top:.22em solid #D2453A;border-radius:.7em .7em 0 0}
+.bod.cr530 .eb419{transform:rotate(-8deg);top:1.6em}
+.bod .te530{left:2.24em;top:2.3em;width:.2em;height:.95em;border-radius:.1em .1em .2em .2em;background:#4DABF7;transform-origin:50% 0;animation:v530Tear 1.4s ease-in infinite}
+.bod .te530.t2{left:3.49em;animation-delay:-.7s}
+@keyframes v530Tear{0%{transform:scaleY(.25);opacity:.4}70%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1) translateY(.15em);opacity:.2}}
+.bod.cr530{animation:v530Sob 1s ease-in-out infinite}
+@keyframes v530Sob{0%,100%{transform:translateY(0)}50%{transform:translateY(.12em)}}
+/* laugh — 입 크게 + 웃는 눈 + 머리 옆 둥근 소리 물결 둘 + 어깨 흔들 */
+.bod.lg530 .el428,.bod.lg530 .ei428{top:1.95em;height:.24em;border-radius:.24em .24em 0 0}
+.bod.lg530 .om419{transform:scale(1.18);transform-origin:50% 0}
+.bod.lg530{animation:v530Shake .5s ease-in-out infinite}
+@keyframes v530Shake{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.vs .wv530{position:absolute;display:block;left:100px;top:20px;width:10px;height:22px;box-sizing:border-box;border:3px solid #F59F00;border-left-color:transparent;border-top-color:transparent;border-bottom-color:transparent;border-radius:50%;animation:v530Wave 1s ease-in-out infinite}
+.vs .wv530.w2{left:104px;top:13px;width:16px;height:36px;animation-delay:-.5s}
+@keyframes v530Wave{0%,100%{opacity:.35}50%{opacity:1}}
+/* shout — 입 크게 + 두 손 나팔 + 입 앞 큰 소리 물결 세 겹 */
+.bod.sh530 .om419{transform:scale(1.3);transform-origin:50% 0}
+.bod.sh530 .eb419{top:1.55em}
+.bod .hn530{left:2.02em;top:2.62em;width:.5em;height:.95em;border-radius:.25em;background:#F7BE93;border:.05em solid #D9895B;box-sizing:border-box;transform:rotate(-18deg)}
+.bod .hn530.h2{left:3.5em;transform:rotate(18deg)}
+.vs .bw530{position:absolute;display:block;left:99px;top:27px;width:10px;height:18px;box-sizing:border-box;border:4px solid #F03E3E;border-left-color:transparent;border-top-color:transparent;border-bottom-color:transparent;border-radius:50%;animation:v530Big 1s ease-out infinite}
+.vs .bw530.b2{left:104px;top:18px;width:16px;height:34px;animation-delay:.15s}
+.vs .bw530.b3{left:111px;top:8px;width:22px;height:52px;animation-delay:.3s}
+@keyframes v530Big{0%{opacity:.25;transform:scale(.85)}60%{opacity:1;transform:scale(1)}100%{opacity:.25;transform:scale(1.05)}}
+/* whisper — 손으로 입 가림 + 옆 사람 귀 쪽으로 기울기 + 작은 점선 물결 하나 */
+.bod.wh530{transform:rotate(9deg);transform-origin:50% 60%;animation:v530Lean 2.2s ease-in-out infinite}
+@keyframes v530Lean{0%,100%{transform:rotate(6deg)}50%{transform:rotate(11deg)}}
+.bod .cv530{left:3em;top:2.6em;width:.95em;height:.78em;border-radius:.4em;background:#F7BE93;border:.05em solid #D9895B;box-sizing:border-box}
+.vs .dw530{position:absolute;display:block;left:100px;top:30px;width:9px;height:12px;box-sizing:border-box;border:2px dotted #868E96;border-left-color:transparent;border-top-color:transparent;border-bottom-color:transparent;border-radius:50%;animation:v530Wave 1.6s ease-in-out infinite}
+.vs .oe530{position:absolute;display:block;left:114px;top:20px;width:13px;height:22px;border-radius:50%;background:#F7BE93;border:2px solid #D9895B;box-sizing:border-box}
+.vs .oe530::after{content:'';position:absolute;left:3px;top:4px;width:4px;height:9px;border-radius:50%;border-left:2px solid #D9895B}
+/* scream — 동그란 눈 + 길게 벌린 입 + 두 손 볼 + 머리 옆 지그재그 */
+.bod.sc530 .el428,.bod.sc530 .ei428{top:1.75em;width:.66em;height:.66em;background:#fff;border:.15em solid #333;box-sizing:border-box}
+.bod.sc530 .el428{left:2.05em}
+.bod.sc530 .ei428{left:3.3em}
+.bod.sc530 .om419{transform:scaleY(1.5);transform-origin:50% 0}
+.bod.sc530 .eb419{top:1.45em}
+.bod .hc530{left:1.6em;top:2.4em;width:.55em;height:1.05em;border-radius:.3em;background:#F7BE93;border:.05em solid #D9895B;box-sizing:border-box}
+.bod .hc530.c2{left:3.85em}
+.bod.sc530{animation:v530Shiver .25s linear infinite}
+@keyframes v530Shiver{0%,100%{transform:translateX(0)}50%{transform:translateX(.06em)}}
+.vs .zz530{position:absolute;display:block;left:20px;top:6px;width:18px;height:14px}
+.vs .zz530.z2{left:104px}
+.vs .zz530 i{position:absolute;display:block;top:5px;width:8px;height:3px;border-radius:2px;background:#7048E8}
+.vs .zz530 i:nth-child(1){left:0;transform:rotate(-50deg)}
+.vs .zz530 i:nth-child(2){left:5px;transform:rotate(50deg)}
+.vs .zz530 i:nth-child(3){left:10px;transform:rotate(-50deg)}
+.vs .zz530{animation:v530Wave .6s ease-in-out infinite}
+/* frown — 눈썹 V + 미간 주름 + 내려간 입꼬리 */
+.bod.fr530 .eb419{visibility:hidden}
+.bod .br530{left:2.05em;top:1.62em;width:.72em;height:.17em;border-radius:.1em;background:#6B4A2E;transform:rotate(20deg);animation:v530Brow 1.6s ease-in-out infinite}
+.bod .br530.r2{left:3.23em;transform:rotate(-20deg);animation-name:v530Brow2}
+@keyframes v530Brow{0%,100%{transform:rotate(20deg)}50%{transform:rotate(28deg) translateY(.05em)}}
+@keyframes v530Brow2{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(-28deg) translateY(.05em)}}
+.bod .wr530{left:2.93em;top:1.5em;width:.06em;height:.32em;background:#C08A5E;box-shadow:.14em 0 0 #C08A5E}
+.bod.fr530 .mo{top:3.05em;border-bottom:0;border-top:.22em solid #D2453A;border-radius:.7em .7em 0 0}
+/* sigh — 반쯤 감은 눈 + 작게 오므린 입 + 길게 나가는 바람 줄기 + 축 처짐 */
+.bod.sg530 .el428,.bod.sg530 .ei428{transform:scaleY(.4)}
+.bod.sg530 .eb419{top:1.72em}
+.bod.sg530 .mo{left:2.78em;top:2.86em;width:.46em;height:.42em;border:.12em solid #D2453A;border-radius:50%;box-sizing:border-box}
+.bod.sg530{animation:v530Slump 2.6s ease-in-out infinite}
+@keyframes v530Slump{0%,100%{transform:translateY(0)}50%{transform:translateY(.22em)}}
+.vs .wd530{position:absolute;display:block;left:82px;top:40px;width:52px;height:10px;box-sizing:border-box;border-top:3px dashed #74C0FC;border-radius:50% 50% 0 0;transform-origin:0 50%;animation:v530Wind 2.6s ease-out infinite}
+@keyframes v530Wind{0%,15%{transform:scaleX(.15);opacity:.3}60%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:.2}}
+/* hug — 🤗(Lv1 #12 실물) */
+.vs .hg530{left:48px;top:8px;font-size:42px}
+/* 뒷면 장면 · 장면 카드 자리 — 이름표(.nm530 = Lv5 #22 이름표 값) · 인물 개그 · 빛바랜 사진 속 Mina */
+.vs .nm530{position:absolute;left:0;top:0;font-size:12px;line-height:1.2;font-style:normal;color:var(--primary);background:#fff;border:2px solid var(--primary);border-radius:8px;padding:0 4px;display:flex;align-items:center;gap:1px;z-index:3}
+.vs .nm530 .dd530{font-style:normal;font-size:14px}
+.vs .nm530.am530{left:102px;top:0}
+.vs .mn530{left:112px;top:26px;font-size:22px}
+.vs .nm530.mt530{left:106px;top:50px;font-size:10px}
+.vs .me.mw530{left:108px;top:24px}
+.vs .st530{position:absolute;display:block;left:106px;top:34px;width:24px;height:24px;border-radius:5px;background:#fff;border:2px dashed #ADB5BD;box-sizing:border-box;transform:rotate(-10deg)}
+.vs .st530 i{position:absolute;left:2px;top:2px;font-size:15px;line-height:1;font-style:normal}
+.vs .sp530{left:104px;top:30px;font-size:28px}
+.vs .ic530{position:absolute;display:block;left:110px;top:30px;width:22px;height:8px}
+.vs .ic530 i{position:absolute;display:block;top:0;width:7px;height:7px;background:#E7F5FF;border:1.5px solid #74C0FC;box-sizing:border-box;transform:rotate(12deg)}
+.vs .ic530 i+i{left:10px;transform:rotate(-14deg)}
+.vs .wn530{position:absolute;display:block;left:4px;top:18px;width:32px;height:34px;box-sizing:border-box;border:3px solid #868E96;border-radius:3px;background:repeating-linear-gradient(105deg,#D0EBFF 0 4px,#74C0FC 4px 5px)}
+.vs .wn530::after{content:'';position:absolute;left:12px;top:0;width:2px;height:28px;background:#868E96}
+.vs .bx530{position:absolute;display:block;left:100px;top:48px;width:28px;height:12px;border-radius:3px;background:#FFC078;border:2px solid #E8590C;box-sizing:border-box}
+.vs .bx530::before{content:'';position:absolute;left:-2px;top:-5px;width:28px;height:4px;border-radius:2px;background:#FF922B}
+.vs .dg530{left:104px;top:22px;font-size:28px}
+.vs .gb530{position:absolute;display:block;left:6px;top:34px;width:30px;height:24px;background:#FFE3E3;border:2px solid #E03131;box-sizing:border-box;border-radius:2px}
+.vs .gb530::before{content:'';position:absolute;left:12px;top:-2px;width:3px;height:22px;background:#FA5252}
+.vs .gb530 i{position:absolute;display:block;left:-4px;top:-12px;width:34px;height:7px;background:#FF8787;border:2px solid #E03131;box-sizing:border-box;border-radius:2px;transform:rotate(-24deg);transform-origin:0 100%}
+.vs .cb530{position:absolute;display:block;left:104px;top:28px;width:34px;height:30px;border-bottom:4px solid #A1887F;border-left:3px solid #A1887F;border-right:3px solid #A1887F;box-sizing:border-box;border-radius:0 0 6px 6px}
+.vs .cb530 i{position:absolute;left:4px;top:0;font-size:20px;line-height:1;font-style:normal;filter:saturate(.8)}
+.vs .bk530{position:absolute;display:block;left:4px;top:6px;width:30px;height:54px;border:3px solid #A1887F;border-radius:2px;box-sizing:border-box;background:linear-gradient(#A1887F,#A1887F) 0 16px/100% 3px no-repeat,linear-gradient(#A1887F,#A1887F) 0 33px/100% 3px no-repeat}
+.vs .bk530 i{position:absolute;display:block;left:2px;width:22px;height:11px;background:repeating-linear-gradient(90deg,#FF8787 0 5px,#74C0FC 5px 9px,#FFD43B 9px 13px)}
+.vs .bk530 i:nth-child(1){top:3px}
+.vs .bk530 i:nth-child(2){top:20px}
+.vs .bk530 i:nth-child(3){top:37px;width:14px}
+.vs .nm530.at530{left:2px;top:46px;font-size:10px}
+.vs .fa530{position:absolute;left:4px;top:18px;font-size:6.5px}
+.vs .bw530.sm530{left:31px;top:24px;width:8px;height:14px;border-width:3px}
+.ps530 .ph5 .fz428{left:22px;top:2px;font-size:11px}
+.ps530 .ph5 .dw530{left:72px;top:24px}
+.ps530 .ph5 .pd530{left:80px;top:12px;font-size:28px}
+.ps530 .nm530{z-index:3}
+/* 원리 1슬 — 위 마음 이름 넷(사각 · 한 줄) · 화살 · 아래 몸 칩 여섯(둥근 · 3×2 · 360px 안) */
+.mb530{width:min(360px,100%);margin:6px auto 0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mr530{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%}
+.mc530{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;background:#fff;border:2px solid #B197FC;cursor:pointer;padding:2px;box-sizing:border-box}
+.mc530 .me530{font-style:normal;font-size:24px;line-height:1.1}
+.mc530 b{font-size:14px;font-weight:400;color:#5F3DC4;line-height:1.1}
+.mc530.on{border-color:#7048E8;background:#F3F0FF}
+.ma530{font-style:normal;font-size:18px;line-height:1;color:var(--subtext)}
+.bg530{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%}
+.bc530{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:56px;background:#fff;border:2px solid var(--border);cursor:pointer;padding:2px 1px;box-sizing:border-box}
+.bc530 b{font-size:13px;font-weight:400;line-height:1.1;color:var(--primary)}
+.bc530.lit{border-color:#7048E8;background:#F8F5FF}
+.bc530.on{border-color:var(--green);background:var(--green-light)}
+/* 두 판 짚기 — 목소리 판 / 얼굴·몸 판(판당 3열) + 위 장면 창 · 짚기 전 그림 멈춤 → 짚으면 움직이며 이름표(360px 안) */
+.brd530{width:min(360px,100%);margin:6px auto 0;box-sizing:border-box;border:3px solid #FFC078;border-radius:16px;overflow:hidden;background:#fff}
+.brd530 .fw530{height:56px;display:flex;align-items:center;justify-content:center;background:#FFF4E6;border-bottom:2px dashed #FFC078}
+.brd530 .col530{padding:3px 4px 5px;box-sizing:border-box}
+.brd530 .col530.k530-fa{background:#F8F5FF;border-top:2px solid #B197FC}
+.brd530 .pl530{display:block;font-style:normal;font-size:13px;color:var(--subtext);text-align:center}
+.brd530 .gd530{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 4px}
+.brd530 .spot{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:52px;cursor:pointer;border:2px solid transparent;border-radius:12px;padding:1px 2px;box-sizing:border-box}
+.brd530 .spot.found{border-color:var(--green);background:var(--green-light)}
+.brd530 .spot .tag{font-size:13px;color:var(--green);min-height:16px;line-height:1.2}
+.brd530.all{border-color:var(--green)}
+/* 배지 — 노랑 + 규칙 · 초록 + 원 칸 · 하늘 + 만나 본 칸 · 회색 통째로 */
+.wcard.isrule::after,.fcard.isrule::after{content:attr(data-rule);position:absolute;top:-10px;right:-8px;background:var(--yellow);color:#7a5600;font-size:11px;padding:1px 7px;border-radius:99px;white-space:nowrap}
+.wcard.isold::after,.fcard.isold::after{content:attr(data-from);position:absolute;top:-10px;right:-6px;background:var(--green);color:#fff;font-size:11px;padding:1px 6px;border-radius:99px;white-space:nowrap}
+.wcard.ismet::after,.fcard.ismet::after{content:attr(data-from);position:absolute;top:-10px;right:-6px;background:#E3F2FD;color:#1565C0;border:1.5px solid #64B5F6;font-size:11px;padding:0 6px;border-radius:99px;white-space:nowrap}
+.wcard.iswhole::after,.fcard.iswhole::after{content:'통째로';position:absolute;top:-10px;right:-6px;background:#ECEFF1;color:#607D8B;border:1.5px solid #B0BEC5;font-size:11px;padding:0 6px;border-radius:99px}
+/* ★하는 일 = 둥근 테두리(Lv4 #28 .rd428 값) · 마음 이름 = 사각(Lv5 #22 이름 카드 값) */
+.wcard.rd530,.vw.rd530,.pcol.rd530,.chip.rd530,.bc530.rd530{border-radius:999px}
+.fcard.rd530{border-radius:40px}
+.mc530.sq530,.wcard.sq530{border-radius:3px}
+/* 문장 표기 — 오늘 단어 노란 바탕 · am · is · are 보라 점선(Lv2 #30 .bev 값) */
+.sline{font-size:22px;letter-spacing:.3px;margin:4px 0;color:var(--text);line-height:1.3}
+.sline .swt{background:var(--yellow-light);color:#C77700;border-radius:6px;padding:0 4px}
+.bev530{text-decoration:none;color:#7950F2;border-bottom:3px dotted #7950F2}
+.tw{display:inline-block;letter-spacing:1px;color:var(--primary)}
+@media (prefers-reduced-motion:reduce){.vs .wv530,.vs .bw530,.vs .dw530,.vs .wd530,.vs .zz530{animation:none!important}}
+/* 390px — 긴 슬은 위부터(Lv4 #41 · #44 · #45 · Lv5 #2 판형) */
+.slide{justify-content:safe center}
+/*FEL530CSS-END*/
+  .mm4 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; margin-top: 3px; border: 2px solid #b197fc; border-radius: 12px; background: #f8f5ff; padding: 4px 8px; }
+  .mrow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .mname { font-size: 12px; font-weight: 700; color: #5f3dc4; border: 1.5px solid #b197fc; border-radius: 3px; background: #fff; padding: 0 6px; }
+  .mrow .arr { font-style: normal; color: #7048e8; font-size: 13px; }
+  .bc4 { display: flex; align-items: center; gap: 2px; font-size: 11.5px; color: #4a2408; }
+  .arbox, .fbox, .mine { flex: 1; border: 2px solid #e0b48c; border-radius: 12px; background: #fffaf5; padding: 5px 10px; }
+  .mn { position: absolute; left: 0; top: 8px; line-height: 1; font-size: 10px; font-weight: 800; color: #fff; background: #9c4d13; border-radius: 50%; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; }
+  .wb { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; font-size: 10.5px; color: #9c4d13; align-items: center; }
+  .wb .ow { font-size: 12px; font-weight: 700; color: #4a2408; border: 1.5px dashed #e0b48c; border-radius: 99px; padding: 0 7px; }
+  .boxes { display: flex; gap: 8px; margin-top: 5px; }
+  .bx4 { flex: 1; display: flex; flex-direction: column; gap: 3px; border: 2px solid #ffc078; border-radius: 10px; padding: 3px 8px 6px; background: #fff; }
+  .bx4.fa { border-color: #b197fc; }
+  .bx4 .bt { font-size: 10.5px; font-weight: 700; color: #9c4d13; }
+  .bx4 .nl { display: block; border-bottom: 1.5px solid #b4b2a9; height: 17px; }
+  .pr3 { display: flex; flex-direction: column; gap: 3px; }
+  .prow { position: relative; display: flex; align-items: center; gap: 8px; padding-left: 18px; }
+  .pr3 .ch3 { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pr3 .cw { font-size: 14px; font-weight: 800; color: #4a2408; letter-spacing: .4px; border: 1.5px dashed #e0b48c; border-radius: 99px; padding: 0 8px; }
+  .pr3 .sl { font-style: normal; color: #b4b2a9; }
+  .s { font-size: 16px; font-weight: 800; color: #4a2408; display: flex; align-items: flex-end; gap: 4px; letter-spacing: .4px; }
+  .s .ln { display: inline-block; width: 110px; border-bottom: 1.8px solid #b4b2a9; height: 21px; }
+  .hint2 { font-size: 10px; color: #888780; }
+  .mine { display: flex; gap: 10px; align-items: center; }
+  .mine .draw { flex: .8; height: 88px; border: 1.5px dashed #d9702a; border-radius: 9px; background: #fff; font-size: 9px; color: #b4b2a9; text-align: center; padding-top: 3px; }
+  .mine .mr2 { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">K-edu 영어 <span class="lv">Lv5 · 어휘 #30</span></div>
+    <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+  </div>
+
+  <div class="seed">
+    <div class="star">★</div>
+    <div>
+      <div class="label">오늘 진짜 남길 단 하나</div>
+      <div class="main">마음은 몸으로 나와요 — 얼굴로, 목소리로.</div>
+    </div>
+  </div>
+
+  <div class="rowlab">마음 → 몸 — 왼쪽은 마음의 이름, 오른쪽은 몸이 하는 일</div>
+  <div class="mm4"><div class="mrow"><span class="mname">😢 sad</span><i class="arr">→</i><span class="bc4"><span class="pic"><span class="vs v530-cry still" data-vs="cry"><span class="pz419 fz428"><span class="bod b419 fc428 cr530" data-p=""><i class="hd"></i><i class="hr"></i><i class="ey"></i><i class="ns"></i><i class="mo"></i><i class="tr"></i><i class="ar"></i><i class="hn"></i><i class="lg"></i><i class="ft"></i><i class="bn"></i><i class="sp"></i><i class="er419"></i><i class="fh419"></i><i class="eb419"></i><i class="ck419"></i><i class="om419"><i class="th419"></i><i class="tg419"></i></i><i class="bd419"></i><i class="el428"></i><i class="ei428"></i><i class="te530"></i><i class="te530 t2"></i></span></span></span></span><b>cry</b></span></div><div class="mrow"><span class="mname">😊 happy</span><i class="arr">→</i><span class="bc4"><span class="pic"><span class="vs v530-laugh still" data-vs="laugh"><span class="pz419 fz428"><span class="bod b419 fc428 ah419 lg530" data-p=""><i class="hd"></i><i class="hr"></i><i class="ey"></i><i class="ns"></i><i class="mo"></i><i class="tr"></i><i class="ar"></i><i class="hn"></i><i class="lg"></i><i class="ft"></i><i class="bn"></i><i class="sp"></i><i class="er419"></i><i class="fh419"></i><i class="eb419"></i><i class="ck419"></i><i class="om419"><i class="th419"></i><i class="tg419"></i></i><i class="bd419"></i><i class="el428"></i><i class="ei428"></i></span></span><i class="wv530"></i><i class="wv530 w2"></i></span></span><b>laugh</b></span><span class="bc4"><span class="pic"><span class="vs v530-smile still" data-vs="smile"><span class="fg"><span class="aw"><span class="act a-smile"><b class="hd"></b><b class="bd"></b><b class="aL"></b><b class="aR"></b><b class="lL"></b><b class="lR"></b><b class="ob"></b><b class="sh"></b><b class="wv"></b><b class="sp"></b></span></span></span></span></span><b>smile</b></span></div><div class="mrow"><span class="mname">😠 mad</span><i class="arr">→</i><span class="bc4"><span class="pic"><span class="vs v530-frown still" data-vs="frown"><span class="pz419 fz428"><span class="bod b419 fc428 fr530" data-p=""><i class="hd"></i><i class="hr"></i><i class="ey"></i><i class="ns"></i><i class="mo"></i><i class="tr"></i><i class="ar"></i><i class="hn"></i><i class="lg"></i><i class="ft"></i><i class="bn"></i><i class="sp"></i><i class="er419"></i><i class="fh419"></i><i class="eb419"></i><i class="ck419"></i><i class="om419"><i class="th419"></i><i class="tg419"></i></i><i class="bd419"></i><i class="el428"></i><i class="ei428"></i><i class="br530"></i><i class="br530 r2"></i><i class="wr530"></i></span></span></span></span><b>frown</b></span><span class="bc4"><span class="pic"><span class="vs v530-shout still" data-vs="shout"><span class="pz419 fz428"><span class="bod b419 fc428 ah419 sh530" data-p=""><i class="hd"></i><i class="hr"></i><i class="ey"></i><i class="ns"></i><i class="mo"></i><i class="tr"></i><i class="ar"></i><i class="hn"></i><i class="lg"></i><i class="ft"></i><i class="bn"></i><i class="sp"></i><i class="er419"></i><i class="fh419"></i><i class="eb419"></i><i class="ck419"></i><i class="om419"><i class="th419"></i><i class="tg419"></i></i><i class="bd419"></i><i class="el428"></i><i class="ei428"></i><i class="hn530"></i><i class="hn530 h2"></i></span></span><i class="bw530"></i><i class="bw530 b2"></i><i class="bw530 b3"></i></span></span><b>shout</b></span></div><div class="mrow"><span class="mname">😨 scared</span><i class="arr">→</i><span class="bc4"><span class="pic"><span class="vs v530-scream still" data-vs="scream"><span class="pz419 fz428"><span class="bod b419 fc428 ah419 sc530" data-p=""><i class="hd"></i><i class="hr"></i><i class="ey"></i><i class="ns"></i><i class="mo"></i><i class="tr"></i><i class="ar"></i><i class="hn"></i><i class="lg"></i><i class="ft"></i><i class="bn"></i><i class="sp"></i><i class="er419"></i><i class="fh419"></i><i class="eb419"></i><i class="ck419"></i><i class="om419"><i class="th419"></i><i class="tg419"></i></i><i class="bd419"></i><i class="el428"></i><i class="ei428"></i><i class="hc530"></i><i class="hc530 c2"></i></span></span><b class="zz530"><i></i><i></i><i></i></b><b class="zz530 z2"><i></i><i></i><i></i></b></span></span><b>scream</b></span></div></div>
+
+  <h2><span class="n">1</span> 따라 써요 <span class="hint">흐린 글자를 따라 써요 — 위 줄 목소리 판 · 아래 줄 얼굴·몸 판</span></h2>
+  <div class="trace"><div class="traceword"><div class="outline">laugh</div><div class="line"></div></div><div class="traceword"><div class="outline">cry</div><div class="line"></div></div><div class="traceword"><div class="outline">shout</div><div class="line"></div></div><div class="traceword"><div class="outline">whisper</div><div class="line"></div></div><div class="traceword"><div class="outline">scream</div><div class="line"></div></div></div>
+  <div class="trace"><div class="traceword"><div class="outline">smile</div><div class="line"></div></div><div class="traceword"><div class="outline">frown</div><div class="line"></div></div><div class="traceword"><div class="outline">sigh</div><div class="line"></div></div><div class="traceword"><div class="outline">nod</div><div class="line"></div></div><div class="traceword"><div class="outline">hug</div><div class="line"></div></div></div>
+
+  <div class="twocol">
+    <div style="flex:1.1;display:flex;flex-direction:column">
+      <h2><span class="n">2</span> 상자 나누기 <span class="hint">보기 열을 두 상자에 옮겨 써요 — 목소리 판는 소리가 나요 · 얼굴·몸 판은 소리 없이 보여요</span></h2>
+      <div class="fbox"><div class="wb">보기 <span class="ow">sigh</span> <span class="ow">shout</span> <span class="ow">smile</span> <span class="ow">cry</span> <span class="ow">nod</span> <span class="ow">whisper</span> <span class="ow">frown</span> <span class="ow">laugh</span> <span class="ow">hug</span> <span class="ow">scream</span></div><div class="boxes"><div class="bx4 vo"><span class="bt">목소리 판 (5)</span><span class="nl"></span><span class="nl"></span><span class="nl"></span><span class="nl"></span><span class="nl"></span></div><div class="bx4 fa"><span class="bt">얼굴·몸 판 (5)</span><span class="nl"></span><span class="nl"></span><span class="nl"></span><span class="nl"></span><span class="nl"></span></div></div></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column">
+      <h2><span class="n">3</span> 짝 고르기 <span class="hint">그림을 보고 맞는 말에 ○ 해요</span></h2>
+      <div class="arbox"><div class="pr3"><div class="prow" data-w="whisper"><span class="mn">1</span><span class="pic"><span class="vs v530-whisper still" data-vs="whisper"><span class="pz419 fz428"><span class="bod b419 fc428 wh530" data-p=""><i class="hd"></i><i class="hr"></i><i class="ey"></i><i class="ns"></i><i class="mo"></i><i class="tr"></i><i class="ar"></i><i class="hn"></i><i class="lg"></i><i class="ft"></i><i class="bn"></i><i class="sp"></i><i class="er419"></i><i class="fh419"></i><i class="eb419"></i><i class="ck419"></i><i class="om419"><i class="th419"></i><i class="tg419"></i></i><i class="bd419"></i><i class="el428"></i><i class="ei428"></i><i class="cv530"></i></span></span><i class="dw530"></i><i class="oe530"></i></span></span><span class="ch3"><span class="cw">shout</span><i class="sl">/</i><span class="cw">whisper</span></span></div><div class="prow" data-w="shout"><span class="mn">2</span><span class="pic"><span class="vs v530-shout still" data-vs="shout"><span class="pz419 fz428"><span class="bod b419 fc428 ah419 sh530" data-p=""><i class="hd"></i><i class="hr"></i><i class="ey"></i><i class="ns"></i><i class="mo"></i><i class="tr"></i><i class="ar"></i><i class="hn"></i><i class="lg"></i><i class="ft"></i><i class="bn"></i><i class="sp"></i><i class="er419"></i><i class="fh419"></i><i class="eb419"></i><i class="ck419"></i><i class="om419"><i class="th419"></i><i class="tg419"></i></i><i class="bd419"></i><i class="el428"></i><i class="ei428"></i><i class="hn530"></i><i class="hn530 h2"></i></span></span><i class="bw530"></i><i class="bw530 b2"></i><i class="bw530 b3"></i></span></span><span class="ch3"><span class="cw">shout</span><i class="sl">/</i><span class="cw">whisper</span></span></div><div class="prow" data-w="smile"><span class="mn">3</span><span class="pic"><span class="vs v530-smile still" data-vs="smile"><span class="fg"><span class="aw"><span class="act a-smile"><b class="hd"></b><b class="bd"></b><b class="aL"></b><b class="aR"></b><b class="lL"></b><b class="lR"></b><b class="ob"></b><b class="sh"></b><b class="wv"></b><b class="sp"></b></span></span></span></span></span><span class="ch3"><span class="cw">laugh</span><i class="sl">/</i><span class="cw">smile</span></span></div><div class="prow" data-w="laugh"><span class="mn">4</span><span class="pic"><span class="vs v530-laugh still" data-vs="laugh"><span class="pz419 fz428"><span class="bod b419 fc428 ah419 lg530" data-p=""><i class="hd"></i><i class="hr"></i><i class="ey"></i><i class="ns"></i><i class="mo"></i><i class="tr"></i><i class="ar"></i><i class="hn"></i><i class="lg"></i><i class="ft"></i><i class="bn"></i><i class="sp"></i><i class="er419"></i><i class="fh419"></i><i class="eb419"></i><i class="ck419"></i><i class="om419"><i class="th419"></i><i class="tg419"></i></i><i class="bd419"></i><i class="el428"></i><i class="ei428"></i></span></span><i class="wv530"></i><i class="wv530 w2"></i></span></span><span class="ch3"><span class="cw">laugh</span><i class="sl">/</i><span class="cw">smile</span></span></div></div></div>
+    </div>
+  </div>
+
+  <h2><span class="n">4</span> 오늘 내 얼굴 <span class="hint">오늘 내 얼굴을 그리고, 하는 일을 옮겨 써요</span></h2>
+  <div class="mine"><div class="draw">오늘 내 얼굴</div><div class="mr2"><div class="s">I <span class="ln"></span>.</div><div class="wb">보기 <span class="ow">laugh</span> <span class="ow">smile</span> <span class="ow">cry</span> <span class="ow">sigh</span></div><div class="hint2">보기에서 골라 옮겨 써요</div></div></div>
+
+  <div class="recap">오늘 열 단어 = <b>cry · laugh · shout · whisper · scream · frown · sigh · smile · nod · hug</b></div>
+
+  <div class="parent">
+    <b>부모님께</b> · <b>sad</b> · <b>happy</b> 는 마음의 이름, <b>cry</b> · <b>laugh</b> 는 몸이 하는 일이에요 — 오늘 아이에게 「오늘 웃은 일」 을 물어봐 주세요.
+    · 이 낱말들의 「지난 꼴」 은 뒤의 칸(#34)에서 이야기 속 인물의 말꼬리로 만나요.
+    · 아이가 영어로 말하면 <b>고치지 말고 그대로 들어 주세요</b>.
+    · 이 활동지는 <b>보고 옮겨 쓰는</b> 종이입니다. <b>받아쓰기로 확인하지 마세요.</b><br>
+    <b>정답</b> · ② 목소리 판 laugh · cry · shout · whisper · scream / 얼굴·몸 판 smile · frown · sigh · nod · hug · ③ 1 whisper · 2 shout · 3 smile · 4 laugh · ④ 정답 없음(I laugh. 처럼)
+  </div>
+</body>
+</html>
