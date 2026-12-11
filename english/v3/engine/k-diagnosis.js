@@ -76,5 +76,9 @@ window.KDiagnosis.LABEL = {
   'reading.passage':   '짧은 글 읽기',
   /* Lv4 신설 (_LV4_PLAN.md §3) — 보충 링크표는 Lv4 #45 미션이 갖는다(Lv3 #44 SEED 에는 넣지 않음 — 거기서 Lv4 로 보내지 않는다) */
   'grammar.ing':       '지금 하는 일 (-ing)',
-  'reading.paragraph': '단락 읽기'
+  'reading.paragraph': '단락 읽기',
+  /* Lv5 신설 (_LV5_PLAN.md §3) — 보충 링크표는 Lv5 #54 미션이 갖는다(Lv4 #45 SEED 에는 넣지 않음 — 거기서 Lv5 로 보내지 않는다) */
+  'grammar.past':      '지난 일 (-ed · 바뀌는 꼴)',
+  'grammar.wh':        '묻는 말 (누가·어디서·무엇·언제)',
+  'reading.story':     '이야기 읽기'
 };
