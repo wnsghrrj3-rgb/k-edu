@@ -20,7 +20,7 @@ function draw() {
   root.append(h('header', {}, [h('a', { href: '../', cls: 'back', textContent: '← 아이 화면으로' }), h('h1', { textContent: `${state.buddy.name}${josa(state.buddy.name, '과', '와')} 함께한 기록` })]));
   // 1. 오늘
   const todays = Object.entries(state.lessons).filter(([, L]) => L.last === day).map(([id]) => id);
-  root.append(sec('오늘', todays.length ? h('ul', {}, todays.map((id) => h('li', {}, [h('b', { textContent: lessonName(id) }), h('span', { textContent: (D.lesson(id) || {}).can_do || '' })])))
+  root.append(sec('오늘', todays.length ? h('ul', {}, todays.map((id) => h('li', {}, [h('b', { textContent: lessonName(id) }), h('span', { textContent: (state.lessons[id].stars > 0) ? ((D.lesson(id) || {}).can_do || '') : '끝까지 해 봤어요 · 조금 더 익히는 중' })])))
     : h('p', { cls: 'muted', textContent: '오늘은 아직 한 놀이가 없어요.' })));
   // 2. 어디까지
   root.append(sec('어디까지', ['math', 'korean'].map((s) => {
