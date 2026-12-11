@@ -12,8 +12,8 @@ import { handUrl, basketUrl, basketFrontUrl, HAND_TIP, button, star, piece, spro
 import { boardSvg } from '../art/puzzles.js';
 import { TIMES, COUNTS, el, sleep, q, onTap, fx, audioUnlock, loadData, today, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
-import { LINES, line } from './lines.js';
-import { settle, puzzleBoard, growth } from './reward.js';
+import { LINES, line, GUIDE } from './lines.js';
+import { settle, stars, puzzleBoard, growth } from './reward.js';
 import { applySettings } from './settings.js';
 import { load, save } from './state.js';
 
@@ -22,11 +22,15 @@ const D = await loadData();
 let state = load();
 applySettings(state);
 const id = (q.get('id') || 'M01').toUpperCase(), lesson = D.lesson(id), stage = lesson && D.stageOf(lesson);
+// 설명과 함께 보기(?guide=1): 어른에게 보여 주는 구경. 단짝이 없어도 돌고(토리), 기록 · 별 · 꽃은 남기지 않는다
+const guide = q.get('guide') === '1';
+const lent = guide && !state.buddy;      // 구경에 빌려 온 단짝(아직 알을 고르지 않은 어른): 깨어난 모습으로
+if (guide) state = { ...state, buddy: state.buddy || { kind: 'tori', name: '' } };
 if (!state.buddy) go('../');                     // 단짝이 없으면 알 고르기부터
 else if (!lesson || !stage) go('../island/');
 const kind = (state.buddy && KIND[state.buddy.kind]) ? state.buddy.kind : 'tori', bname = (state.buddy && state.buddy.name) || '';
 const board = puzzleBoard(stage.lessons.length, stage.hero), FLOWER_COL = { math: 'sun', korean: 'coral', english: 'grape' };
-document.body.classList.add('kids', 'scene-' + stage.scene);
+document.body.classList.add('kids', 'scene-' + stage.scene); if (guide) document.body.classList.add('guide');
 document.documentElement.style.setProperty('--edge-top', EDGE[stage.scene][0]); document.documentElement.style.setProperty('--edge-bottom', EDGE[stage.scene][1]);
 
 // ── 글자 카드의 모양: 진행기의 카드에 글씨 대신 그린 글자를 입힌다(획 끝이 둥근 한 가지 모양)
@@ -44,10 +48,15 @@ const bd = el('div', { cls: 'k-buddy', ariaHidden: 'true' });
 const veil = el('div', { cls: 'k-veil' }), endL = el('div', { cls: 'k-end' }), quit = el('div', { cls: 'k-quit', role: 'dialog' });
 const startB = el('button', { type: 'button', cls: 'k-btn k-start', ariaLabel: '시작', html: svg(button('next'), 100, 100) });
 document.body.append(veil, back, pz, bd, replay, endL, quit);
+// 두 줄 자막(구경일 때만): 윗줄 = 지금 하는 일 · 아랫줄 = 이렇게 만든 이유. 걸음마다 바뀐다
+const cap = el('div', { cls: 'k-cap', role: 'status' }), capA = el('span'), capB = el('span');
+cap.append(el('p', {}, [el('b', { textContent: '지금 하는 일' }), capA]), el('p', {}, [el('b', { textContent: '이렇게 만든 이유' }), capB]));
+const caption = async (k) => { const g = GUIDE[k]; if (!guide || !g) return; cap.dataset.step = k; cap.classList.add('swap'); await sleep(250); capA.textContent = g[0]; capB.textContent = g[1]; cap.classList.remove('swap'); };
+if (guide) document.body.append(cap);
 const pieces = () => (state.stages[stage.id] || {}).pieces || 0;
 const drawPz = (have = pieces()) => { pzInner.innerHTML = boardSvg(stage.id, kind, { cols: board.cols, rows: board.rows, have, order: board.order }); };
 drawPz();
-const drawBuddy = () => { bd.innerHTML = buddySvg(kind, growth(state), { all: true, wear: state.buddy && state.buddy.wear }); return bd.firstChild; };
+const drawBuddy = () => { bd.innerHTML = buddySvg(kind, lent ? 'baby' : growth(state), { all: true, wear: state.buddy && state.buddy.wear }); return bd.firstChild; };
 let B = drawBuddy();
 const face = (f) => setFace(B, f);
 
@@ -72,6 +81,7 @@ const log = (t, d) => { window.__k.events.push([t, d]); if (window.__k.events.le
 let obs = null;
 function lessonFor(mode) {
   const L = state.lessons[lesson.id] || {};
+  if (guide && mode === 'main') return { L: lesson, plan: null };      // 구경은 언제나 본 차시 그대로
   if (mode === 'side') return { L: { ...lesson, material: lesson.side_material || lesson.material, review_from: [], voice: { ...lesson.voice, intro: (lesson.voice && lesson.voice.side) || LINES.side } }, plan: COUNTS.side };
   if (L.sprout && !(L.stars > 0)) return { L: { ...lesson, review_from: (lesson.review_from || []).slice(0, 1) }, plan: COUNTS.sprout };
   return { L: lesson, plan: null };
@@ -91,6 +101,7 @@ function begin(mode) {
 function signal(type, d) {
   log(type, type === 'done' ? { passed: d.passed, steps: d.steps } : d);
   if (type === 'phase') {
+    caption(d.name);
     if (d.name === 'demo') buddySays((lesson.voice && lesson.voice.demo) || LINES.demo, 'curious');
     else if (d.name === 'alone') { B.classList.add('back'); buddySays(LINES.alone, 'base'); }
     else face('base');
@@ -108,6 +119,12 @@ function signal(type, d) {
 // ── 끝
 async function finish(result) {
   S.ended = true; const side = S.mode === 'side';
+  if (guide) {      // 구경: 아무것도 저장하지 않고 모으기만 보여 준다
+    caption('gather'); document.body.classList.add('ended'); B.classList.remove('back');
+    const n = stars(result, false), show = [];
+    if (n > 0) show.push({ t: 'stars', n }); show.push({ t: 'piece' }); if ((lesson.cards || []).length) show.push({ t: 'cards', ids: lesson.cards.map((c) => c.id) });
+    S.pending = []; await gather(show); return;
+  }
   const r = settle(state, lesson, result, today(), { side, stage, cells: board.cells });
   if (r.next === 'side') { face('curious'); hop(B); await sleep(TIMES.sideGap); begin('side'); return; }      // 벌 없이 바로 옆 판(단짝의 말은 옆 판의 첫 말로)
   state = save(r.state); S.show = r.show; S.pending = r.show.filter((x) => ['flower', 'hatch', 'grow'].includes(x.t));
@@ -127,7 +144,7 @@ async function gather(show) {
     if (s.t === 'piece') {
       const p = art(piece(), 120, 120, 'k-flypiece'), [cx, cy] = center(); p.style.left = cx + 'px'; p.style.top = cy + 'px'; endL.append(p); fx('pop');
       await sleep(TIMES.pieceOut); const t = pz.getBoundingClientRect(); p.style.left = (t.left + t.width / 2) + 'px'; p.style.top = (t.top + t.height / 2) + 'px'; p.classList.add('go');
-      await sleep(TIMES.pieceFly); p.remove(); drawPz(pieces()); pz.classList.remove('got'); void pz.offsetWidth; pz.classList.add('got'); fx('piece'); talk(LINES.piece); await sleep(TIMES.pieceAfter);
+      await sleep(TIMES.pieceFly); p.remove(); drawPz(pieces() + (guide ? 1 : 0)); pz.classList.remove('got'); void pz.offsetWidth; pz.classList.add('got'); fx('piece'); talk(LINES.piece); await sleep(TIMES.pieceAfter);
     }
     if (s.t === 'cards') {
       const bk = art(book(), 120, 120, 'k-book'); endL.append(bk); await sleep(TIMES.bookIn);
@@ -152,6 +169,7 @@ const bounceEl = (n) => { n.classList.remove('bnc'); void n.offsetWidth; n.class
 async function leave(finished) {
   if (api) api.pause(true);
   if (finished) for (const s of S.pending) await scene(s);
+  if (guide) { go('../about/'); return; }
   go(`../island/?s=${stage.id}&from=${lesson.id}`);
 }
 async function scene(s) {

@@ -7,7 +7,7 @@ import { island, button, flower as flowerArt, book, hand, rotate } from '../art/
 import { placeUrl, balloonSvg } from '../art/places.js';
 import { TIMES, el, sleep, q, onTap, onHold, wiggle, fx, audioUnlock, loadData, today, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
-import { LINES, line, NAMES } from './lines.js';
+import { LINES, line, NAMES, ADULT_BAND } from './lines.js';
 import { todaySubject, growth, daysBetween } from './reward.js';
 import { applySettings } from './settings.js';
 import { load, save, kept } from './state.js';
@@ -36,6 +36,11 @@ function point(target, once = false) {
 }
 
 if (!state.buddy) pick(); else yardScreen();
+// 어른용 띠 한 줄(짧은 설명): 첫 차시를 끝까지 마칠 때까지만. 그 뒤로는 부모 기록 안의 「이곳 소개」로
+if (!Object.values(state.lessons || {}).some((L) => L && L.done)) {
+  const band = el('div', { cls: 'k-band', role: 'note' }, [el('span', { textContent: ADULT_BAND }), el('a', { href: 'about/', textContent: '자세히' })]);
+  document.body.append(band);
+}
 
 // ════ 알 고르기
 async function pick() {
@@ -110,19 +115,22 @@ function yardScreen() {
   const lock = disc('lock', '어른(꾹 누르기)', 'k-adult'); document.body.append(lock);
   onHold(lock, TIMES.adultHold, () => go('parent/'), () => wiggle(lock));
   if (!kept() && Object.keys(state.lessons).length && !(state.seen && state.seen.lockHint)) { lock.classList.add('flash'); state.seen = { ...state.seen, lockHint: true }; }
+  const target = isles[subj || 'math'];
   // 인사: 그날 첫 들어옴 · 이틀 넘게 쉬었으면 「보고 싶었어!」
   const lastVisit = state.visits && state.visits.last, gap = lastVisit ? daysBetween(lastVisit, day) : 0;
   (async () => {
-    if (lastVisit !== day || !(state.seen && state.seen.helloDay === day)) {
+    const hints = (state.seen && state.seen.isleHint) || 0;
+    if (hints < TIMES.isleHintTimes && subj) {      // 짧은 설명: 처음 세 번은 할 일을 한 마디로 + 손 그림이 오늘 할 섬을 가리킨다
+      state.seen = { ...state.seen, isleHint: hints + 1, helloDay: day }; save(state);
+      await sleep(TIMES.hello); say(LINES.tapIsle); point(target);
+    } else if (lastVisit !== day || !(state.seen && state.seen.helloDay === day)) {      // 그 뒤로는 인사만
       await sleep(TIMES.hello); if (gap > 2) { say(LINES.missed); } else { const w = say(line('hello', name)); await sleep(w); hop(B); say(line('helloBuddy', name)); }
       state.seen = { ...state.seen, helloDay: day };
     }
     state.visits = { last: day }; save(state);
   })();
-  // 처음 온 날(알) · 12초 동안 아무것도 안 하면: 손 그림이 오늘 할 섬을 가리킨다
-  const target = isles[subj || 'math'];
-  if (stage === 'egg') setTimeout(() => point(target), TIMES.firstPoint);
-  let idle = 0; document.addEventListener('pointerdown', () => { idle = 0; if (stage !== 'egg') point(null); });
+  // 12초 동안 아무것도 안 하면: 손 그림이 오늘 할 섬을 가리킨다(처음 세 번은 들어오자마자 — 위)
+  let idle = 0; document.addEventListener('pointerdown', (e) => { idle = 0; if (!e.target.closest('.k-isle')) return; point(null); });
   setInterval(() => { idle += 1000; if (idle === TIMES.idleHint && subj) point(target); }, 1000);
 }
 const face = (B, f) => setFace(B, f);
@@ -136,5 +144,5 @@ function gardenView() {
   all.forEach((g, i) => { const f = el('i', { cls: 'k-gf', html: svg(flowerArt(g.shape || 0, COL[g.subject] || 'coral', g.kind === 'plain' ? null : g.kind), 120, 120) }); const r = Math.floor(i / per), c = i % per; f.style.left = (6 + c * 9 + (r % 2) * 4) + '%'; f.style.top = (48 + r * 12) % 92 + '%'; f.style.animationDelay = (i * 0.04) + 's'; inner.append(f); });
   const walker = el('div', { cls: 'k-walker', html: buddySvg(state.buddy.kind, growth(state), { wear: state.buddy.wear }) }); inner.append(walker);
   const back = disc('home', '내 마당'); box.append(back); onTap(back, () => box.remove());
-  document.body.append(box);
+  document.body.append(box); if (all.length) say(LINES.flower);
 }

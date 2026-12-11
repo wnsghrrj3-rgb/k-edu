@@ -2,7 +2,8 @@
 // 한 쪽에 여덟 장, 옆으로 넘긴다(화살표 · 손가락으로 밀기). 누르면 소리: 글자는 소리 · 수는 「셋」과 점이 하나씩 · 낱말은 그림이 움직이며 읽는다. 판정도 보상도 없다.
 import { installDefs, svg } from '../art/defs.js';
 import { cardSvg, thingSvg } from '../art/things.js';
-import { glyph, button, piece, rotate } from '../art/ui.js';
+import { glyph, button, piece, rotate, hand } from '../art/ui.js';
+import { LINES } from './lines.js';
 import { boardSvg, HERO } from '../art/puzzles.js';
 import { TIMES, PER_PAGE, el, sleep, onTap, wiggle, fx, audioUnlock, loadData, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
@@ -16,7 +17,8 @@ const D = await loadData(); await voice.init();
 const state = load(); applySettings(state); if (!state.buddy) go('../');
 document.body.classList.add('book');
 let opened = !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
-document.addEventListener('pointerdown', () => { if (!opened) { opened = true; voice.unlock(); audioUnlock(); } }, { capture: true });
+let pending = null;      // 소리가 막혀 있을 때 한 마디는 첫 누름에
+document.addEventListener('pointerdown', () => { if (!opened) { opened = true; voice.unlock(); audioUnlock(); if (pending) { const t = pending; setTimeout(() => voice.say(t), 50); } pending = null; } }, { capture: true });
 const disc = (name, label, cls = '') => el('button', { type: 'button', cls: 'k-btn k-' + name + ' ' + cls, ariaLabel: label, html: svg(button(name), 100, 100) });
 
 // 받은 카드(받은 차례대로)
@@ -60,6 +62,19 @@ onTap(next, () => { const t = TABS[tab]; if ((page + 1) * PER < t.cards.length) 
 // 손가락으로 밀기
 let sx = null; pageEl.addEventListener('pointerdown', (e) => { sx = e.clientX; }); pageEl.addEventListener('pointerup', (e) => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > TIMES.swipe) (dx < 0 ? next : prev).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true })); });
 draw();
+// 짧은 설명: 처음 한 번만 「눌러 봐!」 + 손 그림이 첫 카드를 눌러 보인다
+const firstTime = !(state.seen && state.seen.bookHint) && got.length > 0;
 // 새 카드를 본 것으로(내 마당의 책이 더는 반짝이지 않는다)
-state.seen = { ...state.seen, cards: state.cards.length }; save(state);
+state.seen = { ...state.seen, cards: state.cards.length, bookHint: true }; save(state);
+if (firstTime) setTimeout(async () => {
+  const card = pageEl.querySelector('.k-card'); if (!card) return;
+  if (opened) voice.say(LINES.tapMe); else pending = LINES.tapMe;
+  const r = card.getBoundingClientRect(), w = Math.max(64, r.width * 0.55);
+  const h = el('div', { cls: 'k-hand on', ariaHidden: 'true', html: svg(hand(state.buddy.kind), 200, 200) });
+  Object.assign(h.style, { position: 'fixed', width: w + 'px', left: (r.left + r.width * 0.45) + 'px', top: (r.top + r.height * 0.45) + 'px' });
+  document.body.append(h); await sleep(1400);
+  h.classList.remove('on'); h.classList.add('tapme'); await sleep(500);
+  const c0 = TABS[tab].cards[page * PER]; if (c0 && TABS[tab].key !== 'pic') sound(c0, card); else { card.classList.remove('hopc'); void card.offsetWidth; card.classList.add('hopc'); }
+  await sleep(1400); h.style.opacity = '0'; setTimeout(() => h.remove(), 500);
+}, TIMES.hintAfter);
 window.__b = { tabs: TABS.map((t) => [t.key, t.cards.map((c) => c.id)]) };

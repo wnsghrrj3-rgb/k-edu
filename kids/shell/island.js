@@ -8,7 +8,7 @@ import { thingSvg, letterGlyph } from '../art/things.js';
 import { button, star, sprout, piece, rotate, hand } from '../art/ui.js';
 import { placeUrl, slot, SLOTS } from '../art/places.js';
 import { boardSvg } from '../art/puzzles.js';
-import { TIMES, el, sleep, q, onTap, wiggle, fx, audioUnlock, loadData, go, noMenus, rotateGuard } from './kit.js';
+import { TIMES, el, sleep, q, onTap, onHold, wiggle, fx, audioUnlock, loadData, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
 import { LINES } from './lines.js';
 import { open, puzzleBoard, growth } from './reward.js';
@@ -27,8 +27,9 @@ const stageEl = el('div', { cls: 'k-stage' }); document.body.append(stageEl); do
 stageEl.append(el('img', { cls: 'k-bg', src: placeUrl(stage.scene), alt: '' }));
 const disc = (name, label, cls = '') => el('button', { type: 'button', cls: 'k-btn k-' + name + ' ' + cls, ariaLabel: label, html: svg(button(name), 100, 100) });
 let opened = !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
-document.addEventListener('pointerdown', () => { if (!opened) { opened = true; voice.unlock(); audioUnlock(); } }, { capture: true });
-const say = (t) => { if (!opened) return 600; const ok = voice.say(t); return ok ? span(t, TIMES.rate) : 600; };
+let pending = null;      // 소리가 아직 막혀 있을 때 한 마디는 첫 누름에(그 누름이 자리를 눌러 떠나는 것이 아니면)
+document.addEventListener('pointerdown', (e) => { if (!opened) { opened = true; voice.unlock(); audioUnlock(); if (pending && !e.target.closest('.k-slot, .k-btn')) { const t = pending; setTimeout(() => say(t), 50); } pending = null; } }, { capture: true });
+const say = (t) => { if (!opened) { pending = t; return 600; } const ok = voice.say(t); return ok ? span(t, TIMES.rate) : 600; };
 
 // ── 자리
 const playable = (id) => !!D.lesson(id);
@@ -60,7 +61,8 @@ stage.lessons.forEach((id, i) => {
 const bd = el('div', { cls: 'k-ibuddy', ariaHidden: 'true', html: buddySvg(state.buddy.kind, growth(state), { all: true, wear: state.buddy.wear }) }); stageEl.append(bd);
 const B = bd.firstChild;
 const placeBuddy = (id) => { const s = slots[id]; if (!s) return; bd.style.left = (parseFloat(s.style.left) + parseFloat(s.style.width) / 2 - 3.6) + '%'; bd.style.top = (parseFloat(s.style.top) - 9.5) + '%'; };
-if (from && slots[from] && from !== standId) {
+const walking = !!(from && slots[from] && from !== standId);
+if (walking) {
   placeBuddy(from); const t = slots[standId]; if (t && t.classList.contains('s-today')) { t.classList.remove('s-today'); t.classList.add('s-wait'); }
   setTimeout(() => { bd.classList.add('walk'); placeBuddy(standId); fx('pop'); setTimeout(() => { bd.classList.remove('walk'); hop(B); if (t) { t.classList.remove('s-wait'); t.classList.add('s-today'); t.querySelector('svg').outerHTML; } }, TIMES.walk); }, TIMES.walkDelay);
 } else placeBuddy(standId);
@@ -81,6 +83,15 @@ if (D.stages.filter((s) => s.subject === stage.subject && !s.soon).length > 1) {
 }
 // 12초 동안 아무것도 안 하면 손 그림이 오늘 자리를 가리킨다
 const handEl = el('div', { cls: 'k-hand', ariaHidden: 'true', html: svg(hand(state.buddy.kind), 200, 200) });
+const pointToday = () => { if (!todayId || !slots[todayId]) return false; const s = slots[todayId]; handEl.style.left = (parseFloat(s.style.left) + 3) + '%'; handEl.style.top = (parseFloat(s.style.top) + 4) + '%'; stageEl.append(handEl); handEl.classList.add('on'); return true; };
 let idle = 0; document.addEventListener('pointerdown', () => { idle = 0; handEl.classList.remove('on'); });
-setInterval(() => { idle += 1000; if (idle === TIMES.idleHint && todayId && slots[todayId]) { const s = slots[todayId]; handEl.style.left = (parseFloat(s.style.left) + 3) + '%'; handEl.style.top = (parseFloat(s.style.top) + 4) + '%'; stageEl.append(handEl); handEl.classList.add('on'); } }, 1000);
+setInterval(() => { idle += 1000; if (idle === TIMES.idleHint) pointToday(); }, 1000);
+// 짧은 설명: 들어오자마자 「오늘은 여기야!」 + 손 그림이 오늘 자리를 가리킨다(돌아와 걸어갈 때는 걸음 뒤). 오늘 자리가 없으면(다 마침) 말도 손도 없다
+setTimeout(() => { if (todayId && slots[todayId]) { say(LINES.hereToday); pointToday(); } }, walking ? TIMES.walkDelay + TIMES.walk + 300 : TIMES.hintAfter);
+// 어른 단추(꾹): 이 단계에서 할 수 있게 되는 것 한 줄(글은 어른에게만)
+const lock = disc('lock', '어른(꾹 누르기)', 'k-adult k-adult-br'); document.body.append(lock);
+onHold(lock, TIMES.adultHold, () => {
+  const card = el('div', { cls: 'k-adultnote', role: 'dialog' }, [el('b', { textContent: `${D.subjects[stage.subject].name} ${stage.n}단계 「${stage.name}」` }), el('p', { textContent: `이 단계를 마치면: ${stage.can_do}` }), el('a', { href: '../about/', textContent: '이곳 소개' })]);
+  const x = disc('ok', '닫기'); card.append(x); document.body.append(card); onTap(x, () => card.remove());
+}, () => wiggle(lock));
 window.__i = { todayId, standId, open: o.open, slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.className])) };
