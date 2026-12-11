@@ -8,6 +8,7 @@ import { demo } from '../../js/demo.js?v=3';
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
 const canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
+if (shot) canvas.style.transition = 'none';
 // 연출 설정: 밤낮이 흐르는 것이 이 장면의 가운데라, 따로 정하지 않으면 「느린 이동 · 소리 끔」으로 연다. ?sense=low 면 정지 화면 넘김
 const SENSE = { low: sense.LOW, mid: { sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 0 }, high: sense.HIGH }[q.get('sense')] || { sound: 0, motion: 1, color: 1, speed: 0, express: 1, praise: 0 };
 sense.set(SENSE);

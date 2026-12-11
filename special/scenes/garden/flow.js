@@ -283,7 +283,7 @@ export function createFlow(s, opt = {}) {
   // 그날 할 일을 마친 화단: 젖은 흙, (심는 날이면) 둔덕, 「내일」 팻말. 따는 날은 빨간 넷이 없고 초록 둘이 남는다
   function doneState() {
     if (F.day === 1) { GS.stage = 0; }
-    GS.wet = [1, 1, 1]; GS.weeds = [false, false]; GS.bug = false; GS.tomorrow = F.day < 6; if (F.day === 6) GS.picked = [...s.RED];
+    GS.wet = [1, 1, 1]; GS.weeds = [false, false]; GS.bug = false; GS.tomorrow = F.day < 6; if (F.day === 6) GS.picked = [...s.RED]; if (F.day === 6) { const p = props.basket; if (p.at !== 'home') { p.at = 'free'; p.o.quaternion.identity(); p.o.position.copy(B(X.packet[0], X.packet[1], X.packet[2] - 0.004)); } }
   }
   function finishDay() {
     F.done = true; doneState(); apply();

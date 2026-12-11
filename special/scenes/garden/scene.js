@@ -176,6 +176,7 @@ export async function createScene(canvas, opt = {}) {
     mixHex(a.top, b.top, t, skyU.top.value); mixHex(a.mid, b.mid, t, skyU.mid.value); mixHex(a.low, b.low, t, skyU.low.value); mixHex(a.cl, b.cl, t, skyU.cloud.value);
     mixHex(a.sun, b.sun, t, sun.color); sun.intensity = lerp(a.si, b.si, t); hemi.intensity = lerp(a.hi, b.hi, t); mixHex(a.hc, b.hc, t, hemi.color);
     skyU.night.value = lerp(a.n, b.n, t); moon.intensity = 0.5 * skyU.night.value; renderer.toneMappingExposure = lerp(a.ex, b.ex, t);
+    scene.environmentIntensity = 0.5 * lerp(0.5, 1, Math.min(1, sun.intensity / 3));     // 낮에 구운 둘레 빛이 밤을 밝히지 않게
     st.time = k;
   }
 
@@ -395,10 +396,11 @@ export async function createScene(canvas, opt = {}) {
   }
 
   // ── 무당벌레: 잎 위를 천천히 걷는다(flow 가 길을 준다)
+  const BUG = 2.4;     // 무당벌레는 화면에서 보이게 진짜보다 크게
   const bugS = { on: false, a: V(), b: V(), k: 0, fly: 0 };
   function bugTick() {
     if (!bug.visible) return; const p = tmpV.copy(bugS.a).lerp(bugS.b, bugS.k); p.y += Math.sin(bugS.k * Math.PI) * 0.012;
-    if (bugS.fly > 0) { p.y += bugS.fly * bugS.fly * 0.9; p.x += bugS.fly * 0.5; p.z -= bugS.fly * 0.35; bug.scale.setScalar(Math.max(0.01, 1 - bugS.fly * 0.7)); } else bug.scale.setScalar(1);
+    if (bugS.fly > 0) { p.y += bugS.fly * bugS.fly * 0.9; p.x += bugS.fly * 0.5; p.z -= bugS.fly * 0.35; bug.scale.setScalar(Math.max(0.01, BUG * (1 - bugS.fly * 0.6))); } else bug.scale.setScalar(BUG);
     bug.position.copy(p); bug.rotation.set(0, Math.atan2(-(bugS.b.z - bugS.a.z), bugS.b.x - bugS.a.x), 0.25); HIT.bug.position.copy(p);
   }
 
