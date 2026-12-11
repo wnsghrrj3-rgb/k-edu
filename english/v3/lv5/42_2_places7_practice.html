@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<!-- ════════════════════════════════════════
+     K-edu 영어 v3 양산 · Lv5 #42-2 장소⑦ 특별한 곳 「연습」 두 판(옛이야기 곳 판 · 여행 곳 판) 열 단어 「연습」
+     베이스: Lv5 #26 · #31 · #36 V판형 연습(그림→단어 · 읽고 그림 · 듣고 그림 · ★판 잇기(옛이야기 곳 판 / 여행 곳 판) · 잇기 두 판 · 게이트①) + 미니 서사(문항 차례 = Mina 가족의 여행 사진첩 · 「Mina 가족의 여행 사진첩 n / 7」 · 밝은 색 틀 — 빛바랜 틀 0)
+     펼침 원천: handoff kedu/english/v3/lv5/42_places7_special.md
+     ════════════════════════════════════════ -->
+
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>K-edu | 영어 Lv5 — 곳 단어 7 특별한 곳 10단어 그림 · 읽고 · 듣고 · 판 · 잇기 (42-2 연습)</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   골격 = 골든 불변 / 옷 = P트랙 파랑 #1565C0
+   두 글자 한 소리(이중자음) 블록은 자음이므로 파랑 유지 — 모음만 주황
+   ============================================================ */
+:root{
+  --bg:#F0F6FE; --card:#fff;
+  --primary:#1565C0; --primary-light:#E3EEFC; --secondary:#5B8DEF;
+  --vowel:#FF8A3D; --vowel-light:#FFF1E6;
+  --green:#4CAF50; --green-light:#E8F5E9; --red:#F44336; --red-light:#FFEBEE;
+  --yellow:#FFC107; --yellow-light:#FFF8E1;
+  --text:#333; --subtext:#888; --border:#D7E4F7;
+  --shadow:0 4px 16px rgba(0,0,0,.08); --radius:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Jua',sans-serif;background:var(--bg);color:var(--text);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);flex-shrink:0;gap:8px}
+.back{font-size:18px;color:var(--subtext);text-decoration:none}
+.progress-wrap{display:flex;align-items:center;gap:8px;flex:1;margin:0 4px}
+.progress-bar{flex:1;height:10px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:99px;transition:width .5s}
+.page-info{font-size:16px;color:var(--subtext);white-space:nowrap}
+.score-badge{background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:3px 12px;font-size:18px;color:#e6a800}
+.kedu-logo{display:flex;align-items:center;gap:4px;background:var(--primary);color:#fff;border-radius:99px;padding:4px 10px;font-size:14px}
+.kedu-logo .logo-circle{width:20px;height:20px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:12px}
+.slides{flex:1;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:14px 18px;opacity:0;transform:translateX(60px);transition:all .4s cubic-bezier(.4,0,.2,1);pointer-events:none;overflow-y:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-60px)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;width:100%;max-width:560px;text-align:center}
+.slide-title{font-size:21px;color:var(--subtext);margin-bottom:8px}
+.badge{display:inline-block;background:var(--primary-light);color:var(--primary);border-radius:99px;padding:4px 14px;font-size:17px;margin-bottom:8px}
+.concept-text{font-size:24px;line-height:1.6;margin:8px 0}
+.highlight{color:var(--primary)}
+/* 표지 */
+.today-label{font-size:22px;color:var(--secondary);letter-spacing:.5px;margin:18px 0 18px}
+.today-en{font-size:42px;color:var(--primary);font-weight:bold;line-height:1.3;margin:8px 0}
+.today-ko{font-size:26px;color:#2B925E;line-height:1.4;margin:14px 0 18px}
+/* 형광 강조 */
+.hl{background:linear-gradient(transparent 58%,#FFE680 58%);background-repeat:no-repeat;background-size:0% 100%;transition:background-size .55s cubic-bezier(.4,0,.2,1) .15s;padding:0 3px;font-weight:bold;color:var(--text)}
+.slide.lit .hl{background-size:100% 100%}
+/* 탭 단계 등장 */
+.step{opacity:0;transform:translateY(34px) scale(.82);transition:opacity .26s ease,transform .42s cubic-bezier(.34,1.6,.5,1);pointer-events:none}
+.step.in{opacity:1;transform:none;pointer-events:auto}
+.concept-big{font-size:30px;line-height:1.5;margin:10px 0}
+@keyframes tapBlink{0%,100%{opacity:.4}50%{opacity:1}}
+.hl-slot{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:8px;padding:1px 8px;color:#e6a800}
+.kay-says{display:flex;align-items:center;gap:12px;background:var(--primary-light);border-radius:16px;padding:12px 16px;margin:10px 0;text-align:left}
+.kay-icon{font-size:30px;flex-shrink:0}
+.kay-text{font-size:21px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+/* 소리 블록 — 파닉스 심장 */
+.sblocks{display:flex;gap:12px;justify-content:center;align-items:center;margin:14px 0;transition:gap .5s cubic-bezier(.4,0,.2,1);flex-wrap:wrap}
+.sblocks.merged{gap:2px}
+.sblock{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:12px 18px;font-size:40px;line-height:1;cursor:pointer;box-shadow:0 4px 0 rgba(21,101,192,.25);transition:transform .12s,box-shadow .3s;position:relative}
+.sblock .sko{font-size:14px;color:var(--subtext)}
+.sblock.vowel{border-color:var(--vowel);color:var(--vowel);box-shadow:0 4px 0 rgba(255,138,61,.3)}
+.sblock:active{transform:scale(.94)}
+.sblock.singing{transform:scale(1.15);box-shadow:0 0 0 5px var(--yellow-light),0 4px 0 rgba(21,101,192,.25)}
+.sblock.isnew::after{content:'NEW';position:absolute;top:-10px;right:-6px;background:var(--red);color:#fff;font-size:11px;padding:1px 6px;border-radius:99px}
+.sblock.used{opacity:.25;pointer-events:none}
+.sblock.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+/* 소리 슬롯 */
+.sslots{display:flex;gap:10px;justify-content:center;align-items:center;margin:14px 0;flex-wrap:wrap}
+.sslot{min-width:72px;height:70px;border:3px dashed #A8C4EA;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#A8C4EA;background:#F8FBFF;padding:0 10px;transition:all .3s}
+.sslot.filled{border-style:solid;border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.sslot.filled.vslot{border-color:var(--vowel);color:var(--vowel);background:var(--vowel-light)}
+.sslot.swap{animation:swapPop .5s ease}
+@keyframes swapPop{0%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.1);background:var(--yellow-light);border-color:var(--yellow)}100%{transform:translateY(0)}}
+.word-done{font-size:34px;color:var(--primary);margin:8px 0}
+.mean{font-size:20px;color:var(--subtext)}
+.pic{font-size:80px;margin:6px 0;line-height:1}
+@keyframes popIn{0%{transform:scale(0) rotate(-15deg)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+/* 합치기 다이어그램 */
+.blend-map{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;flex-wrap:wrap}
+.bm-piece{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:12px;padding:6px 14px;font-size:28px}
+.bm-piece.v{border-color:var(--vowel);color:var(--vowel)}
+.bm-arrow{font-size:26px;color:#e6a800;font-weight:bold}
+.bm-word{background:var(--yellow-light);border:3px solid var(--yellow);color:#e6a800;border-radius:12px;padding:6px 16px;font-size:30px;font-weight:bold}
+/* 문제 */
+.question-label{display:inline-flex;gap:6px;background:var(--primary);color:#fff;border-radius:99px;padding:5px 16px;font-size:17px;margin-bottom:8px}
+.stars{color:#FCD34D}
+.question-text{font-size:23px;margin:6px 0 12px;line-height:1.5}
+.choices{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}
+.choice-btn{background:#fff;border:3px solid var(--border);border-radius:16px;padding:12px 22px;font-family:'Jua',sans-serif;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06);color:var(--text)}
+.choice-btn .ko{display:block;font-size:14px;color:var(--subtext)}
+.choice-btn.big{font-size:40px;padding:10px 22px}
+.choice-btn.correct{background:var(--green-light);border-color:var(--green);animation:cpop .4s}
+@keyframes cpop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+.choice-btn.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.listen-btn{background:var(--primary-light);border:2px solid var(--primary);border-radius:12px;padding:8px 22px;font-family:'Jua',sans-serif;font-size:22px;cursor:pointer;color:var(--primary);margin:4px 0 8px}
+.feedback{font-size:19px;margin-top:10px;min-height:34px;border-radius:12px;padding:5px 12px;line-height:1.5}
+.feedback.ok{color:var(--green);background:var(--green-light)}
+.feedback.err{color:var(--red);background:var(--red-light)}
+.combo-toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) scale(0);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:6px 20px;font-size:22px;color:#e6a800;z-index:99;transition:transform .3s}
+.combo-toast.show{transform:translateX(-50%) scale(1)}
+.result-emoji{font-size:76px;margin:8px 0;animation:bounce 1s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.result-score{font-size:30px;color:#e6a800;margin:6px 0}
+.result-stars{font-size:34px;margin:4px 0}
+.nav{display:flex;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 8px rgba(0,0,0,.06);flex-shrink:0;gap:10px}
+.nav-btn{flex:1;max-width:200px;background:var(--primary);color:#fff;border:none;border-radius:14px;padding:13px 0;font-family:'Jua',sans-serif;font-size:20px;cursor:pointer}
+.nav-btn:disabled{opacity:.3}
+.hint{font-size:16px;color:var(--subtext);margin-top:6px}
+/* ── V트랙 주황 파생 ── */
+:root{
+  --bg:#FFF6EF;
+  --primary:#FF8A3D; --primary-light:#FFF0E4; --secondary:#FFB27A;
+  --border:#F7DFCB;
+}
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*PH5CSS-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(낱말 그림 아님 · Lv5 규약 §4-9 · §9 ⑧). Lv5 공통(blocks/PH5CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  ★같은 표지 = 같은 그림 — 장면 안 자리(.vs .ph5) = Lv4 #44 끝 사진 .vs .ph444 선언 문자 그대로(값 · 차례) · 이름만 ph5(Lv4 #44 · #45 산출물은 손대지 않는다).
+  ★흐름 안 판(.ph5f — 덱 카드 · 말풍선 옆 · 보기 칸 · 세 칸 판 「지난 일」 칸) = 같은 바탕·테두리·그림자·기울기·바램(sepia) · 자리만 흐름 안.
+  ★쓰는 곳: V 뒷면 -ed 1자리 장면 · #1 · #2 숙달 말풍선 장면 · #3 끝 줄 그림 · #4 덱 「지난 일」 카드 · 분류 상자. 움직임 0(멈춘 장면 — 안의 움직임도 끔). */
+.vs .ph5{position:absolute;left:12px;top:3px;width:116px;height:56px;display:block;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.vs .ph5 *{animation:none!important}
+.ph5f{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;min-width:64px;min-height:48px;padding:4px 8px;line-height:1;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.ph5f *{animation:none!important}
+/*PH5CSS-END*/
+/*PLC542CSS-BEGIN — Lv5 #42 장소⑦ 특별한 곳 그림 · 뒷면 장면 · 그림 지도(원리 1슬 두 쪽) · 두 판(옛이야기 곳 판 / 여행 곳 판) · 여행 지도(42-3) · 대조 동그라미(42-B) · 빛바랜 사진 안 자리 · 카드 테두리 · 4파일 + 활동지 문자 단위 동일(blocks/PLC542CSS.css → sync_blocks.py 주입, 하네스 B2 · W4).
+  ★그림 = .vs 상자(Lv3 #1 VB301CSS 의 .vs·.me·.pr·.still 그대로) — CSS 여섯 신규 주인: palace 기와 궁궐(돌마당 + 처마 둘 + 빨간 기둥 + 앞 대문) · temple 산속 절(초록 산 + 기와 집 + 돌탑 + 종)
+    · pyramid 파란 하늘 아래 돌 세모(모래 언덕 0) · statue 받침돌 위 회색 돌 사람(한 팔 듦) · lighthouse 빨강 · 하양 줄무늬 탑 + 등불 + 빛줄기 둘 + 바위 + 바다 · tunnel 초록 산 + 돌 테 반원 굴(안쪽 어둠) + 철길 · castle = 🏰 한 자리.
+  ★원 칸 줄 문자 그대로(블록째 주입 0 — 이름 겹침 막기): Lv4 #27 bridge 다섯 줄 · tower 다섯 줄(.bs427 … · .tg427 …) · Lv4 #16 교문 여섯 줄(.scp 타일 · .scp .gat — 원천 Lv3 #11)
+    · Lv3 #34 PY334CSS(we34 — We 주어) · .nm542 = Lv3 #39 .nm39 값(이름만 바꿈).
+  ★움직임 — 이름 그림은 모두 멈춰 있다 · 뒷면 장면 · 빛바랜 사진 안 움직임 0 · 대조 동그라미 깜빡(.rg542) · 여행 지도 지금 칸 깜빡(.rs542.now)만 움직인다. */
+/* ── Lv4 #27 줄 문자 그대로 — bridge(하늘 + 강물 + 아치 + 다리 바닥 + 난간) ── */
+.vs .bs427{position:absolute;left:4px;top:2px;width:132px;height:40px;background:#E7F5FF;border-radius:8px 8px 0 0}
+.vs .bw427{position:absolute;left:4px;top:40px;width:132px;height:22px;background:repeating-linear-gradient(90deg,#339AF0 0 14px,#4DABF7 14px 28px);border-radius:0 0 8px 8px}
+.vs .ba427{position:absolute;left:16px;top:20px;width:108px;height:42px;border:9px solid #A0703C;border-bottom:0;border-radius:54px 54px 0 0/42px 42px 0 0;box-sizing:border-box}
+.vs .bd427{position:absolute;left:8px;top:14px;width:124px;height:7px;background:#8D6E63;border-radius:2px}
+.vs .br427{position:absolute;left:8px;top:4px;width:124px;height:10px;border-top:2px solid #8D6E63;background:repeating-linear-gradient(90deg,#8D6E63 0 2px,transparent 2px 12px);box-sizing:border-box}
+/* ── Lv4 #27 줄 문자 그대로 — tower(풀 + 돌탑 + 처마 + 빨간 뾰족 지붕 + 창) ── */
+.vs .tg427{position:absolute;left:36px;top:58px;width:68px;height:5px;background:#69DB7C;border-radius:3px}
+.vs .tb427{position:absolute;left:56px;top:18px;width:28px;height:41px;background:repeating-linear-gradient(0deg,#ADB5BD 0 1px,transparent 1px 8px),#DEE2E6;border:2px solid #868E96;box-sizing:border-box}
+.vs .tr427{position:absolute;left:51px;top:14px;width:38px;height:5px;background:#868E96;border-radius:2px}
+.vs .tt427{position:absolute;left:52px;top:0;width:36px;height:15px;background:#C92A2A;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.vs .tw427{position:absolute;left:66px;top:23px;width:8px;height:9px;background:#364FC7;border-radius:4px 4px 0 0;box-shadow:0 14px 0 #364FC7}
+/* ── Lv4 #16 줄 문자 그대로 — gate(타일 + 돌기둥 둘 + 창살 문 · 원천 Lv3 #11 교문) ── */
+.scp{position:relative;display:inline-flex;align-items:center;justify-content:center;width:80px;height:64px;border-radius:14px;background:#FFFDF9;border:2px solid #F1DFCD;box-sizing:border-box;line-height:1;vertical-align:middle;overflow:hidden;text-align:center}
+.scp .gat{position:relative;display:block;width:64px;height:50px}
+.scp .gat .pi{position:absolute;top:2px;width:10px;height:46px;background:#ADB5BD;border:2px solid #868E96;border-radius:2px;box-sizing:border-box}
+.scp .gat .pi.l{left:2px}.scp .gat .pi.r{right:2px}
+.scp .gat .pi::before{content:'';position:absolute;left:-3px;top:-4px;width:12px;height:5px;background:#868E96;border-radius:2px}
+.scp .gat .gd{position:absolute;left:12px;right:12px;top:14px;height:30px;border-top:3px solid #495057;border-bottom:3px solid #495057;background:repeating-linear-gradient(90deg,#495057 0 2px,transparent 2px 7px);box-sizing:border-box}
+/* ── 소환 그림 자리(.vs 안) ── */
+.v542-gate .scp{position:absolute;left:30px;top:0}
+/* ── Lv3 #34 PY334CSS 줄 문자 그대로 — We 주어(「나」 + 친구) ── */
+.vs .we34{position:absolute;left:0;top:28px;display:inline-flex;align-items:center;gap:1px;padding:2px 3px;border-radius:9px;background:#FFF3BF;border:2px solid #F0C419;font-style:normal;line-height:1}
+.vs .we34 .me{position:static;width:20px;height:20px;font-size:9px}
+.vs .we34 .wh{font-size:16px;font-style:normal;line-height:1}
+/* ── 이름표(Lv3 #39 .nm39 값) ── */
+.nm542{display:inline-flex;align-items:center;gap:2px;font-size:14px;line-height:1.3;font-style:normal;background:#fff;border:2px solid #FF8A3D;color:#FF8A3D;border-radius:8px;padding:0 6px;font-family:'Jua',sans-serif}
+.nm542 .dd542{font-size:16px;font-style:normal}
+.vs .nm542{position:absolute;left:2px;top:2px;font-size:11px;padding:0 4px}
+.vs .nm542 .dd542{font-size:13px}
+/* ── 바탕 — 하늘 + 풀밭(castle · statue 같은 바탕 · palace · temple · lighthouse · tunnel 은 하늘만) ── */
+.vs .ky542{position:absolute;left:4px;top:4px;width:132px;height:56px;border-radius:10px;background:#E7F5FF}
+.vs .kg542{position:absolute;left:4px;top:46px;width:132px;height:14px;border-radius:0 0 10px 10px;background:#B2F2BB}
+/* ── castle : 🏰 한 자리(실물 0회 — 이 칸이 주인 · 높은 돌벽 + 둥근 탑 + 깃발) ── */
+.v542-castle .pr.em542{left:44px;top:6px;font-size:48px;z-index:1}
+/* ── palace : 넓은 돌마당 + 빨간 기둥 + 기와 처마 둘(끝이 들림) + 앞 대문(평지 · 🏯 🏛️ 0) ── */
+.vs .py542{position:absolute;left:4px;top:44px;width:132px;height:16px;border-radius:0 0 10px 10px;background:repeating-linear-gradient(90deg,#E9ECEF 0 15px,#ADB5BD 15px 16px),#E9ECEF}
+.vs .pb542{position:absolute;left:30px;top:27px;width:80px;height:17px;background:repeating-linear-gradient(90deg,#C92A2A 0 4px,#FFF3BF 4px 16px)}
+.vs .pe542{position:absolute;background:repeating-linear-gradient(90deg,#343A40 0 3px,#495057 3px 6px);clip-path:polygon(0 100%,10% 0,90% 0,100% 100%,92% 75%,8% 75%)}
+.vs .pe542.a{left:20px;top:17px;width:100px;height:12px}
+.vs .pu542{position:absolute;left:46px;top:12px;width:48px;height:6px;background:repeating-linear-gradient(90deg,#C92A2A 0 3px,#FFF3BF 3px 10px)}
+.vs .pe542.b{left:38px;top:3px;width:64px;height:11px}
+.vs .pg542{position:absolute;left:62px;top:47px;width:16px;height:12px;background:#C92A2A;border-radius:3px 3px 0 0;box-shadow:inset 0 0 0 2px #862E2E}
+.vs .pg542::before{content:'';position:absolute;left:-4px;top:-4px;width:24px;height:4px;background:#343A40;border-radius:2px}
+/* ── temple : 초록 산 + 돌탑 + 작은 기와 집 + 종(불상 0 · 종교 장면 0) ── */
+.vs .tn542{position:absolute;left:4px;top:12px;width:132px;height:48px;border-radius:0 0 10px 10px;background:#8CE99A;clip-path:polygon(0 100%,0 55%,22% 20%,40% 45%,62% 0,100% 50%,100% 100%)}
+.vs .tp542{position:absolute;left:24px;top:22px;width:16px;height:30px;background:repeating-linear-gradient(0deg,#868E96 0 2px,#CED4DA 2px 7px);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%)}
+.vs .tb542{position:absolute;left:62px;top:38px;width:40px;height:14px;background:repeating-linear-gradient(90deg,#A61E1E 0 3px,#FFE8CC 3px 10px)}
+.vs .th542{position:absolute;left:54px;top:29px;width:56px;height:10px;background:repeating-linear-gradient(90deg,#343A40 0 3px,#495057 3px 6px);clip-path:polygon(0 100%,10% 0,90% 0,100% 100%,92% 75%,8% 75%)}
+.vs .tq542{position:absolute;left:112px;top:30px;width:16px;height:3px;background:#A9683A}
+.vs .tl542{position:absolute;left:114px;top:33px;width:12px;height:13px;background:#E8590C;border-radius:6px 6px 3px 3px;box-shadow:inset 0 -3px 0 #A63F04}
+/* ── pyramid : 파란 하늘 + 돌 세모 하나(돌 켜 무늬 · 그늘 한쪽 · 🏜️ 0 · 모래 언덕 0) ── */
+.vs .ys542{position:absolute;left:4px;top:4px;width:132px;height:56px;border-radius:10px;background:linear-gradient(#74C0FC,#D0EBFF)}
+.vs .yp542{position:absolute;left:28px;top:8px;width:84px;height:52px;background:repeating-linear-gradient(0deg,#B08D57 0 2px,#DCC08F 2px 9px);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.vs .yq542{position:absolute;left:28px;top:8px;width:84px;height:52px;background:rgba(73,52,20,.22);clip-path:polygon(50% 0,100% 100%,62% 100%)}
+/* ── statue : 받침돌 + 돌 사람(다리 · 몸 · 든 팔 · 머리 — 모두 회색 돌빛 · 🗽 🗿 0) ── */
+.vs .up542{position:absolute;left:54px;top:42px;width:32px;height:16px;background:#CED4DA;border:2px solid #868E96;box-sizing:border-box;border-radius:2px}
+.vs .ul542{position:absolute;left:63px;top:32px;width:14px;height:10px;background:linear-gradient(90deg,#868E96 0 5px,transparent 5px 9px,#868E96 9px)}
+.vs .ub542{position:absolute;left:62px;top:16px;width:16px;height:17px;border-radius:5px 5px 2px 2px;background:#868E96}
+.vs .ua542{position:absolute;left:76px;top:5px;width:4px;height:14px;border-radius:2px;background:#868E96;transform:rotate(20deg)}
+.vs .uh542{position:absolute;left:64px;top:5px;width:12px;height:12px;border-radius:50%;background:#868E96}
+/* ── lighthouse : 바다 + 빛줄기 둘 + 바위 + 빨강 · 하양 줄무늬 탑 + 등불 + 빨간 꼭대기(🗼 0 · light 조각 0) ── */
+.vs .lw542{position:absolute;left:4px;top:46px;width:132px;height:14px;border-radius:0 0 10px 10px;background:repeating-linear-gradient(90deg,#339AF0 0 12px,#4DABF7 12px 24px)}
+.vs .lb542{position:absolute;top:4px;width:40px;height:14px;background:linear-gradient(90deg,rgba(255,212,59,0),rgba(255,212,59,.95));clip-path:polygon(0 0,100% 35%,100% 65%,0 100%)}
+.vs .lb542.l{left:21px}
+.vs .lb542.r{left:79px;transform:scaleX(-1)}
+.vs .lr542{position:absolute;left:38px;top:42px;width:64px;height:18px;border-radius:50% 50% 6px 6px;background:#868E96}
+.vs .lt542{position:absolute;left:60px;top:15px;width:20px;height:32px;background:repeating-linear-gradient(0deg,#E03131 0 6px,#fff 6px 12px);clip-path:polygon(22% 0,78% 0,100% 100%,0 100%)}
+.vs .ll542{position:absolute;left:61px;top:7px;width:18px;height:9px;background:#FFE066;border:2px solid #495057;box-sizing:border-box}
+.vs .lc542{position:absolute;left:60px;top:1px;width:20px;height:7px;background:#C92A2A;clip-path:polygon(50% 0,100% 100%,0 100%)}
+/* ── tunnel : 초록 산 + 돌 테 반원 굴(안쪽 어둠) + 굴로 들어가는 철길(🕳️ 0) ── */
+.vs .nh542{position:absolute;left:4px;top:6px;width:132px;height:54px;border-radius:0 0 10px 10px;background:#8CE99A;clip-path:polygon(0 100%,0 50%,25% 8%,50% 0,75% 8%,100% 50%,100% 100%)}
+.vs .no542{position:absolute;left:50px;top:28px;width:40px;height:32px;border-radius:20px 20px 0 0;background:#212529;border:4px solid #ADB5BD;border-bottom:0;box-sizing:border-box}
+.vs .nr542{position:absolute;left:4px;top:56px;width:132px;height:4px;background:repeating-linear-gradient(90deg,#868E96 0 3px,transparent 3px 8px);border-top:2px solid #495057;box-sizing:border-box}
+/* ── 뒷면 장면 — 그림 제자리 + 주어 · 인물 개그 소품(움직임 0) ── */
+.sc542 .hl542{position:absolute;left:20px;top:34px;width:100px;height:26px;border-radius:50px 50px 0 0;background:#8CE99A}
+.sc542.v542-castle .pr.em542{left:50px;top:0;font-size:36px}
+.sc542 .pg542{transform:scale(1.35);transform-origin:50% 100%}
+.sc542 .pr.bd542{left:96px;top:6px;font-size:13px}
+.sc542 .pr.mn542{left:8px;top:34px;font-size:20px}
+.sc542 .pr.mg542{left:26px;top:38px;font-size:12px}
+.sc542 .pr.an542{left:38px;top:50px;font-size:9px}
+.sc542 .pr.tr542{left:10px;top:24px;font-size:24px}
+.sc542 .pr.ay542{left:96px;top:30px;font-size:20px}
+.sc542 .aa542{position:absolute;left:112px;top:22px;width:3px;height:12px;border-radius:2px;background:#F1C27D;transform:rotate(20deg)}
+.sc542.v542-statue .nm542,.sc542.v542-lighthouse .nm542{left:auto;right:0;top:2px}
+.sc542 .pr.sm542{left:100px;top:28px;font-size:18px}
+.sc542 .pr.uu542{left:62px;top:-6px;font-size:16px}
+.sc542 .pr.rt542{left:22px;top:32px;font-size:24px}
+.sc542 .pr.bf542{left:28px;top:22px;font-size:12px}
+.sc542.v542-tower{background:linear-gradient(#D0EBFF,#E7F5FF);border-radius:10px}
+.sc542 .cl542{position:absolute;left:24px;top:10px;width:24px;height:9px;background:#fff;border-radius:8px;box-shadow:8px -4px 0 1px #fff}
+.sc542 .cl542.c2{left:96px;top:20px}
+.sc542 .pr.bt542{left:96px;top:40px;font-size:14px}
+.sc542.v542-gate .scp{left:70px}
+.sc542.v542-gate .we34{left:6px;top:30px}
+/* ★castle 뒷면 둘째 장 — 빛바랜 사진 안(PH5 .ph5 116×56) : 언덕 위 성(줄인 그림) + 아래서 올려다보는 우리(We) · 움직임 0 */
+.ps542 .ph5 .pi542{position:absolute;left:0;top:-2px;width:140px;height:64px;transform:scale(.8);transform-origin:0 0}
+.ps542 .ph5 .we34{left:72px;top:28px}
+/* ── 그림 지도(원리 1슬) — 왼쪽 옛이야기 마을(보라) · 오른쪽 여행 길(하늘 + 바다) · 반쪽 이름 = 머리 ── */
+.fm542{display:flex;gap:6px;width:min(340px,100%);margin:6px auto;box-sizing:border-box}
+.fh542{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0;border-radius:14px;padding:3px 4px 8px;border:3px solid transparent;box-sizing:border-box}
+.fh542.h-old{background:linear-gradient(#F3F0FF,#E5DBFF);border-color:#B197FC}
+.fh542.h-trip{background:linear-gradient(#E7F5FF 0 72%,#A5D8FF 72%);border-color:#74C0FC}
+.fn542{font-size:13px;line-height:1.2;color:#495057;font-family:'Jua',sans-serif;text-align:left;padding-left:2px}
+.fc542{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;justify-items:center}
+/* ── 두 판 — 옛이야기 곳 판(보라) / 여행 곳 판(하늘) · 다섯씩 3열 두 줄 · 판 이름 = 띠 머리 ── */
+.fb542{display:flex;flex-direction:column;gap:6px;width:min(360px,100%);margin:8px auto;box-sizing:border-box}
+.fbr542{display:flex;flex-direction:column;align-items:stretch;gap:3px;border-radius:14px;padding:4px 6px 8px;border:3px solid transparent;box-sizing:border-box}
+.fbr542.b-old{background:#F3F0FF;border-color:#B197FC}
+.fbr542.b-trip{background:#E7F5FF;border-color:#74C0FC}
+.fbn542{font-size:13px;line-height:1.2;color:#495057;font-family:'Jua',sans-serif;text-align:left;padding-left:2px}
+.fbc542{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;justify-items:center}
+.fm542 .spot,.fb542 .spot{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:70px;min-height:52px;line-height:0;cursor:pointer;border-radius:3px;box-sizing:border-box;background:rgba(255,255,255,.85);border:2px dashed #ADB5BD;padding:2px}
+.fm542 .spot .tag,.fb542 .spot .tag{display:none;position:absolute;left:50%;bottom:-.75em;transform:translateX(-50%);font-size:12px;background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;padding:0 4px;white-space:nowrap;font-family:'Jua',sans-serif;line-height:1.2;z-index:4}
+.fm542 .spot.lit,.fb542 .spot.found{border:3px solid var(--green);background:rgba(235,251,238,.95)}
+.fm542 .spot.lit .tag,.fb542 .spot.found .tag{display:block}
+.fb542 .spot.now{border:3px solid var(--yellow);background:var(--yellow-light);animation:tapBlink 1.1s infinite}
+.fb542 .spot.bad{border:3px solid var(--red);animation:shake .4s}
+.fb542.all .fbr542{box-shadow:0 0 0 2px #B2F2BB}
+/* ── 여행 지도(42-3) — 길 장면(곳 그림 + 🚆 + 화살표 — 위로 · 안으로 · 쪽으로) · 철길 위 네 칸(지금 칸 깜빡 · 다 지으면 그 곳 그림) ── */
+.tv542 .pr.tk542{font-size:20px;z-index:2}
+.tv542.io-on .pr.tk542{left:58px;top:-4px}
+.tv542.io-on .ar542{left:24px;top:6px;width:28px}
+.tv542.io-in .pr.tk542{left:12px;top:36px}
+.tv542.io-in .ar542{left:34px;top:46px;width:18px}
+.tv542.io-to .pr.tk542{left:2px;top:38px}
+.tv542.io-to .ar542{left:24px;top:48px;width:22px}
+.vs .ar542{position:absolute;height:3px;background:#7048E8;border-radius:2px;z-index:2}
+.vs .ar542::after{content:'';position:absolute;right:-7px;top:-4px;border-left:8px solid #7048E8;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent}
+.tv542 .pr.mx542{left:100px;top:30px;font-size:20px;z-index:2}
+.tv542 .pr.ck542{left:92px;top:44px;font-size:14px;z-index:2}
+.rl542{position:relative;display:flex;justify-content:space-between;align-items:center;width:min(340px,100%);height:66px;margin:4px auto;padding:0 6px;box-sizing:border-box}
+.rl542 .rk542{position:absolute;left:10px;right:10px;top:50%;height:8px;margin-top:-4px;background:repeating-linear-gradient(90deg,#868E96 0 3px,transparent 3px 9px);border-top:2px solid #495057;border-bottom:2px solid #495057;box-sizing:border-box}
+.rl542 .rs542{position:relative;display:inline-flex;align-items:center;justify-content:center;width:72px;height:56px;border:3px dashed #ADB5BD;border-radius:10px;background:#fff;box-sizing:border-box;line-height:0;z-index:1}
+.rl542 .rs542 .rn542{position:absolute;left:-6px;top:-8px;font-size:11px;line-height:1.3;background:#7048E8;color:#fff;border-radius:99px;padding:0 5px;z-index:2}
+.rl542 .rs542.now{border:3px solid var(--yellow);background:var(--yellow-light);animation:tapBlink 1.1s infinite}
+.rl542 .rs542.ok{border:3px solid var(--green);background:rgba(235,251,238,.95)}
+/* ── 보충 대조 — 가르는 소품에 동그라미(1.25배 그림 위 · 깜빡) ── */
+.rw542{position:relative;display:inline-block;line-height:0}
+.rw542 .rg542{position:absolute;border:3px solid #F59F00;border-radius:50%;box-sizing:border-box;pointer-events:none;animation:tapBlink 1.1s infinite}
+/* ── 카드 테두리 — 열 장 전부 이름(사각 · Lv3 #38 값 3px) ── */
+.wcard.sq542,.fcard.sq542,.vw.sq542,.pcol.sq542{border-radius:3px}
+/* 세로 넘침 — 긴 슬은 위에서부터(Lv4 #41 · #44 · #45 · 12-08 공용 틀) */
+.slide{justify-content:safe center}
+/*PLC542CSS-END*/
+.tw{display:inline-block;letter-spacing:1px;color:var(--primary)}
+.wcards{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.wcard{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;
+       padding:6px 10px;font-size:22px;cursor:pointer;box-shadow:0 4px 0 rgba(255,138,61,.25);
+       transition:transform .1s;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:76px}
+.wcard .fe{display:flex;align-items:center}
+.wcard .ko{display:block;font-size:12px;color:var(--subtext)}
+.wcard.used{opacity:.35;pointer-events:none}
+.wcard.wrong{border-color:var(--red);background:var(--red-light);animation:shake .4s}
+.demo-pick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.demo-pick .dp{border:3px solid var(--border);border-radius:14px;padding:6px 8px;background:#fff;transition:all .35s;line-height:0}
+.demo-pick .dp.hit{border-color:var(--green);background:var(--green-light);transform:scale(1.08)}
+/* 미니 서사 — 여행 사진첩 장 표시 = 밝은 색 틀(하늘 테두리 · 흰 바탕 · ★빛바랜 틀 0 — 지난 일 표지와 섞이지 않게) */
+.story.al542{display:inline-block;font-size:14px;color:#1971C2;background:#fff;border:3px solid #74C0FC;border-radius:10px;padding:1px 10px;margin-bottom:4px;box-shadow:3px 3px 0 #D0EBFF}
+.qpic{margin:8px 0;height:96px;display:flex;align-items:center;justify-content:center}
+.choice-btn.pic-btn{padding:8px 10px;line-height:1}
+/* 판 잇기 — 두 판 단추(옛이야기 곳 판 · 여행 곳 판 — 판 띠 색 그대로) */
+.choice-btn.zbtn{min-width:120px;font-size:18px}
+.choice-btn.zbtn.b-old{background:#F3F0FF}
+.choice-btn.zbtn.b-trip{background:#E7F5FF}
+/* 그림 잇기 — 그림 칸 고정(위) + 섞인 단어 카드(아래), 왼쪽 칸부터(Lv2 buildDay 판형) */
+.dslots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0;position:relative}
+.dslot{display:flex;flex-direction:column;align-items:center;gap:2px;border:3px dashed #F0C9A6;border-radius:14px;padding:7px 4px;background:#FFFBF7;transition:all .3s;position:relative}
+.dslot .dn{position:absolute;top:-9px;left:-5px;background:var(--primary);color:#fff;font-size:11px;border-radius:99px;padding:0 6px}
+.dslot .mfe{display:flex;align-items:center}
+.dslot .mword{font-size:19px;color:#C9B39C}
+.dslot.now{border-color:var(--yellow);background:var(--yellow-light);animation:tapBlink 1.1s infinite}
+.dslot.filled{border-style:solid;border-color:var(--green);background:var(--green-light)}
+.dslot.filled .mword{color:var(--green)}
+</style>
+  <script src="/kedu_gate.js"></script>
+<script src="/kedu_boxbar.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="../index.html">🪜</a>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="page-info" id="pageInfo">1 / 13</span>
+  </div>
+  <div class="score-badge">⭐ <span id="scoreVal">0</span></div>
+  <div class="kedu-logo"><div class="logo-circle">K</div>영어</div>
+</div>
+<div class="combo-toast" id="comboToast"></div>
+
+<div class="slides" id="slidesContainer">
+  <!-- ━━━ S0 표지 ━━━ -->
+  <div class="slide active" data-steps>
+    <div class="card">
+      <div class="badge step">영어 Lv5 · 곳 단어 7 특별한 곳 42-2</div>
+      <div class="today-label step">연습 🎯</div>
+      <div class="today-en step">Mina 가족의 여행 사진첩<br>읽고, 듣고, 이어요</div>
+      <div class="today-ko step">특별한 곳 열 단어의 <span class="today-blank">뜻</span>을 손에 붙여요</div>
+    </div>
+  </div>
+
+  <!-- ━━━ S1 소환 — 10장 ━━━ -->
+  <div class="slide" data-steps>
+    <div class="card">
+      <div class="slide-title step">🔊 오늘의 열 단어 — 눌러서 다시 들어 봐</div>
+      <div class="wcards step" id="recall"></div>
+      <div class="kay-says step">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">헷갈리기 쉬운 짝 —<br><b>castle</b> ↔ <b>palace</b> · <b>bridge</b> ↔ <b>tunnel</b> · <b>tower</b> ↔ <b>lighthouse</b> · <b>temple</b> ↔ <b>pyramid</b> · <b>gate</b> ↔ <b>statue</b><br>돌벽에 둥근 탑은 <span class="hl">castle</span>, 기와 지붕에 넓은 마당은 <span class="hl">palace</span>!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━ S2 시범 — 소리 듣고 그림 찾기 (★castle ↔ palace) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">✨ 먼저 보여줄게 — 듣고 그림 찾기</div>
+      <div class="demo-pick" id="demoPick"></div>
+      <button class="listen-btn" id="demoBtn">▶ 시범 보기</button>
+      <div class="concept-text" id="demoMean" style="font-size:20px;color:var(--subtext)">소리를 듣고 → 그 뜻의 그림을 골라요.</div>
+      <div class="kay-says" id="demoKay" style="display:none">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">둘 다 옛이야기 곳 — <b>돌벽과 둥근 탑</b>이면 castle, <b>기와 지붕과 넓은 마당</b>이면 palace!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━ S3 그림 → 단어 ① bridge (사진첩 1 · ★tunnel) ━━━ -->
+  <div class="slide" data-correct="1" data-score="10" data-word="bridge" data-concept="vocab.meaning">
+    <div class="card">
+      <div class="story al542">Mina 가족의 여행 사진첩 1 / 7</div>
+      <div class="question-label">문제 1 <span class="stars">⭐</span></div>
+      <div class="question-text">이 그림에 맞는 단어는?</div>
+      <div class="qpic" id="q3pic"></div>
+      <div class="choices">
+        <button class="choice-btn" onclick="answer(this,0)">tunnel</button>
+        <button class="choice-btn" onclick="answer(this,1)">bridge</button>
+        <button class="choice-btn" onclick="answer(this,2)">tower</button>
+      </div>
+      <div class="feedback" id="fb3"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S4 읽고 그림 ① tunnel (사진첩 2 · ★bridge) ━━━ -->
+  <div class="slide" data-correct="2" data-score="10" data-word="tunnel" data-concept="vocab.meaning">
+    <div class="card">
+      <div class="story al542">Mina 가족의 여행 사진첩 2 / 7</div>
+      <div class="question-label">문제 2 <span class="stars">⭐</span></div>
+      <div class="question-text">이 단어의 그림은?</div>
+      <div class="today-en" style="font-size:44px">tunnel</div>
+      <div class="choices" id="ch4"></div>
+      <div class="feedback" id="fb4"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S5 듣고 그림 ① lighthouse (사진첩 3 · ★tower) ━━━ -->
+  <div class="slide" data-correct="0" data-score="10" data-word="lighthouse" data-concept="vocab.meaning">
+    <div class="card">
+      <div class="story al542">Mina 가족의 여행 사진첩 3 / 7</div>
+      <div class="question-label">문제 3 <span class="stars">⭐</span></div>
+      <div class="question-text">듣고 맞는 그림을 골라요!</div>
+      <button class="listen-btn big" id="lb5">🔊 다시 듣기</button>
+      <div class="choices" id="ch5"></div>
+      <div class="feedback" id="fb5"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S6 읽고 그림 ② castle (사진첩 4 · ★palace) ━━━ -->
+  <div class="slide" data-correct="1" data-score="10" data-word="castle" data-concept="vocab.meaning">
+    <div class="card">
+      <div class="story al542">Mina 가족의 여행 사진첩 4 / 7</div>
+      <div class="question-label">문제 4 <span class="stars">⭐</span></div>
+      <div class="question-text">이 단어의 그림은?</div>
+      <div class="today-en" style="font-size:44px">castle</div>
+      <div class="choices" id="ch6"></div>
+      <div class="feedback" id="fb6"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S7 듣고 그림 ② palace (사진첩 5 · ★castle) ━━━ -->
+  <div class="slide" data-correct="2" data-score="10" data-word="palace" data-concept="vocab.meaning">
+    <div class="card">
+      <div class="story al542">Mina 가족의 여행 사진첩 5 / 7</div>
+      <div class="question-label">문제 5 <span class="stars">⭐</span></div>
+      <div class="question-text">듣고 맞는 그림을 골라요!</div>
+      <button class="listen-btn big" id="lb7">🔊 다시 듣기</button>
+      <div class="choices" id="ch7"></div>
+      <div class="feedback" id="fb7"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S8 그림 → 단어 ② 넷 중 gate (사진첩 6 · ★statue) ━━━ -->
+  <div class="slide" data-correct="0" data-score="15" data-word="gate" data-concept="vocab.meaning">
+    <div class="card">
+      <div class="story al542">Mina 가족의 여행 사진첩 6 / 7</div>
+      <div class="question-label">확인 문제 <span class="stars">⭐⭐</span></div>
+      <div class="question-text">이번엔 넷 중에서 — 이 그림에 맞는 단어는?</div>
+      <div class="qpic" id="q8pic"></div>
+      <div class="choices">
+        <button class="choice-btn" onclick="answer(this,0)">gate</button>
+        <button class="choice-btn" onclick="answer(this,1)">statue</button>
+        <button class="choice-btn" onclick="answer(this,2)">temple</button>
+        <button class="choice-btn" onclick="answer(this,3)">palace</button>
+      </div>
+      <div class="feedback" id="fb8"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S9 판 잇기 — pyramid 는 어느 판? (여행 곳 판 — 여행에서 보는 곳) ━━━ -->
+  <div class="slide" data-correct="1" data-score="10" data-word="pyramid" data-concept="vocab.meaning">
+    <div class="card">
+      <div class="story al542">Mina 가족의 여행 사진첩 7 / 7</div>
+      <div class="question-label">문제 7 <span class="stars">⭐</span></div>
+      <div class="question-text">이 단어는 두 판 중 어디에?</div>
+      <div class="today-en" style="font-size:44px">pyramid</div>
+      <div class="choices">
+        <button class="choice-btn zbtn b-old" onclick="answer(this,0)">옛이야기 곳 판</button>
+        <button class="choice-btn zbtn b-trip" onclick="answer(this,1)">여행 곳 판</button>
+      </div>
+      <div class="feedback" id="fb9"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S10 그림 잇기 ① 앞 다섯(castle · palace · temple · pyramid · statue) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🔄 그림 잇기 ① — <b>1번 칸</b>부터 맞는 단어를 꽂아요!</div>
+      <div class="dslots" id="d1slots"></div>
+      <div class="wcards" id="d1cards"></div>
+      <div class="feedback" id="fb10"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S11 그림 잇기 ② 뒤 다섯(lighthouse · tunnel · tower · bridge · gate) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🔄 그림 잇기 ② — <b>6번 칸</b>부터 이어서!</div>
+      <div class="dslots" id="d2slots"></div>
+      <div class="wcards" id="d2cards"></div>
+      <div class="feedback" id="fb11"></div>
+    </div>
+  </div>
+  <!-- ━━━ S12 결과 — 게이트① ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <div style="font-size:26px" id="resultTitle">연습 끝!</div>
+      <div class="result-score">⭐ <span id="finalScore">0</span>점</div>
+      <div class="result-stars" id="resultStars">⭐⭐⭐</div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text" id="gateText">채점 중…</div>
+      </div>
+      <button class="nav-btn" id="gateBtn" style="margin-top:10px">▶ 다음</button>
+      <button class="nav-btn" style="margin-top:10px;background:var(--secondary)" onclick="location.href='../index.html'">🪜 사다리로</button>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="prevSlide()" disabled>◀ 이전</button>
+  <button class="nav-btn" id="nextBtn" onclick="nextSlide()">다음 ▶</button>
+</div>
+
+<script src="../engine/k-tts.js"></script>
+<script src="../engine/k-collection.js"></script>
+<script src="../engine/k-diagnosis.js"></script>
+<script>
+let currentSlide=0,score=0,combo=0,answered={},unlocked=false,justUnlocked=false;
+const TOTAL=13;
+let audioCtx=null;
+function getCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(f,t,d,g=.3){getCtx();audioCtx.resume().then(()=>{const o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.connect(gn);gn.connect(audioCtx.destination);o.type=t;o.frequency.value=f;gn.gain.setValueAtTime(g,audioCtx.currentTime);gn.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.start();o.stop(audioCtx.currentTime+d);});}
+function playCorrect(){[523,659,784].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',.25),i*80));}
+function playWrong(){window.__wrongAt=Date.now();clearTimeout(window.__clk);/* 오답에는 소리를 내지 않는다 — 같은 손짓의 탭 소리도 끈다 · 흔들림과 피드백 글만(2026-12-08) */}
+function playClick(){clearTimeout(window.__clk);window.__clk=setTimeout(()=>{if(Date.now()-(window.__wrongAt||0)>60)playTone(880,'sine',.08,.2);},0);}
+document.body.addEventListener('pointerdown',()=>{if(!unlocked){KTTS.unlock();unlocked=true;justUnlocked=true;setTimeout(()=>justUnlocked=false,350);
+  const cur=document.querySelectorAll('.slide')[currentSlide];
+  const last=cur&&cur.querySelectorAll('.step.in');
+  if(last&&last.length){speakStep(last[last.length-1]);}
+}},{once:true});
+
+/* ── 탭 기반 단계 등장 (자동 흐름 ❌) ── */
+let stepState={};
+function setupSlide(slide,idx){
+  slide.classList.add('lit');
+  const steps=slide.querySelectorAll('.step');
+  if(!steps.length)return;
+  if(stepState[idx]===undefined){
+    steps.forEach(s=>s.classList.remove('in'));
+    steps[0].classList.add('in');stepState[idx]=1;
+    speakStep(steps[0]);
+  }else{
+    steps.forEach(s=>s.classList.add('in'));stepState[idx]=steps.length;
+  }
+}
+function speakStep(el){
+  if(!unlocked||!el)return;
+  if(el.dataset.sound)KTTS.sound(el.dataset.sound);
+  else if(el.dataset.speakWord)KTTS.word(el.dataset.speakWord);
+  else if(el.dataset.speak)KTTS.sentence(el.dataset.speak);
+}
+function advanceStep(slide,idx){
+  const steps=[...slide.querySelectorAll('.step')];
+  if(stepState[idx]<steps.length){
+    const el=steps[stepState[idx]];
+    el.classList.add('in');playClick();speakStep(el);
+    stepState[idx]++;
+    return true;
+  }
+  return false;
+}
+function goSlide(n){
+  const sl=document.querySelectorAll('.slide');KTTS.stop();
+  sl[currentSlide].classList.remove('active');sl[currentSlide].classList.add('out');
+  setTimeout(()=>sl.forEach(s=>s.classList.remove('out')),400);
+  currentSlide=n;sl[n].classList.add('active');updateUI();
+  setupSlide(sl[n],n);
+}
+function nextSlide(){
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  if(slide.hasAttribute('data-steps')&&advanceStep(slide,currentSlide))return;
+  if(currentSlide<TOTAL-1)goSlide(currentSlide+1);
+}
+function prevSlide(){if(currentSlide>0)goSlide(currentSlide-1);}
+function updateUI(){
+  document.getElementById('progressFill').style.width=(currentSlide/(TOTAL-1)*100)+'%';
+  document.getElementById('pageInfo').textContent=(currentSlide+1)+' / '+TOTAL;
+  document.getElementById('prevBtn').disabled=currentSlide===0;
+  document.getElementById('nextBtn').disabled=currentSlide===TOTAL-1;
+  document.getElementById('scoreVal').textContent=score;
+  if(currentSlide===TOTAL-1)finish();
+}
+function addScore(p){
+  const bonus=combo>=3?Math.floor(p*.5):0;
+  score+=p+bonus;combo++;
+  document.getElementById('scoreVal').textContent=score;
+  if(combo>=2){const t=document.getElementById('comboToast');t.textContent='🔥 '+combo+' 콤보!';t.classList.add('show');clearTimeout(addScore._t);addScore._t=setTimeout(()=>t.classList.remove('show'),1400);}
+}
+function setFB(id,msg,ok){const el=document.getElementById(id);if(el){el.innerHTML=msg;el.className='feedback '+(ok?'ok':'err');}}
+
+const OK_MSGS=['✅ 정답! +{p}점','🎯 바로 그거야! +{p}점','✨ 소리 박사인데? +{p}점'];
+const SAM_MSGS=['🙋 Sam: "나도 그거 골랐는데…" 다시 들어 봐!','🙋 Sam: "내가 맞다니까!" …아니래. 한 번 더!','🤔 Sam이 또 헷갈리게 했구나 — 소리를 잘 듣고 다시!'];
+function okMsg(p){return OK_MSGS[Math.floor(Math.random()*OK_MSGS.length)].replace('{p}',p);}
+function samMsg(){return SAM_MSGS[Math.floor(Math.random()*SAM_MSGS.length)];}
+/*PH5-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(Lv5 규약 §4-9 · §9 ⑧ — Lv4 #44 PSG444 PHOTO 판형 · 이름만 5). Lv5 공통(blocks/PH5.js → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  PHOTO5(h) = 장면(.vs) 안 — Lv4 #44 끝 사진 자리 · 크기 그대로(CSS .vs .ph5) · PHOTO5F(h) = 흐름 안(덱 카드 · 말풍선 옆 · 보기 칸 — CSS .ph5f).
+  ★-ed 낱말 그림이 아니다 — 같은 사람의 「날마다」 짝은 DAY5 요일 띠(같은 그림 일곱 칸) · 「지금」 은 움직이는 장면 그대로(#4 세 칸 판). 근거 그림 · 정답 단서로 쓰는 문항은 V 숙달 grammar.past 1문항(시간 단서 — 규약 §6)뿐. */
+const PHOTO5=h=>'<b class="ph5">'+h+'</b>';
+const PHOTO5F=h=>'<b class="ph5f">'+h+'</b>';
+/*PH5-END*/
+/*PLC542-BEGIN — Lv5 #42 장소⑦ 특별한 곳 재료(펼침 lv5/42_places7_special.md) · 4파일 + 활동지 문자 단위 동일(blocks/PLC542.js → sync_blocks.py 주입, 하네스 smoke_en_v3_lv5_42 B2).
+  ★좌표 = 옛이야기와 여행에서 만나는 특별한 곳 잠금 → #43 기차와 배(tunnel · lighthouse = 지문 신출 · bridge 재등장) · #47 옛이야기④(castle · palace · tower · gate) · #49 장소 종합 · #53 합류의 연료.
+    장소 사슬 #5 → #14 → #20 → #26 → #31 → #36 → #42 일곱째 고리 — 이름난 곳 · 오래된 곳.
+  ★원리 = 「특별한 곳 — 옛이야기 속 곳 · 여행에서 보는 곳.」 원리 1슬 그림 지도 한 장(왼쪽 옛이야기 마을 castle · palace · temple · gate · tower / 오른쪽 여행 길 lighthouse · tunnel · bridge · pyramid · statue
+    · 짚으면 그곳이 커지며 It is a ___. 낭독 · 설명 0 · 문항 0) + 두 판(짚는 차례 고정 — 옛이야기 곳 판 castle → palace → tower → gate → temple / 여행 곳 판 lighthouse → bridge → tunnel → pyramid → statue · 펼침 두 판 줄 차례 그대로).
+  ★배지 = 실물 대조(Lv1~Lv4 · 앞 Lv5 실물 html — castle · palace · temple · pyramid · statue · lighthouse · tunnel 화면 낱말 0 = 오늘 처음 일곱 · 일곱 다 회색 통째로):
+    · 한 줄 셋 — palace + 「ice 의 부드러운 c」(Lv4 #12 소리 포인트 부드러운 c · ice = Lv4 #11 실물) · temple + 「table 과 같은 끝」(table = Lv4 #34 실물 · 펼침 「table 의 le」 → 「table 과 같은 끝」 판정 — le 홀로 = 대장 · 실물 밖 조각 · 짚기는 temp·le ↔ tab·le 형광) · tunnel + 「같은 글자 둘 = 소리 하나」(Lv4 #2 grass ss · Lv5 #26 ladder dd 판형).
+    · 통째로 넷 — castle(t 숨음 · 짚기 0) · pyramid(y /이/ · 짚기 0) · statue · ★lighthouse 「통째로 — 긴 이름 하나」(light 조각 0 — Lv4 light 제외 판정 그대로 · house 조각도 짚지 않음).
+    · ★tower 회색 「Lv4 #27」(실물 b:'whole') · bridge 회색 「Lv4 #27」(실물 b:'whole') · gate 초록 「Lv2 #11 · Lv3 #11」(Lv4 #16 실물 b:'old' f 값 그대로 — 펼침 「Lv3 #11 · Lv4 #16」 정정 · 꼬리표 = 실물 f 값) — 소환 셋(상한).
+    · cave(Lv4 #17)는 #20 소환 몫 — 이 칸 카드 0.
+  ★그림 = .vs 상자(Lv3 #1 VB301CSS 의 .vs·.me·.pr·.still) — ★그림 주인 일곱 신규: castle 🏰(실물 0회 — 이 칸이 주인) · palace 기와 궁궐(넓은 돌마당 + 기와 처마 둘 + 빨간 기둥 + 앞 대문 · 평지)
+      · temple 산속 절(초록 산 + 작은 기와 집 + 돌탑 + 종 · 불상 0) · pyramid 파란 하늘 아래 돌 세모 하나(사막 언덕 0) · statue 받침돌 위 회색 돌 사람(한 팔 듦)
+      · lighthouse 빨강 · 하양 줄무늬 탑 + 등불 + 빛줄기 둘 + 바위 + 바다 · tunnel 초록 산을 뚫은 반원 굴(안쪽 어둠 · 돌 테) + 굴로 들어가는 철길.
+    + 소환 셋 = 원 칸 그림 문자 그대로(tower = Lv4 #27 VSIN.tower 돌탑 + 빨간 뾰족 지붕 · bridge = Lv4 #27 VSIN.bridge 강 위 아치 · gate = Lv4 #16 GATEPIC 돌기둥 + 창살).
+    · 🏛️ 🏯 🗽 🗿 🏜️ 🗼 🕳️ 0(새 주인 일곱 = 🏰 + CSS 여섯) · 🚆 = train(Lv5 #11) 소품만(뒷면 · 숙달 여행 지도) · ☂️ = umbrella(Lv4 #13) 소품 · 🐜 ant · 🔍 · 🌳 tree · ⛵ boat · 🎂 cake = 실물 주인 소품.
+  ★뒷면 문장 = 펼침 그대로(평서 · has · into · on) — is on(castle · temple · lighthouse) · has(palace · bridge) · very big(pyramid · tower) · is in(statue) · goes into(tunnel) · run to(gate)
+    · ★지난 일 1자리 = We saw the castle.(castle 뒷면 둘째 장 · 빛바랜 사진 PHOTO5 — 언덕 아래서 성을 올려다보는 우리 · saw = #8 통째로 꼴 · 설명 0 · 꼬리 색 0).
+    ★인물 개그(뒷면 장면에만 · 정답 근거 0): Mina = 피라미드 앞에서 돋보기로 개미 관찰(동물 박사) · Ben = 굴로 들어가는 기차 위에서 겁먹은 얼굴(겁)
+      · Amy = 동상 옆에서 똑같이 한 팔 들기(과장 · 글자 0) · Sam = 등대 불빛에 진지하게 우산을 씌움(진지하게 틀림).
+  ★혼동 짝 = 10단어 전부 — ★castle↔palace(서양 성 돌벽 · 둥근 탑 / 우리 궁궐 기와 · 넓은 마당 — 이 칸의 심장) · ★bridge↔tunnel(강 위로 / 산 속으로) · tower↔lighthouse(돌탑 + 빨간 지붕 / 줄무늬 + 빛 + 바다)
+    · temple↔pyramid(산속 기와 + 돌탑 / 하늘 아래 돌 세모) · gate↔statue(들어가는 큰 문 / 서 있는 돌 사람).
+  ★여럿 꼴(castles · towers …) · light 홀로 · tomb · church · cave 0 — 뒷면 · 문항 하나 꼴만. */
+const VA=[
+  {w:'castle',     ko:'성',        b:'whole', z:'old',  s:'The castle is on a hill.', p:'We saw the castle.'},
+  {w:'palace',     ko:'궁궐',      b:'whole', z:'old',  j:'ice 의 부드러운 c',        s:'The palace has a big gate.'},
+  {w:'temple',     ko:'절',        b:'whole', z:'old',  j:'table 과 같은 끝',         s:'The temple is on the mountain.'},
+  {w:'pyramid',    ko:'피라미드',  b:'whole', z:'trip',                               s:'The pyramid is very big.'},
+  {w:'statue',     ko:'동상',      b:'whole', z:'trip',                               s:'A statue is in the park.'},
+  {w:'lighthouse', ko:'등대',      b:'whole', z:'trip', k:'통째로 — 긴 이름 하나',    s:'The lighthouse is on a rock.'},
+  {w:'tunnel',     ko:'굴(터널)',  b:'whole', z:'trip', j:'같은 글자 둘 = 소리 하나', s:'The train goes into the tunnel.'},
+  {w:'tower',      ko:'탑',        b:'wold',  z:'old',  f:'Lv4 #27',                  s:'The tower is very big.'},
+  {w:'bridge',     ko:'다리',      b:'wold',  z:'trip', f:'Lv4 #27',                  s:'The river has a big bridge.'},
+  {w:'gate',       ko:'대문',      b:'old',   z:'old',  f:'Lv2 #11 · Lv3 #11',        s:'We run to the gate.'}
+];
+const VB=w=>VA.find(x=>x.w===w);
+const VWS=VA.map(x=>x.w);
+const OLD3=['tower','bridge','gate'];                              /* 소환 셋(Lv4 #27 · Lv4 #27 · Lv4 #16 그림) — 도입 SM-2 는 오늘 처음 일곱만 */
+const NEW7=VWS.filter(w=>OLD3.indexOf(w)<0);
+/* 원리 1슬 그림 지도 — 왼쪽 옛이야기 마을 / 오른쪽 여행 길(펼침 원리 줄 차례 · tower 는 옛이야기 곳 판 몫이라 왼쪽 끝) */
+const HALVES=[{k:'old',n:'옛이야기 마을',ws:['castle','palace','temple','gate','tower']},{k:'trip',n:'여행 길',ws:['lighthouse','tunnel','bridge','pyramid','statue']}];
+const HORD=HALVES.reduce((a,z)=>a.concat(z.ws),[]);
+const itS=w=>'It is a '+w+'.';
+/* 두 판 — 옛이야기 곳 판 · 여행 곳 판(펼침 두 판 줄 차례) */
+const OLDW=['castle','palace','tower','gate','temple'];            /* 옛이야기 곳 판 */
+const TRIPW=['lighthouse','bridge','tunnel','pyramid','statue'];   /* 여행 곳 판 */
+const BOARDS=[{k:'old',n:'옛이야기 곳 판 — 옛이야기 속 곳',ws:OLDW},{k:'trip',n:'여행 곳 판 — 여행에서 보는 곳',ws:TRIPW}];
+const ZORD=OLDW.concat(TRIPW);                                     /* 두 판 짚는 차례 */
+const MATCH1=VWS.slice(0,5);                                       /* 뒤집기 · 잇기 ① 앞 다섯(펼침 표 차례) */
+const MATCH2=VWS.slice(5);                                         /* 뒤집기 · 잇기 ② 뒤 다섯 */
+const CONFUSE={castle:'palace',palace:'castle',bridge:'tunnel',tunnel:'bridge',tower:'lighthouse',lighthouse:'tower',temple:'pyramid',pyramid:'temple',gate:'statue',statue:'gate'};
+/* 짝을 가르는 한 줄 — 오답 피드백 · 보충 대조 공통(소리 0 · 글자만) */
+const TIP={
+  castle:'높은 돌벽에 <b>둥근 탑</b> 여럿 · 깃발 — 성 castle!',
+  palace:'<b>기와 지붕</b> 둘 · 넓은 돌마당 · 앞 대문 — 우리 궁궐 palace!',
+  temple:'초록 <b>산속</b> 기와 집 · 돌탑 · 종 — 절 temple!',
+  pyramid:'파란 하늘 아래 <b>돌 세모</b> 하나 — 피라미드 pyramid!',
+  statue:'받침돌 위에 선 <b>돌 사람</b> — 동상 statue!',
+  lighthouse:'빨강 · 하양 <b>줄무늬</b> 탑 · 빛줄기 · 바다 — 등대 lighthouse!',
+  tunnel:'산 <b>속</b>으로 뚫린 어두운 굴 — 굴 tunnel!',
+  tower:'돌탑에 <b>빨간 뾰족 지붕</b> — 탑 tower!',
+  bridge:'강 <b>위</b>를 건너는 아치 — 다리 bridge!',
+  gate:'<b>돌기둥</b> 사이 창살 문 — 대문 gate!'
+};
+/* ★지난 일 1자리 — castle 뒷면 둘째 장(빛바랜 사진) · 42-3 grammar.past 1문항(We ___ the castle. — saw / see · 그림 = 빛바랜 사진 · 사진 틀 = 시간 단서) · 활동지 0 */
+const PAST='We saw the castle.';
+/* 그림 — 단일 원천(소환 셋 = 원 칸 문자열 그대로) */
+const TOWERIN='<b class="tg427"></b><b class="tb427"></b><b class="tr427"></b><b class="tt427"></b><b class="tw427"></b>';
+const BRIDGEIN='<b class="bs427"></b><b class="bw427"></b><b class="ba427"></b><b class="bd427"></b><b class="br427"></b>';
+const GATEPIC='<span class="scp s-gate" data-scp="gate"><span class="gat"><b class="pi l"></b><b class="pi r"></b><b class="gd"></b></span></span>';
+const SKY='<b class="ky542"></b><b class="kg542"></b>';
+const VSIN={
+  castle:    SKY+'<i class="pr em542">🏰</i>',
+  palace:    '<b class="ky542"></b><b class="py542"></b><b class="pb542"></b><b class="pe542 a"></b><b class="pu542"></b><b class="pe542 b"></b><b class="pg542"></b>',
+  temple:    '<b class="ky542"></b><b class="tn542"></b><b class="tp542"></b><b class="tb542"></b><b class="th542"></b><b class="tq542"></b><b class="tl542"></b>',
+  pyramid:   '<b class="ys542"></b><b class="yp542"></b><b class="yq542"></b>',
+  statue:    SKY+'<b class="up542"></b><b class="ul542"></b><b class="ub542"></b><b class="ua542"></b><b class="uh542"></b>',
+  lighthouse:'<b class="ky542"></b><b class="lw542"></b><b class="lb542 l"></b><b class="lb542 r"></b><b class="lr542"></b><b class="lt542"></b><b class="ll542"></b><b class="lc542"></b>',
+  tunnel:    '<b class="ky542"></b><b class="nh542"></b><b class="no542"></b><b class="nr542"></b>',
+  tower:     TOWERIN,
+  bridge:    BRIDGEIN,
+  gate:      GATEPIC
+};
+const VCL=w=>'v542-'+w;
+function vs(w,still){return '<span class="vs '+VCL(w)+(still?' still':'')+'" data-vs="'+w+'">'+VSIN[w]+'</span>';}
+/* 크기 — 상자째 줄이고 키운다(Lv3 #1 vz 판형) */
+function vz(w,k,still){return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs '+VCL(w)+(still?' still':'')+'" data-vs="'+w+'" style="transform:scale('+k+')">'+VSIN[w]+'</span></span>';}
+/* 뒷면 장면 — 그림 제자리 + 주어 · 인물 개그(그림만) */
+const WE='<i class="we34"><b class="me">나</b><i class="wh">👧</i></i>';
+const NM542=(e,n)=>'<i class="nm542">'+(e?'<i class="dd542">'+e+'</i>':'')+n+'</i>';
+const SSIN={
+  castle:    VSIN.castle+'<b class="hl542"></b>',
+  palace:    VSIN.palace,
+  temple:    VSIN.temple+'<i class="pr bd542">🐦</i>',
+  pyramid:   VSIN.pyramid+'<i class="pr mn542">👧</i><i class="pr mg542">🔍</i><i class="pr an542">🐜</i>'+NM542('','Mina'),
+  statue:    VSIN.statue+'<i class="pr tr542">🌳</i><i class="pr ay542">👧</i><b class="aa542"></b>'+NM542('','Amy'),
+  lighthouse:VSIN.lighthouse+'<i class="pr sm542">🙋</i><i class="pr uu542">☂️</i>'+NM542('','Sam'),
+  tunnel:    VSIN.tunnel+'<i class="pr rt542">🚆</i><i class="pr bf542">😨</i>'+NM542('','Ben'),
+  tower:     VSIN.tower+'<b class="cl542"></b><b class="cl542 c2"></b>',
+  bridge:    VSIN.bridge+'<i class="pr bt542">⛵</i>',
+  gate:      VSIN.gate+WE
+};
+/* ★castle 뒷면 둘째 장 = 빛바랜 사진(PH5 — 언덕 위 성을 아래서 올려다보는 우리 · 멈춘 장면) */
+const CASTLEPAST=()=>PHOTO5('<span class="pi542">'+SSIN.castle+'</span>'+WE);
+function sz(w,k,still,past){return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs sc542 '+VCL(w)+(past?' ps542':'')+(still?' still':'')+'" data-ss="'+w+(past?'-past':'')+'" style="transform:scale('+k+')">'+(past?CASTLEPAST():SSIN[w])+'</span></span>';}
+/* 철자 — 맨글자(새 표기 0) */
+const SPELL={};VWS.forEach(w=>{SPELL[w]='<span class="tw">'+w+'</span>';});
+/* 배지 카드 속성 — class + data */
+function bdg(w){
+  const x=VB(w);
+  if(x.b==='old')return 'isold" data-from="'+x.f;
+  if(x.b==='wold')return 'iswold" data-from="'+x.f;
+  return 'iswhole';
+}
+/* 카드 테두리 — 열 장 전부 이름(사각) */
+function shp(w){return 'sq542';}
+/* 문장 한 줄 — w = 오늘 단어(노란 바탕) · saw 는 색 0(사진 틀이 말한다) */
+function sline(w,txt){
+  return '<span class="sline">'+(txt||VB(w).s).replace(/[A-Za-z]+/g,t=>(w&&t.toLowerCase()===w)?'<b class="swt">'+t+'</b>':t)+'</span>';
+}
+/* 원리 1슬 그림 지도 — 왼쪽 옛이야기 마을 / 오른쪽 여행 길(반쪽마다 2열 · 칸 52px↑ · 그림 .46배 · 340px 안) · 아무 칸 · 커지며 낭독 */
+function map542(){
+  return '<div class="fm542">'+HALVES.map(z=>'<div class="fh542 h-'+z.k+'"><span class="fn542">'+z.n+'</span><span class="fc542">'+z.ws.map(w=>
+    '<span class="spot '+shp(w)+' t-'+w+'" data-w="'+w+'"><span class="sp-pic">'+vz(w,.46)+'</span><span class="tag"></span></span>').join('')+'</span></div>').join('')+'</div>';
+}
+/* 두 판 — 옛이야기 곳 판 · 여행 곳 판(다섯씩 = 3열 두 줄) · 판 이름 = 띠 머리 · 칩 52px↑ · 판 360px 안.
+   mode='find' = 차례 짚기 · 'ws' = 활동지(번호 칸) */
+function board542(mode){
+  return '<div class="fb542 m-'+mode+'">'+BOARDS.map(z=>'<div class="fbr542 b-'+z.k+'"><span class="fbn542">'+z.n+'</span><span class="fbc542">'+z.ws.map(w=>{
+    const inner='<span class="sp-pic">'+vz(w,.5,mode==='ws')+'</span>';
+    if(mode==='ws')return '<span class="spot '+shp(w)+' t-'+w+'">'+inner+'<span class="nb"></span></span>';
+    return '<span class="spot '+shp(w)+' t-'+w+'" data-w="'+w+'">'+inner+'<span class="tag"></span></span>';
+  }).join('')+'</span></div>').join('')+'</div>';
+}
+/* 42-3 「여행 지도 그리기」 — 길을 따라 네 곳(다리 위 · 굴 안 · 탑 · 성) · 칩 두 줄 [작은 말 into · on · to][곳] → The train goes ___ the ___.
+   · 곳과 맞지 않는 작은 말(into the bridge) · 다른 곳 = 튕김 + 소리 0 · 맞으면 그 칸에 그림 + 낭독 · ★넷째(성) = 반전 — 성 앞에서 Max 가 성 모양 케이크(그림만 · 조립 문장 그대로) */
+const ROUTE=[{p:'bridge',i:'on'},{p:'tunnel',i:'into'},{p:'tower',i:'to'},{p:'castle',i:'to'}];
+const RTWIST=3;
+const IOW=['into','on','to'];
+const goS=a=>'The train goes '+a.i+' the '+a.p+'.';
+/* 길 장면 — 곳 그림 + 기차(🚆 소품) + 화살표(어떻게 가는지 — 위로 · 안으로 · 쪽으로) · arrived = 반전 소품(넷째 뒤) */
+function trip542(a,twist){
+  return '<span class="vs tv542 io-'+(a.i==='into'?'in':a.i)+' '+VCL(a.p)+'" data-trip="'+a.p+'">'+VSIN[a.p]+'<i class="pr tk542">🚆</i><b class="ar542"></b>'+(twist?'<i class="pr mx542">👦</i><i class="pr ck542">🎂</i>':'')+'</span>';
+}
+function rail542(){
+  return '<div class="rl542"><b class="rk542"></b>'+ROUTE.map((a,i)=>'<span class="rs542" data-i="'+i+'"><span class="rn542">'+(i+1)+'</span></span>').join('')+'</div>';
+}
+/* 42-B 대조 — 가르는 소품에 동그라미(1.25배 그림 위 · 자리 = [left, top, width, height] px) */
+const RING={castle:[52,2,66,72],palace:[22,0,132,40],bridge:[14,20,148,60],tunnel:[56,30,62,50],tower:[58,-4,60,30],lighthouse:[22,-4,132,30]};
+function ring542(w){const r=RING[w];return '<span class="rw542">'+vz(w,1.25)+'<b class="rg542" style="left:'+r[0]+'px;top:'+r[1]+'px;width:'+r[2]+'px;height:'+r[3]+'px"></b></span>';}
+/*PLC542-END*/
+/* ── Lv5 42-2 연습 (펼침 42_2 — 그림 → 단어 2 · 읽고 그림 2 · 듣고 그림 2 · 판 잇기 1 · 잇기 두 판) ──
+   ★V칸 — 파닉스 문항 0 · 낱소리 0 · 조각 0. 소리 확인은 KTTS.word 뿐(문장 낭독 0).
+   ★문항 7 = bridge · tunnel · lighthouse · castle · palace · gate · pyramid — 단어 중복 0 · 혼동 짝이 언제나 오답에 선다. temple · statue · tower 는 소환 · 잇기 판에서(오답 자리에도 선다).
+   ★미니 서사(채널③) = 문항 차례 「Mina 가족의 여행 사진첩 — 다리를 건너(bridge) → 굴을 지나(tunnel) → 바닷가 등대(lighthouse) → 언덕 위 성(castle) → 궁궐(palace) 대문(gate)」 + 끝 판 잇기(pyramid)
+     — 펼침 미니 서사 차례 그대로 · 화면엔 「Mina 가족의 여행 사진첩 n / 7」 한 줄만(자리 이름 한글 0 = 뜻 단서 0 · 차례를 묻지 않는다)
+     · ★사진첩이어도 빛바랜 틀 0 — 밝은 색 틀(.al542 하늘 테두리 · 지난 일 표지 PH5 와 섞이지 않게) · 낭독은 지금 꼴(지난 일 1자리는 숙달에서만).
+   ★판 잇기 = 읽고 두 판 단추(옛이야기 곳 판 · 여행 곳 판 — 판 띠 색 그대로) · pyramid = 여행 곳 판(여행에서 보는 곳).
+   ★듣기 문항은 전부 「소리 → 그림」 — 듣고 철자 고르기 0. ★그림→단어 = 셋 중 · 넷 중 — 선택지 = 맨글자(읽어야 고른다).
+   ★잇기 두 판 = ① castle · palace · temple · pyramid · statue ② lighthouse · tunnel · tower · bridge · gate.
+   ★오답 때 소리 0 · 정답 때만 단어 낭독 · 오답 한 줄 = TIP(그 단어의 그림 근거).
+   ★게이트① = 틀린 단어 3↑ → 42_B?miss= (규약 §2) · 결과 슬라이드 = @GATE(빌더가 결과 진입 때 finish() 를 부르게 넣는다). */
+const QWORD={3:'bridge',4:'tunnel',5:'lighthouse',6:'castle',7:'palace',8:'gate',9:'pyramid'};
+let wrongWords={};   /* 게이트① 판정용 */
+document.getElementById('recall').innerHTML=VWS.map(w=>'<div class="wcard '+shp(w)+'" data-word="'+w+'"><span class="fe">'+vz(w,.5)+'</span>'+w+'<span class="ko">'+VB(w).ko+'</span></div>').join('');
+document.getElementById('demoPick').innerHTML=['castle','palace'].map(w=>'<div class="dp" data-w="'+w+'">'+vz(w,1)+'</div>').join('');
+document.getElementById('q3pic').innerHTML=vz('bridge',1.4);
+document.getElementById('q8pic').innerHTML=vz('gate',1.4);
+['5','7'].forEach(i=>{
+  const b=document.getElementById('lb'+i);
+  if(b)b.onclick=()=>{playClick();KTTS.word(QWORD[i]);};
+});
+/* 그림 선택지 — 정답이 data-correct 자리에 · 혼동 짝을 반드시 */
+function picChoices(slideIdx,others,k){
+  const s=document.querySelectorAll('.slide')[slideIdx],correct=+s.dataset.correct;
+  const arr=others.slice();arr.splice(correct,0,s.dataset.word);
+  document.getElementById('ch'+slideIdx).innerHTML=arr.map((w,i)=>'<button class="choice-btn pic-btn" onclick="answer(this,'+i+')">'+vz(w,k||.9)+'</button>').join('');
+}
+picChoices(4,['bridge','statue']);
+picChoices(5,['tower','temple']);
+picChoices(6,['palace','pyramid']);
+picChoices(7,['castle','gate']);
+
+function answer(btn,idx){
+  if(answered[currentSlide])return;
+  try{if(window.KDiagnosis){var _dg=window.__diagDone||(window.__diagDone={});var _ds=document.querySelectorAll('.slide')[currentSlide];if(_ds&&_ds.dataset.concept&&!_dg[currentSlide]){_dg[currentSlide]=1;KDiagnosis.record(_ds.dataset.concept,idx===+_ds.dataset.correct);}}}catch(e){}
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  const correct=+slide.dataset.correct,pts=+slide.dataset.score||10;
+  const w=slide.dataset.word;
+  playClick();
+  if(idx===correct){
+    btn.classList.add('correct');playCorrect();addScore(pts);KTTS.word(w);
+    setFB('fb'+currentSlide,okMsg(pts)+' — <b>'+w+'</b> '+VB(w).ko,true);
+    answered[currentSlide]=true;
+  }else{
+    btn.classList.add('wrong');playWrong();combo=0;
+    if(w)wrongWords[w]=true;
+    setFB('fb'+currentSlide,samMsg()+' '+TIP[w],false);
+    setTimeout(()=>btn.classList.remove('wrong'),500);
+  }
+}
+/* S2 시범 — 소리 듣고 그 그림 칸 찾기 1회 */
+document.getElementById('demoBtn').addEventListener('click',function(){
+  this.style.display='none';
+  setTimeout(()=>KTTS.word('castle'),200);
+  setTimeout(()=>{
+    document.querySelector('#demoPick .dp[data-w="castle"]').classList.add('hit');
+    playClick();
+    document.getElementById('demoMean').innerHTML='소리 <b style="color:var(--primary)">castle</b> → 그림은 <b>돌벽과 둥근 탑</b>!';
+    document.getElementById('demoKay').style.display='flex';
+  },1500);
+});
+/* ── 그림 잇기 — 그림 칸 고정(위) + 섞인 단어 카드(아래), 왼쪽 칸부터 (Lv2 buildDay 판형 그대로) ── */
+function buildDay(slotsId,cardsId,fbId,words,startNo,onDone){
+  const slotBox=document.getElementById(slotsId),cardBox=document.getElementById(cardsId);
+  let cur=0,finished=false;
+  slotBox.innerHTML=words.map((w,i)=>
+    '<div class="dslot" data-i="'+i+'"><span class="dn">'+(startNo+i)+'</span><div class="mfe">'+vz(w,.7)+'</div><div class="mword">___</div></div>').join('');
+  const order=[...words].sort(()=>Math.random()-.5);
+  cardBox.innerHTML=order.map(w=>'<div class="wcard '+shp(w)+'" data-w="'+w+'">'+w+'</div>').join('');
+  const slots=[...slotBox.querySelectorAll('.dslot')];
+  function mark(){slots.forEach((s,i)=>s.classList.toggle('now',i===cur&&!finished));}
+  mark();
+  cardBox.querySelectorAll('.wcard').forEach(card=>{
+    card.addEventListener('click',()=>{
+      if(finished)return;
+      const w=card.dataset.w;playClick();
+      if(w===words[cur]){
+        const s=slots[cur];
+        s.querySelector('.mword').textContent=w;
+        s.classList.remove('now');s.classList.add('filled');
+        card.classList.add('used');
+        playCorrect();KTTS.word(w);cur++;
+        if(cur>=words.length){
+          finished=true;mark();
+          setFB(fbId,'🎉 '+words.length+'칸 모두 그림과 이었어요! +10점',true);
+          if(onDone)onDone();
+        }else{
+          mark();
+          setFB(fbId,'✅ <b>'+w+'</b> — 다음 <b>'+(startNo+cur)+'번 칸</b>!',true);
+        }
+      }else{
+        card.classList.add('wrong');playWrong();combo=0;wrongWords[words[cur]]=true;
+        setFB(fbId,samMsg()+' 깜빡이는 칸의 그림을 다시 봐요 — 돌벽인지 기와인지, 강 위인지 산 속인지!',false);
+        setTimeout(()=>card.classList.remove('wrong'),450);
+      }
+    });
+  });
+}
+buildDay('d1slots','d1cards','fb10',MATCH1,1,()=>{if(!answered[10]){answered[10]=true;addScore(10);}});
+buildDay('d2slots','d2cards','fb11',MATCH2,6,()=>{if(!answered[11]){answered[11]=true;addScore(10);}});
+/* ── 게이트① — 틀린 단어 3개↑ → 보충(42-B) ── */
+function finish(){
+  document.getElementById('finalScore').textContent=score;
+  const miss=Object.keys(wrongWords);
+  document.getElementById('resultStars').textContent=score>=80?'⭐⭐⭐⭐⭐':score>=55?'⭐⭐⭐⭐':'⭐⭐⭐';
+  document.getElementById('resultEmoji').textContent=miss.length>=3?'💪':(score>=80?'🏆':'🎉');
+  try{ if(window.KCollection) KCollection.add(VWS.slice()); }catch(e){}
+  const t=document.getElementById('gateText'),b=document.getElementById('gateBtn');
+  if(miss.length>=3){
+    document.getElementById('resultTitle').textContent='천천히 한 번 더!';
+    t.innerHTML='헷갈린 단어가 <b>'+miss.length+'개</b> 있어요 ('+miss.join(' · ')+').<br>짝을 나란히 놓고 <span class="hl">하나씩 다시</span> 볼게요 — 금방 잡혀요!';
+    b.textContent='💪 보충으로 가기';
+    b.onclick=()=>location.href='42_B_places7_support.html?miss='+encodeURIComponent(miss.join(','));
+  }else{
+    t.innerHTML='오늘 손에 넣은 것 🏆<br>① 그림을 보고 <span class="hl">특별한 곳의 이름</span>을 고른다<br>② 돌벽과 둥근 탑은 castle, 기와 지붕과 넓은 마당은 palace · 강 위는 bridge, 산 속은 tunnel<br>다음은 <b>숙달</b> — 여행 지도를 그리고, 섞어서 골라요!';
+    b.textContent='▶ 숙달로 가기';
+    b.onclick=()=>location.href='42_3_places7_master.html';
+  }
+}
+/* 통단어 카드 탭 = KTTS.word (V트랙 관용) */
+document.getElementById('slidesContainer').addEventListener('click',e=>{
+  if(justUnlocked)return;
+  const w=e.target.closest('[data-word]');
+  if(!w||w.classList.contains('slide'))return;
+  const host=w.classList.contains('step')?w:w.closest('.step');
+  if(host&&host.classList.contains('in')&&w.dataset.word)KTTS.word(w.dataset.word);
+});
+
+let tx=0,ty=0;
+const sc=document.getElementById('slidesContainer');
+sc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;});
+sc.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){d_swipe(dx);return;}
+});
+function d_swipe(dx){dx>0?prevSlide():nextSlide();}
+sc.addEventListener('click',e=>{
+  if(justUnlocked)return;
+  const w=e.target.closest('[data-sound]');
+  if(!w)return;
+  const host=w.classList.contains('step')?w:w.closest('.step');
+  if(!host||host.classList.contains('in'))KTTS.sound(w.dataset.sound);
+});
+updateUI();
+setupSlide(document.querySelectorAll('.slide')[0],0);
+</script>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
