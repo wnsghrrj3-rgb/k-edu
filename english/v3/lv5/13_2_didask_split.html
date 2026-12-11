@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<!-- ════════════════════════════════════════
+     K-edu 영어 v3 양산 · Lv5 #13-2 지난 일 묻고 아니라고 하기 「합치기」 두 쪽 판 · 날아가는 꼬리 · didn't 판 · n't 식구 「합치기★」
+     베이스: lv4/18_2_everynow_split.html (Lv4 #18 두 쪽 판 가르기 · 물음 판 — 진단 미적립) + lv5/08_2_pastpairs_build.html (Lv5 #8 G 씨앗 합치기 — 확인 2 = 빈 태그 · 규칙 카드 꼬리표)
+     펼침 원천: handoff kedu/english/v3/lv5/13_did_didnt.md
+     ════════════════════════════════════════ -->
+
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>K-edu | 영어 Lv5 — 지난 일 묻고 아니라고 하기 · 두 쪽 판 (13-2 합치기)</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   골격 = 골든 불변 / 옷 = P트랙 파랑 #1565C0
+   두 글자 한 소리(이중자음) 블록은 자음이므로 파랑 유지 — 모음만 주황
+   ============================================================ */
+:root{
+  --bg:#F0F6FE; --card:#fff;
+  --primary:#1565C0; --primary-light:#E3EEFC; --secondary:#5B8DEF;
+  --vowel:#FF8A3D; --vowel-light:#FFF1E6;
+  --green:#4CAF50; --green-light:#E8F5E9; --red:#F44336; --red-light:#FFEBEE;
+  --yellow:#FFC107; --yellow-light:#FFF8E1;
+  --text:#333; --subtext:#888; --border:#D7E4F7;
+  --shadow:0 4px 16px rgba(0,0,0,.08); --radius:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Jua',sans-serif;background:var(--bg);color:var(--text);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);flex-shrink:0;gap:8px}
+.back{font-size:18px;color:var(--subtext);text-decoration:none}
+.progress-wrap{display:flex;align-items:center;gap:8px;flex:1;margin:0 4px}
+.progress-bar{flex:1;height:10px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:99px;transition:width .5s}
+.page-info{font-size:16px;color:var(--subtext);white-space:nowrap}
+.score-badge{background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:3px 12px;font-size:18px;color:#e6a800}
+.kedu-logo{display:flex;align-items:center;gap:4px;background:var(--primary);color:#fff;border-radius:99px;padding:4px 10px;font-size:14px}
+.kedu-logo .logo-circle{width:20px;height:20px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:12px}
+.slides{flex:1;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:14px 18px;opacity:0;transform:translateX(60px);transition:all .4s cubic-bezier(.4,0,.2,1);pointer-events:none;overflow-y:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-60px)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;width:100%;max-width:560px;text-align:center}
+.slide-title{font-size:21px;color:var(--subtext);margin-bottom:8px}
+.badge{display:inline-block;background:var(--primary-light);color:var(--primary);border-radius:99px;padding:4px 14px;font-size:17px;margin-bottom:8px}
+.concept-text{font-size:24px;line-height:1.6;margin:8px 0}
+.highlight{color:var(--primary)}
+/* 표지 */
+.today-label{font-size:22px;color:var(--secondary);letter-spacing:.5px;margin:18px 0 18px}
+.today-en{font-size:42px;color:var(--primary);font-weight:bold;line-height:1.3;margin:8px 0}
+.today-ko{font-size:26px;color:#2B925E;line-height:1.4;margin:14px 0 18px}
+/* 형광 강조 */
+.hl{background:linear-gradient(transparent 58%,#FFE680 58%);background-repeat:no-repeat;background-size:0% 100%;transition:background-size .55s cubic-bezier(.4,0,.2,1) .15s;padding:0 3px;font-weight:bold;color:var(--text)}
+.slide.lit .hl{background-size:100% 100%}
+/* 탭 단계 등장 */
+.step{opacity:0;transform:translateY(34px) scale(.82);transition:opacity .26s ease,transform .42s cubic-bezier(.34,1.6,.5,1);pointer-events:none}
+.step.in{opacity:1;transform:none;pointer-events:auto}
+.concept-big{font-size:30px;line-height:1.5;margin:10px 0}
+@keyframes tapBlink{0%,100%{opacity:.4}50%{opacity:1}}
+.hl-slot{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:8px;padding:1px 8px;color:#e6a800}
+.kay-says{display:flex;align-items:center;gap:12px;background:var(--primary-light);border-radius:16px;padding:12px 16px;margin:10px 0;text-align:left}
+.kay-icon{font-size:30px;flex-shrink:0}
+.kay-text{font-size:21px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+/* 소리 블록 — 파닉스 심장 */
+.sblocks{display:flex;gap:12px;justify-content:center;align-items:center;margin:14px 0;transition:gap .5s cubic-bezier(.4,0,.2,1);flex-wrap:wrap}
+.sblocks.merged{gap:2px}
+.sblock{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:12px 18px;font-size:40px;line-height:1;cursor:pointer;box-shadow:0 4px 0 rgba(21,101,192,.25);transition:transform .12s,box-shadow .3s;position:relative}
+.sblock .sko{font-size:14px;color:var(--subtext)}
+.sblock.vowel{border-color:var(--vowel);color:var(--vowel);box-shadow:0 4px 0 rgba(255,138,61,.3)}
+.sblock:active{transform:scale(.94)}
+.sblock.singing{transform:scale(1.15);box-shadow:0 0 0 5px var(--yellow-light),0 4px 0 rgba(21,101,192,.25)}
+.sblock.isnew::after{content:'NEW';position:absolute;top:-10px;right:-6px;background:var(--red);color:#fff;font-size:11px;padding:1px 6px;border-radius:99px}
+.sblock.used{opacity:.25;pointer-events:none}
+.sblock.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+/* 소리 슬롯 */
+.sslots{display:flex;gap:10px;justify-content:center;align-items:center;margin:14px 0;flex-wrap:wrap}
+.sslot{min-width:72px;height:70px;border:3px dashed #A8C4EA;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#A8C4EA;background:#F8FBFF;padding:0 10px;transition:all .3s}
+.sslot.filled{border-style:solid;border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.sslot.filled.vslot{border-color:var(--vowel);color:var(--vowel);background:var(--vowel-light)}
+.sslot.swap{animation:swapPop .5s ease}
+@keyframes swapPop{0%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.1);background:var(--yellow-light);border-color:var(--yellow)}100%{transform:translateY(0)}}
+.word-done{font-size:34px;color:var(--primary);margin:8px 0}
+.mean{font-size:20px;color:var(--subtext)}
+.pic{font-size:80px;margin:6px 0;line-height:1}
+@keyframes popIn{0%{transform:scale(0) rotate(-15deg)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+/* 합치기 다이어그램 */
+.blend-map{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;flex-wrap:wrap}
+.bm-piece{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:12px;padding:6px 14px;font-size:28px}
+.bm-piece.v{border-color:var(--vowel);color:var(--vowel)}
+.bm-arrow{font-size:26px;color:#e6a800;font-weight:bold}
+.bm-word{background:var(--yellow-light);border:3px solid var(--yellow);color:#e6a800;border-radius:12px;padding:6px 16px;font-size:30px;font-weight:bold}
+/* 문제 */
+.question-label{display:inline-flex;gap:6px;background:var(--primary);color:#fff;border-radius:99px;padding:5px 16px;font-size:17px;margin-bottom:8px}
+.stars{color:#FCD34D}
+.question-text{font-size:23px;margin:6px 0 12px;line-height:1.5}
+.choices{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}
+.choice-btn{background:#fff;border:3px solid var(--border);border-radius:16px;padding:12px 22px;font-family:'Jua',sans-serif;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06);color:var(--text)}
+.choice-btn .ko{display:block;font-size:14px;color:var(--subtext)}
+.choice-btn.big{font-size:40px;padding:10px 22px}
+.choice-btn.correct{background:var(--green-light);border-color:var(--green);animation:cpop .4s}
+@keyframes cpop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+.choice-btn.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.listen-btn{background:var(--primary-light);border:2px solid var(--primary);border-radius:12px;padding:8px 22px;font-family:'Jua',sans-serif;font-size:22px;cursor:pointer;color:var(--primary);margin:4px 0 8px}
+.feedback{font-size:19px;margin-top:10px;min-height:34px;border-radius:12px;padding:5px 12px;line-height:1.5}
+.feedback.ok{color:var(--green);background:var(--green-light)}
+.feedback.err{color:var(--red);background:var(--red-light)}
+.combo-toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) scale(0);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:6px 20px;font-size:22px;color:#e6a800;z-index:99;transition:transform .3s}
+.combo-toast.show{transform:translateX(-50%) scale(1)}
+.result-emoji{font-size:76px;margin:8px 0;animation:bounce 1s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.result-score{font-size:30px;color:#e6a800;margin:6px 0}
+.result-stars{font-size:34px;margin:4px 0}
+.nav{display:flex;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 8px rgba(0,0,0,.06);flex-shrink:0;gap:10px}
+.nav-btn{flex:1;max-width:200px;background:var(--primary);color:#fff;border:none;border-radius:14px;padding:13px 0;font-family:'Jua',sans-serif;font-size:20px;cursor:pointer}
+.nav-btn:disabled{opacity:.3}
+.hint{font-size:16px;color:var(--subtext);margin-top:6px}
+/* ── G트랙 보라 파생 ── */
+:root{--bg:#F5F2FE;--primary:#7048E8;--primary-light:#F0EBFE;--secondary:#9775FA;--border:#DDD3F7}
+/*PH5CSS-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(낱말 그림 아님 · Lv5 규약 §4-9 · §9 ⑧). Lv5 공통(blocks/PH5CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  ★같은 표지 = 같은 그림 — 장면 안 자리(.vs .ph5) = Lv4 #44 끝 사진 .vs .ph444 선언 문자 그대로(값 · 차례) · 이름만 ph5(Lv4 #44 · #45 산출물은 손대지 않는다).
+  ★흐름 안 판(.ph5f — 덱 카드 · 말풍선 옆 · 보기 칸 · 세 칸 판 「지난 일」 칸) = 같은 바탕·테두리·그림자·기울기·바램(sepia) · 자리만 흐름 안.
+  ★쓰는 곳: V 뒷면 -ed 1자리 장면 · #1 · #2 숙달 말풍선 장면 · #3 끝 줄 그림 · #4 덱 「지난 일」 카드 · 분류 상자. 움직임 0(멈춘 장면 — 안의 움직임도 끔). */
+.vs .ph5{position:absolute;left:12px;top:3px;width:116px;height:56px;display:block;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.vs .ph5 *{animation:none!important}
+.ph5f{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;min-width:64px;min-height:48px;padding:4px 8px;line-height:1;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.ph5f *{animation:none!important}
+/*PH5CSS-END*/
+/*DAY5CSS-BEGIN — ★Lv5 요일 띠 일곱 칸 = 「날마다」 표지(Lv5 규약 §9 ⑧). Lv5 공통(blocks/DAY5CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre W).
+  ★색 = Lv3 #20 DAY320CSS 값 그대로 — 칸 #FFF3E0/#E0C3A8 · 토 #E3F2FD/#90CAF9 · 일 #FFEBEE/#EF9A9A · 글자 #5D4037 · 토 #1E88E5 · 일 #E53935 · 띠 바탕 #FFE9D6/#D7B899(.wcal) · 켜진 칸 #FF8A65/#E64A19(.cal i.on).
+  ★같은 그림 일곱 칸 = 움직임 0(「날마다 그래요」 — 멈춘 반복) · 340px 안(칸 ≈ 46px) · .sm = 220px(덱 카드 · 보기 칸). */
+.dy5{display:inline-grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;width:min(340px,100%);padding:3px;border-radius:10px;background:#FFE9D6;border:2px solid #D7B899;box-sizing:border-box;vertical-align:middle}
+.dy5 .d{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;border-radius:6px;background:#FFF3E0;border:1.5px solid #E0C3A8;box-sizing:border-box;font-style:normal;padding:1px 0 3px;overflow:hidden}
+.dy5 .d.c6{background:#E3F2FD;border-color:#90CAF9}
+.dy5 .d.c7{background:#FFEBEE;border-color:#EF9A9A}
+.dy5 .d.on{border-color:#E64A19;box-shadow:0 0 0 2px #FF8A65 inset}
+.dy5 .k{display:block;font-family:'Jua',sans-serif;font-weight:400;font-size:12px;line-height:1.2;color:#5D4037}
+.dy5 .k.d6{color:#1E88E5}
+.dy5 .k.d7{color:#E53935}
+.dy5 .p{display:flex;align-items:center;justify-content:center;min-height:28px;font-size:22px;line-height:1}
+.dy5 .p *{animation:none!important}
+.dy5.sm{width:min(220px,100%);gap:1px;padding:2px}
+.dy5.sm .k{font-size:10px}
+.dy5.sm .p{min-height:18px;font-size:14px}
+/*DAY5CSS-END*/
+/*DID513CSS-BEGIN — Lv5 #13 칸 틀 · 규칙 카드 ② 표기 · 그림 자리 · 두 쪽 판 · 날아가는 꼬리 · 아님 판 · n't 식구(5파일 + 활동지 문자 단위 동일 · 하네스 A · X).
+  ★요일 띠(.dy5) · 빛바랜 사진(.ph5f)은 공용 블록 그대로 — 여기선 이름표 · 소품 · 자리만(.dw513 · .pv513 · .pp513).
+  ★「← ING404CSS」 머리 아래 줄 = Lv4 #4 블록 줄 문자 그대로(칸 틀 · 규칙 카드 표기 — 하네스 X 가 원천 파일에서 줄마다 찾는다).
+  ★「← Lv5 #8」 머리 아래 줄 = 그 칸 이름표 · 그림 자리 · 꼬리표 · Sam 말풍선 · 세 칸 조립 · 점선 줄 값 그대로 · 이름만 513(같은 판형 — 하네스 X 가 이름을 되돌려 원천 줄을 찾는다).
+  ★「── 513 새 줄 ──」 아래 = 이 칸 이름(513 꼬리)만 · 튜브 고리 값 = Lv4 #18 빨간 튜브(border 5px #FA5252) · 맨 끝 .slide safe center(390px 위 잘림 막기). */
+/* ← ING404CSS — Lv4 #4 칸 틀 · 규칙 카드 표기 줄 그대로 */
+.fline{display:inline-flex;gap:6px;align-items:baseline;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.fline .fslot{border:3px dashed var(--yellow);border-radius:12px;padding:4px 12px;font-size:25px;color:#e6a800;background:var(--yellow-light);min-width:52px;text-align:center}
+.fline .fslot.filled{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.fline .fw{font-size:26px;color:var(--text)}
+.fline .fend{font-size:26px;color:var(--text);margin-left:-5px}
+.choice-btn.tlb{font-size:26px;min-width:120px}
+.choice-btn.sent{font-size:21px;min-width:170px}
+.rfold{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:12px;padding:6px 14px;font-family:'Jua',sans-serif;font-size:17px;color:#B98600;cursor:pointer;margin:6px 0}
+.rulecard{background:linear-gradient(135deg,#FFF8E1,#FFF2CC);border:3px solid var(--yellow);border-radius:18px;padding:12px 14px;margin:8px auto;max-width:350px;box-shadow:0 4px 0 rgba(255,193,7,.3)}
+.rulecard .rt{font-size:15px;color:#B98600}
+.rulecard .rq{font-size:22px;color:#7a5a00;margin:5px 0;line-height:1.4}
+.rulecard .rp{margin-top:7px;line-height:2.1}
+.rulecard .rpair{background:#fff;border:2px solid var(--yellow);border-radius:12px;padding:3px 9px;font-size:18px;color:#B98600;cursor:pointer;white-space:nowrap}
+.rulecard .rar{font-size:15px;color:#B98600;margin:0 4px}
+.rule1{font-size:15px;color:#B98600;background:#FFFBEA;border:2px dashed #F3D57A;border-radius:12px;padding:5px 10px;margin:4px auto;max-width:340px}
+.today-blank{color:#e6a800;background:var(--yellow-light);border-radius:8px;padding:0 10px}
+/* ← Lv5 #8 — 이름표 · 그림 자리 · 꼬리표 · Sam 말풍선 · 세 칸 조립 · 점선 줄 값 그대로(이름만 513) */
+.who513{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-size:15px;line-height:1.2;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:8px;padding:0 5px;vertical-align:middle;font-family:'Jua',sans-serif}
+.who513 b{font-weight:400;font-size:12px}
+.who513.me513{background:#FFE066;border-color:#F0C419;color:#7a5600;border-radius:99px;font-size:12px;padding:1px 7px}
+.dw513,.pv513{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;vertical-align:middle;line-height:1;max-width:100%}
+.pp513,.pe513{font-style:normal;display:inline-block;line-height:1}
+.pv513 .ph5f{font-size:24px;min-width:72px;min-height:50px}
+.pv513.lg .ph5f{font-size:34px;min-width:112px;min-height:66px;padding:6px 12px}
+.stg513{margin:6px auto;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.stg513.row513{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.rtag513{display:flex;flex-direction:column;gap:1px;max-width:330px;margin:-2px auto 6px;background:#FBF3E4;border:2px solid #D9C7A8;border-radius:0 0 12px 12px;padding:4px 10px;font-size:15px;color:#8B5E34;text-align:left}
+.rtag513 b{font-weight:400;font-size:13px;color:#B98600;font-family:'Jua',sans-serif}
+.rtag513.be513{border-radius:12px;margin-top:4px}
+.rtag513.new513{animation:tg513 1s cubic-bezier(.34,1.6,.5,1) 1 both}
+@keyframes tg513{0%{transform:translateY(-16px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.bub513{display:inline-block;background:#fff;border:3px solid #9775FA;border-radius:16px;padding:3px 11px;font-size:19px;color:#5F3DC4;min-height:44px;box-sizing:border-box;line-height:1.9;cursor:pointer}
+.bub513.bad513{border-style:dashed;cursor:default;color:#5F3DC4}
+.bub513.bad513.x513{text-decoration:line-through;text-decoration-color:var(--red);opacity:.7}
+.bub513.tapped{border-color:var(--green);background:var(--green-light);color:var(--green)}
+.sam513{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px auto;max-width:360px}
+.sam513 .sr513{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.b513{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0}
+.b513 .j{min-width:54px;border:3px dashed #BBA8F0;border-radius:12px;padding:5px 8px;font-size:22px;color:#BBA8F0;background:#FCFBFF}
+.b513 .j.now{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800}
+.b513 .j.ok{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.b513 .jd{font-size:24px;color:var(--text);min-width:10px}
+.cr513{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0;min-height:52px}
+.choice-btn.ck513{font-size:21px;padding:8px 14px;min-width:70px;min-height:48px}
+.choice-btn.fx513{font-size:19px;min-width:140px}
+.choice-btn.dash513{outline:3px dashed var(--primary);outline-offset:3px}
+.fix513{display:none;margin:6px auto;font-size:22px;color:var(--green);font-family:'Jua',sans-serif}
+.alb513{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px auto;max-width:360px}
+.alb513 .ab513{display:flex;gap:4px;justify-content:center}
+.alb513 .ab513 i{font-style:normal;display:inline-block;width:14px;height:14px;border-radius:50%;background:#E9ECEF;border:2px solid #D9C7A8}
+.alb513 .ab513 i.on{background:#D9C7A8}
+/* ── 513 새 줄 ── */
+.who513.th513{font-size:13px}
+.nt513{font-style:normal;color:#C2255C}
+.dw513 .dy5.sm{width:min(150px,100%)}
+.pc513{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1;justify-content:center}
+.pc513 .dy5.sm{width:min(96px,100%);gap:0;padding:1px;border-width:1px;border-radius:5px}
+.pc513 .dy5.sm .k{font-size:8px}
+.pc513 .dy5.sm .p{min-height:14px;font-size:11px}
+.pc513 .ph5f{min-width:46px;min-height:30px;padding:1px 5px;border-width:3px;font-size:18px}
+.pool513{display:inline-flex;align-items:flex-end;gap:1px;position:relative;line-height:1}
+.pool513 .rgs513{display:inline-flex;flex-direction:column;align-items:center;gap:0}
+.rg513{display:inline-block;width:.62em;height:.62em;border-radius:50%;border:.16em solid #FA5252;box-sizing:border-box;box-shadow:inset 0 0 0 1px #fff;margin-top:-.12em}
+.wt513{display:inline-block;width:1.3em;height:.42em;background:linear-gradient(#74C0FC,#339AF0);border-radius:3px;align-self:flex-end}
+.pool513.in513 .pe513{margin-left:-1.05em;margin-bottom:.12em}
+.tk513{display:inline-flex;align-items:center;justify-content:center;width:1.3em;height:1em;background:linear-gradient(#D0EBFF,#A5D8FF);border:.08em solid #868E96;border-top:0;border-radius:0 0 .18em .18em;box-sizing:border-box}
+.tk513 .pp513{font-size:.42em}
+.xw513{position:relative;display:inline-flex;align-items:center;gap:1px}
+.xx513{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:1.3em;color:#E03131;font-weight:900;line-height:1;opacity:.85}
+.lg513{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin:6px auto;max-width:360px}
+.lg513 .li513{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;color:var(--subtext);font-family:'Jua',sans-serif}
+.rc513{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px auto;max-width:360px}
+.ln513{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;background:#fff;border:2px solid var(--border);border-radius:12px;padding:4px 10px;font-size:19px;min-height:44px;box-sizing:border-box;cursor:pointer;color:var(--text)}
+.ln513.tapped{background:var(--green-light);border-color:var(--green)}
+.ln513 .tl513{text-decoration:none;color:#E8590C}
+.ln513 .dt513,.q513 .dt513{text-decoration:none;color:#8B5E34}
+.bs513{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px auto;max-width:360px}
+.bs513 .bp513{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;cursor:pointer;border-radius:14px;padding:4px 8px;min-height:44px}
+.bs513 .bp513.tapped{background:var(--green-light)}
+.bs513 .bp513.big513 .ph5f{animation:cpop .6s 1;transform:rotate(-3deg) scale(1.15)}
+.ans513{display:inline-block;background:#FBF3E4;border:2px solid #D9C7A8;border-radius:12px;padding:3px 10px;font-size:19px;color:#8B5E34;min-height:40px;line-height:1.7;box-sizing:border-box}
+.tn513{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px auto;max-width:360px}
+.tr513{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;min-height:44px;cursor:pointer;border-radius:10px;padding:2px 4px}
+.tr513.b{display:none}
+.tn513.go513 .tr513.b{display:flex}
+.tr513 .k513{display:inline-block;position:relative;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:10px;padding:3px 7px;font-size:20px;white-space:nowrap}
+.tr513.a .k513{border-color:#D9C7A8;color:#8B5E34;background:#FBF3E4}
+.ec513{text-decoration:none;display:inline-block;background:#FBF3E4;color:#8B5E34;border:2px solid #D9C7A8;border-radius:7px;padding:0 3px;margin-left:1px}
+.ec513.fly513{animation:fly513 1s ease-in 1 both}
+@keyframes fly513{0%{transform:none;opacity:1}60%{transform:translate(-60px,34px) scale(1.2);opacity:1}100%{transform:translate(-110px,46px) scale(.6);opacity:0}}
+.wv513.sw513{animation:sw513 .9s cubic-bezier(.34,1.6,.5,1) 1 both}
+@keyframes sw513{0%{transform:rotateX(0)}50%{transform:rotateX(90deg);opacity:.2}100%{transform:none;opacity:1}}
+.cn513{position:absolute;right:-6px;top:-8px;width:16px;height:16px;background:#F1E4CF;border:3px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;transform:rotate(-12deg);filter:sepia(.75)}
+.tn513.go513 .cn513{animation:cn513 1s ease-out 1 both}
+@keyframes cn513{0%{transform:translate(110px,-40px) rotate(40deg);opacity:0}100%{transform:rotate(-12deg);opacity:1}}
+.k513.fj513{border-color:#D9C7A8;color:#8B5E34;background:#FBF3E4}
+.tn513.go513 .k513.fj513{animation:popIn .6s 1}
+.k513.vb513{border-style:dashed}
+.tn513.slow513 .ec513.fly513,.tn513.slow513 .wv513.sw513{animation-duration:2.2s}
+.tn513.slow513 .k513.vb513{animation:blk513 .7s ease-in-out 3}
+@keyframes blk513{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.2)}}
+.dj513 u,.k513 u.dd513{text-decoration:none;color:#8B5E34}
+.dk513{width:min(340px,100%);margin:4px auto;border:3px solid var(--primary);border-radius:16px;background:#fff;padding:6px 8px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:4px}
+.dk513.bump513{animation:shake .4s}
+.dk513 .dtx513{font-size:19px;color:var(--text);font-family:'Jua',sans-serif;line-height:1.3}
+.dk513 .dn513{font-size:12px;color:var(--subtext)}
+.sd513{display:flex;gap:8px;justify-content:center;margin:4px auto;max-width:360px}
+.choice-btn.sdb513{font-size:16px;min-width:0;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 6px;min-height:56px}
+.choice-btn.sdb513 .dy5.sm{width:min(110px,100%)}
+.choice-btn.sdb513 .ph5f{min-width:40px;min-height:26px;font-size:15px}
+.sb513{flex:1;border:2px dashed var(--border);border-radius:12px;background:#FCFBFF;padding:3px 4px;min-height:48px;box-sizing:border-box}
+.sb513.p{border-color:#D9C7A8;background:#FBF3E4}
+.sb513 .sh{font-size:11px;color:var(--subtext);font-family:'Jua',sans-serif}
+.sb513 .li{font-size:11px;color:var(--text);line-height:1.35;text-align:left}
+.tb513{width:min(360px,100%);margin:4px auto;display:flex;flex-direction:column;gap:4px}
+.tb513 .th513{font-size:12px;color:var(--subtext);font-family:'Jua',sans-serif}
+.pr513{display:grid;grid-template-columns:auto auto auto 1fr auto;gap:2px 3px;align-items:center;border:2px solid var(--border);border-radius:10px;background:#fff;padding:2px 4px;cursor:pointer;min-height:44px;box-sizing:border-box}
+.pr513.on{border-color:var(--green)}
+.pr513 .cl513{font-size:14px;color:var(--text);border-radius:6px;padding:1px 3px;white-space:nowrap;text-align:center}
+.pr513 .cl513.p{color:#8B5E34}
+.pr513 .cl513.ed513{font-size:12px;color:var(--subtext)}
+.tb513.lit .cl513.fc513{background:#FFE8CC;box-shadow:0 0 0 2px #FFA94D inset;animation:popIn .6s 1}
+.tb513.lit .cl513.vc513{background:#D3F9D8;box-shadow:0 0 0 2px #51CF66 inset}
+.q513{display:inline-flex;gap:5px;align-items:baseline;flex-wrap:wrap;justify-content:center;margin:6px 0;font-size:24px;color:var(--text)}
+.q513 .fs513{border:3px dashed var(--yellow);border-radius:12px;padding:2px 10px;font-size:23px;color:#e6a800;background:var(--yellow-light);min-width:48px;text-align:center}
+.q513 .fs513.filled{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.choice-btn.ab513{font-size:19px;min-width:150px}
+.choice-btn.pk513{min-width:130px;min-height:96px;display:inline-flex;align-items:center;justify-content:center}
+.mr513{display:flex;flex-direction:column;gap:6px;align-items:center;margin:6px auto;max-width:360px}
+.mr513 .mrow513{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;font-size:18px;cursor:pointer;border-radius:12px;padding:3px 8px;min-height:44px;border:2px solid var(--border);background:#fff}
+.mr513 .mrow513.on{background:var(--green-light);border-color:var(--green)}
+.mr513 .ar513{color:var(--subtext);font-size:15px}
+.mr513 .y513{border:2px solid #51CF66;border-radius:99px;padding:0 7px;color:#2B8A3E}
+.mr513 .n513{border:2px solid #FA5252;border-radius:5px;padding:0 7px;color:#C92A2A}
+.dn513{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px auto;max-width:360px}
+.dn513 .dc513{flex:1;min-width:96px;border:2px solid var(--border);border-radius:12px;background:#fff;padding:4px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;box-sizing:border-box}
+.dn513 .dc513.p{border-color:#D9C7A8;background:#FBF3E4}
+.dn513 .dc513.tapped{box-shadow:0 0 0 2px var(--green) inset}
+.dn513 .dc513 b{font-weight:400;font-family:'Jua',sans-serif;font-size:20px;color:var(--primary)}
+.dn513 .dc513.p b{color:#8B5E34}
+.dn513 .dc513 span{font-size:12px;color:var(--subtext)}
+.nf513{width:min(360px,100%);margin:4px auto;border-collapse:separate;border-spacing:0 4px}
+.nf513 td{background:#fff;border:2px solid var(--border);border-radius:10px;padding:3px 5px;font-size:16px;cursor:pointer;text-align:center;vertical-align:middle}
+.nf513 td.tapped{background:var(--green-light);border-color:var(--green)}
+.nf513 td.ar513{border:0;background:none;color:var(--subtext);cursor:default;padding:0;font-size:14px}
+.nf513 .nt2513{display:inline-block;color:#C2255C}
+.nf513 td.go513 .nt2513{animation:nt513 .8s cubic-bezier(.34,1.6,.5,1) 1 both}
+@keyframes nt513{0%{transform:scale(1.6);letter-spacing:4px;opacity:.3}100%{transform:none;letter-spacing:0;opacity:1}}
+.nh513{font-size:14px;color:#8B5E34;background:#FBF3E4;border:2px dashed #D9C7A8;border-radius:12px;padding:4px 8px;margin:4px auto;max-width:340px}
+.ev513{width:min(360px,100%);margin:4px auto;border-collapse:separate;border-spacing:0 4px}
+.ev513 td{background:#fff;border:2px solid var(--border);border-radius:10px;padding:3px 5px;font-size:15px;cursor:pointer;text-align:center;vertical-align:middle}
+.ev513 td.p{background:#FBF3E4;border-color:#D9C7A8}
+.ev513 td.tapped{box-shadow:0 0 0 2px var(--green) inset}
+.ev513 td.ar513{border:0;background:none;color:var(--subtext);cursor:default;padding:0}
+.ev513 .s513{text-decoration:none;color:#E8590C}
+.ev513 td.gone513 .s513{text-decoration:line-through;opacity:.4}
+.ev513 .dd513f{color:#8B5E34}
+.dl513{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:4px auto;font-size:16px}
+.dl513 i{font-style:normal;background:#FBF3E4;border:2px solid #D9C7A8;border-radius:8px;padding:0 6px;color:#8B5E34}
+.mx513{display:flex;flex-direction:column;gap:6px;align-items:center;margin:6px auto;max-width:360px}
+.mx513 .mxr513{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;cursor:pointer;border-radius:12px;padding:3px 8px;min-height:44px;font-size:18px;border:2px solid var(--border);background:#fff}
+.mx513 .mxr513.on{background:var(--green-light);border-color:var(--green)}
+.mx513 .mxa513{color:#8B5E34;font-family:'Jua',sans-serif}
+.wow513{font-size:30px;color:#E8590C;font-family:'Jua',sans-serif;display:inline-block;animation:popIn .5s 1}
+.c2513{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px auto;max-width:360px}
+.qt513{font-size:21px;color:var(--text);font-family:'Jua',sans-serif}
+.slide{justify-content:safe center}
+/*DID513CSS-END*/
+</style>
+  <script src="/kedu_gate.js"></script>
+<script src="/kedu_boxbar.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="../index.html">🪜</a>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="page-info" id="pageInfo">1 / 12</span>
+  </div>
+  <div class="score-badge">⭐ <span id="scoreVal">0</span></div>
+  <div class="kedu-logo"><div class="logo-circle">K</div>영어</div>
+</div>
+<div class="combo-toast" id="comboToast"></div>
+
+<div class="slides" id="slidesContainer">
+  <!-- ━━━ S0 표지 ━━━ -->
+  <div class="slide active" data-steps>
+    <div class="card">
+      <div class="badge step">영어 Lv5 · 지난 일 묻고 아니라고 하기 13-2</div>
+      <div class="today-label step">Today's Learn ✏️</div>
+      <div class="today-en step" style="font-size:30px">🗂️ 두 쪽 판 가르기</div>
+      <div class="today-ko step">날마다 쪽일까, <span class="today-blank">지난 일 쪽</span>일까? 그림이 말해 줘요</div>
+    </div>
+  </div>
+  <!-- ━━━ S1 판① 가르기 덱 — 물음 카드 12(요일 띠 / 빛바랜 사진) → 날마다 쪽 / 지난 일 쪽 · 틀리면 튕김 + 소리 0 ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🗂️ 이 물음은 <span class="hl">어느 쪽</span>?</div>
+      <div id="deck"></div>
+      <div class="feedback" id="fb1"></div>
+    </div>
+  </div>
+  <!-- ━━━ S2 판① 두 쪽 판 — 짝끼리 위아래 · 앞 칸(다름) · 동사 칸(같음)이 켜진다 ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🔦 짝끼리 위아래 — <span class="hl">여섯 짝</span>을 눌러요</div>
+      <div id="brd"></div>
+      <div class="kay-says" id="kay2" style="display:none">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text"><b>동사 칸은 두 쪽 다 같아요</b> — 다른 건 <span class="hl">맨 앞뿐</span>!</div>
+      </div>
+      <div class="feedback" id="fb2"></div>
+    </div>
+  </div>
+  <!-- ━━━ S3 판② 날아가는 꼬리 — [앞 칸][누가][동사][~?] 4판(Mina watch · Ben swim · you go · we visit) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">✈️ 꼬리가 날아가요 — <span class="hl">물음</span>을 만들어요</div>
+      <div class="alb513">
+        <div class="ab513" id="flyDots"><i></i><i></i><i></i><i></i></div>
+        <div id="flyP"></div>
+        <div class="rc513" id="flyS"></div>
+        <div class="b513" id="flyB"><span class="j" id="flyF">?</span><span class="j" id="flyW">?</span><span class="j" id="flyV">?</span><span class="j" id="flyE">?</span></div>
+        <div class="cr513" id="flyC"></div>
+      </div>
+      <div class="feedback" id="fb3"></div>
+    </div>
+  </div>
+  <!-- ━━━ S4 원리 3 — Did 는 누구에게나 같아요(Does 의 s 도 사라짐) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🤝 <span class="hl">Did</span> 는 누구에게나 같아요</div>
+      <div id="ev4"></div>
+      <div class="dl513"><i>Did you</i><i>Did Ben</i><i>Did we</i><i>Did they</i></div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">날마다 쪽은 Do / Does 로 갈리지만 — 지난 일 쪽은 <b>Did 하나</b>! 지난 일엔 s 가 없어요.</div>
+      </div>
+      <div class="feedback" id="fb4"></div>
+    </div>
+  </div>
+  <!-- ━━━ S5 판③ didn't 판 — don't / doesn't / didn't 세 칸 · 두 줄(played · ate) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🙅 날마다는 둘, <span class="hl">지난 일은 하나</span></div>
+      <div id="dn5"></div>
+      <div id="t5a"></div>
+      <button class="listen-btn" id="go5a">▶ 아니라고 하면?</button>
+      <div id="t5b"></div>
+      <button class="listen-btn" id="go5b">▶ 아니라고 하면?</button>
+      <div class="feedback" id="fb5"></div>
+    </div>
+  </div>
+  <!-- ━━━ S6 판④ n't 식구(낭독만 · 문항 0) — not 이 짧아지면 n't · be 아님 주어 넓힘 ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">✂️ <b>not</b> 이 짧아져 붙어요 — is not → <span class="hl">isn't</span></div>
+      <div class="dl513"><i>don't</i><i>doesn't</i><i>didn't</i></div>
+      <div id="nt6"></div>
+      <div class="nh513">🏅 ① 「am · is · are」 옆에 <b>아님 칸</b> — 줄 오른쪽을 눌러요</div>
+      <div class="feedback" id="fb6"></div>
+    </div>
+  </div>
+  <!-- ━━━ S7 원리 + 규칙 카드 ② 꼬리표(새 카드 번호 0) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🏷️ 규칙 카드 ② 에 <span class="hl">꼬리표</span></div>
+      <div class="concept-text" style="font-size:21px">지난 일을 물을 땐 <b>Did</b> — <span class="hl">동사는 원래 꼴로 돌아가요</span></div>
+      <div id="tagHost"></div>
+      <button class="listen-btn" id="tagBtn">🏷️ 꼬리표 붙이기</button>
+      <div class="feedback" id="fb7"></div>
+    </div>
+  </div>
+  <!-- ━━━ S8 마지막 장(채널③ 반전 · 진단 0) — 먹보 Max 는 늘 Yes ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🍪 Max 에게 물어봐요</div>
+      <div id="mx8"></div>
+      <div class="c2513"><span class="wow513" id="wow8" style="display:none">?!</span></div>
+      <div class="feedback" id="fb8"></div>
+    </div>
+  </div>
+  <!-- ━━━ S9 · S10 확인(★진단 미적립 = data-concept 빈 칸) ━━━ -->
+  <div class="slide" data-correct="0" data-score="10" data-concept="" data-q="c1">
+    <div class="card">
+      <div class="question-label">확인 1 <span class="stars">⭐</span></div>
+      <div class="question-text"><b>앞 칸</b>에 들어갈 말은?</div>
+      <div class="stg513" id="p9"></div>
+      <div id="l9"></div>
+      <div class="choices" id="ch9"></div>
+      <div class="feedback" id="fb9"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="1" data-score="10" data-concept="" data-q="c2">
+    <div class="card">
+      <div class="question-label">확인 2 <span class="stars">⭐</span></div>
+      <div class="question-text">Did 뒤 <b>동사 칸</b>은?</div>
+      <div class="stg513" id="p10"></div>
+      <div id="l10"></div>
+      <div class="choices" id="ch10"></div>
+      <div class="feedback" id="fb10"></div>
+    </div>
+  </div>
+  <!-- ━━━ S11 결과 ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <div style="font-size:26px">두 쪽 판, 다 갈랐어요!</div>
+      <div class="result-score">⭐ <span id="finalScore">0</span>점</div>
+      <div class="result-stars" id="resultStars">⭐⭐⭐</div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">오늘 손에 넣은 것 🏆<br>① 날마다 쪽 Do · Does / 지난 일 쪽 <span class="hl">Did 하나</span><br>② 동사 칸은 두 쪽 다 원래 꼴<br>③ didn't · isn't · aren't · wasn't · weren't<br>다음은 <b>연습</b> — 빈칸, 내가 골라요!</div>
+      </div>
+      <button class="nav-btn" style="margin-top:10px" onclick="location.href='13_3_didask_practice.html'">▶ 연습하러 가기</button>
+      <button class="nav-btn" style="margin-top:10px;background:var(--secondary)" onclick="location.href='../index.html'">🪜 사다리로</button>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="prevSlide()" disabled>◀ 이전</button>
+  <button class="nav-btn" id="nextBtn" onclick="nextSlide()">다음 ▶</button>
+</div>
+
+<script src="../engine/k-tts.js"></script>
+<script src="../engine/k-diagnosis.js"></script>
+<script>
+let currentSlide=0,score=0,combo=0,answered={},unlocked=false,justUnlocked=false;
+const TOTAL=12;
+let audioCtx=null;
+function getCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(f,t,d,g=.3){getCtx();audioCtx.resume().then(()=>{const o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.connect(gn);gn.connect(audioCtx.destination);o.type=t;o.frequency.value=f;gn.gain.setValueAtTime(g,audioCtx.currentTime);gn.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.start();o.stop(audioCtx.currentTime+d);});}
+function playCorrect(){[523,659,784].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',.25),i*80));}
+function playWrong(){window.__wrongAt=Date.now();clearTimeout(window.__clk);/* 오답에는 소리를 내지 않는다 — 같은 손짓의 탭 소리도 끈다 · 흔들림과 피드백 글만(2026-12-08) */}
+function playClick(){clearTimeout(window.__clk);window.__clk=setTimeout(()=>{if(Date.now()-(window.__wrongAt||0)>60)playTone(880,'sine',.08,.2);},0);}
+document.body.addEventListener('pointerdown',()=>{if(!unlocked){KTTS.unlock();unlocked=true;justUnlocked=true;setTimeout(()=>justUnlocked=false,350);
+  const cur=document.querySelectorAll('.slide')[currentSlide];
+  const last=cur&&cur.querySelectorAll('.step.in');
+  if(last&&last.length){speakStep(last[last.length-1]);}
+}},{once:true});
+
+/* ── 탭 기반 단계 등장 (자동 흐름 ❌) ── */
+let stepState={};
+function setupSlide(slide,idx){
+  slide.classList.add('lit');
+  const steps=slide.querySelectorAll('.step');
+  if(!steps.length)return;
+  if(stepState[idx]===undefined){
+    steps.forEach(s=>s.classList.remove('in'));
+    steps[0].classList.add('in');stepState[idx]=1;
+    speakStep(steps[0]);
+  }else{
+    steps.forEach(s=>s.classList.add('in'));stepState[idx]=steps.length;
+  }
+}
+function speakStep(el){
+  if(!unlocked||!el)return;
+  if(el.dataset.sound)KTTS.sound(el.dataset.sound);
+  else if(el.dataset.speakWord)KTTS.word(el.dataset.speakWord);
+  else if(el.dataset.speak)KTTS.sentence(el.dataset.speak);
+}
+function advanceStep(slide,idx){
+  const steps=[...slide.querySelectorAll('.step')];
+  if(stepState[idx]<steps.length){
+    const el=steps[stepState[idx]];
+    el.classList.add('in');playClick();speakStep(el);
+    stepState[idx]++;
+    return true;
+  }
+  return false;
+}
+function goSlide(n){
+  const sl=document.querySelectorAll('.slide');KTTS.stop();
+  sl[currentSlide].classList.remove('active');sl[currentSlide].classList.add('out');
+  setTimeout(()=>sl.forEach(s=>s.classList.remove('out')),400);
+  currentSlide=n;sl[n].classList.add('active');updateUI();
+  setupSlide(sl[n],n);
+}
+function nextSlide(){
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  if(slide.hasAttribute('data-steps')&&advanceStep(slide,currentSlide))return;
+  if(currentSlide<TOTAL-1)goSlide(currentSlide+1);
+}
+function prevSlide(){if(currentSlide>0)goSlide(currentSlide-1);}
+function updateUI(){
+  document.getElementById('progressFill').style.width=(currentSlide/(TOTAL-1)*100)+'%';
+  document.getElementById('pageInfo').textContent=(currentSlide+1)+' / '+TOTAL;
+  document.getElementById('prevBtn').disabled=currentSlide===0;
+  document.getElementById('nextBtn').disabled=currentSlide===TOTAL-1;
+  document.getElementById('scoreVal').textContent=score;
+  if(currentSlide===TOTAL-1){
+    document.getElementById('finalScore').textContent=score;
+    document.getElementById('resultStars').textContent=score>=70?'⭐⭐⭐⭐⭐':score>=45?'⭐⭐⭐⭐':'⭐⭐⭐';
+    document.getElementById('resultEmoji').textContent=score>=70?'🏆':'🎉';
+  }
+}
+function addScore(p){
+  const bonus=combo>=3?Math.floor(p*.5):0;
+  score+=p+bonus;combo++;
+  document.getElementById('scoreVal').textContent=score;
+  if(combo>=2){const t=document.getElementById('comboToast');t.textContent='🔥 '+combo+' 콤보!';t.classList.add('show');clearTimeout(addScore._t);addScore._t=setTimeout(()=>t.classList.remove('show'),1400);}
+}
+function setFB(id,msg,ok){const el=document.getElementById(id);if(el){el.innerHTML=msg;el.className='feedback '+(ok?'ok':'err');}}
+
+const OK_MSGS=['✅ 정답! +{p}점','🎯 바로 그거야! +{p}점','✨ 소리 박사인데? +{p}점'];
+const SAM_MSGS=['🙋 Sam: "나도 그거 골랐는데…" 다시 들어 봐!','🙋 Sam: "내가 맞다니까!" …아니래. 한 번 더!','🤔 Sam이 또 헷갈리게 했구나 — 소리를 잘 듣고 다시!'];
+function okMsg(p){return OK_MSGS[Math.floor(Math.random()*OK_MSGS.length)].replace('{p}',p);}
+function samMsg(){return SAM_MSGS[Math.floor(Math.random()*SAM_MSGS.length)];}
+/*PH5-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(Lv5 규약 §4-9 · §9 ⑧ — Lv4 #44 PSG444 PHOTO 판형 · 이름만 5). Lv5 공통(blocks/PH5.js → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  PHOTO5(h) = 장면(.vs) 안 — Lv4 #44 끝 사진 자리 · 크기 그대로(CSS .vs .ph5) · PHOTO5F(h) = 흐름 안(덱 카드 · 말풍선 옆 · 보기 칸 — CSS .ph5f).
+  ★-ed 낱말 그림이 아니다 — 같은 사람의 「날마다」 짝은 DAY5 요일 띠(같은 그림 일곱 칸) · 「지금」 은 움직이는 장면 그대로(#4 세 칸 판). 근거 그림 · 정답 단서로 쓰는 문항은 V 숙달 grammar.past 1문항(시간 단서 — 규약 §6)뿐. */
+const PHOTO5=h=>'<b class="ph5">'+h+'</b>';
+const PHOTO5F=h=>'<b class="ph5f">'+h+'</b>';
+/*PH5-END*/
+/*DAY5-BEGIN — ★Lv5 요일 띠 일곱 칸 = 「날마다」 표지(같은 그림이 월~일 일곱 칸에 · Lv5 규약 §4-4b · §4-9 · §9 ⑧). Lv5 공통(blocks/DAY5.js → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre W).
+  ★원 칸 = Lv3 #20 요일 띠(월요일 시작 · 한글 첫 글자 · 토 파랑 · 일 빨강 — DAY320 · DAY320CSS 값) + Lv4 #37 큰 빈도 띠(.bw437 머리 줄 월~일 판형). 📅 0(date · day 이중 주인).
+  day5(h[, opts]) = 일곱 칸 띠 한 줄 — 칸마다 한글 첫 글자 + 같은 그림 h(움직임 0) · opts.sm = 작은 띠(덱 카드 · 보기 칸) · opts.on = 켤 칸 번호 배열(1~7 — 「이 날에도」 짚기 · 기본 0).
+  ★쓰는 곳: #4 덱 「날마다」 카드(예열 줄 여섯의 짝 — I call Grandma.) · 분류 상자 「요일 띠」 · #4 세 칸 판 「날마다」 칸 · V 뒷면에서 빈도 말·every 와 함께 서는 장면. */
+const DAYS5=['월','화','수','목','금','토','일'];
+function day5(h,opts){
+  opts=opts||{};
+  const on=opts.on||[];
+  return '<b class="dy5'+(opts.sm?' sm':'')+'">'+DAYS5.map((d,i)=>'<i class="d c'+(i+1)+(on.indexOf(i+1)>=0?' on':'')+'"><b class="k d'+(i+1)+'">'+d+'</b><b class="p">'+h+'</b></i>').join('')+'</b>';
+}
+/*DAY5-END*/
+/*DID513-BEGIN — Lv5 #13 「지난 일 묻고 아니라고 하기」 G 씨앗 재료 · 그림 · 두 쪽 판 · 날아가는 꼬리 · 아님 판 · n't 식구 · 문항 그리기 단일 원천(blocks/DID513.js → sync_blocks.py 주입, 5파일 + 활동지 문자 단위 동일 · 하네스 A).
+  ★좌표 = 규칙 카드 ②(Lv3 #10 Do · Lv3 #14 don't) + Lv4 #18 Does(「꼬리 s 가 Do 로 날아가 Does」)의 지난 쪽 — 동사의 지난 일 표시(-ed · 통째로 꼴)가 Do 로 날아가 Did · 동사는 원래 꼴로 돌아간다.
+  ★문장 = 펼침 슬러그 고정(PAIR13 두 쪽 판 6쌍 · NEG13 아님 넷 · NT13 n't 식구 넷 · MIR13 거울 · MAX13 먹보 · FLY13 날아가는 꼬리 넷) — 그 밖 문장은 같은 표(QB13)에서만 만든다.
+    틀린 꼴 문자열은 이 블록에 0(오형태 Did you went to the zoo? 는 13_3 파트 정적 마크업 한 자리 · 활동지 Did you went to the park? 는 생성기 몫 — 낭독 0).
+  ★Did 물음 주어 = you · 이름 · we(they = 문항 n't 한 자리) · 짧은 대답 = I · he · she · we 거울 · it did = 13_1 버스 이야기 슬 낭독 한 자리(칩 0) · Was / Were 물음 0 · No, she wasn't. 0 · wh- 0.
+  ★그림 둘 = 「때」 표지(낱말 그림 아님 · 공용 블록 그대로) — 요일 띠(day5 = 날마다 쪽) / 빛바랜 사진(PHOTO5F = 지난 일 쪽). 「어제」 · yesterday 0(#25 전).
+  ★사람 그림 = Lv5 #8 이름표 판형 — Max 👦 · Mina 👧 · Ben 🧒 · Sam 🙋 · Amy = 이름표만 · 너 · 나 · 우리 = 노란 동그라미 · They = 🧒👦
+    · 소품 = 🍪 cookie(Lv3 #16) · 🐦 bird · 🐋 whale · 🎂 cake · 🐶 dog · 🐟 fish · 🏪 shop · 😊 happy · 🤩 excited(Lv5 #2) = 실물 주인 그대로
+    · ⚽ (공) · 🏞️ (공원) · 🏊 (수영) · 👵 (할머니) · 🚌 🌊 (버스 · 바다) · ✋ (손) · 🦁 🐒 (동물원 소품) = 주인 없는 소품만 · Ben 튜브 셋 = Lv4 #18 빨간 튜브 값(CSS 고리) · Amy 어항 = CSS. */
+const WHO13={max:{e:'👦',nm:'Max'},mina:{e:'👧',nm:'Mina'},ben:{e:'🧒',nm:'Ben'},sam:{e:'🙋',nm:'Sam'},amy:{e:'',nm:'Amy'},
+  you:{e:'',nm:'너',y:1},me:{e:'',nm:'나',y:1},we:{e:'',nm:'우리',y:1},they:{e:'🧒👦',nm:'They'}};
+const WT13={you:'you',mina:'Mina',ben:'Ben',max:'Max',amy:'Amy',we:'we'};
+const PN13={mina:'she',amy:'she',ben:'he',max:'he',you:'I',we:'we'};
+const ZOO13='<i class="pp513">🦁</i><i class="pp513">🐒</i>';
+/* 두 쪽 판 6쌍 — 날마다 쪽(Do · Does + every day) / 지난 일 쪽(Did) · 동사 칸 = 두 쪽 다 원래 꼴 */
+const PAIR13=[
+  {k:'ball',  w:'you', d:'Do',  v:'play', od:'ball',          op:'ball',          pr:'⚽'},
+  {k:'cookie',w:'you', d:'Do',  v:'eat',  od:'cookies',       op:'a cookie',      pr:'🍪'},
+  {k:'birds', w:'mina',d:'Does',v:'watch',od:'birds',         op:'birds',         pr:'🐦'},
+  {k:'park',  w:'you', d:'Do',  v:'go',   od:'to the park',   op:'to the park',   pr:'🏞️'},
+  {k:'swim',  w:'ben', d:'Does',v:'swim', od:'',              op:'',              pr:'🏊'},
+  {k:'gma',   w:'we',  d:'Do',  v:'visit',od:'Grandma',       op:'Grandma',       pr:'👵'}
+];
+const DECK13=['p2','d0','p4','d3','p1','d5','p0','d2','p5','d1','p3','d4'];   /* 가르기 덱 차례 — 섞임(고정 · 하네스가 잰다) */
+const NEG13=["I didn't play ball.","I didn't go to the zoo.","Ben didn't eat the cake.","We didn't see the whale."];
+const NT13=[["Ben is not hungry.","Ben isn't hungry.",'is',"isn't"],["We are not tired.","We aren't tired.",'are',"aren't"],["Ben was not scared.","Ben wasn't scared.",'was',"wasn't"],["They were not bored.","They weren't bored.",'were',"weren't"]];
+const MIR13=[['Did you play ball?','Yes, I did.',"No, I didn't."],['Did Ben swim?','Yes, he did.',"No, he didn't."]];
+const MAX13=[['Did Max eat the cookies?','Yes, he did.'],['Did Max eat the cake?','Yes, he did.']];
+const RULE13='지난 일을 물을 땐 Did — 동사는 원래 꼴로 돌아가요';
+const TAG13="지난 일엔 Did · didn't — 동사는 원래 꼴";
+const NTAG13="is not → isn't · are not → aren't · was not → wasn't · were not → weren't";
+/* 문장 — 표에서만 */
+function dq13(p){return p.d+' '+WT13[p.w]+' '+p.v+(p.od?' '+p.od:'')+' every day?';}
+function pq13(p){return 'Did '+WT13[p.w]+' '+p.v+(p.op?' '+p.op:'')+'?';}
+/* 그림 — 이름표 · 소품 · 요일 띠(날마다) / 빛바랜 사진(지난 일) */
+function tag13(id){const W=WHO13[id];return W.y?'<i class="who513 me513">'+W.nm+'</i>':'<i class="who513'+(id==='they'?' th513':'')+'">'+W.e+'<b>'+W.nm+'</b></i>';}
+function face13(id){const W=WHO13[id];return W.e&&id!=='they'?'<i class="pe513">'+W.e+'</i>':'';}
+function pp13(h){return '<i class="pp513">'+h+'</i>';}
+function dayPic13(who,h,lg){return '<span class="dw513" data-m="d">'+tag13(who)+day5(h,lg?{}:{sm:1})+'</span>';}
+function phPic13(who,h,lg,noFace){return '<span class="pv513'+(lg?' lg':'')+'" data-m="p">'+tag13(who)+PHOTO5F((noFace?'':face13(who))+h)+'</span>';}
+const TUBE13='<b class="pool513"><i class="pe513">🧒</i><b class="rgs513"><b class="rg513"></b><b class="rg513"></b><b class="rg513"></b></b><b class="wt513"></b></b>';   /* Ben — 튜브 셋을 낀 채 수영장 가장자리(물 밖) */
+const SWIM13='<b class="pool513 in513"><b class="wt513"></b><i class="pe513">🏊</i></b>';   /* 헤엄치는 Ben(물 안) — 13_4 듣고 장면 고르기 오답 그림 */
+const TANK13='<b class="tk513"><i class="pp513">🐟</i></b>';   /* Amy 의 「아주 큰 고래」 = 어항 속 작은 물고기 */
+function no13(h){return '<span class="xw513">'+h+'<b class="xx513">✕</b></span>';}
+function tubePic13(lg){return phPic13('ben',TUBE13,lg,1);}
+/* 카드 한 장 그림(두 쪽 판) — 날마다 = 요일 띠 · 지난 일 = 빛바랜 사진(Ben = 튜브 장면) */
+function cardPic13(i,side){const p=PAIR13[i];if(side==='d')return '<span class="pc513">'+tag13(p.w)+day5(pp13(p.pr),{sm:1})+'</span>';
+  return '<span class="pc513">'+tag13(p.w)+PHOTO5F(p.k==='swim'?TUBE13:face13(p.w)+pp13(p.pr))+'</span>';}
+function deckTx13(key){const p=PAIR13[+key.slice(1)];return key[0]==='d'?dq13(p):pq13(p);}
+/* ★가르기 덱 — 카드 한 장씩 → 날마다 쪽 / 지난 일 쪽 · 틀린 쪽 = 튕김 + 소리 0 · 맞으면 낭독 + 그 쪽 상자에. 진단 미적립(손활동) */
+function sortDeck13(id,o){
+  const H=document.getElementById(id);
+  H.innerHTML='<div class="dk513" id="'+id+'K"><div id="'+id+'P"></div><div class="dtx513" id="'+id+'T"></div><div class="dn513" id="'+id+'N"></div></div>'
+    +'<div class="sd513"><button class="choice-btn sdb513" data-c="d">'+day5('',{sm:1})+'날마다 쪽</button><button class="choice-btn sdb513" data-c="p">'+PHOTO5F('')+'지난 일 쪽</button></div>'
+    +'<div class="sd513"><div class="sb513"><div class="sh">날마다 쪽 — Do · Does</div><div id="'+id+'D"></div></div><div class="sb513 p"><div class="sh">지난 일 쪽 — Did</div><div id="'+id+'Q"></div></div></div>';
+  const K=document.getElementById(id+'K'),P=document.getElementById(id+'P'),T=document.getElementById(id+'T'),N=document.getElementById(id+'N');
+  let i=0;
+  function show(){const k=DECK13[i];P.innerHTML=cardPic13(+k.slice(1),k[0]);T.textContent=deckTx13(k);N.textContent=(i+1)+' / '+DECK13.length;K.dataset.k=k;}
+  H.querySelectorAll('.sdb513').forEach(b=>b.addEventListener('click',()=>{
+    if(i>=DECK13.length)return;
+    const k=DECK13[i];
+    if(b.dataset.c!==k[0]){playWrong();b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),450);K.classList.remove('bump513');void K.offsetWidth;K.classList.add('bump513');
+      setFB(o.fb,k[0]==='d'?'🤔 그림을 봐요 — <b>요일 띠</b>예요(날마다)!':'🤔 그림을 봐요 — <b>빛바랜 사진</b>이에요(지난 일)!',false);return;}
+    playClick();KTTS.sentence(deckTx13(k));
+    document.getElementById(id+(k[0]==='d'?'D':'Q')).insertAdjacentHTML('beforeend','<div class="li" data-k="'+k+'">'+deckTx13(k)+'</div>');
+    setFB(o.fb,'👍 '+(k[0]==='d'?'날마다 쪽':'지난 일 쪽')+' ('+(i+1)+' / '+DECK13.length+')',true);
+    i++;
+    if(i<DECK13.length)setTimeout(show,700);else{K.style.display='none';H.querySelectorAll('.sdb513').forEach(x=>x.disabled=true);if(o.done)o.done();}
+  }));
+  show();
+}
+/* ★두 쪽 판 — 짝끼리 위(날마다)·아래(지난 일) · 다섯 열 [앞 칸][누가][동사][뒤 낱말][끝] · 켜기 = 앞 칸(다름) · 동사 칸(같음) */
+function cl13(h,c){return '<span class="cl513'+(c?' '+c:'')+'">'+h+'</span>';}
+function pairH13(p,i){
+  const d=cl13(p.d,'fc513')+cl13(WT13[p.w])+cl13(p.v,'vc513')+cl13(p.od||'')+cl13('every day?','ed513');
+  const q=cl13('Did','fc513 p')+cl13(WT13[p.w],'p')+cl13(p.v,'vc513 p')+cl13(p.op||'','p')+cl13('?','p');
+  return '<div class="pr513" data-i="'+i+'" data-d="'+dq13(p)+'" data-q="'+pq13(p)+'">'+d+q+'</div>';
+}
+function board13(id,list,onAll){
+  const H=document.getElementById(id),L=list||PAIR13.map((p,i)=>i);
+  H.innerHTML='<div class="tb513" id="'+id+'B"><div class="th513">위 = 날마다 쪽 · 아래 = 지난 일 쪽</div>'+L.map(i=>pairH13(PAIR13[i],i)).join('')+'</div>';
+  const prs=[...H.querySelectorAll('.pr513')],done=new Set();
+  prs.forEach(r=>r.addEventListener('click',()=>{playClick();KTTS.sentence(r.dataset.d).then(()=>KTTS.sentence(r.dataset.q));
+    r.classList.add('on');done.add(r.dataset.i);if(done.size===prs.length&&onAll){const f=onAll;onAll=null;f();}}));
+  return prs;
+}
+function light13(id){const B=document.getElementById(id+'B');B.classList.remove('lit');void B.offsetWidth;B.classList.add('lit');}
+/* ★날아가는 꼬리 — 평서(지난 꼴) → 물음 / 아님. 꼬리 ed 칩(.ec513)이 앞으로 날아가 Do · don't 에 붙고(Did · didn't) · 통째로 꼴은 카드가 뒤집혀 원래 꼴 + 빛바랜 사진 모서리(.cn513)가 날아가 붙는다 */
+const TURN13={
+  q1:{a:['You',['play','ed'],'ball.'],      b:['Did','you','play','ball?'],          f:0,v:2},
+  q2:{a:['You',['went'],'to the zoo.'],     b:['Did','you','go','to the zoo?'],      f:0,v:2},
+  n1:{a:['I',['play','ed'],'ball.'],        b:['I',"didn't",'play','ball.'],         f:1,v:2},
+  n2:{a:['I',['went'],'to the zoo.'],       b:['I',"didn't",'go','to the zoo.'],     f:1,v:2},
+  n3:{a:['Ben',['ate'],'the cake.'],        b:['Ben',"didn't",'eat','the cake.'],    f:1,v:2},
+  q3:{a:['You',['went'],'to the park.'],    b:['Did','you','go','to the park?'],     f:0,v:2}
+};
+function tA13(t){return t.a.map(x=>Array.isArray(x)?x.join(''):x).join(' ');}
+function tB13(t){return t.b.join(' ');}
+function fr13(w){return w==='Did'?'D<u class="dd513">id</u>':w==="didn't"?'d<u class="dd513">id</u>n\'t':w;}
+function turnHTML13(key){
+  const t=TURN13[key],whole=t.a[1].length===1;
+  const a=t.a.map(x=>Array.isArray(x)?(x.length===2?'<span class="k513">'+x[0]+'<u class="ec513">'+x[1]+'</u></span>':'<span class="k513 wv513">'+x[0]+'</span>'):'<span class="k513">'+x+'</span>').join('');
+  const b=t.b.map((x,i)=>i===t.f?'<span class="k513 fj513">'+fr13(x)+(whole?'<b class="cn513"></b>':'')+'</span>':i===t.v?'<span class="k513 vb513">'+x+'</span>':'<span class="k513">'+x+'</span>').join('');
+  return '<div class="tn513" data-t="'+key+'"><div class="tr513 a" data-s="'+tA13(t)+'">'+a+'</div><div class="tr513 b" data-s="'+tB13(t)+'">'+b+'</div></div>';
+}
+function turnGo13(el,slow){
+  const t=TURN13[el.dataset.t];
+  el.classList.remove('go513','slow513');void el.offsetWidth;el.classList.add('go513');if(slow)el.classList.add('slow513');
+  const ec=el.querySelector('.tr513.a .ec513'),wv=el.querySelector('.tr513.a .wv513');
+  if(ec){ec.classList.remove('fly513');void ec.offsetWidth;ec.classList.add('fly513');}
+  if(wv){wv.classList.remove('sw513');void wv.offsetWidth;wv.classList.add('sw513');wv.textContent=t.b[t.v];}
+  return KTTS.sentence(tA13(t)).then(()=>KTTS.sentence(tB13(t)));
+}
+/* 원리 3 표 — Do · Does 로 갈리던 날마다 쪽이 지난 일 쪽에선 Did 하나(Does 의 s 도 사라짐) */
+const EVERY13=[0,2,5];
+function everyH13(){return '<table class="ev513">'+EVERY13.map(i=>{const p=PAIR13[i];
+  const dh=(p.d==='Does'?'Do<u class="s513">es</u>':'Do')+' '+WT13[p.w]+' '+p.v+(p.od?' '+p.od:'')+' every day?';
+  return '<tr><td data-s="'+dq13(p)+'">'+dh+'</td><td class="ar513">➡</td><td class="p" data-s="'+pq13(p)+'"><b class="dd513f">Did</b> '+WT13[p.w]+' '+p.v+(p.op?' '+p.op:'')+'?</td></tr>';}).join('')+'</table>';}
+/* 거울 · 먹보 · n't 식구 · 아님 세 칸 */
+function mirrorH13(){return '<div class="mr513">'+MIR13.map((m,i)=>'<div class="mrow513" data-i="'+i+'" data-a="1"><span>'+m[0]+'</span><span class="ar513">➡</span><span class="y513">'+m[1]+'</span></div>'
+  +'<div class="mrow513" data-i="'+i+'" data-a="2"><span>'+m[0]+'</span><span class="ar513">➡</span><span class="n513">'+m[2]+'</span></div>').join('')+'</div>';}
+function maxH13(){return '<div class="mx513">'+MAX13.map((m,i)=>'<div class="mxr513" data-i="'+i+'">'+tag13('max')+'<span>'+m[0]+'</span><span class="ar513">➡</span><span class="mxa513">'+m[1]+'</span></div>').join('')+'</div>';}
+function ntH13(){return '<table class="nf513">'+NT13.map((n,i)=>'<tr><td data-s="'+n[0]+'">'+n[0]+'</td><td class="ar513">➡</td><td class="nn513" data-i="'+i+'" data-s="'+n[1]+'">'+n[1].replace(n[3],'<span class="nt2513">'+n[3]+'</span>')+'</td></tr>').join('')+'</table>';}
+const DN13=[["don't","I don't like it.",'날마다 · 나','d'],["doesn't","Ben doesn't swim.",'날마다 · 그 사람','d'],["didn't","I didn't play ball.",'지난 일 · 누구든','p']];
+function dnH13(){return '<div class="dn513">'+DN13.map((x,i)=>'<div class="dc513'+(x[3]==='p'?' p':'')+'" data-i="'+i+'" data-s="'+x[1]+'"><b>'+x[0]+'</b><span>'+x[2]+'</span></div>').join('')+'</div>';}
+/* 규칙 카드 ② (Lv3 #10 RULE2 · #14 don't — Lv4 #9 card2H9 와 같은 글자) + #13 꼬리표 · n't 식구 칸(카드 ① 옆) — 새 카드 번호 0 */
+function r2Get13(){try{const d=JSON.parse(localStorage.getItem('kedu-en-v3-rulecards')||'{}');return d.do&&d.do.txt||'';}catch(e){return '';}}
+function card2H13(){
+  return '<div class="rulecard"><div class="rt">🏅 내가 찾은 규칙 ②</div><div class="rq">'+(r2Get13()||'물어볼 땐 앞에 Do 가 붙어요')+'</div>'
+    +'<div class="rp"><span class="rpair" data-s="You like cats.">You like cats.</span><span class="rar">➡</span><span class="rpair" data-s="Do you like cats?">Do you like cats?</span></div>'
+    +'<div class="rule1">Do 가 서는 자리는 둘 — <span class="rpair" data-s="Do you like frogs?">Do you like frogs?</span> <span class="rpair" data-s="I don\'t like frogs.">I don\'t like frogs.</span></div></div>';
+}
+function tagH13(fresh){return '<div class="rtag513'+(fresh?' new513':'')+'"><b>🏷️ 규칙 카드 ② 꼬리표</b><span>'+TAG13+'</span></div><div class="rtag513 be513'+(fresh?' new513':'')+'"><b>🏷️ ① 옆 「아님」 칸</b><span>'+NTAG13+'</span></div>';}
+function r2Tap13(host){host.querySelectorAll('.rpair').forEach(el=>{if(el.dataset.t13)return;el.dataset.t13='1';el.addEventListener('click',()=>{playClick();KTTS.sentence(el.dataset.s);});});}
+function ruleFold13(hostId,onOpen){
+  const h=document.getElementById(hostId);if(!h)return;
+  h.innerHTML='<button class="rfold" id="rfoldBtn">🏅 내가 찾은 규칙 ②</button><div id="rfoldBody" style="display:none"></div>';
+  document.getElementById('rfoldBtn').addEventListener('click',function(){
+    const b=document.getElementById('rfoldBody');playClick();
+    if(b.style.display==='none'){b.innerHTML=card2H13()+tagH13(0);b.style.display='block';this.textContent='🏅 규칙 ② 접어두기';r2Tap13(b);if(onOpen){const f=onOpen;onOpen=null;f();}}
+    else{b.style.display='none';this.textContent='🏅 내가 찾은 규칙 ②';}
+  });
+}
+/* 문항 표 — front(앞 칸 Do · Does / Did) · verb(Did 뒤 동사 원래 꼴) · neg(didn't / don't · doesn't) · short(짧은 대답) · nt(wasn't · weren't / isn't · aren't)
+   m = 때 표지(d 요일 띠 · p 빛바랜 사진) · h = 소품 · sc = 장면(tube) · c = 진단(기본 grammar.past · Do / doesn't 가 정답인 대조 = grammar.do) */
+const QB13={
+  f1:{kind:'front',m:'d',who:'you', h:'⚽',      pre:'',       post:'you play ball every day?',   ok:'Do',     no:'Did',      c:'grammar.do'},
+  f2:{kind:'front',m:'p',who:'you', h:'⚽',      pre:'',       post:'you play ball?',             ok:'Did',    no:'Do'},
+  v1:{kind:'verb', m:'p',who:'you', h:'🏞️',     pre:'Did you', post:'to the park?',               ok:'go',     no:'went'},
+  f3:{kind:'front',m:'p',who:'mina',h:'🐦',      pre:'',       post:'Mina watch birds?',          ok:'Did',    no:'Does'},
+  v2:{kind:'verb', m:'p',who:'max', h:'🍪🍪',    pre:'Did Max', post:'the cookies?',               ok:'eat',    no:'ate'},
+  n1:{kind:'neg',  m:'p',who:'me',  h:'ZOO',     pre:'I',      post:'go to the zoo.',             ok:"didn't", no:"don't",   x:1},
+  n2:{kind:'neg',  m:'d',who:'ben', h:'🎂',      pre:'Ben',    post:'eat cake.',                  ok:"doesn't",no:"didn't",  x:1, c:'grammar.do'},
+  s1:{kind:'short',m:'p',who:'ben', sc:'tb',     q:'Did Ben swim?',                               ok:"No, he didn't.",no:"No, he doesn't."},
+  t1:{kind:'nt',   m:'p',who:'ben', h:'😊',      pre:'Ben',    post:'scared.',                    ok:"wasn't", no:"isn't"},
+  c1:{kind:'front',m:'p',who:'we',  h:'👵',      pre:'',       post:'we visit Grandma?',          ok:'Did',    no:'Do'},
+  c2:{kind:'verb', m:'p',who:'ben', sc:'tb',     pre:'Did Ben', post:'?',                          ok:'swim',   no:'swims'},
+  bf0:{kind:'front',m:'p',who:'you',h:'🏞️',    pre:'',       post:'you go to the park?',        ok:'Did',    no:'Do'},
+  bf1:{kind:'front',m:'d',who:'mina',h:'🐦',     pre:'',       post:'Mina watch birds every day?',ok:'Does',   no:'Did',      c:'grammar.do'},
+  bv0:{kind:'verb', m:'p',who:'mina',h:'🐦',     pre:'Did Mina',post:'birds?',                    ok:'watch',  no:'watched'},
+  bv1:{kind:'verb', m:'p',who:'you', h:'⚽',     pre:'Did you', post:'ball?',                      ok:'play',   no:'played'},
+  bn0:{kind:'neg',  m:'p',who:'me',  h:'⚽',     pre:'I',      post:'play ball.',                 ok:"didn't", no:"don't",   x:1},
+  bn1:{kind:'neg',  m:'p',who:'ben', h:'🎂',     pre:'Ben',    post:'eat the cake.',              ok:"didn't", no:"doesn't", x:1},
+  bs0:{kind:'short',m:'p',who:'you', h:'⚽',     q:'Did you play ball?',                          ok:'Yes, I did.',no:'Yes, I do.'},
+  bs1:{kind:'short',m:'p',who:'max', h:'🍪🍪',   q:'Did Max eat the cookies?',                    ok:'Yes, he did.',no:'Yes, he does.'},
+  g1:{kind:'front',m:'p',who:'ben', h:'🐶',      pre:'',       post:'Ben see the dog?',           ok:'Did',    no:'Does'},
+  g2:{kind:'verb', m:'p',who:'you', h:'🍪',      pre:'Did you', post:'a cookie?',                  ok:'eat',    no:'ate'},
+  g3:{kind:'neg',  m:'p',who:'we',  h:'🐋',      pre:'We',     post:'see the whale.',             ok:"didn't", no:"don't",   x:1},
+  g5:{kind:'nt',   m:'p',who:'they',h:'🤩🤩',    pre:'They',   post:'bored.',                     ok:"weren't",no:"aren't"},
+  g6:{kind:'front',m:'d',who:'mina',h:'🐦',      pre:'',       post:'Mina watch birds every day?',ok:'Does',   no:'Did',      c:'grammar.do'}
+};
+const QTXT13={front:'<b>앞 칸</b>에 들어갈 말은?',verb:'Did 뒤 <b>동사 칸</b>은?',neg:'<b>아니라고</b> 할 때 빈칸은?',short:'그림을 보고 <b>대답</b>을 골라요',nt:'<b>아님</b> 빈칸은?'};
+function qFull13(q){return q.kind==='short'?q.ok:q.kind==='front'?q.ok+' '+q.post:(q.pre+' '+q.ok+' '+q.post).replace(' ?','?');}
+function qPic13(q){
+  if(q.sc==='tb')return tubePic13(1);
+  const h=q.h==='ZOO'?ZOO13:pp13(q.h),hh=q.x?no13(h):h;
+  return q.m==='d'?dayPic13(q.who,hh,1):phPic13(q.who,hh,1);
+}
+function qLine13(q,n){
+  if(q.kind==='short')return '<span class="q513" id="f'+n+'"><span>'+q.q+'</span></span>';
+  return '<span class="q513" id="f'+n+'">'+(q.pre?'<span>'+q.pre+'</span>':'')+'<span class="fs513">＿</span><span>'+q.post+'</span></span>';
+}
+function chs13(n,L,c){document.getElementById('ch'+n).innerHTML=L.map((t,i)=>'<button class="choice-btn '+c+'" onclick="answer(this,'+i+')">'+t+'</button>').join('');}
+function buildQ13(n){
+  const s=document.querySelectorAll('.slide')[n],q=QB13[s.dataset.q],c=+s.dataset.correct;
+  s.dataset.kind=q.kind;
+  const qt=s.querySelector('.question-text');if(qt&&!qt.innerHTML.trim())qt.innerHTML=QTXT13[q.kind];
+  document.getElementById('p'+n).innerHTML=qPic13(q);
+  document.getElementById('l'+n).innerHTML=qLine13(q,n);
+  const o=[q.no];o.splice(c,0,q.ok);
+  chs13(n,o,q.kind==='short'?'ab513':'tlb');
+}
+function qRight13(s,n){
+  const q=QB13[s.dataset.q],full=qFull13(q);
+  if(q.kind==='short'){KTTS.sentence(q.q).then(()=>KTTS.sentence(full));return '<b>'+q.q+'</b> ➡ <b>'+full+'</b>';}
+  const sl=document.querySelector('#f'+n+' .fs513');if(sl){sl.textContent=q.ok;sl.classList.add('filled');}
+  KTTS.sentence(full);
+  return '<b>'+full+'</b>';
+}
+function qHint13(s){
+  const q=QB13[s.dataset.q];
+  if(q.kind==='front')return '힌트 💡 그림이 <b>빛바랜 사진</b>이면 Did · <b>요일 띠</b>면 Do / Does';
+  if(q.kind==='verb')return '힌트 💡 <b>Did</b> 가 지난 일 표시를 가져갔어요 — 동사는 <b>원래 꼴</b>!';
+  if(q.kind==='neg')return '힌트 💡 빛바랜 사진이면 <b>didn\'t</b> · 요일 띠면 don\'t / doesn\'t';
+  if(q.kind==='short')return '힌트 💡 <b>Did</b> 로 물으면 <b>did · didn\'t</b> 로 대답해요';
+  return '힌트 💡 빛바랜 사진 — 지난 일이에요(was · were 쪽)';
+}
+function qReveal13(s){
+  const q=QB13[s.dataset.q];
+  if(q.kind==='front')return '정답은 <b>'+q.ok+'</b> — '+(q.m==='p'?'빛바랜 사진 = 지난 일 → Did':'요일 띠 = 날마다 → '+q.ok);
+  if(q.kind==='verb')return '정답은 <b>'+q.ok+'</b> — Did 뒤에는 동사 원래 꼴';
+  if(q.kind==='neg')return '정답은 <b>'+q.ok+'</b> — '+(q.m==='p'?'빛바랜 사진 = 지난 일':'요일 띠 = 날마다 · 그 사람');
+  if(q.kind==='short')return '정답은 <b>'+q.ok+'</b> — Did 로 물으면 did 로';
+  return '정답은 <b>'+q.ok+'</b> — 빛바랜 사진 = 지난 일';
+}
+/* 3회차 = 정답 칩에 점선(글자 힌트 0 · 소리 0) */
+function dash13(n,c){const b=document.querySelectorAll('#ch'+n+' button')[c];if(b)b.classList.add('dash513');}
+const SAM13=['🙋 Sam: "나도 그거 골랐는데…" — <b>그림</b>을 다시 봐요!','🙋 Sam: "내가 맞다니까!" …아니래요. 한 번 더!','🤔 Sam 이 또 헷갈리게 했어요 — 천천히 다시!'];
+function sam13(){return SAM13[Math.floor(Math.random()*SAM13.length)];}
+/*DID513-END*/
+/* ── Lv5 13-2 합치기 (펼침 13_2) ──
+   ★진단 미적립 — 판 넷(두 쪽 판 · 날아가는 꼬리 · didn't · n't 식구) = 손활동 · 확인 2 = data-concept 빈 칸(Lv5 #8 08_2 판형).
+   ★판① = 물음 카드 12(요일 띠 / 빛바랜 사진) → 날마다 쪽 / 지난 일 쪽 · 다 넣으면 짝끼리 위아래 · 앞 칸 / 동사 칸 켜짐(「동사 칸은 두 쪽 다 같아요」).
+   ★판② = [앞 칸][누가][동사][~?] — Do 칩을 맨 앞에 → 꼬리 ed(또는 사진 모서리)가 날아가 붙어 Did · 동사 칸은 원래 꼴 · 물음 낭독 → 대답 칩(사진이 근거).
+     ★Ben 판 = 한국어 물음 카드(swim 의 지난 꼴은 이 칸 대장 밖 — 평서 카드 0) · 튜브 셋을 낀 Ben 사진 → No, he didn't.
+   ★마지막 장 = 먹보 Max(Yes, he did. 두 번 · 진단 0). */
+const WRONG_AT={};
+/* S1 판① 가르기 덱 */
+sortDeck13('deck',{fb:'fb1',done:()=>{if(!answered[1]){answered[1]=true;addScore(10);setFB('fb1','🎉 열두 장 다 갈랐어요! 다음 장에서 짝끼리 맞춰 봐요 +10점',true);}}});
+/* S2 판① 두 쪽 판 — 여섯 짝 다 누르면 켜짐 */
+board13('brd',null,()=>{light13('brd');document.getElementById('kay2').style.display='flex';
+  if(!answered[2]){answered[2]=true;addScore(10);setFB('fb2','🔦 동사 칸은 그대로(play · eat · watch · go · swim · visit) — 맨 앞만 <b>Did</b>! +10점',true);}});
+/* S3 판② 날아가는 꼬리 — 4판 */
+const FLY13=[
+  {w:'mina',st:['Mina',['watch','ed'],'birds.'],v:'watch',o:'birds',      pic:()=>phPic13('mina',pp13('🐦'),1),q:'Did Mina watch birds?',  a:'Yes, she did.', no:"No, she didn't."},
+  {w:'ben', ko:'Ben 에게 물어봐요 — 수영했을까?',v:'swim', o:'',           pic:()=>tubePic13(1),               q:'Did Ben swim?',          a:"No, he didn't.",no:'Yes, he did.'},
+  {w:'you', st:['You',['went'],'to the park.'],v:'go',o:'to the park',     pic:()=>phPic13('you',pp13('🏞️'),1),q:'Did you go to the park?',a:'Yes, I did.',   no:"No, I didn't."},
+  {w:'we',  st:['We',['visit','ed'],'Grandma.'],v:'visit',o:'Grandma',     pic:()=>phPic13('we',pp13('👵'),1), q:'Did we visit Grandma?',  a:'Yes, we did.',  no:"No, we didn't."}
+];
+const OTHER13={mina:'ben',ben:'mina',you:'we',we:'you'};
+(function(){
+  const P=document.getElementById('flyP'),S=document.getElementById('flyS'),C=document.getElementById('flyC'),dots=[...document.querySelectorAll('#flyDots i')];
+  const SL={f:document.getElementById('flyF'),w:document.getElementById('flyW'),v:document.getElementById('flyV'),e:document.getElementById('flyE')};
+  let i=0,step='f';
+  function stTxt(x){return x.st.map(y=>Array.isArray(y)?y.join(''):y).join(' ');}
+  function stH(x){return x.st.map(y=>Array.isArray(y)?(y.length===2?'<span class="k513">'+y[0]+'<u class="ec513">'+y[1]+'</u></span>':'<span class="k513 wv513">'+y[0]+'</span>'):'<span class="k513">'+y+'</span>').join('');}
+  function row(L){C.innerHTML=L.map(p=>'<button class="choice-btn '+(step==='a'?'ab513':'ck513')+'" data-c="'+p[0]+'">'+p[1]+'</button>').join('');C.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>pick(b)));}
+  function chips(){
+    const x=FLY13[i],sw=i%2;
+    if(step==='f')return row(sw?[['w',WT13[x.w]],['do','Do']]:[['do','Do'],['w',WT13[x.w]]]);
+    if(step==='w')return row(sw?[['x',WT13[OTHER13[x.w]]],['w',WT13[x.w]]]:[['w',WT13[x.w]],['x',WT13[OTHER13[x.w]]]]);
+    if(step==='e'){const e=(x.o?x.o:'')+'?',d=(x.o?x.o:'')+'.';return row(sw?[['x',d],['e',e]]:[['e',e],['x',d]]);}
+    if(step==='a')return row(sw?[['no',x.no],['ok',x.a]]:[['ok',x.a],['no',x.no]]);
+  }
+  function show(){
+    const x=FLY13[i];step='f';
+    P.innerHTML=x.pic();
+    S.innerHTML=x.st?'<div class="tn513"><div class="tr513 a" data-s="'+stTxt(x)+'">'+stH(x)+'</div></div>':'<span class="ln513">'+x.ko+'</span>';
+    for(const n of ['f','w','v','e']){SL[n].textContent='?';SL[n].className='j';}
+    SL.f.classList.add('now');chips();
+    if(x.st){const r=S.querySelector('.tr513');r.addEventListener('click',()=>{playClick();KTTS.sentence(r.dataset.s);});if(i>0)KTTS.sentence(stTxt(x));}
+  }
+  function bounce(b,msg){playWrong();b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),450);setFB('fb3',msg,false);}
+  function pick(b){
+    if(i>=FLY13.length||step==='end')return;
+    const x=FLY13[i],c=b.dataset.c;
+    if(step==='f'){
+      if(c!=='do')return bounce(b,'🤔 누가는 둘째 칸 — <b>맨 앞</b>에는 무엇이 와요?');
+      playClick();
+      SL.f.innerHTML='D<u class="dd513">id</u>';SL.f.className='j ok dj513';
+      const ec=S.querySelector('.ec513'),wv=S.querySelector('.wv513');
+      if(ec)ec.classList.add('fly513');
+      if(wv){wv.classList.add('sw513');wv.textContent=x.v;SL.f.insertAdjacentHTML('beforeend','<b class="cn513"></b>');S.querySelector('.tn513').classList.add('go513');}
+      SL.v.textContent=x.v;SL.v.className='j ok bare513';
+      setFB('fb3',x.st?(ec?'✈️ 꼬리 <b>ed</b> 가 맨 앞 Do 로 날아가 <b>Did</b>! 동사는 '+x.v+' 그대로':'🔄 '+x.st[1][0]+' 가 뒤집혀 <b>'+x.v+'</b> — 사진 모서리는 Did 가 가져가요'):'👍 지난 일이니까 <b>Did</b> — 동사는 '+x.v,true);
+      step='w';SL.w.classList.add('now');chips();return;
+    }
+    if(step==='w'){if(c!=='w')return bounce(b,'🤔 그림을 봐요 — <b>누구</b>에게 물어요?');
+      playClick();SL.w.textContent=WT13[x.w];SL.w.className='j ok';step='e';SL.e.classList.add('now');chips();setFB('fb3','👍 이제 <b>끝</b> — 물음이니까?',true);return;}
+    if(step==='e'){if(c!=='e')return bounce(b,'🤔 묻는 말은 끝이 <b>?</b> 예요');
+      SL.e.textContent=(x.o?x.o:'')+'?';SL.e.className='j ok';step='a';playCorrect();KTTS.sentence(x.q);
+      setFB('fb3','✅ <b>'+x.q+'</b> — 사진을 보고 <b>대답</b>을 골라요',true);chips();return;}
+    if(step==='a'){if(c!=='ok')return bounce(b,'🤔 사진을 다시 봐요!');
+      step='end';C.innerHTML='';playClick();KTTS.sentence(x.a);dots[i].classList.add('on');
+      const fin=i===FLY13.length-1;
+      setFB('fb3','✅ '+x.q+' ➡ <b>'+x.a+'</b>'+(fin?' — 네 판 끝! +10점':' ('+(i+1)+' / '+FLY13.length+')'),true);
+      if(fin){if(!answered[3]){answered[3]=true;addScore(10);}return;}
+      i++;setTimeout(show,1700);}
+  }
+  show();
+})();
+/* S4 원리 3 — Did 하나(표 칸 누르면 낭독 · 오른쪽 = Does 의 s 가 사라짐) */
+(function(){
+  const h=document.getElementById('ev4');h.innerHTML=everyH13();
+  const cells=[...h.querySelectorAll('td[data-s]')],done=new Set();
+  cells.forEach(c=>c.addEventListener('click',()=>{playClick();KTTS.sentence(c.dataset.s);c.classList.add('tapped');done.add(c.dataset.s);
+    if(c.classList.contains('p')){const l=c.parentNode.querySelector('td');if(l)l.classList.add('gone513');}
+    if(done.size===cells.length&&!answered[4]){answered[4]=true;addScore(10);setFB('fb4','🤝 Do · Does → 지난 일엔 모두 <b>Did</b> +10점',true);}}));
+})();
+/* S5 판③ didn't — 세 칸 + 두 줄 */
+(function(){
+  const h=document.getElementById('dn5');h.innerHTML=dnH13();
+  h.querySelectorAll('.dc513').forEach(c=>c.addEventListener('click',()=>{playClick();KTTS.sentence(c.dataset.s);c.classList.add('tapped');}));
+  document.getElementById('t5a').innerHTML=turnHTML13('n1');document.getElementById('t5b').innerHTML=turnHTML13('n3');
+  const done=new Set();
+  [['go5a','t5a'],['go5b','t5b']].forEach(([b,t])=>document.getElementById(b).addEventListener('click',function(){
+    playClick();turnGo13(document.querySelector('#'+t+' .tn513'));done.add(t);this.textContent='▶ 다시 보기';
+    if(done.size===2&&!answered[5]){answered[5]=true;addScore(10);setFB('fb5','🙅 don\'t · doesn\'t → 지난 일엔 <b>didn\'t</b> 하나 — 동사는 원래 꼴(ate → eat)! +10점',true);}
+  }));
+})();
+/* S6 판④ n't 식구 — 오른쪽 칸 = not 이 줄어 n't 로 붙음 */
+(function(){
+  const h=document.getElementById('nt6');h.innerHTML=ntH13();
+  const right=[...h.querySelectorAll('td.nn513')],done=new Set();
+  h.querySelectorAll('td[data-s]').forEach(c=>c.addEventListener('click',()=>{playClick();KTTS.sentence(c.dataset.s);c.classList.add('tapped');
+    if(c.classList.contains('nn513')){c.classList.remove('go513');void c.offsetWidth;c.classList.add('go513');done.add(c.dataset.i);}
+    if(done.size===right.length&&!answered[6]){answered[6]=true;addScore(10);setFB('fb6','✂️ isn\'t · aren\'t · wasn\'t · weren\'t — <b>Ben</b> · <b>We</b> · <b>They</b> 도 아님! +10점',true);}}));
+})();
+/* S7 규칙 카드 ② + 꼬리표 */
+(function(){
+  const h=document.getElementById('tagHost');h.innerHTML=card2H13();r2Tap13(h);
+  document.getElementById('tagBtn').addEventListener('click',function(){
+    playClick();this.style.display='none';
+    h.querySelector('.rulecard').insertAdjacentHTML('afterend',tagH13(1));
+    KTTS.sentence('Did you play ball?').then(()=>KTTS.sentence("I didn't play ball."));
+    if(!answered[7]){answered[7]=true;addScore(10);setFB('fb7','🏷️ 규칙 카드 ② 에 꼬리표 — <b>지난 일엔 Did · didn\'t</b> +10점',true);}
+  });
+})();
+/* S8 먹보 Max — 늘 Yes */
+(function(){
+  const h=document.getElementById('mx8');h.innerHTML=maxH13();
+  const rows=[...h.querySelectorAll('.mxr513')],done=new Set();
+  rows.forEach(r=>r.addEventListener('click',()=>{const m=MAX13[+r.dataset.i];playClick();KTTS.sentence(m[0]).then(()=>KTTS.sentence(m[1]));r.classList.add('on');done.add(r.dataset.i);
+    if(done.size===rows.length&&!answered[8]){document.getElementById('wow8').style.display='inline-block';answered[8]=true;addScore(10);setFB('fb8','🤭 쿠키도 케이크도 — <b>Yes, he did.</b> 먹보 Max! +10점',true);}}));
+})();
+/* S9 · S10 확인 — 진단 미적립 */
+buildQ13(9);buildQ13(10);
+function answer(btn,idx){
+  if(answered[currentSlide])return;
+  try{if(window.KDiagnosis){var _dg=window.__diagDone||(window.__diagDone={});var _ds=document.querySelectorAll('.slide')[currentSlide];if(_ds&&_ds.dataset.concept&&!_dg[currentSlide]){_dg[currentSlide]=1;KDiagnosis.record(_ds.dataset.concept,idx===+_ds.dataset.correct);}}}catch(e){}
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  const correct=+slide.dataset.correct,pts=+slide.dataset.score||10;
+  playClick();
+  if(idx===correct){
+    btn.classList.add('correct');playCorrect();addScore(pts);answered[currentSlide]=true;
+    setFB('fb'+currentSlide,okMsg(pts)+' — '+qRight13(slide,currentSlide),true);
+  }else{
+    btn.classList.add('wrong');playWrong();combo=0;
+    WRONG_AT[currentSlide]=(WRONG_AT[currentSlide]||0)+1;
+    const w=WRONG_AT[currentSlide];
+    if(w>=3)dash13(currentSlide,correct);
+    setFB('fb'+currentSlide,w>=3?qReveal13(slide):w===2?qHint13(slide):sam13(),false);
+    setTimeout(()=>btn.classList.remove('wrong'),500);
+  }
+}
+
+let tx=0,ty=0;
+const sc=document.getElementById('slidesContainer');
+sc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;});
+sc.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){d_swipe(dx);return;}
+});
+function d_swipe(dx){dx>0?prevSlide():nextSlide();}
+sc.addEventListener('click',e=>{
+  if(justUnlocked)return;
+  const w=e.target.closest('[data-sound]');
+  if(!w)return;
+  const host=w.classList.contains('step')?w:w.closest('.step');
+  if(!host||host.classList.contains('in'))KTTS.sound(w.dataset.sound);
+});
+updateUI();
+setupSlide(document.querySelectorAll('.slide')[0],0);
+</script>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
