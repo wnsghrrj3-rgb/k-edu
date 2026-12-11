@@ -66,8 +66,9 @@ export function problems(lesson, phase, count, rand) {
 }
 
 // 한 차시의 모든 걸음. lessons 는 같은 과목의 차시 목록(되살리기가 앞 차시를 찾는다)
-export function build(lesson, lessons, mode = 'kids', seed = 1, visit = 0) {
-  const plan = PLAN[mode], rand = rng(seed), phases = [];
+// counts: 차림이 한 판만 문제 수를 바꿀 때(어린이 차림의 옆 판 · 다시 여는 새싹 차시). 없으면 PLAN 그대로
+export function build(lesson, lessons, mode = 'kids', seed = 1, visit = 0, counts = null) {
+  const plan = counts ? { ...PLAN[mode], ...counts } : PLAN[mode], rand = rng(seed), phases = [];
   const from = (lesson.review_from || []).map((id) => lessons.find((l) => l.id === id)).filter(Boolean);
   if (from.length && plan.review) { const list = []; for (let i = 0; i < plan.review; i++) { const src = from[i % from.length]; list.push({ ...problems(src, 'review', 1, rand)[0], material: material(src, mode, visit) }); } phases.push({ name: 'review', problems: list }); }
   for (const name of ['demo', 'together', 'alone']) phases.push({ name, problems: problems(lesson, name, plan[name], rand).map((p) => ({ ...p, material: material(lesson, mode, visit) })) });

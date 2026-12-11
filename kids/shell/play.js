@@ -1,0 +1,185 @@
+// 차시의 겉(/kids/play/?id=M01). 가운데 무대는 진행기(kids/engine)가 맡고, 이 파일은 둘레를 맡는다:
+//   왼쪽 위 돌아가기(「그만할까?」) · 오른쪽 위 작은 퍼즐 판 · 왼쪽 아래 단짝 · 오른쪽 아래 다시 듣기 · 끝의 차례(별 → 조각 → 카드 → 단추 둘) · 옆 판
+// 아이 화면에는 글 · 숫자 · ✗ 가 없다. 단짝은 답을 말하지 않는다.
+//   ?id=M01 · ?seed= · ?wait=(초, 확인용) · ?day=(확인용)
+import { createLesson } from '../engine/lesson.js?v=3';
+import { span } from '../engine/voice.js';
+import { installDefs, KIND, svg } from '../art/defs.js';
+import { buddySvg, setFace, hop, tilt, nod } from '../art/buddy.js';
+import { thingUrl, letterGlyphUrl, cardUrl } from '../art/things.js';
+import { sceneUrl, EDGE } from '../art/scenes.js';
+import { handUrl, basketUrl, basketFrontUrl, HAND_TIP, button, star, piece, sprout, flower as flowerArt, book, rotate } from '../art/ui.js';
+import { boardSvg } from '../art/puzzles.js';
+import { TIMES, el, sleep, q, onTap, fx, audioUnlock, loadData, today, go, noMenus, rotateGuard } from './kit.js';
+import * as voice from './voice_pick.js';
+import { LINES, line } from './lines.js';
+import { settle, puzzleBoard, growth } from './reward.js';
+import { load, save } from './state.js';
+
+installDefs(); noMenus(); rotateGuard(svg(rotate(), 120, 120));
+const D = await loadData();
+let state = load();
+const id = (q.get('id') || 'M01').toUpperCase(), lesson = D.lesson(id), stage = lesson && D.stageOf(lesson);
+if (!state.buddy) go('../');                     // 단짝이 없으면 알 고르기부터
+else if (!lesson || !stage) go('../island/');
+const kind = (state.buddy && KIND[state.buddy.kind]) ? state.buddy.kind : 'tori', bname = (state.buddy && state.buddy.name) || '';
+const board = puzzleBoard(stage.lessons.length, stage.hero), FLOWER_COL = { math: 'sun', korean: 'coral', english: 'grape' };
+document.body.classList.add('kids', 'scene-' + stage.scene);
+document.documentElement.style.setProperty('--edge-top', EDGE[stage.scene][0]); document.documentElement.style.setProperty('--edge-bottom', EDGE[stage.scene][1]);
+
+// ── 글자 카드의 모양: 진행기의 카드에 글씨 대신 그린 글자를 입힌다(획 끝이 둥근 한 가지 모양)
+{
+  const css = []; for (const L of D.bySubject.korean) for (const ch of L.letters || []) for (const tone of ['coral', 'mint'])
+    css.push(`.kids${tone === 'mint' ? '.tone-mint' : ''} .kl-card[data-ch="${ch}"]{background:url("${letterGlyphUrl(ch, tone)}") 50% 46%/78% auto no-repeat,linear-gradient(160deg,#fffdf8 0%,#f6f0e2 100%)}`);
+  document.head.append(el('style', { textContent: css.join('\n') }));
+}
+
+// ── 둘레
+const disc = (name, label) => el('button', { type: 'button', cls: 'k-btn k-' + name, ariaLabel: label, html: svg(button(name), 100, 100) });
+const back = disc('back', '돌아가기'), replay = disc('replay', '다시 듣기');
+const pz = el('div', { cls: 'k-pz', ariaHidden: 'true' }), pzInner = el('div', { cls: 'k-pz-in' }); pz.append(pzInner);
+const bd = el('div', { cls: 'k-buddy', ariaHidden: 'true' });
+const veil = el('div', { cls: 'k-veil' }), endL = el('div', { cls: 'k-end' }), quit = el('div', { cls: 'k-quit', role: 'dialog' });
+const startB = el('button', { type: 'button', cls: 'k-btn k-start', ariaLabel: '시작', html: svg(button('next'), 100, 100) });
+document.body.append(veil, back, pz, bd, replay, endL, quit);
+const pieces = () => (state.stages[stage.id] || {}).pieces || 0;
+const drawPz = (have = pieces()) => { pzInner.innerHTML = boardSvg(stage.id, kind, { cols: board.cols, rows: board.rows, have, order: board.order }); };
+drawPz();
+const drawBuddy = () => { bd.innerHTML = buddySvg(kind, growth(state), { all: true, wear: state.buddy && state.buddy.wear }); return bd.firstChild; };
+let B = drawBuddy();
+const face = (f) => setFace(B, f);
+
+// ── 말: 단짝이 제 말을 하는 동안에는 진행기를 잠깐 세운다(진행기의 말이 단짝의 말을 끊지 않게)
+let api = null; const holds = new Set();
+const hold = (why, v) => { if (v) holds.add(why); else holds.delete(why); if (api) api.pause(holds.size > 0); };
+let own = false;
+function talk(text) { if (!text) return 0; const ok = voice.say(text); nod(B); return ok ? span(text, TIMES.rate) : 0; }
+async function buddySays(text, react = 'joy') {
+  own = true; hold('talk', true); face(react); const ms = talk(text); await sleep(Math.max(600, ms + TIMES.sayGapPad)); own = false; hold('talk', false);
+}
+const skin = {
+  art: (name) => thingUrl(name), bg: sceneUrl(stage.scene), basket: basketUrl(kind), basketFront: basketFrontUrl(kind), hand: handUrl(kind), handTip: HAND_TIP,
+  say: (t) => voice.say(t), hush: () => { if (!own) voice.hush(); }, fx: (n) => fx(n),
+  get wait() { return Math.max(1, +q.get('wait') || TIMES.wait); }, rate: TIMES.rate,
+};
+
+// ── 판 하나를 연다: main(본 차시) · side(옆 판). 새싹 자리를 다시 열면 한 계단 아래에서 되살리기 둘 · 같이 하기 다섯
+const S = { mode: 'main', round: 0, ended: false, cleanN: 0, slipShown: false, show: [], pending: [] };
+window.__k = { S, get api() { return api; }, get state() { return state; }, events: [] };
+const log = (t, d) => { window.__k.events.push([t, d]); if (window.__k.events.length > 400) window.__k.events.shift(); };
+let obs = null;
+function lessonFor(mode) {
+  const L = state.lessons[lesson.id] || {};
+  if (mode === 'side') return { L: { ...lesson, material: lesson.side_material || lesson.material, review_from: [], voice: { ...lesson.voice, intro: (lesson.voice && lesson.voice.side) || LINES.side } }, plan: { review: 0, demo: 0, together: 3, alone: 5 } };
+  if (L.sprout && !(L.stars > 0)) return { L: { ...lesson, review_from: (lesson.review_from || []).slice(0, 1) }, plan: { together: 5 } };
+  return { L: lesson, plan: null };
+}
+function begin(mode) {
+  if (api) { api.destroy(); api = null; } if (obs) obs.disconnect();
+  S.mode = mode; S.ended = false; S.cleanN = 0; document.body.classList.toggle('tone-mint', mode === 'side' && !!(lesson.side && lesson.side.tone === 'mint'));
+  document.body.classList.remove('ended'); endL.replaceChildren(); veil.classList.remove('on'); B.classList.remove('back'); face('base');
+  const { L, plan } = lessonFor(mode), seed = (q.has('seed') ? +q.get('seed') : (Date.now() % 100000) + 1) + S.round * 7 + (mode === 'side' ? 101 : 0);
+  api = createLesson({ host: document.getElementById('host'), lesson: L, lessons: D.bySubject[lesson.subject], mode: 'kids', skin, seed, visit: S.round, plan, on: signal });
+  S.round++;
+  // 헛누름: 진행기가 물건을 흔들거나(이미 센 것) 맞는 카드를 반짝이면(다른 글자) 단짝이 갸웃한다
+  obs = new MutationObserver((ms) => { for (const m of ms) { const c = m.target.classList, was = m.oldValue || ''; if ((c.contains('kl-wiggle') && !was.includes('kl-wiggle')) || (c.contains('kl-flash') && !was.includes('kl-flash'))) { tilt(B); log('slip'); return; } } });
+  obs.observe(api.root, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  replay.classList.toggle('dim', !voice.has());
+}
+function signal(type, d) {
+  log(type, type === 'done' ? { passed: d.passed, steps: d.steps } : d);
+  if (type === 'phase') {
+    if (d.name === 'demo') buddySays((lesson.voice && lesson.voice.demo) || LINES.demo, 'curious');
+    else if (d.name === 'alone') { B.classList.add('back'); buddySays(LINES.alone, 'base'); }
+    else face('base');
+  }
+  if (type === 'problem') { S.slipShown = false; replay.classList.toggle('off', d.phase === 'demo'); if (d.phase === 'together' && d.index === 0) { face('joy'); nod(B); } }
+  if (type === 'help') face(d.level >= 2 ? 'cheer' : d.level === 1 ? 'curious' : 'base');
+  if (type === 'bead') {
+    const li = api.root.querySelectorAll('.kl-beads li')[d.done - 1], clean = li && !li.classList.contains('kl-pale');
+    if (clean) { face('joy'); hop(B); S.cleanN++; if (S.cleanN % 3 === 0) talk(LINES.cheers[(S.cleanN / 3 - 1) % LINES.cheers.length]); setTimeout(() => face('base'), 900); }
+    else { face('base'); nod(B); }
+  }
+  if (type === 'done') finish(d);
+}
+
+// ── 끝
+async function finish(result) {
+  S.ended = true; const side = S.mode === 'side';
+  const r = settle(state, lesson, result, today(), { side, stage, cells: board.cells });
+  if (r.next === 'side') { face('curious'); hop(B); await sleep(1300); begin('side'); return; }      // 벌 없이 바로 옆 판(단짝의 말은 옆 판의 첫 말로)
+  state = save(r.state); S.show = r.show; S.pending = r.show.filter((x) => ['flower', 'hatch', 'grow'].includes(x.t));
+  document.body.classList.add('ended'); B.classList.remove('back');
+  await gather(r.show.filter((x) => !['flower', 'hatch', 'grow'].includes(x.t)));
+}
+const center = () => { const r = document.getElementById('host').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.42]; };
+const art = (inner, w, h, cls) => el('div', { cls, html: svg(inner, w, h) });
+async function gather(show) {
+  const t0 = performance.now(); veil.classList.add('on'); face('joy'); hop(B); await sleep(600);
+  for (const s of show) {
+    if (s.t === 'stars') {
+      const row = el('div', { cls: 'k-stars' }); endL.append(row);
+      for (let i = 0; i < s.n; i++) { row.append(art(star(), 120, 120, 'k-star')); fx('star'); await sleep(TIMES.starGap); }
+    }
+    if (s.t === 'sprout') { endL.append(art(sprout(), 120, 120, 'k-sprout')); face('joy'); talk(LINES.sprout); await sleep(900); }
+    if (s.t === 'piece') {
+      const p = art(piece(), 120, 120, 'k-flypiece'), [cx, cy] = center(); p.style.left = cx + 'px'; p.style.top = cy + 'px'; endL.append(p); fx('pop');
+      await sleep(260); const t = pz.getBoundingClientRect(); p.style.left = (t.left + t.width / 2) + 'px'; p.style.top = (t.top + t.height / 2) + 'px'; p.classList.add('go');
+      await sleep(TIMES.pieceFly); p.remove(); drawPz(pieces()); pz.classList.remove('got'); void pz.offsetWidth; pz.classList.add('got'); fx('piece'); talk(LINES.piece); await sleep(500);
+    }
+    if (s.t === 'cards') {
+      const bk = art(book(), 120, 120, 'k-book'); endL.append(bk); await sleep(250);
+      for (const cid of s.ids) {
+        const c = (lesson.cards || []).find((x) => x.id === cid); if (!c) continue;
+        const im = el('img', { cls: 'k-flycard', src: cardUrl(c), alt: '', draggable: false }), [cx, cy] = center(); im.style.left = cx + 'px'; im.style.top = cy + 'px'; endL.append(im);
+        await sleep(60); const b = bk.getBoundingClientRect(); im.style.left = (b.left + b.width / 2) + 'px'; im.style.top = (b.top + b.height / 2) + 'px'; im.classList.add('go');
+        await sleep(TIMES.cardGap + 300); im.remove(); bounceEl(bk); fx('tap');
+      }
+    }
+  }
+  const left = TIMES.endTotal - (performance.now() - t0) - 1600; await sleep(Math.max(200, Math.min(700, left)));
+  const again = disc('again', '한 번 더'), home = disc('home', '그만하기'); const pair = el('div', { cls: 'k-pair' }, [again, home]); endL.append(pair);
+  onTap(again, () => { clearInterval(idleT); begin('main'); });
+  onTap(home, () => { clearInterval(idleT); leave(true); });
+  let idle = 0; const idleT = setInterval(() => { idle += 1000; if (idle >= TIMES.idleHint) { bounceEl(home); idle = TIMES.idleHint - 3000; } }, 1000);
+  window.__k.endMs = Math.round(performance.now() - t0);
+}
+const bounceEl = (n) => { n.classList.remove('bnc'); void n.offsetWidth; n.classList.add('bnc'); };
+
+// ── 나가기. 끝에서 「그만하기」면 꽃 · 깨어남을 보고 섬 지도로. 가운데서 나가면 그 차시는 한 것으로 치지 않는다
+async function leave(finished) {
+  if (api) api.pause(true);
+  if (finished) for (const s of S.pending) await scene(s);
+  go(`../island/?s=${stage.id}&from=${lesson.id}`);
+}
+async function scene(s) {
+  endL.replaceChildren(); const box = el('div', { cls: 'k-scene' }); endL.append(box); veil.classList.add('on', 'deep');
+  if (s.t === 'flower') {
+    const f = art(flowerArt(s.shape, FLOWER_COL[s.subject] || 'coral', s.kind === 'plain' ? null : s.kind), 120, 120, 'k-bloom'); box.append(f); fx('bloom'); talk(LINES.flower); await sleep(TIMES.flower);
+  } else {
+    const k = el('div', { cls: 'k-hatch', html: buddySvg(kind, 'egg', { crack: true }) }); box.append(k); await sleep(TIMES.hatch * 0.45);
+    k.innerHTML = buddySvg(kind, s.t === 'hatch' ? 'baby' : 'grown', { face: 'joy' }); hop(k.firstChild); fx('right'); talk(s.t === 'hatch' ? LINES.hatch : LINES.grow); await sleep(TIMES.hatch * 0.55 + 400);
+    B = drawBuddy();
+  }
+}
+
+// ── 돌아가기: 단짝이 「그만할까?」 — 집 그림(나가기) · 초록 동그라미(계속)
+onTap(back, () => {
+  if (S.ended || quit.classList.contains('on')) return; hold('quit', true); face('curious');
+  const home = disc('home', '나가기'), ok = disc('ok', '계속하기'); quit.replaceChildren(el('div', { cls: 'k-pair' }, [home, ok])); quit.classList.add('on');
+  own = true; talk(LINES.quit); setTimeout(() => { own = false; }, 300);
+  onTap(home, () => leave(false));
+  onTap(ok, () => { quit.classList.remove('on'); quit.replaceChildren(); face('base'); hold('quit', false); });
+});
+onTap(replay, () => { if (api) api.replay(); bounceEl(replay); });
+onTap(bd, () => { hop(B); });      // 단짝을 누르면 폴짝(말은 없다)
+
+// ── 시작: 소리는 아이가 한 번 눌러야 열린다(브라우저의 규칙). 이미 열려 있으면 바로
+await voice.init();
+const ready = () => { voice.unlock(); audioUnlock(); };
+if (navigator.userActivation && navigator.userActivation.hasBeenActive) { ready(); begin('main'); }
+else {
+  const still = el('div', { cls: 'kl' }, [el('div', { cls: 'kl-stage' }, [el('img', { cls: 'kl-bg', src: skin.bg, alt: '' }), el('img', { cls: 'kl-basket', src: skin.basket, alt: '' }), el('img', { cls: 'kl-basket', src: skin.basketFront, alt: '' })])]);
+  document.getElementById('host').append(still); document.body.append(startB); document.body.classList.add('waiting'); face('joy');
+  onTap(startB, () => { ready(); startB.remove(); still.remove(); document.body.classList.remove('waiting'); begin('main'); });
+}

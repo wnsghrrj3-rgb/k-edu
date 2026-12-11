@@ -71,3 +71,20 @@ export function letterCard(ch, tone = 'coral') {
 const lcache = {};
 export const letterGlyphUrl = (ch, tone = 'coral') => lcache[ch + tone] || (lcache[ch + tone] = url(svg(letterGlyph(ch, tone), 90, 120, { defs: true })));
 export const letterCardSvg = (ch, tone = 'coral', o = {}) => svg(letterCard(ch, tone), 90, 120, o);
+
+// ── 도감 카드 한 장(90×120). 차시 자료의 cards 칸: letter(글자) · number(수 — 숫자를 아직 안 배웠으면 점) · word(낱말 — 그림)
+const DOTS = { 1: [[45, 58]], 2: [[30, 42], [60, 74]], 3: [[28, 38], [45, 58], [62, 78]], 4: [[30, 42], [60, 42], [30, 74], [60, 74]], 5: [[28, 38], [62, 38], [45, 58], [28, 78], [62, 78]] };
+const paper = () => `<ellipse cx="45" cy="116" rx="36" ry="4" fill="${INK}" opacity=".12"/><rect x="4" y="4" width="82" height="108" rx="16" fill="url(#k-cream)"/><rect x="4" y="4" width="82" height="108" rx="16" fill="url(#k-shade)" opacity=".6"/><rect x="9" y="9" width="72" height="98" rx="12" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/>`;
+export function cardArt(c) {
+  if (!c) return '';
+  if (c.kind === 'letter') return letterCard(c.text, c.tone || 'coral');
+  if (c.kind === 'number') {
+    const dots = (DOTS[c.n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y + 2}" r="10" fill="#C98A1E" opacity=".45"/><circle cx="${x}" cy="${y}" r="10" fill="url(#k-gold)"/>${shine(x - 3, y - 4, 3.5, 2, -30, 0.8)}`).join('');
+    return paper() + dots + shine(20, 16, 8, 3, -18, 0.8);
+  }
+  if (c.kind === 'word') return paper() + `<g transform="translate(7 22) scale(.633)">${thing(c.art)}</g>` + shine(20, 16, 8, 3, -18, 0.8);
+  return paper();
+}
+const ccache = {};
+export const cardSvg = (c, o = {}) => svg(cardArt(c), 90, 120, o);
+export const cardUrl = (c) => ccache[c.id] || (ccache[c.id] = url(svg(cardArt(c), 90, 120, { defs: true })));

@@ -1,5 +1,5 @@
 // 차시 진행기. 차시는 새로 짓는 화면이 아니라 이 틀에 끼우는 자료다(kids/data/*.json).
-//   createLesson({ host, lesson, lessons, mode, skin, seed, visit, on })
+//   createLesson({ host, lesson, lessons, mode, skin, seed, visit, on, plan })
 //   mode  'kids' | 'special'   문제 수와 통과 판정만 다르다(rules.js 의 PLAN · judge). 문제 내는 규칙 · 조작의 판정은 하나다
 //   skin  차림이 주는 것: art(이름) → 그림 주소 · bg · basket · basketFront · hand · handTip · say(글) · hush() · fx(이름) · wait(초) · rate
 //   on(type, data)  'phase' · 'problem' · 'help' · 'bead' · 'done'   → 겉(쉬기 · 나가기 · 자막 · 끝 단추)은 차림의 화면이 맡는다
@@ -31,7 +31,7 @@ const SLOTS = [[-4.6, 0], [0.6, 0.6], [5.2, 0.2], [-2.2, 2.4], [3.0, 2.8], [-6.4
 
 export function createLesson(o) {
   const T = TIMES, { host, lesson, lessons, mode = 'kids', skin } = o, on = o.on || (() => {});
-  const plan = build(lesson, lessons, mode, o.seed || 1, o.visit || 0);
+  const plan = build(lesson, lessons, mode, o.seed || 1, o.visit || 0, o.plan || null);      // o.plan: 한 판만 문제 수를 바꾼다(없으면 PLAN 그대로)
   const el = (tag, cls, kids = []) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
   const pic = (src, cls) => { const im = new Image(); im.src = src; im.alt = ''; im.draggable = false; if (cls) im.className = cls; return im; };
 
@@ -98,11 +98,11 @@ export function createLesson(o) {
   });
 
   // ── 한 문제
-  let cur = null, slips = 0, floor = 0, count = 0;
+  let cur = null, slips = 0, floor = 0, count = 0, early = false;      // early: 도움 사다리가 서기 전에 이미 끝까지 누른 문제(빠른 아이) — 사다리를 꺼 둔 채로 연다
   const ctx = { field, stage, T, mode, lines: {}, art: skin.art, say, sleep, hand: H, keep, fx: (n) => skin.fx && skin.fx(n),
-    progress: calm, slip(kind) { slips++; if (kind === 'other') floor = Math.max(floor, 1); if (lad) lad.idle = 0; }, busy(v) { if (lad) lad.off = !!v; if (v) { H.hide(); if (cur) cur.hint(false); } } };
+    progress: calm, slip(kind) { slips++; if (kind === 'other') floor = Math.max(floor, 1); if (lad) lad.idle = 0; }, busy(v) { early = !!v; if (lad) lad.off = !!v; if (v) { H.hide(); if (cur) cur.hint(false); } } };
   async function one(phase, p, k) {
-    const src = lessons.find((l) => l.id === p.lesson) || lesson; ctx.lines = linesOf(src, mode); slips = 0; floor = 0; lad = null;
+    const src = lessons.find((l) => l.id === p.lesson) || lesson; ctx.lines = linesOf(src, mode); slips = 0; floor = 0; lad = null; early = false;
     const act = ACTIONS[p.action].mount(ctx, p); cur = act; on('problem', { phase, index: k, problem: p, lesson: src });
     await sleep(T.appearAll + (p.n || 2) * T.appear);
     const t0 = clock;
@@ -110,7 +110,7 @@ export function createLesson(o) {
     else {
       let w = 0; if (phase === 'together' && k === 0 && act.intro()) w = say(act.intro());      // 첫 말은 같이 하기의 첫 문제에만
       if (act.ask) { await sleep(w ? w + 200 : 0); say(act.ask()); }
-      lad = { act, idle: 0, level: 0, max: 0, busy: false, off: false, wait: (skin.wait || 6) * 1000 * (phase === 'alone' ? T.aloneLate : 1) };
+      lad = { act, idle: 0, level: 0, max: 0, busy: false, off: early, wait: (skin.wait || 6) * 1000 * (phase === 'alone' ? T.aloneLate : 1) };
       await act.done; const help = Math.max(lad.max, floor); lad = null; H.hide(); act.destroy(); cur = null;
       return { phase, n: p.n || null, target: p.target || null, help, slips, ms: Math.round(clock - t0) };
     }
