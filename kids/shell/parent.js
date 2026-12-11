@@ -25,10 +25,10 @@ function draw() {
   root.append(sec('오늘', todays.length ? h('ul', {}, todays.map((id) => h('li', {}, [h('b', { textContent: lessonName(id) }), h('span', { textContent: (state.lessons[id].stars > 0) ? ((D.lesson(id) || {}).can_do || '') : '끝까지 해 봤어요 · 조금 더 익히는 중' })])))
     : h('p', { cls: 'muted', textContent: '오늘은 아직 한 놀이가 없어요.' })));
   // 2. 어디까지
-  root.append(sec('어디까지', ['math', 'korean'].map((s) => {
+  root.append(sec('어디까지', ['math', 'korean', 'english'].filter((s) => { const g = D.stages.find((x) => x.subject === s && x.n === 1); return g && g.lessons.length; }).map((s) => {      // 차시가 있는 섬만(영어는 관문 6부터)
     const st = D.stages.find((g) => g.subject === s && g.n === 1), done = st.lessons.filter((id) => (state.lessons[id] || {}).stars > 0 || (state.lessons[id] || {}).forced).length;
     const at = Math.min(st.lessons.length, done + 1);
-    return h('div', { cls: 'where' }, [h('p', {}, [h('b', { textContent: D.subjects[s].name }), h('span', { textContent: ` ${st.n}단계 「${st.name}」 · ${st.lessons.length}개 놀이 가운데 ${at}번째 놀이` })]), h('div', { cls: 'bar' }, [h('i', { style: `width:${Math.round((done / st.lessons.length) * 100)}%` })])]);
+    return h('div', { cls: 'where' }, [h('p', {}, [h('b', { textContent: D.subjects[s].name }), h('span', { textContent: ` ${st.n}단계 「${st.name}」 · ${st.cells && st.cells > st.lessons.length ? `${st.cells}개 놀이 가운데 지금 만든 ${st.lessons.length}개 · ${done >= st.lessons.length ? '다 했어요' : `${at}번째 놀이`}` : `${st.lessons.length}개 놀이 가운데 ${at}번째 놀이`}` })]), h('div', { cls: 'bar' }, [h('i', { style: `width:${Math.round((done / st.lessons.length) * 100)}%` })])]);
   })));
   // 3. 조금 더 익히는 중
   const sprout = Object.entries(state.lessons).filter(([, L]) => L.sprout && !(L.stars > 0)).map(([id]) => id);
