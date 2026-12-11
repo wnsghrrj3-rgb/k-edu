@@ -5,7 +5,7 @@ import { cloud, sun, tree, bush, bloom, pebble } from './scenes.js';
 
 // ── 내 마당: 위는 하늘, 가운데 바다(섬이 떠 있는 자리 y 250~640), 아래 풀밭 언덕(단짝 · 책이 서는 자리)
 export function yard() {
-  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(1440, 120)}
+  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(1440, 160)}
   ${cloud(160, 70, 0.9)}${cloud(640, 40, 1.1, 'k-cloud c2', 0.85)}${cloud(1080, 90, 0.8)}
   <path d="M0 250C300 238 600 246 800 242C1000 238 1300 246 1600 240V720H0Z" fill="url(#k-sea)"/>
   <path d="M0 250C300 238 600 246 800 242C1000 238 1300 246 1600 240V262C1300 268 1000 258 800 264C600 270 300 260 0 272Z" fill="#fff" opacity=".4"/>
@@ -17,7 +17,7 @@ export function yard() {
 }
 // ── 풀밭: 알 고르기 · 꽃밭. 앞쪽이 넓은 풀밭(y 420~900)
 export function meadow() {
-  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(220, 130)}${cloud(520, 60, 1)}${cloud(1100, 100, 0.85, 'k-cloud c2', 0.85)}
+  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(220, 160)}${cloud(520, 60, 1)}${cloud(1100, 100, 0.85, 'k-cloud c2', 0.85)}
   <path d="M0 360C240 300 480 320 720 350C960 380 1200 300 1600 330V520H0Z" fill="url(#k-hill)"/>
   ${tree(140, 420, 1.1)}${tree(1460, 410, 1.15)}${tree(1300, 400, 0.8)}
   <path d="M0 420C300 392 600 412 900 404C1200 396 1400 414 1600 406V900H0Z" fill="url(#k-grass)"/>
@@ -28,17 +28,18 @@ export function meadow() {
 //   자리 열 개 + 끝의 큰 놀이 자리. 자리의 무대 % 좌표를 돌려준다(화면이 그 위에 단추를 놓는다)
 export const SLOTS = [[12, 80], [24, 74], [33, 62], [26, 49], [37, 38], [50, 44], [60, 57], [71, 62], [79, 50], [74, 36], [86, 22]];      // 마지막이 큰 놀이
 const P = (i) => [SLOTS[i][0] * 16, SLOTS[i][1] * 9];
-function road() {
+function road(upTo = SLOTS.length - 1) {
   let d = `M${P(0)[0] - 120} ${P(0)[1] + 60}L${P(0)[0]} ${P(0)[1]}`;
-  for (let i = 1; i < SLOTS.length; i++) { const [x0, y0] = P(i - 1), [x1, y1] = P(i), mx = (x0 + x1) / 2, my = (y0 + y1) / 2; d += `Q${x0 + (mx - x0) * 0.9} ${y0 + (my - y0) * 0.3} ${mx} ${my}T${x1} ${y1}`; }
+  for (let i = 1; i <= upTo; i++) { const [x0, y0] = P(i - 1), [x1, y1] = P(i), mx = (x0 + x1) / 2, my = (y0 + y1) / 2; d += `Q${x0 + (mx - x0) * 0.9} ${y0 + (my - y0) * 0.3} ${mx} ${my}T${x1} ${y1}`; }
   return d;
 }
 const SCENE_DECOR = {
   brook: `<path d="M360 0C420 160 300 300 420 430C520 540 470 700 560 900" fill="none" stroke="url(#k-water)" stroke-width="70" stroke-linecap="round" opacity=".9"/><path d="M360 0C420 160 300 300 420 430C520 540 470 700 560 900" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="40 60" opacity=".45"/>${pebble(430, 400, 26, 12)}${pebble(480, 640, 22, 10)}`,
   bridge: `<path d="M1180 900C1140 760 1240 640 1180 520C1120 400 1220 300 1160 160" fill="none" stroke="url(#k-water)" stroke-width="80" stroke-linecap="round" opacity=".9"/><rect x="1100" y="470" width="160" height="56" rx="12" fill="url(#k-plank)"/><path d="M1100 480H1260M1100 516H1260" stroke="#B9844C" stroke-width="4" opacity=".6"/>`,
 };
-export function islandMap(sceneName = 'brook') {
-  const r = road();
+// upTo: 길을 어느 자리까지 그릴지(만든 차시까지만. 그 끝에 「공사 중」 팻말이 따로 선다)
+export function islandMap(sceneName = 'brook', upTo = SLOTS.length - 1) {
+  const r = road(upTo);
   return `<rect width="1600" height="900" fill="url(#k-sea)"/>
   <g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="5" opacity=".5">${[[90, 90], [1500, 120], [80, 400], [1540, 520], [140, 860], [1460, 860], [800, 40]].map(([x, y], i) => `<path class="k-flow${i % 2 ? ' f2' : ''}" d="M${x - 40} ${y}q20-9 40 0t40 0"/>`).join('')}</g>
   <path d="M110 760C40 640 90 460 200 360C320 250 420 110 640 90C860 70 1040 60 1240 100C1420 136 1540 220 1530 380C1520 520 1450 640 1340 740C1200 860 900 870 640 860C400 852 180 860 110 760Z" fill="url(#k-sand)"/>
@@ -77,4 +78,14 @@ export function balloon(name) {
     + `<ellipse cx="60" cy="58" rx="42" ry="50" fill="${f}"/><ellipse cx="60" cy="58" rx="42" ry="50" fill="url(#k-shade)" opacity=".55"/>${shine(42, 32, 10, 16, 24, 0.6)}${NAME_ART[name] || ''}`;
 }
 export const balloonSvg = (name, o = {}) => svg(balloon(name), 120, 160, o);
-export const placeUrl = (name) => url(svg(name === 'yard' ? yard() : name === 'meadow' ? meadow() : islandMap(name), 1600, 900, { defs: true, style: '.k-cloud{animation:d 70s linear infinite}.c2{animation-duration:96s;animation-delay:-40s}@keyframes d{from{transform:translateX(-120px)}to{transform:translateX(160px)}}.k-flow{animation:f 3.6s ease-in-out infinite}.f2{animation-delay:-1.8s}@keyframes f{50%{transform:translateX(18px)}}' }));
+export const placeUrl = (name) => url(svg(name === 'yard' ? yard() : name === 'meadow' ? meadow() : islandMap(...((n) => [n[0], n[1] == null ? undefined : +n[1]])(name.split('@'))), 1600, 900, { defs: true, style: '.k-cloud{animation:d 70s linear infinite}.c2{animation-duration:96s;animation-delay:-40s}@keyframes d{from{transform:translateX(-120px)}to{transform:translateX(160px)}}.k-flow{animation:f 3.6s ease-in-out infinite}.f2{animation-delay:-1.8s}@keyframes f{50%{transform:translateX(18px)}}' }));
+
+// ── 「공사 중」 팻말(120×150): 나무 말뚝에 걸린 판, 판에는 삽을 든 단짝(작은 콩꼴)과 줄무늬. 길이 끝나는 자리에 하나만 선다(누르는 곳이 아니다)
+export function workSign() {
+  return `${shadow(60, 142, 34, 6, 0.16)}<path d="M54 140V70H66V140Z" fill="url(#k-brown)"/><path d="M58 140V70" stroke="#fff" stroke-width="2" opacity=".25"/>`
+    + `<rect x="14" y="24" width="92" height="64" rx="12" fill="url(#k-plank)"/><rect x="14" y="24" width="92" height="64" rx="12" fill="url(#k-shade)" opacity=".35"/>`
+    + `<rect x="22" y="74" width="76" height="8" rx="4" fill="#FFC94D"/>${[0, 1, 2, 3].map((i) => `<path d="M${30 + i * 18} 74L${24 + i * 18} 82H${30 + i * 18}L${36 + i * 18} 74Z" fill="#FF8A6B" opacity=".85"/>`).join('')}`
+    + `<g transform="translate(48 52)"><ellipse cx="0" cy="4" rx="13" ry="15" fill="url(#k-mint)"/><circle cx="-4" cy="0" r="2.2" fill="#3B3355"/><circle cx="4" cy="0" r="2.2" fill="#3B3355"/><path d="M-4 7Q0 10 4 7" stroke="#3B3355" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
+    + `<path d="M-12 -9Q0 -20 12 -9Z" fill="#FFC94D"/><rect x="-13" y="-10" width="26" height="4" rx="2" fill="#F4A93A"/></g>`
+    + `<g transform="translate(74 50) rotate(18)"><rect x="-2" y="-18" width="4" height="26" rx="2" fill="#B9844C"/><path d="M-8 6H8L6 20Q0 25 -6 20Z" fill="url(#k-stone)"/></g>${shine(30, 32, 10, 4, -8, 0.5)}`;
+}

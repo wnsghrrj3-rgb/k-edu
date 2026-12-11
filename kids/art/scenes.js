@@ -3,7 +3,7 @@
 import { INK, svg, url, shadow, shine } from './defs.js';
 
 const cloud = (x, y, s = 1, cls = 'k-cloud', o = 0.95) => `<g class="${cls}" opacity="${o}"><g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="62" cy="58" rx="66" ry="10" fill="#9ED6FF" opacity=".25"/><circle cx="20" cy="36" r="26" fill="#fff"/><circle cx="56" cy="22" r="34" fill="#fff"/><circle cx="94" cy="38" r="24" fill="#fff"/><rect x="10" y="34" width="100" height="26" rx="13" fill="#fff"/><circle cx="46" cy="14" r="10" fill="#fff"/></g></g>`;
-const sun = (x, y) => `<circle cx="${x}" cy="${y}" r="170" fill="#FFF6C9" opacity=".45"/><circle cx="${x}" cy="${y}" r="110" fill="#FFF3B8" opacity=".55"/><circle cx="${x}" cy="${y}" r="66" fill="url(#k-gold)"/>${shine(x - 22, y - 22, 16, 9, -35, 0.55)}`;
+const sun = (x, y) => `<circle cx="${x}" cy="${y}" r="148" fill="#FFF6C9" opacity=".45"/><circle cx="${x}" cy="${y}" r="104" fill="#FFF3B8" opacity=".55"/><circle cx="${x}" cy="${y}" r="66" fill="url(#k-gold)"/>${shine(x - 22, y - 22, 16, 9, -35, 0.55)}`;
 const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${shadow(0, 2, 46, 8, 0.1)}<path d="M-8 2C-6 -18 -8 -34 -6 -48H6C8 -34 6 -18 8 2Z" fill="url(#k-brown)"/><circle cx="-28" cy="-62" r="34" fill="url(#k-leaf)"/><circle cx="26" cy="-66" r="32" fill="url(#k-leaf)"/><circle cx="0" cy="-96" r="40" fill="url(#k-leaf)"/><circle cx="-2" cy="-62" r="30" fill="#7DCB6E"/><circle cx="0" cy="-80" r="64" fill="url(#k-shade)" opacity=".5"/>${shine(-18, -112, 14, 8, -30, 0.4)}</g>`;
 const bush = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${shadow(0, 2, 44, 6, 0.1)}<circle cx="-24" cy="-16" r="22" fill="url(#k-leaf)"/><circle cx="22" cy="-14" r="20" fill="url(#k-leaf)"/><circle cx="0" cy="-26" r="26" fill="url(#k-leaf)"/><rect x="-44" y="-18" width="86" height="20" rx="10" fill="#6CB862"/>${shine(-10, -40, 9, 5, -30, 0.4)}</g>`;
 const bloom = (x, y, col = '#FF9DBD') => `<g transform="translate(${x} ${y})"><path d="M0 0V-16" stroke="#5DAE5E" stroke-width="3" stroke-linecap="round"/><circle cx="-5" cy="-19" r="5" fill="${col}"/><circle cx="5" cy="-19" r="5" fill="${col}"/><circle cx="0" cy="-25" r="5" fill="${col}"/><circle cx="0" cy="-14" r="5" fill="${col}"/><circle cx="0" cy="-19" r="3.4" fill="#FFE27A"/></g>`;
@@ -13,7 +13,7 @@ const reeds = (x, y, flip = 1) => `<g transform="translate(${x} ${y}) scale(${fl
 // ── 냇가(수 1단계): 맞은편 풀밭의 넓은 바위 위에 바구니가 놓이고, 앞쪽은 맑은 여울
 function brook() {
   const W = [[180, 560, 70], [520, 610, 90], [980, 590, 80], [1300, 640, 70], [760, 700, 110], [300, 720, 80], [1180, 760, 100]];
-  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(210, 130)}
+  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(210, 160)}
   ${cloud(420, 60, 1.1)}${cloud(980, 110, 0.8, 'k-cloud c2', 0.85)}${cloud(1300, 40, 0.9)}
   <path d="M0 300C200 228 420 246 620 286C820 326 1040 236 1280 262C1420 278 1520 292 1600 284V480H0Z" fill="url(#k-hill)"/>
   <path d="M0 330C240 290 420 300 640 322C900 348 1120 300 1600 320V480H0Z" fill="#BCE6B6" opacity=".7"/>
@@ -35,7 +35,7 @@ function brook() {
 function bridge() {
   const posts = [70, 345, 620, 895, 1170, 1445].map((x) => `<g><rect x="${x}" y="250" width="44" height="178" rx="12" fill="url(#k-rail)"/><rect x="${x}" y="250" width="44" height="178" rx="12" fill="url(#k-shadeside)"/><rect x="${x + 7}" y="262" width="8" height="150" rx="4" fill="#fff" opacity=".3"/></g>`).join('');
   const planks = [[410, 452], [452, 502], [502, 562], [562, 634], [634, 718], [718, 812], [812, 912]];
-  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(200, 120)}
+  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(200, 160)}
   ${cloud(520, 70, 1)}${cloud(1080, 120, 0.75, 'k-cloud c2', 0.85)}${cloud(1340, 40, 0.9)}
   <path d="M0 250C180 170 380 196 560 240C740 284 960 180 1200 206C1380 226 1500 240 1600 232V430H0Z" fill="url(#k-hill)"/>
   <path d="M0 300C220 262 460 278 700 296C960 316 1220 268 1600 288V430H0Z" fill="#B2E0AC"/>

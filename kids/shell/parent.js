@@ -59,7 +59,7 @@ function draw() {
     row('움직임 줄이기', sw(!!S.calm, () => { state.settings = { ...S, calm: !S.calm }; save(state); applySettings(state); draw(); })),
     h('div', { cls: 'row' }, [resetB, resetBox]),
   ]));
-  root.append(h('p', { className: 'muted', style: 'text-align:center' }, [h('a', { href: '../about/', textContent: '이곳 소개 · 놀이 하나 구경하기' })]));
+  root.append(h('p', { className: 'muted', style: 'text-align:center' }, [h('a', { href: '../about/', textContent: '이곳 소개 · 놀이 하나 구경하기' }), ' · ', h('a', { href: '../map/', textContent: '놀이 지도' })]));
   root.append(h('footer', { textContent: '혼자 익히고, 부모님은 기록만 보셔도 됩니다. 하루에 한두 놀이면 충분해요.' }));
 }
 draw();

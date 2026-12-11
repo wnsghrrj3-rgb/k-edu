@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>놀이 지도 · 케이에듀 어린이</title>
+<style>
+  body { margin: 0; word-break: keep-all; overflow-wrap: anywhere; background: #F1F0FF; color: #3B3355; font: 17px/1.6 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; }
+  #app { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  header .back { color: #6E678A; text-decoration: none; font-size: 15px; }
+  h1 { font-size: 26px; margin: 4px 0 8px; }
+  section { background: #fff; border-radius: 18px; padding: 18px 20px; margin: 14px 0; box-shadow: 0 2px 8px rgba(59, 51, 85, 0.06); }
+  h2 { font-size: 18px; margin: 0 0 10px; color: #8E7CF0; }
+  ul { margin: 0; padding-left: 0; list-style: none; } li { padding: 6px 0; border-bottom: 1px solid #F1F0FF; display: flex; flex-direction: column; } li:last-child { border: 0; }
+  li span, .muted { color: #6E678A; font-size: 15px; } .muted { margin: 6px 0 0; }
+  .where { margin: 8px 0 14px; } .where p { margin: 0 0 6px; }
+  .bar { height: 12px; border-radius: 99px; background: #E9E6F7; overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #FFC94D, #FF7E6E); }
+  .row { padding: 10px 0; border-bottom: 1px solid #F1F0FF; } .row:last-child { border: 0; }
+  .row label { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .inline { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+  input { font: inherit; padding: 8px 12px; border: 2px solid #E3DEF7; border-radius: 10px; width: 8em; color: inherit; }
+  .btn, .sw { font: inherit; padding: 8px 16px; border: 0; border-radius: 12px; background: #E9E6F7; color: #3B3355; cursor: pointer; min-height: 44px; }
+  .sw { min-width: 64px; } .sw.on { background: #6FD8BE; color: #fff; font-weight: 700; }
+  .btn.warn { background: #FFE1DC; color: #B4483A; }
+  .confirm { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .confirm p { flex-basis: 100%; margin: 0; }
+  footer { text-align: center; color: #6E678A; margin-top: 24px; }
+  .lead { font-size: 18px; margin: 0; }
+  .isles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 6px; }
+  .isles div { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+  .isles svg { width: 100%; max-width: 170px; height: auto; } .isles b { font-size: 17px; } .isles span { color: #6E678A; font-size: 15px; }
+  .steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; padding: 0; list-style: none; } .steps li { flex-direction: row; border: 0; padding: 6px 14px; border-radius: 99px; background: #F1F0FF; font-weight: 700; }
+  .go { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 14px 24px; border-radius: 16px; background: #8E7CF0; color: #fff; font-weight: 700; font-size: 18px; text-decoration: none; min-height: 48px; }
+  .count { font-size: 18px; margin: 4px 0 2px; } .count b { font-size: 22px; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; color: #6E678A; font-size: 15px; margin-top: 6px; } .legend i { display: inline-block; width: 18px; height: 18px; border-radius: 6px; vertical-align: -3px; margin-right: 6px; }
+  .subj h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; } .subj h2 small { color: #6E678A; font-weight: 600; font-size: 15px; }
+  .stg { padding: 10px 0 12px; border-bottom: 1px solid #F1F0FF; } .stg:last-child { border: 0; }
+  .stg p { margin: 0 0 8px; } .stg p b { margin-right: 8px; } .stg p span { color: #6E678A; font-size: 15px; }
+  .cells { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cell { width: 40px; height: 40px; border-radius: 10px; border: 2px dashed #CFC8E2; background: transparent; color: #A69DC2; font: 700 13px/1 inherit; cursor: pointer; padding: 0; }
+  .cell.boss { width: 52px; border-radius: 14px; }
+  .cell.on { border: 0; color: #fff; box-shadow: 0 2px 6px rgba(59, 51, 85, 0.18); } .cell.on.math { background: linear-gradient(160deg, #FFD978, #F4A93A); } .cell.on.korean { background: linear-gradient(160deg, #FFB3A0, #FF7E6E); } .cell.on.english { background: linear-gradient(160deg, #C9B8FF, #8E7CF0); }
+  .cell:focus-visible, .cell.sel { outline: 3px solid #3B3355; outline-offset: 2px; }
+  .pop { position: absolute; z-index: 30; min-width: 220px; max-width: 320px; background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(59, 51, 85, 0.28); }
+  .pop b { display: block; font-size: 17px; } .pop span { display: block; color: #6E678A; font-size: 14px; margin: 2px 0 10px; } .pop .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pop a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; text-decoration: none; font-weight: 700; } .pop a.g { background: #8E7CF0; color: #fff; } .pop a.t { background: #E9E6F7; color: #3B3355; }
+  @media (max-width: 560px) { .isles { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script type="module" src="../shell/map.js?v=1"></script>
+</body>
+</html>

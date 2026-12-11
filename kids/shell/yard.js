@@ -5,6 +5,7 @@ import { installDefs, KINDS, svg } from '../art/defs.js';
 import { buddySvg, setFace, hop, tilt, nod, FACE_NAMES } from '../art/buddy.js';
 import { island, button, flower as flowerArt, book, hand, rotate } from '../art/ui.js';
 import { placeUrl, balloonSvg } from '../art/places.js';
+import { cloud } from '../art/scenes.js';
 import { TIMES, el, sleep, q, onTap, onHold, wiggle, fx, audioUnlock, loadData, today, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
 import { LINES, line, NAMES, ADULT_BAND } from './lines.js';
@@ -93,13 +94,15 @@ function yardScreen() {
   for (const g of last12) strip.append(el('i', { cls: 'f', html: svg(flowerArt(g.shape || 0, COL[g.subject] || 'coral', g.kind === 'plain' ? null : g.kind), 120, 120) }));
   at(strip, 3, 2.5, 52); onTap(strip, () => gardenView());
   // 섬 셋: 한글 · 수 · 영어. 아래 단계 구슬(넘은 단계는 찬다)
+  const soon = (s) => !(D.bySubject[s] || []).length || (s === 'english' && !voice.hasVoice('en'));      // 차시가 없거나(영어는 영어 음성이 없으면) 아직 열지 않는 섬
   const isles = {}; [['korean', 8], ['math', 33], ['english', 58]].forEach(([s, x]) => {
     const n = D.subjects[s].stages, cleared = D.stages.filter((g) => g.subject === s && state.stages[g.id] && state.stages[g.id].cleared).length;
-    const b = el('button', { type: 'button', cls: 'k-isle' + (s === subj ? ' today' : '') + (s === 'english' ? ' soon' : ''), ariaLabel: D.subjects[s].name, html: svg(island(s), 360, 300) });
+    const b = el('button', { type: 'button', cls: 'k-isle' + (s === subj ? ' today' : '') + (soon(s) ? ' soon' : ''), ariaLabel: D.subjects[s].name, html: svg(island(s), 360, 300) });
+    if (soon(s)) b.append(el('span', { cls: 'k-veilcloud', html: svg(cloud(10, 40, 1.25, 'k-c') + cloud(120, 14, 1.5, 'k-c') + cloud(236, 44, 1.2, 'k-c'), 380, 170) }));      // 구름에 반쯤 가림
     const beads = el('span', { cls: 'k-sbeads' }); for (let i = 0; i < n; i++) beads.append(el('i', { cls: i < cleared ? 'on' : '' })); b.append(beads);
     at(b, x, 22, 33 - 1); isles[s] = b;
     onTap(b, () => {
-      if (s === 'english') { wiggle(b); face(B, 'curious'); say(LINES.soon); return; }
+      if (soon(s)) { wiggle(b); face(B, 'curious'); say(LINES.soon); return; }
       fx('tap'); b.classList.add('go'); setTimeout(() => go('island/?subject=' + s), TIMES.tapGo);
     });
   });

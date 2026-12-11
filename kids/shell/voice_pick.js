@@ -26,6 +26,7 @@ export function init() {
 }
 init();
 export const has = (lang = 'ko') => !!picked[lang] && !muted;
+export const hasVoice = (lang = 'ko') => !!picked[lang];      // 소리 끔과 상관없이 그 말의 음성이 기기에 있는가(영어 섬을 여는지 정한다)
 export const name = (lang = 'ko') => (picked[lang] ? picked[lang].name : '');
 export function setMuted(v) { muted = !!v; if (muted) hush(); }
 export function unlock() { if (unlocked || !S) return; unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; S.speak(u); } catch (e) { /* 없음 */ } }

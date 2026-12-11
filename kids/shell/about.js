@@ -25,5 +25,6 @@ root.append(
   h('section', {}, [h('h2', { textContent: '놀이 하나 구경하기' }),
     h('p', { className: 'muted', textContent: '놀이 하나가 그대로 돌고, 화면 아래에 지금 하는 일과 그렇게 만든 이유가 두 줄로 나와요. 기록은 남지 않아요.' }),
     h('a', { className: 'go', href: '../play/?id=M01&guide=1', textContent: '▶ 놀이 하나 구경하기' })]),
+  h('p', { className: 'muted', style: 'text-align:center' }, [h('a', { href: '../map/', textContent: '놀이 지도 — 무엇을 할 수 있는지 한눈에' })]),
   h('footer', { textContent: '소리를 켜고 아이에게 건네주세요. 기록은 이 기기(브라우저)에만 남고 서버로 가지 않아요.' }),
 );

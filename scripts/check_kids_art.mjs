@@ -15,6 +15,7 @@ for (const b of Object.keys(U.BUTTON)) items.push(['단추 ' + b, U.button(b)]);
 for (const w of Object.keys(U.WEAR)) items.push(['꾸밈 ' + w, U.WEAR[w]()]);
 for (const n of ['토리', '몽글', '새싹', '콩이', '별이', '구름', '보리', '달이']) items.push(['이름 풍선 ' + n, PL.balloon(n)]);
 for (const k of ['done', 'today', 'locked', 'sprout', 'boss', 'bosslocked']) items.push(['차시 자리 ' + k, PL.slot(k)]);
+items.push(['공사 중 팻말', PL.workSign()]);
 for (const c of [{ id: 'n3', kind: 'number', n: 3 }, { id: 'w', kind: 'word', art: 'shell' }]) items.push(['도감 카드 ' + c.kind, C.cardArt(c)]);
 const big = [['장면 냇가', S.scene('brook')], ['장면 모음 다리', S.scene('bridge')], ['퍼즐 수 1단계', P.puzzle('math-1', 'tori')], ['퍼즐 한글 1단계', P.puzzle('korean-1', 'mong')], ['바탕 내 마당', PL.yard()], ['바탕 풀밭', PL.meadow()], ['섬 지도 냇가', PL.islandMap('brook')], ['섬 지도 모음 다리', PL.islandMap('bridge')]];
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, BLACK = /#000\b|#000000|"black"|rgb\(0, ?0, ?0\)/i;

@@ -205,3 +205,10 @@ body.book { --edge-top: #FFE9D6; --edge-bottom: #FFE9D6; }
 .guide.kids .kl-stage { width: min(100vw, calc((100vh - 112px) * 1.7778)); height: min(56.25vw, calc(100vh - 112px)); }
 .guide .k-cap { bottom: 12px; min-height: 64px; }
 .guide .k-buddy { bottom: 124px; }
+/* 섬 지도: 길 끝의 「공사 중」 팻말(누르는 곳이 아니다) */
+.k-worksign { position: absolute; z-index: 3; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(59, 51, 85, 0.18)); }
+.k-worksign svg { width: 100%; height: auto; display: block; }
+/* 내 마당: 차시가 생기기 전의 섬은 구름에 반쯤 가린다 */
+.k-isle .k-veilcloud { position: absolute; left: -6%; right: -6%; bottom: 4%; height: 70%; pointer-events: none; animation: k-drift 9s ease-in-out infinite alternate; }
+.k-isle .k-veilcloud svg { width: 100%; height: 100%; display: block; }
+@keyframes k-drift { from { transform: translateX(-3%); } to { transform: translateX(3%); } }

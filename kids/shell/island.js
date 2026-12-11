@@ -6,7 +6,7 @@ import { installDefs, svg } from '../art/defs.js';
 import { buddySvg, setFace, hop, tilt } from '../art/buddy.js';
 import { thingSvg, letterGlyph } from '../art/things.js';
 import { button, star, sprout, piece, rotate, hand } from '../art/ui.js';
-import { placeUrl, slot, SLOTS } from '../art/places.js';
+import { placeUrl, slot, SLOTS, workSign } from '../art/places.js';
 import { boardSvg } from '../art/puzzles.js';
 import { TIMES, el, sleep, q, onTap, onHold, wiggle, fx, audioUnlock, loadData, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
@@ -24,7 +24,11 @@ const subject = q.get('subject') || (q.get('s') || 'math-1').split('-')[0];
 const stage = D.stage(q.get('s')) || D.stages.find((s) => s.subject === subject && s.n === 1) || D.stages[0];
 const from = q.get('from');
 const stageEl = el('div', { cls: 'k-stage' }); document.body.append(stageEl); document.body.classList.add('island');
-stageEl.append(el('img', { cls: 'k-bg', src: placeUrl(stage.scene), alt: '' }));
+// 만든 차시까지만: 안 만든 자리는 그리지 않고, 길은 만든 차시의 자리까지만, 그 끝에 「공사 중」 팻말 하나
+const slotIndex = (id, i) => (id === stage.boss ? SLOTS.length - 1 : i);
+const built = stage.lessons.map((id, i) => [id, slotIndex(id, i)]).filter(([id]) => !!D.lesson(id));
+const upTo = built.length ? Math.max(...built.map(([, k]) => k)) : 0;
+stageEl.append(el('img', { cls: 'k-bg', src: placeUrl(stage.scene + '@' + upTo), alt: '' }));
 const disc = (name, label, cls = '') => el('button', { type: 'button', cls: 'k-btn k-' + name + ' ' + cls, ariaLabel: label, html: svg(button(name), 100, 100) });
 let opened = !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
 let pending = null;      // 소리가 아직 막혀 있을 때 한 마디는 첫 누름에(그 누름이 자리를 눌러 떠나는 것이 아니면)
@@ -43,6 +47,7 @@ const iconOf = (id) => { const L = D.lesson(id); const ic = (L && L.icon) || (st
 const iconSvg = (ic) => ic.startsWith('letter:') ? svg(`<g transform="translate(15 0) scale(1)">${letterGlyph(ic.slice(7), 'coral', 15)}</g>`, 120, 120) : thingSvg(ic);
 const slots = {};
 stage.lessons.forEach((id, i) => {
+  if (!playable(id)) return;      // 아직 안 만든 차시는 섬 지도에 없다(놀이 지도 /kids/map/ 에서 어른이 본다)
   const L = state.lessons[id] || {}, boss = id === stage.boss, can = playable(id), isOpen = can && opened_.has(id);
   const kind = boss ? (isOpen ? 'boss' : 'bosslocked') : !can || !isOpen ? 'locked' : L.stars > 0 ? 'done' : L.sprout ? 'sprout' : id === todayId ? 'today' : 'done';
   const [x, y] = boss ? SLOTS[10] : SLOTS[i], w = boss ? 11 : 8.4;
@@ -57,6 +62,12 @@ stage.lessons.forEach((id, i) => {
     setFace(B, 'curious'); tilt(B); if (!can) say(LINES.soon);
   });
 });
+{ // 「공사 중」: 만든 차시가 끝나는 곳 다음 자리(단계를 다 만들었으면 큰 놀이 자리 너머)
+  const allBuilt = built.length === stage.lessons.length, a0 = SLOTS[upTo], a1 = SLOTS[Math.min(upTo + 1, SLOTS.length - 1)];
+  const at = allBuilt ? [93, 12] : [a0[0] + (a1[0] - a0[0]) * 0.62, a0[1] + (a1[1] - a0[1]) * 0.62];      // 길이 끝난 자리에서 다음 자리 쪽으로 조금
+  const w = 6.4, sign = el('div', { cls: 'k-worksign', ariaHidden: 'true', html: svg(workSign(), 120, 150) });
+  sign.style.left = (at[0] - w / 2) + '%'; sign.style.top = (at[1] - w * 1.25 * 16 / 9 * 0.8) + '%'; sign.style.width = w + '%'; stageEl.append(sign);
+}
 // ── 단짝: 오늘 자리 위에 서 있다. 차시를 마치고 돌아오면 다음 자리로 걸어간다(1.2초) → 그 자리가 산호색으로
 const bd = el('div', { cls: 'k-ibuddy', ariaHidden: 'true', html: buddySvg(state.buddy.kind, growth(state), { all: true, wear: state.buddy.wear }) }); stageEl.append(bd);
 const B = bd.firstChild;

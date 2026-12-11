@@ -89,10 +89,11 @@ export function fx(name) {
 // ── 자료
 const DATA = new URL('../data/', import.meta.url).href;
 let cache = null;
+export const DATA_V = 3;      // 자료를 고치면 하나 올린다(브라우저가 예전 자료를 쓰지 않게)
 export async function loadData() {
   if (cache) return cache;
-  const [math, korean, stages] = await Promise.all(['math', 'korean', 'stages'].map((n) => fetch(DATA + n + '.json?v=2').then((r) => r.json())));
-  const lessons = [...math.lessons, ...korean.lessons], bySubject = { math: math.lessons, korean: korean.lessons, english: [] };
+  const [math, korean, english, stages] = await Promise.all(['math', 'korean', 'english', 'stages'].map((n) => fetch(DATA + n + '.json?v=' + DATA_V).then((r) => r.json())));
+  const lessons = [...math.lessons, ...korean.lessons, ...english.lessons], bySubject = { math: math.lessons, korean: korean.lessons, english: english.lessons };
   cache = { lessons, bySubject, stages: stages.stages, subjects: stages.subjects, lesson: (id) => lessons.find((l) => l.id === id), stage: (id) => stages.stages.find((s) => s.id === id), stageOf: (l) => stages.stages.find((s) => s.subject === l.subject && s.n === l.stage) };
   return cache;
 }

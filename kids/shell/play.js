@@ -23,9 +23,11 @@ let state = load();
 applySettings(state);
 const id = (q.get('id') || 'M01').toUpperCase(), lesson = D.lesson(id), stage = lesson && D.stageOf(lesson);
 // 설명과 함께 보기(?guide=1): 어른에게 보여 주는 구경. 단짝이 없어도 돌고(토리), 기록 · 별 · 꽃은 남기지 않는다
-const guide = q.get('guide') === '1';
-const lent = guide && !state.buddy;      // 구경에 빌려 온 단짝(아직 알을 고르지 않은 어른): 깨어난 모습으로
-if (guide) state = { ...state, buddy: state.buddy || { kind: 'tori', name: '' } };
+// 그냥 해 보기(?try=1, 놀이 지도에서): 자막 없이 아이처럼 하되, 이것도 아무것도 남기지 않는다(아이의 기록과 섞이지 않게)
+const guide = q.get('guide') === '1', trial = q.get('try') === '1', visitOnly = guide || trial;
+const backTo = q.get('back') === 'map' || (trial && !q.get('back')) ? '../map/' : '../about/';
+const lent = visitOnly && !state.buddy;      // 구경에 빌려 온 단짝(아직 알을 고르지 않은 어른): 깨어난 모습으로
+if (visitOnly) state = { ...state, buddy: state.buddy || { kind: 'tori', name: '' } };
 if (!state.buddy) go('../');                     // 단짝이 없으면 알 고르기부터
 else if (!lesson || !stage) go('../island/');
 const kind = (state.buddy && KIND[state.buddy.kind]) ? state.buddy.kind : 'tori', bname = (state.buddy && state.buddy.name) || '';
@@ -81,7 +83,7 @@ const log = (t, d) => { window.__k.events.push([t, d]); if (window.__k.events.le
 let obs = null;
 function lessonFor(mode) {
   const L = state.lessons[lesson.id] || {};
-  if (guide && mode === 'main') return { L: lesson, plan: null };      // 구경은 언제나 본 차시 그대로
+  if (visitOnly && mode === 'main') return { L: lesson, plan: null };      // 구경은 언제나 본 차시 그대로
   if (mode === 'side') return { L: { ...lesson, material: lesson.side_material || lesson.material, review_from: [], voice: { ...lesson.voice, intro: (lesson.voice && lesson.voice.side) || LINES.side } }, plan: COUNTS.side };
   if (L.sprout && !(L.stars > 0)) return { L: { ...lesson, review_from: (lesson.review_from || []).slice(0, 1) }, plan: COUNTS.sprout };
   return { L: lesson, plan: null };
@@ -119,7 +121,7 @@ function signal(type, d) {
 // ── 끝
 async function finish(result) {
   S.ended = true; const side = S.mode === 'side';
-  if (guide) {      // 구경: 아무것도 저장하지 않고 모으기만 보여 준다
+  if (visitOnly) {      // 구경 · 해 보기: 아무것도 저장하지 않고 모으기만 보여 준다
     caption('gather'); document.body.classList.add('ended'); B.classList.remove('back');
     const n = stars(result, false), show = [];
     if (n > 0) show.push({ t: 'stars', n }); show.push({ t: 'piece' }); if ((lesson.cards || []).length) show.push({ t: 'cards', ids: lesson.cards.map((c) => c.id) });
@@ -144,7 +146,7 @@ async function gather(show) {
     if (s.t === 'piece') {
       const p = art(piece(), 120, 120, 'k-flypiece'), [cx, cy] = center(); p.style.left = cx + 'px'; p.style.top = cy + 'px'; endL.append(p); fx('pop');
       await sleep(TIMES.pieceOut); const t = pz.getBoundingClientRect(); p.style.left = (t.left + t.width / 2) + 'px'; p.style.top = (t.top + t.height / 2) + 'px'; p.classList.add('go');
-      await sleep(TIMES.pieceFly); p.remove(); drawPz(pieces() + (guide ? 1 : 0)); pz.classList.remove('got'); void pz.offsetWidth; pz.classList.add('got'); fx('piece'); talk(LINES.piece); await sleep(TIMES.pieceAfter);
+      await sleep(TIMES.pieceFly); p.remove(); drawPz(pieces() + (visitOnly ? 1 : 0)); pz.classList.remove('got'); void pz.offsetWidth; pz.classList.add('got'); fx('piece'); talk(LINES.piece); await sleep(TIMES.pieceAfter);
     }
     if (s.t === 'cards') {
       const bk = art(book(), 120, 120, 'k-book'); endL.append(bk); await sleep(TIMES.bookIn);
@@ -169,7 +171,7 @@ const bounceEl = (n) => { n.classList.remove('bnc'); void n.offsetWidth; n.class
 async function leave(finished) {
   if (api) api.pause(true);
   if (finished) for (const s of S.pending) await scene(s);
-  if (guide) { go('../about/'); return; }
+  if (visitOnly) { go(backTo); return; }
   go(`../island/?s=${stage.id}&from=${lesson.id}`);
 }
 async function scene(s) {
