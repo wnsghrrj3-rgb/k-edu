@@ -37,6 +37,16 @@ export const THINGS = {
   car: sh + `<path d="M12 78C12 64 18 60 28 58L40 36C44 30 50 28 58 28H76C86 28 92 32 96 40L102 58C110 60 112 66 112 78V88C112 92 110 94 106 94H18C14 94 12 92 12 88Z" fill="url(#k-red)"/><path d="M12 78C12 64 18 60 28 58L40 36C44 30 50 28 58 28H76C86 28 92 32 96 40L102 58C110 60 112 66 112 78V88C112 92 110 94 106 94H18C14 94 12 92 12 88Z" fill="url(#k-shade)"/><path d="M44 40C46 36 50 34 56 34H62V56H36Z" fill="#D6F0FF"/><path d="M68 34H76C82 34 86 36 88 42L92 56H68Z" fill="#D6F0FF"/><rect x="16" y="68" width="14" height="9" rx="4.5" fill="#FFE98A"/><circle cx="36" cy="94" r="14" fill="${INK}"/><circle cx="36" cy="94" r="6" fill="#DAD6EC"/><circle cx="88" cy="94" r="14" fill="${INK}"/><circle cx="88" cy="94" r="6" fill="#DAD6EC"/><path d="M22 62H50" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/>` + shine(54, 38, 4, 2, 0, 0.8),
   umbrella: sh + `<path d="M60 20V92C60 104 76 104 76 92" fill="none" stroke="#8A5A3C" stroke-width="6" stroke-linecap="round"/><path d="M10 64C12 34 34 16 60 16C86 16 108 34 110 64C102 54 92 54 85 64C78 54 68 54 60 64C52 54 42 54 35 64C28 54 18 54 10 64Z" fill="url(#k-grape)"/><path d="M60 16C48 28 38 44 35 64C42 54 52 54 60 64Z" fill="#FFCB4F"/><path d="M60 16C72 28 82 44 85 64C78 54 68 54 60 64Z" fill="#FF9DBD"/><path d="M10 64C12 34 34 16 60 16C86 16 108 34 110 64C102 54 92 54 85 64C78 54 68 54 60 64C52 54 42 54 35 64C28 54 18 54 10 64Z" fill="url(#k-shade)"/><ellipse cx="34" cy="36" rx="12" ry="5" transform="rotate(-38 34 36)" fill="#fff" opacity=".45"/>`,
   star: sh + `<path d="M60 12C64 12 66 14 68 18L77 38L99 41C108 42 110 50 104 56L88 71L92 93C93 101 86 106 79 102L60 92L41 102C34 106 27 101 28 93L32 71L16 56C10 50 12 42 21 41L43 38L52 18C54 14 56 12 60 12Z" fill="url(#k-gold)"/><path d="M60 12C64 12 66 14 68 18L77 38L99 41C108 42 110 50 104 56L88 71L92 93C93 101 86 106 79 102L60 92L41 102C34 106 27 101 28 93L32 71L16 56C10 50 12 42 21 41L43 38L52 18C54 14 56 12 60 12Z" fill="url(#k-shade)"/><circle cx="50" cy="56" r="4" fill="${INK}"/><circle cx="70" cy="56" r="4" fill="${INK}"/><path d="M52 66Q60 74 68 66" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="42" cy="66" rx="6" ry="4" fill="#FF8FA3" opacity=".6"/><ellipse cx="78" cy="66" rx="6" ry="4" fill="#FF8FA3" opacity=".6"/><ellipse cx="46" cy="34" rx="5" ry="10" transform="rotate(28 46 34)" fill="#fff" opacity=".5"/>`,
+  // ── 영어 낱말 그림(E003 · 도감): go = 달리는 수레(초록 불 · 바람 줄) · stop = 선 수레(빨간 불 · 막대) · up = 위 화살 풍선 · down = 아래 화살 풍선
+  go: sh + `<path d="M6 54H24M2 70H22M8 86H26" stroke="#9FD8F2" stroke-width="5" stroke-linecap="round"/><path d="M28 50H112L104 88C102 94 98 96 92 96H46C40 96 36 94 34 88Z" fill="url(#k-red)"/><path d="M28 50H112L104 88C102 94 98 96 92 96H46C40 96 36 94 34 88Z" fill="url(#k-shade)"/>`
+    + `<circle cx="70" cy="34" r="12" fill="url(#k-mint)"/><circle cx="70" cy="34" r="16" fill="none" stroke="#7FDDC6" stroke-width="3" opacity=".7"/><circle cx="48" cy="100" r="11" fill="#5B4A6B"/><circle cx="92" cy="100" r="11" fill="#5B4A6B"/><circle cx="48" cy="100" r="5" fill="url(#k-gold)"/><circle cx="92" cy="100" r="5" fill="url(#k-gold)"/>` + shine(46, 60, 14, 3, -6, 0.6) + shine(66, 30, 4, 3, -30, 0.8),
+  stop: sh + `<path d="M22 50H106L98 88C96 94 92 96 86 96H40C34 96 30 94 28 88Z" fill="url(#k-red)"/><path d="M22 50H106L98 88C96 94 92 96 86 96H40C34 96 30 94 28 88Z" fill="url(#k-shade)"/>`
+    + `<circle cx="64" cy="34" r="12" fill="url(#k-coral)"/><circle cx="64" cy="34" r="16" fill="none" stroke="#FF8F80" stroke-width="3" opacity=".7"/><rect x="108" y="40" width="8" height="66" rx="4" fill="url(#k-white)"/><rect x="104" y="40" width="16" height="10" rx="5" fill="url(#k-coral)"/>`
+    + `<circle cx="42" cy="100" r="11" fill="#5B4A6B"/><circle cx="86" cy="100" r="11" fill="#5B4A6B"/><circle cx="42" cy="100" r="5" fill="url(#k-gold)"/><circle cx="86" cy="100" r="5" fill="url(#k-gold)"/>` + shine(40, 60, 14, 3, -6, 0.6) + shine(60, 30, 4, 3, -30, 0.8),
+  up: sh + `<path d="M60 84L56 104" stroke="#A69DC2" stroke-width="3"/><ellipse cx="60" cy="56" rx="30" ry="34" fill="url(#k-pink)"/><ellipse cx="60" cy="56" rx="30" ry="34" fill="url(#k-shade)"/><path d="M60 88L66 82H54Z" fill="url(#k-pink)"/>`
+    + `<path d="M98 16L114 36H104V58H92V36H82Z" fill="url(#k-grape)"/>` + shine(48, 40, 7, 12, 22, 0.6),
+  down: sh + `<path d="M60 84L56 104" stroke="#A69DC2" stroke-width="3"/><ellipse cx="60" cy="56" rx="30" ry="34" fill="url(#k-skyball)"/><ellipse cx="60" cy="56" rx="30" ry="34" fill="url(#k-shade)"/><path d="M60 88L66 82H54Z" fill="url(#k-skyball)"/>`
+    + `<path d="M98 100L114 80H104V58H92V80H82Z" fill="url(#k-grape)"/>` + shine(48, 40, 7, 12, 22, 0.6),
   // ── K08 그림 낱말(첫소리): 아기 · 어항 · 오이 · 우유 · 이
   baby: sh + `<path d="M24 108C24 84 40 74 60 74C80 74 96 84 96 108Z" fill="url(#k-skyball)"/><path d="M24 108C24 84 40 74 60 74C80 74 96 84 96 108Z" fill="url(#k-shade)"/>`
     + `<path d="M44 80Q60 92 76 80" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>`
@@ -65,7 +75,7 @@ export const THINGS = {
     + `<path d="M28 34C28 18 44 14 60 22C76 14 92 18 92 34C92 54 86 66 84 84C82 100 74 106 70 96C66 86 64 76 60 76C56 76 54 86 50 96C46 106 38 100 36 84C34 66 28 54 28 34Z" fill="none" stroke="#C9D6E6" stroke-width="3"/>`
     + eye(48, 46, 4) + eye(72, 46, 4) + `<path d="M52 58Q60 64 68 58" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><ellipse cx="40" cy="56" rx="5" ry="3" fill="#FF8FA3" opacity=".6"/><ellipse cx="80" cy="56" rx="5" ry="3" fill="#FF8FA3" opacity=".6"/>` + shine(40, 28, 9, 5, -30, 0.8),
 };
-export const NAMES_KO = { baby: '아기', fishbowl: '어항', cucumber: '오이', milk: '우유', tooth: '이', fish: '물고기', duck: '오리', shell: '조개', acorn: '도토리', pinecone: '솔방울', apple: '사과', banana: '바나나', butterfly: '나비', flower: '꽃', car: '차', umbrella: '우산', star: '별' };
+export const NAMES_KO = { go: 'go', stop: 'stop', up: 'up', down: 'down', baby: '아기', fishbowl: '어항', cucumber: '오이', milk: '우유', tooth: '이', fish: '물고기', duck: '오리', shell: '조개', acorn: '도토리', pinecone: '솔방울', apple: '사과', banana: '바나나', butterfly: '나비', flower: '꽃', car: '차', umbrella: '우산', star: '별' };
 
 export const thing = (name) => THINGS[name] || THINGS.star;
 export const thingSvg = (name, o = {}) => svg(thing(name), 120, 120, o);
@@ -103,6 +113,52 @@ export function hidden(ch, tone = 'coral') {
 const hcache = {};
 export const hiddenUrl = (ch, tone = 'coral') => hcache[ch + tone] || (hcache[ch + tone] = url(svg(hidden(ch, tone), 120, 120, { defs: true })));
 export const HIDE_TONES = ['coral', 'mint', 'grape', 'sun'];
+// ── 영어 묶음 1(E001~E005): 누를 것이 붙는 몸통. 단추 · 손잡이는 따로 그려 위에 얹는다(누르는 자리)
+// 수레 240×160: 위에 단추 둘이 놓일 판(가운데 위) · 바퀴 둘(돌아간다: .k-wheel)
+export function cart() {
+  const wheel = (x) => `<g class="k-wheel" style="transform-origin:${x}px 128px"><circle cx="${x}" cy="128" r="24" fill="#5B4A6B"/><circle cx="${x}" cy="128" r="14" fill="url(#k-gold)"/><path d="M${x} 108V148M${x - 20} 128H${x + 20}" stroke="#C98A1E" stroke-width="4"/><circle cx="${x}" cy="128" r="5" fill="#fff" opacity=".8"/></g>`;
+  return shadow(120, 154, 100, 7, 0.14) + `<path d="M24 60H216L204 120C202 128 196 132 188 132H52C44 132 38 128 36 120Z" fill="url(#k-red)"/><path d="M24 60H216L204 120C202 128 196 132 188 132H52C44 132 38 128 36 120Z" fill="url(#k-shade)"/>`
+    + `<rect x="16" y="48" width="208" height="18" rx="9" fill="url(#k-wood)"/><path d="M60 84H180M64 104H176" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".35"/><rect x="82" y="22" width="76" height="30" rx="12" fill="url(#k-cream)"/><rect x="82" y="22" width="76" height="30" rx="12" fill="url(#k-shade)" opacity=".5"/>`
+    + wheel(66) + wheel(174) + shine(54, 72, 26, 5, -6, 0.55);
+}
+// 배 240×160(옆 판): 수레 대신. 물결 위에 뜬다
+export function boat() {
+  return shadow(120, 154, 104, 6, 0.12) + `<path d="M6 140Q40 128 74 140T142 140T210 140T240 140" fill="none" stroke="#9FD8F2" stroke-width="6" stroke-linecap="round"/>`
+    + `<path d="M14 70H226L196 128C192 134 186 138 178 138H62C54 138 48 134 44 128Z" fill="url(#k-skyball)"/><path d="M14 70H226L196 128C192 134 186 138 178 138H62C54 138 48 134 44 128Z" fill="url(#k-shade)"/>`
+    + `<rect x="8" y="58" width="224" height="18" rx="9" fill="url(#k-white)"/><circle cx="70" cy="100" r="9" fill="#E6F6FF"/><circle cx="120" cy="100" r="9" fill="#E6F6FF"/><circle cx="170" cy="100" r="9" fill="#E6F6FF"/><rect x="82" y="30" width="76" height="30" rx="12" fill="url(#k-cream)"/>` + shine(52, 82, 26, 5, -4, 0.55);
+}
+// 풍선 160×220: 위아래에 손잡이가 붙는다. 바구니가 매달려 있다
+export function bigBalloon() {
+  return shadow(80, 216, 30, 4, 0.12) + `<path d="M66 142L60 178M94 142L100 178" stroke="#A69DC2" stroke-width="3"/><path d="M50 178H110L104 206C102 212 98 214 92 214H68C62 214 58 212 56 206Z" fill="url(#k-wood)"/><path d="M50 178H110L104 206C102 212 98 214 92 214H68C62 214 58 212 56 206Z" fill="url(#k-shade)"/>`
+    + `<path d="M80 146C40 146 18 112 18 78C18 40 46 14 80 14C114 14 142 40 142 78C142 112 120 146 80 146Z" fill="url(#k-pink)"/><path d="M80 146C40 146 18 112 18 78C18 40 46 14 80 14C114 14 142 40 142 78C142 112 120 146 80 146Z" fill="url(#k-shade)"/>`
+    + `<path d="M80 14C62 40 62 120 80 146M80 14C98 40 98 120 80 146" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/>` + shine(52, 50, 12, 22, 22, 0.6);
+}
+// 연 160×220(옆 판): 풍선 대신
+export function kite() {
+  return shadow(80, 216, 26, 4, 0.1) + `<path d="M80 150C70 170 92 186 80 214" fill="none" stroke="#A69DC2" stroke-width="3"/><path d="M76 176L66 170L68 182ZM84 196L94 190L92 202Z" fill="url(#k-coral)"/>`
+    + `<path d="M80 14L140 80L80 150L20 80Z" fill="url(#k-gold)"/><path d="M80 14L140 80L80 150L20 80Z" fill="url(#k-shade)"/><path d="M80 14V150M20 80H140" stroke="#fff" stroke-width="4" opacity=".6"/><path d="M80 14L140 80H80Z" fill="url(#k-coral)" opacity=".75"/><path d="M80 80V150L20 80Z" fill="url(#k-coral)" opacity=".55"/>` + shine(62, 52, 8, 16, 40, 0.6);
+}
+// 누를 것: 둥근 단추(초록 · 빨강) 100×100 · 화살 손잡이(위 · 아래) 100×100. 글자 없이 빛깔과 모양만
+export function pushBtn(col = 'go') {
+  const g = col === 'go' ? 'url(#k-mint)' : 'url(#k-red)';
+  return shadow(50, 92, 34, 5, 0.14) + `<circle cx="50" cy="56" r="36" fill="#5B4A6B" opacity=".25"/><circle cx="50" cy="50" r="36" fill="${g}"/><circle cx="50" cy="50" r="36" fill="url(#k-shade)"/><circle cx="50" cy="50" r="26" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>` + shine(38, 36, 10, 6, -30, 0.75);
+}
+export function arrowBtn(dir = 'up') {
+  const P = dir === 'up' ? 'M50 14L86 54H64V84H36V54H14Z' : 'M50 86L86 46H64V16H36V46H14Z';
+  return shadow(50, 94, 30, 4, 0.14) + `<path d="${P}" transform="translate(0 4)" fill="#5B4A6B" opacity=".25"/><path d="${P}" fill="url(#k-grape)"/><path d="${P}" fill="url(#k-shade)"/><path d="${P}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" opacity=".6"/>` + shine(dir === 'up' ? 44 : 44, dir === 'up' ? 40 : 30, 8, 4, -30, 0.7);
+}
+// 가려듣기 단추(E005): 그림 없이 빛깔만 다른 동그라미
+export function plainBtn(tone = 'coral') {
+  const g = { coral: 'url(#k-coral)', mint: 'url(#k-mint)', grape: 'url(#k-grape)', sun: 'url(#k-gold)' }[tone] || 'url(#k-coral)';
+  return shadow(60, 112, 40, 6, 0.14) + `<circle cx="60" cy="64" r="46" fill="#5B4A6B" opacity=".2"/><circle cx="60" cy="58" r="46" fill="${g}"/><circle cx="60" cy="58" r="46" fill="url(#k-shade)"/>` + shine(44, 40, 14, 8, -30, 0.7);
+}
+// 귀 공(E005): 누르면 문제의 낱말을 다시 들려주는 자리
+export function earBall() {
+  return shadow(60, 112, 36, 5, 0.12) + `<circle cx="60" cy="58" r="44" fill="url(#k-cream)"/><circle cx="60" cy="58" r="44" fill="url(#k-shade)"/>`
+    + `<path d="M48 76C40 70 38 60 40 50C42 36 52 28 64 30C76 32 84 42 82 54C80 64 72 66 70 74C68 82 60 86 54 84" fill="none" stroke="url(#k-coral)" stroke-width="8" stroke-linecap="round"/><path d="M56 56C56 48 62 44 68 48" fill="none" stroke="#E8584A" stroke-width="5" stroke-linecap="round"/>` + shine(44, 36, 10, 6, -30, 0.7);
+}
+const ecache = {};
+export const enUrl = (name, a) => { const k = name + (a || ''); if (ecache[k]) return ecache[k]; const F = { cart: [cart, 240, 160], boat: [boat, 240, 160], balloon: [bigBalloon, 160, 220], kite: [kite, 160, 220], push: [pushBtn, 100, 100], arrow: [arrowBtn, 100, 100], plain: [plainBtn, 120, 120], ear: [earBall, 120, 120] }[name]; return (ecache[k] = url(svg(F[0](a), F[1], F[2], { defs: true }))); };
 // 카드 한 장(90×120): 크림색 종이, 아래 그늘, 바닥 그림자
 export function letterCard(ch, tone = 'coral') {
   return `<ellipse cx="45" cy="116" rx="36" ry="4" fill="${INK}" opacity=".12"/><rect x="4" y="4" width="82" height="108" rx="16" fill="url(#k-cream)"/><rect x="4" y="4" width="82" height="108" rx="16" fill="url(#k-shade)" opacity=".6"/>`

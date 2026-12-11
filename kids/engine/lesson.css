@@ -142,3 +142,54 @@
 .kl-shape.kl-away { opacity: 0.25; pointer-events: none; transition: opacity 0.5s ease; }
 .kl-shape:focus-visible { box-shadow: 0 0 0 calc(var(--kl-u) * 0.5) #f2c14e; }
 .kl-hidecard { animation: none; }
+
+/* 영어 묶음 1: 수레(단추 둘) · 풍선(손잡이 둘). 몸통 그림 위에 누를 것을 얹는다 */
+.kl[data-bare] .kl-basket { display: none; }
+.kl-en { top: 30%; height: 64%; }
+.kl-rig { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-end; gap: 10%; }
+.kl-cart { position: relative; height: 62%; aspect-ratio: 240 / 160; margin-bottom: 2%; }
+.kl-cart .kl-body { width: 100%; height: 100%; display: block; }
+.kl-pad { position: absolute; left: 50%; top: -16%; translate: -50% 0; display: flex; gap: 8%; width: 60%; justify-content: center; }
+.kl-ctl { padding: 0; border: 0; background: none; cursor: pointer; outline: none; border-radius: 50%; animation: kl-in 0.5s ease backwards; transition: transform 0.15s ease; }
+.kl-ctl img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.kl-push { width: 40%; aspect-ratio: 1; }
+.kl-ctl.kl-pressed { animation: kl-press 0.3s ease; }
+@keyframes kl-press { 40% { transform: scale(0.86) translateY(4%); } }
+.kl-ctl.kl-bright, .kl-ctl.kl-counted { filter: drop-shadow(0 0 calc(var(--kl-u) * 1.6) rgba(255, 224, 140, 0.98)); }
+.kl-ctl.kl-wiggle { animation: kl-wiggle 0.42s ease; }
+.kl-ctl:focus-visible { box-shadow: 0 0 0 calc(var(--kl-u) * 0.5) #f2c14e; }
+.kl-cart.kl-moving { animation: kl-drive 0.5s ease-in-out infinite; }
+.kl-cart.kl-moving .k-wheel { animation: kl-spin 0.5s linear infinite; }
+.kl-cart.kl-moving::before { content: ''; position: absolute; left: -16%; top: 30%; width: 14%; height: 40%; background: repeating-linear-gradient(180deg, rgba(159, 216, 242, 0.9) 0 14%, transparent 14% 33%); border-radius: 8px; }
+.kl-cart.kl-brake { animation: kl-brake 0.45s ease; }
+@keyframes kl-drive { 0%, 100% { translate: 0 0; } 50% { translate: 2% -2%; } }
+@keyframes kl-brake { 0% { translate: 4% 0; rotate: 0deg; } 40% { translate: -1% 0; rotate: -2deg; } 100% { translate: 0 0; rotate: 0deg; } }
+@keyframes kl-spin { to { transform: rotate(360deg); } }
+.kl-lane { position: relative; height: 100%; aspect-ratio: 0.42; }
+.kl-arrow { position: absolute; left: 50%; width: 46%; aspect-ratio: 1; translate: -50% 0; z-index: 1; }
+.kl-arrow.kl-up { top: 0; } .kl-arrow.kl-down { bottom: 0; }
+.kl-balloonbody { position: absolute; left: 50%; width: 60%; aspect-ratio: 160 / 220; translate: -50% 0; transition: top 0.8s cubic-bezier(0.3, 1.3, 0.5, 1); pointer-events: none; }
+.kl-balloonbody .kl-body { width: 100%; height: 100%; display: block; }
+.kl-balloonbody[data-level="2"] { top: 20%; } .kl-balloonbody[data-level="1"] { top: 33%; } .kl-balloonbody[data-level="0"] { top: 46%; }
+.kl-balloonbody.kl-bob { animation: kl-hop 0.6s ease; }
+.kl-rig-one .kl-cart { height: 70%; } .kl-rig-one .kl-lane { height: 100%; }
+/* 영어 듣고 고르기: 낱말 그림 카드(글자 없음). 맞으면 그 일을 해 보인다 */
+.kl-encard img { width: 86%; height: auto; pointer-events: none; }
+.kl-card.kl-do-go { animation: kl-dogo 0.9s ease; } .kl-card.kl-do-stop { animation: kl-brake 0.5s ease; }
+.kl-card.kl-do-up { animation: kl-doup 0.9s ease; } .kl-card.kl-do-down { animation: kl-dodown 0.9s ease; }
+@keyframes kl-dogo { 50% { translate: 14% 0; } } @keyframes kl-doup { 50% { translate: 0 -14%; } } @keyframes kl-dodown { 50% { translate: 0 12%; } }
+/* 영어 가려듣기: 빛깔 단추 둘 사이에 귀 공 */
+.kl-contrast { top: 38%; height: 46%; display: flex; justify-content: center; align-items: center; gap: 6%; }
+.kl-cbtn { height: 100%; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; outline: none; border-radius: 50%; animation: kl-in 0.5s ease backwards; }
+.kl-cbtn img, .kl-ear img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.kl-cbtn.kl-hop { animation: kl-hop 0.5s ease; } .kl-cbtn.kl-wiggle { animation: kl-wiggle 0.42s ease; }
+.kl-cbtn.kl-bright, .kl-cbtn.kl-counted { filter: drop-shadow(0 0 calc(var(--kl-u) * 2) rgba(255, 224, 140, 0.98)); }
+.kl-cbtn.kl-away { opacity: 0.3; transition: opacity 0.5s ease; }
+.kl-ear { height: 52%; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; outline: none; border-radius: 50%; opacity: 0.55; transition: opacity 0.3s ease; }
+.kl-ear.kl-on { opacity: 1; } .kl-ear.kl-pulse { animation: kl-pulse 1.1s ease-in-out 2; }
+.kl-push { position: relative; }
+.kl-ctl .kl-dots { bottom: -26%; }
+.kl-arrow.kl-up .kl-dots { bottom: auto; top: -24%; }
+/* 수레와 풍선이 함께(E004): 자리를 박아 둔다 — 수레는 왼쪽 아래, 풍선 길은 오른쪽 위아래 */
+.kl-rig:not(.kl-rig-one) .kl-cart { position: absolute; left: 13%; bottom: 2%; margin: 0; }
+.kl-rig:not(.kl-rig-one) .kl-lane { position: absolute; right: 13%; top: 0; height: 100%; }

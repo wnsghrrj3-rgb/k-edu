@@ -90,7 +90,7 @@ export function fx(name) {
 // ── 자료
 const DATA = new URL('../data/', import.meta.url).href;
 let cache = null;
-export const DATA_V = 8;      // 자료를 고치면 하나 올린다(브라우저가 예전 자료를 쓰지 않게)
+export const DATA_V = 9;      // 자료를 고치면 하나 올린다(브라우저가 예전 자료를 쓰지 않게)
 export async function loadData() {
   if (cache) return cache;
   const [math, korean, english, stages] = await Promise.all(['math', 'korean', 'english', 'stages'].map((n) => fetch(DATA + n + '.json?v=' + DATA_V).then((r) => r.json())));

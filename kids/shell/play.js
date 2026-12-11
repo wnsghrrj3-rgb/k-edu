@@ -2,7 +2,7 @@
 //   왼쪽 위 돌아가기(「그만할까?」) · 오른쪽 위 작은 퍼즐 판 · 왼쪽 아래 단짝 · 오른쪽 아래 다시 듣기 · 끝의 차례(별 → 조각 → 카드 → 단추 둘) · 옆 판
 // 아이 화면에는 글 · 숫자 · ✗ 가 없다. 단짝은 답을 말하지 않는다.
 //   ?id=M01 · ?seed= · ?wait=(초, 확인용) · ?day=(확인용)
-import { createLesson } from '../engine/lesson.js?v=7';
+import { createLesson } from '../engine/lesson.js?v=8';
 import { span } from '../engine/voice.js';
 import { installDefs, KIND, svg } from '../art/defs.js';
 import { buddySvg, setFace, hop, tilt, nod } from '../art/buddy.js';
@@ -34,7 +34,7 @@ if (visitOnly) state = { ...state, buddy: state.buddy || { kind: 'tori', name: '
 if (!state.buddy) go('../');                     // 단짝이 없으면 알 고르기부터
 else if (!lesson || !stage) go('../island/');
 const kind = (state.buddy && KIND[state.buddy.kind]) ? state.buddy.kind : 'tori', bname = (state.buddy && state.buddy.name) || '';
-const board = puzzleBoard(stage.lessons.length, stage.hero), FLOWER_COL = { math: 'sun', korean: 'coral', english: 'grape' };
+const board = puzzleBoard(stage.cells || stage.lessons.length, stage.hero), FLOWER_COL = { math: 'sun', korean: 'coral', english: 'grape' };
 document.body.classList.add('kids', 'scene-' + stage.scene); if (guide) document.body.classList.add('guide');
 document.documentElement.style.setProperty('--edge-top', EDGE[stage.scene][0]); document.documentElement.style.setProperty('--edge-bottom', EDGE[stage.scene][1]);
 
@@ -109,7 +109,8 @@ function begin(mode) {
   // 헛누름: 진행기가 물건을 흔들거나(이미 센 것) 맞는 카드를 반짝이면(다른 글자) 단짝이 갸웃한다
   obs = new MutationObserver((ms) => { for (const m of ms) { const c = m.target.classList, was = m.oldValue || ''; if ((c.contains('kl-wiggle') && !was.includes('kl-wiggle')) || (c.contains('kl-flash') && !was.includes('kl-flash'))) { tilt(B); log('slip'); return; } } });
   obs.observe(api.root, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
-  replay.classList.toggle('dim', !voice.has());
+  replay.classList.toggle('dim', !voice.has(lesson.subject === 'english' ? 'en' : 'ko'));
+  if (lesson.subject === 'english' && mode === 'main' && S.round === 1) buddySays({ en: 'Hello!' }, 'joy');      // 영어 섬: 차시의 처음에 「Hello!」
 }
 // ── 모음 다리(K10): 널빤지 여덟. 혼자 하기의 문제를 하나 끝낼 때마다 널빤지가 밝아지며 그 글자가 새겨지고 작은 단짝이 그 위로 뛴다
 let bridge = null;
@@ -147,6 +148,7 @@ function signal(type, d) {
 // ── 끝
 async function finish(result) {
   S.ended = true; const side = S.mode === 'side';
+  if (lesson.subject === 'english' && (side || result.passed || result.judged === false)) { face('joy'); hop(B); talk({ en: 'Bye!' }); await sleep(1100); }      // 영어 섬: 차시의 끝에 「Bye!」
   if (visitOnly) {      // 구경 · 해 보기: 아무것도 저장하지 않고 모으기만 보여 준다
     caption('gather'); document.body.classList.add('ended'); B.classList.remove('back');
     const n = stars(result, false), show = [];
@@ -257,7 +259,7 @@ const ready = () => { voice.unlock(); audioUnlock(); };
 if (navigator.userActivation && navigator.userActivation.hasBeenActive) { ready(); begin('main'); }
 else {
   const still = el('div', { cls: 'kl' }, [el('div', { cls: 'kl-stage' }, [el('img', { cls: 'kl-bg', src: skin.bg, alt: '' }), el('img', { cls: 'kl-basket', src: skin.basket, alt: '' }), el('img', { cls: 'kl-basket', src: skin.basketFront, alt: '' })])]);
-  if (lesson.subject === 'korean') still.dataset.shelf = '1';      // 국어는 바구니 없이 선반만
+  if (lesson.subject === 'korean') still.dataset.shelf = '1'; if (lesson.subject === 'english') still.dataset.bare = '1';      // 국어는 바구니 없이 선반만 · 영어는 둘 다 없이
   document.getElementById('host').append(still); document.body.append(startB); document.body.classList.add('waiting'); face('joy');
   onTap(startB, () => { ready(); startB.remove(); still.remove(); document.body.classList.remove('waiting'); begin('main'); });
 }

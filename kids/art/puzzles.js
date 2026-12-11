@@ -3,7 +3,7 @@
 // board(단계, 종, { cols, rows, have, order, alive }) — 맞물리는 조각 금. 아직 없는 자리는 연보라 바탕에 조각 금만 보인다(물음표 없음).
 import { INK, svg, shadow, shine } from './defs.js';
 import { buddy } from './buddy.js';
-import { thing, letterGlyph } from './things.js';
+import { thing, letterGlyph, cart, boat, kite, bigBalloon } from './things.js';
 import { basket, basketFront } from './ui.js';
 
 const put = (inner, x, y, w, h, vb, cls = '') => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${vb}" overflow="visible"${cls ? ` class="${cls}"` : ''}>${inner}</svg>`;
@@ -43,8 +43,21 @@ function korean1(k) {
   <rect x="150" y="410" width="920" height="16" rx="8" fill="url(#k-rail)"/>${[160, 470, 780, 1050].map((x) => `<rect x="${x}" y="410" width="18" height="80" rx="8" fill="url(#k-rail)"/>`).join('')}
   <g class="pz-walk">${put(buddy(k, 'grown', { face: 'joy' }), 500, 290, 200, 220, '0 0 200 220', 'bd bd-' + k)}</g>`;
 }
-function english1(k) {
-  return `<rect width="1200" height="800" fill="url(#k-sky)"/><path d="M0 420C300 360 600 400 900 380C1040 372 1120 380 1200 376V800H0Z" fill="url(#k-grass)"/>${put(buddy(k, 'grown', { face: 'joy' }), 500, 360, 200, 220, '0 0 200 220', 'bd bd-' + k)}`;
+function english1(k) {      // 놀이 마을 언덕길: 수레가 달리고 풍선이 뜨고 연이 날고 냇물에 배. 단짝은 풍선 바구니에(가운데 칸)
+  const house = (x, y, wall, roof) => `<g transform="translate(${x} ${y})">${shadow(0, 4, 64, 8, 0.1)}<rect x="-50" y="-80" width="100" height="84" rx="10" fill="url(#k-${wall})"/><rect x="-50" y="-80" width="100" height="84" rx="10" fill="url(#k-shade)"/><path d="M-64 -74L0 -128L64 -74Z" fill="url(#k-${roof})"/><rect x="-13" y="-38" width="26" height="42" rx="11" fill="#B07A4F"/><rect x="-40" y="-62" width="20" height="18" rx="5" fill="#E6F6FF"/><rect x="20" y="-62" width="20" height="18" rx="5" fill="#E6F6FF"/></g>`;
+  return `<rect width="1200" height="800" fill="url(#k-sky)"/><circle cx="1060" cy="110" r="110" fill="#FFF3B8" opacity=".5"/><circle cx="1060" cy="110" r="52" fill="url(#k-gold)"/>
+  <g class="k-cloud">${cloud(120, 60, 0.9)}</g>${cloud(760, 40, 0.7)}${bird(860, 200)}${bird(930, 230)}
+  <path d="M0 330C200 270 420 290 640 312C860 336 1020 280 1200 290V800H0Z" fill="url(#k-hill)"/>
+  ${house(110, 350, 'pink', 'coral')}${house(300, 336, 'skyball', 'grape')}${house(900, 330, 'gold', 'red')}${house(1090, 352, 'mint', 'coral')}
+  <path d="M0 400C300 370 600 390 900 384C1040 380 1120 388 1200 386V800H0Z" fill="url(#k-grass)"/>
+  <path d="M0 800C120 680 300 600 560 580C860 556 1080 560 1200 500V590C1080 640 860 650 600 680C360 706 220 750 170 800Z" fill="url(#k-sand)"/>
+  <path d="M60 770C220 660 380 620 580 616C860 610 1060 600 1200 546" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="36 30" stroke-linecap="round" opacity=".6"/>
+  <path d="M0 470C80 460 160 470 230 480V560C150 550 70 548 0 552Z" fill="url(#k-water)"/><path class="k-flow" d="M40 510q24-10 48 0t48 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  ${put(boat(), 10, 420, 200, 133, '0 0 240 160', 'pz-bob')}
+  ${put(cart(), 700, 520, 300, 200, '0 0 240 160', 'pz-drive')}
+  <g class="pz-kite">${put(kite(), 1000, 150, 140, 192, '0 0 160 220')}</g><path d="M1070 338C1060 420 1040 480 1000 560" fill="none" stroke="#A69DC2" stroke-width="2"/>
+  <g class="pz-float">${put(bigBalloon(), 410, 6, 220, 302, '0 0 160 220')}${put(buddy(k, 'grown', { face: 'joy' }), 450, 136, 140, 154, '0 0 200 220', 'bd bd-' + k)}<path d="${'M470 254H570L562 296C560 304 554 308 546 308H494C486 308 480 304 478 296Z'}" fill="url(#k-wood)"/><path d="M470 254H570L562 296C560 304 554 308 546 308H494C486 308 480 304 478 296Z" fill="url(#k-shade)"/></g>
+  ${tree(620, 410, 0.85)}${tree(1140, 470, 0.8)}`;
 }
 const PICS = { 'math-1': math1, 'korean-1': korean1, 'english-1': english1 };
 export const HERO = { 'math-1': [3, 1], 'korean-1': [2, 0], 'english-1': [2, 1] };

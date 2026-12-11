@@ -82,7 +82,7 @@ onTap(bd, () => hop(B));
 
 // ── 왼쪽 위 집 · 오른쪽 위 퍼즐(누르면 크게) · 아래 구간 구슬(단계 수만큼. 지금 구간만 있고 나머지는 「곧 만나요」)
 const home = disc('home', '내 마당'); document.body.append(home); onTap(home, () => go('../'));
-const pb = puzzleBoard(stage.lessons.length, stage.hero), have = (state.stages[stage.id] || {}).pieces || 0;
+const pb = puzzleBoard(stage.cells || stage.lessons.length, stage.hero), have = (state.stages[stage.id] || {}).pieces || 0;
 const pz = el('button', { type: 'button', cls: 'k-pz k-pzbtn', ariaLabel: '퍼즐 그림', html: boardSvg(stage.id, state.buddy.kind, { cols: pb.cols, rows: pb.rows, have, order: pb.order }) }); document.body.append(pz);
 onTap(pz, () => {
   const big = el('div', { cls: 'k-big' }, [el('div', { cls: 'k-bigpz', html: boardSvg(stage.id, state.buddy.kind, { cols: pb.cols, rows: pb.rows, have, order: pb.order }) })]);

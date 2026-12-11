@@ -55,3 +55,9 @@
 @media (prefers-reduced-motion: reduce) {
   .bd *, .k-cloud, .k-flow, .k-alive, .k-alive * { animation: none !important; transition: none !important; }
 }
+/* 영어 1구간 퍼즐: 수레가 들썩, 풍선이 둥실, 연이 흔들 */
+.pz-drive, .pz-float, .pz-kite { transform-box: fill-box; transform-origin: 50% 100%; }
+.k-alive .pz-drive { animation: k-bob 1.2s ease-in-out infinite; }
+.k-alive .pz-float { animation: k-bob 3s ease-in-out infinite; }
+.k-alive .pz-kite { animation: k-sway 2.6s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes k-sway { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }

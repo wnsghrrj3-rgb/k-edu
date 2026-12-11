@@ -6,7 +6,7 @@ body.kids { background: linear-gradient(var(--edge-top, #9ED6FF) 0 50%, var(--ed
 .kids .kl { background: transparent; }
 .kids .kl-stage { width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); }
 .kids .kl-card span { opacity: 0; }
-.kids .kl[data-action="listen_tap"] .kl-basket, .kids .kl[data-shelf] .kl-basket { display: none; }      /* 글자는 선반(다리 난간)에 남는다 — 바구니는 쓰지 않는다 */
+.kids .kl[data-action="listen_tap"] .kl-basket, .kids .kl[data-shelf] .kl-basket, .kids .kl[data-bare] .kl-basket { display: none; }      /* 글자는 선반(다리 난간)에 남는다 — 바구니는 쓰지 않는다 */
 .kids .kl-beads { background: rgba(255, 255, 255, 0.5); }
 
 /* 둥근 단추(그림은 ui.js 의 BUTTON) */
@@ -245,3 +245,6 @@ body.book { --edge-top: #FFE9D6; --edge-bottom: #FFE9D6; }
 .kl.k-bridged .kl-pick.kl-withpic { top: 23%; height: 62%; }
 .kl.k-bridged .kl-hide { top: 29%; height: 57%; }
 .k-wearpick ~ .k-stars, .k-stars:has(~ .k-wearpick) { opacity: 0; transition: opacity 0.4s ease; }
+
+/* 어른에게 한 줄(영어 음성 없음): 위쪽에 작게 */
+.k-band.k-note { bottom: auto; top: max(8px, env(safe-area-inset-top)); font-size: 14px; opacity: 0.92; }

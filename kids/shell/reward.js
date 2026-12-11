@@ -60,7 +60,7 @@ export function settleBoss(state0, lesson, result, today, o = {}) {
     const n = passed ? stars(result) : 1; L.stars = Math.max(L.stars, n); L.forced = L.forced || forced; L.sprout = false; L.failDay = null;
     show.push({ t: 'stars', n });
     if (!already) {
-      const cells = o.cells || puzzleBoard((o.stage && o.stage.lessons.length) || 10).cells;
+      const cells = o.cells || puzzleBoard((o.stage && (o.stage.cells || o.stage.lessons.length)) || 10).cells;
       S.pieces = cells; S.cleared = today; st.stages[sid] = S;
       show.push({ t: 'alive' }, { t: 'cert', stage: sid });
     }
@@ -107,7 +107,7 @@ export function settle(state0, lesson, result, today, o = {}) {
   else { L.tries += 1; L.sprout = !(L.stars > 0); if (L.tries >= 3) L.forced = true; show.push({ t: 'sprout' }); }
   // 조각: 그 차시를 처음 마쳤을 때만(옆 판도 못 했어도 준다 — 빈손으로 보내지 않는다)
   const sid = o.stage ? o.stage.id : `${lesson.subject}-${lesson.stage}`;
-  if (firstDone) { const cells = o.cells || puzzleBoard((o.stage && o.stage.lessons.length) || 10).cells, S = st.stages[sid] || { pieces: 0, cleared: null }; S.pieces = Math.min(cells, (S.pieces || 0) + 1); st.stages[sid] = S; show.push({ t: 'piece' }); }
+  if (firstDone) { const cells = o.cells || puzzleBoard((o.stage && (o.stage.cells || o.stage.lessons.length)) || 10).cells, S = st.stages[sid] || { pieces: 0, cleared: null }; S.pieces = Math.min(cells, (S.pieces || 0) + 1); st.stages[sid] = S; show.push({ t: 'piece' }); }
   // 카드: 처음 통과했을 때만. 같은 id 는 한 번만
   if (passed && !L.carded) { const ids = (lesson.cards || []).map((c) => c.id).filter((cid) => !st.cards.includes(cid)); st.cards.push(...ids); L.carded = true; if (ids.length) show.push({ t: 'cards', ids }); }
   st.lessons[id] = L; st.recent = id;

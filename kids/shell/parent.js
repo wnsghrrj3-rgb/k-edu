@@ -40,7 +40,7 @@ function draw() {
   // 5. 증서: 넘은 고비 판마다 한 장. 크게 보고, 인쇄하거나 그림으로 저장한다
   const cs = certs(state, D.stages);
   root.append(sec('증서', cs.length ? cs.map((c) => {
-    const stg = D.stage(c.stage), pb = puzzleBoard(stg.lessons.length, stg.hero);
+    const stg = D.stage(c.stage), pb = puzzleBoard(stg.cells || stg.lessons.length, stg.hero);
     const text = certSvg({ subject: c.subject, stage: c.stage, kind: state.buddy.kind, wear: state.buddy.wear || {}, can_do: c.can_do, day: c.day, name: state.buddy.name, cols: pb.cols, rows: pb.rows });
     const box = h('div', { cls: 'cert' }, [h('div', { cls: 'cert-pic', html: text })]);
     const pr = h('button', { type: 'button', cls: 'btn', textContent: '인쇄하기' }), sv = h('button', { type: 'button', cls: 'btn', textContent: '그림으로 저장' });

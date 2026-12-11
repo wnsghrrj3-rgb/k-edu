@@ -4,9 +4,10 @@ export const COUNT = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '�
 export const fill = (line, vars = {}) => String(line || '').replace(/\{(\w+)\}/g, (_, k) => (k === 'n' ? COUNT[vars.n] || String(vars.n) : vars[k] ?? ''));
 export const lines = (lesson, mode) => ({ ...(lesson.voice || {}), ...(mode === 'special' ? lesson.special_voice || {} : {}) });
 // 말하는 데 걸리는 시간의 어림(ms). 말이 겹치지 않게 다음 일을 이만큼 늦춘다
-export const span = (text, rate = 1) => Math.round((380 + 210 * String(text || '').replace(/\s/g, '').length) / rate);
+// 영어({ en }) 는 낱말 하나가 짧으니 글자 수 대신 낱말 수로 어림한다
+export const span = (text, rate = 1) => (text && typeof text === 'object' ? Math.round((700 + 450 * String(text.en || '').split(/\s+/).length) / rate) : Math.round((380 + 210 * String(text || '').replace(/\s/g, '').length) / rate));
 export function browserSay(text, { rate = 0.9 } = {}) {
   if (!text || !('speechSynthesis' in window)) return false;
-  try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = rate; u.volume = 0.85; window.speechSynthesis.speak(u); return true; } catch (_) { return false; }
+  try { window.speechSynthesis.cancel(); const en = typeof text === 'object' && text.en, u = new SpeechSynthesisUtterance(en ? text.en : String(text)); u.lang = en ? 'en-US' : 'ko-KR'; u.rate = rate; u.volume = 0.85; window.speechSynthesis.speak(u); return true; } catch (_) { return false; }
 }
 export const hush = () => { try { window.speechSynthesis.cancel(); } catch (_) { /* 없음 */ } };

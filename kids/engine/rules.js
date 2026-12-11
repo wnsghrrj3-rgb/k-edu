@@ -70,7 +70,7 @@ export function numeralChoices(n, lo, hi, rand, at) {
   return out;
 }
 // 헷갈리는 짝(50번 K-2: 일부러 붙인다). 고를 것의 첫 곁은 이 짝에서, 나머지는 pool 에서
-export const CONFUSE = { 'ㅏ': ['ㅓ', 'ㅗ'], 'ㅓ': ['ㅏ', 'ㅡ'], 'ㅗ': ['ㅜ', 'ㅏ'], 'ㅜ': ['ㅗ', 'ㅡ'], 'ㅡ': ['ㅣ', 'ㅜ'], 'ㅣ': ['ㅡ', 'ㅏ'] };
+export const CONFUSE = { go: ['stop'], stop: ['go'], up: ['down'], down: ['up'], 'ㅏ': ['ㅓ', 'ㅗ'], 'ㅓ': ['ㅏ', 'ㅡ'], 'ㅗ': ['ㅜ', 'ㅏ'], 'ㅜ': ['ㅗ', 'ㅡ'], 'ㅡ': ['ㅣ', 'ㅜ'], 'ㅣ': ['ㅡ', 'ㅏ'] };
 export function letterChoices(target, pool, k, rand, at) {
   const others = pool.filter((x) => x !== target), near = shuffle(rand, (CONFUSE[target] || []).filter((x) => others.includes(x)));
   const pick = []; if (near.length) pick.push(near[0]);
@@ -113,6 +113,19 @@ export function problems(lesson, phase, count, rand) {
     const ns = numbersFor(lesson, phase, count, rand);
     return ns.map((n) => { const pool = Math.min(9, n + 2 + Math.floor(rand() * 3)); return { ...base, n, pool }; });
   }
+  if (lesson.action === 'en_tap' || lesson.action === 'en_do') {      // 영어 듣고 누르기(E-1) · 듣고 하기(E-3 drive): 들린 낱말의 것을 누른다. 낱말은 고르게
+    const W = lesson.targets, ts = turns(shuffle(rand, W), count, rand);
+    return ts.map((target) => ({ ...base, target, words: [...W], kind: lesson.kind || null, sound: { en: target } }));
+  }
+  if (lesson.action === 'en_contrast') {      // 영어 가려듣기(E-4): 짝(go · stop / up · down) 둘 가운데 하나 · 답 · 단추의 자리 · 빛깔은 고르게
+    const P = lesson.pairs, at = places(count, 2, rand), ts = turns(shuffle(rand, P.flat()), count, rand);      // 답 낱말은 넷이 고르게, 짝은 그 낱말의 짝
+    return ts.map((target, i) => { const other = P.find((q) => q.includes(target)).find((w) => w !== target), choices = at[i] === 0 ? [target, other] : [other, target];
+      const tones = shuffle(rand, ['coral', 'mint', 'grape', 'sun']).slice(0, 2); return { ...base, target, choices, tones, sound: { en: target } }; });
+  }
+  if (lesson.action === 'en_pick') {      // 영어 듣고 고르기(E-2): listen_pick 과 같은 부품 · 그림 카드 · 맞으면 그 그림이 낱말의 일을 해 보인다
+    const sounds = Object.fromEntries((lesson.pool || lesson.targets).map((w) => [w, { en: w }]));
+    return problems({ ...lesson, action: 'listen_pick', words: null, sounds }, phase, count, rand).map((p) => ({ ...p, action: 'en_pick', en: true, show: 'picture', word: p.target, art: p.target }));
+  }
   if (lesson.action === 'listen_pick') {      // 듣고 고르기(50번 K-2): 고를 것은 처음 둘, 혼자 하기 넷째 문제부터 셋(choices_all 이면 늘 그 수)
     const T = lesson.targets || lesson.letters, pool = lesson.pool || T, ts = turns(shuffle(rand, T), count, rand);      // 먼저 섞어 남는 한 문제가 어느 글자에 갈지도 고르게
     const ks = ts.map((_, i) => lesson.choices_all || (phase === 'alone' && i + (lesson.from_k || 0) >= 3 ? 3 : 2));
@@ -145,10 +158,12 @@ export function build(lesson, lessons, mode = 'kids', seed = 1, visit = 0, count
   const from = (lesson.review_from || []).map((id) => lessons.find((l) => l.id === id)).filter(Boolean);
   if (from.length && plan.review) { const list = []; for (let i = 0; i < plan.review; i++) { const src = from[i % from.length]; list.push({ ...problems(src, 'review', 1, rand)[0], material: material(src, mode, visit) }); } phases.push({ name: 'review', problems: list }); }
   // 만나는 걸음(50번 K-1 · 60번 4절): 듣고 누르기 차시의 보기와 같이 하기 첫 문제는 글자를 만나는 걸음. 어린이 차림에서만(특별한 수업의 다섯 차시는 예전 그대로)
-  const meets = mode === 'kids' && lesson.action === 'listen_tap' && lesson.meet !== false;
+  const meets = mode === 'kids' && (lesson.action === 'listen_tap' || lesson.action === 'en_tap') && lesson.meet !== false;      // 만나는 걸음: 한글 K01~K03 · 영어 듣고 누르기(50번 E-1: 낱말마다 세 번)
   for (const name of ['demo', 'together', 'alone']) {
     const m = meets && name !== 'alone' && plan[name] > 0, ps = problems(lesson, name, plan[name] - (m ? 1 : 0), rand).map((p) => ({ ...p, material: material(lesson, mode, visit) }));
-    phases.push({ name, problems: m ? [{ action: 'listen_tap', mode: 'meet', lesson: lesson.id, phase: name, letters: [...lesson.letters], sounds: { ...lesson.sounds }, taps: 3, material: null }, ...ps] : ps });
+    const meet = !m ? null : lesson.action === 'en_tap' ? { action: 'en_tap', mode: 'meet', lesson: lesson.id, phase: name, letters: [...lesson.targets], words: [...lesson.targets], sounds: Object.fromEntries(lesson.targets.map((w) => [w, { en: w }])), taps: 3, material: lesson.material || 'cart' }
+      : { action: 'listen_tap', mode: 'meet', lesson: lesson.id, phase: name, letters: [...lesson.letters], sounds: { ...lesson.sounds }, taps: 3, material: null };
+    phases.push({ name, problems: m ? [meet, ...ps] : ps });
   }
   return { id: lesson.id, mode, seed, visit, material: material(lesson, mode, visit), phases };
 }
@@ -176,6 +191,9 @@ export function tapCount(n, counted, i) {
 export function listenTap(problem, letter) { return { ok: letter === problem.target }; }
 // 듣고 고르기
 export function listenPick(problem, v) { return { ok: v === problem.target }; }
+// 영어 듣고 하기 · 가려듣기
+export function enDo(problem, word) { return { ok: word === problem.target }; }
+export const enContrast = (problem, word) => listenPick(problem, word);
 // 숨은 것 찾기
 export function findHidden(problem, id, found = []) {      // 찾을 것이 여럿일 수 있다(M33 · 50번 M-12). K09 는 하나(target)
   const ts = problem.targets || [problem.target]; if (found.includes(id)) return { ok: false, again: true, done: found.length >= ts.length };

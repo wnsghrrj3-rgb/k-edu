@@ -8,7 +8,7 @@ import { placeUrl, balloonSvg } from '../art/places.js';
 import { cloud } from '../art/scenes.js';
 import { TIMES, el, sleep, q, onTap, onHold, wiggle, fx, audioUnlock, loadData, today, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
-import { LINES, line, NAMES, ADULT_BAND } from './lines.js';
+import { LINES, line, NAMES, ADULT_BAND, NO_EN } from './lines.js';
 import { todaySubject, growth, daysBetween } from './reward.js';
 import { applySettings } from './settings.js';
 import { load, save, kept } from './state.js';
@@ -42,6 +42,9 @@ if (!Object.values(state.lessons || {}).some((L) => L && L.done)) {
   const band = el('div', { cls: 'k-band', role: 'note' }, [el('span', { textContent: ADULT_BAND }), el('a', { href: 'about/', textContent: '자세히' })]);
   document.body.append(band);
 }
+
+// 영어 음성이 없는 기기: 영어 섬은 구름에 가린 채 열지 않고, 어른에게 위쪽에 한 줄로 알린다
+if (state.buddy && (D.bySubject.english || []).length && !voice.hasVoice('en')) document.body.append(el('div', { cls: 'k-band k-note', role: 'note' }, [el('span', { textContent: NO_EN })]));
 
 // ════ 알 고르기
 async function pick() {

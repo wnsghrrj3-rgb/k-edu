@@ -20,11 +20,13 @@ for (const sub of ['math', 'korean', 'english']) items.push(['증서 바탕 ' + 
 for (let n = 0; n <= 9; n++) items.push(['숫자 카드 ' + n, T.numeralCard(n)]);
 items.push(['문제용 바구니', T.bin()], ['종', T.bell()], ['소풍 돗자리', T.picnic()], ['말했어 단추', T.speakBtn()], ['다리 널빤지', U.plank(false)], ['다리 널빤지(건넘)', U.plank(true)]);
 for (const it of Object.keys(U.WEAR)) items.push(['꾸밈 풍선 ' + it, U.wearBalloon(it, 0)]);
+items.push(['수레', T.cart()], ['배', T.boat()], ['풍선(큰)', T.bigBalloon()], ['연', T.kite()], ['초록 단추', T.pushBtn('go')], ['빨간 단추', T.pushBtn('stop')], ['위 손잡이', T.arrowBtn('up')], ['아래 손잡이', T.arrowBtn('down')], ['귀 공', T.earBall()]);
+for (const tn of ['coral', 'mint', 'grape', 'sun']) items.push(['가려듣기 단추 ' + tn, T.plainBtn(tn)]);
 for (const v of Object.keys(T.MOUTH)) items.push(['입 모양 ' + v, T.mouth(v)]);
 for (const v of Object.keys(T.VOWEL)) for (const tn of T.HIDE_TONES) items.push(['숨은 모양 ' + v + tn, T.hidden(v, tn)]);
 for (let n = 1; n <= 5; n++) items.push(['도감 숫자 붙은 점 카드 ' + n, C.cardArt({ id: 'n' + n, kind: 'number', n, numeral: true })]);
 for (const c of [{ id: 'n3', kind: 'number', n: 3 }, { id: 'w', kind: 'word', art: 'shell' }]) items.push(['도감 카드 ' + c.kind, C.cardArt(c)]);
-const big = [['장면 냇가', S.scene('brook')], ['장면 모음 다리', S.scene('bridge')], ['놀이터 판', S.playground(), 1000, 560], ['퍼즐 수 1단계', P.puzzle('math-1', 'tori')], ['퍼즐 한글 1단계', P.puzzle('korean-1', 'mong')], ['바탕 내 마당', PL.yard()], ['바탕 풀밭', PL.meadow()], ['섬 지도 냇가', PL.islandMap('brook')], ['섬 지도 모음 다리', PL.islandMap('bridge')]];
+const big = [['장면 냇가', S.scene('brook')], ['장면 모음 다리', S.scene('bridge')], ['놀이터 판', S.playground(), 1000, 560], ['장면 놀이 마을 언덕길', S.scene('hill')], ['퍼즐 수 1단계', P.puzzle('math-1', 'tori')], ['퍼즐 한글 1단계', P.puzzle('korean-1', 'mong')], ['바탕 내 마당', PL.yard()], ['바탕 풀밭', PL.meadow()], ['섬 지도 냇가', PL.islandMap('brook')], ['섬 지도 모음 다리', PL.islandMap('bridge')]];
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, BLACK = /#000\b|#000000|"black"|rgb\(0, ?0, ?0\)/i;
 let bad = 0; const out = [];
 for (const [name, s] of items) {

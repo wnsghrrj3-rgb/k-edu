@@ -44,7 +44,7 @@ function draw() {
   pageEl.replaceChildren(); pageEl.classList.toggle('pics', t.key === 'pic');
   for (const c of t.cards.slice(page * PER, page * PER + PER)) {
     const b = el('button', { type: 'button', cls: 'k-card', ariaLabel: c.say || c.text || (c.n ? COUNT[c.n] : '그림') });
-    b.innerHTML = c.kind === 'pic' ? boardSvg(c.stage, state.buddy.kind, { ...(() => { const pb = puzzleBoard(D.stage(c.stage).lessons.length, HERO[c.stage]); return { cols: pb.cols, rows: pb.rows, have: pb.cells, order: pb.order, alive: true }; })() }) : cardSvg(c);
+    b.innerHTML = c.kind === 'pic' ? boardSvg(c.stage, state.buddy.kind, { ...(() => { const pb = puzzleBoard(D.stage(c.stage).cells || D.stage(c.stage).lessons.length, HERO[c.stage]); return { cols: pb.cols, rows: pb.rows, have: pb.cells, order: pb.order, alive: true }; })() }) : cardSvg(c);
     pageEl.append(b); onTap(b, () => sound(c, b));
   }
   prev.classList.toggle('off', page === 0); next.classList.toggle('off', page >= pages - 1);

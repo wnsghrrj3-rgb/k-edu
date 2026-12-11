@@ -68,11 +68,25 @@ export function playground() {
 export const playgroundUrl = () => cache.pg || (cache.pg = url(svg(playground(), 1000, 560, { defs: true })));
 // 숨은 글자 모양의 자리(판 안의 % · 가운데 x · 바닥 y)
 export const HIDE_SPOTS = [[17, 62], [38, 58], [60, 58], [82, 62], [28, 92], [72, 92]];
-export const SCENES = { brook, bridge };
+// ── 놀이 마을 언덕길(영어 1구간): 뒤에 알록달록한 작은 집들, 앞은 굽이진 언덕길. 수레와 풍선이 길 위에서 움직인다(아래 반)
+const house = (x, y, s, wall, roof) => `<g transform="translate(${x} ${y}) scale(${s})">${shadow(0, 4, 70, 8, 0.1)}<rect x="-56" y="-86" width="112" height="90" rx="10" fill="${wall}"/><rect x="-56" y="-86" width="112" height="90" rx="10" fill="url(#k-shade)"/>`
+  + `<path d="M-70 -80L0 -140L70 -80Z" fill="${roof}"/><path d="M-70 -80L0 -140L70 -80Z" fill="url(#k-shade)"/><rect x="-14" y="-40" width="28" height="44" rx="12" fill="#B07A4F"/><rect x="-44" y="-66" width="22" height="20" rx="5" fill="#E6F6FF"/><rect x="22" y="-66" width="22" height="20" rx="5" fill="#E6F6FF"/>${shine(-36, -76, 12, 3, -10, 0.5)}</g>`;
+function hill() {
+  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(1380, 150)}${cloud(260, 70, 1)}${cloud(760, 110, 0.8, 'k-cloud c2', 0.85)}${cloud(1080, 40, 0.9)}
+  <path d="M0 330C220 250 420 270 640 300C880 334 1100 250 1360 270C1480 280 1560 296 1600 300V900H0Z" fill="url(#k-hill)"/>
+  ${house(180, 340, 0.9, 'url(#k-pink)', 'url(#k-coral)')}${house(420, 318, 0.75, 'url(#k-skyball)', 'url(#k-grape)')}${house(1180, 312, 0.8, 'url(#k-gold)', 'url(#k-red)')}${house(1420, 336, 0.95, 'url(#k-mint)', 'url(#k-coral)')}
+  ${tree(640, 332, 0.9)}${tree(930, 318, 0.75)}${bush(300, 360, 0.7)}${bush(1300, 356, 0.6)}
+  <path d="M0 420C300 380 560 400 820 420C1100 442 1340 400 1600 410V900H0Z" fill="url(#k-grass)"/>
+  <path d="M-40 900C120 760 300 640 560 600C860 556 1140 600 1340 520C1460 474 1560 470 1640 470V560C1560 560 1480 570 1380 610C1160 700 880 660 600 700C360 734 220 800 160 900Z" fill="url(#k-sand)"/>
+  <path d="M-40 900C120 760 300 640 560 600C860 556 1140 600 1340 520C1460 474 1560 470 1640 470V560C1560 560 1480 570 1380 610C1160 700 880 660 600 700C360 734 220 800 160 900Z" fill="url(#k-shade)" opacity=".35"/>
+  <path d="M60 860C220 730 380 660 580 650C860 630 1140 640 1380 566C1480 536 1560 520 1620 516" fill="none" stroke="#fff" stroke-width="8" stroke-dasharray="40 34" stroke-linecap="round" opacity=".6"/>
+  ${bloom(240, 470, '#FF9DBD')}${bloom(1000, 480, '#FFD25E')}${bloom(1460, 640, '#A890F5')}${bloom(760, 820, '#FF9DBD')}${pebble(1180, 800, 30, 12, 0.9)}${pebble(420, 560, 22, 9, 0.8)}`;
+}
+export const SCENES = { brook, bridge, hill };
 export const scene = (name) => (SCENES[name] || brook)();
 export const sceneSvg = (name, o = {}) => svg(scene(name), 1600, 900, o);
 const cache = {};
 export const sceneUrl = (name) => cache[name] || (cache[name] = url(svg(scene(name), 1600, 900, { defs: true, style: '.k-cloud{animation:d 70s linear infinite}.c2{animation-duration:96s;animation-delay:-40s}@keyframes d{from{transform:translateX(-14%)}to{transform:translateX(110%)}}.k-flow{animation:f 6s ease-in-out infinite}.f2{animation-delay:-3s}@keyframes f{0%,100%{transform:translateX(0);opacity:.5}50%{transform:translateX(26px);opacity:.85}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}' })));
 // 장면의 하늘 · 땅 색(무대가 16:9 보다 길쭉하거나 납작할 때 남는 자리를 채운다)
-export const EDGE = { brook: ['#9ED6FF', '#62BDE2'], bridge: ['#9ED6FF', '#CF8F52'] };
+export const EDGE = { brook: ['#9ED6FF', '#62BDE2'], bridge: ['#9ED6FF', '#CF8F52'], hill: ['#9ED6FF', '#7CCB7E'] };
 export { cloud, sun, tree, bush, bloom, pebble };

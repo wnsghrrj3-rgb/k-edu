@@ -49,8 +49,9 @@ export const sound = {
     const d = sense.derived();
     if (!d.voice || !text || !('speechSynthesis' in window)) return false;
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ko-KR';
+    const en = typeof text === 'object' && text.en;      // 영어 낱말: { en: 'go' }
+    const u = new SpeechSynthesisUtterance(en ? text.en : String(text));
+    u.lang = en ? 'en-US' : 'ko-KR';
     u.rate = d.speechRate;
     u.volume = 0.8;
     window.speechSynthesis.speak(u);
