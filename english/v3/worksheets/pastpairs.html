@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv5 #08 「통째로 바뀌는 지난 일」 — Lv4 #9 areyouing G 씨앗 판형 계승, G트랙 보라 · 생성기 ws/gen_pastpairs.js
+     ★씨앗 칸 판형: 맨 위 원리 박스에 펼침 문구 그대로 인쇄 · 짝 넷 그림(요일 띠 / 빛바랜 사진) + was / were 표.
+     ★① 짝 잇기 8(넷 + Lv5 #7 동사 넷 find · take · give · buy — 보고 잇기) · ② 사진 / 띠 보고 고르기 4 · ③ was / were 고르기 2 · ④ 내 지난 일 I went to the ___. · I saw ___. 그리기 1.
+     ★그림 = 화면 dayPic8 · phPic8 마크업 그대로 · Sam 의 틀린 문장 0 · print-color-adjust: exact -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 12mm 13mm 10mm 13mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --primary:#7048E8; --primary-light:#F0EBFE; --border:#DDD3F7; --yellow:#FFC107; --yellow-light:#FFF8E1; --green:#4CAF50; --green-light:#E8F5E9; --red:#F44336; --red-light:#FFEBEE; --text:#333; --subtext:#888; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.45; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #7048E8; padding-bottom: 6px; }
+  .brand { font-size: 13px; font-weight: 700; color: #4B2FA8; }
+  .brand .lv { background: #7048E8; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 68px; margin: 0 4px; }
+  .rulebox { margin-top: 8px; border: 2px solid #ef9f27; background: #FFFBF0; border-radius: 12px; padding: 6px 12px; }
+  .rulebox .lab { font-size: 10.5px; color: #B98600; font-weight: 700; letter-spacing: .5px; }
+  .rulebox .say { font-size: 14px; color: #7a5a00; font-weight: 800; margin-top: 2px; }
+  .rulebox .row { display: flex; gap: 10px; align-items: flex-start; margin-top: 5px; }
+  .pairs { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; }
+  .pt { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; color: #4B2FA8; }
+  .pt .pp { color: #8B5E34; }
+  .pt .arw { color: #888780; }
+  .pt .pc .dy5.sm { width: 84px; }
+  .pt .pc .who508 { display: none; }
+  .pt .pc .ph5f { min-width: 40px; min-height: 30px; font-size: 16px; }
+  .be { border-collapse: collapse; font-size: 12px; }
+  .be th, .be td { border: 1.5px solid #D9C7A8; padding: 2px 8px; text-align: center; }
+  .be th { background: #FBF3E4; color: #8B5E34; font-size: 10.5px; }
+  .be b { color: #8B5E34; }
+  h2 { margin-top: 8px; font-size: 13px; color: #4B2FA8; display: flex; align-items: center; gap: 7px; }
+  h2 .n { background: #4B2FA8; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2 .hint { font-weight: 400; font-size: 10px; color: #888780; }
+  .jn { margin-top: 5px; display: flex; gap: 40px; justify-content: center; }
+  .js { display: flex; gap: 56px; }
+  .jl, .jr { display: flex; flex-direction: column; gap: 4px; }
+  .jw { position: relative; display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid #d3d1c7; border-radius: 8px; padding: 2px 10px; font-size: 14px; font-weight: 800; color: #3a3f4b; min-width: 82px; }
+  .jr .jw { color: #8B5E34; }
+  .jw .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4B2FA8; position: absolute; top: calc(50% - 4px); }
+  .jl .jw .dot { right: -5px; } .jr .jw .dot { left: -5px; }
+  .jw .no { font-size: 9.5px; color: #888780; font-weight: 400; }
+  .jr .jw .no { margin-left: 4px; }
+  .grid { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px 10px; }
+  .it { width: calc(50% - 5px); border: 1.5px solid #d3d1c7; border-radius: 9px; padding: 4px 8px; display: flex; align-items: center; gap: 6px; min-height: 54px; }
+  .it .no { font-size: 10px; color: #888780; width: 10px; }
+  .it .pc { display: inline-flex; align-items: center; min-width: 110px; max-width: 160px; }
+  .it .s { font-size: 13.5px; font-weight: 800; color: #3a3f4b; letter-spacing: .2px; }
+  .it .ow b { font-weight: 800; border: 1.5px solid #C9B8F0; border-radius: 7px; padding: 0 5px; color: #4B2FA8; }
+  .mine { margin-top: 5px; display: flex; gap: 9px; }
+  .mcol { flex: 1; border: 1.5px dashed #b4b2a9; border-radius: 10px; padding: 6px 9px 8px; }
+  .mcol .st { font-size: 16px; font-weight: 800; color: #4B2FA8; margin-top: 2px; }
+  .mcol .st u { color: transparent; border-bottom: 1.5px solid #b4b2a9; padding: 0 34px; text-decoration: none; }
+  .mcol .wb { margin-top: 4px; font-size: 11.5px; color: #5f5e5a; }
+  .mcol .wb b { display: inline-block; border: 1.5px solid #C9B8F0; border-radius: 8px; padding: 0 7px; margin: 2px 2px; color: #4B2FA8; }
+  .mcol.draw { min-height: 74px; }
+  .mcol .chk { margin-top: 4px; font-size: 10.5px; color: #888780; }
+  .mcol .box { display: inline-block; width: 12px; height: 12px; border: 1.5px solid #b4b2a9; border-radius: 3px; vertical-align: -2px; margin-right: 3px; }
+  .foot { margin-top: 8px; display: flex; gap: 9px; }
+  .parent { flex: 1.55; border: 1.5px solid #E3B7B7; background: #FFF6F6; border-radius: 10px; padding: 6px 10px; }
+  .parent .h { font-size: 10.5px; font-weight: 800; color: #B24B4B; }
+  .parent p { font-size: 10px; color: #6b5f5f; margin-top: 3px; line-height: 1.5; }
+  .answer { flex: 1; border: 1.5px solid #d3d1c7; background: #FCFCFA; border-radius: 10px; padding: 6px 10px; }
+  .answer .h { font-size: 10.5px; font-weight: 800; color: #5f5e5a; }
+  .answer p { font-size: 9.5px; color: #6b6a64; margin-top: 3px; line-height: 1.5; }
+  /* 화면 그림 줄(PH5CSS · DAY5CSS · IR508CSS 블록 문자 그대로) */
+  .vs .ph5{position:absolute;left:12px;top:3px;width:116px;height:56px;display:block;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+  .vs .ph5 *{animation:none!important}
+  .ph5f{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;min-width:64px;min-height:48px;padding:4px 8px;line-height:1;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+  .ph5f *{animation:none!important}
+  .dy5{display:inline-grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;width:min(340px,100%);padding:3px;border-radius:10px;background:#FFE9D6;border:2px solid #D7B899;box-sizing:border-box;vertical-align:middle}
+  .dy5 .d{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;border-radius:6px;background:#FFF3E0;border:1.5px solid #E0C3A8;box-sizing:border-box;font-style:normal;padding:1px 0 3px;overflow:hidden}
+  .dy5 .d.c6{background:#E3F2FD;border-color:#90CAF9}
+  .dy5 .d.c7{background:#FFEBEE;border-color:#EF9A9A}
+  .dy5 .d.on{border-color:#E64A19;box-shadow:0 0 0 2px #FF8A65 inset}
+  .dy5 .k{display:block;font-family:'Jua',sans-serif;font-weight:400;font-size:12px;line-height:1.2;color:#5D4037}
+  .dy5 .k.d6{color:#1E88E5}
+  .dy5 .k.d7{color:#E53935}
+  .dy5 .p{display:flex;align-items:center;justify-content:center;min-height:28px;font-size:22px;line-height:1}
+  .dy5 .p *{animation:none!important}
+  .dy5.sm{width:min(220px,100%);gap:1px;padding:2px}
+  .dy5.sm .k{font-size:10px}
+  .dy5.sm .p{min-height:18px;font-size:14px}
+  .fline{display:inline-flex;gap:6px;align-items:baseline;flex-wrap:wrap;justify-content:center;margin:8px 0}
+  .fline .fslot{border:3px dashed var(--yellow);border-radius:12px;padding:4px 12px;font-size:25px;color:#e6a800;background:var(--yellow-light);min-width:52px;text-align:center}
+  .fline .fslot.filled{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+  .fline .fw{font-size:26px;color:var(--text)}
+  .fline .fend{font-size:26px;color:var(--text);margin-left:-5px}
+  .choice-btn.tlb{font-size:26px;min-width:120px}
+  .choice-btn.sent{font-size:21px;min-width:170px}
+  .rfold{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:12px;padding:6px 14px;font-family:'Jua',sans-serif;font-size:17px;color:#B98600;cursor:pointer;margin:6px 0}
+  .rulecard{background:linear-gradient(135deg,#FFF8E1,#FFF2CC);border:3px solid var(--yellow);border-radius:18px;padding:12px 14px;margin:8px auto;max-width:350px;box-shadow:0 4px 0 rgba(255,193,7,.3)}
+  .rulecard .rt{font-size:15px;color:#B98600}
+  .rulecard .rq{font-size:22px;color:#7a5a00;margin:5px 0;line-height:1.4}
+  .rulecard .rp{margin-top:7px;line-height:2.1}
+  .rulecard .rpair{background:#fff;border:2px solid var(--yellow);border-radius:12px;padding:3px 9px;font-size:18px;color:#B98600;cursor:pointer;white-space:nowrap}
+  .rulecard .rar{font-size:15px;color:#B98600;margin:0 4px}
+  .rulecard .rpic{display:inline-block;vertical-align:middle;margin:0 3px}
+  .rule1{font-size:15px;color:#B98600;background:#FFFBEA;border:2px dashed #F3D57A;border-radius:12px;padding:5px 10px;margin:4px auto;max-width:340px}
+  .today-blank{color:#e6a800;background:var(--yellow-light);border-radius:8px;padding:0 10px}
+  .pw508{width:min(360px,100%);margin:6px auto;box-sizing:border-box;border:3px solid #ADB5BD;border-radius:16px;background:#F8F9FA;padding:6px 8px}
+  .pw508 .pwl{font-size:13px;color:#495057;font-family:'Jua',sans-serif;margin-bottom:4px}
+  .pk508{position:relative;min-height:90px;border:3px solid var(--primary);border-radius:14px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;transition:all .3s}
+  .pk508 .pf{font-size:28px;color:var(--primary);line-height:1.2}
+  .pk508 .pb{display:none;font-size:28px;color:#8B5E34;line-height:1.2}
+  .pk508 .pa{font-size:12px;color:var(--subtext)}
+  .pk508.flip{background:#FBF3E4;border-color:#D9C7A8}
+  .pk508.flip .pb{display:block}
+  .pk508.flip .pf{font-size:17px;color:#ADB5BD}
+  .edf508{width:min(360px,100%);margin:6px auto;box-sizing:border-box;border:2px dashed #ADB5BD;border-radius:14px;background:#fff;padding:4px 8px}
+  .edf508 .edl{font-size:13px;color:#495057;font-family:'Jua',sans-serif}
+  .edf508 .edw{display:flex;gap:4px 8px;flex-wrap:wrap;justify-content:center}
+  .edf508 .ew{font-size:17px;color:var(--text);cursor:pointer;line-height:1.6}
+  .ed508{text-decoration:none;color:#ADB5BD}
+  .pw508 .pwc508{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .pwc508 .pk508{min-height:76px;padding:2px 1px;border-width:2px;border-radius:11px}
+  .pwc508 .pk508 .pf,.pwc508 .pk508 .pb{font-size:19px}
+  .pwc508 .pk508.flip .pf{font-size:12px}
+  .pwc508 .pk508 .pa{font-size:10px;line-height:1.1}
+  .pk508.bump508{animation:shake .4s}
+  .pk508.join508{animation:cpop .5s}
+  .pc508{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1;min-height:30px;justify-content:center}
+  .pc508 .pp508{font-size:20px}
+  .pc508 .dy5.sm{width:min(92px,100%);gap:0;padding:1px;border-width:1px;border-radius:5px}
+  .pc508 .dy5.sm .d{border-width:1px;border-radius:3px;padding:0}
+  .pc508 .dy5.sm .k{font-size:8px}
+  .pc508 .dy5.sm .p{display:none}
+  .pc508 .ph5f{min-width:46px;min-height:30px;padding:1px 5px;border-width:3px}
+  .pc508.blink508 .pp508,.pc508.blink508 .ph5f{animation:blk508 .45s ease-in-out 4}
+  @keyframes blk508{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(1.25)}}
+  .bk508{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px auto;max-width:360px;min-height:84px}
+  .bkc508{display:flex;flex-direction:column;align-items:center;gap:2px;border:3px dashed #D9C7A8;border-radius:14px;background:#FBF3E4;padding:4px 14px;min-width:110px;box-sizing:border-box}
+  .bkc508 .bw508{font-size:26px;color:#8B5E34;font-weight:400;font-family:'Jua',sans-serif;line-height:1.1}
+  .bkc508.in508{animation:popIn .4s}
+  .bn508{font-size:13px;color:var(--subtext);font-family:'Jua',sans-serif}
+  .pw8q{display:flex;justify-content:center;margin:6px auto}
+  .pw8q .pk508{width:150px;cursor:default}
+  .who508{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-size:15px;line-height:1.2;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:8px;padding:0 5px;vertical-align:middle;font-family:'Jua',sans-serif}
+  .who508 b{font-weight:400;font-size:12px}
+  .who508.me508{background:#FFE066;border-color:#F0C419;color:#7a5600;border-radius:99px;font-size:12px;padding:1px 7px}
+  .dw508,.pv508{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;vertical-align:middle;line-height:1;max-width:100%}
+  .pp508,.pe508{font-style:normal;display:inline-block;line-height:1}
+  .nmp508{font-family:'Jua',sans-serif;font-size:.55em;color:var(--primary);background:#fff;border:2px solid var(--primary);border-radius:6px;padding:1px 4px}
+  .cd508{display:inline-block;width:.8em;height:.56em;background:#FFF3BF;border:2px solid #F0C419;border-radius:3px;vertical-align:middle;margin-left:2px;position:relative}
+  .cd508::after{content:'★';position:absolute;left:0;right:0;top:-.12em;font-size:.4em;color:#F08C00;text-align:center}
+  .pv508 .ph5f{font-size:24px;min-width:72px;min-height:50px}
+  .pv508.lg .ph5f{font-size:34px;min-width:112px;min-height:66px;padding:6px 12px}
+  .stg508{margin:6px auto;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .stg508.row508{flex-direction:row;flex-wrap:wrap;justify-content:center}
+  .al508x{display:flex;justify-content:center}
+  .bk508 .ar8,.tz508 .ar8{font-size:22px;color:var(--subtext)}
+  .al508{display:inline-block;margin:6px auto;text-align:left;max-width:100%}
+  .ar508{display:flex;gap:4px;align-items:center;margin:3px 0;cursor:pointer;border-radius:10px;padding:2px 4px;min-height:44px;box-sizing:border-box}
+  .ar508.tapped{background:var(--green-light)}
+  .ar508 .c8{display:inline-block;text-align:center;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:10px;padding:3px 5px;font-size:19px;box-sizing:content-box;white-space:nowrap}
+  .ar508.p .c8{border-color:#D9C7A8;color:#8B5E34;background:#FBF3E4}
+  .ar508.p .vb508.sw508{animation:sw508 .9s cubic-bezier(.34,1.6,.5,1) 1 both}
+  @keyframes sw508{0%{transform:rotateX(90deg);opacity:.1}100%{transform:none;opacity:1}}
+  .al508.slow508 .ar508.p .vb508.sw508{animation-duration:2.2s}
+  .al508.blk .ar508 .vb508{animation:blk508 .6s ease-in-out 3}
+  .bw8{width:min(360px,100%);margin:6px auto;border-collapse:separate;border-spacing:0 4px}
+  .bw8 td{background:#fff;border:2px solid var(--border);border-radius:10px;padding:3px 4px;font-size:17px;cursor:pointer;vertical-align:middle;text-align:center}
+  .bw8 td.tapped{background:var(--green-light);border-color:var(--green)}
+  .bw8 td .dy5.sm{width:min(118px,100%)}
+  .bw8 td .ph5f{min-width:46px;min-height:34px;font-size:20px}
+  .bw8 td .sl8{display:block;font-family:'Jua',sans-serif;margin-top:2px}
+  .bw8 .ar8{border:0;background:none;font-size:16px;color:var(--subtext);cursor:default;padding:0}
+  .be1508{font-size:15px;color:#B98600;background:#FFFBEA;border:2px dashed #F3D57A;border-radius:12px;padding:5px 10px;margin:4px auto;max-width:340px}
+  .be1508 .bx508{display:inline-block;background:#FBF3E4;border:2px solid #D9C7A8;color:#8B5E34;border-radius:8px;padding:0 6px;margin-left:4px}
+  .rtag508{display:flex;flex-direction:column;gap:1px;max-width:330px;margin:-2px auto 6px;background:#FBF3E4;border:2px solid #D9C7A8;border-radius:0 0 12px 12px;padding:4px 10px;font-size:15px;color:#8B5E34;text-align:left}
+  .rtag508 b{font-weight:400;font-size:13px;color:#B98600;font-family:'Jua',sans-serif}
+  .rtag508.be508{border-radius:12px;margin-top:4px}
+  .rtag508.new508{animation:tg508 1s cubic-bezier(.34,1.6,.5,1) 1 both}
+  @keyframes tg508{0%{transform:translateY(-16px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+  .bub508{display:inline-block;background:#fff;border:3px solid #9775FA;border-radius:16px;padding:3px 11px;font-size:19px;color:#5F3DC4;min-height:44px;box-sizing:border-box;line-height:1.9;cursor:pointer}
+  .bub508.bad508{border-style:dashed;cursor:default;color:#5F3DC4}
+  .bub508.bad508.x508{text-decoration:line-through;text-decoration-color:var(--red);opacity:.7}
+  .bub508.tapped{border-color:var(--green);background:var(--green-light);color:var(--green)}
+  .sam508{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px auto;max-width:360px}
+  .sam508 .sr508{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+  .sam508 .no508{font-size:26px;display:inline-block;animation:nod508 .5s ease-in-out 3}
+  @keyframes nod508{0%,100%{transform:rotate(0)}30%{transform:rotate(-14deg)}70%{transform:rotate(14deg)}}
+  .sat508{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px auto;flex-wrap:wrap}
+  .sat508 .sc508{border:3px solid var(--border);border-radius:16px;background:#fff;padding:6px 14px;font-family:'Jua',sans-serif;font-size:30px;color:var(--text);min-width:96px;cursor:pointer}
+  .sat508 .sc508 .ko{display:block;font-size:14px;color:var(--subtext)}
+  .sat508 .sc508 .lb508{display:block;font-size:11px;color:var(--subtext)}
+  .sat508 .sc508.old508{border-color:#D9C7A8;background:#FBF3E4;color:#8B5E34}
+  .sat508 .sc508.on508{animation:popIn .5s}
+  .sat508 .ar8{font-size:22px;color:var(--subtext)}
+  .hm508{display:flex;flex-direction:column;gap:8px;align-items:center;margin:8px auto;max-width:360px}
+  .hm508 .hl508{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center;font-size:24px;cursor:pointer;border-radius:12px;padding:3px 8px;min-height:44px}
+  .hm508 .hl508.tapped{background:var(--green-light)}
+  .hm508 .tc508{display:inline-block;border:2px dashed #BBA8F0;border-radius:10px;padding:0 6px;color:#BBA8F0;font-size:20px}
+  .hm508 .tc508.go508{animation:to508 1.6s ease-in-out 1 both}
+  @keyframes to508{0%{transform:translate(0,-26px);opacity:0}35%{transform:translate(0,0);opacity:1}55%{transform:translate(0,0)}100%{transform:translate(46px,-30px) rotate(25deg);opacity:0}}
+  .alb508{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px auto;max-width:360px}
+  .alb508 .ab508{display:flex;gap:4px;justify-content:center}
+  .alb508 .ab508 i{font-style:normal;display:inline-block;width:14px;height:14px;border-radius:50%;background:#E9ECEF;border:2px solid #D9C7A8}
+  .alb508 .ab508 i.on{background:#D9C7A8}
+  .b508{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0}
+  .b508 .j{min-width:54px;border:3px dashed #BBA8F0;border-radius:12px;padding:5px 8px;font-size:22px;color:#BBA8F0;background:#FCFBFF}
+  .b508 .j.now{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800}
+  .b508 .j.ok{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+  .b508 .jd{font-size:24px;color:var(--text);min-width:10px}
+  .cr508{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0;min-height:52px}
+  .choice-btn.ck508{font-size:21px;padding:8px 14px;min-width:70px;min-height:48px}
+  .choice-btn.fx508{font-size:19px;min-width:140px}
+  .choice-btn.dash508{outline:3px dashed var(--primary);outline-offset:3px}
+  .fix508{display:none;margin:6px auto;font-size:22px;color:var(--green);font-family:'Jua',sans-serif}
+  .tz508{display:flex;justify-content:center;gap:10px;align-items:center;margin:10px auto}
+  .tz508 .ph5f{min-width:118px;min-height:76px;font-size:30px}
+  .tz508 .em508{color:#B9A57E;font-size:34px;font-family:'Jua',sans-serif}
+  .slide{justify-content:safe center}
+  .dw508 *, .pv508 * { animation: none !important; }
+  .it .dy5.sm { width: 140px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">K-edu 영어<span class="lv">Lv5 · 08 통째로 바뀌는 지난 일</span></div>
+  <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+</div>
+
+<!-- ★원리 박스 — 펼침 문구 그대로(씨앗 칸) · 짝 넷 그림 + was / were 표 -->
+<div class="rulebox">
+  <div class="lab">🏅 오늘의 원리 · 🏷️ 규칙 카드 ④ 꼬리표 「통째로 친구」</div>
+  <div class="say">지난 일은 거의 다 -ed. 몇몇 친구는 통째로 — 짝으로 외워요.</div>
+  <div class="row">
+    <div class="pairs"><div class="pt"><span class="pc"><span class="dw508" data-k="d-go"><i class="who508">👦<b>Max</b></i><b class="dy5 sm"><i class="d c1"><b class="k d1">월</b><b class="p"><i class="pp508">🏞️</i></b></i><i class="d c2"><b class="k d2">화</b><b class="p"><i class="pp508">🏞️</i></b></i><i class="d c3"><b class="k d3">수</b><b class="p"><i class="pp508">🏞️</i></b></i><i class="d c4"><b class="k d4">목</b><b class="p"><i class="pp508">🏞️</i></b></i><i class="d c5"><b class="k d5">금</b><b class="p"><i class="pp508">🏞️</i></b></i><i class="d c6"><b class="k d6">토</b><b class="p"><i class="pp508">🏞️</i></b></i><i class="d c7"><b class="k d7">일</b><b class="p"><i class="pp508">🏞️</i></b></i></b></span></span><b>go</b><span class="arw">→</span><span class="pc"><span class="pv508" data-k="p-go"><i class="who508">👦<b>Max</b></i><b class="ph5f"><i class="pe508">👦</i><i class="pp508">🏞️</i></b></span></span><b class="pp">went</b></div><div class="pt"><span class="pc"><span class="dw508" data-k="d-eat"><i class="who508">👦<b>Max</b></i><b class="dy5 sm"><i class="d c1"><b class="k d1">월</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c2"><b class="k d2">화</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c3"><b class="k d3">수</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c4"><b class="k d4">목</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c5"><b class="k d5">금</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c6"><b class="k d6">토</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c7"><b class="k d7">일</b><b class="p"><i class="pp508">🍪</i></b></i></b></span></span><b>eat</b><span class="arw">→</span><span class="pc"><span class="pv508" data-k="p-eat"><i class="who508">👦<b>Max</b></i><b class="ph5f"><i class="pe508">👦</i><i class="pp508">🍪</i></b></span></span><b class="pp">ate</b></div><div class="pt"><span class="pc"><span class="dw508" data-k="d-see"><i class="who508">👧<b>Mina</b></i><b class="dy5 sm"><i class="d c1"><b class="k d1">월</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c2"><b class="k d2">화</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c3"><b class="k d3">수</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c4"><b class="k d4">목</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c5"><b class="k d5">금</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c6"><b class="k d6">토</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c7"><b class="k d7">일</b><b class="p"><i class="pp508">🐋</i></b></i></b></span></span><b>see</b><span class="arw">→</span><span class="pc"><span class="pv508" data-k="p-see"><i class="who508">👧<b>Mina</b></i><b class="ph5f"><i class="pe508">👧</i><i class="pp508">🐋</i></b></span></span><b class="pp">saw</b></div><div class="pt"><span class="pc"><span class="dw508" data-k="d-have"><i class="who508"><b>Amy</b></i><b class="dy5 sm"><i class="d c1"><b class="k d1">월</b><b class="p"><i class="pp508">📦</i></b></i><i class="d c2"><b class="k d2">화</b><b class="p"><i class="pp508">📦</i></b></i><i class="d c3"><b class="k d3">수</b><b class="p"><i class="pp508">📦</i></b></i><i class="d c4"><b class="k d4">목</b><b class="p"><i class="pp508">📦</i></b></i><i class="d c5"><b class="k d5">금</b><b class="p"><i class="pp508">📦</i></b></i><i class="d c6"><b class="k d6">토</b><b class="p"><i class="pp508">📦</i></b></i><i class="d c7"><b class="k d7">일</b><b class="p"><i class="pp508">📦</i></b></i></b></span></span><b>have</b><span class="arw">→</span><span class="pc"><span class="pv508" data-k="p-have"><i class="who508"><b>Amy</b></i><b class="ph5f"><i class="pp508">📦</i></b></span></span><b class="pp">had</b></div></div>
+    <table class="be"><tr><th>날마다</th><th>지난 일</th></tr><tr><td>am · is</td><td><b>was</b></td></tr><tr><td>are</td><td><b>were</b></td></tr></table>
+  </div>
+</div>
+
+<h2><span class="n">1</span> 짝 잇기 <span class="hint">날마다 꼴과 지난 꼴을 선으로 이어요 — 위 그림을 보고 이어도 좋아요</span></h2>
+<div class="jn"><div class="js"><div class="jl"><span class="jw"><span class="no">1</span>go<i class="dot"></i></span><span class="jw"><span class="no">2</span>eat<i class="dot"></i></span><span class="jw"><span class="no">3</span>see<i class="dot"></i></span><span class="jw"><span class="no">4</span>have<i class="dot"></i></span></div><div class="jr"><span class="jw"><i class="dot"></i><span class="no">A</span>saw</span><span class="jw"><i class="dot"></i><span class="no">B</span>had</span><span class="jw"><i class="dot"></i><span class="no">C</span>went</span><span class="jw"><i class="dot"></i><span class="no">D</span>ate</span></div></div><div class="js"><div class="jl"><span class="jw"><span class="no">5</span>find<i class="dot"></i></span><span class="jw"><span class="no">6</span>take<i class="dot"></i></span><span class="jw"><span class="no">7</span>give<i class="dot"></i></span><span class="jw"><span class="no">8</span>buy<i class="dot"></i></span></div><div class="jr"><span class="jw"><i class="dot"></i><span class="no">E</span>gave</span><span class="jw"><i class="dot"></i><span class="no">F</span>bought</span><span class="jw"><i class="dot"></i><span class="no">G</span>found</span><span class="jw"><i class="dot"></i><span class="no">H</span>took</span></div></div></div>
+
+<h2><span class="n">2</span> 그림 보고 고르기 <span class="hint">요일 띠일까, 빛바랜 사진일까? 맞는 말에 동그라미</span></h2>
+<div class="grid">
+  <div class="it"><span class="no">1</span><span class="pc"><span class="pv508" data-k="p-go"><i class="who508">👦<b>Max</b></i><b class="ph5f"><i class="pe508">👦</i><i class="pp508">🏞️</i></b></span></span><span class="s">I <span class="ow"><b>went</b> / <b>go</b></span> to the park.</span></div><div class="it"><span class="no">2</span><span class="pc"><span class="dw508" data-k="d-eat"><i class="who508 me508">우리</i><b class="dy5 sm"><i class="d c1"><b class="k d1">월</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c2"><b class="k d2">화</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c3"><b class="k d3">수</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c4"><b class="k d4">목</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c5"><b class="k d5">금</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c6"><b class="k d6">토</b><b class="p"><i class="pp508">🍪</i></b></i><i class="d c7"><b class="k d7">일</b><b class="p"><i class="pp508">🍪</i></b></i></b></span></span><span class="s">We <span class="ow"><b>ate</b> / <b>eat</b></span> cookies.</span></div><div class="it"><span class="no">3</span><span class="pc"><span class="dw508" data-k="d-see"><i class="who508">👧<b>Mina</b></i><b class="dy5 sm"><i class="d c1"><b class="k d1">월</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c2"><b class="k d2">화</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c3"><b class="k d3">수</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c4"><b class="k d4">목</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c5"><b class="k d5">금</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c6"><b class="k d6">토</b><b class="p"><i class="pp508">🐋</i></b></i><i class="d c7"><b class="k d7">일</b><b class="p"><i class="pp508">🐋</i></b></i></b></span></span><span class="s">I <span class="ow"><b>see</b> / <b>saw</b></span> a whale.</span></div><div class="it"><span class="no">4</span><span class="pc"><span class="pv508" data-k="p-have"><i class="who508"><b>Amy</b></i><b class="ph5f"><i class="pp508">📦</i></b></span></span><span class="s">Amy <span class="ow"><b>has</b> / <b>had</b></span> a big box.</span></div>
+</div>
+
+<h2><span class="n">3</span> was / were 고르기 <span class="hint">둘 다 빛바랜 사진 — 누가인지 보고 동그라미</span></h2>
+<div class="grid">
+  <div class="it"><span class="no">1</span><span class="pc"><span class="pv508"><i class="who508 me508">우리</i><b class="ph5f"><i class="pp508">😊😊</i></b></span></span><span class="s">We <span class="ow"><b>were</b> / <b>was</b></span> happy.</span></div><div class="it"><span class="no">2</span><span class="pc"><span class="pv508"><i class="who508">🧒<b>Ben</b></i><b class="ph5f"><i class="pp508">😨</i></b></span></span><span class="s">Ben <span class="ow"><b>were</b> / <b>was</b></span> scared.</span></div>
+</div>
+
+<h2><span class="n">4</span> 내가 한 지난 일 <span class="hint">하나 골라 쓰고 그려요 · 정답은 없어요</span></h2>
+<div class="mine">
+  <div class="mcol">
+    <div class="st">I went to the <u>&nbsp;</u>.</div>
+    <div class="wb"><b>park</b><b>zoo</b><b>museum</b><b>beach</b></div>
+    <div class="st">I saw <u>&nbsp;</u>.</div>
+    <div class="wb"><b>a whale</b><b>a frog</b><b>ducks</b></div>
+    <div class="chk"><span class="box"></span> 소리 내어 읽었어요</div>
+  </div>
+  <div class="mcol draw"><div class="wb">내가 간 곳 · 본 것 그리기 — 빛바랜 사진처럼!</div></div>
+</div>
+
+<div class="foot">
+  <div class="parent">
+    <div class="h">👨‍👩‍👧 부모님께 — 이 활동지의 핵심</div>
+    <p>지난 일은 거의 다 끝에 ed 가 붙지만, 자주 쓰는 몇몇 동사는 <b>규칙이 아니라 통째로 외워요</b>(go → went · eat → ate · see → saw · have → had · am · is → was · are → were). 오늘 아이는 화면의 「짝 카드 벽」 에서 그림을 보고 짝을 붙였어요.</p>
+    <p>④ 를 할 때 「어제 어디 갔어?」 「뭐 봤어?」 를 물어봐 주세요. 받아쓰기는 하지 않아요. 아이가 <b>goed</b> 같은 틀린 꼴을 말하면 웃으며 짝 카드(go → went)를 보여 주세요 — 틀린 꼴을 소리 내어 따라 읽어 주지는 마세요.</p>
+  </div>
+  <div class="answer">
+    <div class="h">정답</div>
+    <p>① 1-C · 2-D · 3-A · 4-B · 5-G · 6-H · 7-E · 8-F</p>
+    <p>② 1 went · 2 eat · 3 see · 4 had</p>
+    <p>③ 1 were · 2 was</p>
+    <p>④ 정답 없음 (예: I went to the zoo. · I saw ducks.)</p>
+  </div>
+</div>
+
+<script src="/kedu_back.js"></script>
+</body>
+</html>

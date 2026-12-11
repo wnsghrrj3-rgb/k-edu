@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<!-- ════════════════════════════════════════
+     K-edu 영어 v3 양산 · Lv5 #08-1 통째로 바뀌는 지난 일 「도입」 전부 -ed 는 아니네? — 짝 넷 · was / were 「도입」
+     베이스: lv4/09_1_areyouing_intro.html (Lv4 #9 G 씨앗 도입 — 통째로 준다 · 원리가 화면에 선다) + lv5/04_1_eddiscover_intro.html (Lv5 #4 요일 띠 / 빛바랜 사진 · 같은 사람 짝 두 문장 문항) + Lv5 #4 규칙 카드 ④ 다시
+     펼침 원천: handoff kedu/english/v3/lv5/08_irregular_past.md
+     ════════════════════════════════════════ -->
+
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>K-edu | 영어 Lv5 — 통째로 바뀌는 지난 일 · 전부 -ed 는 아니네? (08-1 도입)</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   골격 = 골든 불변 / 옷 = P트랙 파랑 #1565C0
+   두 글자 한 소리(이중자음) 블록은 자음이므로 파랑 유지 — 모음만 주황
+   ============================================================ */
+:root{
+  --bg:#F0F6FE; --card:#fff;
+  --primary:#1565C0; --primary-light:#E3EEFC; --secondary:#5B8DEF;
+  --vowel:#FF8A3D; --vowel-light:#FFF1E6;
+  --green:#4CAF50; --green-light:#E8F5E9; --red:#F44336; --red-light:#FFEBEE;
+  --yellow:#FFC107; --yellow-light:#FFF8E1;
+  --text:#333; --subtext:#888; --border:#D7E4F7;
+  --shadow:0 4px 16px rgba(0,0,0,.08); --radius:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Jua',sans-serif;background:var(--bg);color:var(--text);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);flex-shrink:0;gap:8px}
+.back{font-size:18px;color:var(--subtext);text-decoration:none}
+.progress-wrap{display:flex;align-items:center;gap:8px;flex:1;margin:0 4px}
+.progress-bar{flex:1;height:10px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:99px;transition:width .5s}
+.page-info{font-size:16px;color:var(--subtext);white-space:nowrap}
+.score-badge{background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:3px 12px;font-size:18px;color:#e6a800}
+.kedu-logo{display:flex;align-items:center;gap:4px;background:var(--primary);color:#fff;border-radius:99px;padding:4px 10px;font-size:14px}
+.kedu-logo .logo-circle{width:20px;height:20px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:12px}
+.slides{flex:1;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:14px 18px;opacity:0;transform:translateX(60px);transition:all .4s cubic-bezier(.4,0,.2,1);pointer-events:none;overflow-y:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-60px)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;width:100%;max-width:560px;text-align:center}
+.slide-title{font-size:21px;color:var(--subtext);margin-bottom:8px}
+.badge{display:inline-block;background:var(--primary-light);color:var(--primary);border-radius:99px;padding:4px 14px;font-size:17px;margin-bottom:8px}
+.concept-text{font-size:24px;line-height:1.6;margin:8px 0}
+.highlight{color:var(--primary)}
+/* 표지 */
+.today-label{font-size:22px;color:var(--secondary);letter-spacing:.5px;margin:18px 0 18px}
+.today-en{font-size:42px;color:var(--primary);font-weight:bold;line-height:1.3;margin:8px 0}
+.today-ko{font-size:26px;color:#2B925E;line-height:1.4;margin:14px 0 18px}
+/* 형광 강조 */
+.hl{background:linear-gradient(transparent 58%,#FFE680 58%);background-repeat:no-repeat;background-size:0% 100%;transition:background-size .55s cubic-bezier(.4,0,.2,1) .15s;padding:0 3px;font-weight:bold;color:var(--text)}
+.slide.lit .hl{background-size:100% 100%}
+/* 탭 단계 등장 */
+.step{opacity:0;transform:translateY(34px) scale(.82);transition:opacity .26s ease,transform .42s cubic-bezier(.34,1.6,.5,1);pointer-events:none}
+.step.in{opacity:1;transform:none;pointer-events:auto}
+.concept-big{font-size:30px;line-height:1.5;margin:10px 0}
+@keyframes tapBlink{0%,100%{opacity:.4}50%{opacity:1}}
+.hl-slot{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:8px;padding:1px 8px;color:#e6a800}
+.kay-says{display:flex;align-items:center;gap:12px;background:var(--primary-light);border-radius:16px;padding:12px 16px;margin:10px 0;text-align:left}
+.kay-icon{font-size:30px;flex-shrink:0}
+.kay-text{font-size:21px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+/* 소리 블록 — 파닉스 심장 */
+.sblocks{display:flex;gap:12px;justify-content:center;align-items:center;margin:14px 0;transition:gap .5s cubic-bezier(.4,0,.2,1);flex-wrap:wrap}
+.sblocks.merged{gap:2px}
+.sblock{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:12px 18px;font-size:40px;line-height:1;cursor:pointer;box-shadow:0 4px 0 rgba(21,101,192,.25);transition:transform .12s,box-shadow .3s;position:relative}
+.sblock .sko{font-size:14px;color:var(--subtext)}
+.sblock.vowel{border-color:var(--vowel);color:var(--vowel);box-shadow:0 4px 0 rgba(255,138,61,.3)}
+.sblock:active{transform:scale(.94)}
+.sblock.singing{transform:scale(1.15);box-shadow:0 0 0 5px var(--yellow-light),0 4px 0 rgba(21,101,192,.25)}
+.sblock.isnew::after{content:'NEW';position:absolute;top:-10px;right:-6px;background:var(--red);color:#fff;font-size:11px;padding:1px 6px;border-radius:99px}
+.sblock.used{opacity:.25;pointer-events:none}
+.sblock.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+/* 소리 슬롯 */
+.sslots{display:flex;gap:10px;justify-content:center;align-items:center;margin:14px 0;flex-wrap:wrap}
+.sslot{min-width:72px;height:70px;border:3px dashed #A8C4EA;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#A8C4EA;background:#F8FBFF;padding:0 10px;transition:all .3s}
+.sslot.filled{border-style:solid;border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.sslot.filled.vslot{border-color:var(--vowel);color:var(--vowel);background:var(--vowel-light)}
+.sslot.swap{animation:swapPop .5s ease}
+@keyframes swapPop{0%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.1);background:var(--yellow-light);border-color:var(--yellow)}100%{transform:translateY(0)}}
+.word-done{font-size:34px;color:var(--primary);margin:8px 0}
+.mean{font-size:20px;color:var(--subtext)}
+.pic{font-size:80px;margin:6px 0;line-height:1}
+@keyframes popIn{0%{transform:scale(0) rotate(-15deg)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+/* 합치기 다이어그램 */
+.blend-map{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;flex-wrap:wrap}
+.bm-piece{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:12px;padding:6px 14px;font-size:28px}
+.bm-piece.v{border-color:var(--vowel);color:var(--vowel)}
+.bm-arrow{font-size:26px;color:#e6a800;font-weight:bold}
+.bm-word{background:var(--yellow-light);border:3px solid var(--yellow);color:#e6a800;border-radius:12px;padding:6px 16px;font-size:30px;font-weight:bold}
+/* 문제 */
+.question-label{display:inline-flex;gap:6px;background:var(--primary);color:#fff;border-radius:99px;padding:5px 16px;font-size:17px;margin-bottom:8px}
+.stars{color:#FCD34D}
+.question-text{font-size:23px;margin:6px 0 12px;line-height:1.5}
+.choices{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}
+.choice-btn{background:#fff;border:3px solid var(--border);border-radius:16px;padding:12px 22px;font-family:'Jua',sans-serif;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06);color:var(--text)}
+.choice-btn .ko{display:block;font-size:14px;color:var(--subtext)}
+.choice-btn.big{font-size:40px;padding:10px 22px}
+.choice-btn.correct{background:var(--green-light);border-color:var(--green);animation:cpop .4s}
+@keyframes cpop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+.choice-btn.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.listen-btn{background:var(--primary-light);border:2px solid var(--primary);border-radius:12px;padding:8px 22px;font-family:'Jua',sans-serif;font-size:22px;cursor:pointer;color:var(--primary);margin:4px 0 8px}
+.feedback{font-size:19px;margin-top:10px;min-height:34px;border-radius:12px;padding:5px 12px;line-height:1.5}
+.feedback.ok{color:var(--green);background:var(--green-light)}
+.feedback.err{color:var(--red);background:var(--red-light)}
+.combo-toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) scale(0);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:6px 20px;font-size:22px;color:#e6a800;z-index:99;transition:transform .3s}
+.combo-toast.show{transform:translateX(-50%) scale(1)}
+.result-emoji{font-size:76px;margin:8px 0;animation:bounce 1s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.result-score{font-size:30px;color:#e6a800;margin:6px 0}
+.result-stars{font-size:34px;margin:4px 0}
+.nav{display:flex;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 8px rgba(0,0,0,.06);flex-shrink:0;gap:10px}
+.nav-btn{flex:1;max-width:200px;background:var(--primary);color:#fff;border:none;border-radius:14px;padding:13px 0;font-family:'Jua',sans-serif;font-size:20px;cursor:pointer}
+.nav-btn:disabled{opacity:.3}
+.hint{font-size:16px;color:var(--subtext);margin-top:6px}
+/* ── G트랙 보라 파생 ── */
+:root{--bg:#F5F2FE;--primary:#7048E8;--primary-light:#F0EBFE;--secondary:#9775FA;--border:#DDD3F7}
+/*PH5CSS-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(낱말 그림 아님 · Lv5 규약 §4-9 · §9 ⑧). Lv5 공통(blocks/PH5CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  ★같은 표지 = 같은 그림 — 장면 안 자리(.vs .ph5) = Lv4 #44 끝 사진 .vs .ph444 선언 문자 그대로(값 · 차례) · 이름만 ph5(Lv4 #44 · #45 산출물은 손대지 않는다).
+  ★흐름 안 판(.ph5f — 덱 카드 · 말풍선 옆 · 보기 칸 · 세 칸 판 「지난 일」 칸) = 같은 바탕·테두리·그림자·기울기·바램(sepia) · 자리만 흐름 안.
+  ★쓰는 곳: V 뒷면 -ed 1자리 장면 · #1 · #2 숙달 말풍선 장면 · #3 끝 줄 그림 · #4 덱 「지난 일」 카드 · 분류 상자. 움직임 0(멈춘 장면 — 안의 움직임도 끔). */
+.vs .ph5{position:absolute;left:12px;top:3px;width:116px;height:56px;display:block;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.vs .ph5 *{animation:none!important}
+.ph5f{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;min-width:64px;min-height:48px;padding:4px 8px;line-height:1;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.ph5f *{animation:none!important}
+/*PH5CSS-END*/
+/*DAY5CSS-BEGIN — ★Lv5 요일 띠 일곱 칸 = 「날마다」 표지(Lv5 규약 §9 ⑧). Lv5 공통(blocks/DAY5CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre W).
+  ★색 = Lv3 #20 DAY320CSS 값 그대로 — 칸 #FFF3E0/#E0C3A8 · 토 #E3F2FD/#90CAF9 · 일 #FFEBEE/#EF9A9A · 글자 #5D4037 · 토 #1E88E5 · 일 #E53935 · 띠 바탕 #FFE9D6/#D7B899(.wcal) · 켜진 칸 #FF8A65/#E64A19(.cal i.on).
+  ★같은 그림 일곱 칸 = 움직임 0(「날마다 그래요」 — 멈춘 반복) · 340px 안(칸 ≈ 46px) · .sm = 220px(덱 카드 · 보기 칸). */
+.dy5{display:inline-grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;width:min(340px,100%);padding:3px;border-radius:10px;background:#FFE9D6;border:2px solid #D7B899;box-sizing:border-box;vertical-align:middle}
+.dy5 .d{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;border-radius:6px;background:#FFF3E0;border:1.5px solid #E0C3A8;box-sizing:border-box;font-style:normal;padding:1px 0 3px;overflow:hidden}
+.dy5 .d.c6{background:#E3F2FD;border-color:#90CAF9}
+.dy5 .d.c7{background:#FFEBEE;border-color:#EF9A9A}
+.dy5 .d.on{border-color:#E64A19;box-shadow:0 0 0 2px #FF8A65 inset}
+.dy5 .k{display:block;font-family:'Jua',sans-serif;font-weight:400;font-size:12px;line-height:1.2;color:#5D4037}
+.dy5 .k.d6{color:#1E88E5}
+.dy5 .k.d7{color:#E53935}
+.dy5 .p{display:flex;align-items:center;justify-content:center;min-height:28px;font-size:22px;line-height:1}
+.dy5 .p *{animation:none!important}
+.dy5.sm{width:min(220px,100%);gap:1px;padding:2px}
+.dy5.sm .k{font-size:10px}
+.dy5.sm .p{min-height:18px;font-size:14px}
+/*DAY5CSS-END*/
+/*IR508CSS-BEGIN — Lv5 #8 칸 틀 · 규칙 카드 표기 · 그림 자리 · 정렬판 · 짝 카드 벽(5파일 + 활동지 문자 단위 동일 · 하네스 A · X).
+  ★요일 띠(.dy5) · 빛바랜 사진(.ph5f)은 공용 블록 그대로 — 여기선 이름표 · 소품 · 자리만(.dw508 · .pv508 · .pp508).
+  ★「← ING404CSS」 머리 아래 줄 = Lv4 #4 블록 줄 문자 그대로(칸 틀 · 규칙 카드 표기 — 하네스 X 가 원천 파일에서 줄마다 찾는다).
+  ★「← Lv5 #17 짝 카드」 머리 아래 줄 = 그 칸 짝 벽 · 짝 카드 · 「ed 친구」 줄 값 그대로 · 이름만 508(같은 판형 — 하네스 X 가 이름을 되돌려 원천 줄을 찾는다) · 벽 3열만 이 칸 몫.
+  ★「── 508 새 줄 ──」 아래 = 이 칸 이름(508 꼬리)만 · 맨 끝 .slide safe center(390px 위 잘림 막기). */
+/* ← ING404CSS — Lv4 #4 칸 틀 · 규칙 카드 표기 줄 그대로 */
+.fline{display:inline-flex;gap:6px;align-items:baseline;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.fline .fslot{border:3px dashed var(--yellow);border-radius:12px;padding:4px 12px;font-size:25px;color:#e6a800;background:var(--yellow-light);min-width:52px;text-align:center}
+.fline .fslot.filled{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.fline .fw{font-size:26px;color:var(--text)}
+.fline .fend{font-size:26px;color:var(--text);margin-left:-5px}
+.choice-btn.tlb{font-size:26px;min-width:120px}
+.choice-btn.sent{font-size:21px;min-width:170px}
+.rfold{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:12px;padding:6px 14px;font-family:'Jua',sans-serif;font-size:17px;color:#B98600;cursor:pointer;margin:6px 0}
+.rulecard{background:linear-gradient(135deg,#FFF8E1,#FFF2CC);border:3px solid var(--yellow);border-radius:18px;padding:12px 14px;margin:8px auto;max-width:350px;box-shadow:0 4px 0 rgba(255,193,7,.3)}
+.rulecard .rt{font-size:15px;color:#B98600}
+.rulecard .rq{font-size:22px;color:#7a5a00;margin:5px 0;line-height:1.4}
+.rulecard .rp{margin-top:7px;line-height:2.1}
+.rulecard .rpair{background:#fff;border:2px solid var(--yellow);border-radius:12px;padding:3px 9px;font-size:18px;color:#B98600;cursor:pointer;white-space:nowrap}
+.rulecard .rar{font-size:15px;color:#B98600;margin:0 4px}
+.rulecard .rpic{display:inline-block;vertical-align:middle;margin:0 3px}
+.rule1{font-size:15px;color:#B98600;background:#FFFBEA;border:2px dashed #F3D57A;border-radius:12px;padding:5px 10px;margin:4px auto;max-width:340px}
+.today-blank{color:#e6a800;background:var(--yellow-light);border-radius:8px;padding:0 10px}
+/* ← Lv5 #17 짝 카드 — 짝 벽 · 짝 카드(뒤집히면 지난 꼴) · 「ed 친구」 칸 줄 값 그대로(이름만 508) */
+.pw508{width:min(360px,100%);margin:6px auto;box-sizing:border-box;border:3px solid #ADB5BD;border-radius:16px;background:#F8F9FA;padding:6px 8px}
+.pw508 .pwl{font-size:13px;color:#495057;font-family:'Jua',sans-serif;margin-bottom:4px}
+.pk508{position:relative;min-height:90px;border:3px solid var(--primary);border-radius:14px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;transition:all .3s}
+.pk508 .pf{font-size:28px;color:var(--primary);line-height:1.2}
+.pk508 .pb{display:none;font-size:28px;color:#8B5E34;line-height:1.2}
+.pk508 .pa{font-size:12px;color:var(--subtext)}
+.pk508.flip{background:#FBF3E4;border-color:#D9C7A8}
+.pk508.flip .pb{display:block}
+.pk508.flip .pf{font-size:17px;color:#ADB5BD}
+.edf508{width:min(360px,100%);margin:6px auto;box-sizing:border-box;border:2px dashed #ADB5BD;border-radius:14px;background:#fff;padding:4px 8px}
+.edf508 .edl{font-size:13px;color:#495057;font-family:'Jua',sans-serif}
+.edf508 .edw{display:flex;gap:4px 8px;flex-wrap:wrap;justify-content:center}
+.edf508 .ew{font-size:17px;color:var(--text);cursor:pointer;line-height:1.6}
+.ed508{text-decoration:none;color:#ADB5BD}
+/* ── 508 새 줄 ── */
+.pw508 .pwc508{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.pwc508 .pk508{min-height:76px;padding:2px 1px;border-width:2px;border-radius:11px}
+.pwc508 .pk508 .pf,.pwc508 .pk508 .pb{font-size:19px}
+.pwc508 .pk508.flip .pf{font-size:12px}
+.pwc508 .pk508 .pa{font-size:10px;line-height:1.1}
+.pk508.bump508{animation:shake .4s}
+.pk508.join508{animation:cpop .5s}
+.pc508{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1;min-height:30px;justify-content:center}
+.pc508 .pp508{font-size:20px}
+.pc508 .dy5.sm{width:min(92px,100%);gap:0;padding:1px;border-width:1px;border-radius:5px}
+.pc508 .dy5.sm .d{border-width:1px;border-radius:3px;padding:0}
+.pc508 .dy5.sm .k{font-size:8px}
+.pc508 .dy5.sm .p{display:none}
+.pc508 .ph5f{min-width:46px;min-height:30px;padding:1px 5px;border-width:3px}
+.pc508.blink508 .pp508,.pc508.blink508 .ph5f{animation:blk508 .45s ease-in-out 4}
+@keyframes blk508{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(1.25)}}
+.bk508{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px auto;max-width:360px;min-height:84px}
+.bkc508{display:flex;flex-direction:column;align-items:center;gap:2px;border:3px dashed #D9C7A8;border-radius:14px;background:#FBF3E4;padding:4px 14px;min-width:110px;box-sizing:border-box}
+.bkc508 .bw508{font-size:26px;color:#8B5E34;font-weight:400;font-family:'Jua',sans-serif;line-height:1.1}
+.bkc508.in508{animation:popIn .4s}
+.bn508{font-size:13px;color:var(--subtext);font-family:'Jua',sans-serif}
+.pw8q{display:flex;justify-content:center;margin:6px auto}
+.pw8q .pk508{width:150px;cursor:default}
+.who508{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-size:15px;line-height:1.2;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:8px;padding:0 5px;vertical-align:middle;font-family:'Jua',sans-serif}
+.who508 b{font-weight:400;font-size:12px}
+.who508.me508{background:#FFE066;border-color:#F0C419;color:#7a5600;border-radius:99px;font-size:12px;padding:1px 7px}
+.dw508,.pv508{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;vertical-align:middle;line-height:1;max-width:100%}
+.pp508,.pe508{font-style:normal;display:inline-block;line-height:1}
+.nmp508{font-family:'Jua',sans-serif;font-size:.55em;color:var(--primary);background:#fff;border:2px solid var(--primary);border-radius:6px;padding:1px 4px}
+.cd508{display:inline-block;width:.8em;height:.56em;background:#FFF3BF;border:2px solid #F0C419;border-radius:3px;vertical-align:middle;margin-left:2px;position:relative}
+.cd508::after{content:'★';position:absolute;left:0;right:0;top:-.12em;font-size:.4em;color:#F08C00;text-align:center}
+.pv508 .ph5f{font-size:24px;min-width:72px;min-height:50px}
+.pv508.lg .ph5f{font-size:34px;min-width:112px;min-height:66px;padding:6px 12px}
+.stg508{margin:6px auto;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.stg508.row508{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.al508x{display:flex;justify-content:center}
+.bk508 .ar8,.tz508 .ar8{font-size:22px;color:var(--subtext)}
+.al508{display:inline-block;margin:6px auto;text-align:left;max-width:100%}
+.ar508{display:flex;gap:4px;align-items:center;margin:3px 0;cursor:pointer;border-radius:10px;padding:2px 4px;min-height:44px;box-sizing:border-box}
+.ar508.tapped{background:var(--green-light)}
+.ar508 .c8{display:inline-block;text-align:center;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:10px;padding:3px 5px;font-size:19px;box-sizing:content-box;white-space:nowrap}
+.ar508.p .c8{border-color:#D9C7A8;color:#8B5E34;background:#FBF3E4}
+.ar508.p .vb508.sw508{animation:sw508 .9s cubic-bezier(.34,1.6,.5,1) 1 both}
+@keyframes sw508{0%{transform:rotateX(90deg);opacity:.1}100%{transform:none;opacity:1}}
+.al508.slow508 .ar508.p .vb508.sw508{animation-duration:2.2s}
+.al508.blk .ar508 .vb508{animation:blk508 .6s ease-in-out 3}
+.bw8{width:min(360px,100%);margin:6px auto;border-collapse:separate;border-spacing:0 4px}
+.bw8 td{background:#fff;border:2px solid var(--border);border-radius:10px;padding:3px 4px;font-size:17px;cursor:pointer;vertical-align:middle;text-align:center}
+.bw8 td.tapped{background:var(--green-light);border-color:var(--green)}
+.bw8 td .dy5.sm{width:min(118px,100%)}
+.bw8 td .ph5f{min-width:46px;min-height:34px;font-size:20px}
+.bw8 td .sl8{display:block;font-family:'Jua',sans-serif;margin-top:2px}
+.bw8 .ar8{border:0;background:none;font-size:16px;color:var(--subtext);cursor:default;padding:0}
+.be1508{font-size:15px;color:#B98600;background:#FFFBEA;border:2px dashed #F3D57A;border-radius:12px;padding:5px 10px;margin:4px auto;max-width:340px}
+.be1508 .bx508{display:inline-block;background:#FBF3E4;border:2px solid #D9C7A8;color:#8B5E34;border-radius:8px;padding:0 6px;margin-left:4px}
+.rtag508{display:flex;flex-direction:column;gap:1px;max-width:330px;margin:-2px auto 6px;background:#FBF3E4;border:2px solid #D9C7A8;border-radius:0 0 12px 12px;padding:4px 10px;font-size:15px;color:#8B5E34;text-align:left}
+.rtag508 b{font-weight:400;font-size:13px;color:#B98600;font-family:'Jua',sans-serif}
+.rtag508.be508{border-radius:12px;margin-top:4px}
+.rtag508.new508{animation:tg508 1s cubic-bezier(.34,1.6,.5,1) 1 both}
+@keyframes tg508{0%{transform:translateY(-16px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.bub508{display:inline-block;background:#fff;border:3px solid #9775FA;border-radius:16px;padding:3px 11px;font-size:19px;color:#5F3DC4;min-height:44px;box-sizing:border-box;line-height:1.9;cursor:pointer}
+.bub508.bad508{border-style:dashed;cursor:default;color:#5F3DC4}
+.bub508.bad508.x508{text-decoration:line-through;text-decoration-color:var(--red);opacity:.7}
+.bub508.tapped{border-color:var(--green);background:var(--green-light);color:var(--green)}
+.sam508{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px auto;max-width:360px}
+.sam508 .sr508{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.sam508 .no508{font-size:26px;display:inline-block;animation:nod508 .5s ease-in-out 3}
+@keyframes nod508{0%,100%{transform:rotate(0)}30%{transform:rotate(-14deg)}70%{transform:rotate(14deg)}}
+.sat508{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px auto;flex-wrap:wrap}
+.sat508 .sc508{border:3px solid var(--border);border-radius:16px;background:#fff;padding:6px 14px;font-family:'Jua',sans-serif;font-size:30px;color:var(--text);min-width:96px;cursor:pointer}
+.sat508 .sc508 .ko{display:block;font-size:14px;color:var(--subtext)}
+.sat508 .sc508 .lb508{display:block;font-size:11px;color:var(--subtext)}
+.sat508 .sc508.old508{border-color:#D9C7A8;background:#FBF3E4;color:#8B5E34}
+.sat508 .sc508.on508{animation:popIn .5s}
+.sat508 .ar8{font-size:22px;color:var(--subtext)}
+.hm508{display:flex;flex-direction:column;gap:8px;align-items:center;margin:8px auto;max-width:360px}
+.hm508 .hl508{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center;font-size:24px;cursor:pointer;border-radius:12px;padding:3px 8px;min-height:44px}
+.hm508 .hl508.tapped{background:var(--green-light)}
+.hm508 .tc508{display:inline-block;border:2px dashed #BBA8F0;border-radius:10px;padding:0 6px;color:#BBA8F0;font-size:20px}
+.hm508 .tc508.go508{animation:to508 1.6s ease-in-out 1 both}
+@keyframes to508{0%{transform:translate(0,-26px);opacity:0}35%{transform:translate(0,0);opacity:1}55%{transform:translate(0,0)}100%{transform:translate(46px,-30px) rotate(25deg);opacity:0}}
+.alb508{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px auto;max-width:360px}
+.alb508 .ab508{display:flex;gap:4px;justify-content:center}
+.alb508 .ab508 i{font-style:normal;display:inline-block;width:14px;height:14px;border-radius:50%;background:#E9ECEF;border:2px solid #D9C7A8}
+.alb508 .ab508 i.on{background:#D9C7A8}
+.b508{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0}
+.b508 .j{min-width:54px;border:3px dashed #BBA8F0;border-radius:12px;padding:5px 8px;font-size:22px;color:#BBA8F0;background:#FCFBFF}
+.b508 .j.now{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800}
+.b508 .j.ok{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.b508 .jd{font-size:24px;color:var(--text);min-width:10px}
+.cr508{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0;min-height:52px}
+.choice-btn.ck508{font-size:21px;padding:8px 14px;min-width:70px;min-height:48px}
+.choice-btn.fx508{font-size:19px;min-width:140px}
+.choice-btn.dash508{outline:3px dashed var(--primary);outline-offset:3px}
+.fix508{display:none;margin:6px auto;font-size:22px;color:var(--green);font-family:'Jua',sans-serif}
+.tz508{display:flex;justify-content:center;gap:10px;align-items:center;margin:10px auto}
+.tz508 .ph5f{min-width:118px;min-height:76px;font-size:30px}
+.tz508 .em508{color:#B9A57E;font-size:34px;font-family:'Jua',sans-serif}
+.slide{justify-content:safe center}
+/*IR508CSS-END*/
+</style>
+  <script src="/kedu_gate.js"></script>
+<script src="/kedu_boxbar.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="../index.html">🪜</a>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="page-info" id="pageInfo">1 / 11</span>
+  </div>
+  <div class="score-badge">⭐ <span id="scoreVal">0</span></div>
+  <div class="kedu-logo"><div class="logo-circle">K</div>영어</div>
+</div>
+<div class="combo-toast" id="comboToast"></div>
+
+<div class="slides" id="slidesContainer">
+  <!-- ━━━ S0 표지 ━━━ -->
+  <div class="slide active" data-steps>
+    <div class="card">
+      <div class="badge step">영어 Lv5 · 통째로 바뀌는 지난 일 08-1</div>
+      <div class="today-label step">Today's Learn ✏️</div>
+      <div class="today-en step" style="font-size:30px">🤔 전부 -ed 는 아니네?</div>
+      <div class="today-ko step">지난 일은 끝에 ed … 그런데 <span class="today-blank">몸이 통째로</span> 바뀌는 친구가 있어요</div>
+    </div>
+  </div>
+  <!-- ━━━ S1 규칙 카드 ④ 다시(펼친 채 · I called Grandma.) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🏅 지난 칸에서 찾은 <span class="hl">규칙 ④</span> — 짝을 눌러 들어요</div>
+      <div id="rule1"></div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">지난 일은 동사 끝에 <b>ed</b> — 이 규칙, <span class="hl">모든 동사</span>에 될까요?</div>
+      </div>
+      <div class="feedback" id="fb1"></div>
+    </div>
+  </div>
+  <!-- ━━━ S2 Sam 의 실험 — 「go 에도 ed!」(말풍선 글자만 · 소리 0) → Mina 가 고개를 젓고 같은 사진 아래 바른 말(낭독) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🙋 Sam 의 실험 — 「go 에도 <b>ed</b>!」</div>
+      <div class="sam508">
+        <div class="sr508" id="samPic"></div>
+        <div class="sr508"><i class="who508">🙋<b>Sam</b></i><span class="bub508 bad508" id="samBad">We goed to the zoo.</span></div>
+        <button class="listen-btn" id="samBtn">▶ Mina 는 뭐라고 할까?</button>
+        <div class="sr508" id="minaRow" style="display:none"><i class="who508">👧<b>Mina</b></i><i class="no508">🙅</i><span class="bub508" id="minaGood">We went to the zoo.</span></div>
+      </div>
+      <div class="kay-says" id="samKay" style="display:none">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">go 는 ed 를 붙이지 않아요 — <span class="hl">went</span> 로 <b>통째로</b> 바뀌어요!</div>
+      </div>
+      <div class="feedback" id="fb2"></div>
+    </div>
+  </div>
+  <!-- ━━━ S3~S6 짝 넷 — 같은 사람 · 같은 일 · 요일 띠 / 빛바랜 사진 · 동사 칸 글자 전체가 바뀜 ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">👀 짝 ① — 두 줄을 눌러 들어요</div>
+      <div class="stg508" id="pp3"></div>
+      <div id="al3"></div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">ed 꼬리 한 칸이 아니에요 — <span class="hl">동사 칸 글자 전체</span>가 바뀌어요. go → <b>went</b></div>
+      </div>
+      <div class="feedback" id="fb3"></div>
+    </div>
+  </div>
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">👀 짝 ② — 두 줄을 눌러 들어요</div>
+      <div class="stg508" id="pp4"></div>
+      <div id="al4"></div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">eat → <b>ate</b> — 이번에도 <span class="hl">통째로</span>!</div>
+      </div>
+      <div class="feedback" id="fb4"></div>
+    </div>
+  </div>
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">👀 짝 ③ — 두 줄을 눌러 들어요</div>
+      <div class="stg508" id="pp5"></div>
+      <div id="al5"></div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">see → <b>saw</b> — 고래를 본 건 <span class="hl">빛바랜 사진</span> 속 일!</div>
+      </div>
+      <div class="feedback" id="fb5"></div>
+    </div>
+  </div>
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">👀 짝 ④ — 두 줄을 눌러 들어요</div>
+      <div class="stg508" id="pp6"></div>
+      <div id="al6"></div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">have → <b>had</b> — 「가지고 있었다」. 앞 줄 I 와 뒤 낱말은 <span class="hl">그대로</span>예요.</div>
+      </div>
+      <div class="feedback" id="fb6"></div>
+    </div>
+  </div>
+  <!-- ━━━ S7 was · were — be 카드 ① 옆 「지난 일」 칸(같은 얼굴 · 요일 띠 / 빛바랜 사진) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">🙂 am · is · are 도 <span class="hl">통째로</span> — 여섯 칸을 눌러 들어요</div>
+      <table class="bw8" id="beTab"></table>
+      <div class="be1508">🏅 ① 「I — am · You — are · It — is」 옆에 <b>지난 일 칸</b><span class="bx508">am · is → was</span><span class="bx508">are → were</span></div>
+      <div class="feedback" id="fb7"></div>
+    </div>
+  </div>
+  <!-- ━━━ S8 · S9 문항 — 그림 보고 들은 말 고르기(둘 다 바른 문장 · 그림만 가름 · grammar.past) ━━━ -->
+  <div class="slide" data-correct="0" data-score="10" data-concept="grammar.past">
+    <div class="card">
+      <div class="question-label">확인 문제 1 <span class="stars">⭐</span></div>
+      <div class="question-text">이 그림에서 들은 말은?</div>
+      <div class="stg508" id="q8P"></div>
+      <div class="choices" id="ch8"></div>
+      <div class="feedback" id="fb8"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="1" data-score="10" data-concept="grammar.past">
+    <div class="card">
+      <div class="question-label">확인 문제 2 <span class="stars">⭐</span></div>
+      <div class="question-text">이 그림에서 들은 말은?</div>
+      <div class="stg508" id="q9P"></div>
+      <div class="choices" id="ch9"></div>
+      <div class="feedback" id="fb9"></div>
+    </div>
+  </div>
+  <!-- ━━━ S10 결과 ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <div style="font-size:26px">통째로 친구, 넷 만났어요!</div>
+      <div class="result-score">⭐ <span id="finalScore">0</span>점</div>
+      <div class="result-stars" id="resultStars">⭐⭐⭐</div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">오늘 손에 넣은 것 🏆<br>① 지난 일이 <span class="hl">전부 -ed 는 아니다</span><br>② go → went · eat → ate · see → saw · have → had<br>③ am · is → was · are → were<br>다음은 <b>짝 카드 벽</b> — 짝을 찾아 붙여요!</div>
+      </div>
+      <button class="nav-btn" style="margin-top:10px" onclick="location.href='08_2_pastpairs_build.html'">▶ 짝 카드 벽으로</button>
+      <button class="nav-btn" style="margin-top:10px;background:var(--secondary)" onclick="location.href='../index.html'">🪜 사다리로</button>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="prevSlide()" disabled>◀ 이전</button>
+  <button class="nav-btn" id="nextBtn" onclick="nextSlide()">다음 ▶</button>
+</div>
+
+<script src="../engine/k-tts.js"></script>
+<script src="../engine/k-diagnosis.js"></script>
+<script>
+let currentSlide=0,score=0,combo=0,answered={},unlocked=false,justUnlocked=false;
+const TOTAL=11;
+let audioCtx=null;
+function getCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(f,t,d,g=.3){getCtx();audioCtx.resume().then(()=>{const o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.connect(gn);gn.connect(audioCtx.destination);o.type=t;o.frequency.value=f;gn.gain.setValueAtTime(g,audioCtx.currentTime);gn.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.start();o.stop(audioCtx.currentTime+d);});}
+function playCorrect(){[523,659,784].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',.25),i*80));}
+function playWrong(){window.__wrongAt=Date.now();clearTimeout(window.__clk);/* 오답에는 소리를 내지 않는다 — 같은 손짓의 탭 소리도 끈다 · 흔들림과 피드백 글만(2026-12-08) */}
+function playClick(){clearTimeout(window.__clk);window.__clk=setTimeout(()=>{if(Date.now()-(window.__wrongAt||0)>60)playTone(880,'sine',.08,.2);},0);}
+document.body.addEventListener('pointerdown',()=>{if(!unlocked){KTTS.unlock();unlocked=true;justUnlocked=true;setTimeout(()=>justUnlocked=false,350);
+  const cur=document.querySelectorAll('.slide')[currentSlide];
+  const last=cur&&cur.querySelectorAll('.step.in');
+  if(last&&last.length){speakStep(last[last.length-1]);}
+}},{once:true});
+
+/* ── 탭 기반 단계 등장 (자동 흐름 ❌) ── */
+let stepState={};
+function setupSlide(slide,idx){
+  slide.classList.add('lit');
+  const steps=slide.querySelectorAll('.step');
+  if(!steps.length)return;
+  if(stepState[idx]===undefined){
+    steps.forEach(s=>s.classList.remove('in'));
+    steps[0].classList.add('in');stepState[idx]=1;
+    speakStep(steps[0]);
+  }else{
+    steps.forEach(s=>s.classList.add('in'));stepState[idx]=steps.length;
+  }
+}
+function speakStep(el){
+  if(!unlocked||!el)return;
+  if(el.dataset.sound)KTTS.sound(el.dataset.sound);
+  else if(el.dataset.speakWord)KTTS.word(el.dataset.speakWord);
+  else if(el.dataset.speak)KTTS.sentence(el.dataset.speak);
+}
+function advanceStep(slide,idx){
+  const steps=[...slide.querySelectorAll('.step')];
+  if(stepState[idx]<steps.length){
+    const el=steps[stepState[idx]];
+    el.classList.add('in');playClick();speakStep(el);
+    stepState[idx]++;
+    return true;
+  }
+  return false;
+}
+function goSlide(n){
+  const sl=document.querySelectorAll('.slide');KTTS.stop();
+  sl[currentSlide].classList.remove('active');sl[currentSlide].classList.add('out');
+  setTimeout(()=>sl.forEach(s=>s.classList.remove('out')),400);
+  currentSlide=n;sl[n].classList.add('active');updateUI();
+  setupSlide(sl[n],n);
+}
+function nextSlide(){
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  if(slide.hasAttribute('data-steps')&&advanceStep(slide,currentSlide))return;
+  if(currentSlide<TOTAL-1)goSlide(currentSlide+1);
+}
+function prevSlide(){if(currentSlide>0)goSlide(currentSlide-1);}
+function updateUI(){
+  document.getElementById('progressFill').style.width=(currentSlide/(TOTAL-1)*100)+'%';
+  document.getElementById('pageInfo').textContent=(currentSlide+1)+' / '+TOTAL;
+  document.getElementById('prevBtn').disabled=currentSlide===0;
+  document.getElementById('nextBtn').disabled=currentSlide===TOTAL-1;
+  document.getElementById('scoreVal').textContent=score;
+  if(currentSlide===TOTAL-1){
+    document.getElementById('finalScore').textContent=score;
+    document.getElementById('resultStars').textContent=score>=70?'⭐⭐⭐⭐⭐':score>=45?'⭐⭐⭐⭐':'⭐⭐⭐';
+    document.getElementById('resultEmoji').textContent=score>=70?'🏆':'🎉';
+  }
+}
+function addScore(p){
+  const bonus=combo>=3?Math.floor(p*.5):0;
+  score+=p+bonus;combo++;
+  document.getElementById('scoreVal').textContent=score;
+  if(combo>=2){const t=document.getElementById('comboToast');t.textContent='🔥 '+combo+' 콤보!';t.classList.add('show');clearTimeout(addScore._t);addScore._t=setTimeout(()=>t.classList.remove('show'),1400);}
+}
+function setFB(id,msg,ok){const el=document.getElementById(id);if(el){el.innerHTML=msg;el.className='feedback '+(ok?'ok':'err');}}
+
+const OK_MSGS=['✅ 정답! +{p}점','🎯 바로 그거야! +{p}점','✨ 소리 박사인데? +{p}점'];
+const SAM_MSGS=['🙋 Sam: "나도 그거 골랐는데…" 다시 들어 봐!','🙋 Sam: "내가 맞다니까!" …아니래. 한 번 더!','🤔 Sam이 또 헷갈리게 했구나 — 소리를 잘 듣고 다시!'];
+function okMsg(p){return OK_MSGS[Math.floor(Math.random()*OK_MSGS.length)].replace('{p}',p);}
+function samMsg(){return SAM_MSGS[Math.floor(Math.random()*SAM_MSGS.length)];}
+/*PH5-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(Lv5 규약 §4-9 · §9 ⑧ — Lv4 #44 PSG444 PHOTO 판형 · 이름만 5). Lv5 공통(blocks/PH5.js → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  PHOTO5(h) = 장면(.vs) 안 — Lv4 #44 끝 사진 자리 · 크기 그대로(CSS .vs .ph5) · PHOTO5F(h) = 흐름 안(덱 카드 · 말풍선 옆 · 보기 칸 — CSS .ph5f).
+  ★-ed 낱말 그림이 아니다 — 같은 사람의 「날마다」 짝은 DAY5 요일 띠(같은 그림 일곱 칸) · 「지금」 은 움직이는 장면 그대로(#4 세 칸 판). 근거 그림 · 정답 단서로 쓰는 문항은 V 숙달 grammar.past 1문항(시간 단서 — 규약 §6)뿐. */
+const PHOTO5=h=>'<b class="ph5">'+h+'</b>';
+const PHOTO5F=h=>'<b class="ph5f">'+h+'</b>';
+/*PH5-END*/
+/*DAY5-BEGIN — ★Lv5 요일 띠 일곱 칸 = 「날마다」 표지(같은 그림이 월~일 일곱 칸에 · Lv5 규약 §4-4b · §4-9 · §9 ⑧). Lv5 공통(blocks/DAY5.js → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre W).
+  ★원 칸 = Lv3 #20 요일 띠(월요일 시작 · 한글 첫 글자 · 토 파랑 · 일 빨강 — DAY320 · DAY320CSS 값) + Lv4 #37 큰 빈도 띠(.bw437 머리 줄 월~일 판형). 📅 0(date · day 이중 주인).
+  day5(h[, opts]) = 일곱 칸 띠 한 줄 — 칸마다 한글 첫 글자 + 같은 그림 h(움직임 0) · opts.sm = 작은 띠(덱 카드 · 보기 칸) · opts.on = 켤 칸 번호 배열(1~7 — 「이 날에도」 짚기 · 기본 0).
+  ★쓰는 곳: #4 덱 「날마다」 카드(예열 줄 여섯의 짝 — I call Grandma.) · 분류 상자 「요일 띠」 · #4 세 칸 판 「날마다」 칸 · V 뒷면에서 빈도 말·every 와 함께 서는 장면. */
+const DAYS5=['월','화','수','목','금','토','일'];
+function day5(h,opts){
+  opts=opts||{};
+  const on=opts.on||[];
+  return '<b class="dy5'+(opts.sm?' sm':'')+'">'+DAYS5.map((d,i)=>'<i class="d c'+(i+1)+(on.indexOf(i+1)>=0?' on':'')+'"><b class="k d'+(i+1)+'">'+d+'</b><b class="p">'+h+'</b></i>').join('')+'</b>';
+}
+/*DAY5-END*/
+/*RULE4-BEGIN — 「내가 찾은 규칙 ④」 카드 정본(Lv5 #4 — Lv2 #10 RULE ① · Lv3 #10 RULE2 ② · Lv4 #4 RULE3 ③ 판형). ★아이가 찾은 것이 카드가 된다(04_2 onFound 에서만 저장).
+  보관 = Lv2·Lv3·Lv4 카드와 같은 localStorage 키(kedu-en-v3-rulecards) · id 'ed'(① = 'be' · ② = 'do' · ③ = 'ing' — 그 아래 칸).
+  문구 = 펼침 04 「지난 일 = 동사ed」 · 짝 = I call Grandma. ➡ I called Grandma.(누르면 통문장) · 04_2 발급 카드만 짝 그림(요일 띠 / 빛바랜 사진)을 곁들인다.
+  ★겉면(접힌 단추) = 「🏅 내가 찾은 규칙 ④」 — #6 · #8 · #13 · #48 · #52 · #54 가 소환할 때 같은 글자(#8 꼬리표 「통째로 친구」 는 이 카드 아래 작은 칸 — 그 칸의 몫).
+  ★ruleFold4 = 연습·보조·응용·숙달에서 「접힌 채로」 — 아이가 스스로 꺼내야 열린다. 꺼내면 ③ ing · ② do · ① be 카드(보관에 있으면)도 작게 함께.
+  ★이름 = r4 · RKEY4 · ruleHTML4 · ruleFold4 — Lv4 RULE3(ruleSave · ruleFold · RKEY)과 한 파일에 같이 서도 겹침 0.
+  5파일(04_2·04_3·04_B·04_4·04_5) 문자 단위 동일(하네스 A). 04_1 엔 0(화면이 먼저 말하지 않는다). */
+const RKEY4='kedu-en-v3-rulecards';
+const RID4='ed',RTXT4='지난 일 = 동사ed',RCOVER4='🏅 내가 찾은 규칙 ④';
+const RPAIR4=['I call Grandma.','I called Grandma.'];
+function r4Save(id,txt){
+  try{const d=JSON.parse(localStorage.getItem(RKEY4)||'{}');d[id]={txt:txt,at:Date.now()};
+      localStorage.setItem(RKEY4,JSON.stringify(d));}catch(e){}
+}
+function r4Get(id){
+  try{const d=JSON.parse(localStorage.getItem(RKEY4)||'{}');return d[id]&&d[id].txt||'';}catch(e){return '';}
+}
+function ruleHTML4(txt,pics){
+  const pp=i=>pics?'<span class="rpic">'+pics[i]+'</span>':'';
+  return '<div class="rulecard"><div class="rt">'+RCOVER4+'</div>'
+    +'<div class="rq">'+(txt||RTXT4)+'</div>'
+    +'<div class="rp">'+pp(0)+'<span class="rpair" data-s="'+RPAIR4[0]+'">'+RPAIR4[0]+'</span><span class="rar">➡</span>'+pp(1)+'<span class="rpair" data-s="'+RPAIR4[1]+'">'+RPAIR4[1]+'</span></div></div>';
+}
+function r4Tap(host){
+  host.querySelectorAll('.rpair').forEach(el=>el.addEventListener('click',()=>{playClick();KTTS.sentence(el.dataset.s);}));
+}
+function ruleFold4(hostId){
+  const h=document.getElementById(hostId);
+  if(!h)return;
+  h.innerHTML='<button class="rfold" id="rfoldBtn">'+RCOVER4+'</button><div id="rfoldBody" style="display:none"></div>';
+  document.getElementById('rfoldBtn').addEventListener('click',function(){
+    const b=document.getElementById('rfoldBody');
+    playClick();
+    if(b.style.display==='none'){
+      const one=r4Get('be'),two=r4Get('do'),three=r4Get('ing');
+      b.innerHTML=ruleHTML4(r4Get(RID4))+(three?'<div class="rule1">🏅 ③ '+three+'</div>':'')+(two?'<div class="rule1">🏅 ② '+two+'</div>':'')+(one?'<div class="rule1">🏅 ① '+one+'</div>':'');
+      b.style.display='block';this.textContent='🏅 규칙 접어두기';
+      r4Tap(b);
+    }else{
+      b.style.display='none';this.textContent=RCOVER4;
+    }
+  });
+}
+/*RULE4-END*/
+/*IR508-BEGIN — Lv5 #8 「통째로 바뀌는 지난 일」 G 씨앗 재료 · 그림 · 정렬판 · 짝 카드 벽 · 문항 그리기 단일 원천(blocks/IR508.js → sync_blocks.py 주입, 5파일 + 활동지 문자 단위 동일 · 하네스 A).
+  ★좌표 = 규칙 카드 ④(-ed · Lv5 #4)의 경계 — 자주 쓰는 동사 몇은 꼬리가 아니라 몸이 통째로 바뀐다(go → went · eat → ate · see → saw · have → had · am·is → was · are → were). #9 부터 이야기는 이 꼴로 쓴다.
+  ★문항 대상 = 핵심 넷(went · ate · saw · had) + was · were 뿐. 짝 카드 벽의 여덟(Lv5 #7 동사 — found · took · gave · met · brought · bought · sold · sent) · sat · went home = 벽 · 슬만(문항 0 · 첫 측정 #9).
+  ★그림 둘 = 「때」 표지(낱말 그림 아님 · 공용 블록 그대로) — 요일 띠(day5 — 같은 그림 일곱 칸 = 날마다) / 빛바랜 사진(PHOTO5F — 멈춘 장면 = 지난 일). 「어제」 · yesterday 0(#25 전).
+  ★정렬판 = 짝끼리 위(날마다)·아래(지난 일) · 같은 낱말이 같은 열 · 세 칸 [I][동사][뒤 낱말.] — 동사 칸 글자 전체가 바뀐다(.sw508 — Lv5 #4 정렬판은 꼬리 한 칸이 붙었다 · 그 대비).
+  ★짝 카드 = Lv5 #17 짝 카드 판형 그대로(앞면 .pf = 날마다 꼴 · 뒷면 .pb = 지난 꼴 · .pa = 뜻 · 짝이 맞으면 .flip · 데이터 data-p / data-q) — 이 칸이 세우는 「짝 벽」 에 #17 (run → ran · hide → hid) · #28 이 같은 꼴로 두 장씩 더 붙는다.
+    벽 카드 그림 = 소품 하나 + 작은 요일 띠(글자만) → 짝이 맞으면 빛바랜 사진 속 같은 소품으로 바뀐다 · 바구니 카드 = 지난 꼴 + 빛바랜 사진 속 같은 소품(그림이 짝을 알려 준다 — 글자 힌트 0).
+  ★사람 · 소품 그림 주인 — Max 👦 · Mina 👧 · Ben 🧒 · Sam 🙋 = Lv3 #26 이름표 · Amy = 이름표만 · 「나」 = 노란 동그라미 · 우리 = 노란 동그라미 「우리」 · They = 🧒👦(Lv3 #26 they 판형)
+    · 🍪 cookie(Lv3 #16) · 🐋 whale(Lv3 #23) · 🎒 bag · 🖊️ pen(Lv3 #1) · 🎂 cake · 🍞 bread · 🥛 milk · 🏛️ museum(Lv5 #5) · 🏪 shop · 😊 happy(Lv2 #30) · 😨 scared · 🤩 excited(Lv5 #2) = 실물 주인 그대로
+    · 🏞️ (공원 장면) · 📦 (상자) · 🍎 (사과 — Lv3 #1 give 장면 소품) · 👵 + CSS 카드(보내는 카드 — ✉️ = mail 주인이라 0) = 카드 주인 없음 · 소품만. 🦁 🐒 = 동물원 사진 속 소품.
+  ★틀린 꼴 문자열은 이 블록에 0(오형태 goed 는 08_1 Sam 말풍선 · 08_4 Sam 문항 — 파트 정적 마크업 한 자리씩 · 낭독 0). 칸 틀은 정답 뒤에만 채운다(오답이면 빈칸 그대로 · 소리 0). */
+const WHO8={max:{e:'👦',nm:'Max'},mina:{e:'👧',nm:'Mina'},amy:{e:'',nm:'Amy'},ben:{e:'🧒',nm:'Ben'},sam:{e:'🙋',nm:'Sam'},
+  me:{e:'',nm:'나',y:1},we:{e:'',nm:'우리',y:1},they:{e:'🧒👦',nm:'They'}};
+/* 짝 열둘 — 핵심 넷(08_1 에서 본 짝 · 문항 대상) + Lv5 #7 동사 여덟(처음 보는 짝 · 벽만) */
+const P8={
+  go:   {d:'go',   p:'went',    who:'max', o:'to the park',    pr:'🏞️', ko:'가다'},
+  eat:  {d:'eat',  p:'ate',     who:'max', o:'a cookie',       pr:'🍪', ko:'먹다'},
+  see:  {d:'see',  p:'saw',     who:'mina',o:'a whale',        pr:'🐋', ko:'보다'},
+  have: {d:'have', p:'had',     who:'amy', o:'a big box',      pr:'📦', ko:'가지고 있다'},
+  find: {d:'find', p:'found',   who:'me',  o:'my bag',         pr:'🎒', ko:'찾다'},
+  take: {d:'take', p:'took',    who:'me',  o:'a pen',          pr:'🖊️', ko:'가져가다'},
+  give: {d:'give', p:'gave',    who:'me',  o:'Ben an apple',   pr:'🍎', ko:'주다'},
+  meet: {d:'meet', p:'met',     who:'me',  o:'Amy',            pr:'AMY',ko:'만나다'},
+  bring:{d:'bring',p:'brought', who:'me',  o:'a cake',         pr:'🎂', ko:'가져오다'},
+  buy:  {d:'buy',  p:'bought',  who:'me',  o:'bread',          pr:'🍞', ko:'사다'},
+  sell: {d:'sell', p:'sold',    who:'me',  o:'milk',           pr:'🥛', ko:'팔다'},
+  send: {d:'send', p:'sent',    who:'me',  o:'Grandma a card', pr:'CARD',ko:'보내다'}
+};
+const CORE8=['go','eat','see','have'];
+const WALL8=['go','eat','see','have','find','take','give','meet','bring','buy','sell','send'];   /* 벽 차례(왼쪽 위부터 · 3열) */
+const PAIRW508=WALL8.map(k=>[k,P8[k].p]);                                                    /* 짝 카드 꼴(Lv5 #17 판형 — [날마다, 지난 꼴]) */
+const PILE8=['find','see','bring','go','sell','give','have','meet','buy','eat','send','take'];  /* 바구니 차례 — 섞임(고정 · 하네스가 잰다) */
+const EDF8=[['lick','ed'],['chew','ed'],['walk','ed']];                                       /* 벽 옆 「ed 친구」 — 규칙 카드 ④ 대로 */
+/* was · were — be 카드 ① 옆 「지난 일」 칸(같은 얼굴 · 요일 띠 / 빛바랜 사진) */
+const BE8=[{d:'I am happy.',p:'I was happy.',who:'me',f:'😊'},{d:'Ben is scared.',p:'Ben was scared.',who:'ben',f:'😨'},{d:'We are excited.',p:'We were excited.',who:'we',f:'🤩'}];
+const TAG8='go → went · eat → ate · see → saw · have → had';
+const BETAG8='am · is → was · are → were';
+const RULE8='지난 일은 거의 다 -ed. 몇몇 친구는 통째로 — 짝으로 외워요.';
+function sD8(k){return 'I '+P8[k].d+' '+P8[k].o+'.';}
+function sP8(k){return 'I '+P8[k].p+' '+P8[k].o+'.';}
+/* 그림 — 이름표 · 소품 · 요일 띠(날마다) / 빛바랜 사진(지난 일) */
+function tag8(id){const W=WHO8[id];return W.y?'<i class="who508 me508">'+W.nm+'</i>':'<i class="who508">'+W.e+'<b>'+W.nm+'</b></i>';}
+function prop8(k){const r=P8[k].pr;if(r==='AMY')return '<i class="pp508 nmp508">Amy</i>';if(r==='CARD')return '<i class="pp508">👵</i><b class="cd508"></b>';return '<i class="pp508">'+r+'</i>';}
+function face8(id){const W=WHO8[id];return W.e?'<i class="pe508">'+W.e+'</i>':'';}
+function dayPic8(k,lg,who,h){who=who||P8[k].who;return '<span class="dw508" data-k="d-'+k+'">'+tag8(who)+day5(h||prop8(k),lg?{}:{sm:1})+'</span>';}
+function phPic8(k,lg,who,h){who=who||P8[k].who;return '<span class="pv508'+(lg?' lg':'')+'" data-k="p-'+k+'">'+tag8(who)+PHOTO5F(face8(who)+(h||prop8(k)))+'</span>';}
+/* 정렬판 — 위 = 날마다 · 아래 = 지난 일 · 동사 칸 너비 = 둘 중 긴 낱말(글자 전체가 바뀌는 자리) */
+function align8(k,d,p){
+  const P=P8[k],D=d||['I',P.d,P.o+'.'],Q=p||['I',P.p,P.o+'.'],wv=Math.max(D[1].length,Q[1].length);
+  const cell=(w,c)=>'<span class="c8 c8'+c+(c===1?' vb508':'')+'"'+(c===1?' style="min-width:'+(wv*.58+.6).toFixed(2)+'em"':'')+'>'+w+'</span>';
+  return '<div class="al508" data-v="'+k+'"><div class="ar508 d" data-s="'+D.join(' ').replace(' .','.')+'">'+D.map(cell).join('')+'</div>'
+    +'<div class="ar508 p" data-s="'+Q.join(' ').replace(' .','.')+'">'+Q.map(cell).join('')+'</div></div>';
+}
+/* ★짝 카드 — 벽 한 장(Lv5 #17 판형 · 앞 .pf 날마다 꼴 · 뒤 .pb 지난 꼴 · .pa 뜻) · 바구니 한 장(지난 꼴 + 빛바랜 사진 속 같은 소품) */
+function miniD8(k){return '<span class="pc508">'+prop8(k)+day5('',{sm:1})+'</span>';}
+function miniP8(k){return '<span class="pc508">'+PHOTO5F(prop8(k))+'</span>';}
+function wallCard8(k){return '<div class="pk508" data-p="'+k+'" data-q="'+P8[k].p+'">'+miniD8(k)+'<div class="pf">'+k+'</div><div class="pb">'+P8[k].p+'</div><span class="pa">'+P8[k].ko+'</span></div>';}
+function pileCard8(k){return '<div class="bkc508" data-q="'+P8[k].p+'" data-p="'+k+'">'+miniP8(k)+'<b class="bw508">'+P8[k].p+'</b></div>';}
+function flip8(c){const k=c.dataset.p;c.classList.add('flip');c.querySelector('.pc508').outerHTML=miniP8(k);}
+/* 「나」 둘레의 규칙 카드 — ④(-ed) 아래 꼬리표 「통째로 친구」 · ① 옆 「지난 일」 칸(새 카드 번호 0 — 규칙 카드는 발견 칸만 발급) */
+function ruleTagHTML8(){return '<div class="rtag508"><b>🏷️ 통째로 친구</b><span>'+TAG8+'</span></div><div class="rtag508 be508"><b>🏷️ ① 옆 「지난 일」 칸</b><span>'+BETAG8+'</span></div>';}
+function ruleFold8(hostId){
+  ruleFold4(hostId);
+  const b=document.getElementById(hostId).querySelector('.rfold');
+  b.addEventListener('click',()=>{const body=b.nextElementSibling;
+    if(body&&body.style.display!=='none'&&!body.querySelector('.rtag508')){const rc=body.querySelector('.rulecard');rc.insertAdjacentHTML('afterend',ruleTagHTML8());}});
+}
+/* 칸 틀 — 주어 [＿] 뒤 낱말. → 정답 뒤에만 채운다 */
+function frame8(sub,o,id){return '<span class="fline" id="'+id+'"><span class="fw">'+sub+'</span><span class="fslot">＿＿</span><span class="fw">'+o+'</span><span class="fend">.</span></span>';}
+function fill8(id,w){const L=document.getElementById(id);if(!L)return;const s=L.querySelector('.fslot');s.textContent=w;s.classList.add('filled');}
+/* 문항 표 — pick(그림 = 시간 단서 → 빈칸) · pair(요일 띠 카드 → 지난 꼴 짝 칩 · 뜻 짝) · be(주어 → was / were — 둘 다 빛바랜 사진) */
+const QB8={
+  park:  {kind:'pick',sub:'I',   who:'max', k:'go',  m:'p',ok:'went',no:'go',  o:'to the park'},
+  cookies:{kind:'pick',sub:'We', who:'we',  k:'eat', m:'d',ok:'eat', no:'ate', o:'cookies'},
+  whale: {kind:'pick',sub:'I',   who:'mina',k:'see', m:'d',ok:'see', no:'saw', o:'a whale'},
+  box:   {kind:'pick',sub:'Amy', who:'amy', k:'have',m:'p',ok:'had', no:'has', o:'a big box'},
+  boxd:  {kind:'pick',sub:'I',   who:'amy', k:'have',m:'d',ok:'have',no:'had', o:'a big box'},
+  cookie:{kind:'pick',sub:'I',   who:'max', k:'eat', m:'p',ok:'ate', no:'eat', o:'a cookie'},
+  mwhale:{kind:'pick',sub:'Mina',who:'mina',k:'see', m:'d',ok:'sees',no:'saw', o:'a whale'},
+  pgo:   {kind:'pair',k:'go',  ok:'went',no:'saw'},
+  phave: {kind:'pair',k:'have',ok:'had', no:'ate'},
+  psee:  {kind:'pair',k:'see', ok:'saw', no:'had'},
+  peat:  {kind:'pair',k:'eat', ok:'ate', no:'went'},
+  bhappy:{kind:'be',sub:'We',  who:'we',  f:'😊',ok:'were',no:'was', o:'happy'},
+  bben:  {kind:'be',sub:'Ben', who:'ben', f:'😨',ok:'was', no:'were',o:'scared'},
+  bthey: {kind:'be',sub:'They',who:'they',f:'🤩',ok:'were',no:'was', o:'excited'},
+  bme:   {kind:'be',sub:'I',   who:'me',  f:'😊',ok:'was', no:'were',o:'happy'}
+};
+function qFull8(q){return q.kind==='pair'?sP8(q.k):q.sub+' '+q.ok+' '+q.o+'.';}
+function qPic8(q){
+  if(q.kind==='pair')return '<div class="pw8q">'+wallCard8(q.k)+'</div>';
+  if(q.kind==='be')return phPic8('be',1,q.who,'<i class="pp508">'+q.f+(q.who==='we'||q.who==='they'?q.f:'')+'</i>');
+  return q.m==='p'?phPic8(q.k,1,q.who):dayPic8(q.k,1,q.who);
+}
+function chs8(n,L,c){document.getElementById('ch'+n).innerHTML=L.map((t,i)=>'<button class="choice-btn '+c+'" onclick="answer(this,'+i+')">'+t+'</button>').join('');}
+function buildQ8(n){
+  const s=document.querySelectorAll('.slide')[n],q=QB8[s.dataset.q],c=+s.dataset.correct;
+  s.dataset.kind=q.kind;
+  document.getElementById('p'+n).innerHTML=qPic8(q);
+  document.getElementById('l'+n).innerHTML=q.kind==='pair'?'':frame8(q.sub,q.o,'f'+n);
+  const o=[q.no];o.splice(c,0,q.ok);
+  chs8(n,o,'tlb');
+}
+function qRight8(s,n){
+  const q=QB8[s.dataset.q],full=qFull8(q);
+  if(q.kind==='pair'){const c=document.querySelector('#p'+n+' .pk508');if(c)flip8(c);KTTS.sentence(sD8(q.k)).then(()=>KTTS.sentence(full));return '<b>'+q.k+' → '+q.ok+'</b> — '+full;}
+  fill8('f'+n,q.ok);KTTS.sentence(full);
+  return '<b>'+full+'</b>';
+}
+function qHint8(s){
+  const q=QB8[s.dataset.q];
+  if(q.kind==='pair')return '힌트 💡 카드 속 <b>그림</b>이 빛바랜 사진으로 바뀌면 어떤 말이 될까요?';
+  if(q.kind==='be')return '힌트 💡 둘 다 빛바랜 사진이에요 — <b>누가</b>인지 봐요(나 · 한 사람 / 여럿)';
+  return '힌트 💡 그림이 <b>빛바랜 사진</b>인가요, <b>요일 띠</b>인가요?';
+}
+function qReveal8(s){
+  const q=QB8[s.dataset.q];
+  if(q.kind==='pair')return '정답은 <b>'+q.ok+'</b> — '+q.k+' 의 짝(통째로 바뀌어요)';
+  if(q.kind==='be')return '정답은 <b>'+q.ok+'</b> — '+(q.ok==='were'?'여럿이면 were':'나 · 한 사람이면 was');
+  return '정답은 <b>'+q.ok+'</b> — '+(q.m==='p'?'빛바랜 사진 = 지난 일':'요일 띠 = 날마다');
+}
+/* 3회차 = 정답 칩에 점선(글자 힌트 0 · 소리 0) */
+function dash8(n,c){const b=document.querySelectorAll('#ch'+n+' button')[c];if(b)b.classList.add('dash508');}
+const SAM8=['🙋 Sam: "나도 그거 골랐는데…" — <b>그림</b>을 다시 봐요!','🙋 Sam: "내가 맞다니까!" …아니래요. 한 번 더!','🤔 Sam 이 또 헷갈리게 했어요 — 천천히 다시!'];
+function sam8(){return SAM8[Math.floor(Math.random()*SAM8.length)];}
+/*IR508-END*/
+/* ── Lv5 08-1 도입 (펼침 08_1) ──
+   ★씨앗 칸 — 통째로 준다(발견 0 · 원리가 화면에 선다 · Lv4 #9 판형). 규칙 카드 ④ 는 펼친 채로 다시(Lv5 #4 보관 그대로 · 저장 0).
+   ★Sam 의 실험 = 오형태 한 자리(말풍선 글자만 · 낭독 0) → Mina 의 바른 말만 낭독.
+   ★짝 넷 = 나란히 보여도 된다(씨앗) — 요일 띠 / 빛바랜 사진 · 정렬판에서 동사 칸 글자 전체가 바뀐다(.sw508).
+   ★문항 2 = grammar.past — 사진 그림 → 들은 문장(둘 다 바른 영어 · 그림만 가름) · 오답 = 소리 0 · 비잠금. */
+/* S1 규칙 카드 ④ 펼친 채로 */
+(function(){
+  const h=document.getElementById('rule1');
+  h.innerHTML=ruleHTML4(r4Get(RID4));
+  h.querySelectorAll('.rpair').forEach(el=>el.addEventListener('click',()=>{playClick();KTTS.sentence(el.dataset.s);
+    if(!answered[1]){answered[1]=true;addScore(10);setFB('fb1','🔊 '+el.dataset.s+' — 끝에 ed! +10점',true);}}));
+})();
+/* S2 Sam 의 실험 — 동물원 사진(🦁 🐒 소품) · Sam 말풍선은 글자만 */
+document.getElementById('samPic').innerHTML='<span class="pv508 lg">'+PHOTO5F('<i class="pp508">🦁</i><i class="pp508">🐒</i>')+'</span>';
+document.getElementById('samBtn').addEventListener('click',function(){
+  playClick();this.style.display='none';
+  document.getElementById('minaRow').style.display='flex';
+  document.getElementById('samBad').classList.add('x508');
+  document.getElementById('samKay').style.display='flex';
+  KTTS.sentence('We went to the zoo.');
+  if(!answered[2]){answered[2]=true;addScore(10);setFB('fb2','🙅 Mina: 아니야 — <b>We went to the zoo.</b> +10점',true);}
+});
+document.getElementById('minaGood').addEventListener('click',function(){playClick();KTTS.sentence('We went to the zoo.');});
+/* S3~S6 짝 넷 */
+function pairSlide8(n,k){
+  document.getElementById('pp'+n).innerHTML=dayPic8(k,0)+phPic8(k,1);
+  const box=document.getElementById('al'+n);
+  box.innerHTML=align8(k);
+  const rows=[...box.querySelectorAll('.ar508')],done=new Set();
+  rows.forEach(r=>r.addEventListener('click',()=>{
+    playClick();KTTS.sentence(r.dataset.s);r.classList.add('tapped');
+    if(r.classList.contains('p')){const v=r.querySelector('.vb508');v.classList.remove('sw508');void v.offsetWidth;v.classList.add('sw508');}
+    done.add(r.dataset.s);
+    if(done.size===2&&!answered[n]){answered[n]=true;addScore(10);setFB('fb'+n,'🎉 '+P8[k].d+' → <b>'+P8[k].p+'</b> — 통째로 바뀌었어요! +10점',true);}
+  }));
+}
+pairSlide8(3,'go');pairSlide8(4,'eat');pairSlide8(5,'see');pairSlide8(6,'have');
+/* S7 was · were 표 — 줄마다 날마다(요일 띠) ➡ 지난 일(빛바랜 사진) */
+(function(){
+  const t=document.getElementById('beTab');
+  t.innerHTML=BE8.map((b,i)=>{const two=b.who==='we';const f='<i class="pp508">'+b.f+(two?b.f:'')+'</i>';
+    return '<tr><td data-s="'+b.d+'">'+tag8(b.who)+day5(f,{sm:1})+'<span class="sl8">'+b.d+'</span></td><td class="ar8">➡</td>'
+      +'<td data-s="'+b.p+'">'+PHOTO5F(f)+'<span class="sl8">'+b.p+'</span></td></tr>';}).join('');
+  const cells=[...t.querySelectorAll('td[data-s]')],done=new Set();
+  cells.forEach(c=>c.addEventListener('click',()=>{playClick();KTTS.sentence(c.dataset.s);c.classList.add('tapped');done.add(c.dataset.s);
+    if(done.size===cells.length&&!answered[7]){answered[7]=true;addScore(10);setFB('fb7','🎉 am · is → <b>was</b> · are → <b>were</b> +10점',true);}}));
+})();
+/* S8 · S9 문항 — 같은 사람의 짝 두 문장(둘 다 바른 영어) · 그림이 가른다 */
+const Q81={n:8,pic:()=>phPic8('go',1),ch:[sP8('go'),sD8('go')],ok:0},Q82={n:9,pic:()=>phPic8('have',1),ch:[sD8('have'),sP8('have')],ok:1};
+[Q81,Q82].forEach(q=>{
+  document.getElementById('q'+q.n+'P').innerHTML=q.pic();
+  document.getElementById('ch'+q.n).innerHTML=q.ch.map((t,i)=>'<button class="choice-btn sent" onclick="answer(this,'+i+')">'+t+'</button>').join('');
+});
+const WRONG_AT={};
+function answer(btn,idx){
+  if(answered[currentSlide])return;
+  try{if(window.KDiagnosis){var _dg=window.__diagDone||(window.__diagDone={});var _ds=document.querySelectorAll('.slide')[currentSlide];if(_ds&&_ds.dataset.concept&&!_dg[currentSlide]){_dg[currentSlide]=1;KDiagnosis.record(_ds.dataset.concept,idx===+_ds.dataset.correct);}}}catch(e){}
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  const correct=+slide.dataset.correct,pts=+slide.dataset.score||10;
+  const q=currentSlide===8?Q81:Q82;
+  playClick();
+  if(idx===correct){
+    btn.classList.add('correct');playCorrect();addScore(pts);answered[currentSlide]=true;
+    KTTS.sentence(q.ch[correct]);
+    setFB('fb'+currentSlide,okMsg(pts)+' — 빛바랜 사진 = 지난 일 · <b>'+q.ch[correct]+'</b>',true);
+  }else{
+    btn.classList.add('wrong');playWrong();combo=0;
+    WRONG_AT[currentSlide]=(WRONG_AT[currentSlide]||0)+1;
+    const w=WRONG_AT[currentSlide];
+    if(w>=3)dash8(currentSlide,correct);
+    setFB('fb'+currentSlide,w>=3?'정답은 점선 칸 — 빛바랜 사진 = 지난 일':w===2?'힌트 💡 그림이 <b>빛바랜 사진</b>이에요 — 지난 일!':sam8(),false);
+    setTimeout(()=>btn.classList.remove('wrong'),500);
+  }
+}
+
+let tx=0,ty=0;
+const sc=document.getElementById('slidesContainer');
+sc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;});
+sc.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){d_swipe(dx);return;}
+});
+function d_swipe(dx){dx>0?prevSlide():nextSlide();}
+sc.addEventListener('click',e=>{
+  if(justUnlocked)return;
+  const w=e.target.closest('[data-sound]');
+  if(!w)return;
+  const host=w.classList.contains('step')?w:w.closest('.step');
+  if(!host||host.classList.contains('in'))KTTS.sound(w.dataset.sound);
+});
+updateUI();
+setupSlide(document.querySelectorAll('.slide')[0],0);
+</script>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
