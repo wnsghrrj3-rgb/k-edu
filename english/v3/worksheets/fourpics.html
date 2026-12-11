@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv5 #52 「어제 이야기 조립」 — Lv4 #38 G 종합 활동지 판형 계승, G트랙 보라 · 생성기 ws/gen_fourpics.js
+     ★G 종합 판형: 맨 위 원리 박스 = 펼침 문구 그대로(「그림 넉 장 — First, → Then → Last,」) · 상단 세 칸 판 + 차례 칩 넷 + 규칙 카드 ④ 다섯 줄.
+     ★① 그림 넉 장 차례 번호 + 네 줄 옮겨 쓰기 · ② 「했다」 칸 고르기 3 · ③ Did 물음 1 · ④ Sam 고치기 1 · ⑤ 나의 어제 일 세 줄(출력 사다리 Lv5).
+     ★그림 = 화면 cz552 · tag552 마크업 그대로 · print-color-adjust: exact -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 11mm 13mm 9mm 13mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --primary:#7048E8; --primary-light:#F0EBFE; --border:#DDD3F7; --yellow:#FFC107; --yellow-light:#FFF8E1; --green:#4CAF50; --green-light:#E8F5E9; --red:#F44336; --red-light:#FFEBEE; --text:#333; --subtext:#888; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.45; width: 688px; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #7048E8; padding-bottom: 6px; }
+  .brand { font-size: 13px; font-weight: 700; color: #4B2FA8; }
+  .brand .lv { background: #7048E8; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 68px; margin: 0 4px; }
+  .rulebox { margin-top: 7px; border: 2px solid #ef9f27; background: #FFFBF0; border-radius: 12px; padding: 5px 10px; }
+  .rulebox .lab { font-size: 10.5px; color: #B98600; font-weight: 700; }
+  .rulebox .say { font-size: 14px; color: #7a5a00; font-weight: 800; margin-top: 1px; }
+  .top { display: flex; gap: 10px; align-items: flex-start; margin-top: 4px; }
+  .top .lft { flex: 0 0 236px; display: flex; flex-direction: column; gap: 3px; }
+  .top .rgt { flex: 1; }
+  .top .ct { font-size: 10.5px; color: #B98600; font-weight: 700; }
+  .top .b552 { margin: 0; gap: 3px; }
+  .top .b552 .j { font-size: 12px; min-height: 26px; padding: 2px 6px; }
+  .top .cp552 { margin: 0; gap: 3px; }
+  .top .ch552 { font-size: 11px; padding: 1px 7px; }
+  .top .rf552 { max-width: none; margin: 1px 0 0; padding: 1px 8px; }
+  .top .rf552 .ln { font-size: 10.5px; padding: 1px 0; line-height: 1.45; }
+  .top .rf552 .ap, .top .rf552 .no { font-size: 10.5px; }
+  .top .rf552 .sq552 i { font-size: 10px; }
+  h2 { margin-top: 7px; font-size: 13px; color: #4B2FA8; display: flex; align-items: center; gap: 7px; }
+  h2 .n { background: #4B2FA8; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2 .hint { font-weight: 400; font-size: 10px; color: #888780; }
+  .no { font-size: 9.5px; color: #888780; font-weight: 400; }
+  .p4 { margin-top: 4px; display: flex; gap: 14px; justify-content: center; }
+  .pq { display: inline-flex; align-items: center; gap: 4px; }
+  .pq .lt { font-size: 10px; color: #888780; }
+  .nb { display: inline-block; width: 20px; height: 20px; border: 1.5px solid #7048E8; border-radius: 5px; }
+  .l4 { margin-top: 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; }
+  .wl { display: flex; align-items: baseline; gap: 5px; font-size: 13.5px; font-weight: 800; color: #3a3f4b; }
+  .wl .sq { font-size: 11.5px; color: #5F3DC4; border: 1.5px solid #7048E8; border-radius: 99px; padding: 0 7px; font-weight: 400; }
+  .wl u { flex: 1; color: transparent; border-bottom: 1.5px solid #b4b2a9; text-decoration: none; min-height: 20px; }
+  .wb { font-size: 11px; color: #5f5e5a; margin-top: 3px; text-align: center; }
+  .wb b { display: inline-block; border: 1.5px solid #C9B8F0; border-radius: 8px; padding: 0 7px; margin: 2px 2px; color: #4B2FA8; }
+  .row2 { margin-top: 2px; display: flex; gap: 9px; }
+  .row2 > div { flex: 1; }
+  .ch { margin-top: 4px; display: flex; align-items: center; gap: 6px; border: 1.5px solid #d3d1c7; border-radius: 9px; padding: 3px 8px; min-height: 44px; }
+  .ch .s { font-size: 13px; font-weight: 800; color: #3a3f4b; }
+  .opts { display: inline-flex; gap: 3px; }
+  .opt { border: 1.5px solid #C9B8F0; border-radius: 7px; padding: 0 5px; color: #4B2FA8; font-weight: 800; }
+  .sq3 { display: flex; flex-direction: column; gap: 1px; font-size: 12.5px; font-weight: 800; color: #3a3f4b; }
+  .sq3 s { color: #888780; } .sq3 .xx { color: #F44336; }
+  .sq3 .cp { color: #4B2FA8; font-size: 13px; }
+  .sq3 u { display: inline-block; color: transparent; border-bottom: 1.5px solid #b4b2a9; width: 120px; text-decoration: none; }
+  .sq3 u.sh { width: 60px; }
+  .my { margin-top: 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mc { border: 1.5px dashed #b4b2a9; border-radius: 10px; padding: 4px 7px 6px; }
+  .mc .dr { min-height: 50px; border: 1.5px dashed #d3d1c7; border-radius: 7px; margin-bottom: 4px; }
+  .foot { margin-top: 7px; display: flex; gap: 9px; }
+  .parent { flex: 1.55; border: 1.5px solid #E3B7B7; background: #FFF6F6; border-radius: 10px; padding: 5px 10px; }
+  .parent .h { font-size: 10.5px; font-weight: 800; color: #B24B4B; }
+  .parent p { font-size: 10px; color: #6b5f5f; margin-top: 2px; line-height: 1.5; }
+  .answer { flex: 1; border: 1.5px solid #d3d1c7; background: #FCFCFA; border-radius: 10px; padding: 5px 10px; }
+  .answer .h { font-size: 10.5px; font-weight: 800; color: #5f5e5a; }
+  .answer p { font-size: 9.5px; color: #6b6a64; margin-top: 2px; line-height: 1.45; }
+  /* 화면 그림 · 칸 · 카드 줄(PH5CSS · PST552CSS · RF552CSS 블록 문자 그대로) */
+  .vs .ph5{position:absolute;left:12px;top:3px;width:116px;height:56px;display:block;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+  .vs .ph5 *{animation:none!important}
+  .ph5f{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;min-width:64px;min-height:48px;padding:4px 8px;line-height:1;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+  .ph5f *{animation:none!important}
+  .fline{display:inline-flex;gap:6px;align-items:baseline;flex-wrap:wrap;justify-content:center;margin:8px 0}
+  .fline .fslot{border:3px dashed var(--yellow);border-radius:12px;padding:4px 12px;font-size:25px;color:#e6a800;background:var(--yellow-light);min-width:52px;text-align:center}
+  .fline .fslot.filled{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+  .fline .fw{font-size:26px;color:var(--text)}
+  .fline .fend{font-size:26px;color:var(--text);margin-left:-5px}
+  .choice-btn.tlb{font-size:26px;min-width:120px}
+  .choice-btn.sent{font-size:21px;min-width:170px}
+  .rfold{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:12px;padding:6px 14px;font-family:'Jua',sans-serif;font-size:17px;color:#B98600;cursor:pointer;margin:6px 0}
+  .rulecard{background:linear-gradient(135deg,#FFF8E1,#FFF2CC);border:3px solid var(--yellow);border-radius:18px;padding:12px 14px;margin:8px auto;max-width:350px;box-shadow:0 4px 0 rgba(255,193,7,.3)}
+  .rulecard .rt{font-size:15px;color:#B98600}
+  .rulecard .rq{font-size:22px;color:#7a5a00;margin:5px 0;line-height:1.4}
+  .rulecard .rp{margin-top:7px;line-height:2.1}
+  .rulecard .rpair{background:#fff;border:2px solid var(--yellow);border-radius:12px;padding:3px 9px;font-size:18px;color:#B98600;cursor:pointer;white-space:nowrap}
+  .rulecard .rar{font-size:15px;color:#B98600;margin:0 4px}
+  .rulecard .rpic{display:inline-block;vertical-align:middle;margin:0 3px}
+  .rule1{font-size:15px;color:#B98600;background:#FFFBEA;border:2px dashed #F3D57A;border-radius:12px;padding:5px 10px;margin:4px auto;max-width:340px}
+  .today-blank{color:#e6a800;background:var(--yellow-light);border-radius:8px;padding:0 10px}
+  .who552{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-size:15px;line-height:1.2;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:8px;padding:0 5px;vertical-align:middle;font-family:'Jua',sans-serif}
+  .who552 b{font-weight:400;font-size:12px}
+  .who552.me552{background:#FFE066;border-color:#F0C419;color:#7a5600;border-radius:99px;font-size:12px;padding:1px 7px}
+  .dw552,.pv552{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;vertical-align:middle;line-height:1;max-width:100%}
+  .pp552,.pe552{font-style:normal;display:inline-block;line-height:1}
+  .nmp552{font-family:'Jua',sans-serif;font-size:.55em;color:var(--primary);background:#fff;border:2px solid var(--primary);border-radius:6px;padding:1px 4px}
+  .pv552 .ph5f{font-size:24px;min-width:72px;min-height:50px}
+  .pv552.lg .ph5f{font-size:34px;min-width:112px;min-height:66px;padding:6px 12px}
+  .stg552{margin:6px auto;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .stg552.row552{flex-direction:row;flex-wrap:wrap;justify-content:center}
+  .bub552{display:inline-block;background:#fff;border:3px solid #9775FA;border-radius:16px;padding:3px 11px;font-size:19px;color:#5F3DC4;min-height:44px;box-sizing:border-box;line-height:1.9;cursor:pointer}
+  .bub552.bad552{border-style:dashed;cursor:default;color:#5F3DC4}
+  .bub552.bad552.x552{text-decoration:line-through;text-decoration-color:var(--red);opacity:.7}
+  .bub552.tapped{border-color:var(--green);background:var(--green-light);color:var(--green)}
+  .sam552{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px auto;max-width:360px}
+  .sam552 .sr552{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+  .sam552 .no552{font-size:26px;display:inline-block;animation:nod552 .5s ease-in-out 3}
+  @keyframes nod552{0%,100%{transform:rotate(0)}30%{transform:rotate(-14deg)}70%{transform:rotate(14deg)}}
+  .b552{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0}
+  .b552 .j{min-width:54px;border:3px dashed #BBA8F0;border-radius:12px;padding:5px 8px;font-size:22px;color:#BBA8F0;background:#FCFBFF}
+  .b552 .j.now{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800}
+  .b552 .j.ok{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+  .cr552{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0;min-height:52px}
+  .choice-btn.ck552{font-size:21px;padding:8px 14px;min-width:70px;min-height:48px}
+  .choice-btn.fx552{font-size:19px;min-width:140px}
+  .choice-btn.dash552{outline:3px dashed var(--primary);outline-offset:3px}
+  .fix552{display:none;margin:6px auto;font-size:22px;color:var(--green);font-family:'Jua',sans-serif}
+  .tz552{display:flex;justify-content:center;gap:10px;align-items:center;margin:10px auto}
+  .tz552 .ph5f{min-width:118px;min-height:76px;font-size:30px}
+  .tz552 .em552{color:#B9A57E;font-size:34px;font-family:'Jua',sans-serif}
+  .bs552{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(340px,100%);margin:12px auto 6px;box-sizing:border-box}
+  .bs552 .spot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:72px;padding:4px 0;border-radius:12px;border:3px solid #CED4DA;background:#F8F9FA;box-sizing:border-box;cursor:pointer;line-height:1;transition:transform .15s}
+  .bs552 .spot:active{transform:scale(.95)}
+  .bs552 .spot .ce{font-style:normal;font-size:34px;line-height:1;filter:grayscale(1);opacity:.5;transition:filter .3s,opacity .3s}
+  .bs552 .spot .sn552{position:absolute;left:-5px;top:-9px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--border);color:var(--subtext);font-size:13px;font-style:normal;display:flex;align-items:center;justify-content:center;line-height:1;box-sizing:border-box}
+  .bs552 .spot.on,.bs552 .spot.found{border-color:#FD7E14;background:#FFE8CC}
+  .bs552 .spot.on .ce,.bs552 .spot.found .ce,.bs552.m-q .spot .ce,.bs552.m-chip .spot .ce,.bs552.m-ws .spot .ce{filter:none;opacity:1}
+  .bs552 .spot .tag{display:none;position:absolute;left:50%;bottom:-.8em;transform:translateX(-50%);font-size:13px;background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;padding:0 4px;white-space:nowrap;font-family:'Jua',sans-serif;line-height:1.2;z-index:3}
+  .bs552 .spot.found .tag{display:block}
+  .bs552 .choice-btn.spot{font-family:inherit;box-shadow:none;margin:0;min-height:72px}
+  .bs552 .choice-btn.spot.correct{border-color:var(--green);box-shadow:0 0 0 3px var(--green) inset}
+  .bs552 .choice-btn.spot.wrong{border-color:var(--red);box-shadow:0 0 0 3px var(--red) inset}
+  .bs552 .spot .slot{display:block;margin-top:5px;min-width:56px;height:28px;border:2px dashed #ADB5BD;border-radius:99px;font-family:'Jua',sans-serif;font-size:15px;line-height:24px;color:var(--text);text-align:center;box-sizing:border-box}
+  .bs552 .spot .slot.got{border-style:solid;border-color:#7048E8;background:#F3F0FF;color:#5F3DC4}
+  .bs552 .spot.nope{animation:shake .4s}
+  .bs552 .ar552{grid-column:1/-1;position:relative;display:block;height:12px}
+  .bs552 .ar552::before{content:'';position:absolute;left:6px;right:14px;top:4px;height:3px;border-radius:2px;background:#ADB5BD}
+  .bs552 .ar552::after{content:'';position:absolute;right:4px;top:0;border-left:11px solid #ADB5BD;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent}
+  .cp552{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
+  .ch552{font-family:'Jua',sans-serif;font-size:19px;line-height:1.2;padding:6px 12px;border:3px solid #7048E8;border-radius:99px;background:#fff;color:#5F3DC4;cursor:pointer;box-shadow:0 3px 0 rgba(112,72,232,.25);white-space:nowrap}
+  .ch552.sel{background:#E5DBFF;box-shadow:0 0 0 3px #B197FC}
+  .ch552.used{visibility:hidden}
+  .ch552.bounce{animation:shake .4s}
+  .ch552.heard{border-color:var(--green);background:var(--green-light);color:#2B8A3E}
+  .bs552 .spot .ch552{font-size:15px;padding:3px 7px;margin-top:5px;border-width:2px}
+  .slide .stg552{margin:4px auto}
+  .stg552.row552 .qm552{font-size:24px;line-height:1}
+  .cz552{display:inline-flex;line-height:1;vertical-align:middle}
+  .cz552 .ph5f{min-width:0;min-height:0;padding:3px 6px;border-width:3px;gap:1px}
+  .pp552.big552{font-size:1.45em}
+  .pp552.sml552{font-size:.5em;align-self:flex-end}
+  .pp552.tiny552{font-size:.5em;align-self:flex-start}
+  .pp552.half552{clip-path:inset(0 50% 0 0);margin-right:-.45em}
+  .smc552{display:inline-block;width:.62em;height:.3em;border:3px solid #E8590C;border-top:0;border-radius:0 0 1em 1em;margin-left:2px;vertical-align:middle}
+  .scn5.b552>.spool>.sc.bounce{animation:shake .4s}
+  .scn5.b552>.spool>.sc{min-height:60px}
+  .bw552{width:100%;max-width:360px;margin:0 auto}
+  .bs552.m-chip .spot{min-height:64px;padding:6px 0 2px;cursor:default}
+  .bs552 .spot .ce .cz552{font-size:15px}
+  .bs552.m-chip .spot.found{border-color:var(--green);background:var(--green-light)}
+  .bs552 .spot .slot.in552{animation:popIn .5s}
+  .bs552.m-chip .spot .slot{min-width:0;width:92%;font-size:14px}
+  .now552{min-height:78px;justify-content:center}
+  .now552.day552 .dy5.sm{width:min(230px,100%)}
+  .dw552{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+  .b552 .j.off552{opacity:.35}
+  .b552 .j.emp552{color:var(--subtext)}
+  .b552 .j{font-size:19px;padding:4px 7px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center}
+  .choice-btn.ck552.cue552{border-color:#E6A800;box-shadow:0 0 0 3px #FFE066;animation:tapBlink 1.2s infinite}
+  .choice-btn.ck552.hint552{outline:3px dashed var(--primary);outline-offset:3px}
+  .tl552{display:flex;flex-direction:column;gap:3px;align-items:flex-start;margin:2px auto;max-width:340px}
+  .ln552{font-size:17px;color:var(--text);border-radius:8px;padding:1px 6px;cursor:pointer;line-height:1.6;text-align:left}
+  .ln552 .sq{font-weight:400;color:#5F3DC4;border:2px solid #7048E8;border-radius:99px;padding:0 6px;font-size:14px;margin-right:2px;background:#fff}
+  .ln552.lit552{background:var(--green-light)}
+  .jr552{display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;margin:6px 0;min-height:48px}
+  .jc552{border:2px solid var(--primary);border-radius:10px;padding:4px 8px;font-size:20px;color:var(--primary);background:#fff;cursor:pointer;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;font-family:'Jua',sans-serif}
+  .jc552.vb552{border-color:#D9C7A8;background:#FBF3E4;color:#8B5E34}
+  .jc552.did552{border-color:#E8590C;background:#FFF4E6;color:#D9480F}
+  .jc552.fly552{animation:fly552 .9s cubic-bezier(.34,1.6,.5,1) 1 both}
+  @keyframes fly552{0%{transform:translateX(110px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+  .jc552.back552{animation:sw552 .9s ease 1 both}
+  @keyframes sw552{0%{transform:rotateX(90deg)}100%{transform:none}}
+  .slow552 .jc552.fly552,.slow552 .jc552.back552{animation-duration:2.4s}
+  .jc552.hole552{border-style:dashed;border-color:#F08C00;color:#F08C00;min-width:56px;justify-content:center}
+  .jc552.hole552.in552{border-style:solid;background:#FFF4E6;color:#D9480F;animation:popIn .5s}
+  .jc552.bump552{animation:shake .4s}
+  .jq552{font-size:22px;color:var(--text);visibility:hidden}
+  .jq552.on552{visibility:visible}
+  .wk552{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0}
+  .qa552{text-align:center}
+  .ab552 .b552{margin:4px 0}
+  .ab552 .cr552{min-height:0}
+  .an552{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0}
+  .alb552{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:360px;margin:6px auto}
+  .alb552 .ap552{border:2px solid var(--border);background:#fff;border-radius:10px;padding:4px 1px;cursor:pointer;line-height:0;min-height:52px;display:flex;align-items:center;justify-content:center}
+  .alb552 .ap552:nth-child(odd){transform:rotate(-3deg)}
+  .alb552 .ap552:nth-child(3n){transform:rotate(4deg)}
+  .alb552 .ap552.tapped{border-color:var(--green);background:var(--green-light)}
+  .alb552 .cz552{font-size:17px}
+  .nx552{display:flex;justify-content:center;margin:6px auto}
+  .nx552 .ph5f{min-width:96px;min-height:58px}
+  .tail552{display:inline-block;width:28px;height:14px;border:4px solid #8B5E34;border-color:#8B5E34 transparent transparent transparent;border-radius:50%;transform:rotate(-24deg)}
+  .cp552.dm552 .ch552{cursor:default}
+  .dm552 .b552 .j.ok{animation:popIn .4s}
+  .st552{display:none;flex-direction:column;align-items:center;gap:2px;margin:6px auto;max-width:340px;background:#FFFBEA;border:2px solid var(--yellow);border-radius:14px;padding:6px 10px;color:#7a5a00;font-size:15px}
+  .st552 b{font-weight:400;font-size:18px;font-family:'Jua',sans-serif}
+  .cv552{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:6px auto;max-width:360px}
+  .cv552 .cz552{font-size:16px}
+  .slide{justify-content:safe center}
+  .rf552{background:#FFFBEA;border:2px solid var(--yellow);border-radius:14px;padding:4px 10px;margin:4px auto;max-width:350px;text-align:left}
+  .rf552 .ln{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:14px;color:#7a5a00;padding:4px 0;border-bottom:1px dashed #F3D57A;line-height:1.6}
+  .rf552 .ln:last-child{border-bottom:0}
+  .rf552 .no{font-size:16px;color:#B98600}
+  .rf552 .ap{background:#fff;border:2px solid var(--yellow);border-radius:12px;padding:0 7px;font-size:14px;color:#B98600;cursor:pointer;white-space:nowrap}
+  .rf552 .ln.new{animation:rf552New 1.1s ease-out 1}
+  @keyframes rf552New{0%{background:var(--yellow);transform:scale(1.06)}100%{background:transparent;transform:none}}
+  .rf552 .sq552{display:inline-flex;gap:3px}
+  .rf552 .sq552 i{font-style:normal;background:#fff;border:2px solid #7048E8;border-radius:99px;padding:0 6px;font-size:13px;color:#5F3DC4;white-space:nowrap}
+  .cz552 *, .rf552 * { animation: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">K-edu 영어<span class="lv">Lv5 · 52 어제 이야기 조립</span></div>
+  <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+</div>
+
+<!-- ★원리 박스 — 펼침 문구 그대로(G 종합) · 세 칸 판 + 차례 칩 넷 + 규칙 카드 ④ 다섯 줄 -->
+<div class="rulebox">
+  <div class="lab">🏅 오늘의 원리 · 한 장마다 세 칸 — 누가 · 했다 · 무엇·어디</div>
+  <div class="say">그림 넉 장 — First, → Then → Last,</div>
+  <div class="top"><div class="lft"><div class="b552"><span class="j">누가</span><span class="j">했다</span><span class="j">무엇·어디</span></div><div class="b552"><span class="j ok">Amy</span><span class="j ok">went</span><span class="j ok">to the zoo</span></div><div class="cp552"><span class="ch552">First,</span><span class="ch552">Then</span><span class="ch552">Then</span><span class="ch552">Last,</span></div></div><div class="rgt"><div class="ct">🏅 내가 찾은 규칙 ④ — 다섯 줄</div><div class="rf552"><div class="ln" data-i="0"><span class="no">①</span><span class="tx">지난 일 = 동사ed</span><span class="ap" data-s="I called Grandma.">I called Grandma.</span></div><div class="ln" data-i="1"><span class="no">②</span><span class="tx">통째로 친구 — go → went · eat → ate · see → saw · have → had · am · is → was · are → were</span><span class="ap" data-s="We went to the zoo.">We went to the zoo.</span></div><div class="ln" data-i="2"><span class="no">③</span><span class="tx">지난 일엔 Did · didn't — 동사는 원래 꼴</span><span class="ap" data-s="Did you play ball?">Did you play ball?</span> <span class="ap" data-s="I didn't play ball.">I didn't play ball.</span></div><div class="ln" data-i="3"><span class="no">④</span><span class="tx">궁금한 것을 물음 열쇠로 바꿔 맨 앞에 — 무엇 what · 어디 where · 누구 who</span><span class="ap" data-s="Where did you go?">Where did you go?</span></div><div class="ln" data-i="4"><span class="no">⑤</span><span class="tx">그림 넉 장 — First, → Then → Last,</span><span class="sq552"><i>First,</i><i>Then</i><i>Then</i><i>Last,</i></span><span class="ap" data-s="First, Amy went to the zoo.">First, Amy went to the zoo.</span></div></div></div></div>
+</div>
+
+<h2><span class="n">1</span> 그림 넉 장 — 차례 번호 · 옮겨 쓰기 <span class="hint">먼저 일어난 일부터 1 · 2 · 3 · 4 — 상자의 문장을 보고 차례대로 옮겨 써요</span></h2>
+<div class="p4"><span class="pq"><span class="lt">A</span><span class="cz552" style="font-size:24px"><b class="ph5f"><i class="pp552 nmp552">Amy</i><i class="pp552">🐒</i><i class="pp552">🐒</i></b></span><span class="nb"></span></span><span class="pq"><span class="lt">B</span><span class="cz552" style="font-size:24px"><b class="ph5f"><i class="pp552 nmp552">Amy</i><i class="pp552">🦁</i><i class="pp552">🐒</i></b></span><span class="nb"></span></span><span class="pq"><span class="lt">C</span><span class="cz552" style="font-size:24px"><b class="ph5f"><i class="pp552 nmp552">Amy</i><i class="pp552">🏠</i></b></span><span class="nb"></span></span><span class="pq"><span class="lt">D</span><span class="cz552" style="font-size:24px"><b class="ph5f"><i class="pp552 nmp552">Amy</i><i class="pp552 big552">🦁</i><i class="pp552 sml552">🚌</i></b></span><span class="nb"></span></span></div>
+<div class="wb"><b>She went home.</b><b>She saw a big lion.</b><b>Amy went to the zoo.</b><b>She watched the monkeys.</b></div>
+<div class="l4"><div class="wl"><span class="sq">First,</span><u>&nbsp;</u></div><div class="wl"><span class="sq">Then</span><u>&nbsp;</u></div><div class="wl"><span class="sq">Then</span><u>&nbsp;</u></div><div class="wl"><span class="sq">Last,</span><u>&nbsp;</u></div></div>
+
+<div class="row2">
+  <div>
+    <h2><span class="n">2</span> 「했다」 칸 고르기 <span class="hint">빛바랜 사진 = 지난 일 — 동그라미</span></h2>
+    <div class="ch"><span class="no">1</span><span class="pc"><span class="cz552" style="font-size:19px"><b class="ph5f"><i class="pe552">🧒</i><i class="pp552">🏞️</i><i class="pp552">⚽</i></b></span></span><span class="s">Ben <span class="opts"><span class="opt">played</span><span class="opt">plays</span></span> in the park.</span></div><div class="ch"><span class="no">2</span><span class="pc"><span class="cz552" style="font-size:19px"><b class="ph5f"><i class="pp552 nmp552">Amy</i><i class="pp552 big552">🦁</i><i class="pp552 sml552">🚌</i></b></span></span><span class="s">Amy <span class="opts"><span class="opt">sees</span><span class="opt">saw</span></span> a big lion.</span></div><div class="ch"><span class="no">3</span><span class="pc"><span class="cz552" style="font-size:19px"><b class="ph5f"><i class="pe552">👦</i><i class="pp552 half552">🎂</i></b></span></span><span class="s">Max <span class="opts"><span class="opt">ate</span><span class="opt">eats</span></span> the cake!</span></div>
+  </div>
+  <div>
+    <h2><span class="n">3</span> Did 물음 <span class="hint">대답을 옮겨 써요</span></h2>
+    <div class="ch"><span class="pc"><span class="cz552" style="font-size:19px"><b class="ph5f"><i class="pp552 nmp552">Amy</i><i class="pp552 big552">🦁</i><i class="pp552 sml552">🚌</i></b></span></span><span class="sq3"><span class="q">Did Amy see a lion?</span><span class="cp">Yes, she did. → <u>&nbsp;</u></span></span></div>
+    <h2><span class="n">4</span> Sam 고치기 <span class="hint">Did 뒤엔 원래 꼴</span></h2>
+    <div class="ch"><span class="pc"><span class="cz552" style="font-size:19px"><b class="ph5f"><i class="pe552">👦</i><i class="pp552 half552">🎂</i></b></span></span><span class="sq3"><i class="who552">🙋<b>Sam</b></i> <s>What did Max ate?</s> <b class="xx">✗</b><span class="cp">What did Max <u class="sh">&nbsp;</u>?</span></span></div>
+  </div>
+</div>
+
+<h2><span class="n">5</span> 나의 어제 일 세 줄 <span class="hint">그림을 그리고, 상자에서 골라 써요 · 정답은 없어요</span></h2>
+<div class="my"><div class="mc"><div class="dr"></div><div class="wl"><span class="sq">First,</span> I <u>&nbsp;</u>.</div></div><div class="mc"><div class="dr"></div><div class="wl"><span class="sq">Then</span> I <u>&nbsp;</u>.</div></div><div class="mc"><div class="dr"></div><div class="wl"><span class="sq">Last,</span> I <u>&nbsp;</u>.</div></div></div>
+<div class="wb"><b>went to school</b><b>played with ___</b><b>ate ___</b><b>went home</b></div>
+
+<div class="foot">
+  <div class="parent">
+    <div class="h">👨‍👩‍👧 부모님께 — 이 활동지의 핵심</div>
+    <p>오늘 아이는 <b>그림 넉 장</b>으로 지난 일 이야기를 세웠어요 — 차례를 먼저 정하고(First, → Then → Last,), 한 장마다 누가 · 했다 · 무엇·어디 세 칸을 채워요. 「했다」 칸은 지난 꼴(played · saw · ate)이에요.</p>
+    <p>⑤ 를 할 때 「어제 맨 처음 뭐 했어? 그다음은?」 으로 차례를 물어봐 주세요. 정답이 아니라 시도를 칭찬해 주세요. 틀린 문장은 읽어 주지 않아요 · 철자는 시키지 않아요 · 받아쓰기는 하지 않아요.</p>
+  </div>
+  <div class="answer">
+    <div class="h">정답</div>
+    <p>① A 3 · B 1 · C 4 · D 2 — First, Amy went to the zoo. Then She saw a big lion. Then She watched the monkeys. Last, She went home.</p>
+    <p>② 1 played · 2 saw · 3 ate</p>
+    <p>③ Yes, she did. · ④ eat (What did Max eat?)</p>
+    <p>⑤ 정답 없음 (예: First, I went to school.)</p>
+  </div>
+</div>
+
+<script src="/kedu_back.js"></script>
+</body>
+</html>
