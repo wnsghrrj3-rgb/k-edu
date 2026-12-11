@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv5 #53 이야기⑱ ★합류 Mina 의 강아지는 어디에? 1편(15문장 · 두 마당 7 + 8) — Lv5 R 1편 칸 활동지 판형 계승, R트랙 초록 · 생성기 ws/gen_dognose.js
+     ★그림 = 화면과 같은 그림(VB301CSS · PSG553CSS 블록 그대로) — 그림 마크업 = 화면 PSG553 vz(w,k,true) 를 그대로 뽑음 + .still(움직임 끔) · 빛바랜 사진 0.
+     ★글판 1편(앞 마당 · 뒤 마당 두 칸 · 그림 띠 · 줄 번호 · 따옴표 줄 옆 빈 얼굴 칸 · 처음 · 일 · 끝 띠) · ① 장면 그림 5장에 1~5 번호 · ② 처음 · 일 · 끝 칸에 그림 기호 · ③ 누가 했나요? 얼굴 잇기 4 · ④ He · them 선 잇기 2 · ⑤ 내 강아지(또는 내 물건)를 찾은 날 세 줄(보기 상자 · lost 0) · 부모안내 + 정답. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 12mm 12mm 10mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.45; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #0d7a5c; padding-bottom: 5px; }
+  .brand { font-size: 13px; font-weight: 700; color: #094c39; }
+  .brand .lv { background: #0d7a5c; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 70px; margin: 0 4px; }
+  .seed { margin-top: 6px; background: #e4f6ef; border: 2px solid #0d7a5c; border-radius: 12px; padding: 4px 14px; display: flex; align-items: center; gap: 12px; }
+  .seed .star { font-size: 22px; color: #ef9f27; line-height: 1; }
+  .seed .label { font-size: 10px; color: #094c39; font-weight: 700; letter-spacing: 1px; }
+  .seed .main { font-size: 14px; font-weight: 800; color: #08301f; }
+  .seed .main b { color: #0d7a5c; }
+  .board { margin-top: 5px; border: 1.5px solid #a9ddc9; border-radius: 10px; padding: 4px 5px; background: #f5fdfa; }
+  .blabel { font-size: 10px; color: #094c39; font-weight: 700; text-align: center; margin-bottom: 2px; }
+  .textrow { display: flex; gap: 6px; }
+  .tx { flex: 1; min-width: 0; border: 2px solid #0d7a5c; border-radius: 9px; background: #fff; padding: 3px 7px 4px; text-align: left; }
+  .tx .who { font-size: 10px; color: #094c39; font-weight: 700; text-align: center; }
+  .tx .gs { display: flex; justify-content: center; gap: 2px; margin: 1px 0 2px; flex-wrap: wrap; }
+  .tx .ln { display: block; font-size: 12px; font-weight: 800; color: #08301f; line-height: 1.45; padding-left: 15px; text-indent: -15px; }
+  .tx .ln b { display: inline-block; width: 15px; text-indent: 0; font-size: 9px; color: #0d7a5c; }
+  .tx .ln .fx { display: inline-block; width: 15px; height: 15px; border: 1.5px dashed #0d7a5c; border-radius: 50%; vertical-align: middle; margin-right: 3px; text-indent: 0; }
+  .bm3 { display: flex; gap: 6px; justify-content: center; margin-top: 3px; font-size: 10px; color: #094c39; }
+  .bm3 span { border: 1.5px solid #a9ddc9; border-radius: 8px; padding: 0 8px; background: #fff; }
+  .bm3 b { color: #0d7a5c; margin-right: 3px; }
+  h2.q { margin-top: 6px; font-size: 12.5px; color: #094c39; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  h2.q .n { background: #094c39; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2.q .sub { font-weight: 400; font-size: 10px; color: #888780; }
+  .pk0 { line-height: 0; display: inline-block; vertical-align: middle; }
+  .pk0 .vs, .pk0 .vs * { animation: none !important; }
+  .nb { display: inline-block; width: 22px; height: 22px; border: 2px solid #094c39; border-radius: 6px; }
+  /* ① 장면 그림 번호 */
+  .sc5w { margin-top: 3px; display: flex; gap: 4px; justify-content: space-around; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 6px; }
+  .sc5w .si5 { display: flex; align-items: center; gap: 3px; }
+  .sc5w .si5>b, .mp3 .mi3>b, .wh553 .pq>b, .wh553 .pa>b, .ht553 .pq>b, .ht553 .pa>b { font-size: 12px; color: #0d7a5c; }
+  /* ② 처음 · 일 · 끝 */
+  .mp3 { margin-top: 3px; }
+  .mp3 .mpp, .mp3 .mpb { display: flex; gap: 6px; justify-content: space-around; }
+  .mp3 .mi3 { display: flex; align-items: center; gap: 3px; }
+  .mp3 .mpb { margin-top: 5px; }
+  .mp3 .mpb span { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: #094c39; }
+  /* ③ 누가 했나요? · ④ He · them 선 잇기 */
+  .wh553, .ht553 { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .wh553 .pl, .wh553 .pp, .ht553 .pl, .ht553 .pp { display: flex; flex-direction: column; gap: 7px; }
+  .wh553 .pq, .wh553 .pa, .ht553 .pq, .ht553 .pa { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: #08301f; }
+  .wh553 small, .ht553 small { font-size: 9px; font-weight: 400; color: #888780; }
+  .wh553 .fe { font-style: normal; font-size: 16px; line-height: 1; }
+  .wh553 .dt, .ht553 .dt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #094c39; margin: 0 3px; }
+  .row2 { display: flex; gap: 8px; margin-top: 3px; }
+  .feel, .mine { flex: 1; min-width: 0; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 8px; }
+  /* ⑤ 내가 찾은 날 */
+  .line { font-size: 13px; font-weight: 800; color: #08301f; line-height: 1.75; }
+  .line span { display: inline-block; border-bottom: 2px solid #1f2430; width: 130px; }
+  .ex { font-size: 10px; color: #854f0b; line-height: 1.4; border: 1.5px dashed #e0b25a; border-radius: 8px; padding: 2px 6px; margin-top: 3px; }
+  .recap { margin-top: 6px; background: #e4f6ef; border: 2px solid #0d7a5c; border-radius: 10px; padding: 3px 12px; font-size: 12px; text-align: center; color: #08301f; }
+  .recap b { color: #0d7a5c; }
+  .parent { margin-top: 4px; border-top: 1.5px dashed #b4b2a9; padding-top: 3px; font-size: 10px; color: #5f5e5a; line-height: 1.42; }
+  .parent b { color: #094c39; }
+  /* ── 화면 그림 CSS(VB301CSS · PSG553CSS 블록 그대로) ── */
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*PSG553CSS-BEGIN — Lv5 #53 이야기⑱ ★합류 Mina 의 강아지는 어디에? · 글 · 칸 · 근거 줄 · 문항 · 칸 장면 · 선택지 그림 · 표지 · 두 마당 띠 · 사진첩 · 소리 포인트 다시 보기 · 말꼬리 얼굴 칩 · 두 칸 나란히 · 작은 말 찾기 · 역할 읽기 · R 열여덟 칸 띠 · 5파일 + 활동지 문자 단위 동일(blocks/PSG553CSS.css → sync_blocks.py).
+  ★짜임 = 「← 원천 파일 · 무엇」 머리 아래 줄은 그 원천의 줄을 「줄째」 그대로(하네스 X 가 원천 파일에서 같은 줄을 찾는다 — 값 · 차례 · 공백 그대로) · 「⇐ #5 · camp」 머리 아래 줄 = #5 camp 줄 값 그대로 · 이름 꼬리만 553 · 「── 553 새 줄 ──」 머리 아래 = 이 칸 새 줄(553 꼬리).
+  ★그림 = 이 칸 CSS(553 꼬리 — 모래 · 벤치 · 빈자리 · 물음 풍선 · 냄새 물결 · 화살표 · 전화 울림 · 고개 젓기 · 안은 팔 · 접시 탑 · 강아지 표지) + 이모지(그림 주인 실물) · 빛바랜 사진(PH5) 0(지난 꼴 이야기).
+  ★지칭어 탭 판(.ref5) · 장면 카드 판(.scn5) = 공용 블록 CSS(REF5CSS · SCN5CSS) — 이 블록은 그 판 안을 꾸미지 않는다(지도 「일」 칸 위 Suddenly 카드 자리만 .su553).
+  ★390px — 판 · 칩 열 · 띠 = max-width 360px 안 · 누를 곳 44px↑ · 맨 끝 .slide safe center(넘친 슬도 위가 잘리지 않게). */
+/* ← parts/L4_44_1.part · Lv4 #44 R 칸 줄(소환 카드 · N줄 문장틀 · 문항 · 스스로 읽기) */
+.wcards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.wcard{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:14px;
+       padding:6px 11px;font-size:23px;cursor:pointer;box-shadow:0 3px 0 rgba(18,184,134,.25);transition:transform .1s}
+.wcard:active{transform:scale(.94)}
+.wcard.tapped{background:var(--green-light);border-color:var(--green)}
+.wcard .ko{display:block;font-size:12px;color:var(--subtext)}
+.wcard.isnew{border-color:#E6A800;box-shadow:0 3px 0 rgba(230,168,0,.3)}
+.rowlab{font-size:15px;color:var(--subtext);margin-top:6px}
+.frame{display:flex;flex-direction:column;align-items:center;gap:3px;margin:8px 0}
+.frow{display:flex;gap:5px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.fbox{display:flex;flex-direction:column;align-items:center;gap:1px}
+.fword{position:relative;background:#fff;border:3px solid var(--border);color:var(--subtext);border-radius:12px;
+       padding:5px 8px;font-size:22px;min-width:36px;transition:all .3s;cursor:pointer}
+.fword.now{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800;animation:tapBlink 1.2s infinite}
+.fword.read{border-color:var(--green);background:var(--green-light);color:var(--green);animation:none}
+.fdot{font-size:24px;color:var(--subtext);align-self:center}
+.fko{font-size:11px;color:var(--subtext);min-height:15px}
+.sent-full{font-size:19px;color:var(--primary);margin:6px 0;letter-spacing:.3px;min-height:26px}
+.today-blank{color:#e6a800;background:var(--yellow-light);border-radius:8px;padding:0 10px}
+.choice-btn.pic-btn{padding:10px 12px;min-width:104px;min-height:84px;font-size:32px;overflow:visible}
+.choice-btn.tf{font-size:27px;min-width:120px}
+.tfs{display:inline-block;font-size:20px;color:var(--text);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:12px;padding:5px 12px;margin:6px auto}
+.qline{font-size:22px;color:var(--primary);margin:6px 0}
+.selfrow{display:flex;gap:10px;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.sbtn{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:8px 16px;font-size:19px;font-family:inherit;cursor:pointer;box-shadow:0 3px 0 rgba(18,184,134,.25)}
+.sbtn.done{background:var(--green-light);border-color:var(--green);color:var(--green)}
+.sbtn.lock{opacity:.45;border-style:dashed}
+.choice-btn.hint{outline:3px dashed var(--yellow);outline-offset:2px}
+.cl{font-size:14px;color:var(--subtext)}
+/* ← blocks/PSG444CSS.css · Lv4 #44 PSG444CSS 줄(be · 칸 · 근거 줄 · 내용 일치 · 빈칸 칩 · 띠 · 얼굴 칩) */
+.bev{color:#7950F2;border-bottom:3px dotted #7950F2}
+.ptxt{display:inline-block;text-align:left;font-size:21px;line-height:1.5;color:var(--text);background:#FBFEFD;border:2px solid var(--border);border-radius:14px;padding:6px 14px;margin:6px auto}
+.ptxt .ln{display:block}
+.cel{position:relative;min-width:0;border:2px dashed var(--border);border-radius:11px;background:#fff;min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px 1px 3px;overflow:visible;transition:all .3s}
+.cel .cno{position:absolute;left:5px;top:1px;font-size:11px;color:var(--subtext)}
+.cel .cp{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;font-size:22px;opacity:0;transform:scale(.4);transition:all .45s cubic-bezier(.34,1.6,.5,1)}
+.cel.on{border-style:solid;border-color:var(--green)}
+.cel.on .cp{opacity:1;transform:none}
+.cel.now{border-color:var(--yellow);background:var(--yellow-light);animation:tapBlink 1.2s infinite}
+.cel .ctx{font-size:10px;color:var(--primary);line-height:1.2;text-align:center}
+.ptxt .ln{border-radius:8px;padding:0 4px;transition:background .4s,box-shadow .4s}
+.ptxt .ln.ev{background:#FFF3BF;box-shadow:0 0 0 3px #FFD43B}
+.choices.col{flex-direction:column;align-items:center;gap:8px}
+.choice-btn.mt{font-size:19px;min-width:250px;padding:8px 14px;text-align:center}
+.bline{display:inline-block;font-size:24px;color:var(--text);background:#fff;border:3px solid var(--primary);border-radius:16px;padding:6px 14px;margin:6px auto;line-height:1.5}
+.bk{display:inline-block;min-width:78px;height:1.3em;vertical-align:-.3em;border-bottom:3px dashed #E6A800;background:var(--yellow-light);border-radius:8px 8px 0 0;text-align:center;margin:0 3px;transition:all .35s}
+.bk.fill{height:auto;vertical-align:baseline;padding:0 6px;color:var(--green);background:var(--green-light);border-bottom:3px solid var(--green);animation:bkIn .45s cubic-bezier(.34,1.6,.5,1)}
+@keyframes bkIn{0%{transform:translateY(34px) scale(.6);opacity:.3}100%{transform:none;opacity:1}}
+.choice-btn.chip{font-size:24px;min-width:96px;padding:8px 16px;border-radius:22px}
+.choice-btn.chip.correct{visibility:hidden}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:390px;margin:8px auto;padding:4px;border:3px solid transparent;border-radius:16px;transition:all .5s}
+.strip.merge{border-color:var(--primary);background:#fff;box-shadow:0 4px 0 rgba(18,184,134,.25)}
+@keyframes plpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+.fc43{display:inline-flex;align-items:center;justify-content:center;width:1.3em;height:1.3em;margin-right:4px;border:2px dashed #CDEBE0;border-radius:50%;font-style:normal;font-size:.85em;line-height:1;vertical-align:-.2em;background:#fff;box-sizing:border-box;transition:all .3s}
+.fc43.on{border:2px solid #FF8A3D;background:#FFF4E6}
+.fc43.flash{animation:plpop .5s ease-out 2}
+.frow .fc43{align-self:center;font-size:20px;flex:none}
+/* ⇐ #5 · camp(모닥불 장작 둘 + 불꽃 둘 + 텐트 셋 — 값 그대로 · 이름 꼬리만 553 · 밤 하늘 바탕 줄은 옮기지 않음) */
+.vs .kt553{position:absolute;top:22px;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:26px solid #FD7E14}
+.vs .kt553.t1{left:6px}.vs .kt553.t2{left:36px;top:14px;border-bottom-color:#FAB005}.vs .kt553.t3{left:100px;border-bottom-color:#20C997}
+.vs .kl553{position:absolute;left:70px;top:50px;width:26px;height:6px;background:#8D5524;border-radius:3px;transform:rotate(18deg)}
+.vs .kl553.x{transform:rotate(-18deg)}
+.vs .kf553{position:absolute;left:76px;top:30px;width:14px;height:22px;background:#FF922B;border-radius:50% 50% 45% 45%/70% 70% 30% 30%}
+.vs .kf553.k2{left:79px;top:38px;width:8px;height:13px;background:#FFE066}
+/* ── 553 새 줄 ── */
+/* ── R트랙 초록 파생(골격 무변경 · Lv4 R 칸 :root 값 한 줄로) ── */
+:root{--bg:#F1FBF7;--primary:#12B886;--primary-light:#E3F7EF;--secondary:#63D9B4;--border:#CDEBE0}
+/* 짚어 읽기 틀(53_B 보조에만) — 마당 한 슬 7 · 8줄(.fp5 · .fl5) = 한 단계 작게(390px) */
+.frame.fp5{gap:2px;margin:4px 0}
+.frame.fp5 .fword{font-size:17px;padding:3px 5px;min-width:26px}
+.frame.fp5 .fko{font-size:10px;min-height:12px}
+.frame.fp5 .fdot{font-size:20px}
+.strip.p5 .cel{min-height:64px}
+/* 표지 — 바닷가의 Mina 와 강아지 · 두 마당 띠 · 처음 · 일 · 끝 띠 · Lv5 사진첩 */
+.cast553{display:flex;align-items:center;gap:10px;max-width:360px;margin:6px auto;background:#fff;border:3px solid var(--border);border-radius:14px;padding:6px 10px;text-align:left}
+.cast553 .pk{flex:none;line-height:0}
+.md553{display:flex;gap:6px;justify-content:center;max-width:360px;margin:5px auto}
+.md553 i{flex:1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:var(--subtext);background:#fff;border:3px dashed var(--border);border-radius:12px;transition:all .35s}
+.md553 i b{font-family:'Jua',sans-serif;font-size:17px;font-weight:400}
+.md553 i.on{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.bme553{display:flex;gap:6px;justify-content:center;max-width:360px;margin:5px auto}
+.bme553 i{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;font-style:normal;font-family:'Jua',sans-serif;font-size:17px;color:var(--subtext);background:#fff;border:3px dashed var(--border);border-radius:12px;transition:all .35s}
+.bme553 i.on{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.bme553 i.now{box-shadow:0 0 0 4px #FFE066}
+.al553{display:flex;flex-direction:column;gap:3px;max-width:360px;margin:5px auto;background:#FFFBEA;border:2px solid #FAB005;border-radius:12px;padding:5px 8px;text-align:left;cursor:pointer}
+.al553 .ah{font-family:'Jua',sans-serif;font-weight:400;font-size:14px;color:#B07D00}
+.al553 i{font-style:normal;font-size:13px;line-height:1.3;color:var(--text)}
+.al553 i b{display:inline-block;width:18px;color:#E6A800}
+.al553.fold i{display:none}
+/* 소리 포인트 다시 보기 — R 열일곱 칸 + Lv2 ea · 여섯 칸 세 줄(.sk553) · 켜진 칸 = 이 글 낱말이 있는 칸 · 흐린 칸 = 이 글엔 없어요 · 조각 = 글자 조각(.sf553 · 단어 아님) */
+.sn553{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:360px;margin:6px auto}
+.sn553 .sk553{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;border:2px dashed var(--border);border-radius:10px;background:#fff;font-family:inherit;cursor:pointer;color:var(--subtext);padding:2px 0;opacity:.55}
+.sn553 .sk553 .sf553{font-style:normal;font-size:16px;line-height:1.1;letter-spacing:1px}
+.sn553 .sk553 small{font-size:10px}
+.sn553 .sk553.lit{opacity:1;border-style:solid;border-color:#E6A800;background:var(--yellow-light);color:#B07D00}
+.sn553 .sk553.heard{border-color:var(--green);background:var(--green-light);color:var(--green)}
+.sn553 .sk553.no{animation:shake .4s}
+.sw5w553{max-width:360px;margin:4px auto;font-size:14px;color:var(--subtext);min-height:20px}
+.sw5w553 b{color:var(--text);font-size:16px}
+/* 다시 보기 띠 자리 · 장면 카드 위 띠(펼치면 240px 스크롤) · 지문 펼친 채(53_B · 14px) · 문장 탭 표시 */
+.rc5w{width:min(370px,100%);margin:0 auto}
+.rc5w.sc553 .rc5b{max-height:240px;overflow-y:auto}
+.ptxt.p553{font-size:14px;line-height:1.34;padding:4px 10px;max-width:360px;box-sizing:border-box}
+.ptxt.p553 .ln{display:block}
+.ptxt.p553.sc553{max-height:190px;overflow-y:auto}
+.sil5 .ln.tp553{background:var(--primary-light)}
+/* 말꼬리 얼굴 칩 줄 — 따옴표 줄(누르면 그 줄 낭독 · 말꼬리 밑 칩 켜짐) */
+.tk553{display:flex;flex-direction:column;gap:6px;max-width:360px;margin:6px auto}
+.tr553{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;background:#fff;border:2px solid var(--border);border-radius:12px;padding:4px 8px;text-align:left;font-size:16px;line-height:1.3;min-height:48px;cursor:pointer;font-family:inherit;color:var(--text)}
+.tr553 .tn{flex:none;font-size:11px;color:var(--subtext);min-width:14px}
+.tr553 .tt{flex:1;min-width:0}
+.tr553 .fc43{font-size:20px;flex:none;margin:0}
+.tr553.done{border-color:var(--green);background:var(--green-light)}
+.tg553{text-decoration:none;border-bottom:2px dashed #ADB5BD;padding:0 2px;border-radius:4px;transition:all .3s}
+.tg553.on{border-bottom:2px solid #E8590C;background:#FFE8CC;color:#D9480F}
+/* 두 칸 나란히(53_2 — 같은 강아지 · 찾던 곳 → 있던 곳) — 칸마다 그 줄 낭독 · 판정 0 */
+.fl553{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-width:360px;margin:6px auto}
+.fl553 .fc553{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;border:3px solid var(--border);border-radius:14px;background:#fff;padding:4px 4px 6px;font-family:inherit;cursor:pointer;color:var(--text);line-height:1.25}
+.fl553 .fc553 .nh{font-size:12px;color:var(--subtext)}
+.fl553 .fc553 .nt{font-size:14px}
+.fl553 .fc553 .np{line-height:0;opacity:.3;transition:opacity .35s}
+.fl553 .fc553.on .np{opacity:1}
+.fl553 .fc553.on{border-color:var(--green);background:var(--green-light);animation:fl553 .5s ease-out}
+@keyframes fl553{0%{transform:rotateY(90deg)}100%{transform:none}}
+.fl553.done .fc553{box-shadow:0 0 0 3px #FFE066}
+/* 이야기 지도 정답 뒤 — 「일」 칸 위 Suddenly 카드(점선 · 말 0) */
+.su553{display:block;margin:0 auto 2px;font-style:normal;font-size:12px;line-height:1.3;color:#B07D00;border:2px dashed #FAB005;border-radius:8px;background:var(--yellow-light);padding:0 6px;width:max-content;animation:bkIn .45s ease-out}
+/* 작은 말 찾기(53_3 손활동) — 칩 바구니(누르면 노란 테) → 글 속 그 낱말 누르기 · 꽂히면 낱말 밑줄 · 다 꽂히면 연 칸 띠가 켜짐 · 진단 0 */
+.wb553{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:360px;margin:4px auto}
+.wb553 .wc553{min-height:44px;min-width:44px;border:2px solid var(--border);border-radius:12px;background:#fff;font-family:inherit;font-size:15px;color:var(--text);cursor:pointer;padding:0 8px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.wb553 .wc553 small{font-size:10px;color:var(--subtext)}
+.wb553 .wc553.sel{border-color:#FAB005;box-shadow:0 0 0 3px #FFE066}
+.wb553 .wc553.in{border-color:var(--green);background:var(--green-light);opacity:.55}
+.wt553{max-width:360px;margin:4px auto;max-height:210px;overflow-y:auto;text-align:left;background:#fff;border:2px solid var(--border);border-radius:12px;padding:4px 8px;font-size:14px;line-height:1.5;box-sizing:border-box}
+.wt553 .wl{display:block}
+.wt553 .wl>b{display:inline-block;width:18px;font-size:10px;color:var(--subtext)}
+.wt553 .ww{border:0;background:none;font-family:inherit;font-size:14px;color:var(--text);padding:1px 2px;margin:0;border-radius:4px;cursor:pointer}
+.wt553 .ww.on{background:var(--green-light);color:var(--green);border-bottom:2px solid var(--green)}
+.wt553 .ww.no{animation:shake .4s;background:#FFE3E3}
+.wk553{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-width:360px;margin:4px auto}
+.wk553 i{font-style:normal;font-size:11px;min-width:30px;text-align:center;border:2px dashed var(--border);border-radius:8px;padding:2px 3px;color:var(--subtext);transition:all .35s}
+.wk553 i.on{border-style:solid;border-color:#E6A800;background:var(--yellow-light);color:#B07D00}
+/* 역할 읽기(53_4 · 문턱 밖 · 진단 0) — 줄 띠 · 내 차례 줄 노랑 · 들려주는 줄 초록 */
+.rr553{display:flex;flex-direction:column;gap:3px;max-width:360px;margin:4px auto;text-align:left}
+.rr553 .rl553{font-size:14px;line-height:1.35;padding:3px 8px;border:2px solid var(--border);border-radius:10px;background:#fff}
+.rr553 .rl553.me{border-color:#FAB005;background:var(--yellow-light)}
+.rr553 .rl553.tts{border-color:var(--green);background:var(--green-light)}
+.rq553{max-width:360px;margin:4px auto;font-size:14px;color:var(--subtext)}
+/* 결과 — 이야기 도장 18 · R 열여덟 칸 띠 */
+.stp553{display:inline-flex;align-items:center;gap:6px;margin:6px auto;padding:4px 14px;border:3px solid var(--primary);border-radius:99px;background:var(--primary-light);color:var(--primary);font-family:'Jua',sans-serif;font-size:18px}
+.rb553{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;max-width:360px;margin:6px auto}
+.rb553 i{font-style:normal;font-size:12px;line-height:24px;text-align:center;border:2px dashed var(--border);border-radius:8px;color:var(--subtext);transition:all .35s}
+.rb553 i.on{border-style:solid;border-color:#E6A800;background:var(--yellow-light);color:#B07D00}
+.rb553 i.now{box-shadow:0 0 0 3px #FFE066}
+/* ── 이 칸 소품 — 모래 · 벤치 · 빈자리 · 물음 풍선 · 아래 화살표 · 냄새 물결 · 화살표 · 전화 울림 · 고개 젓기 · 안은 팔 · 접시 탑 · 출발 점 · 캠프 자리 상자 ── */
+.vs .sd553{position:absolute;left:0;top:46px;width:140px;height:18px;background:#FFE8A3;border-radius:8px 8px 0 0}
+.vs .bn553{position:absolute;left:44px;top:34px;width:50px;height:6px;background:#A9805B;border-radius:2px;box-shadow:0 -9px 0 -1px #C69C6D}
+.vs .bn553::before,.vs .bn553::after{content:'';position:absolute;top:6px;width:4px;height:12px;background:#A9805B;border-radius:1px}
+.vs .bn553::before{left:4px}
+.vs .bn553::after{right:4px}
+.vs .bn553.l{left:4px;top:40px;transform:scale(.6);transform-origin:0 0}
+.vs .bn553.o{left:88px;top:46px;transform:scale(.6);transform-origin:0 0}
+.vs .es553{position:absolute;width:24px;height:22px;border:2px dashed #868E96;border-radius:50%;box-sizing:border-box}
+.vs .es553.e4{left:50px;top:28px}
+.vs .qb553{position:absolute;left:78px;top:2px;width:26px;height:22px;border:2px solid #E8590C;border-radius:50%;background:#fff;color:#E8590C;font-size:15px;line-height:18px;text-align:center;font-weight:700;box-sizing:border-box}
+.vs .ua553{position:absolute;left:67px;top:42px;width:3px;height:10px;background:#E8590C;border-radius:2px}
+.vs .ua553::after{content:'';position:absolute;left:-4px;bottom:-6px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #E8590C}
+.vs .wv553{position:absolute;width:36px;height:18px;background:repeating-linear-gradient(90deg,transparent 0 4px,#ADB5BD 4px 6px);border-radius:50%;opacity:.9}
+.vs .wv553.w8{left:50px;top:22px}
+.vs .wv553.w9{left:40px;top:20px;width:30px}
+.vs .aw553{position:absolute;width:24px;height:3px;background:#E8590C;border-radius:2px}
+.vs .aw553::after{content:'';position:absolute;right:-7px;top:-4px;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid #E8590C}
+.vs .aw553.a9{left:36px;top:46px}
+.vs .aw553.a13{left:40px;top:50px;width:34px}
+.vs .rg553{position:absolute;left:84px;top:16px;width:14px;height:20px;border:3px solid #FA5252;border-left:0;border-radius:0 14px 14px 0;box-sizing:border-box;animation:rg553 .9s ease-in-out infinite}
+@keyframes rg553{0%,100%{opacity:.3}50%{opacity:1}}
+.vs .nh553{position:absolute;left:52px;top:6px;width:36px;height:10px;border-top:3px solid #868E96;border-radius:50%;box-sizing:border-box}
+.vs .hm553{position:absolute;left:52px;top:36px;width:32px;height:16px;border:3px solid #F59F00;border-top:0;border-radius:0 0 16px 16px;box-sizing:border-box}
+.vs .pt553{position:absolute;left:116px;top:8px;width:18px;height:40px;background:repeating-linear-gradient(#fff 0 4px,#ADB5BD 4px 6px);border-radius:3px;border:1px solid #ADB5BD;box-sizing:border-box}
+.vs .st553{position:absolute;left:30px;top:46px;width:8px;height:8px;border-radius:50%;background:#E8590C}
+.vs .cp553{position:absolute;left:0;top:0;width:140px;height:64px;transform-origin:0 0}
+.vs .cp553.r{left:60px;top:16px;transform:scale(.56)}
+.vs .cp553.rs{left:78px;top:20px;transform:scale(.44)}
+/* ── 이모지 자리(553) — Mina 네 강아지 = 🐶 + 파란 목줄 + 검은 점 ── */
+.vs .e553-dog{font-size:16px}
+.vs .e553-dog .cl553{position:absolute;left:3px;bottom:0;width:10px;height:3px;background:#1C7ED6;border-radius:2px}
+.vs .e553-dog .dt553{position:absolute;left:3px;top:3px;width:4px;height:4px;border-radius:50%;background:#212529}
+.vs .e553-dog.d1{left:62px;top:32px}
+.vs .e553-dog.d3{left:90px;top:40px;font-size:14px}
+.vs .e553-dog.d11{left:46px;top:42px;font-size:14px}
+.vs .e553-dog.d14{left:66px;top:32px;font-size:18px}
+.vs .e553-dog.od{left:52px;top:36px}
+.vs .e553-dog.du{left:62px;top:44px;font-size:14px}
+.vs .e553-dog.db{left:62px;top:24px;font-size:13px}
+.vs .e553-dog.g2{left:30px;top:42px;font-size:14px}
+.vs .e553-dog.cd{left:106px;top:22px;font-size:20px}
+.vs .e553-beach{left:96px;top:4px;font-size:26px}
+.vs .e553-mina.m1{left:30px;top:20px;font-size:24px}
+.vs .e553-bus.bs{left:6px;top:12px;font-size:38px}
+.vs .e553-ben.b2{left:72px;top:26px}
+.vs .e553-max.x2{left:100px;top:26px}
+.vs .e553-mina.m3{left:8px;top:24px}
+.vs .e553-ben.b3{left:38px;top:22px}
+.vs .e553-max.x3{left:112px;top:24px}
+.vs .e553-ball.bl{left:72px;top:34px;font-size:14px}
+.vs .e553-ball.bl4{left:98px;top:34px;font-size:14px}
+.vs .e553-mina.m5{left:44px;top:20px;font-size:26px}
+.vs .e553-ben.b6{left:14px;top:24px;transform:rotate(22deg)}
+.vs .e553-mina.m7{left:26px;top:24px}
+.vs .e553-ben.b7{left:58px;top:24px}
+.vs .e553-max.x7{left:90px;top:24px}
+.vs .e553-max.x8{left:20px;top:20px;font-size:26px}
+.vs .e553-meat.mt8,.vs .e553-cookie.mt8{left:98px;top:22px;font-size:22px}
+.vs .e553-max.x9{left:8px;top:26px;font-size:22px}
+.vs .e553-dad.fa{font-size:18px}
+.vs .e553-mom.fm{font-size:18px}
+.vs .e553-dad.f10,.vs .e553-dad.f11{left:14px;top:38px}
+.vs .e553-mom.f10,.vs .e553-mom.f11{left:110px;top:38px}
+.vs .e553-meat.mt10{left:74px;top:12px;font-size:16px}
+.vs .e553-bone.bo{left:62px;top:48px;font-size:12px}
+.vs .e553-max.x12{left:22px;top:20px;font-size:26px}
+.vs .e553-phone.ph{left:56px;top:22px;font-size:22px}
+.vs .e553-mina.m13{left:46px;top:20px}
+.vs .e553-mina.m14{left:44px;top:10px;font-size:30px}
+.vs .e553-dad.f15{left:6px;top:30px}
+.vs .e553-mom.f15{left:30px;top:30px}
+.vs .e553-max.x15{left:90px;top:28px}
+.vs .e553-meat.mt15{left:60px;top:38px;font-size:16px}
+.vs .e553-beach.oc,.vs .e553-tree.oc,.vs .e553-museum.oc{left:88px;top:6px;font-size:30px}
+.vs .e553-mina.om{left:20px;top:24px;font-size:22px}
+.vs .e553-bus.obs{left:44px;top:10px;font-size:40px}
+.vs .e553-mina.g1{left:6px;top:30px}
+.vs .e553-bus.gb{left:52px;top:8px;font-size:44px}
+.vs .e553-ben.g3{left:58px;top:18px;font-size:13px}
+.vs .e553-mina.g5{left:72px;top:18px;font-size:13px}
+.vs .e553-max.g4{left:86px;top:18px;font-size:13px}
+.vs .e553-ben.g6{left:70px;top:30px}
+.vs .e553-max.g7{left:98px;top:30px}
+.vs .e553-mina.cm{left:100px;top:6px;font-size:18px}
+.vs .e553-ben.cb{left:116px;top:30px;font-size:18px}
+.vs .e553-dad.cf{left:100px;top:6px}
+.vs .e553-mom.cf{left:116px;top:30px}
+.slide{justify-content:safe center} /*553 새 줄*/
+/*PSG553CSS-END*/
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">K-edu 영어 <span class="lv">Lv5 · 이야기 #53 · Mina 의 강아지는 어디에?</span></div>
+    <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+  </div>
+
+  <div class="seed">
+    <div class="star">★</div>
+    <div>
+      <div class="label">오늘의 씨앗</div>
+      <div class="main">강아지가 <b>갑자기</b> 없어졌어요 — Max 의 <b>코</b>가 고기 냄새를 따라가 찾았어요.</div>
+    </div>
+  </div>
+
+  <div class="board">
+    <div class="blabel">Mina 의 강아지는 어디에? — 긴 이야기 한 편 · 먼저 눈으로 읽어요 · 따옴표 줄 옆 ○ 에 물은 사람 얼굴을 그려 봐요</div>
+    <div class="textrow">
+      <div class="tx"><div class="who">앞 마당 · 1~7번 줄</div><div class="gs"><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-tobeach still" data-vs="tobeach" style="transform:scale(0.22)"><b class="sd553"></b><i class="pr e553-beach bc">🏖️</i><i class="pr e553-mina m1">👧</i><i class="pr e553-dog d1">🐶<b class="cl553"></b><b class="dt553"></b></i></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-busgo still" data-vs="busgo" style="transform:scale(0.22)"><i class="pr e553-bus bs">🚌</i><i class="pr e553-ben b2">🧒</i><i class="pr e553-max x2">👦</i></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-playball still" data-vs="playball" style="transform:scale(0.22)"><b class="sd553"></b><i class="pr e553-mina m3">👧</i><i class="pr e553-ben b3">🧒</i><i class="pr e553-max x3">👦</i><i class="pr e553-ball bl">⚽</i><i class="pr e553-dog d3">🐶<b class="cl553"></b><b class="dt553"></b></i></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-dogaway still" data-vs="dogaway" style="transform:scale(0.22)"><b class="sd553"></b><i class="pr e553-ball bl4">⚽</i><b class="es553 e4"></b></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-askwhere still" data-vs="askwhere" style="transform:scale(0.22)"><b class="sd553"></b><i class="pr e553-mina m5">👧</i><b class="qb553">?</b></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-lookbench still" data-vs="lookbench" style="transform:scale(0.22)"><b class="bn553"></b><b class="ua553"></b><i class="pr e553-ben b6">🧒</i></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-nodog still" data-vs="nodog" style="transform:scale(0.22)"><b class="sd553"></b><i class="pr e553-mina m7">👧</i><i class="pr e553-ben b7">🧒</i><i class="pr e553-max x7">👦</i><b class="nh553"></b></span></span></span></div><span class="ln"><b>1</b>One day, Mina took her dog to the beach.</span><span class="ln"><b>2</b>Ben and Max went there by bus.</span><span class="ln"><b>3</b>They played ball on the sand.</span><span class="ln"><b>4</b>Suddenly, the dog was not there!</span><span class="ln"><b>5</b><i class="fx"></i>"Where did my dog go?" asked Mina.</span><span class="ln"><b>6</b>Ben looked under the bench.</span><span class="ln"><b>7</b>They didn't find the dog.</span></div>
+      <div class="tx"><div class="who">뒤 마당 · 8~15번 줄</div><div class="gs"><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-smell still" data-vs="smell" style="transform:scale(0.22)"><i class="pr e553-max x8">👦</i><b class="wv553 w8"></b><i class="pr e553-meat mt8">🥩</i></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-follow still" data-vs="follow" style="transform:scale(0.22)"><b class="cp553 r"><b class="kt553 t1"></b><b class="kt553 t2"></b><b class="kt553 t3"></b><b class="kl553"></b><b class="kl553 x"></b><b class="kf553"></b><b class="kf553 k2"></b></b><b class="wv553 w9"></b><i class="pr e553-max x9">👦</i><b class="aw553 a9"></b></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-cookfam still" data-vs="cookfam" style="transform:scale(0.22)"><b class="cp553"><b class="kt553 t1"></b><b class="kt553 t2"></b><b class="kt553 t3"></b><b class="kl553"></b><b class="kl553 x"></b><b class="kf553"></b><b class="kf553 k2"></b></b><i class="pr e553-dad fa f10">👨</i><i class="pr e553-mom fm f10">👩</i><i class="pr e553-meat mt10">🥩</i></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-dogfam still" data-vs="dogfam" style="transform:scale(0.22)"><b class="cp553"><b class="kt553 t1"></b><b class="kt553 t2"></b><b class="kt553 t3"></b><b class="kl553"></b><b class="kl553 x"></b><b class="kf553"></b><b class="kf553 k2"></b></b><i class="pr e553-dad fa f11">👨</i><i class="pr e553-mom fm f11">👩</i><i class="pr e553-dog d11">🐶<b class="cl553"></b><b class="dt553"></b></i><i class="pr e553-bone bo">🦴</i></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-callmb still" data-vs="callmb" style="transform:scale(0.22)"><i class="pr e553-max x12">👦</i><i class="pr e553-phone ph">📞</i><b class="rg553"></b></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-runcamp still" data-vs="runcamp" style="transform:scale(0.22)"><b class="bn553 l"></b><b class="st553"></b><b class="aw553 a13"></b><b class="cp553 rs"><b class="kt553 t1"></b><b class="kt553 t2"></b><b class="kt553 t3"></b><b class="kl553"></b><b class="kl553 x"></b><b class="kf553"></b><b class="kf553 k2"></b></b><i class="pr e553-mina m13">👧</i></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-hugdog still" data-vs="hugdog" style="transform:scale(0.22)"><i class="pr e553-mina m14">👧</i><i class="pr e553-dog d14">🐶<b class="cl553"></b><b class="dt553"></b></i><b class="hm553"></b></span></span></span><span class="pk0"><span class="vz" style="width:31px;height:14px"><span class="vs v553-eatmeat still" data-vs="eatmeat" style="transform:scale(0.22)"><i class="pr e553-dad fa f15">👨</i><i class="pr e553-mom fm f15">👩</i><i class="pr e553-max x15">👦</i><i class="pr e553-meat mt15">🥩</i><b class="pt553"></b></span></span></span></div><span class="ln"><b>8</b>Then Max smelled some meat.</span><span class="ln"><b>9</b>He followed his nose into a camp.</span><span class="ln"><b>10</b>A family cooked meat there.</span><span class="ln"><b>11</b>Mina's dog was with them!</span><span class="ln"><b>12</b>Max called Mina and Ben.</span><span class="ln"><b>13</b>Mina ran from the bench to the camp.</span><span class="ln"><b>14</b>She hugged her small dog.</span><span class="ln"><b>15</b>Max ate meat with the family!</span></div>
+    </div>
+    <div class="bm3"><span><b>처음</b> 1~3번 줄</span><span><b>일</b> 4~11번 줄</span><span><b>끝</b> 12~15번 줄</span></div>
+  </div>
+
+  <h2 class="q"><span class="n">1</span> 장면 그림에 <b>1 · 2 · 3 · 4 · 5</b> 번호를 써요 <span class="sub">먼저 일어난 장면부터</span></h2>
+  <div class="sc5w"><span class="si5"><b>㉠</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v553-follow still" data-vs="follow" style="transform:scale(0.42)"><b class="cp553 r"><b class="kt553 t1"></b><b class="kt553 t2"></b><b class="kt553 t3"></b><b class="kl553"></b><b class="kl553 x"></b><b class="kf553"></b><b class="kf553 k2"></b></b><b class="wv553 w9"></b><i class="pr e553-max x9">👦</i><b class="aw553 a9"></b></span></span></span><i class="nb"></i></span><span class="si5"><b>㉡</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v553-playball still" data-vs="playball" style="transform:scale(0.42)"><b class="sd553"></b><i class="pr e553-mina m3">👧</i><i class="pr e553-ben b3">🧒</i><i class="pr e553-max x3">👦</i><i class="pr e553-ball bl">⚽</i><i class="pr e553-dog d3">🐶<b class="cl553"></b><b class="dt553"></b></i></span></span></span><i class="nb"></i></span><span class="si5"><b>㉢</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v553-hugdog still" data-vs="hugdog" style="transform:scale(0.42)"><i class="pr e553-mina m14">👧</i><i class="pr e553-dog d14">🐶<b class="cl553"></b><b class="dt553"></b></i><b class="hm553"></b></span></span></span><i class="nb"></i></span><span class="si5"><b>㉣</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v553-lookbench still" data-vs="lookbench" style="transform:scale(0.42)"><b class="bn553"></b><b class="ua553"></b><i class="pr e553-ben b6">🧒</i></span></span></span><i class="nb"></i></span><span class="si5"><b>㉤</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v553-smell still" data-vs="smell" style="transform:scale(0.42)"><i class="pr e553-max x8">👦</i><b class="wv553 w8"></b><i class="pr e553-meat mt8">🥩</i></span></span></span><i class="nb"></i></span></div>
+
+  <div class="row2">
+    <div class="feel">
+      <h2 class="q" style="margin-top:0"><span class="n">2</span> <b>처음 · 일 · 끝</b> 칸에 그림 기호를 써요</h2>
+      <div class="mp3"><div class="mpp"><span class="mi3"><b>가</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v553-hugdog still" data-vs="hugdog" style="transform:scale(0.42)"><i class="pr e553-mina m14">👧</i><i class="pr e553-dog d14">🐶<b class="cl553"></b><b class="dt553"></b></i><b class="hm553"></b></span></span></span></span><span class="mi3"><b>나</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v553-tobeach still" data-vs="tobeach" style="transform:scale(0.42)"><b class="sd553"></b><i class="pr e553-beach bc">🏖️</i><i class="pr e553-mina m1">👧</i><i class="pr e553-dog d1">🐶<b class="cl553"></b><b class="dt553"></b></i></span></span></span></span><span class="mi3"><b>다</b><span class="pk0"><span class="vz" style="width:59px;height:27px"><span class="vs v553-dogaway still" data-vs="dogaway" style="transform:scale(0.42)"><b class="sd553"></b><i class="pr e553-ball bl4">⚽</i><b class="es553 e4"></b></span></span></span></span></div><div class="mpb"><span><b>처음</b><i class="nb"></i></span><span><b>일</b><i class="nb"></i></span><span><b>끝</b><i class="nb"></i></span></div></div>
+    </div>
+    <div class="mine">
+      <h2 class="q" style="margin-top:0"><span class="n">3</span> <b>누가</b> 했나요? — 얼굴과 선으로 이어요</h2>
+      <div class="wh553"><div class="pl"><span class="pq"><b>1</b>물은 사람 <small>(5번 줄)</small><em class="dt"></em></span><span class="pq"><b>2</b>벤치 아래를 본 사람 <small>(6번 줄)</small><em class="dt"></em></span><span class="pq"><b>3</b>냄새를 맡은 사람 <small>(8번 줄)</small><em class="dt"></em></span><span class="pq"><b>4</b>전화한 사람 <small>(12번 줄)</small><em class="dt"></em></span></div><div class="pp"><span class="pa"><em class="dt"></em><b>가</b><i class="fe">👧</i>Mina</span><span class="pa"><em class="dt"></em><b>나</b><i class="fe">🧒</i>Ben</span><span class="pa"><em class="dt"></em><b>다</b><i class="fe">👦</i>Max</span></div></div>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="feel">
+      <h2 class="q" style="margin-top:0"><span class="n">4</span> <b>He</b> 는 누구? <b>them</b> 은 누구? — 선으로 이어요</h2>
+      <div class="ht553"><div class="pl"><span class="pq"><b>1</b>He <small>(9번 줄)</small><em class="dt"></em></span><span class="pq"><b>2</b>them <small>(11번 줄)</small><em class="dt"></em></span></div><div class="pp"><span class="pa"><em class="dt"></em><b>가</b>the family</span><span class="pa"><em class="dt"></em><b>나</b>Max</span></div></div>
+    </div>
+    <div class="mine">
+      <h2 class="q" style="margin-top:0"><span class="n">5</span> <b>내 강아지(또는 내 물건)를 찾은 날</b> <span class="sub">상자 보고 골라 옮겨 써요</span></h2>
+      <div class="line">One day, I <span></span>.</div>
+      <div class="line">Suddenly, <span></span>!</div>
+      <div class="line">I found <span></span>.</div>
+      <div class="ex">보기 — went to the beach · took my dog to the park / my dog was not there · my bag was not there / my dog · my bag</div>
+    </div>
+  </div>
+
+  <div class="recap">★ 강아지를 찾은 건 Max 의 <b>코</b> — Lv5 이야기 열여덟 칸을 다 읽었어요</div>
+
+  <div class="parent">
+    <b>학습 안내</b> · 열다섯 문장 <b>「Mina 의 강아지는 어디에?」</b> 한 편입니다. <b>Lv5 마지막 이야기</b>예요 — Lv5 에서 배운 작은 말 열한 개, 지난 일, 물음이 이 한 편에 다 들어 있어요. 글을 <b>먼저 눈으로</b> 읽어요 — 소리는 아이가 원할 때만 들려주세요.
+    지난 이야기 <b>「Max가 사라졌다!」</b> 와 무엇이 같고 무엇이 다른지 이야기해 보세요 — 그때는 Max 가 쿠키 냄새를 따라가 사라졌고, 오늘은 고기 냄새로 강아지를 찾았어요(<b>같은 코</b>). 받아쓰기 금지 — ⑤ 는 상자를 보고 옮겨 쓰는 칸이에요.
+    정답 — ① ㉠ 4 · ㉡ 1 · ㉢ 5 · ㉣ 2 · ㉤ 3 / ② 처음 나 · 일 다 · 끝 가 / ③ 1-가 · 2-나 · 3-다 · 4-다 / ④ 1-나 · 2-가 / ⑤ 정답 없음.
+  </div>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
