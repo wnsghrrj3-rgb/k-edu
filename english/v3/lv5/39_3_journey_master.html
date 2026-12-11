@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<!-- ════════════════════════════════════════
+     K-edu 영어 v3 양산 · Lv5 #39-3 서사동사⑤ 떠나고 돌아오는 동사 「숙달」 오고 가는 판 · 가는 모양 판 열 단어 「숙달」
+     베이스: lv5/28_3 (Lv5 #28 V판형 숙달 · 게이트② · 섞어 6 = vocab 5 + grammar.past 1 · 칩 조립 · 다른 칩 튕김) → ★짝 카드 슬 0(통째로 짝 0 — 펼침 결정) · 「이야기 길 잇기」(길 띠 다섯 자리 · [누가][동사][곳])
+     펼침 원천: handoff kedu/english/v3/lv5/39_verbs5_journey.md
+     ════════════════════════════════════════ -->
+
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>K-edu | 영어 Lv5 — 이야기 동사 5 떠나고 돌아오기 10단어 이야기 길 잇기 · 섞어 고르기 · 지난 일 (39-3 숙달)</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   골격 = 골든 불변 / 옷 = P트랙 파랑 #1565C0
+   두 글자 한 소리(이중자음) 블록은 자음이므로 파랑 유지 — 모음만 주황
+   ============================================================ */
+:root{
+  --bg:#F0F6FE; --card:#fff;
+  --primary:#1565C0; --primary-light:#E3EEFC; --secondary:#5B8DEF;
+  --vowel:#FF8A3D; --vowel-light:#FFF1E6;
+  --green:#4CAF50; --green-light:#E8F5E9; --red:#F44336; --red-light:#FFEBEE;
+  --yellow:#FFC107; --yellow-light:#FFF8E1;
+  --text:#333; --subtext:#888; --border:#D7E4F7;
+  --shadow:0 4px 16px rgba(0,0,0,.08); --radius:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Jua',sans-serif;background:var(--bg);color:var(--text);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);flex-shrink:0;gap:8px}
+.back{font-size:18px;color:var(--subtext);text-decoration:none}
+.progress-wrap{display:flex;align-items:center;gap:8px;flex:1;margin:0 4px}
+.progress-bar{flex:1;height:10px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:99px;transition:width .5s}
+.page-info{font-size:16px;color:var(--subtext);white-space:nowrap}
+.score-badge{background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:3px 12px;font-size:18px;color:#e6a800}
+.kedu-logo{display:flex;align-items:center;gap:4px;background:var(--primary);color:#fff;border-radius:99px;padding:4px 10px;font-size:14px}
+.kedu-logo .logo-circle{width:20px;height:20px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:12px}
+.slides{flex:1;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:14px 18px;opacity:0;transform:translateX(60px);transition:all .4s cubic-bezier(.4,0,.2,1);pointer-events:none;overflow-y:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-60px)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;width:100%;max-width:560px;text-align:center}
+.slide-title{font-size:21px;color:var(--subtext);margin-bottom:8px}
+.badge{display:inline-block;background:var(--primary-light);color:var(--primary);border-radius:99px;padding:4px 14px;font-size:17px;margin-bottom:8px}
+.concept-text{font-size:24px;line-height:1.6;margin:8px 0}
+.highlight{color:var(--primary)}
+/* 표지 */
+.today-label{font-size:22px;color:var(--secondary);letter-spacing:.5px;margin:18px 0 18px}
+.today-en{font-size:42px;color:var(--primary);font-weight:bold;line-height:1.3;margin:8px 0}
+.today-ko{font-size:26px;color:#2B925E;line-height:1.4;margin:14px 0 18px}
+/* 형광 강조 */
+.hl{background:linear-gradient(transparent 58%,#FFE680 58%);background-repeat:no-repeat;background-size:0% 100%;transition:background-size .55s cubic-bezier(.4,0,.2,1) .15s;padding:0 3px;font-weight:bold;color:var(--text)}
+.slide.lit .hl{background-size:100% 100%}
+/* 탭 단계 등장 */
+.step{opacity:0;transform:translateY(34px) scale(.82);transition:opacity .26s ease,transform .42s cubic-bezier(.34,1.6,.5,1);pointer-events:none}
+.step.in{opacity:1;transform:none;pointer-events:auto}
+.concept-big{font-size:30px;line-height:1.5;margin:10px 0}
+@keyframes tapBlink{0%,100%{opacity:.4}50%{opacity:1}}
+.hl-slot{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:8px;padding:1px 8px;color:#e6a800}
+.kay-says{display:flex;align-items:center;gap:12px;background:var(--primary-light);border-radius:16px;padding:12px 16px;margin:10px 0;text-align:left}
+.kay-icon{font-size:30px;flex-shrink:0}
+.kay-text{font-size:21px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+/* 소리 블록 — 파닉스 심장 */
+.sblocks{display:flex;gap:12px;justify-content:center;align-items:center;margin:14px 0;transition:gap .5s cubic-bezier(.4,0,.2,1);flex-wrap:wrap}
+.sblocks.merged{gap:2px}
+.sblock{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:12px 18px;font-size:40px;line-height:1;cursor:pointer;box-shadow:0 4px 0 rgba(21,101,192,.25);transition:transform .12s,box-shadow .3s;position:relative}
+.sblock .sko{font-size:14px;color:var(--subtext)}
+.sblock.vowel{border-color:var(--vowel);color:var(--vowel);box-shadow:0 4px 0 rgba(255,138,61,.3)}
+.sblock:active{transform:scale(.94)}
+.sblock.singing{transform:scale(1.15);box-shadow:0 0 0 5px var(--yellow-light),0 4px 0 rgba(21,101,192,.25)}
+.sblock.isnew::after{content:'NEW';position:absolute;top:-10px;right:-6px;background:var(--red);color:#fff;font-size:11px;padding:1px 6px;border-radius:99px}
+.sblock.used{opacity:.25;pointer-events:none}
+.sblock.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+/* 소리 슬롯 */
+.sslots{display:flex;gap:10px;justify-content:center;align-items:center;margin:14px 0;flex-wrap:wrap}
+.sslot{min-width:72px;height:70px;border:3px dashed #A8C4EA;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#A8C4EA;background:#F8FBFF;padding:0 10px;transition:all .3s}
+.sslot.filled{border-style:solid;border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.sslot.filled.vslot{border-color:var(--vowel);color:var(--vowel);background:var(--vowel-light)}
+.sslot.swap{animation:swapPop .5s ease}
+@keyframes swapPop{0%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.1);background:var(--yellow-light);border-color:var(--yellow)}100%{transform:translateY(0)}}
+.word-done{font-size:34px;color:var(--primary);margin:8px 0}
+.mean{font-size:20px;color:var(--subtext)}
+.pic{font-size:80px;margin:6px 0;line-height:1}
+@keyframes popIn{0%{transform:scale(0) rotate(-15deg)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+/* 합치기 다이어그램 */
+.blend-map{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;flex-wrap:wrap}
+.bm-piece{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:12px;padding:6px 14px;font-size:28px}
+.bm-piece.v{border-color:var(--vowel);color:var(--vowel)}
+.bm-arrow{font-size:26px;color:#e6a800;font-weight:bold}
+.bm-word{background:var(--yellow-light);border:3px solid var(--yellow);color:#e6a800;border-radius:12px;padding:6px 16px;font-size:30px;font-weight:bold}
+/* 문제 */
+.question-label{display:inline-flex;gap:6px;background:var(--primary);color:#fff;border-radius:99px;padding:5px 16px;font-size:17px;margin-bottom:8px}
+.stars{color:#FCD34D}
+.question-text{font-size:23px;margin:6px 0 12px;line-height:1.5}
+.choices{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}
+.choice-btn{background:#fff;border:3px solid var(--border);border-radius:16px;padding:12px 22px;font-family:'Jua',sans-serif;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06);color:var(--text)}
+.choice-btn .ko{display:block;font-size:14px;color:var(--subtext)}
+.choice-btn.big{font-size:40px;padding:10px 22px}
+.choice-btn.correct{background:var(--green-light);border-color:var(--green);animation:cpop .4s}
+@keyframes cpop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+.choice-btn.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.listen-btn{background:var(--primary-light);border:2px solid var(--primary);border-radius:12px;padding:8px 22px;font-family:'Jua',sans-serif;font-size:22px;cursor:pointer;color:var(--primary);margin:4px 0 8px}
+.feedback{font-size:19px;margin-top:10px;min-height:34px;border-radius:12px;padding:5px 12px;line-height:1.5}
+.feedback.ok{color:var(--green);background:var(--green-light)}
+.feedback.err{color:var(--red);background:var(--red-light)}
+.combo-toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) scale(0);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:6px 20px;font-size:22px;color:#e6a800;z-index:99;transition:transform .3s}
+.combo-toast.show{transform:translateX(-50%) scale(1)}
+.result-emoji{font-size:76px;margin:8px 0;animation:bounce 1s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.result-score{font-size:30px;color:#e6a800;margin:6px 0}
+.result-stars{font-size:34px;margin:4px 0}
+.nav{display:flex;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 8px rgba(0,0,0,.06);flex-shrink:0;gap:10px}
+.nav-btn{flex:1;max-width:200px;background:var(--primary);color:#fff;border:none;border-radius:14px;padding:13px 0;font-family:'Jua',sans-serif;font-size:20px;cursor:pointer}
+.nav-btn:disabled{opacity:.3}
+.hint{font-size:16px;color:var(--subtext);margin-top:6px}
+/* ── V트랙 주황 파생 ── */
+:root{
+  --bg:#FFF6EF;
+  --primary:#FF8A3D; --primary-light:#FFF0E4; --secondary:#FFB27A;
+  --border:#F7DFCB;
+}
+/*ACT-BEGIN — 동작 도형 8종 공통 규격. 4파일 문자 단위 동일(하네스 A3).
+  ★#7 판정: 8동작을 전부 「같은 사람 도형 + 움직임만 다름」으로 세운다.
+    이모지를 섞으면 선택지에서 「이모지냐 도형이냐」가 그 자체로 단서가 된다
+    (#5 「도형이 정답 단서가 되지 않게」 원칙). 그리고 🛑 은 표지판이지 동작이 아니다.
+    동사의 뜻은 「사람이 무엇을 하는가」라 사람 그림만이 정직한 근거다.
+  마크업은 8종이 완전히 같다 — 클래스 a-xxx 하나만 바뀐다. */
+.aw{display:inline-block;line-height:0;vertical-align:middle}
+.act{position:relative;display:inline-block;width:46px;height:52px;vertical-align:middle}
+.act b{position:absolute;display:block;background:#E8823C;border-radius:3px}
+.act .hd{left:15px;top:0;width:16px;height:16px;border-radius:50%}
+.act .bd{left:21px;top:16px;width:5px;height:20px}
+.act .aL{left:8px;top:19px;width:14px;height:5px;transform-origin:right center}
+.act .aR{left:24px;top:19px;width:14px;height:5px;transform-origin:left center}
+.act .lL{left:14px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .lR{left:27px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .ob{left:36px;top:16px;width:11px;height:11px;border-radius:50%;background:#3C7FE8}
+.act .sh{left:11px;top:50px;width:24px;height:5px;border-radius:50%;background:rgba(0,0,0,.15)}
+.act .wv{left:-3px;top:44px;width:52px;height:0;background:none;border-top:3px dotted #3C7FE8;border-radius:0}
+.act .sp{left:36px;top:2px;width:13px;height:13px;background:none;color:#E8A93C;font-size:14px;line-height:13px;text-align:center;font-weight:700}
+/* 부품 표시 — 그 동작에 필요한 것만 나온다(장식 0) */
+.act .ob,.act .wv,.act .sp{display:none}
+.act.a-drop .ob,.act.a-grab .ob{display:block}
+.act.a-swim .wv{display:block}
+.act.a-clap .sp,.act.a-snap .sp,.act.a-spin .sp{display:block}
+.act.a-clap .sp::after{content:'✦'}
+.act.a-snap .sp::after{content:'✦'}
+.act.a-spin .sp::after{content:'↻'}
+/* ── stop : 걸어오다 손을 들고 「딱」 멈춘다 ── */
+.act.a-stop .aR{animation:aStopArm 2.2s infinite}
+.act.a-stop .aR::after{content:'';position:absolute;right:-7px;top:-4px;width:10px;height:13px;background:#E8823C;border-radius:3px}
+.act.a-stop .lL{animation:aStopLegL 2.2s infinite}
+.act.a-stop .lR{animation:aStopLegR 2.2s infinite}
+@keyframes aStopArm{0%,42%{transform:rotate(0)}54%,100%{transform:rotate(-74deg)}}
+@keyframes aStopLegL{0%{transform:rotate(15deg)}21%{transform:rotate(-15deg)}42%{transform:rotate(15deg)}54%,100%{transform:rotate(0)}}
+@keyframes aStopLegR{0%{transform:rotate(-15deg)}21%{transform:rotate(15deg)}42%{transform:rotate(-15deg)}54%,100%{transform:rotate(0)}}
+/* ── swim : 두 팔이 번갈아 크게 돌고 물결이 흐른다 ── */
+.act.a-swim .aL{animation:aSwimArm 1s linear infinite}
+.act.a-swim .aR{animation:aSwimArm 1s linear infinite -.5s}
+.act.a-swim .wv{animation:aSwimWave 1.2s linear infinite}
+@keyframes aSwimArm{0%{transform:rotate(0)}100%{transform:rotate(-360deg)}}
+@keyframes aSwimWave{0%{transform:translateX(-9px)}100%{transform:translateX(0)}}
+/* ── clap : 두 손이 가운데서 만난다(두 손 — snap 과 갈리는 자리) ── */
+.act.a-clap .aL{animation:aClapL .52s ease-in-out infinite}
+.act.a-clap .aR{animation:aClapR .52s ease-in-out infinite}
+.act.a-clap .sp{left:17px;top:14px;animation:aSpark .52s ease-out infinite}
+@keyframes aClapL{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+@keyframes aClapR{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@keyframes aSpark{0%,38%{opacity:0;transform:scale(.4)}54%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5)}}
+/* ── snap : 한 손만 위로 올려 「딱」 튕긴다(한 손 — clap 과 갈리는 자리) ── */
+.act.a-snap .aR{animation:aSnapArm .95s ease-in-out infinite}
+.act.a-snap .sp{left:37px;top:0;animation:aSnapSpark .95s ease-out infinite}
+@keyframes aSnapArm{0%,56%{transform:rotate(-56deg)}64%{transform:rotate(-74deg)}72%,100%{transform:rotate(-56deg)}}
+@keyframes aSnapSpark{0%,56%{opacity:0;transform:scale(.4)}66%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
+/* ── drop : 들고 있던 것이 손에서 「간다」(grab 의 반대 방향) ── */
+.act.a-drop .aR{transform:rotate(-12deg)}
+.act.a-drop .ob{animation:aDropOb 1.7s ease-in infinite}
+@keyframes aDropOb{0%,14%{transform:translateY(0);opacity:1}68%{transform:translateY(29px)}78%{transform:translateY(22px)}88%{transform:translateY(29px);opacity:1}100%{transform:translateY(29px);opacity:0}}
+/* ── grab : 팔이 뻗어 나가 붙잡아 「온다」(drop 의 반대 방향) ── */
+.act.a-grab .aR{animation:aGrabArm 1.7s ease-in-out infinite}
+.act.a-grab .ob{animation:aGrabOb 1.7s ease-in-out infinite}
+@keyframes aGrabArm{0%,18%{transform:scaleX(1)}44%{transform:scaleX(1.5)}72%,100%{transform:scaleX(1)}}
+@keyframes aGrabOb{0%,44%{transform:translateX(15px)}72%,100%{transform:translateX(0)}}
+/* ── spin : 몸 전체가 빙글 돈다 ── */
+.act.a-spin{animation:aSpinBody 1.5s linear infinite}
+@keyframes aSpinBody{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+/* ── jump : 몸이 뜨고 그림자가 작아진다 ── */
+.act.a-jump{animation:aJumpBody 1s ease-in-out infinite}
+.act.a-jump .sh{animation:aJumpSh 1s ease-in-out infinite}
+.act.a-jump .aL{transform:rotate(-42deg)}
+.act.a-jump .aR{transform:rotate(42deg)}
+@keyframes aJumpBody{0%,100%{transform:translateY(0)}46%{transform:translateY(-17px)}}
+@keyframes aJumpSh{0%,100%{transform:scaleX(1);opacity:1}46%{transform:scaleX(.55);opacity:.35}}
+/*ACT-END*/
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*PH5CSS-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(낱말 그림 아님 · Lv5 규약 §4-9 · §9 ⑧). Lv5 공통(blocks/PH5CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  ★같은 표지 = 같은 그림 — 장면 안 자리(.vs .ph5) = Lv4 #44 끝 사진 .vs .ph444 선언 문자 그대로(값 · 차례) · 이름만 ph5(Lv4 #44 · #45 산출물은 손대지 않는다).
+  ★흐름 안 판(.ph5f — 덱 카드 · 말풍선 옆 · 보기 칸 · 세 칸 판 「지난 일」 칸) = 같은 바탕·테두리·그림자·기울기·바램(sepia) · 자리만 흐름 안.
+  ★쓰는 곳: V 뒷면 -ed 1자리 장면 · #1 · #2 숙달 말풍선 장면 · #3 끝 줄 그림 · #4 덱 「지난 일」 카드 · 분류 상자. 움직임 0(멈춘 장면 — 안의 움직임도 끔). */
+.vs .ph5{position:absolute;left:12px;top:3px;width:116px;height:56px;display:block;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.vs .ph5 *{animation:none!important}
+.ph5f{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;min-width:64px;min-height:48px;padding:4px 8px;line-height:1;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.ph5f *{animation:none!important}
+/*PH5CSS-END*/
+/*VB539CSS-BEGIN — Lv5 #39 서사동사⑤ 떠나고 돌아오는 동사 그림 · 뒷면 장면 · 이야기의 길 · 두 판 · 이야기 길 잇기 · 카드 테두리 · 4파일 + 활동지 문자 단위 동일(sync_blocks.py 주입, 하네스 A4 · W).
+  ★그림 = .vs 상자(Lv3 #1 그림 상자 .vs · .me · .fg · .pr · .still 그대로) — 새 자세 하나(arr539)는 ACT 10부품 그대로, 클래스 a-xxx539 만 더한다(Lv3 #1 · Lv5 #7 · #17 · #28 방식 · 539 꼬리 = 병렬 Lv5 칸과 겹침 0).
+  ★소환 그림 = 원 칸 줄 — walk = Lv3 #27 그림 줄(.gd27 · v27-walk — a-walk 는 Lv3 #1 그림 상자 블록) · carry = Lv4 #1 그림 줄(a-carry 넷 · v401-carry 셋 · keyframes)
+    · follow = Lv5 #1 그림 줄 값 그대로 · 이름만 539(앞 Lv5 칸 이름 0) · stay 의 손 흔들기 = Lv2 #32 wave 자세 줄 그대로.
+  ★arrive ↔ leave = 같은 사람 · 다른 기준(깃발에 닿음 / 집에서 멀어짐) · return ↔ stay = 한 바퀴 점선 / 발밑 동그라미(정답 암시 0 — 모두 같은 상자 · 같은 크기).
+  ★이름표 .nm539 = Lv4 #31 이름표 값(이름만) · 꼬리 칸 .vt539 = Lv4 #31 꼬리 칸 값(주황) · we34 = Lv3 #34 줄(Lv5 #7 · #17 · #28 과 같은 세 줄).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(.still 에서 그대로 — 활동지 · 판 찾기 전). 애니메이션은 거기로 「가는」 길. ★카드 테두리 = 하는 일 둥근(Lv4 #14 둥근 값).
+  ★390px — 길 · 판 · 칩 최대 360px · 누름 자리 44px↑ · 맨 끝 .slide safe center(Lv4 #45 줄 — 긴 슬 위 잘림 막기). */
+.nm539{display:inline-flex;align-items:center;gap:2px;font-size:14px;line-height:1.3;font-style:normal;background:#fff;border:2px solid #FF8A3D;color:#FF8A3D;border-radius:8px;padding:0 6px;font-family:'Jua',sans-serif}
+.nm539 .dd539{font-size:16px;font-style:normal}
+.vs .nm539{position:absolute;left:2px;top:2px;font-size:11px;padding:0 4px}
+.vs .nm539 .dd539{font-size:13px}
+.vs .nm539.r{left:auto;right:2px}
+.vt539{text-decoration:none;display:inline-block;background:#FFD8A8;color:#D9480F;border-radius:6px;padding:0 3px;margin-left:1px}
+.vs .we34{position:absolute;left:0;top:28px;display:inline-flex;align-items:center;gap:1px;padding:2px 3px;border-radius:9px;background:#FFF3BF;border:2px solid #F0C419;font-style:normal;line-height:1}
+.vs .we34 .me{position:static;width:20px;height:20px;font-size:9px}
+.vs .we34 .wh{font-size:16px;font-style:normal;line-height:1}
+/* ── walk = Lv3 #27 그림 줄(바닥 점선 · 걷기) ── */
+.vs .gd27{position:absolute;display:block;left:6px;top:58px;width:128px;height:0;border-top:2px dotted #A1887F}
+.v27-walk .fg{left:54px}
+/* ── carry = Lv4 #1 그림 줄(📦 안고 걷기) ── */
+.act.a-carry .aL{transform:rotate(195deg)}
+.act.a-carry .aR{transform:rotate(15deg)}
+.act.a-carry .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-carry .lR{animation:vLegR .6s ease-in-out infinite}
+.v401-carry .fg{left:30px}
+.v401-carry .pr{left:54px;top:28px;font-size:18px}
+.v401-carry .aw,.v401-carry .pr{animation:v401Walk 1.2s ease-in-out infinite alternate}
+@keyframes v401Walk{from{transform:translateX(-6px)}to{transform:translateX(8px)}}
+/* ── follow = Lv5 #1 그림 줄 값 그대로(앞뒤 두 사람 + 점선 발자국 · 이름만 539) ── */
+.vs .ft539{position:absolute;display:block;height:6px;background:radial-gradient(ellipse 3px 2px,#ADB5BD 90%,transparent 100%) 0 0/12px 6px repeat-x}
+.v539-follow .fg{left:62px}
+.v539-follow .fg.f2{left:20px}
+.v539-follow .ft539{left:2px;top:58px;width:84px;animation:v539Step 1.2s linear infinite}
+@keyframes v539Step{from{background-position:0 0}to{background-position:12px 0}}
+/* ── stay 의 손 흔들기 = Lv2 #32 wave 자세 줄 그대로 ── */
+.act.a-wave .aR{animation:aWaveArm .8s ease-in-out infinite}
+.act.a-wave .aR::after{content:'';position:absolute;right:-6px;top:-3px;width:8px;height:11px;background:#E8823C;border-radius:4px}
+.act.a-wave .aL{transform:rotate(-70deg)}
+@keyframes aWaveArm{0%,100%{transform:rotate(-62deg)}50%{transform:rotate(-118deg)}}
+/* ── 새 자세 하나(539) — 닿아서 두 팔 번쩍 ── */
+.act.a-arr539 .aL{transform:rotate(40deg)}
+.act.a-arr539 .aR{transform:rotate(-40deg)}
+/* ── 소품 · 새 그림 일곱의 부품 ── */
+.vs .hs539{position:absolute;left:4px;top:26px;width:40px;height:30px;box-sizing:border-box;background:#FFF4E6;border:2.5px solid #D9480F;border-radius:2px}
+.vs .hs539::before{content:'';position:absolute;left:-7px;top:-21px;width:0;height:0;border-left:24px solid transparent;border-right:24px solid transparent;border-bottom:19px solid #E8590C}
+.vs .hs539::after{content:'';position:absolute;left:12px;bottom:0;width:11px;height:15px;background:#8B5E34;border-radius:5px 5px 0 0}
+.vs .ar539{position:absolute;display:block;height:3px;background:#1C7ED6;border-radius:2px}
+.vs .ar539::after{content:'';position:absolute;right:-8px;top:-5px;border-left:9px solid #1C7ED6;border-top:6.5px solid transparent;border-bottom:6.5px solid transparent}
+.vs .dl539{position:absolute;display:block;left:4px;top:58px;width:92px;height:0;border-top:3px dashed #ADB5BD}
+.vs .fl539{position:absolute;left:106px;top:8px;width:3px;height:50px;background:#495057;border-radius:2px}
+.vs .fl539::before{content:'';position:absolute;left:3px;top:0;border-left:22px solid #FA5252;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.vs .fl539::after{content:'';position:absolute;left:-6px;bottom:-3px;width:15px;height:5px;border-radius:50%;background:#868E96}
+.vs .ua539{position:absolute;left:46px;top:8px;width:62px;height:40px;box-sizing:border-box;border:3px dashed #1C7ED6;border-left:0;border-radius:0 22px 22px 0}
+.vs .ua539::after{content:'';position:absolute;left:-8px;bottom:-8px;border-right:10px solid #1C7ED6;border-top:6.5px solid transparent;border-bottom:6.5px solid transparent}
+.vs .rg539{position:absolute;left:12px;top:53px;width:40px;height:11px;box-sizing:border-box;border:3px solid #F59F00;border-radius:50%}
+.vs .sl539{position:absolute;left:76px;top:34px;width:16px;height:2px;border-radius:1px;background:#ADB5BD}
+.vs .sl539::before{content:'';position:absolute;left:4px;top:-7px;width:12px;height:2px;border-radius:1px;background:#ADB5BD}
+.vs .sl539::after{content:'';position:absolute;left:2px;top:7px;width:14px;height:2px;border-radius:1px;background:#ADB5BD}
+.vs .df539{position:absolute;left:86px;top:6px;width:30px;height:52px;box-sizing:border-box;background:#495057;border:4px solid #8B5E34;border-bottom:0;border-radius:3px 3px 0 0}
+.vs .mp539{position:absolute;left:4px;top:6px;width:100px;height:52px;box-sizing:border-box;background:linear-gradient(90deg,#FFF3BF 0 33%,#FFE066 33% 34%,#FFF3BF 34% 66%,#FFE066 66% 67%,#FFF3BF 67%);border:2px solid #E0B44C;border-radius:4px}
+.vs .rt539{position:absolute;left:8px;top:14px;width:24px;height:12px;box-sizing:border-box;border:2.5px dashed #E8590C;border-bottom:0;border-radius:12px 12px 0 0}
+.vs .rt539.r2{left:30px;top:24px;border-top:0;border-bottom:2.5px dashed #E8590C;border-radius:0 0 12px 12px}
+.vs .rt539.r3{left:52px}
+.vs .dt539{position:absolute;left:72px;top:21px;width:9px;height:9px;border-radius:50%;background:#D9480F}
+.vs .wv539{position:absolute;left:0;top:46px;width:140px;height:14px;background:radial-gradient(circle at 10px 0,transparent 8px,#74C0FC 9px) 0 0/20px 14px repeat-x}
+.vs .ck539{position:absolute;left:6px;top:4px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #495057;box-sizing:border-box}
+.vs .ck539::before{content:'';position:absolute;left:6.5px;top:1px;width:1.5px;height:6px;background:#495057}
+.vs .ck539::after{content:'';position:absolute;left:6.5px;top:7px;width:1.5px;height:5px;background:#E03131;transform-origin:50% 0;transform:rotate(60deg)}
+.vs .bp539{position:absolute;left:30px;top:8px;width:3px;height:48px;background:#868E96}
+.vs .bp539::before{content:'';position:absolute;left:-7px;top:0;width:17px;height:17px;border-radius:50%;background:#1C7ED6;border:2px solid #fff;box-sizing:border-box}
+.vs .od539{position:absolute;left:58px;top:20px;width:9px;height:17px;background:#FFE066;border:2px solid #495057;box-sizing:border-box}
+.vs .cr539{position:absolute;left:100px;top:38px;width:16px;height:4px;background:#8B5E34;border-radius:1px}
+.vs .cr539::before{content:'';position:absolute;left:0;top:-14px;width:3px;height:26px;background:#8B5E34}
+.vs .cr539::after{content:'';position:absolute;right:0;top:0;width:3px;height:12px;background:#8B5E34}
+.vs .af539{position:absolute;left:118px;top:22px;width:2px;height:16px;background:#495057}
+.vs .af539::after{content:'';position:absolute;left:2px;top:0;border-left:10px solid #FFD43B;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.vs .su539{position:absolute;left:114px;top:6px;width:16px;height:16px;border-radius:50%;background:#FFD43B;box-shadow:0 0 0 3px #FFF3BF}
+.vs .sc539{position:absolute;left:104px;top:24px;width:32px;height:32px;box-sizing:border-box;background:#E7F5FF;border:2.5px solid #1C7ED6;border-radius:2px}
+.vs .sc539::before{content:'';position:absolute;left:12px;top:-14px;width:2px;height:12px;background:#495057}
+.vs .sc539::after{content:'';position:absolute;left:9px;bottom:0;width:9px;height:12px;background:#1C7ED6;border-radius:4px 4px 0 0}
+.vs .lb539{position:absolute;left:56px;top:22px;width:9px;height:6px;border-radius:2px;background:#FF8787}
+.vs .lb539.l2{left:63px;top:20px;background:#FFD43B}
+.vs .lb539.l3{left:59px;top:15px;background:#69DB7C}
+.vs .dg539{position:absolute;left:30px;top:36px;font-size:18px;line-height:1;font-style:normal}
+.vs .mg539{position:absolute;left:104px;top:40px;width:12px;height:12px;border-radius:50%;border:2.5px solid #495057;box-sizing:border-box;background:#E7F5FF}
+.vs .mg539::after{content:'';position:absolute;left:8px;top:8px;width:7px;height:2.5px;background:#495057;transform:rotate(45deg);transform-origin:0 50%}
+/* ── leave : 큰 집(곳)은 뒤에 남고 · 사람이 집 문에서 멀어짐 · 멀어지는 화살표 ── */
+.v539-leave .ar539{left:52px;top:12px;width:30px}
+.v539-leave .fg{left:94px;animation:v539Away 2.4s linear infinite}
+@keyframes v539Away{0%{left:42px}85%,100%{left:96px}}
+/* ── arrive : 걸어온 점선이 깃발에서 끝남 · 깃발 앞에서 멈춰 두 팔 번쩍 ── */
+.v539-arrive .fg{left:66px;animation:v539Come 2.4s ease-out infinite}
+@keyframes v539Come{0%{left:10px}60%,100%{left:66px}}
+/* ── return : 집에서 나가 한 바퀴 돌아 같은 집 문으로(점선 · 돌아오는 화살) ── */
+.v539-return .fg{left:60px;animation:v539Back 2.4s linear infinite}
+@keyframes v539Back{0%{left:100px}85%,100%{left:52px}}
+/* ── stay : 버스는 떠나도 아이는 발밑 동그라미 안 제자리에서 손 흔듦 ── */
+.v539-stay .fg{left:16px}
+.v539-stay .bs539{left:98px;top:22px;font-size:26px;animation:v539Bus 2.4s linear infinite}
+.v539-stay .sl539{animation:v539Rush .4s linear infinite}
+@keyframes v539Bus{0%{left:66px;opacity:1}80%{left:104px;opacity:1}100%{left:110px;opacity:0}}
+@keyframes v539Rush{0%{transform:translateX(5px);opacity:.3}100%{transform:translateX(-5px);opacity:1}}
+/* ── enter : 화살표가 문틀 안쪽으로 · 사람이 문틀로 들어감 ── */
+.v539-enter .ar539{left:46px;top:12px;width:30px}
+.v539-enter .fg{left:62px;animation:v539In 2.4s linear infinite}
+@keyframes v539In{0%{left:18px;opacity:1}70%{left:80px;opacity:1}100%{left:86px;opacity:0}}
+/* ── travel : 지도 위 긴 점선 여러 굽이 · 점이 길 따라 · 가방 ── */
+.v539-travel .pr{left:110px;top:30px;font-size:22px}
+.v539-travel .dt539{animation:v539Trip 2.8s linear infinite}
+@keyframes v539Trip{0%{left:4px;top:21px}25%{left:16px;top:7px}50%{left:38px;top:29px}75%{left:60px;top:7px}100%{left:72px;top:21px}}
+/* ── sail : 물결 위로 배가 나아감 · 앞쪽 화살표 ── */
+.v539-sail .sh539{left:40px;top:14px;font-size:30px;animation:v539Bob 1.2s ease-in-out infinite alternate}
+.v539-sail .ar539{left:88px;top:28px;width:28px}
+.v539-sail .wv539{animation:v539Wave 1.2s linear infinite}
+@keyframes v539Bob{from{transform:translate(0,0) rotate(-4deg)}to{transform:translate(6px,-2px) rotate(4deg)}}
+@keyframes v539Wave{from{background-position:0 0}to{background-position:-20px 0}}
+/* ── 뒷면 장면 — 주어 · 인물 개그(그림만) ── */
+.ss539.v539-leave .hs539{left:32px}
+.ss539.v539-leave .ar539{left:80px;top:10px;width:22px}
+.ss539.v539-leave .fg{left:102px;animation-name:v539AwayB}
+@keyframes v539AwayB{0%{left:70px}85%,100%{left:104px}}
+.ss539.v539-arrive .dl539{left:0;width:140px}
+.ss539.v539-arrive .bs539{left:40px;top:24px;font-size:28px;animation:v539BusIn 2.4s ease-out infinite}
+@keyframes v539BusIn{0%{left:104px}70%,100%{left:40px}}
+.ss539.v539-return .sp539{left:116px;top:30px;font-size:18px}
+.ss539.v539-stay .hs539{left:42px;width:46px;height:32px}
+.ss539.v539-stay .rg539{left:34px;width:62px}
+.ss539.v539-enter .ms539{left:116px;top:34px;font-size:18px}
+.ss539.v539-enter .df539{left:84px}
+.ss539.v539-travel .mp539{top:12px;width:92px;height:46px}
+.ss539.v539-travel .bs539{left:96px;top:32px;font-size:20px}
+.ss539.v539-carry .lb539{animation:v401Walk 1.2s ease-in-out infinite alternate}
+.ss539.v539-follow .fg{left:70px}
+/* ── 길 위 stay 자리 — 집 앞 동그라미 안에 그대로 있는 강아지 ── */
+.v539-home .hs539{left:14px}
+.v539-home .rg539{left:62px;width:40px}
+.v539-home .dg539{left:68px;top:30px;font-size:26px}
+/* ── 지난 일(빛바랜 사진 안 · 멈춘 장면): 정류장 표지 옆에 문을 연 채 서 있는 버스 ── */
+.v539-past .bp539{left:16px;top:2px;height:42px}
+.v539-past .bs539{left:32px;top:8px;font-size:30px}
+.v539-past .od539{left:60px;top:16px}
+/* ── 원리 1슬 「이야기의 길」 — 가로 한 줄 길 · 짚는 자리 일곱(이름은 짚어야 보임) · 위 무대에 그 그림 ── */
+.road539{width:min(360px,100%);margin:6px auto;box-sizing:border-box;border:2px solid #E0B44C;border-radius:14px;background:#FFFBEA;padding:4px 4px 6px}
+.road539 .rst539{display:flex;align-items:center;justify-content:center;min-height:74px;font-size:15px;color:var(--subtext)}
+.road539 .rln539{position:relative;display:flex;gap:2px;justify-content:space-between}
+.road539 .rln539::before{content:'';position:absolute;left:8px;right:8px;top:14px;border-top:3px dashed #E0B44C}
+.road539 .rp539{position:relative;flex:1;min-width:0;max-width:48px;min-height:46px;border:2px solid #fff;border-radius:10px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;line-height:0;padding:2px 0;box-sizing:border-box;overflow:hidden;font-family:inherit}
+.road539 .rp539 .cw{display:block;font-size:11px;line-height:1.3;color:var(--primary);min-height:15px}
+.road539 .rp539.on{border-color:var(--green);background:#EBFBEE}
+/* ── 두 판 — Lv5 #28 두 판 값 · 왼쪽 오고 가는 판(살구빛) / 오른쪽 가는 모양 판(하늘빛) ── */
+.brd539{width:min(360px,100%);margin:6px auto 0;box-sizing:border-box;border:3px solid #FFA94D;border-radius:16px;overflow:hidden;background:#fff}
+.brd539 .rg539b{height:10px;background:repeating-linear-gradient(90deg,#FF8A3D 0 14px,#FFD8A8 14px 28px)}
+.brd539 .pgs539{display:flex}
+.brd539 .pg539{position:relative;flex:1;min-width:0;box-sizing:border-box;padding:4px 4px 12px}
+.brd539 .pg539.pt{background:#FFF4E6;border-right:3px dashed #FFA94D}
+.brd539 .pg539.ps{background:#E7F5FF}
+.brd539 .pl539{display:block;font-style:normal;font-size:13px;line-height:1.4;color:#495057;font-family:'Jua',sans-serif;text-align:center;margin-bottom:3px}
+.brd539 .pc539{display:grid;gap:12px 4px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.brd539 .spot{position:relative;display:flex;align-items:center;justify-content:center;line-height:0;min-width:0;min-height:44px;padding:3px 0;border-radius:10px;box-sizing:border-box;background:#fff;border:2px dashed #ADB5BD;cursor:pointer;transition:transform .15s;overflow:hidden}
+.brd539 .spot:active{transform:scale(.95)}
+.brd539 .spot .tag{display:none;position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-size:13px;background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;padding:0 5px;white-space:nowrap;font-family:'Jua',sans-serif;line-height:1.2;z-index:5}
+.brd539 .spot .sn{position:absolute;left:2px;top:2px;font-size:11px;line-height:15px;width:15px;height:15px;border-radius:50%;background:#FF8A3D;color:#fff;text-align:center;font-family:'Jua',sans-serif;z-index:5}
+.brd539 .spot.found{border:3px solid var(--green);background:#EBFBEE}
+.brd539 .spot.found .tag{display:block}
+.brd539.all{border-color:var(--green);box-shadow:0 0 0 3px #B2F2BB}
+.brd539 .choice-btn.spot{font-family:inherit;box-shadow:none;margin:0;min-height:44px}
+.brd539 .choice-btn.spot.correct{border:2px solid var(--green);box-shadow:0 0 0 3px var(--green) inset}
+.brd539 .choice-btn.spot.wrong{border:2px solid var(--red);box-shadow:0 0 0 3px var(--red) inset}
+/* ── 이야기 길 잇기 — 길 띠 다섯 자리(집 문 · 버스 · 배 · 깃발 · 집 문) · 자리 장면 = 그 단어 그림 · [누가][동사][곳] · 끝 반전 = 집에 그대로 있던 강아지 ── */
+.pth539{display:flex;gap:4px;justify-content:center;align-items:center;margin:2px auto;max-width:360px}
+.pth539 .pp539{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:30px;border:2px solid var(--border);border-radius:9px;background:#fff;font-size:17px;line-height:1;font-style:normal;box-sizing:border-box;position:relative}
+.pth539 .pp539.now{border-color:var(--yellow);background:var(--yellow-light);animation:tapBlink 1.1s infinite}
+.pth539 .pp539.ok{border-color:var(--green);background:#EBFBEE}
+.pth539 .ln539{width:8px;height:0;border-top:2px dashed #ADB5BD}
+.pth539 .mh539{position:relative;display:inline-block;width:14px;height:10px;margin-top:6px;background:#FFF4E6;border:2px solid #D9480F;box-sizing:border-box}
+.pth539 .mh539::before{content:'';position:absolute;left:-4px;top:-9px;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:7px solid #E8590C}
+.pth539 .mf539{position:relative;display:inline-block;width:2px;height:20px;background:#495057}
+.pth539 .mf539::after{content:'';position:absolute;left:2px;top:0;border-left:10px solid #FA5252;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.knlab539{font-size:15px;color:#8B5E34;min-height:20px}
+.knst539{display:flex;justify-content:center;margin:4px auto}
+.fixw539{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;margin:2px auto}
+.fixw539 .dq{font-size:22px;color:#ADB5BD}
+.bline539{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:6px auto;max-width:360px;font-size:21px;color:var(--text)}
+.bline539 .sj539{display:inline-flex;align-items:center;gap:2px;background:#FFF3BF;border:2px solid #F59F00;color:#C77700;border-radius:10px;padding:0 8px;line-height:1.5}
+.bline539 .gp539{display:inline-flex;align-items:center;justify-content:center;min-width:60px;min-height:36px;border:2px dashed var(--primary);border-radius:10px;background:#FFFBF7;color:#C9B39C;font-size:19px;padding:0 6px;box-sizing:border-box}
+.bline539 .gp539.full{border-style:solid;border-color:var(--green);background:var(--green-light);color:var(--text)}
+.chips539{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:5px auto;max-width:360px}
+.chips539 .chip539{min-height:44px;min-width:60px;border:3px solid var(--primary);background:#fff;color:var(--primary);font-size:18px;padding:2px 9px;cursor:pointer;font-family:inherit;box-sizing:border-box}
+.chips539 .chip539.ob{border-radius:12px;border-color:#1C7ED6;color:#1864AB}
+.chips539 .chip539.no{animation:shake .4s;border-color:var(--red);color:var(--red)}
+.chips539 .chip539.used{opacity:.35;pointer-events:none}
+.saybox539{font-size:20px;min-height:28px;color:var(--text)}
+/* ── 카드 테두리 — 하는 일 = 둥근(Lv4 #14 둥근 값 · 이름만) ── */
+.wcard.rd539,.vw.rd539,.pcol.rd539,.chip539.rd539{border-radius:999px}
+.fcard.rd539{border-radius:40px}
+.slide{justify-content:safe center} /*539 — Lv4 #45 줄(390px 긴 슬 위 잘림 막기)*/
+/*VB539CSS-END*/
+.wcards{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:10px auto;max-width:360px}
+.casttag{font-size:15px;color:var(--subtext)}
+.qpic{margin:8px 0;min-height:96px;display:flex;align-items:center;justify-content:center}
+.choice-btn.pic-btn{padding:6px 8px;line-height:1}
+.sline{font-size:24px;letter-spacing:.3px;margin:4px 0;color:var(--text);line-height:1.3}
+.sline .swt{background:var(--yellow-light);color:#C77700;border-radius:6px;padding:0 4px}
+.sblank{display:inline-block;min-width:64px;border-bottom:3px dashed var(--primary);color:var(--primary)}
+</style>
+  <script src="/kedu_gate.js"></script>
+<script src="/kedu_boxbar.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="../index.html">🪜</a>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="page-info" id="pageInfo">1 / 9</span>
+  </div>
+  <div class="score-badge">⭐ <span id="scoreVal">0</span></div>
+  <div class="kedu-logo"><div class="logo-circle">K</div>영어</div>
+</div>
+<div class="combo-toast" id="comboToast"></div>
+
+<div class="slides" id="slidesContainer">
+  <!-- ━━━ S0 표지 ━━━ -->
+  <div class="slide active" data-steps>
+    <div class="card">
+      <div class="badge step">영어 Lv5 · 이야기 동사 5 떠나고 돌아오기 39-3</div>
+      <div class="today-label step">숙달</div>
+      <div class="today-en step">이야기 길 잇기<br>섞어서 골라요</div>
+      <div class="today-ko step">떠나고 돌아오는 열 단어가 <span class="today-blank">내 말</span>이 됐는지 확인해요 — <span class="hl">떠났다가 돌아와요</span></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S1 손활동 — 「이야기 길 잇기」 (길 띠 다섯 자리 · 진단 미적립 · 다른 동사 = 튕김 + 소리 0) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title" style="font-size:17px">🧩 이야기 길 잇기 — 자리에 맞는 <b>동사 칩</b>을 골라 문장을 만들어요</div>
+      <div class="pth539" id="knPath"></div>
+      <div class="casttag" id="knTag">1 / 6</div>
+      <div class="knlab539" id="knLab"></div>
+      <div class="knst539" id="knStage"></div>
+      <div class="fixw539" id="knFix"></div>
+      <div class="bline539" id="knLine"></div>
+      <div class="chips539" id="knVerb"></div>
+      <div class="chips539" id="knObj"></div>
+      <div class="saybox539" id="knSay"></div>
+      <div class="feedback" id="fb1"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S2~S4 섞어 듣고 그림 ①~③ (게이트) ━━━ -->
+  <div class="slide" data-correct="0" data-score="10" data-concept="vocab.meaning" data-gate="1">
+    <div class="card">
+      <div class="question-label">문제 1 <span class="stars">⭐</span></div>
+      <div class="question-text">듣고 맞는 그림을 골라요!</div>
+      <button class="listen-btn big" id="lb2">🔊 다시 듣기</button>
+      <div class="choices" id="ch2"></div>
+      <div class="feedback" id="fb2"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="2" data-score="10" data-concept="vocab.meaning" data-gate="1">
+    <div class="card">
+      <div class="question-label">문제 2 <span class="stars">⭐</span></div>
+      <div class="question-text">듣고 맞는 그림을 골라요!</div>
+      <button class="listen-btn big" id="lb3">🔊 다시 듣기</button>
+      <div class="choices" id="ch3"></div>
+      <div class="feedback" id="fb3"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="3" data-score="10" data-concept="vocab.meaning" data-gate="1">
+    <div class="card">
+      <div class="question-label">문제 3 <span class="stars">⭐</span></div>
+      <div class="question-text">듣고 맞는 그림을 골라요!</div>
+      <button class="listen-btn big" id="lb4">🔊 다시 듣기</button>
+      <div class="choices" id="ch4"></div>
+      <div class="feedback" id="fb4"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S5~S6 소리 없이 그림 → 단어 ④~⑤ (게이트) ━━━ -->
+  <div class="slide" data-correct="1" data-score="10" data-concept="vocab.meaning" data-gate="1" data-kind="pic">
+    <div class="card">
+      <div class="question-label">문제 4 <span class="stars">⭐</span></div>
+      <div class="question-text">🔇 소리 없이 — 이 그림에 맞는 단어는?</div>
+      <div class="qpic" id="q5pic"></div>
+      <div class="choices" id="ch5"></div>
+      <div class="feedback" id="fb5"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="2" data-score="10" data-concept="vocab.meaning" data-gate="1" data-kind="pic">
+    <div class="card">
+      <div class="question-label">문제 5 <span class="stars">⭐</span></div>
+      <div class="question-text">🔇 소리 없이 — 이 그림에 맞는 단어는?</div>
+      <div class="qpic" id="q6pic"></div>
+      <div class="choices" id="ch6"></div>
+      <div class="feedback" id="fb6"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S7 ★지난 일 — The bus ___. (grammar.past · 게이트 · 빛바랜 사진 = 시간 단서) ━━━ -->
+  <div class="slide" data-correct="0" data-score="10" data-concept="grammar.past" data-gate="1" data-kind="past">
+    <div class="card">
+      <div class="question-label">문제 6 <span class="stars">⭐</span></div>
+      <div class="question-text">🔇 빛바랜 사진을 보고 — 빈칸에 맞는 것은?</div>
+      <div class="qpic" id="q7pic"></div>
+      <div class="sline" id="pastLine">The bus <span class="sblank" id="pastBlank">___</span>.</div>
+      <div class="choices">
+        <button class="choice-btn" onclick="answer(this,0)">arrived</button>
+        <button class="choice-btn" onclick="answer(this,1)">arrives</button>
+      </div>
+      <div class="feedback" id="fb7"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S8 결과 — 게이트② ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <div style="font-size:26px" id="resultTitle">여섯 문제 끝!</div>
+      <div class="result-score">⭐ <span id="finalScore">0</span>점</div>
+      <div class="result-stars" id="resultStars">⭐⭐⭐</div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text" id="gateText">채점 중…</div>
+      </div>
+      <button class="nav-btn" id="wsBtn" style="margin-top:10px;display:none" onclick="location.href='../worksheets/journey.html'">🖨 활동지 출력</button>
+      <button class="nav-btn" id="gateBtn" style="margin-top:10px">▶ 다음</button>
+      <button class="nav-btn" style="margin-top:10px;background:var(--secondary)" onclick="location.href='../index.html'">🪜 사다리로</button>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="prevSlide()" disabled>◀ 이전</button>
+  <button class="nav-btn" id="nextBtn" onclick="nextSlide()">다음 ▶</button>
+</div>
+
+<script src="../engine/k-tts.js"></script>
+<script src="../engine/k-progress.js"></script>
+<script src="../engine/k-collection.js"></script>
+<script src="../engine/k-diagnosis.js"></script>
+<script>
+let currentSlide=0,score=0,combo=0,answered={},unlocked=false,justUnlocked=false;
+const TOTAL=9;
+let audioCtx=null;
+function getCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(f,t,d,g=.3){getCtx();audioCtx.resume().then(()=>{const o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.connect(gn);gn.connect(audioCtx.destination);o.type=t;o.frequency.value=f;gn.gain.setValueAtTime(g,audioCtx.currentTime);gn.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.start();o.stop(audioCtx.currentTime+d);});}
+function playCorrect(){[523,659,784].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',.25),i*80));}
+function playWrong(){window.__wrongAt=Date.now();clearTimeout(window.__clk);/* 오답에는 소리를 내지 않는다 — 같은 손짓의 탭 소리도 끈다 · 흔들림과 피드백 글만(2026-12-08) */}
+function playClick(){clearTimeout(window.__clk);window.__clk=setTimeout(()=>{if(Date.now()-(window.__wrongAt||0)>60)playTone(880,'sine',.08,.2);},0);}
+document.body.addEventListener('pointerdown',()=>{if(!unlocked){KTTS.unlock();unlocked=true;justUnlocked=true;setTimeout(()=>justUnlocked=false,350);
+  const cur=document.querySelectorAll('.slide')[currentSlide];
+  const last=cur&&cur.querySelectorAll('.step.in');
+  if(last&&last.length){speakStep(last[last.length-1]);}
+}},{once:true});
+
+/* ── 탭 기반 단계 등장 (자동 흐름 ❌) ── */
+let stepState={};
+function setupSlide(slide,idx){
+  slide.classList.add('lit');
+  const steps=slide.querySelectorAll('.step');
+  if(!steps.length)return;
+  if(stepState[idx]===undefined){
+    steps.forEach(s=>s.classList.remove('in'));
+    steps[0].classList.add('in');stepState[idx]=1;
+    speakStep(steps[0]);
+  }else{
+    steps.forEach(s=>s.classList.add('in'));stepState[idx]=steps.length;
+  }
+}
+function speakStep(el){
+  if(!unlocked||!el)return;
+  if(el.dataset.sound)KTTS.sound(el.dataset.sound);
+  else if(el.dataset.speakWord)KTTS.word(el.dataset.speakWord);
+  else if(el.dataset.speak)KTTS.sentence(el.dataset.speak);
+}
+function advanceStep(slide,idx){
+  const steps=[...slide.querySelectorAll('.step')];
+  if(stepState[idx]<steps.length){
+    const el=steps[stepState[idx]];
+    el.classList.add('in');playClick();speakStep(el);
+    stepState[idx]++;
+    return true;
+  }
+  return false;
+}
+function goSlide(n){
+  const sl=document.querySelectorAll('.slide');KTTS.stop();
+  sl[currentSlide].classList.remove('active');sl[currentSlide].classList.add('out');
+  setTimeout(()=>sl.forEach(s=>s.classList.remove('out')),400);
+  currentSlide=n;sl[n].classList.add('active');updateUI();
+  setupSlide(sl[n],n);
+}
+function nextSlide(){
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  if(slide.hasAttribute('data-steps')&&advanceStep(slide,currentSlide))return;
+  if(currentSlide<TOTAL-1)goSlide(currentSlide+1);
+}
+function prevSlide(){if(currentSlide>0)goSlide(currentSlide-1);}
+function updateUI(){
+  document.getElementById('progressFill').style.width=(currentSlide/(TOTAL-1)*100)+'%';
+  document.getElementById('pageInfo').textContent=(currentSlide+1)+' / '+TOTAL;
+  document.getElementById('prevBtn').disabled=currentSlide===0;
+  document.getElementById('nextBtn').disabled=currentSlide===TOTAL-1;
+  document.getElementById('scoreVal').textContent=score;
+  if(currentSlide===TOTAL-1)finish();
+}
+function addScore(p){
+  const bonus=combo>=3?Math.floor(p*.5):0;
+  score+=p+bonus;combo++;
+  document.getElementById('scoreVal').textContent=score;
+  if(combo>=2){const t=document.getElementById('comboToast');t.textContent='🔥 '+combo+' 콤보!';t.classList.add('show');clearTimeout(addScore._t);addScore._t=setTimeout(()=>t.classList.remove('show'),1400);}
+}
+function setFB(id,msg,ok){const el=document.getElementById(id);if(el){el.innerHTML=msg;el.className='feedback '+(ok?'ok':'err');}}
+
+const OK_MSGS=['✅ 정답! +{p}점','🎯 바로 그거야! +{p}점','✨ 소리 박사인데? +{p}점'];
+const SAM_MSGS=['🙋 Sam: "나도 그거 골랐는데…" 다시 들어 봐!','🙋 Sam: "내가 맞다니까!" …아니래. 한 번 더!','🤔 Sam이 또 헷갈리게 했구나 — 소리를 잘 듣고 다시!'];
+function okMsg(p){return OK_MSGS[Math.floor(Math.random()*OK_MSGS.length)].replace('{p}',p);}
+function samMsg(){return SAM_MSGS[Math.floor(Math.random()*SAM_MSGS.length)];}
+/*ACTJS-BEGIN — #7 동작 도형 마크업. 07_1 실물과 같은 두 줄(하네스 A6b) — swim 회수·jump 오답 조각 */
+const PARTS='<b class="hd"></b><b class="bd"></b><b class="aL"></b><b class="aR"></b><b class="lL"></b><b class="lR"></b><b class="ob"></b><b class="sh"></b><b class="wv"></b><b class="sp"></b>';
+const ACT=w=>'<span class="aw"><span class="act a-'+w+'">'+PARTS+'</span></span>';
+/*ACTJS-END*/
+/*PH5-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(Lv5 규약 §4-9 · §9 ⑧ — Lv4 #44 PSG444 PHOTO 판형 · 이름만 5). Lv5 공통(blocks/PH5.js → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  PHOTO5(h) = 장면(.vs) 안 — Lv4 #44 끝 사진 자리 · 크기 그대로(CSS .vs .ph5) · PHOTO5F(h) = 흐름 안(덱 카드 · 말풍선 옆 · 보기 칸 — CSS .ph5f).
+  ★-ed 낱말 그림이 아니다 — 같은 사람의 「날마다」 짝은 DAY5 요일 띠(같은 그림 일곱 칸) · 「지금」 은 움직이는 장면 그대로(#4 세 칸 판). 근거 그림 · 정답 단서로 쓰는 문항은 V 숙달 grammar.past 1문항(시간 단서 — 규약 §6)뿐. */
+const PHOTO5=h=>'<b class="ph5">'+h+'</b>';
+const PHOTO5F=h=>'<b class="ph5f">'+h+'</b>';
+/*PH5-END*/
+/*VB539-BEGIN — Lv5 #39 서사동사⑤ 떠나고 돌아오는 동사 재료(펼침 lv5/39_verbs5_journey.md) · 4파일 + 활동지 문자 단위 동일(sync_blocks.py 주입, 하네스 A4).
+  ★좌표 = 이야기 속 인물이 떠나고 · 가고 · 닿고 · 돌아오는 동사 잠금 → #40 Max의 하루(stay · return 지문 신출) · #43 기차와 배(travel · leave · sail 재등장) · #47 · #48 의 연료.
+    #1(사람 사이) → #7(주고받기) → #17(몸 움직임) → #28(마음 움직임) 다음 다섯째 고리 = 이야기의 길(집 → 길 → 닿은 곳 → 집).
+  ★배지 = 실물 대조(Lv1~Lv4 · 앞 Lv5 실물 — arrive · leave · return · enter · stay · travel · sail(+ -s · -ed) 화면 글자 0 = 오늘 처음):
+    stay 노랑 「st · ay」(st = Lv2 #5 stop · ay = Lv2 #19 day 「d · ay」 — 펼침 「Lv2 #18」 정정) · sail 노랑 「s · ai · l」(ai = Lv2 #19 rain · wait · mail 「m · ai · l」)
+    · arrive 회색 통째로 + 「kite 의 i‿e」 1줄(Lv2 #13) · leave 회색 + 「sea 의 ea」(Lv2 #21) · return 회색 + 「turn 의 ur」(Lv3 #21 turn · Lv4 #3 er · ir · ur) · enter 회색 + 「river 의 er」(Lv4 #2 · #3) · travel 회색 통째로
+    · ★먼 소환 셋 = 원 칸 색 유지 + 꼬리표(규약 §6 wold) — walk 회색 「Lv3 #27」 · carry 회색 「Lv4 #1」 · follow 회색 「Lv5 #1」(원 칸 실물 b:'whole' 셋 · Lv5 꼬리표 꼴 = #34 「Lv5 #30」 실물 판형).
+  ★그림 = .vs 상자(Lv3 #1 그림 상자 그대로) · 새 그림 일곱 = CSS(539 꼬리) — 깃발 도착점(arrive) · 집에서 멀어짐(leave) · 한 바퀴 돌아 같은 문(return) · 문틀 안쪽 화살표(enter)
+    · 제자리 동그라미(stay) · 지도 위 굽이 점선(travel) · 물결 위 화살표(sail). 새 자세 하나 = a-arr539(닿아서 두 팔 번쩍 — ACT 10부품 그대로).
+    ★소환 셋 = 원 칸 그림 — walk = Lv3 #27 VSIN 줄 문자 그대로(.gd27 · v27-walk · a-walk) · carry = Lv4 #1 VSIN 줄 문자 그대로(a-carry · 📦 · v401-carry) · follow = Lv5 #1 그림 줄 값 그대로 · 이름만 539(.ft539 · v539-follow).
+    ★stay 의 손 흔드는 아이 = Lv2 #32 wave 자세 줄 그대로 · 🚌 = bus 실물 소품 · 🚢 = ship 실물 소품 · 🎒 = bag 실물 소품.
+  ★이모지 주인 피함: 🚪(visit) · 🗺️(map) · 🌊 · 🏠(home) · 🏁(race) · ⏰(late) · 🚏(wait) · 👣 = 0 — 집 · 문틀 · 깃발 · 지도 · 물결 · 시계 · 정류장 표지 = CSS.
+  ★뒷면 문장 = 펼침 그대로 열 — 평서 · -s 꼬리 = 주황 칸(.vt539 = Lv4 #31 꼬리 칸 값) · ★지난 꼴 1자리 = arrive 뒷면 둘째 장 The bus arrived.(빛바랜 사진 PHOTO5 · 정류장에 문을 연 채 선 버스)
+    · ★leave 의 지난 꼴 = 화면 0(#23 왼쪽과 같은 글자) · travel 의 지난 꼴 = 화면 0 · 통째로 바뀌는 짝 = 0(이 칸 몫 짝 카드 슬 없음).
+    뒷면 장면 = 주어가 보인다(I = 「나」 · We = 우리 상자 · 이름 = 이름표) + 인물 개그(그림만 · 문항 근거 0): Max 도시락 셋 불룩 가방 · Ben 박물관 문 뒤 · Amy 할머니 가방 위 깃발 · Sam 집 문 앞 의자 · Mina 돋보기.
+  ★혼동 짝 = 10단어 전부 — ★arrive↔leave(화살표 방향 반대 · 이 칸의 심장) · ★return↔stay(한 바퀴 돌아옴 / 처음부터 그 자리) · enter↔follow · travel↔sail · walk↔carry.
+  ★두 판 = 오고 가는 판(leave · arrive · return · stay · enter — 「어디」 가 기준) / 가는 모양 판(travel · sail · walk · carry · follow — 「어떻게」 가는가). */
+const VA=[
+  {w:'leave',  ko:'떠나다',    k:'gt', b:'whole', l:'sea 의 ea',   s:"I leave home at eight o'clock."},
+  {w:'arrive', ko:'도착하다',  k:'gt', b:'whole', l:'kite 의 i‿e', s:'The bus arrives.'},
+  {w:'return', ko:'돌아오다',  k:'gt', b:'whole', l:'turn 의 ur',  s:'Dad returns from the shop.'},
+  {w:'stay',   ko:'머물다',    k:'gt', b:'rule',  r:'st · ay',     s:'I stay in the house.'},
+  {w:'enter',  ko:'들어가다',  k:'gt', b:'whole', l:'river 의 er', s:'We enter the museum.'},
+  {w:'travel', ko:'여행하다',  k:'hw', b:'whole',                  s:'Grandma travels by bus.'},
+  {w:'sail',   ko:'배로 가다', k:'hw', b:'rule',  r:'s · ai · l',  s:'The ship sails on the sea.'},
+  {w:'walk',   ko:'걷다',      k:'hw', b:'wold',  f:'Lv3 #27',     s:'We walk to school.'},
+  {w:'carry',  ko:'나르다',    k:'hw', b:'wold',  f:'Lv4 #1',      s:'I carry my bag.'},
+  {w:'follow', ko:'따라가다',  k:'hw', b:'wold',  f:'Lv5 #1',      s:'My dog follows me.'}
+];
+const VB=w=>VA.find(x=>x.w===w);
+const VWS=VA.map(x=>x.w);
+const RECALL=['walk','carry','follow'];                             /* 먼 소환 셋(규약 §6 상한) */
+const NEW7=VWS.filter(w=>RECALL.indexOf(w)<0);                      /* 오늘 처음 일곱 — 도입 SM-2 등록(펼침 「신규 7」) */
+const GTW=VWS.filter(w=>VB(w).k==='gt');                            /* 오고 가는 판 다섯 */
+const HWW=VWS.filter(w=>VB(w).k==='hw');                            /* 가는 모양 판 다섯 */
+const PGNAME={gt:'오고 가는 판',hw:'가는 모양 판'};
+const CONFUSE={arrive:'leave',leave:'arrive',return:'stay',stay:'return',enter:'follow',follow:'enter',travel:'sail',sail:'travel',walk:'carry',carry:'walk'};
+/* 원리 1슬 「이야기의 길」 — 집 문(떠나고) → 길(가고) → 물(가고) → 깃발(닿고) → 깃발 옆 문(닿고) → 돌아오는 길 → 집에 남은 강아지 */
+const ROAD=['leave','travel','sail','arrive','enter','return','stay'];
+/* 길 위 stay 자리 = 집에 남은 강아지(그림만 · 낭독은 단어 stay 하나 — 다음 칸 예고) · 나머지 자리 = 그 단어 그림 */
+const HOMEDOG='<b class="hs539"></b><b class="rg539"></b><i class="pr dg539">🐶</i>';
+function rz(w,k,still){
+  if(w!=='stay')return vz(w,k,still);
+  return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs v539-home'+(still?' still':'')+'" data-vs="stay" style="transform:scale('+k+')">'+HOMEDOG+'</span></span>';
+}
+const PASTS='The bus arrived.';                                     /* ★지난 꼴 1자리(빛바랜 사진) — arrive 뒷면 둘째 장 · 숙달 grammar.past 1 */
+/* 짝을 가르는 한 줄 — 오답 피드백 · 보충 대조 공통(소리 0 · 글자만) */
+const TIP={
+  leave:'집 문에서 <b>멀어져요</b> — 집은 뒤에 남는, 떠나는 leave!',
+  arrive:'걸어온 점선이 <b>깃발에서 끝나요</b> — 도착하는 arrive!',
+  return:'나갔다가 <b>한 바퀴 돌아 같은 문</b>으로 — 돌아오는 return!',
+  stay:'버스는 가도 <b>제자리 동그라미</b> 안에 — 머무는 stay!',
+  enter:'화살표가 <b>문틀 안쪽으로</b> — 들어가는 enter!',
+  travel:'지도 위 <b>긴 점선이 굽이굽이</b> — 여행하는 travel!',
+  sail:'🚢 가 <b>물결 위로</b> 나아가요 — 배로 가는 sail!',
+  walk:'<b>빈손으로</b> 한 걸음씩 — 걷는 walk!',
+  carry:'📦 를 <b>안고</b> 걸어가요 — 나르는 carry!',
+  follow:'<b>앞사람 뒤를</b> 졸졸 · 점선 발자국 — 따라가는 follow!'
+};
+/* 그림 — 단일 원천. ACT(Lv2 #7 사람 도형)를 그대로 쓰고 자세 클래스만 바꾼다 · 소환 셋 = 원 칸 그림 줄 */
+const RT539='<b class="mp539"><i class="rt539"></i><i class="rt539 r2"></i><i class="rt539 r3"></i><i class="dt539"></i></b>';
+const VSIN={
+  leave:   '<b class="hs539"></b><i class="ar539"></i><span class="fg">'+ACT('walk')+'</span>',
+  arrive:  '<i class="dl539"></i><b class="fl539"></b><span class="fg">'+ACT('arr539')+'</span>',
+  return:  '<b class="hs539"></b><i class="ua539"></i><span class="fg fl">'+ACT('walk')+'</span>',
+  stay:    '<b class="rg539"></b><span class="fg">'+ACT('wave')+'</span><i class="sl539"></i><i class="pr bs539">🚌</i>',
+  enter:   '<b class="df539"></b><i class="ar539"></i><span class="fg">'+ACT('walk')+'</span>',
+  travel:  RT539+'<i class="pr">🎒</i>',
+  sail:    '<b class="wv539"></b><i class="pr sh539">🚢</i><i class="ar539"></i>',
+  walk: '<b class="gd27"></b><span class="fg">'+ACT('walk')+'</span>',
+  carry:'<span class="fg">'+ACT('carry')+'</span><i class="pr">📦</i>',
+  follow:'<b class="ft539"></b><span class="fg">'+ACT('walk')+'</span><span class="fg f2">'+ACT('walk')+'</span>'
+};
+/* 상자 class — 소환 둘만 원 칸 접두(v27- · v401-) 그대로(그 칸 그림 줄이 같은 자리에 그린다) · follow 는 이름만 539 */
+const VCL=w=>w==='walk'?'v27-walk':w==='carry'?'v401-carry':'v539-'+w;
+function vs(w,still){return '<span class="vs '+VCL(w)+(still?' still':'')+'" data-vs="'+w+'">'+VSIN[w]+'</span>';}
+/* 크기 — 상자째 줄이고 키운다(레이아웃 자리도 같이 잡힌다 — Lv3 #1 vz 판형) */
+function vz(w,k,still){return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs '+VCL(w)+(still?' still':'')+'" data-vs="'+w+'" style="transform:scale('+k+')">'+VSIN[w]+'</span></span>';}
+/* 뒷면 장면 — 문장의 주어가 보인다(I = 「나」 · We = 우리 상자 · 이름 = 이름표 · 탈것 주어 = 그 탈것) + 인물 개그(그림만) */
+const ME='<b class="me">나</b>';
+const WE='<i class="we34"><b class="me">나</b><i class="wh">👧</i></i>';
+const NM=(e,n,c)=>'<i class="nm539'+(c?' '+c:'')+'">'+(e?'<i class="dd539">'+e+'</i>':'')+n+'</i>';
+const SSIN={
+  leave:   ME+VSIN.leave+'<i class="ck539"></i>',
+  arrive:  '<i class="dl539"></i><i class="bp539"></i><i class="pr bs539">🚌</i>',
+  return:  NM('👨','Dad')+VSIN.return+'<i class="pr sp539">🏪</i>',
+  stay:    ME+'<b class="hs539"></b><b class="rg539"></b><i class="cr539"></i>'+NM('🙋','Sam','r'),
+  enter:   WE+VSIN.enter+'<i class="pr ms539">🏛️</i>'+NM('🧒','Ben','r'),
+  travel:  NM('👵','Grandma')+RT539+'<i class="pr bs539">🚌</i><i class="af539"></i>'+NM('','Amy','r'),
+  sail:    VSIN.sail+'<i class="su539"></i>',
+  walk:    WE+VSIN.walk+'<b class="sc539"></b>',
+  carry:   ME+'<span class="fg">'+ACT('carry')+'</span><i class="pr">🎒</i><i class="lb539"></i><i class="lb539 l2"></i><i class="lb539 l3"></i>'+NM('👦','Max','r'),
+  follow:  ME+'<b class="ft539"></b><span class="fg">'+ACT('walk')+'</span><i class="pr dg539">🐶</i><i class="mg539"></i>'+NM('👧','Mina','r')
+};
+function sz(w,k,still){return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs ss539 '+VCL(w)+(still?' still':'')+'" data-ss="'+w+'" style="transform:scale('+k+')">'+SSIN[w]+'</span></span>';}
+/* ★지난 일 장면 — 빛바랜 사진 틀(PHOTO5 — Lv5 공통) 안에 멈춘 장면: 정류장 표지 옆에 문을 연 채 서 있는 버스. 쓰는 곳 = arrive 뒷면 둘째 장 · 숙달 grammar.past 그림 */
+function pz(k){return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs ss539 v539-past" data-past="arrive" style="transform:scale('+k+')">'+PHOTO5('<i class="bp539"></i><i class="pr bs539">🚌</i><i class="od539"></i>')+'</span></span>';}
+/* 철자 — 맨글자(조각 짚기 0 · 같은 글자 한 줄은 배지 줄 슬에서만) */
+const SPELL={};VWS.forEach(w=>{SPELL[w]='<span class="tw">'+w+'</span>';});
+/* 배지 카드 속성 — class + data(회색 꼬리표 = wold · 노랑 조각 = rule) */
+function bdg(w){
+  const x=VB(w);
+  if(x.b==='rule')return 'isrule" data-rule="'+x.r;
+  if(x.b==='old')return 'isold" data-from="'+x.f;
+  if(x.b==='wold')return 'iswold" data-from="'+x.f;
+  return 'iswhole';
+}
+/* 뒷면 문장 한 줄 — 오늘 단어는 노란 바탕 · ★-s 꼬리 = 주황 칸(.vt539) · arrived 는 통째로 노란 바탕(꼬리 색 0). 한 단어는 붙어 있다(Lv2 #5 규칙) */
+const SBASE={arrives:'arrive',returns:'return',travels:'travel',sails:'sail',follows:'follow',arrived:'arrive'};
+function sline(w,s){
+  return '<span class="sline">'+(s||VB(w).s).replace(/[A-Za-z]+/g,t=>{
+    if(t===w)return '<b class="swt">'+t+'</b>';
+    if(SBASE[t]!==w)return t;
+    if(t==='arrived')return '<b class="swt">'+t+'</b>';
+    return '<b class="swt">'+t.slice(0,-1)+'<u class="vt539">'+t.slice(-1)+'</u></b>';
+  })+'</span>';
+}
+/* 두 판 — 위 띠 · 왼쪽 오고 가는 판 다섯 / 오른쪽 가는 모양 판 다섯(Lv5 #7 · #17 · #28 두 판 판형).
+   mode='find' = 짚으면 칸이 켜지며 이름표 · 'q' = 문항 선택지(정답 = VWS 차례 0~9) · 'ws' = 종이(번호만 · 단어 글자 0) */
+function brd539(mode){
+  const cell=w=>mode==='q'
+    ?'<button class="choice-btn spot t-'+w+'" onclick="answer(this,'+VWS.indexOf(w)+')">'+vz(w,.44)+'</button>'
+    :mode==='ws'?'<div class="spot t-'+w+'" data-w="'+w+'"><span class="sn">'+(VWS.indexOf(w)+1)+'</span>'+vz(w,.44,true)+'</div>'
+    :'<div class="spot t-'+w+'" data-w="'+w+'">'+vz(w,.44)+'<span class="tag"></span></div>';
+  const page=k=>'<div class="pg539 '+(k==='gt'?'pt':'ps')+'" data-k="'+k+'"><i class="pl539">'+PGNAME[k]+'</i><div class="pc539">'+(k==='gt'?GTW:HWW).map(cell).join('')+'</div></div>';
+  return '<div class="brd539 m-'+mode+'"><div class="rg539b"></div><div class="pgs539">'+page('gt')+page('hw')+'</div></div>';
+}
+/*VB539-END*/
+/* ── Lv5 39-3 숙달 (펼침 39_3) ──
+   ★짝 카드 슬 0 — 열 동사 중 통째로 바뀌는 짝 = 0(leave 의 지난 꼴은 #23 왼쪽과 같은 글자라 화면 0 · travel 지난 꼴 0 — 펼침 결정) → 숙달 첫 슬 = 손활동.
+   ★S1 손활동 「이야기 길 잇기」(진단 미적립 · Lv5 #1 · #7 칩 조립 판형) — 길 띠 다섯 자리(집 문 · 🚌 · 🚢 · 깃발 · 집 문) · 자리마다 그 단어 그림 · 동사 칩을 골라 [누가][동사][곳] 조립
+     · Mina leaves home. · Mina travels by bus. · Mina sails on the sea. · Mina arrives. · Mina returns home. · 다른 동사 · 다른 곳 = 튕김 + 소리 0 · 맞으면 그 문장만 낭독.
+     · ★다섯째 자리 반전(채널③) = 돌아와 보니 Max 네 강아지가 하루 종일 집 그 자리에 — 🐶 My dog stays in the house.(stay · 다음 칸 #40 예고) · 여섯 판 다 = +10.
+   ★섞어 6 = 듣고 그림 3(4지) + 소리 없이 그림→단어 2(3지) · vocab.meaning 5 + ★grammar.past 1(The bus ___. — arrived / arrives · 그림 = 빛바랜 사진(정류장에 문을 연 채 선 버스) · 시간 단서 = 사진 틀 · 펼침).
+     vocab 다섯 = arrive 밖 아홉 중 겹치지 않게 · 오답 첫 자리에 혼동 짝. 게이트② = 이 6문항 첫 시도 4↑(6중 4 · 규약 §2) → KProgress.light('lv5-39').
+   ★소리 = KTTS.word(단어) · 길 잇기 완성 문장 · 지난 일 정답 문장만 KTTS.sentence · 오답 때 소리 0 · 낱소리·조각 0. 타이머 없음(계약 §8). */
+const WRONG_AT={};
+let firstTryOK=0;
+/* 혼동 짝을 오답 첫 자리에 — 나머지는 무작위 */
+function distractOf(word,n){
+  const rest=VWS.filter(w=>w!==word&&w!==CONFUSE[word]).sort(()=>Math.random()-.5);
+  return [CONFUSE[word]].concat(rest.slice(0,n-1)).sort(()=>Math.random()-.5);
+}
+/* S1 「이야기 길 잇기」 — 길 띠 다섯 자리 · [누가][동사][곳] 조립 · 여섯째 판 = 다섯째 자리 반전 */
+const KN=[
+  {st:0, v:'leave',  sj:'Mina',   o:'home.',         lab:'Mina 가 집 문을 나서요',              no:'집 문에서 <b>멀어져요</b> — 떠나는 말이에요!'},
+  {st:1, v:'travel', sj:'Mina',   o:'by bus.',       lab:'🚌 를 타고 먼 길을 가요',              no:'지도 위 <b>긴 점선</b> — 여행하는 말이에요!'},
+  {st:2, v:'sail',   sj:'Mina',   o:'on the sea.',   lab:'🚢 를 타고 물 위로',                   no:'<b>물결 위</b>로 가요 — 배로 가는 말이에요!'},
+  {st:3, v:'arrive', sj:'Mina',   o:'',              lab:'깃발 — 할머니 댁 섬 마을이에요!',        no:'점선이 <b>깃발에서 끝나요</b> — 도착하는 말이에요!'},
+  {st:4, v:'return', sj:'Mina',   o:'home.',         lab:'다시 우리 집 문 앞',                   no:'한 바퀴 돌아 <b>같은 문</b>으로 — 돌아오는 말이에요!'},
+  {st:4, v:'stay',   sj:'My dog', o:'in the house.', lab:'그런데 문 앞에 — Max 네 강아지가!',      no:'강아지는 하루 종일 <b>제자리</b> — 머무는 말이에요!', twist:1}
+];
+const KNV=['leave','travel','sail','arrive','return','stay'];
+const KNO=['home.','by bus.','on the sea.','in the house.'];
+const vform=v=>v+'s';
+const knSay=x=>x.sj+' '+vform(x.v)+(x.o?' '+x.o:'.');
+function knScene(x,k){
+  const inner=x.twist?HOMEDOG+NM('👦','Max','r'):VSIN[x.v]+NM('👧','Mina',x.v==='arrive'?'':'r');
+  const cl=x.twist?'v539-home':VCL(x.v);
+  return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs kn539 '+cl+'" data-kn="'+(x.twist?'dog':x.v)+'" style="transform:scale('+k+')">'+inner+'</span></span>';
+}
+(function(){
+  const pth=document.getElementById('knPath'),st=document.getElementById('knStage'),fx=document.getElementById('knFix'),line=document.getElementById('knLine');
+  const vb=document.getElementById('knVerb'),ob=document.getElementById('knObj'),say=document.getElementById('knSay'),tag=document.getElementById('knTag'),lab=document.getElementById('knLab');
+  let r=0,locked=false,gotV=false,gotO=false;
+  const STOPS=['<i class="mh539"></i>','🚌','🚢','<i class="mf539"></i>','<i class="mh539"></i>'];
+  pth.innerHTML=STOPS.map((s,i)=>(i?'<i class="ln539"></i>':'')+'<i class="pp539" data-st="'+i+'">'+s+'</i>').join('');
+  const tail=f=>f.slice(0,-1)+'<u class="vt539">s</u>';
+  function paint(){
+    const x=KN[r];
+    tag.textContent=(r+1)+' / '+KN.length;
+    lab.textContent=x.lab;
+    pth.querySelectorAll('.pp539').forEach(p=>{const i=+p.dataset.st;p.classList.toggle('now',i===x.st);p.classList.toggle('ok',i<x.st);});
+    st.innerHTML=knScene(x,1.6);
+    fx.innerHTML='<span class="dq">?</span>';
+    line.innerHTML='<span class="sj539">'+(x.twist?'🐶 ':'')+x.sj+'</span><span class="gp539" id="gpV">?</span>'+(x.o?'<span class="gp539" id="gpO">?</span>':'.');
+    vb.innerHTML=KNV.map(v=>'<button class="chip539 rd539" data-v="'+v+'">'+tail(vform(v))+'</button>').join('');
+    ob.innerHTML=x.o?KNO.map(o=>'<button class="chip539 ob" data-o="'+o+'">'+o+'</button>').join(''):'';
+    say.textContent='';gotV=false;gotO=!x.o;
+    vb.querySelectorAll('.chip539').forEach(c=>c.addEventListener('click',()=>pickV(c)));
+    ob.querySelectorAll('.chip539').forEach(c=>c.addEventListener('click',()=>pickO(c)));
+  }
+  function bounce(c,msg){c.classList.add('no');setTimeout(()=>c.classList.remove('no'),450);setFB('fb1',msg,false);}
+  function pickV(c){
+    if(locked||gotV)return;
+    const x=KN[r];
+    if(c.dataset.v!==x.v){bounce(c,'앗, 길 위 자리를 봐요 — '+x.no);return;}
+    playClick();gotV=true;c.classList.add('used');
+    const g=document.getElementById('gpV');g.classList.add('full');g.innerHTML=tail(vform(x.v));
+    fx.innerHTML=x.twist?rz('stay',.6):vz(x.v,.6);
+    done();
+  }
+  function pickO(c){
+    if(locked||gotO)return;
+    const x=KN[r];
+    if(c.dataset.o!==x.o){bounce(c,'자리 그림을 봐요 — <b>어디로 · 어떻게</b> 가요?');return;}
+    playClick();gotO=true;c.classList.add('used');
+    const g=document.getElementById('gpO');g.classList.add('full');g.textContent=x.o;
+    done();
+  }
+  function done(){
+    if(!(gotV&&gotO))return;
+    locked=true;playCorrect();
+    const x=KN[r],s=knSay(x);
+    say.textContent=s;
+    const p=pth.querySelector('.pp539[data-st="'+x.st+'"]');p.classList.remove('now');p.classList.add('ok');
+    if(x.twist)setFB('fb1','✅ <b>'+s+'</b> — Mina 가 다녀오는 동안 강아지는 하루 종일 그 자리에 있었대요 🐶',true);
+    else setFB('fb1','✅ <b>'+s+'</b> — 길을 한 칸 더 이었어요!',true);
+    KTTS.sentence(s).then(()=>setTimeout(next,x.twist?1200:0));   /* 반전 장면은 한 줄을 읽을 틈을 두고 끝 */
+  }
+  function next(){
+    r++;
+    if(r<KN.length){setTimeout(()=>{locked=false;paint();},500);return;}
+    tag.textContent='🎉';
+    if(!answered[1]){answered[1]=true;addScore(10);}
+    setFB('fb1','🎉 이야기 길이 다 이어졌어요 — 떠나고, 가고, 닿고, 돌아왔어요! +10점',true);
+  }
+  paint();
+})();
+/* ── 출제 — arrive 밖 아홉 중 그림→단어 둘을 먼저 뽑고, 남은 일곱 중 셋을 듣기로 · 지난 일 1 = arrive ── */
+const POOL9=VWS.filter(w=>w!=='arrive');
+const QP=POOL9.slice().sort(()=>Math.random()-.5).slice(0,2);
+const QL=POOL9.filter(w=>QP.indexOf(w)<0).sort(()=>Math.random()-.5).slice(0,3);
+function buildL(slideIdx,word){
+  const slide=document.querySelectorAll('.slide')[slideIdx];
+  const correct=+slide.dataset.correct;
+  const arr=distractOf(word,3);arr.splice(correct,0,word);
+  document.getElementById('ch'+slideIdx).innerHTML=
+    arr.map((w,i)=>'<button class="choice-btn pic-btn" onclick="answer(this,'+i+')">'+vz(w,.52)+'</button>').join('');
+  document.getElementById('lb'+slideIdx).onclick=()=>{playClick();KTTS.word(word,{natural:true});};
+  slide.dataset.word=word;
+}
+function buildP(slideIdx,word){
+  const slide=document.querySelectorAll('.slide')[slideIdx];
+  const correct=+slide.dataset.correct;
+  const arr=distractOf(word,2);arr.splice(correct,0,word);
+  document.getElementById('q'+slideIdx+'pic').innerHTML=vz(word,1.3);
+  document.getElementById('ch'+slideIdx).innerHTML=
+    arr.map((w,i)=>'<button class="choice-btn" onclick="answer(this,'+i+')">'+w+'</button>').join('');
+  slide.dataset.word=word;
+}
+for(let i=0;i<3;i++)buildL(2+i,QL[i]);
+for(let i=0;i<2;i++)buildP(5+i,QP[i]);
+/* ★지난 일 — 그림 = 빛바랜 사진(arrive 뒷면 둘째 장 그대로) · 정답 = 그 장 문장 그대로 */
+document.getElementById('q7pic').innerHTML=pz(1.3);
+document.querySelectorAll('.slide')[7].dataset.word='arrive';
+function answer(btn,idx){
+  if(answered[currentSlide])return;
+  try{if(window.KDiagnosis){var _dg=window.__diagDone||(window.__diagDone={});var _ds=document.querySelectorAll('.slide')[currentSlide];if(_ds&&_ds.dataset.concept&&!_dg[currentSlide]){_dg[currentSlide]=1;KDiagnosis.record(_ds.dataset.concept,idx===+_ds.dataset.correct);}}}catch(e){}
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  const correct=+slide.dataset.correct,pts=+slide.dataset.score||10;
+  const gated=slide.dataset.gate==='1';
+  const past=slide.dataset.kind==='past';
+  const w=slide.dataset.word;
+  playClick();
+  if(idx===correct){
+    btn.classList.add('correct');playCorrect();addScore(pts);
+    if(gated&&!WRONG_AT[currentSlide])firstTryOK++;
+    if(past){
+      document.getElementById('pastBlank').textContent='arrived';
+      KTTS.sentence(PASTS);
+      setFB('fb'+currentSlide,okMsg(pts)+' — 빛바랜 사진 = <b>지난 일</b> → arrived!',true);
+    }else{
+      KTTS.word(w);
+      setFB('fb'+currentSlide,okMsg(pts)+' — <b>'+w+'</b> '+VB(w).ko,true);
+    }
+    answered[currentSlide]=true;
+  }else{
+    btn.classList.add('wrong');playWrong();combo=0;
+    WRONG_AT[currentSlide]=(WRONG_AT[currentSlide]||0)+1;
+    if(past){
+      setFB('fb'+currentSlide,samMsg()+' 사진이 <b>빛바랬어요</b> — 지금이 아니라 지난 일이에요!',false);
+    }else if(WRONG_AT[currentSlide]>=3){
+      setFB('fb'+currentSlide,'정답은 <b>'+w+'</b> ('+VB(w).ko+') — 다시 한 번 담아요!',false);
+    }else if(WRONG_AT[currentSlide]===2){
+      setFB('fb'+currentSlide,'힌트 💡 짝이 숨어 있어요 — arrive · leave(깃발에 닿음 · 집에서 멀어짐) · return · stay(한 바퀴 · 제자리) · enter · follow(문틀 안 · 앞사람 뒤) · travel · sail(지도 점선 · 물결) · walk · carry(빈손 · 📦)!',false);
+    }else{
+      setFB('fb'+currentSlide,samMsg(),false);
+    }
+    setTimeout(()=>btn.classList.remove('wrong'),500);
+  }
+}
+/* ── 게이트② — 6문항 중 첫 시도 4↑ 통과 = lv5-39 점등 + 활동지. 미통과 = 39-2 되돌림 ── */
+function finish(){
+  document.getElementById('finalScore').textContent=score;
+  const pass=firstTryOK>=4;
+  document.getElementById('resultStars').textContent=firstTryOK>=6?'⭐⭐⭐⭐⭐':firstTryOK>=4?'⭐⭐⭐⭐':'⭐⭐⭐';
+  const t=document.getElementById('gateText'),b=document.getElementById('gateBtn');
+  if(pass){
+    document.getElementById('resultEmoji').textContent='🏆';
+    document.getElementById('resultTitle').textContent='통과! 떠나고 돌아오는 일을 영어로 말해요!';
+    document.getElementById('wsBtn').style.display='inline-block';
+    try{ if(window.KProgress) KProgress.light('lv5-39'); }catch(e){}
+    try{ if(window.KCollection) KCollection.add(VWS.slice()); }catch(e){}
+    t.innerHTML='오늘 손에 넣은 것 🏆<br>① <span class="hl">leave · arrive · return · stay · enter · travel · sail · walk · carry · follow</span><br>② 이야기의 길 — 떠나고 · 가고 · 닿고 · 돌아와요<br>③ 빛바랜 사진 — <b>The bus arrived.</b><br>다음은 <b>#40</b> 「이야기 14 — Max의 하루」를 읽어요!';
+    b.textContent='▶ 사다리에서 다음 칸';
+    b.onclick=()=>location.href='../index.html';
+  }else{
+    document.getElementById('resultEmoji').textContent='💪';
+    document.getElementById('resultTitle').textContent='조금만 더!';
+    t.innerHTML='한 번에 맞힌 게 <b>'+firstTryOK+' / 6</b>이에요.<br>연습을 한 번 더 하고 오면 <span class="hl">훨씬 쉬워져요</span>!';
+    b.textContent='↩ 연습 한 번 더';
+    b.onclick=()=>location.href='39_2_journey_practice.html';
+  }
+}
+/* 통단어 카드 탭 = KTTS.word (V트랙 관용) */
+document.getElementById('slidesContainer').addEventListener('click',e=>{
+  if(justUnlocked)return;
+  const w=e.target.closest('[data-word]');
+  if(!w||w.classList.contains('slide'))return;
+  const host=w.classList.contains('step')?w:w.closest('.step');
+  if(host&&host.classList.contains('in')&&w.dataset.word)KTTS.word(w.dataset.word);
+});
+
+let tx=0,ty=0;
+const sc=document.getElementById('slidesContainer');
+sc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;});
+sc.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){d_swipe(dx);return;}
+});
+function d_swipe(dx){dx>0?prevSlide():nextSlide();}
+sc.addEventListener('click',e=>{
+  if(justUnlocked)return;
+  const w=e.target.closest('[data-sound]');
+  if(!w)return;
+  const host=w.classList.contains('step')?w:w.closest('.step');
+  if(!host||host.classList.contains('in'))KTTS.sound(w.dataset.sound);
+});
+updateUI();
+setupSlide(document.querySelectorAll('.slide')[0],0);
+</script>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
