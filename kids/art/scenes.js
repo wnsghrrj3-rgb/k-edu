@@ -1,0 +1,60 @@
+// 장면 바탕. scene(이름) — 1600×900. 단계마다 하나(수 1단계 냇가 · 한글 1단계 모음 다리) + 차시 밖의 바탕(풀밭 · 마당 · 정원)
+// 진행기의 무대 자리에 맞춘다: 바구니는 가로 48~80% · 바닥 y≈280(바위 위), 세는 물건은 아래 반(y 470~830), 글자 카드가 남는 선반(난간 위)은 y≈244 · 가로 19~66%.
+import { INK, svg, url, shadow, shine } from './defs.js';
+
+const cloud = (x, y, s = 1, cls = 'k-cloud', o = 0.95) => `<g class="${cls}" opacity="${o}"><g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="62" cy="58" rx="66" ry="10" fill="#9ED6FF" opacity=".25"/><circle cx="20" cy="36" r="26" fill="#fff"/><circle cx="56" cy="22" r="34" fill="#fff"/><circle cx="94" cy="38" r="24" fill="#fff"/><rect x="10" y="34" width="100" height="26" rx="13" fill="#fff"/><circle cx="46" cy="14" r="10" fill="#fff"/></g></g>`;
+const sun = (x, y) => `<circle cx="${x}" cy="${y}" r="170" fill="#FFF6C9" opacity=".45"/><circle cx="${x}" cy="${y}" r="110" fill="#FFF3B8" opacity=".55"/><circle cx="${x}" cy="${y}" r="66" fill="url(#k-gold)"/>${shine(x - 22, y - 22, 16, 9, -35, 0.55)}`;
+const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${shadow(0, 2, 46, 8, 0.1)}<path d="M-8 2C-6 -18 -8 -34 -6 -48H6C8 -34 6 -18 8 2Z" fill="url(#k-brown)"/><circle cx="-28" cy="-62" r="34" fill="url(#k-leaf)"/><circle cx="26" cy="-66" r="32" fill="url(#k-leaf)"/><circle cx="0" cy="-96" r="40" fill="url(#k-leaf)"/><circle cx="-2" cy="-62" r="30" fill="#7DCB6E"/><circle cx="0" cy="-80" r="64" fill="url(#k-shade)" opacity=".5"/>${shine(-18, -112, 14, 8, -30, 0.4)}</g>`;
+const bush = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${shadow(0, 2, 44, 6, 0.1)}<circle cx="-24" cy="-16" r="22" fill="url(#k-leaf)"/><circle cx="22" cy="-14" r="20" fill="url(#k-leaf)"/><circle cx="0" cy="-26" r="26" fill="url(#k-leaf)"/><rect x="-44" y="-18" width="86" height="20" rx="10" fill="#6CB862"/>${shine(-10, -40, 9, 5, -30, 0.4)}</g>`;
+const bloom = (x, y, col = '#FF9DBD') => `<g transform="translate(${x} ${y})"><path d="M0 0V-16" stroke="#5DAE5E" stroke-width="3" stroke-linecap="round"/><circle cx="-5" cy="-19" r="5" fill="${col}"/><circle cx="5" cy="-19" r="5" fill="${col}"/><circle cx="0" cy="-25" r="5" fill="${col}"/><circle cx="0" cy="-14" r="5" fill="${col}"/><circle cx="0" cy="-19" r="3.4" fill="#FFE27A"/></g>`;
+const pebble = (x, y, rx, ry, o = 1) => `<g opacity="${o}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#k-stone)"/><ellipse cx="${x - rx * 0.3}" cy="${y - ry * 0.4}" rx="${rx * 0.35}" ry="${ry * 0.25}" fill="#fff" opacity=".55"/></g>`;
+const reeds = (x, y, flip = 1) => `<g transform="translate(${x} ${y}) scale(${flip} 1)">${[[0, -190, -14], [26, -230, 6], [52, -170, 18], [-22, -150, -26], [70, -120, 30]].map(([dx, h, r]) => `<path d="M${dx} 0C${dx + r * 0.4} ${h * 0.5} ${dx + r} ${h * 0.8} ${dx + r * 1.4} ${h}C${dx + r * 0.6 + 8} ${h * 0.8} ${dx + 12} ${h * 0.5} ${dx + 14} 0Z" fill="url(#k-leaf)"/>`).join('')}<rect x="20" y="-250" width="12" height="56" rx="6" fill="url(#k-brown)" transform="rotate(4 26 -220)"/><path d="M-40 0H110V20H-40Z" fill="#7DCB6E"/></g>`;
+
+// ── 냇가(수 1단계): 맞은편 풀밭의 넓은 바위 위에 바구니가 놓이고, 앞쪽은 맑은 여울
+function brook() {
+  const W = [[180, 560, 70], [520, 610, 90], [980, 590, 80], [1300, 640, 70], [760, 700, 110], [300, 720, 80], [1180, 760, 100]];
+  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(210, 130)}
+  ${cloud(420, 60, 1.1)}${cloud(980, 110, 0.8, 'k-cloud c2', 0.85)}${cloud(1300, 40, 0.9)}
+  <path d="M0 300C200 228 420 246 620 286C820 326 1040 236 1280 262C1420 278 1520 292 1600 284V480H0Z" fill="url(#k-hill)"/>
+  <path d="M0 330C240 290 420 300 640 322C900 348 1120 300 1600 320V480H0Z" fill="#BCE6B6" opacity=".7"/>
+  ${tree(120, 380, 1.15)}${tree(300, 360, 0.9)}${tree(1470, 372, 1.2)}${tree(1330, 356, 0.85)}
+  <path d="M0 356C260 330 520 352 800 342C1100 330 1350 352 1600 340V520H0Z" fill="url(#k-grass)"/>
+  ${bush(560, 380, 1.1)}${bush(1290, 404, 0.9)}${bloom(470, 400)}${bloom(500, 412, '#FFC94D')}${bloom(700, 396, '#B9A6F5')}${bloom(1300, 420)}${bloom(1380, 416, '#FFC94D')}
+  <g>${shadow(1025, 384, 236, 16, 0.14)}<path d="M806 306C800 284 832 270 900 268H1150C1214 268 1246 284 1242 306C1254 336 1244 374 1200 386H850C806 374 794 336 806 306Z" fill="url(#k-stone)"/><path d="M806 306C800 284 832 270 900 268H1150C1214 268 1246 284 1242 306C1254 336 1244 374 1200 386H850C806 374 794 336 806 306Z" fill="url(#k-shade)"/>
+  <path d="M830 290C880 278 1170 276 1222 290C1170 298 880 300 830 290Z" fill="#fff" opacity=".45"/><path d="M820 350C860 372 960 380 1010 376C960 386 860 384 820 350Z" fill="#9FD48C" opacity=".8"/><circle cx="836" cy="352" r="10" fill="#9FD48C"/>${shine(870, 300, 26, 7, -6, 0.5)}</g>
+  <path d="M0 448C200 432 420 456 640 444C860 432 1100 456 1340 442C1460 436 1540 444 1600 440V480H0Z" fill="url(#k-sand)"/>
+  <path d="M0 470C200 452 420 476 640 462C860 448 1100 474 1340 458C1460 450 1540 462 1600 456V900H0Z" fill="url(#k-water)"/>
+  ${W.map(([x, y, r]) => pebble(x, y + 120, r * 0.5, r * 0.22, 0.55)).join('')}${pebble(80, 820, 46, 18, 0.7)}${pebble(1520, 830, 50, 20, 0.7)}${pebble(1420, 870, 30, 12, 0.6)}
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="6">${W.map(([x, y, r], i) => `<path class="k-flow${i % 2 ? ' f2' : ''}" d="M${x - r} ${y}Q${x - r / 2} ${y - 9} ${x} ${y}T${x + r} ${y}" opacity=".6"/>`).join('')}</g>
+  <path d="M0 470C200 452 420 476 640 462C860 448 1100 474 1340 458C1460 450 1540 462 1600 456V494C1540 500 1460 488 1340 496C1100 512 860 486 640 500C420 514 200 490 0 508Z" fill="#fff" opacity=".35"/>
+  <path d="M0 900V826C110 806 250 834 380 900Z" fill="url(#k-sand)"/><path d="M1600 900V820C1490 800 1350 830 1220 900Z" fill="url(#k-sand)"/>
+  ${reeds(40, 900)}${reeds(1560, 900, -1)}`;
+}
+
+// ── 모음 다리(한글 1단계): 다리 위에 서서 맞은편 난간을 본다. 난간 윗면(y≈244)이 글자 카드가 남는 선반이다
+function bridge() {
+  const posts = [70, 345, 620, 895, 1170, 1445].map((x) => `<g><rect x="${x}" y="250" width="44" height="178" rx="12" fill="url(#k-rail)"/><rect x="${x}" y="250" width="44" height="178" rx="12" fill="url(#k-shadeside)"/><rect x="${x + 7}" y="262" width="8" height="150" rx="4" fill="#fff" opacity=".3"/></g>`).join('');
+  const planks = [[410, 452], [452, 502], [502, 562], [562, 634], [634, 718], [718, 812], [812, 912]];
+  return `<rect width="1600" height="900" fill="url(#k-sky)"/>${sun(200, 120)}
+  ${cloud(520, 70, 1)}${cloud(1080, 120, 0.75, 'k-cloud c2', 0.85)}${cloud(1340, 40, 0.9)}
+  <path d="M0 250C180 170 380 196 560 240C740 284 960 180 1200 206C1380 226 1500 240 1600 232V430H0Z" fill="url(#k-hill)"/>
+  <path d="M0 300C220 262 460 278 700 296C960 316 1220 268 1600 288V430H0Z" fill="#B2E0AC"/>
+  <path d="M0 360C300 340 520 352 800 346C1100 340 1300 356 1600 348V430H0Z" fill="url(#k-sea)"/>
+  <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"><path class="k-flow" d="M140 382q20-10 40 0t40 0"/><path class="k-flow f2" d="M760 372q20-10 40 0t40 0"/><path class="k-flow" d="M1280 390q20-10 40 0t40 0"/></g>
+  ${tree(230, 330, 0.7)}${tree(1360, 320, 0.75)}${tree(1480, 334, 0.6)}
+  ${posts}
+  <rect x="-20" y="326" width="1640" height="18" rx="9" fill="url(#k-rail)"/><rect x="-20" y="326" width="1640" height="18" rx="9" fill="url(#k-shade)"/>
+  <g>${shadow(800, 276, 820, 8, 0.12)}<rect x="-20" y="238" width="1640" height="32" rx="14" fill="url(#k-rail)"/><path d="M-10 246H1610" stroke="#FFF1D6" stroke-width="5" stroke-linecap="round" opacity=".8"/></g>
+  ${planks.map(([a, b], i) => `<rect x="-20" y="${a}" width="1640" height="${b - a - 4}" rx="${(b - a) * 0.2}" fill="url(#k-plank${i % 2 ? '2' : ''})"/><path d="M${120 + i * 70} ${a + (b - a) * 0.35}H${520 + i * 50}M${900 - i * 40} ${a + (b - a) * 0.6}H${1300 - i * 30}" stroke="#FFF1D6" stroke-width="${3 + i}" stroke-linecap="round" opacity=".45"/>${[0.08, 0.92].map((f) => `<circle cx="${1600 * f}" cy="${(a + b) / 2}" r="${3 + i * 0.8}" fill="#C27F45" opacity=".7"/>`).join('')}`).join('')}
+  <rect x="-20" y="406" width="1640" height="14" fill="${INK}" opacity=".08"/>
+  ${pot(150, 430, '#FF9DBD')}${pot(1450, 430, '#FFC94D')}`;
+}
+const pot = (x, y, col) => `<g transform="translate(${x} ${y})">${shadow(0, 6, 46, 7, 0.14)}${bloom(-18, -56, col)}${bloom(4, -66, '#B9A6F5')}${bloom(22, -54, col)}<path d="M-34 -50C-20 -70 20 -70 34 -50Z" fill="url(#k-leaf)"/><path d="M-36 -52H36L28 4H-28Z" fill="url(#k-coral)"/><path d="M-36 -52H36L28 4H-28Z" fill="url(#k-shade)"/><rect x="-40" y="-58" width="80" height="14" rx="7" fill="#FF9A8B"/>${shine(-20, -30, 5, 14, 8, 0.4)}</g>`;
+
+export const SCENES = { brook, bridge };
+export const scene = (name) => (SCENES[name] || brook)();
+export const sceneSvg = (name, o = {}) => svg(scene(name), 1600, 900, o);
+const cache = {};
+export const sceneUrl = (name) => cache[name] || (cache[name] = url(svg(scene(name), 1600, 900, { defs: true, style: '.k-cloud{animation:d 70s linear infinite}.c2{animation-duration:96s;animation-delay:-40s}@keyframes d{from{transform:translateX(-14%)}to{transform:translateX(110%)}}.k-flow{animation:f 6s ease-in-out infinite}.f2{animation-delay:-3s}@keyframes f{0%,100%{transform:translateX(0);opacity:.5}50%{transform:translateX(26px);opacity:.85}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}' })));
+// 장면의 하늘 · 땅 색(무대가 16:9 보다 길쭉하거나 납작할 때 남는 자리를 채운다)
+export const EDGE = { brook: ['#9ED6FF', '#62BDE2'], bridge: ['#9ED6FF', '#CF8F52'] };

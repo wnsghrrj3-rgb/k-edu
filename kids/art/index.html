@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>그림 한눈에 · 케이에듀 어린이(개발용)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="art.css?v=1">
+<style>
+  :root { --ink: #3B3355; --soft: #6E678A; --page: #F1F0FF; --card: #fff; --display: "Jua", "Malgun Gothic", sans-serif; --body: "Gowun Dodum", "Malgun Gothic", sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--page); color: var(--ink); font: 16px/1.6 var(--body); }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 80px; display: flex; flex-direction: column; gap: 34px; }
+  h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; }
+  h1 { font-size: 34px; } h2 { font-size: 24px; }
+  p { margin: 4px 0 0; color: var(--soft); }
+  .tag { font-family: var(--display); font-size: 14px; background: #FFC94D; border-radius: 99px; padding: 2px 12px; margin-left: 8px; vertical-align: middle; }
+  section { display: flex; flex-direction: column; gap: 12px; }
+  .stage { background: var(--card); border-radius: 28px; padding: 16px; box-shadow: 0 8px 0 #E2DFF7; }
+  .grid { display: grid; gap: 8px; }
+  .grid figure { margin: 0; text-align: center; border-radius: 18px; padding: 4px 0 6px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .grid figcaption { font-family: var(--display); font-size: 14px; color: var(--soft); }
+  .g-buddy { grid-template-columns: repeat(9, 1fr); }
+  .g-buddy svg { width: 100%; max-width: 130px; margin: 0 auto; display: block; }
+  .g-sil { grid-template-columns: repeat(3, 1fr); }
+  .g-sil svg { width: 100%; max-width: 200px; margin: 0 auto; display: block; filter: url(#k-sil); }
+  .g-thing { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .g-thing figure { background: #F7F5FF; }
+  .g-thing svg { width: 100%; max-width: 110px; display: block; margin: 0 auto; }
+  .g-card svg { max-width: 82px; }
+  .g-ui svg { max-width: 96px; }
+  .g-isle { grid-template-columns: repeat(3, 1fr); }
+  .g-isle svg { width: 100%; display: block; }
+  .scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .fit { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; }
+  .fit > img, .fit > svg { position: absolute; }
+  .pzs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pzs svg { width: 100%; display: block; border-radius: 18px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font-family: var(--display); font-size: 16px; color: var(--ink); border: 0; border-radius: 99px; padding: 8px 18px; background: #EDEAFB; cursor: pointer; }
+  button[aria-pressed="true"] { background: #FF7E6E; color: #fff; }
+  @media (max-width: 760px) { .g-buddy { grid-template-columns: repeat(3, 1fr); } .scenes, .pzs { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="k-sil"><feFlood flood-color="#3B3355"/><feComposite in2="SourceAlpha" operator="in"/></filter></svg>
+<main>
+  <header><h1>그림 한눈에 <span class="tag">개발용</span></h1><p>케이에듀 어린이의 그림 모듈(kids/art)이 그리는 것을 모두 줄지어 놓은 판이다. 아이 화면이 아니다. 그림은 눌러 볼 수 있다.</p></header>
+  <section><h2>1. 단짝 셋 — 알 · 아기 · 자란 모습 · 표정 넷 · 꾸밈</h2><p>종마다 몸의 윤곽이 다르다: 토리 물방울꼴 · 몽글 찐빵꼴 · 새싹 콩꼴. 눈 · 볼 · 입의 크기와 사이는 셋이 같다. 누르면 뛴다.</p><div class="stage"><div class="grid g-buddy" id="buddies"></div></div></section>
+  <section><h2>2. 그림자만으로</h2><p>먹색 윤곽만 남겨도 셋이 서로 다른 것으로 보여야 한다.</p><div class="stage"><div class="grid g-sil" id="sil"></div></div></section>
+  <section><h2>3. 재료와 낱말 그림</h2><p>수 1단계의 물고기 · 오리 · 조개 · 도토리 · 솔방울과, 기준판의 낱말 그림. 누르면 이름을 읽는다.</p><div class="stage"><div class="grid g-thing" id="things"></div></div></section>
+  <section><h2>4. 글자 카드</h2><p>모음 여섯. 따라 쓸 모양 그대로, 둥근 끝의 굵은 획. 옆 판에서는 박하색 카드가 나온다.</p><div class="stage"><div class="grid g-thing g-card" id="cards"></div></div></section>
+  <section><h2>5. 장면 — 냇가 · 모음 다리</h2><p>진행기의 무대 자리에 맞춰 그렸다(바구니는 바위 위, 세는 물건은 여울에, 글자 카드는 난간 위에 남는다). 오른쪽은 그 자리에 실제 그림을 얹어 본 것.</p><div class="stage"><div class="scenes" id="scenes"></div></div></section>
+  <section><h2>6. 겉 — 손 · 바구니 · 별 · 조각 · 꽃 · 단추 · 꾸밈</h2><div class="stage"><div class="grid g-thing g-ui" id="ui"></div></div></section>
+  <section><h2>7. 섬 셋</h2><p>큰 「가」 · 「3」 · 「A」 바위는 글꼴이 아니라 그림이다.</p><div class="stage"><div class="grid g-isle" id="isles"></div></div></section>
+  <section><h2>8. 퍼즐 — 수 1단계 · 한글 1단계</h2><p>조각은 맞물리는 돌기가 있다. 아직 없는 자리는 연보라 바탕에 조각 금만. 다 모으면 금이 사라지고 그림이 살아난다.</p>
+    <div class="bar" id="pzbar"></div><div class="stage"><div class="pzs" id="pz"></div></div></section>
+</main>
+<script type="module" src="gallery.js?v=1"></script>
+</body>
+</html>
