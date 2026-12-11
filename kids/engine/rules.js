@@ -45,6 +45,7 @@ function rising(lo, hi, count) {
 }
 // 글자의 차례: 글자마다 고르게 나오고, 같은 글자가 세 번 잇달아 나오지 않는다
 function turns(letters, count, rand) {
+  if (letters.length > count) letters = shuffle(rand, letters);      // 글자가 문제보다 많으면 어느 글자가 빠질지도 씨앗마다 다르게
   for (let tries = 0; tries < 200; tries++) {
     let bag = []; for (let i = 0; i < count; i++) bag.push(letters[i % letters.length]);
     bag = shuffle(rand, bag); if (bag.every((v, i) => i < 2 || !(v === bag[i - 1] && v === bag[i - 2]))) return bag;
@@ -68,6 +69,15 @@ export function numeralChoices(n, lo, hi, rand, at) {
   for (let i = 0; i < 3; i++) out.push(i === at ? n : rest[r++]);
   return out;
 }
+// 헷갈리는 짝(50번 K-2: 일부러 붙인다). 고를 것의 첫 곁은 이 짝에서, 나머지는 pool 에서
+export const CONFUSE = { 'ㅏ': ['ㅓ', 'ㅗ'], 'ㅓ': ['ㅏ', 'ㅡ'], 'ㅗ': ['ㅜ', 'ㅏ'], 'ㅜ': ['ㅗ', 'ㅡ'], 'ㅡ': ['ㅣ', 'ㅜ'], 'ㅣ': ['ㅡ', 'ㅏ'] };
+export function letterChoices(target, pool, k, rand, at) {
+  const others = pool.filter((x) => x !== target), near = shuffle(rand, (CONFUSE[target] || []).filter((x) => others.includes(x)));
+  const pick = []; if (near.length) pick.push(near[0]);
+  for (const x of shuffle(rand, others)) { if (pick.length >= k - 1) break; if (!pick.includes(x)) pick.push(x); }
+  const rest = shuffle(rand, pick), out = []; let r = 0; for (let i = 0; i < k; i++) out.push(i === at ? target : rest[r++]);
+  return out;
+}
 // 같은 차례의 수(눌러 세기 · 담으며 세기 · 숫자 고르기 · 수만큼 담기가 함께 쓴다)
 function numbersFor(lesson, phase, count, rand) {
   const [lo, hi] = lesson.range;
@@ -86,7 +96,7 @@ export function problems(lesson, phase, count, rand) {
   if (count <= 0) return [];
   if (Array.isArray(lesson.action)) {      // 조작이 둘: 조작마다 따로 내고 자리에 맞춰 잇는다
     const [a, b] = lesson.action, want = Array.from({ length: count }, (_, k) => actionAt(lesson, phase, k, count));
-    const na = want.filter((x) => x === a).length, pa = problems({ ...lesson, action: a }, phase, na, rand), pb = problems({ ...lesson, action: b }, phase, count - na, rand);
+    const na = want.filter((x) => x === a).length, pa = problems({ ...lesson, action: a }, phase, na, rand), pb = problems({ ...lesson, action: b, from_k: na }, phase, count - na, rand);      // from_k: 둘째 조작이 몇째 문제부터인지(고를 것의 수를 셀 때)
     let ia = 0, ib = 0; return want.map((x) => (x === a ? pa[ia++] : pb[ib++]));
   }
   const base = { action: lesson.action, lesson: lesson.id, phase };
@@ -103,6 +113,18 @@ export function problems(lesson, phase, count, rand) {
     const ns = numbersFor(lesson, phase, count, rand);
     return ns.map((n) => { const pool = Math.min(9, n + 2 + Math.floor(rand() * 3)); return { ...base, n, pool }; });
   }
+  if (lesson.action === 'listen_pick') {      // 듣고 고르기(50번 K-2): 고를 것은 처음 둘, 혼자 하기 넷째 문제부터 셋(choices_all 이면 늘 그 수)
+    const T = lesson.targets || lesson.letters, pool = lesson.pool || T, ts = turns(shuffle(rand, T), count, rand);      // 먼저 섞어 남는 한 문제가 어느 글자에 갈지도 고르게
+    const ks = ts.map((_, i) => lesson.choices_all || (phase === 'alone' && i + (lesson.from_k || 0) >= 3 ? 3 : 2));
+    const at2 = places(ks.filter((k) => k === 2).length, 2, rand), at3 = places(ks.filter((k) => k === 3).length, 3, rand); let i2 = 0, i3 = 0;
+    return ts.map((target, i) => { const k = ks[i], at = k === 2 ? at2[i2++] : at3[i3++];
+      const word = lesson.words ? lesson.words.find((w) => w.first === target) || null : null;
+      return { ...base, target, choices: letterChoices(target, pool, k, rand, at), sound: lesson.sounds[target], sounds: lesson.sounds, show: word ? 'picture' : 'letter', ...(word ? { word: word.text, art: word.art } : {}) }; });
+  }
+  if (lesson.action === 'say_after') {      // 따라 말하기(50번 K-3): 판정 없음
+    const T = lesson.targets || lesson.letters, ts = turns(shuffle(rand, T), count, rand);
+    return ts.map((target) => ({ ...base, target, sound: lesson.sounds[target], show: 'letter' }));
+  }
   if (lesson.action === 'listen_tap') {
     const L = lesson.letters, ts = turns(L, count, rand), flip = rand() < 0.5 ? 0 : 1;      // 두 글자의 자리는 문제마다 바뀐다
     return ts.map((target, i) => ({ action: 'listen_tap', lesson: lesson.id, phase, target, choices: (i + flip) % 2 === 0 ? [...L] : [...L].reverse(), sound: lesson.sounds[target] }));
@@ -117,7 +139,12 @@ export function build(lesson, lessons, mode = 'kids', seed = 1, visit = 0, count
   const plan = counts ? { ...PLAN[mode], ...counts } : PLAN[mode], rand = rng(seed), phases = [];
   const from = (lesson.review_from || []).map((id) => lessons.find((l) => l.id === id)).filter(Boolean);
   if (from.length && plan.review) { const list = []; for (let i = 0; i < plan.review; i++) { const src = from[i % from.length]; list.push({ ...problems(src, 'review', 1, rand)[0], material: material(src, mode, visit) }); } phases.push({ name: 'review', problems: list }); }
-  for (const name of ['demo', 'together', 'alone']) phases.push({ name, problems: problems(lesson, name, plan[name], rand).map((p) => ({ ...p, material: material(lesson, mode, visit) })) });
+  // 만나는 걸음(50번 K-1 · 60번 4절): 듣고 누르기 차시의 보기와 같이 하기 첫 문제는 글자를 만나는 걸음. 어린이 차림에서만(특별한 수업의 다섯 차시는 예전 그대로)
+  const meets = mode === 'kids' && lesson.action === 'listen_tap' && lesson.meet !== false;
+  for (const name of ['demo', 'together', 'alone']) {
+    const m = meets && name !== 'alone' && plan[name] > 0, ps = problems(lesson, name, plan[name] - (m ? 1 : 0), rand).map((p) => ({ ...p, material: material(lesson, mode, visit) }));
+    phases.push({ name, problems: m ? [{ action: 'listen_tap', mode: 'meet', lesson: lesson.id, phase: name, letters: [...lesson.letters], sounds: { ...lesson.sounds }, taps: 3, material: null }, ...ps] : ps });
+  }
   return { id: lesson.id, mode, seed, visit, material: material(lesson, mode, visit), phases };
 }
 
@@ -142,6 +169,10 @@ export function tapCount(n, counted, i) {
 }
 // 듣고 누르기
 export function listenTap(problem, letter) { return { ok: letter === problem.target }; }
+// 듣고 고르기
+export function listenPick(problem, v) { return { ok: v === problem.target }; }
+// 만나는 걸음: 글자마다 taps 번 눌렀으면 끝
+export function meetDone(problem, count) { return problem.letters.every((c) => (count[c] || 0) >= (problem.taps || 3)); }
 // 담으며 세기: 담긴 수 = n 이면 끝(틀릴 길이 없다)
 export function dragCount(n, inBasket) { return { count: inBasket, done: inBasket >= n }; }
 // 숫자 고르기
@@ -153,6 +184,7 @@ export function putN(n, inBasket) { return { ok: inBasket === n, short: inBasket
 export const clean = (r) => r.help === 0 && !r.slips;
 // 통과(kids 차림만): 혼자 하기 다섯 중 넷이 깨끗하다. special 차림에는 통과 · 탈락이 없다
 export function judge(mode, alone, lesson = null) {
+  alone = alone.filter((r) => r.action !== 'say_after');      // 따라 말하기는 늘 깨끗하다 — 통과는 다른 조작의 문제로 정한다(50번 K-3)
   const alone0 = alone.filter((r) => r.help === 0).length;
   if (lesson && lesson.judged === false) return { passed: mode === 'special' ? null : true, judged: false, alone: alone0, of: alone.length };      // 판정이 없는 차시(만나기만): 끝까지 하면 통과
   if (mode === 'special') return { passed: null, alone: alone0, of: alone.length };
@@ -161,18 +193,20 @@ export function judge(mode, alone, lesson = null) {
 
 // ── 계단 검사: 차시마다 새로 나오는 것은 하나만
 export function newThings(lessons, mode = 'kids') {
-  const seen = { action: new Set(), material: new Set(), layout: new Set(), show: new Set(), letters: new Set() }; let top = 0; const out = [];
+  const seen = { action: new Set(), material: new Set(), layout: new Set(), show: new Set(), letters: new Set() }, pickL = {}; let top = 0; const out = [];      // pickL: 조작마다 이미 나온 글자(듣고 고르기의 답 글자가 넓어지는 것도 범위)
   for (const l of lessons) {
     const now = [], mat = material(l, mode, 0);
     if (l.mix) { out.push({ id: l.id, declared: l.new, found: ['고비'] }); continue; }      // 고비 판: 새로 나오는 것 없이 그 단계를 섞는다
-    if (!seen.action.has(l.action)) now.push('조작');
+    const acts = [].concat(l.action); if (acts.some((a) => !seen.action.has(a))) now.push('조작');
+    if (l.choices_all && !seen.show.has('c' + l.choices_all)) now.push('범위');      // 고를 것이 늘 셋(K06)
     if (mat && !seen.material.has(mat)) now.push('재료');
-    if (l.range ? l.range[1] > top : (l.letters || []).some((c) => !seen.letters.has(c))) now.push('범위');
+    const Ls = l.targets || l.letters || [], oldActs = acts.filter((a) => seen.action.has(a));      // 처음 나온 조작이면 그 글자는 조작과 함께 오는 것이라 따로 세지 않는다
+    if (l.range ? l.range[1] > top : oldActs.length === acts.length && Ls.some((c) => oldActs.some((a) => !(pickL[a] || new Set()).has(c)))) now.push('범위');
     if (l.layout && !seen.layout.has(l.layout)) now.push('배치');
     if (l.show_numeral != null && !seen.show.has(!!l.show_numeral)) now.push('표현');
     out.push({ id: l.id, declared: l.new, found: out.length ? now : [] });      // 과목의 첫 차시는 모든 것이 처음이다(시작)
-    seen.action.add(l.action); if (mat) seen.material.add(mat); if (l.layout) seen.layout.add(l.layout); if (l.show_numeral != null) seen.show.add(!!l.show_numeral);
-    if (l.range) top = Math.max(top, l.range[1]); (l.letters || []).forEach((c) => seen.letters.add(c));
+    acts.forEach((a) => seen.action.add(a)); if (l.choices_all) seen.show.add('c' + l.choices_all); if (mat) seen.material.add(mat); if (l.layout) seen.layout.add(l.layout); if (l.show_numeral != null) seen.show.add(!!l.show_numeral);
+    if (l.range) top = Math.max(top, l.range[1]); (l.letters || []).forEach((c) => seen.letters.add(c)); acts.forEach((a) => { pickL[a] = pickL[a] || new Set(); Ls.forEach((c) => pickL[a].add(c)); });
   }
   return out;
 }

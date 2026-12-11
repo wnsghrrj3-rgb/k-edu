@@ -8,8 +8,8 @@
 //   ?wait=6                              도움이 나오기까지 기다리는 시간(초). 없으면 연출 설정의 빠르기를 따른다
 //   ?from=schedule | teacher             나갈 때 · 끝났을 때 돌아갈 곳(없으면 학습 영역 화면)
 //   ?seed= · ?visit=                     확인용: 문제의 차례 · 몇 번째로 여는가(재료가 바뀐다)
-import { createLesson } from '../../../kids/engine/lesson.js?v=5';
-import { PLAN } from '../../../kids/engine/rules.js?v=1';
+import { createLesson } from '../../../kids/engine/lesson.js?v=6';
+import { PLAN } from '../../../kids/engine/rules.js?v=2';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js';
 import { demo } from '../../js/demo.js?v=1';

@@ -11,7 +11,10 @@ import * as listen_tap from './actions/listen_tap.js';
 import * as drag_count from './actions/drag_count.js';
 import * as pick_numeral from './actions/pick_numeral.js';
 import * as put_n from './actions/put_n.js';
-const ACTIONS = { tap_count, listen_tap, drag_count, pick_numeral, put_n };
+import * as listen_pick from './actions/listen_pick.js';
+import * as say_after from './actions/say_after.js';
+const SHELF = ['listen_tap', 'listen_pick', 'say_after', 'find_hidden'];      // 글자가 선반(난간)에 남는 조작 — 바구니를 쓰지 않는다
+const ACTIONS = { tap_count, listen_tap, drag_count, pick_numeral, put_n, listen_pick, say_after };
 export const ACTION_NAMES = Object.keys(ACTIONS);
 
 // 내가 정한 수치는 여기 한 곳에(ms)
@@ -44,7 +47,7 @@ export function createLesson(o) {
   const stage = el('div', 'kl-stage', [pic(skin.bg, 'kl-bg'), shelf, pic(skin.basket, 'kl-basket'), kept, pic(skin.basketFront, 'kl-basket'), field, hand]);
   const total = plan.phases.filter((p) => p.name !== 'demo').reduce((n, p) => n + p.problems.length, 0);
   const beads = el('ol', 'kl-beads', Array.from({ length: total }, () => el('li'))); beads.setAttribute('aria-label', '남은 문제');
-  const root = el('div', 'kl', [stage, beads]); root.dataset.mode = mode; root.dataset.action = [].concat(lesson.action)[0]; host.append(root);
+  const root = el('div', 'kl', [stage, beads]); root.dataset.mode = mode; root.dataset.action = [].concat(lesson.action)[0]; if ([].concat(lesson.action).every((x) => SHELF.includes(x)) || (lesson.mix && lesson.subject === 'korean')) root.dataset.shelf = '1'; host.append(root);
   const fit = () => root.style.setProperty('--kl-u', (stage.getBoundingClientRect().height / 100 || 8) + 'px'); fit(); window.addEventListener('resize', fit);
   const pct = (r) => { const s = stage.getBoundingClientRect(); return { l: ((r.left - s.left) / s.width) * 100, t: ((r.top - s.top) / s.height) * 100, w: (r.width / s.width) * 100, h: (r.height / s.height) * 100 }; };
   const place = (e, b) => { e.style.left = b.l + '%'; e.style.top = b.t + '%'; e.style.width = b.w + '%'; e.style.height = b.h + '%'; };
@@ -98,7 +101,7 @@ export function createLesson(o) {
 
   // 누를 수 없는 곳을 눌러도 작은 반응이 있다
   root.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.kl-item, .kl-card:not(.kl-flyer), .kl-zone, .kl-bell')) return; const r = root.getBoundingClientRect(), d = el('i', 'kl-ripple'); d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; root.append(d); setTimeout(() => d.remove(), 600);
+    if (e.target.closest('.kl-item, .kl-card:not(.kl-flyer), .kl-zone, .kl-bell, .kl-speak')) return; const r = root.getBoundingClientRect(), d = el('i', 'kl-ripple'); d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; root.append(d); setTimeout(() => d.remove(), 600);
   });
 
   // ── 한 문제
@@ -118,7 +121,8 @@ export function createLesson(o) {
       if (act.ask) { await sleep(w ? w + 200 : 0); say(act.ask()); }
       lad = { act, idle: 0, level: 0, max: 0, busy: false, off: early, wait: (skin.wait || 6) * 1000 * (phase === 'alone' ? T.aloneLate : 1) };
       await act.done; const help = Math.max(lad.max, floor); lad = null; H.hide(); act.destroy(); cur = null;
-      return { phase, n: p.n || null, target: p.target || null, help, slips, ms: Math.round(clock - t0) };
+      const clean = act.alwaysClean;      // 따라 말하기: 판정이 없어 늘 깨끗하다
+      return { phase, action: p.action, n: p.n || null, target: p.target || null, help: clean ? 0 : help, slips: clean ? 0 : slips, ms: Math.round(clock - t0) };
     }
     act.destroy(); cur = null; return null;
   }

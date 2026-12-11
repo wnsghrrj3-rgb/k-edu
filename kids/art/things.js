@@ -145,3 +145,22 @@ export function picnic() {
     + `<path d="${P}" fill="none" stroke="#fff" stroke-width="4" opacity=".7"/>${shine(110, 36, 40, 6, -4, 0.55)}`;
 }
 export const picnicUrl = () => dcache.picnic || (dcache.picnic = url(svg(picnic(), 400, 160, { defs: true })));
+
+// ── 입 모양(160×120): 만나는 걸음에서 글자 소리와 함께 움직인다. 아 = 크게 벌림 · 어 = 덜 벌림 · 오 = 동그랗게 · 우 = 작게 내밂 · 으 = 옆으로 · 이 = 웃듯 이가 보임
+export const MOUTH = { 'ㅏ': [30, 34, 0], 'ㅓ': [32, 22, 0], 'ㅗ': [20, 22, 1], 'ㅜ': [14, 15, 2], 'ㅡ': [44, 7, 0], 'ㅣ': [42, 13, 3] };
+export function mouth(ch = 'ㅏ') {
+  const [rx, ry, kind] = MOUTH[ch] || MOUTH['ㅏ'], lip = kind === 2 ? 11 : kind === 1 ? 9 : 7, cx = 80, cy = 62;
+  const teeth = kind === 3 ? `<rect x="${cx - rx + 8}" y="${cy - ry + 1}" width="${(rx - 8) * 2}" height="${ry * 0.9}" rx="4" fill="#fff"/>` : ry > 15 ? `<rect x="${cx - rx * 0.6}" y="${cy - ry + 2}" width="${rx * 1.2}" height="${ry * 0.28}" rx="3" fill="#fff"/>` : '';
+  const tongue = ry > 12 ? `<ellipse cx="${cx}" cy="${cy + ry * 0.55}" rx="${rx * 0.62}" ry="${ry * 0.38}" fill="#FF8FA3"/>` : '';
+  return `${shadow(80, 112, 58, 5, 0.1)}<ellipse cx="80" cy="60" rx="74" ry="52" fill="url(#k-cream)"/><ellipse cx="80" cy="60" rx="74" ry="52" fill="url(#k-shade)" opacity=".45"/>`
+    + `<ellipse cx="${cx}" cy="${cy}" rx="${rx + lip}" ry="${ry + lip}" fill="url(#k-coral)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#8E3B52"/>${tongue}${teeth}`
+    + shine(cx - rx * 0.4, cy - ry - lip * 0.55, Math.max(6, rx * 0.4), 2.5, -6, 0.75) + shine(42, 30, 16, 6, -24, 0.5);
+}
+export const mouthUrl = (ch) => dcache['m' + ch] || (dcache['m' + ch] = url(svg(mouth(ch), 160, 120, { defs: true })));
+// ── 「말했어」 입 단추(120×120): 산호색 동그라미에 벌린 입과 소리 물결
+export function speakBtn() {
+  return `${shadow(60, 112, 40, 5, 0.14)}<circle cx="60" cy="58" r="50" fill="url(#k-coral)"/><circle cx="60" cy="58" r="50" fill="url(#k-shade)" opacity=".5"/>`
+    + `<ellipse cx="54" cy="64" rx="22" ry="16" fill="#fff"/><ellipse cx="54" cy="68" rx="15" ry="9" fill="#8E3B52"/><ellipse cx="54" cy="73" rx="9" ry="4" fill="#FF8FA3"/>`
+    + `<path d="M84 46C90 52 90 70 84 76M93 38C103 48 103 74 93 84" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>${shine(40, 30, 14, 6, -30, 0.6)}`;
+}
+export const speakUrl = () => dcache.speak || (dcache.speak = url(svg(speakBtn(), 120, 120, { defs: true })));

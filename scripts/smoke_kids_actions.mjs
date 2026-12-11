@@ -9,7 +9,7 @@ const THINGS = (await import(pathToFileURL(path.join(root, 'kids/art/things.js')
 let fails = 0; const bad = (m) => { fails++; if (fails < 16) console.log('✗', m); }; const N = 3000; const count = {};
 const FIRST = ['M01', 'M02', 'M03', 'K01', 'K02'];
 const actionsOf = (l) => [].concat(l.action || []);
-const posCount = {};
+const posCount = {}, tgt = {};
 for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons) {
   if (FIRST.includes(lesson.id)) continue;
   for (let seed = 1; seed <= N; seed++) for (const mode of ['kids', 'special']) {
@@ -30,8 +30,20 @@ for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons
           if (p.action === 'pick_numeral') { const others = p.choices.filter((v) => v !== p.n); if (!others.some((v) => Math.abs(v - p.n) === 1)) bad(`${lesson.id}: 1 차이 나는 수가 없다 ${p.choices}/${p.n}`); if (p.choices.some((v) => v < 1)) bad(`${lesson.id}: 0 이 나온다(M19 전)`); }
           if (ph.name === 'alone' && mode === 'kids') { const k = `${lesson.id}:${p.action}:${p.choices.length}`; posCount[k] = posCount[k] || Array(p.choices.length).fill(0); posCount[k][p.choices.map(String).indexOf(String(key))]++; }
         }
+        if (p.action === 'listen_pick') {      // 듣고 고르기: 답 글자는 그 차시의 것 · 고를 것은 여섯 안 · 수(혼자 하기 넷째부터 셋, K06 은 늘 셋) · 헷갈리는 짝이 곁에
+          const L = src.targets || src.letters, pool = src.pool || L;
+          if (!L.includes(p.target)) bad(`${lesson.id}: 답 글자가 차시 밖 ${p.target}`);
+          if (p.choices.some((c) => !pool.includes(c))) bad(`${lesson.id}: 고를 것이 여섯 밖 ${p.choices}`);
+          const k = ph.problems.indexOf(p), want = src.choices_all || (ph.name === 'alone' && k >= 3 ? 3 : 2); if (!lesson.mix && p.choices.length !== want) bad(`${lesson.id} ${ph.name} ${k}: 고를 것 ${p.choices.length} ≠ ${want}`);
+          const near = (R.CONFUSE[p.target] || []).filter((x) => pool.includes(x)); if (near.length && !p.choices.some((c) => near.includes(c))) bad(`${lesson.id}: 헷갈리는 짝이 없다 ${p.choices}/${p.target}`);
+          if (!p.sounds || !p.sounds[p.target] || p.choices.some((c) => !p.sounds[c])) bad(`${lesson.id}: 카드의 제 소리가 없다`);
+          if (ph.name === 'alone' && !lesson.mix) { const tk = lesson.id + ':' + mode; tgt[tk] = tgt[tk] || {}; tgt[tk][p.target] = (tgt[tk][p.target] || 0) + 1; }
+        }
+        if (p.action === 'say_after' && (!p.target || !p.sound)) bad(`${lesson.id}: 따라 말하기 글자 · 소리`);
+        if (p.mode === 'meet' && (mode !== 'kids' || !p.letters || p.letters.some((c) => !p.sounds[c]) || p.taps !== 3)) bad(`${lesson.id}: 만나는 걸음`);
         if (p.action === 'put_n' && !(p.pool >= p.n + 2 && p.pool <= Math.max(9, p.n + 2))) bad(`${lesson.id}: 담을 것의 수 ${p.pool}/${p.n}`);
       }
+      if (ph.name === 'alone' && !lesson.mix && ph.problems.every((p) => p.action === 'listen_pick')) { const c = {}; ph.problems.forEach((p) => (c[p.target] = (c[p.target] || 0) + 1)); const L = lesson.targets || lesson.letters, v = L.map((x) => c[x] || 0); if (Math.max(...v) - Math.min(...v) > 1) bad(`${lesson.id} ${mode}: 한 판 안에서 답 글자가 몰린다 ${JSON.stringify(c)}`); }
       // 고르게: 혼자 하기의 수가 한쪽으로 몰리지 않는다(눌러 · 담으며 · 고르기 · 담기)
       if (ph.name === 'alone' && !lesson.mix && lesson.range) { const ns = ph.problems.map((p) => p.n); if (ns.some((v, i) => i && v === ns[i - 1])) bad(`${lesson.id} ${mode}: 연달아 같은 수 ${ns}`); if (!ns.includes(lesson.range[1])) bad(`${lesson.id}: 가장 큰 수가 없다 ${ns}`); }
     }
@@ -42,6 +54,13 @@ for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons
 }
 // 답의 자리가 치우치지 않는다: 자리마다 몫이 고르게(어느 자리도 평균의 ±20% 밖으로 나가지 않는다)
 for (const [k, arr] of Object.entries(posCount)) { const tot = arr.reduce((a, b) => a + b, 0), mean = tot / arr.length; if (arr.some((v) => Math.abs(v - mean) > mean * 0.2)) bad(`답의 자리가 치우친다 ${k} ${arr}`); }
+// 답 글자가 고르게(차시 안의 글자마다 평균의 ±20%)
+for (const [k, o] of Object.entries(tgt)) { const v = Object.values(o), m = v.reduce((a, b) => a + b, 0) / v.length; if (v.some((x) => Math.abs(x - m) > m * 0.2)) bad(`답 글자가 치우친다 ${k} ${JSON.stringify(o)}`); }
+// 만나는 걸음: K01~K03 의 보기 · 같이 하기 첫 문제(어린이 차림만)
+for (const id of ['K01', 'K02', 'K03']) { const l = SETS.korean.find((x) => x.id === id); if (!l) continue; for (const mode of ['kids', 'special']) { const b = R.build(l, SETS.korean, mode, 7); for (const ph of b.phases) { const m = ph.problems[0] && ph.problems[0].mode === 'meet'; if ((ph.name === 'demo' || ph.name === 'together') && ph.problems.length && m !== (mode === 'kids')) bad(`${id} ${mode} ${ph.name}: 만나는 걸음 자리`); if ((ph.name === 'alone' || ph.name === 'review') && ph.problems.some((p) => p.mode === 'meet')) bad(`${id}: 혼자 하기에 만나는 걸음`); } } }
+if (R.meetDone) { if (!R.meetDone({ letters: ['ㅏ', 'ㅓ'], taps: 3 }, { 'ㅏ': 3, 'ㅓ': 3 }) || R.meetDone({ letters: ['ㅏ', 'ㅓ'], taps: 3 }, { 'ㅏ': 5, 'ㅓ': 2 })) bad('만나는 걸음 판정'); }
+// 따라 말하기는 판정에서 빠진다(늘 깨끗): 따라 말하기에서 도움을 받아도 통과는 듣고 고르기로
+{ const al = [{ action: 'say_after', help: 3, slips: 2 }, { action: 'say_after', help: 3, slips: 2 }, { action: 'say_after', help: 3, slips: 2 }, { action: 'listen_pick', help: 0, slips: 0 }, { action: 'listen_pick', help: 0, slips: 0 }]; const j = R.judge('kids', al); if (!j.passed || j.of !== 2) bad('따라 말하기 판정 빠짐 ' + JSON.stringify(j)); }
 // 판정 함수
 if (!R.dragCount(3, 3).done || R.dragCount(3, 2).done) bad('담으며 세기 판정');
 if (!R.pickNumeral({ n: 3 }, 3).ok || R.pickNumeral({ n: 3 }, 4).ok) bad('숫자 고르기 판정');
