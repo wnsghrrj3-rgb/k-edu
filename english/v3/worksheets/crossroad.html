@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv5 #44 교통④ 길에서 안전 10단어 — 앞 V 칸 활동지 판형 계승, V트랙 주황
+     ★그림 = 화면과 같은 그림(ACT · VB301CSS · PH5CSS · TRN544CSS 블록 그대로) — 그림 마크업 = 화면 TRN544 vs(w,true) · 위에서 본 네거리 xroad544({ws:true}) · 작은 신호 sig544 를 생성기 ws/gen_crossroad.js 로 그대로 뽑음 + .still(움직임 끔).
+     ★① 따라쓰기 10(번호 1~10 = 재료 차례) · ② 네거리 그림 자리(1 보도 · 2 횡단보도 · 3 신호등)에 crosswalk · sidewalk · signal 쓰기 3 · ③ 신호 색 보고 wait / cross 고르기 4
+     · ④ 나의 안전 — 그림 + I wear a ___.(보기 helmet · seatbelt).
+     명령문 0 · 지난 꼴 0(화면 뒷면 · 숙달 한 자리만). 받아쓰기 금지. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root { --primary:#FF8A3D; --green:#4CAF50; --red:#F44336; --yellow:#FFC107; --yellow-light:#FFF8E1; --subtext:#888780; --border:#F7DFCB; }
+  @page { size: A4; margin: 10mm 12mm 8mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.45; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #d9702a; padding-bottom: 5px; }
+  .brand { font-size: 13px; font-weight: 700; color: #9c4d13; }
+  .brand .lv { background: #d9702a; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 70px; margin: 0 4px; }
+  .seed { margin-top: 7px; background: #fdeee1; border: 2px solid #d9702a; border-radius: 12px; padding: 7px 13px; display: flex; align-items: center; gap: 12px; }
+  .seed .star { font-size: 24px; color: #ef9f27; line-height: 1; }
+  .seed .label { font-size: 10px; color: #9c4d13; font-weight: 700; letter-spacing: 1px; }
+  .seed .main { font-size: 15px; font-weight: 800; color: #4a2408; }
+  .seed .seedpic { margin-left: auto; }
+  .keypoint { margin-top: 6px; background: #faeeda; border-left: 6px solid #ef9f27; border-radius: 0 8px 8px 0; padding: 5px 12px; font-size: 12px; }
+  .keypoint .k { color: #854f0b; font-weight: 800; }
+  h2 { margin-top: 7px; font-size: 13px; color: #9c4d13; display: flex; align-items: center; gap: 7px; }
+  h2 .n { background: #9c4d13; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2 .hint { font-weight: 400; font-size: 10px; color: #888780; }
+  .trace { display: flex; gap: 8px; margin-top: 3px; }
+  .traceword { text-align: center; flex: 1; min-width: 56px; position: relative; }
+  .traceword .tn { position: absolute; left: 0; top: 2px; line-height: 1; font-size: 10px; font-weight: 800; color: #fff; background: #9c4d13; border-radius: 50%; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; }
+  .traceword .outline { font-size: 18px; font-weight: 800; color: transparent; -webkit-text-stroke: 1.4px #c4c2b8; letter-spacing: 1px; }
+  .traceword .line { border-bottom: 1.5px solid #d3d1c7; height: 14px; margin-top: 2px; }
+  .twocol { display: flex; gap: 10px; margin-top: 2px; align-items: stretch; }
+  .recap { margin-top: 7px; background: #4a2408; color: #fdeee1; border-radius: 10px; padding: 6px 13px; text-align: center; font-size: 12px; }
+  .recap b { color: #fac775; }
+  .parent { margin-top: 6px; border-top: 1px dashed #b4b2a9; padding-top: 5px; font-size: 9.5px; color: #888780; line-height: 1.45; }
+  .parent b { color: #5f5e5a; }
+  /* 그림 — 화면 블록 그대로(움직임은 .still 로 꺼짐) */
+  .pic { position: relative; display: inline-block; overflow: hidden; width: 84px; height: 38px; }
+  .pic .vs { transform-origin: 0 0; transform: scale(.6); }
+/*ACT-BEGIN — 동작 도형 8종 공통 규격. 4파일 문자 단위 동일(하네스 A3).
+  ★#7 판정: 8동작을 전부 「같은 사람 도형 + 움직임만 다름」으로 세운다.
+    이모지를 섞으면 선택지에서 「이모지냐 도형이냐」가 그 자체로 단서가 된다
+    (#5 「도형이 정답 단서가 되지 않게」 원칙). 그리고 🛑 은 표지판이지 동작이 아니다.
+    동사의 뜻은 「사람이 무엇을 하는가」라 사람 그림만이 정직한 근거다.
+  마크업은 8종이 완전히 같다 — 클래스 a-xxx 하나만 바뀐다. */
+.aw{display:inline-block;line-height:0;vertical-align:middle}
+.act{position:relative;display:inline-block;width:46px;height:52px;vertical-align:middle}
+.act b{position:absolute;display:block;background:#E8823C;border-radius:3px}
+.act .hd{left:15px;top:0;width:16px;height:16px;border-radius:50%}
+.act .bd{left:21px;top:16px;width:5px;height:20px}
+.act .aL{left:8px;top:19px;width:14px;height:5px;transform-origin:right center}
+.act .aR{left:24px;top:19px;width:14px;height:5px;transform-origin:left center}
+.act .lL{left:14px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .lR{left:27px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .ob{left:36px;top:16px;width:11px;height:11px;border-radius:50%;background:#3C7FE8}
+.act .sh{left:11px;top:50px;width:24px;height:5px;border-radius:50%;background:rgba(0,0,0,.15)}
+.act .wv{left:-3px;top:44px;width:52px;height:0;background:none;border-top:3px dotted #3C7FE8;border-radius:0}
+.act .sp{left:36px;top:2px;width:13px;height:13px;background:none;color:#E8A93C;font-size:14px;line-height:13px;text-align:center;font-weight:700}
+/* 부품 표시 — 그 동작에 필요한 것만 나온다(장식 0) */
+.act .ob,.act .wv,.act .sp{display:none}
+.act.a-drop .ob,.act.a-grab .ob{display:block}
+.act.a-swim .wv{display:block}
+.act.a-clap .sp,.act.a-snap .sp,.act.a-spin .sp{display:block}
+.act.a-clap .sp::after{content:'✦'}
+.act.a-snap .sp::after{content:'✦'}
+.act.a-spin .sp::after{content:'↻'}
+/* ── stop : 걸어오다 손을 들고 「딱」 멈춘다 ── */
+.act.a-stop .aR{animation:aStopArm 2.2s infinite}
+.act.a-stop .aR::after{content:'';position:absolute;right:-7px;top:-4px;width:10px;height:13px;background:#E8823C;border-radius:3px}
+.act.a-stop .lL{animation:aStopLegL 2.2s infinite}
+.act.a-stop .lR{animation:aStopLegR 2.2s infinite}
+@keyframes aStopArm{0%,42%{transform:rotate(0)}54%,100%{transform:rotate(-74deg)}}
+@keyframes aStopLegL{0%{transform:rotate(15deg)}21%{transform:rotate(-15deg)}42%{transform:rotate(15deg)}54%,100%{transform:rotate(0)}}
+@keyframes aStopLegR{0%{transform:rotate(-15deg)}21%{transform:rotate(15deg)}42%{transform:rotate(-15deg)}54%,100%{transform:rotate(0)}}
+/* ── swim : 두 팔이 번갈아 크게 돌고 물결이 흐른다 ── */
+.act.a-swim .aL{animation:aSwimArm 1s linear infinite}
+.act.a-swim .aR{animation:aSwimArm 1s linear infinite -.5s}
+.act.a-swim .wv{animation:aSwimWave 1.2s linear infinite}
+@keyframes aSwimArm{0%{transform:rotate(0)}100%{transform:rotate(-360deg)}}
+@keyframes aSwimWave{0%{transform:translateX(-9px)}100%{transform:translateX(0)}}
+/* ── clap : 두 손이 가운데서 만난다(두 손 — snap 과 갈리는 자리) ── */
+.act.a-clap .aL{animation:aClapL .52s ease-in-out infinite}
+.act.a-clap .aR{animation:aClapR .52s ease-in-out infinite}
+.act.a-clap .sp{left:17px;top:14px;animation:aSpark .52s ease-out infinite}
+@keyframes aClapL{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+@keyframes aClapR{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@keyframes aSpark{0%,38%{opacity:0;transform:scale(.4)}54%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5)}}
+/* ── snap : 한 손만 위로 올려 「딱」 튕긴다(한 손 — clap 과 갈리는 자리) ── */
+.act.a-snap .aR{animation:aSnapArm .95s ease-in-out infinite}
+.act.a-snap .sp{left:37px;top:0;animation:aSnapSpark .95s ease-out infinite}
+@keyframes aSnapArm{0%,56%{transform:rotate(-56deg)}64%{transform:rotate(-74deg)}72%,100%{transform:rotate(-56deg)}}
+@keyframes aSnapSpark{0%,56%{opacity:0;transform:scale(.4)}66%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
+/* ── drop : 들고 있던 것이 손에서 「간다」(grab 의 반대 방향) ── */
+.act.a-drop .aR{transform:rotate(-12deg)}
+.act.a-drop .ob{animation:aDropOb 1.7s ease-in infinite}
+@keyframes aDropOb{0%,14%{transform:translateY(0);opacity:1}68%{transform:translateY(29px)}78%{transform:translateY(22px)}88%{transform:translateY(29px);opacity:1}100%{transform:translateY(29px);opacity:0}}
+/* ── grab : 팔이 뻗어 나가 붙잡아 「온다」(drop 의 반대 방향) ── */
+.act.a-grab .aR{animation:aGrabArm 1.7s ease-in-out infinite}
+.act.a-grab .ob{animation:aGrabOb 1.7s ease-in-out infinite}
+@keyframes aGrabArm{0%,18%{transform:scaleX(1)}44%{transform:scaleX(1.5)}72%,100%{transform:scaleX(1)}}
+@keyframes aGrabOb{0%,44%{transform:translateX(15px)}72%,100%{transform:translateX(0)}}
+/* ── spin : 몸 전체가 빙글 돈다 ── */
+.act.a-spin{animation:aSpinBody 1.5s linear infinite}
+@keyframes aSpinBody{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+/* ── jump : 몸이 뜨고 그림자가 작아진다 ── */
+.act.a-jump{animation:aJumpBody 1s ease-in-out infinite}
+.act.a-jump .sh{animation:aJumpSh 1s ease-in-out infinite}
+.act.a-jump .aL{transform:rotate(-42deg)}
+.act.a-jump .aR{transform:rotate(42deg)}
+@keyframes aJumpBody{0%,100%{transform:translateY(0)}46%{transform:translateY(-17px)}}
+@keyframes aJumpSh{0%,100%{transform:scaleX(1);opacity:1}46%{transform:scaleX(.55);opacity:.35}}
+/*ACT-END*/
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*PH5CSS-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(낱말 그림 아님 · Lv5 규약 §4-9 · §9 ⑧). Lv5 공통(blocks/PH5CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  ★같은 표지 = 같은 그림 — 장면 안 자리(.vs .ph5) = Lv4 #44 끝 사진 .vs .ph444 선언 문자 그대로(값 · 차례) · 이름만 ph5(Lv4 #44 · #45 산출물은 손대지 않는다).
+  ★흐름 안 판(.ph5f — 덱 카드 · 말풍선 옆 · 보기 칸 · 세 칸 판 「지난 일」 칸) = 같은 바탕·테두리·그림자·기울기·바램(sepia) · 자리만 흐름 안.
+  ★쓰는 곳: V 뒷면 -ed 1자리 장면 · #1 · #2 숙달 말풍선 장면 · #3 끝 줄 그림 · #4 덱 「지난 일」 카드 · 분류 상자. 움직임 0(멈춘 장면 — 안의 움직임도 끔). */
+.vs .ph5{position:absolute;left:12px;top:3px;width:116px;height:56px;display:block;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.vs .ph5 *{animation:none!important}
+.ph5f{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;min-width:64px;min-height:48px;padding:4px 8px;line-height:1;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.ph5f *{animation:none!important}
+/*PH5CSS-END*/
+/*TRN544CSS-BEGIN — Lv5 #44 교통④ 길에서 안전 그림 · 뒷면 장면 · 두 판(길 건너기 · 탈 때) · 위에서 본 네거리(원리 1슬 · 숙달 등굣길 · 활동지) · 빛바랜 사진 안 자리 · 카드 테두리 · 4파일 + 활동지 문자 단위 동일(blocks/TRN544CSS.css → sync_blocks.py 주입, 하네스 B2 · W4).
+  ★그림 = .vs 상자(Lv3 #1 VB301CSS 의 .vs·.me·.pr·.fg·.still 그대로) — 새 그림 주인 일곱 = 전부 CSS: crosswalk 흰 줄무늬 찻길(위에서 본 판) · cross 줄무늬 + ACT 걷기(VB301CSS a-walk) + 이쪽 → 저쪽 화살표
+    · signal 빨강 · 초록 두 칸 신호(그림 문자 0) · helmet 둥근 자전거 헬멧(통풍 구멍 셋 + 끈) · seatbelt 의자 + 머리 받침 + 어깨띠 대각선 + 버클 · brake 손잡이 · 레버 확대 + 바퀴 멈춤 선
+    · careful 새 자세 a-careful544(발 멈춤 · 고개만 좌우 · 눈 화살표 둘이 번갈아) · slow 새 자세 a-slow544(느린 걸음 — VB301CSS 걸음 키프레임을 네 배 느리게) + 짧은 점선 화살표.
+  ★원 칸 줄 문자 그대로(블록째 주입 0 — 이름 겹침 막기): Lv3 #21 VB321CSS wait 줄(.act.a-calm .aR · .vs .dt21 · .v21-wait 넷 · v21Dots — 묶음 선택자 .act.a-calm .aL 은 그 칸 선언 값 그대로 한 자세만)
+    · Lv4 #27 sidewalk 줄(.sg427 둘 · .sr427 · .sf427 둘) · Lv3 #34 we34 세 줄 · .nm544 = Lv3 #39 .nm39 값(이름만 바꿈) · 뒷면 sidewalk 의 we34 자리 = Lv4 #27 .ss427.v427-sidewalk 값(이름만 sc544).
+  ★위에서 본 네거리(.xr544) = 폭 min(340px,100%) · 비율 340 : 240 · 안의 자리는 모두 % — 390px(카드 안 314px)에서도 가로 넘침 0. 신호 상태 = .s-r / .s-g · 건넌 자리 = .over(Mina 가 위 보도로).
+  ★두 판(.bd544) = 길 건너기(회색 길) · 탈 때(연두) 위아래 · 판마다 칸 다섯 = 3열(3 + 2) · 칩 52px↑ · 판 360px 안.
+  ★움직임 — 이름 그림은 원 칸 그대로(wait ⋯ 깜빡 · cross 걸음 · careful 고개 · slow 느린 걸음) · .still 이면 끔 · 빛바랜 사진 안 움직임 0(PH5). */
+/* ── Lv3 #21 VB321CSS 줄 문자 그대로 — wait(ACT a-calm + 🚏 + ⋯ 깜빡) ── */
+.act.a-calm .aL{transform:rotate(-72deg)}
+.act.a-calm .aR{transform:rotate(72deg)}
+.vs .dt21{position:absolute;font-size:16px;line-height:1;font-style:normal;color:#868E96;font-weight:700}
+.v21-wait .fg{left:36px}
+.v21-wait .pr{left:84px;top:12px;font-size:32px}
+.v21-wait .dt21{left:58px;top:4px;animation:v21Dots 1.6s steps(1) infinite}
+.v21-wait .dt21::after{content:'⋯'}
+@keyframes v21Dots{0%,30%{opacity:.25}31%,65%{opacity:.65}66%,100%{opacity:1}}
+/* ── Lv4 #27 줄 문자 그대로 — sidewalk(찻길 양옆 회색 보도 띠 + 가운데 좁은 찻길 + 발자국) ── */
+.vs .sg427{position:absolute;left:4px;top:4px;width:132px;height:19px;background:repeating-linear-gradient(90deg,#DEE2E6 0 15px,#ADB5BD 15px 16px);border-bottom:3px solid #868E96;border-radius:3px 3px 0 0;box-sizing:border-box}
+.vs .sg427.s2{top:41px;border-bottom:0;border-top:3px solid #868E96;border-radius:0 0 3px 3px}
+.vs .sr427{position:absolute;left:4px;top:23px;width:132px;height:18px;background:#495057}
+.vs .sf427{position:absolute;width:6px;height:9px;border-radius:50% 50% 45% 45%;background:#5F3DC4}
+.vs .sf427.f1{left:24px;top:8px}.vs .sf427.f2{left:36px;top:12px}.vs .sf427.f3{left:48px;top:8px}.vs .sf427.f4{left:60px;top:12px}.vs .sf427.f5{left:92px;top:45px}.vs .sf427.f6{left:104px;top:49px}
+/* ── Lv3 #34 줄 문자 그대로 — We(나 + 친구) ── */
+.vs .we34{position:absolute;left:0;top:28px;display:inline-flex;align-items:center;gap:1px;padding:2px 3px;border-radius:9px;background:#FFF3BF;border:2px solid #F0C419;font-style:normal;line-height:1}
+.vs .we34 .me{position:static;width:20px;height:20px;font-size:9px}
+.vs .we34 .wh{font-size:16px;font-style:normal;line-height:1}
+/* ── 이름표(Lv3 #39 .nm39 값) ── */
+.nm544{display:inline-flex;align-items:center;gap:2px;font-size:14px;line-height:1.3;font-style:normal;background:#fff;border:2px solid #FF8A3D;color:#FF8A3D;border-radius:8px;padding:0 6px;font-family:'Jua',sans-serif}
+.nm544 .dd544{font-size:16px;font-style:normal}
+.vs .nm544{position:absolute;left:2px;top:2px;font-size:11px;padding:0 4px;z-index:5}
+.vs .nm544 .dd544{font-size:13px}
+/* ── crosswalk : 찻길 띠(위아래 연석 줄) + 가운데 흰 줄무늬 — 위에서 본 판 · 사람 0 ── */
+.vs .cr544{position:absolute;left:4px;top:12px;width:132px;height:40px;background:#495057;border-top:3px solid #CED4DA;border-bottom:3px solid #CED4DA;box-sizing:border-box}
+.vs .cs544{position:absolute;left:46px;top:15px;width:48px;height:34px;background:repeating-linear-gradient(180deg,#fff 0 5px,transparent 5px 9px)}
+/* ── cross : 줄무늬 소품 + ACT 걷기(VB301CSS a-walk) + 이쪽(아래) → 저쪽(위) 화살표 ── */
+.v544-cross .fg{left:50px;top:13px}
+.vs .ca544{position:absolute;left:104px;top:10px;width:0;height:46px;border-left:4px solid #2B8A3E}
+.vs .ca544::after{content:'';position:absolute;left:-9px;top:-8px;border-bottom:10px solid #2B8A3E;border-left:7px solid transparent;border-right:7px solid transparent}
+/* ── signal : 기둥 + 검은 상자 + 빨강 · 초록 두 칸(.on-r = 빨강만 · .on-g = 초록만 켜짐) ── */
+.sx544{position:absolute;left:57px;top:2px;width:26px;height:46px;background:#343A40;border-radius:6px;box-sizing:border-box;z-index:2}
+.sx544 .sl544{position:absolute;left:5px;width:16px;height:16px;border-radius:50%;display:block}
+.sx544 .sl544.r{top:4px;background:#FA5252;box-shadow:0 0 6px #FA5252}
+.sx544 .sl544.g{top:25px;background:#40C057;box-shadow:0 0 6px #40C057}
+.sx544.on-r .sl544.g,.sx544.on-g .sl544.r{background:#495057;box-shadow:none}
+.sp544{position:absolute;left:67px;top:48px;width:6px;height:14px;background:#495057}
+/* ── helmet : 둥근 헬멧(통풍 구멍 셋 · 아래 끈) + 🚲 소품 ── */
+.vs .hm544{position:absolute;left:36px;top:12px;width:66px;height:36px;background:#4DABF7;border:3px solid #1C7ED6;border-radius:50% 50% 10px 10px/100% 100% 14px 14px;box-sizing:border-box}
+.vs .hv544{position:absolute;left:52px;top:20px;width:8px;height:11px;border-radius:4px;background:#1C3D6E;box-shadow:14px -2px 0 #1C3D6E,28px 0 0 #1C3D6E}
+.vs .hs544{position:absolute;left:50px;top:46px;width:38px;height:14px;border:3px solid #343A40;border-top:0;border-radius:0 0 20px 20px;box-sizing:border-box}
+.vs .pr.hb544{left:108px;top:38px;font-size:18px}
+/* ── seatbelt : 🚐 소품 + 의자 등받이 · 머리 받침 + 어깨띠 대각선 + 버클 ── */
+.vs .pr.vn544{left:2px;top:36px;font-size:20px}
+.vs .st544{position:absolute;left:56px;top:16px;width:40px;height:44px;background:#748FFC;border:3px solid #4C6EF5;border-radius:12px 12px 4px 4px;box-sizing:border-box}
+.vs .sh544{position:absolute;left:64px;top:2px;width:24px;height:13px;background:#748FFC;border:3px solid #4C6EF5;border-radius:6px;box-sizing:border-box}
+.vs .sb544{position:absolute;left:48px;top:34px;width:56px;height:7px;background:#343A40;border-radius:2px;transform:rotate(-48deg)}
+.vs .sk544{position:absolute;left:84px;top:47px;width:13px;height:9px;background:#CED4DA;border:2px solid #868E96;border-radius:2px;box-sizing:border-box}
+/* ── brake : 손잡이 막대 + 손잡이 + 빨간 레버(확대) + 바퀴 · 멈춤 선 ── */
+.vs .kb544{position:absolute;left:6px;top:14px;width:96px;height:7px;background:#495057;border-radius:4px}
+.vs .kg544{position:absolute;left:92px;top:10px;width:40px;height:15px;background:#212529;border-radius:8px}
+.vs .kl544{position:absolute;left:86px;top:28px;width:44px;height:6px;background:#FA5252;border-radius:3px;transform:rotate(6deg);transform-origin:0 50%}
+.vs .kl544::before{content:'';position:absolute;left:-3px;top:-6px;width:7px;height:9px;background:#495057;border-radius:2px}
+.vs .kw544{position:absolute;left:10px;top:30px;width:30px;height:30px;border:4px solid #343A40;border-radius:50%;box-sizing:border-box}
+.vs .ks544{position:absolute;left:44px;top:40px;width:12px;height:3px;background:#868E96;border-radius:2px}
+.vs .ks544.k2{top:48px;width:8px}
+/* ── careful : 찻길 가 + 새 자세 a-careful544(발은 멈춤 · 고개만 왼쪽 · 오른쪽) + 눈 화살표 둘(번갈아) ── */
+.vs .cc544{position:absolute;left:96px;top:4px;width:40px;height:56px;background:#495057;border-left:4px solid #CED4DA;box-sizing:border-box}
+.v544-careful .fg{left:40px;top:12px}
+.act.a-careful544 .aL{transform:rotate(-80deg)}
+.act.a-careful544 .aR{transform:rotate(80deg)}
+.act.a-careful544 .hd{animation:cf544Look 2.4s ease-in-out infinite}
+@keyframes cf544Look{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+.vs .ce544{position:absolute;top:14px;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;animation:ce544 2.4s ease-in-out infinite}
+.vs .ce544.l{left:24px;border-right:9px solid #1C7ED6}
+.vs .ce544.r{left:78px;border-left:9px solid #1C7ED6;animation-delay:-1.2s}
+@keyframes ce544{0%,100%{opacity:1}50%{opacity:.2}}
+/* ── slow : 새 자세 a-slow544(느린 걸음 — VB301CSS vArm · vLeg 를 2.4s 로) + 앞에 짧은 점선 화살표 ── */
+.v544-slow .fg{left:44px}
+.act.a-slow544 .aL{transform:rotate(-70deg);animation:vArmL 2.4s ease-in-out infinite}
+.act.a-slow544 .aR{transform:rotate(70deg);animation:vArmR 2.4s ease-in-out infinite}
+.act.a-slow544 .lL{animation:vLegL 2.4s ease-in-out infinite}
+.act.a-slow544 .lR{animation:vLegR 2.4s ease-in-out infinite}
+.vs .sw544{position:absolute;left:84px;top:40px;width:16px;height:0;border-top:3px dotted #868E96}
+.vs .sw544::after{content:'';position:absolute;right:-7px;top:-6px;border-left:7px solid #868E96;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+/* ── 뒷면 장면 — 주어가 보인다 · 인물 개그 ── */
+.sc544.v544-crosswalk .me{left:56px;top:18px}
+.sc544 .pr.mn544{left:56px;top:16px;font-size:26px}
+.vs .cr544.c2{top:42px;height:20px}
+.sc544.v544-signal .sx544{left:56px}
+.sc544 .tk544{position:absolute;border:3px solid #343A40;border-radius:50%;box-sizing:border-box}
+.sc544 .tk544.t1{left:78px;top:40px;width:22px;height:22px}
+.sc544 .tk544.t2{left:40px;top:50px;width:12px;height:12px}
+.sc544 .tk544.t3{left:54px;top:50px;width:12px;height:12px}
+.sc544 .tf544{position:absolute;left:46px;top:46px;width:42px;height:4px;background:#FA5252;border-radius:2px}
+.sc544 .pr.bn544{left:52px;top:16px;font-size:26px}
+.sc544 .hm544.on{left:51px;top:7px;width:30px;height:15px;border-width:2px}
+.sc544 .kp544{position:absolute;top:40px;width:9px;height:6px;background:#FF922B;border-radius:3px}
+.sc544 .kp544.p1{left:55px}
+.sc544 .kp544.p2{left:68px}
+.sc544 .gv544{position:absolute;top:30px;width:9px;height:9px;background:#FA5252;border-radius:50%}
+.sc544 .gv544.g1{left:46px}
+.sc544 .gv544.g2{left:80px}
+.sc544 .pr.vb544{left:2px;top:4px;font-size:56px}
+.sc544 .pr.dd544x{left:76px;top:14px;font-size:30px}
+.sc544 .db544{position:absolute;left:74px;top:30px;width:40px;height:6px;background:#343A40;border-radius:2px;transform:rotate(-40deg)}
+.sc544 .pr.bk544{left:30px;top:14px;font-size:44px}
+.sc544 .kl544.on{left:70px;top:14px;width:22px}
+.sc544 .pr.sm544{left:104px;top:22px;font-size:26px}
+.sc544 .ft544{position:absolute;left:86px;top:22px;width:22px;height:5px;background:#E8823C;border-radius:3px;transform:rotate(-24deg)}
+.sc544.v544-brake .nm544{left:auto;right:0;top:2px}
+.sc544 .pr.mc544{left:48px;top:16px;font-size:28px}
+.sc544 .pr.bs544{left:50px;top:4px;font-size:30px}
+.sc544 .pr.mx544{left:84px;top:24px;font-size:26px}
+.sc544 .pb544{position:absolute;left:110px;top:36px;width:18px;height:22px;background:#E6C79C;border:2px solid #A0703C;border-radius:2px 2px 4px 4px;box-sizing:border-box}
+.sc544 .fb544{position:absolute;left:112px;top:28px;width:15px;height:9px;background:#D9822B;border-radius:50% 40% 40% 50%}
+.sc544 .fb544::after{content:'';position:absolute;right:-5px;top:1px;border-left:6px solid #D9822B;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent}
+.sc544.v21-wait .nm544{left:auto;right:0;top:2px}
+.sc544.v427-sidewalk .we34{left:66px;top:-2px}
+.sc544 .pr.tt544{left:72px;top:26px;font-size:26px}
+.sc544 .sw544.s2{left:104px;top:40px}
+.sc544 .fg.cw544{left:22px;top:26px}
+.act.a-crawl544{transform:rotate(-90deg)}
+.act.a-crawl544 .aL{transform:rotate(-20deg)}
+.act.a-crawl544 .aR{transform:rotate(20deg)}
+.sc544.v544-slow .nm544{left:auto;right:0;top:2px}
+/* ★sidewalk 둘째 장 — 같은 보도 · 빨간 신호 앞에서 기다림 */
+.tw544.v427-sidewalk .we34{left:44px;top:-2px}
+.tw544 .sgm544{position:absolute;left:100px;top:-2px;width:40px;height:64px;transform:scale(.6);transform-origin:0 0;z-index:3}
+.tw544 .sgm544 .sx544{left:4px}
+.tw544 .sgm544 .sp544{left:14px}
+/* ★cross 뒷면 둘째 장 — 빛바랜 사진 안(PH5 .ph5 116×56) : 다 건넌 가족 뒷모습(위 보도) · 줄무늬 찻길 · 움직임 0 */
+.ps544 .ph5 .pr544{position:absolute;left:0;top:24px;width:108px;height:22px;background:#495057}
+.ps544 .ph5 .pc544{position:absolute;left:40px;top:24px;width:28px;height:22px;background:repeating-linear-gradient(180deg,#fff 0 3px,transparent 3px 6px)}
+.ps544 .ph5 .bk3544{position:absolute;top:8px;width:11px;height:14px;background:#5C7CFA;border-radius:4px 4px 2px 2px}
+.ps544 .ph5 .bk3544::before{content:'';position:absolute;left:1px;top:-9px;width:9px;height:9px;border-radius:50%;background:#343A40}
+.ps544 .ph5 .bk3544.b1{left:36px}
+.ps544 .ph5 .bk3544.b2{left:50px;top:12px;height:10px}
+.ps544 .ph5 .bk3544.b3{left:62px}
+/* ── 위에서 본 네거리 — 위 보도 · 찻길(가운데 노란 점선) · 횡단보도 · 아래 보도 · 건너편 신호 · Mina(.over = 건넌 자리) ── */
+.xr544{position:relative;width:min(340px,100%);aspect-ratio:340/240;margin:6px auto;border-radius:12px;overflow:hidden;background:#495057;line-height:0;box-sizing:border-box}
+.xr544 .xt544,.xr544 .xb544{position:absolute;left:0;width:100%;height:29.17%;background:repeating-linear-gradient(90deg,#E9ECEF 0 27px,#CED4DA 27px 28px);box-sizing:border-box}
+.xr544 .xt544{top:0;border-bottom:4px solid #868E96}
+.xr544 .xb544{top:70.83%;border-top:4px solid #868E96}
+.xr544 .xd544{position:absolute;left:0;top:49.17%;width:100%;height:0;border-top:3px dashed #FFD43B}
+.xr544 .xc544{position:absolute;left:41.18%;top:31.67%;width:18.82%;height:36.67%;background:repeating-linear-gradient(180deg,#fff 0 8px,transparent 8px 16px)}
+.xr544 .xg544{position:absolute;left:62.94%;top:1.67%;width:40px;height:64px}
+.xr544 .xg544 .sx544{left:7px}
+.xr544 .xg544 .sp544{left:17px}
+.xr544.s-r .xg544 .sl544.g,.xr544.s-g .xg544 .sl544.r{background:#495057;box-shadow:none}
+.xr544 .xm544{position:absolute;left:45.88%;top:75%;font-size:30px;font-style:normal;line-height:1;padding:6px;cursor:pointer;transition:top 1.4s ease-in-out;z-index:4}
+.xr544.over .xm544{top:4%}
+.xr544 .xm544.say{outline:3px solid var(--green);border-radius:50%}
+.xr544 .xq544{position:absolute;left:46.47%;top:41.67%;font-size:26px;font-style:normal;line-height:1;z-index:3;animation:xq544 4s ease-in-out infinite}
+@keyframes xq544{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+.xr544 .xp544{position:absolute;padding:0;margin:0;background:transparent;border:3px dashed rgba(255,255,255,.55);border-radius:8px;cursor:pointer;box-sizing:border-box;z-index:3;line-height:1.2}
+.xr544 .xp544.p-sw{left:2.35%;top:73.33%;width:38.24%;height:23.33%}
+.xr544 .xp544.p-cw{left:41.18%;top:30.83%;width:18.82%;height:38.33%}
+.xr544 .xp544.p-sg{left:61.76%;top:.83%;width:13.53%;height:28.33%}
+.xr544 .xp544 .xn544{display:none;position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);font-size:13px;background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;padding:0 4px;white-space:nowrap;font-family:'Jua',sans-serif}
+.xr544 .xp544.lit{border:3px solid var(--green);background:rgba(235,251,238,.35)}
+.xr544 .xp544.lit .xn544{display:block}
+.xr544.sm544{width:min(280px,100%)}
+.xr544 .xw544n{position:absolute;width:22px;height:22px;background:#fff;border:2px solid #9c4d13;border-radius:5px;box-sizing:border-box;z-index:4}
+.xr544 .xw544n.n-sw{left:5.88%;top:78.33%}
+.xr544 .xw544n.n-cw{left:61.76%;top:45%}
+.xr544 .xw544n.n-sg{left:77.06%;top:5%}
+/* ── 두 판 — 길 건너기(회색 길) · 탈 때(연두) 위아래 · 판마다 칸 다섯(3열 3 + 2) ── */
+.bd544{position:relative;width:min(360px,100%);margin:6px auto;box-sizing:border-box}
+.bb544{display:flex;flex-direction:column;gap:3px;border-radius:12px;padding:4px;border:3px solid transparent;box-sizing:border-box;margin:4px 0}
+.bb544.z-road{background:#E9ECEF;border-color:#ADB5BD}
+.bb544.z-ride{background:#D3F9D8;border-color:#8CE99A}
+.bn544{font-size:14px;line-height:1.2;color:#495057;font-family:'Jua',sans-serif;text-align:center}
+.bg544{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;justify-items:center}
+.bd544 .spot{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:72px;min-height:52px;line-height:0;cursor:pointer;border-radius:3px;box-sizing:border-box;background:rgba(255,255,255,.85);border:2px dashed #ADB5BD;padding:2px}
+.bd544 .spot.rd544{border-radius:999px}
+.bd544 .spot .tag{display:none;position:absolute;left:50%;bottom:-.75em;transform:translateX(-50%);font-size:12px;background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;padding:0 4px;white-space:nowrap;font-family:'Jua',sans-serif;line-height:1.2;z-index:4}
+.bd544 .spot.found{border:3px solid var(--green);background:rgba(235,251,238,.95)}
+.bd544 .spot.found .tag{display:block}
+.bd544 .spot.now{border:3px solid var(--yellow);background:var(--yellow-light);animation:tapBlink 1.1s infinite}
+.bd544 .spot.bad{border:3px solid var(--red);animation:shake .4s}
+.bd544.all .bb544{box-shadow:0 0 0 2px #B2F2BB}
+/* ── 카드 테두리 — 이름 · 모습 말 여덟 사각(Lv3 #38 값 3px) · 하는 일 둘(cross · wait) 둥근(Lv4 #14 rd414 값 · 이름만) ── */
+.wcard.sq544,.fcard.sq544,.vw.sq544,.pcol.sq544{border-radius:3px}
+.wcard.rd544,.vw.rd544,.pcol.rd544{border-radius:999px}
+.fcard.rd544{border-radius:40px}
+/* 세로 넘침 — 긴 슬은 위에서부터(Lv4 #41 · #44 · #45 · 12-08 공용 틀) */
+.slide{justify-content:safe center}
+@media (prefers-reduced-motion:reduce){.xr544 .xm544{transition:none}.xr544 .xq544,.act.a-careful544 .hd,.vs .ce544{animation:none!important}}
+.xr544.still *{animation:none!important;transition:none!important}
+/*TRN544CSS-END*/
+  .bx { flex: 1; border: 2px solid #e0b48c; border-radius: 12px; background: #fffaf5; padding: 5px 10px; }
+  .mn { font-size: 10px; font-weight: 800; color: #fff; background: #9c4d13; border-radius: 50%; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .mapw { width: 220px; height: 156px; margin: 2px auto; overflow: hidden; }
+  .mapw .xr544 { width: 220px; margin: 0; }
+  .w3 { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+  .w3 .w3r { display: inline-flex; align-items: center; gap: 3px; }
+  .w3 .ln { display: inline-block; width: 64px; border-bottom: 1.8px solid #b4b2a9; height: 18px; }
+  .wb { font-size: 10px; color: #888780; text-align: center; margin-top: 2px; }
+  .sg4 { display: flex; flex-direction: column; gap: 6px; }
+  .sg4 .sgr { display: flex; align-items: center; gap: 8px; border: 1.5px solid #e0b48c; border-radius: 8px; background: #fff; padding: 3px 8px; }
+  .sg4 .op { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sg4 .op b { font-size: 15px; color: #4a2408; border: 1.5px dashed #c4c2b8; border-radius: 99px; padding: 0 8px; }
+  .sg4 .op i { font-style: normal; color: #b4b2a9; }
+  .s4 { display: flex; gap: 14px; margin-top: 4px; align-items: center; }
+  .s4 .drawmap { width: 200px; height: 104px; border: 2px dashed #e0b48c; border-radius: 8px; background: #fff; font-size: 10px; color: #6b5a3c; padding: 6px 8px; line-height: 1.3; flex: none; }
+  .s4r { display: flex; flex-direction: column; justify-content: center; gap: 6px; flex: 1; }
+  .s { font-size: 14px; font-weight: 800; color: #4a2408; display: flex; align-items: flex-end; gap: 4px; letter-spacing: .4px; flex-wrap: wrap; }
+  .s .ln { display: inline-block; width: 90px; border-bottom: 1.8px solid #b4b2a9; height: 18px; }
+  .wb4 { display: flex; align-items: center; gap: 8px; font-size: 10px; color: #888780; flex-wrap: wrap; }
+  .wb4 .wbx { display: inline-flex; align-items: center; gap: 2px; border: 1.5px dashed #c4c2b8; border-radius: 8px; padding: 1px 6px; background: #fff; }
+  .wb4 .wbx b { font-size: 13px; color: #4a2408; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">K-edu 영어 <span class="lv">Lv5 · 어휘 #44</span></div>
+    <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+  </div>
+
+  <div class="seed">
+    <div class="star">★</div>
+    <div>
+      <div class="label">오늘 진짜 남길 단 하나</div>
+      <div class="main">길에서는 — 기다리고 · 보고 · 건너요.</div>
+    </div>
+    <div class="seedpic"><span class="pic"><span class="vs v544-crosswalk still" data-vs="crosswalk"><b class="cr544"></b><b class="cs544"></b></span></span></div>
+  </div>
+
+  <div class="keypoint">
+    <span class="k">★ 핵심!</span> 길 건너기 — crosswalk · sidewalk · signal · cross · wait / 탈 때 — helmet · seatbelt · brake · careful · slow.
+  </div>
+
+  <h2><span class="n">1</span> 따라 써요 <span class="hint">흐린 글자를 따라 써요</span></h2>
+  <div class="trace"><div class="traceword"><span class="tn">1</span><div class="outline">crosswalk</div><div class="line"></div></div><div class="traceword"><span class="tn">2</span><div class="outline">cross</div><div class="line"></div></div><div class="traceword"><span class="tn">3</span><div class="outline">signal</div><div class="line"></div></div><div class="traceword"><span class="tn">4</span><div class="outline">helmet</div><div class="line"></div></div><div class="traceword"><span class="tn">5</span><div class="outline">seatbelt</div><div class="line"></div></div></div>
+  <div class="trace"><div class="traceword"><span class="tn">6</span><div class="outline">brake</div><div class="line"></div></div><div class="traceword"><span class="tn">7</span><div class="outline">careful</div><div class="line"></div></div><div class="traceword"><span class="tn">8</span><div class="outline">wait</div><div class="line"></div></div><div class="traceword"><span class="tn">9</span><div class="outline">sidewalk</div><div class="line"></div></div><div class="traceword"><span class="tn">10</span><div class="outline">slow</div><div class="line"></div></div></div>
+
+  <div class="twocol">
+    <div style="flex:1.1;display:flex;flex-direction:column">
+      <h2><span class="n">2</span> 네거리 <span class="hint">번호 자리의 이름을 보기에서 골라 써요</span></h2>
+      <div class="bx"><div class="mapw"><div class="xr544 s-r still"><b class="xt544"></b><b class="xd544"></b><b class="xb544"></b><b class="xc544"></b><span class="xg544"><b class="sx544"><b class="sl544 r"></b><b class="sl544 g"></b></b><b class="sp544"></b></span><span class="xw544n n-sw">1</span><span class="xw544n n-cw">2</span><span class="xw544n n-sg">3</span></div></div><div class="w3"><span class="w3r" data-w="sidewalk"><span class="mn">1</span><span class="ln"></span></span><span class="w3r" data-w="crosswalk"><span class="mn">2</span><span class="ln"></span></span><span class="w3r" data-w="signal"><span class="mn">3</span><span class="ln"></span></span></div><div class="wb">보기 · crosswalk · sidewalk · signal</div></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column">
+      <h2><span class="n">3</span> 신호 보고 고르기 <span class="hint">신호 색을 보고 맞는 말에 동그라미</span></h2>
+      <div class="bx"><div class="sg4"><div class="sgr" data-sig="r" data-w="wait"><span class="mn">1</span><span class="pic"><span class="vs v544-signal mini544 still" data-sig="r"><b class="sx544 on-r"><b class="sl544 r"></b><b class="sl544 g"></b></b><b class="sp544 on-r"></b></span></span><span class="op"><b>wait</b><i>/</i><b>cross</b></span></div><div class="sgr" data-sig="g" data-w="cross"><span class="mn">2</span><span class="pic"><span class="vs v544-signal mini544 still" data-sig="g"><b class="sx544 on-g"><b class="sl544 r"></b><b class="sl544 g"></b></b><b class="sp544 on-g"></b></span></span><span class="op"><b>wait</b><i>/</i><b>cross</b></span></div><div class="sgr" data-sig="g" data-w="cross"><span class="mn">3</span><span class="pic"><span class="vs v544-signal mini544 still" data-sig="g"><b class="sx544 on-g"><b class="sl544 r"></b><b class="sl544 g"></b></b><b class="sp544 on-g"></b></span></span><span class="op"><b>wait</b><i>/</i><b>cross</b></span></div><div class="sgr" data-sig="r" data-w="wait"><span class="mn">4</span><span class="pic"><span class="vs v544-signal mini544 still" data-sig="r"><b class="sx544 on-r"><b class="sl544 r"></b><b class="sl544 g"></b></b><b class="sp544 on-r"></b></span></span><span class="op"><b>wait</b><i>/</i><b>cross</b></span></div></div></div>
+    </div>
+  </div>
+
+  <h2><span class="n">4</span> 나의 안전 <span class="hint">탈 때의 나를 그리고 — 빈칸에 보기 말을 써요</span></h2>
+  <div class="bx"><div class="s4"><div class="drawmap">나를 그려요 — 자전거를 탈 때? 차를 탈 때?</div><div class="s4r"><span class="s">I wear a <span class="ln"></span>.</span><div class="wb4">보기 · <span class="wbx" data-w="helmet"><span class="pic"><span class="vs v544-helmet still" data-vs="helmet"><b class="hm544"></b><b class="hv544"></b><b class="hs544"></b><i class="pr hb544">🚲</i></span></span><b>helmet</b></span><span class="wbx" data-w="seatbelt"><span class="pic"><span class="vs v544-seatbelt still" data-vs="seatbelt"><i class="pr vn544">🚐</i><b class="st544"></b><b class="sh544"></b><b class="sb544"></b><b class="sk544"></b></span></span><b>seatbelt</b></span></div></div></div></div>
+
+  <div class="recap">오늘 열 단어 = <b>crosswalk · cross · signal · helmet · seatbelt · brake · careful · wait · sidewalk · slow</b></div>
+
+  <div class="parent">
+    <b>부모님께</b> · 빨간 불이면 Mina 는 보도에서 기다려요(<b>Mina waits.</b>) · 초록 불이면 Mina 는 횡단보도를 건너요(<b>Mina crosses.</b>).
+    · 길 건너기 규칙은 집에서 우리말로 함께 이야기해요. · <b>crosswalk</b> = cross(건너다) + walk(걷다) — 건너서 걷는 길이에요.
+    · wait · sidewalk · slow 는 앞에서 만난 단어예요.
+    · 이 활동지는 <b>보고 옮겨 쓰는</b> 종이예요 — <b>받아쓰기로 확인하는 종이가 아니에요.</b><br>
+    <b>정답</b> · ② 1 sidewalk · 2 crosswalk · 3 signal · ③ 1 wait · 2 cross · 3 cross · 4 wait · ④ 그린 나 + helmet 또는 seatbelt
+  </div>
+</body>
+</html>
