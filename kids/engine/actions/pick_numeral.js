@@ -28,7 +28,7 @@ export function mount(ctx, problem) {
     sub = drag_count.mount(ctx, { ...problem, layout: problem.layout || 'row' }, { keepField: true, quiet: true, after: async (o) => {
       bin = o.bin; items = o.items; sub = null; ctx.busy(false); showCards(); await ctx.sleep(380); ctx.say(ctx.lines.intro || '');
     } });
-    bin = sub.bin; items = sub.items; warmPart = sub;
+    bin = sub.bin; items = sub.items; warmPart = sub; field.classList.add('kl-pickf');      // 담기 부품이 판의 이름표를 다시 쓰므로 숫자 카드 자리를 되살린다
   } else {      // 혼자 하기: 이미 담겨 있다
     bin = binBox(); const B = drag_count.BIN[mode]; Object.assign(bin.style, { left: B[0] + '%', top: B[1] + '%', width: B[2] + '%', height: B[3] + '%' }); bin.classList.add('kl-still'); field.append(bin);
     items = Array.from({ length: n }, (_, i) => { const b = thingBtn(ctx, problem.material, i); b.classList.add('kl-in', 'kl-inbin'); b.tabIndex = -1; field.append(b); return b; });
