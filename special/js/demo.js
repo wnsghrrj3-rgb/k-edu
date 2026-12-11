@@ -3,7 +3,7 @@
 // 아이는 예시 「별이」 하나로 못 박는다. 실제 아이의 것을 담는 그릇이 아니다.
 const KEY = 'kedu-sp:demo:v1';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const blank = () => ({ v: 1, child: 'byeol', day: today(), board: null, runs: [], word: '', sent: null, visit: null, plan: null });
+const blank = () => ({ v: 1, child: 'byeol', day: today(), board: null, runs: [], word: '', sent: null, visit: null, plan: null, garden: null });
 let mem = null;   // 저장 자리를 못 쓰는 곳(막아 둔 브라우저)에서는 이 화면 안에서만 기억한다
 function read() {
   try { const o = JSON.parse(sessionStorage.getItem(KEY)); if (o && o.v === 1 && o.day === today()) return { ...blank(), ...o }; } catch (_) { if (mem) return mem; }
@@ -24,6 +24,10 @@ export const demo = {
   setBoard(board) { const o = read(); o.board = board; return write(o); },
   setWord(word) { const o = read(); o.word = String(word || '').slice(0, 120); return write(o); },
   setPlan(plan) { const o = read(); o.plan = plan; return write(o); },
+  // 텃밭의 날: { day 1~6, doneToday, arrived, crop: 'tomato', log: [{ day, at }] }. 창을 닫으면 처음으로 돌아간다
+  setGarden(g) { const o = read(); o.garden = g; return write(o); },
+  // 가장 최근 기록 한 줄에 덧적는다(따는 날에 「급식실로 · 집에」 고른 것)
+  patchRun(patch) { const o = read(); if (!o.runs.length) return o; o.runs = [...o.runs.slice(0, -1), { ...o.runs[o.runs.length - 1], ...patch }]; return write(o); },
   send(line, tryit, pic = '') { const o = read(); o.sent = { line: String(line || '').slice(0, 200), tryit: String(tryit || '').slice(0, 200), pic: pic === 'learn' ? 'learn' : '', at: new Date().toISOString() }; return write(o); },   // pic: 소식 위의 그림(학습이면 바구니 그림)
   visit(v) { const o = read(); o.visit = { did: [], word: '', ...v, at: new Date().toISOString() }; return write(o); },
   clear() { mem = null; try { sessionStorage.removeItem(KEY); } catch (_) { /* 없음 */ } seen = ''; const o = blank(); fns.forEach((f) => f(o)); return o; },
