@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv5 #29 이야기⑩ 시장에 간 날 2편(12 · 12문장) — Lv5 #21 활동지 판형 계승, R트랙 초록 · 생성기 ws/gen_mktday.js
+     ★그림 = 화면과 같은 그림(ACT · VB301CSS · PSG529CSS 블록 그대로) — 그림 마크업 = 화면 PSG529 vz(w,k,true) 를 그대로 뽑음 + .still(움직임 끔) · 빛바랜 사진 0.
+     ★글판 2편(줄 번호) · ① 장면 그림 4장에 1~4 번호(① 지문 — 화면 장면 카드 줄) · ② Amy 의 말 / 정말 일어난 일 그림 ○ 2(사과 · 고양이 — 화면 손판 줄) · ③ they · he → 이름 선 잇기 2(화면 지칭어 탭 줄) · ④ I forgot my ___. 그리기 · 부모안내 + 정답. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 12mm 12mm 10mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.45; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #0d7a5c; padding-bottom: 5px; }
+  .brand { font-size: 13px; font-weight: 700; color: #094c39; }
+  .brand .lv { background: #0d7a5c; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 70px; margin: 0 4px; }
+  .seed { margin-top: 6px; background: #e4f6ef; border: 2px solid #0d7a5c; border-radius: 12px; padding: 4px 14px; display: flex; align-items: center; gap: 12px; }
+  .seed .star { font-size: 22px; color: #ef9f27; line-height: 1; }
+  .seed .label { font-size: 10px; color: #094c39; font-weight: 700; letter-spacing: 1px; }
+  .seed .main { font-size: 14px; font-weight: 800; color: #08301f; }
+  .seed .main b { color: #0d7a5c; }
+  .board { margin-top: 5px; border: 1.5px solid #a9ddc9; border-radius: 10px; padding: 4px 5px; background: #f5fdfa; }
+  .blabel { font-size: 10px; color: #094c39; font-weight: 700; text-align: center; margin-bottom: 2px; }
+  .textrow { display: flex; gap: 6px; }
+  .tx { flex: 1; min-width: 0; border: 2px solid #0d7a5c; border-radius: 9px; background: #fff; padding: 3px 7px 4px; text-align: left; }
+  .tx .who { font-size: 10px; color: #094c39; font-weight: 700; text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .tx .ln { display: block; font-size: 12.5px; font-weight: 800; color: #08301f; line-height: 1.45; padding-left: 15px; text-indent: -15px; }
+  .tx .ln b { display: inline-block; width: 15px; text-indent: 0; font-size: 9px; color: #0d7a5c; }
+  h2.q { margin-top: 6px; font-size: 12.5px; color: #094c39; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  h2.q .n { background: #094c39; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2.q .sub { font-weight: 400; font-size: 10px; color: #888780; }
+  .wb { display: inline-block; font-size: 11.5px; font-weight: 800; color: #854f0b; border: 1.5px dashed #ef9f27; border-radius: 7px; background: #fffaf0; padding: 0 8px; }
+  .pk0 { line-height: 0; display: inline-block; vertical-align: middle; }
+  .pk0 .vs, .pk0 .vs * { animation: none !important; }
+  /* ① 장면 그림 번호 */
+  .sc4 { margin-top: 3px; display: flex; gap: 8px; justify-content: space-between; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 10px; }
+  .sc4 .si4 { display: flex; align-items: center; gap: 4px; }
+  .sc4 .si4 b, .sd529 .sr > b { font-size: 12px; color: #0d7a5c; }
+  .sc4 .nb { display: inline-block; width: 24px; height: 24px; border: 2px solid #094c39; border-radius: 6px; }
+  /* ② Amy 의 말 / 정말 일어난 일 */
+  .sd529 { margin-top: 3px; display: flex; gap: 10px; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 10px; }
+  .sd529 .sr { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sd529 .sq { font-size: 11.5px; font-weight: 800; color: #5f5e5a; background: #f1f3f5; border-radius: 8px; padding: 0 6px; }
+  .sd529 .sp { display: flex; gap: 10px; justify-content: center; }
+  .sd529 .so { display: inline-flex; align-items: center; gap: 3px; border: 1.5px dashed #b4b2a9; border-radius: 10px; padding: 2px 6px; }
+  .sd529 .so i { font-style: normal; font-size: 11px; color: #0d7a5c; font-weight: 700; }
+  /* ③ they · he 선 잇기 */
+  .rf529w { margin-top: 3px; display: flex; gap: 14px; justify-content: space-between; align-items: center; }
+  .rf529w .rl, .rf529w .rr { display: flex; flex-direction: column; gap: 4px; }
+  .rf529w .rq { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 800; color: #08301f; }
+  .rf529w .rq b, .rf529w .ra b { font-size: 12px; color: #0d7a5c; }
+  .rf529w .rq i { font-style: normal; font-size: 9.5px; color: #868e96; font-weight: 400; width: 100%; }
+  .rf529w .rq u { text-decoration: none; border-bottom: 2.5px solid #ef9f27; color: #854f0b; }
+  .rf529w .ra { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; color: #08301f; white-space: nowrap; }
+  .rf529w .dt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #094c39; margin: 0 3px; }
+  .row2 { display: flex; gap: 8px; margin-top: 3px; }
+  .feel, .mine { flex: 1; min-width: 0; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 8px; }
+  .line { font-size: 13.5px; font-weight: 800; color: #08301f; line-height: 1.7; text-align: center; }
+  .line span { display: inline-block; border-bottom: 2px solid #1f2430; width: 74px; }
+  .mine .pad { height: 92px; border: 2px dashed #a9ddc9; border-radius: 8px; background: #fbfffd; }
+  .mine .ex { font-size: 10px; color: #854f0b; text-align: center; }
+  .recap { margin-top: 6px; background: #e4f6ef; border: 2px solid #0d7a5c; border-radius: 10px; padding: 3px 12px; font-size: 12px; text-align: center; color: #08301f; }
+  .recap b { color: #0d7a5c; }
+  .parent { margin-top: 4px; border-top: 1.5px dashed #b4b2a9; padding-top: 3px; font-size: 10px; color: #5f5e5a; line-height: 1.42; }
+  .parent b { color: #094c39; }
+  /* ── 화면 그림 CSS(ACT · VB301CSS · PSG529CSS 블록 그대로) ── */
+/*ACT-BEGIN — 동작 도형 8종 공통 규격. 4파일 문자 단위 동일(하네스 A3).
+  ★#7 판정: 8동작을 전부 「같은 사람 도형 + 움직임만 다름」으로 세운다.
+    이모지를 섞으면 선택지에서 「이모지냐 도형이냐」가 그 자체로 단서가 된다
+    (#5 「도형이 정답 단서가 되지 않게」 원칙). 그리고 🛑 은 표지판이지 동작이 아니다.
+    동사의 뜻은 「사람이 무엇을 하는가」라 사람 그림만이 정직한 근거다.
+  마크업은 8종이 완전히 같다 — 클래스 a-xxx 하나만 바뀐다. */
+.aw{display:inline-block;line-height:0;vertical-align:middle}
+.act{position:relative;display:inline-block;width:46px;height:52px;vertical-align:middle}
+.act b{position:absolute;display:block;background:#E8823C;border-radius:3px}
+.act .hd{left:15px;top:0;width:16px;height:16px;border-radius:50%}
+.act .bd{left:21px;top:16px;width:5px;height:20px}
+.act .aL{left:8px;top:19px;width:14px;height:5px;transform-origin:right center}
+.act .aR{left:24px;top:19px;width:14px;height:5px;transform-origin:left center}
+.act .lL{left:14px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .lR{left:27px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .ob{left:36px;top:16px;width:11px;height:11px;border-radius:50%;background:#3C7FE8}
+.act .sh{left:11px;top:50px;width:24px;height:5px;border-radius:50%;background:rgba(0,0,0,.15)}
+.act .wv{left:-3px;top:44px;width:52px;height:0;background:none;border-top:3px dotted #3C7FE8;border-radius:0}
+.act .sp{left:36px;top:2px;width:13px;height:13px;background:none;color:#E8A93C;font-size:14px;line-height:13px;text-align:center;font-weight:700}
+/* 부품 표시 — 그 동작에 필요한 것만 나온다(장식 0) */
+.act .ob,.act .wv,.act .sp{display:none}
+.act.a-drop .ob,.act.a-grab .ob{display:block}
+.act.a-swim .wv{display:block}
+.act.a-clap .sp,.act.a-snap .sp,.act.a-spin .sp{display:block}
+.act.a-clap .sp::after{content:'✦'}
+.act.a-snap .sp::after{content:'✦'}
+.act.a-spin .sp::after{content:'↻'}
+/* ── stop : 걸어오다 손을 들고 「딱」 멈춘다 ── */
+.act.a-stop .aR{animation:aStopArm 2.2s infinite}
+.act.a-stop .aR::after{content:'';position:absolute;right:-7px;top:-4px;width:10px;height:13px;background:#E8823C;border-radius:3px}
+.act.a-stop .lL{animation:aStopLegL 2.2s infinite}
+.act.a-stop .lR{animation:aStopLegR 2.2s infinite}
+@keyframes aStopArm{0%,42%{transform:rotate(0)}54%,100%{transform:rotate(-74deg)}}
+@keyframes aStopLegL{0%{transform:rotate(15deg)}21%{transform:rotate(-15deg)}42%{transform:rotate(15deg)}54%,100%{transform:rotate(0)}}
+@keyframes aStopLegR{0%{transform:rotate(-15deg)}21%{transform:rotate(15deg)}42%{transform:rotate(-15deg)}54%,100%{transform:rotate(0)}}
+/* ── swim : 두 팔이 번갈아 크게 돌고 물결이 흐른다 ── */
+.act.a-swim .aL{animation:aSwimArm 1s linear infinite}
+.act.a-swim .aR{animation:aSwimArm 1s linear infinite -.5s}
+.act.a-swim .wv{animation:aSwimWave 1.2s linear infinite}
+@keyframes aSwimArm{0%{transform:rotate(0)}100%{transform:rotate(-360deg)}}
+@keyframes aSwimWave{0%{transform:translateX(-9px)}100%{transform:translateX(0)}}
+/* ── clap : 두 손이 가운데서 만난다(두 손 — snap 과 갈리는 자리) ── */
+.act.a-clap .aL{animation:aClapL .52s ease-in-out infinite}
+.act.a-clap .aR{animation:aClapR .52s ease-in-out infinite}
+.act.a-clap .sp{left:17px;top:14px;animation:aSpark .52s ease-out infinite}
+@keyframes aClapL{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+@keyframes aClapR{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@keyframes aSpark{0%,38%{opacity:0;transform:scale(.4)}54%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5)}}
+/* ── snap : 한 손만 위로 올려 「딱」 튕긴다(한 손 — clap 과 갈리는 자리) ── */
+.act.a-snap .aR{animation:aSnapArm .95s ease-in-out infinite}
+.act.a-snap .sp{left:37px;top:0;animation:aSnapSpark .95s ease-out infinite}
+@keyframes aSnapArm{0%,56%{transform:rotate(-56deg)}64%{transform:rotate(-74deg)}72%,100%{transform:rotate(-56deg)}}
+@keyframes aSnapSpark{0%,56%{opacity:0;transform:scale(.4)}66%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
+/* ── drop : 들고 있던 것이 손에서 「간다」(grab 의 반대 방향) ── */
+.act.a-drop .aR{transform:rotate(-12deg)}
+.act.a-drop .ob{animation:aDropOb 1.7s ease-in infinite}
+@keyframes aDropOb{0%,14%{transform:translateY(0);opacity:1}68%{transform:translateY(29px)}78%{transform:translateY(22px)}88%{transform:translateY(29px);opacity:1}100%{transform:translateY(29px);opacity:0}}
+/* ── grab : 팔이 뻗어 나가 붙잡아 「온다」(drop 의 반대 방향) ── */
+.act.a-grab .aR{animation:aGrabArm 1.7s ease-in-out infinite}
+.act.a-grab .ob{animation:aGrabOb 1.7s ease-in-out infinite}
+@keyframes aGrabArm{0%,18%{transform:scaleX(1)}44%{transform:scaleX(1.5)}72%,100%{transform:scaleX(1)}}
+@keyframes aGrabOb{0%,44%{transform:translateX(15px)}72%,100%{transform:translateX(0)}}
+/* ── spin : 몸 전체가 빙글 돈다 ── */
+.act.a-spin{animation:aSpinBody 1.5s linear infinite}
+@keyframes aSpinBody{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+/* ── jump : 몸이 뜨고 그림자가 작아진다 ── */
+.act.a-jump{animation:aJumpBody 1s ease-in-out infinite}
+.act.a-jump .sh{animation:aJumpSh 1s ease-in-out infinite}
+.act.a-jump .aL{transform:rotate(-42deg)}
+.act.a-jump .aR{transform:rotate(42deg)}
+@keyframes aJumpBody{0%,100%{transform:translateY(0)}46%{transform:translateY(-17px)}}
+@keyframes aJumpSh{0%,100%{transform:scaleX(1);opacity:1}46%{transform:scaleX(.55);opacity:.35}}
+/*ACT-END*/
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*PSG529CSS-BEGIN — Lv5 #29 이야기⑩ 시장에 간 날 · 글 · 칸 · 근거 줄 · 문항 · 칸 장면 · 선택지 그림 · 그림 띠 · 표지 · 소리 포인트 · 손판 CSS(blocks/PSG529CSS.css → sync_blocks.py · 5파일 + 활동지 문자 단위 동일 · 하네스 smoke_en_v3_lv5_29 A · X).
+  ★짜임 = 「← 원천 파일 · 무엇」 머리 아래 줄은 그 원천의 줄을 「줄째」 그대로(하네스 X 가 원천 파일에서 같은 줄을 찾는다 — 값 · 차례 · 공백 그대로) · 「── 529 새 줄 ──」 머리 아래 = 이 칸이 새로 쓴 줄.
+  ★원 칸 그림 = 원 칸 class 그대로(같은 단어 = 같은 그림) — 이 칸 장면 자리만 .v529-* 줄이 더한다(뒤에 와서 이긴다) · 빛바랜 사진(PH5) 0(지난 꼴 이야기).
+  ★지칭어 탭 판(.ref5) · 장면 카드 판(.scn5) = 공용 블록 CSS(REF5CSS · SCN5CSS) — 이 블록은 그 판 안을 꾸미지 않는다.
+  ★390px — 판 · 칩 열 · 띠 = max-width 360px 안 · 누를 곳 44px↑ · 맨 끝 .slide safe center(넘친 슬도 위가 잘리지 않게). */
+/* ← parts/L4_44_1.part · Lv4 #44 R 칸 줄(소환 카드 · N줄 문장틀 · 문항 · 스스로 읽기) */
+.wcards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.wcard{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:14px;
+       padding:6px 11px;font-size:23px;cursor:pointer;box-shadow:0 3px 0 rgba(18,184,134,.25);transition:transform .1s}
+.wcard:active{transform:scale(.94)}
+.wcard.tapped{background:var(--green-light);border-color:var(--green)}
+.wcard .ko{display:block;font-size:12px;color:var(--subtext)}
+.wcard.isnew{border-color:#E6A800;box-shadow:0 3px 0 rgba(230,168,0,.3)}
+.rowlab{font-size:15px;color:var(--subtext);margin-top:6px}
+.frame{display:flex;flex-direction:column;align-items:center;gap:3px;margin:8px 0}
+.frow{display:flex;gap:5px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.fbox{display:flex;flex-direction:column;align-items:center;gap:1px}
+.fword{position:relative;background:#fff;border:3px solid var(--border);color:var(--subtext);border-radius:12px;
+       padding:5px 8px;font-size:22px;min-width:36px;transition:all .3s;cursor:pointer}
+.fword.now{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800;animation:tapBlink 1.2s infinite}
+.fword.read{border-color:var(--green);background:var(--green-light);color:var(--green);animation:none}
+.fdot{font-size:24px;color:var(--subtext);align-self:center}
+.fko{font-size:11px;color:var(--subtext);min-height:15px}
+.sent-full{font-size:19px;color:var(--primary);margin:6px 0;letter-spacing:.3px;min-height:26px}
+.today-blank{color:#e6a800;background:var(--yellow-light);border-radius:8px;padding:0 10px}
+.choice-btn.pic-btn{padding:10px 12px;min-width:104px;min-height:84px;font-size:32px;overflow:visible}
+.choice-btn.tf{font-size:27px;min-width:120px}
+.tfs{display:inline-block;font-size:20px;color:var(--text);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:12px;padding:5px 12px;margin:6px auto}
+.qline{font-size:22px;color:var(--primary);margin:6px 0}
+.selfrow{display:flex;gap:10px;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.sbtn{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:8px 16px;font-size:19px;font-family:inherit;cursor:pointer;box-shadow:0 3px 0 rgba(18,184,134,.25)}
+.sbtn.done{background:var(--green-light);border-color:var(--green);color:var(--green)}
+.sbtn.lock{opacity:.45;border-style:dashed}
+.choice-btn.hint{outline:3px dashed var(--yellow);outline-offset:2px}
+.cl{font-size:14px;color:var(--subtext)}
+/* ← blocks/PSG444CSS.css · Lv4 #44 PSG444CSS 줄(be · 칸 · 근거 줄 · 내용 일치 · 빈칸 칩 · 띠 · 얼굴 칩) */
+.bev{color:#7950F2;border-bottom:3px dotted #7950F2}
+.ptxt{display:inline-block;text-align:left;font-size:21px;line-height:1.5;color:var(--text);background:#FBFEFD;border:2px solid var(--border);border-radius:14px;padding:6px 14px;margin:6px auto}
+.ptxt .ln{display:block}
+.cel{position:relative;min-width:0;border:2px dashed var(--border);border-radius:11px;background:#fff;min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px 1px 3px;overflow:visible;transition:all .3s}
+.cel .cno{position:absolute;left:5px;top:1px;font-size:11px;color:var(--subtext)}
+.cel .cp{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;font-size:22px;opacity:0;transform:scale(.4);transition:all .45s cubic-bezier(.34,1.6,.5,1)}
+.cel.on{border-style:solid;border-color:var(--green)}
+.cel.on .cp{opacity:1;transform:none}
+.cel.now{border-color:var(--yellow);background:var(--yellow-light);animation:tapBlink 1.2s infinite}
+.cel .ctx{font-size:10px;color:var(--primary);line-height:1.2;text-align:center}
+.ptxt .ln{border-radius:8px;padding:0 4px;transition:background .4s,box-shadow .4s}
+.ptxt .ln.ev{background:#FFF3BF;box-shadow:0 0 0 3px #FFD43B}
+.choices.col{flex-direction:column;align-items:center;gap:8px}
+.choice-btn.mt{font-size:19px;min-width:250px;padding:8px 14px;text-align:center}
+.bline{display:inline-block;font-size:24px;color:var(--text);background:#fff;border:3px solid var(--primary);border-radius:16px;padding:6px 14px;margin:6px auto;line-height:1.5}
+.bk{display:inline-block;min-width:78px;height:1.3em;vertical-align:-.3em;border-bottom:3px dashed #E6A800;background:var(--yellow-light);border-radius:8px 8px 0 0;text-align:center;margin:0 3px;transition:all .35s}
+.bk.fill{height:auto;vertical-align:baseline;padding:0 6px;color:var(--green);background:var(--green-light);border-bottom:3px solid var(--green);animation:bkIn .45s cubic-bezier(.34,1.6,.5,1)}
+@keyframes bkIn{0%{transform:translateY(34px) scale(.6);opacity:.3}100%{transform:none;opacity:1}}
+.choice-btn.chip{font-size:24px;min-width:96px;padding:8px 16px;border-radius:22px}
+.choice-btn.chip.correct{visibility:hidden}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:390px;margin:8px auto;padding:4px;border:3px solid transparent;border-radius:16px;transition:all .5s}
+.strip.merge{border-color:var(--primary);background:#fff;box-shadow:0 4px 0 rgba(18,184,134,.25)}
+@keyframes plpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+.fc43{display:inline-flex;align-items:center;justify-content:center;width:1.3em;height:1.3em;margin-right:4px;border:2px dashed #CDEBE0;border-radius:50%;font-style:normal;font-size:.85em;line-height:1;vertical-align:-.2em;background:#fff;box-sizing:border-box;transition:all .3s}
+.fc43.on{border:2px solid #FF8A3D;background:#FFF4E6}
+.fc43.flash{animation:plpop .5s ease-out 2}
+.frow .fc43{align-self:center;font-size:20px;flex:none}
+/* ← blocks/VB501CSS.css · Lv5 #1 이름표(NM) */
+.nm501{display:inline-flex;align-items:center;gap:2px;font-size:14px;line-height:1.3;font-style:normal;background:#fff;border:2px solid #FF8A3D;color:#FF8A3D;border-radius:8px;padding:0 6px;font-family:'Jua',sans-serif}
+.nm501 .dd501{font-size:16px;font-style:normal}
+.vs .nm501{position:absolute;left:2px;top:2px;font-size:11px;padding:0 4px}
+.vs .nm501 .dd501{font-size:13px}
+/* ← blocks/FEL502CSS.css · Lv5 #2 upset(😞 깨진 컵) · happy · mad(얼굴 가운데) */
+.vs .fe502{left:20px;top:10px;font-size:40px}
+.vs .fe502.md502,.vs .fe502.lk502{left:50px}
+.vs .cp502{position:absolute;display:block;left:82px;top:34px;width:16px;height:18px;background:#74C0FC;border-radius:0 0 7px 7px;clip-path:polygon(0 0,100% 0,70% 30%,100% 55%,100% 100%,0 100%);transform:rotate(-20deg)}
+.vs .cp502.c2{left:100px;top:38px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 55%,0 30%);transform:rotate(26deg)}
+/* ← blocks/PLC514CSS.css · Lv5 #14 market(길가 좌판 · 바구니 · 🐟) */
+.vs .mg514{position:absolute;left:0;top:56px;width:140px;height:8px;background:#CED4DA;border-radius:2px}
+.vs .mt514{position:absolute;top:40px;width:58px;height:6px;background:#A0703C;border-radius:2px}
+.vs .mt514::after{content:'';position:absolute;left:4px;right:4px;top:6px;height:10px;border-left:4px solid #8D5A2B;border-right:4px solid #8D5A2B}
+.vs .mt514.t1{left:8px}.vs .mt514.t2{left:74px}
+.vs .mb514{position:absolute;top:26px;width:34px;height:14px;background:repeating-linear-gradient(45deg,#E9C46A 0 3px,#C9A227 3px 5px);border:2px solid #A07B12;border-radius:2px 2px 8px 8px;box-sizing:border-box}
+.vs .mb514.b1{left:20px}.vs .mb514.b2{left:86px}
+.vs .pr.mf514{left:24px;top:12px;font-size:20px}
+.vs .mv514{position:absolute;top:18px;width:11px;height:11px;border-radius:50%}
+.vs .mv514.v1{left:88px;background:#40C057}.vs .mv514.v2{left:98px;top:16px;background:#FD7E14}.vs .mv514.v3{left:108px;background:#40C057}
+/* ← blocks/HOM416CSS.css · Lv4 #16 kitchen(후드 · 조리대 · 불) */
+.vs .kh416{position:absolute;left:52px;top:2px;width:36px;height:12px;background:#ADB5BD;clip-path:polygon(22% 0,78% 0,100% 100%,0 100%)}
+.vs .kh416::before{content:'';position:absolute;left:14px;top:0;width:8px;height:4px;background:#868E96}
+.vs .kt416{position:absolute;left:30px;top:30px;width:80px;height:32px;background:linear-gradient(90deg,transparent 0 49%,#A0703C 49% 51%,transparent 51%),#E9C9A0;border:2px solid #A0703C;border-radius:2px;box-sizing:border-box}
+.vs .kt416::before{content:'';position:absolute;left:-5px;right:-5px;top:-7px;height:6px;background:#868E96;border-radius:2px}
+.vs .kt416::after{content:'';position:absolute;left:30px;top:8px;width:16px;height:4px;background:radial-gradient(circle at 15% 50%,#5C3D1E 0 2px,transparent 2.5px),radial-gradient(circle at 85% 50%,#5C3D1E 0 2px,transparent 2.5px)}
+.vs .ks416{position:absolute;left:46px;top:19px;width:48px;height:6px;background:radial-gradient(ellipse at 25% 50%,#343A40 0 6px,transparent 7px),radial-gradient(ellipse at 75% 50%,#343A40 0 6px,transparent 7px)}
+/* ← blocks/TWN427CSS.css · Lv4 #27 corner(꺾이는 길 · 빨간 점) */
+.vs .cs427{position:absolute;left:0;top:0;width:140px;height:64px;background:#DEE2E6;clip-path:polygon(4px 6px,112px 6px,112px 64px,72px 64px,72px 42px,4px 42px)}
+.vs .cr427{position:absolute;left:0;top:0;width:140px;height:64px;background:#868E96;clip-path:polygon(4px 11px,107px 11px,107px 64px,77px 64px,77px 37px,4px 37px)}
+.vs .cl427{position:absolute;left:6px;top:23px;width:86px;height:0;border-top:2px dashed #fff}
+.vs .cl427.v{left:91px;top:24px;width:0;height:38px;border-top:0;border-left:2px dashed #fff}
+.vs .cd427{position:absolute;left:104px;top:0;width:14px;height:14px;border-radius:50%;background:#FA5252;border:2px solid #fff;box-sizing:border-box;box-shadow:0 0 0 2px #FA5252}
+/* ← blocks/FOD420CSS.css · Lv4 #20 milk · butter · egg 상자 · sugar 각설탕 */
+.fd420{position:relative;display:inline-block;width:3em;height:3em;line-height:0;vertical-align:middle;text-align:left;flex:none}
+.fd420>i{position:absolute;display:block;font-style:normal}
+.fd420 .em420{left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:2.3em;line-height:1}
+.fd420 .cb420{left:.5em;top:1.62em;width:.95em;height:.95em;border-radius:.1em;background:radial-gradient(#DEE2E6 18%,transparent 20%) 0 0/.24em .24em,#fff;border:.07em solid #ADB5BD;box-sizing:border-box;box-shadow:inset -.13em -.13em 0 #E9ECEF}
+.fd420 .cb420.c2{left:1.55em}
+.fd420 .cb420.c3{left:1.02em;top:.72em}
+/* ← blocks/ACT32CSS.css · Lv2 #32 wave 자세(Lv4 #28 wave 그림) */
+.act.a-wave .aR{animation:aWaveArm .8s ease-in-out infinite}
+.act.a-wave .aR::after{content:'';position:absolute;right:-6px;top:-3px;width:8px;height:11px;background:#E8823C;border-radius:4px}
+.act.a-wave .aL{transform:rotate(-70deg)}
+@keyframes aWaveArm{0%,100%{transform:rotate(-62deg)}50%{transform:rotate(-118deg)}}
+/* ← blocks/PSG322CSS.css · Lv3 #22 run(속도선 + ACT run) */
+.act.a-run{transform:rotate(12deg);transform-origin:50% 90%}
+.act.a-run .lL{transform:rotate(32deg);animation:v21LegA .38s ease-in-out infinite alternate}
+.act.a-run .lR{transform:rotate(-32deg);animation:v21LegB .38s ease-in-out infinite alternate}
+.act.a-run .aL{transform:rotate(-38deg);animation:v21ArmA .38s ease-in-out infinite alternate}
+.act.a-run .aR{transform:rotate(-30deg);animation:v21ArmB .38s ease-in-out infinite alternate}
+@keyframes v21LegA{from{transform:rotate(32deg)}to{transform:rotate(-32deg)}}
+@keyframes v21LegB{from{transform:rotate(-32deg)}to{transform:rotate(32deg)}}
+@keyframes v21ArmA{from{transform:rotate(-38deg)}to{transform:rotate(30deg)}}
+@keyframes v21ArmB{from{transform:rotate(-30deg)}to{transform:rotate(38deg)}}
+.vs .sl21{position:absolute;font-size:18px;line-height:1;font-style:normal;color:#ADB5BD;font-weight:700}
+.v21-run .fg{left:54px}
+.v21-run .sl21{left:28px;top:30px;animation:v21Speed .5s linear infinite}
+.v21-run .sl21::after{content:'≡'}
+@keyframes v21Speed{0%{transform:translateX(6px);opacity:.3}100%{transform:translateX(-6px);opacity:1}}
+/* ← blocks/VB414CSS.css · Lv4 #14 컵(cu414 — spill 의 컵) */
+.vs .cu414{position:absolute;display:block;width:30px;height:34px;background:#fff;border:3px solid #495057;border-top:0;border-radius:0 0 9px 9px;box-sizing:border-box;overflow:visible}
+.vs .cu414::after{content:'';position:absolute;right:-11px;top:6px;width:9px;height:14px;border:3px solid #495057;border-left:0;border-radius:0 8px 8px 0}
+.vs .wt414{position:absolute;display:block;left:0;right:0;bottom:0;height:72%;background:#74C0FC;border-radius:0 0 6px 6px}
+.vs .tk414{position:absolute;display:block;left:2px;top:6px;width:5px;height:20px;background:repeating-linear-gradient(180deg,#868E96 0 2px,transparent 2px 7px)}
+/* ── 529 새 줄 ── */
+/* ── R트랙 초록 파생(골격 무변경 · Lv4 R 칸 :root 값 한 줄로) ── */
+:root{--bg:#F1FBF7;--primary:#12B886;--primary-light:#E3F7EF;--secondary:#63D9B4;--border:#CDEBE0}
+/* 짚어 읽기 틀(29_B 보조에만) — Lv5 두 슬(한 슬 6줄 · .fp5) = 한 단계 작게(390px) */
+.frame.fp5{gap:2px;margin:4px 0}
+.frame.fp5 .fword{font-size:19px;padding:4px 6px;min-width:30px}
+.frame.fp5 .fko{font-size:10px;min-height:12px}
+.frame.fp5 .fdot{font-size:20px}
+.strip.p5 .cel{min-height:72px}
+/* 표지 — 시장에 간 날 1 · 2 · 처음 · 일 · 끝 띠 */
+.cast529{display:flex;flex-direction:column;gap:6px;max-width:360px;margin:8px auto}
+.cast529 .cc{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--border);border-radius:14px;padding:6px 10px;text-align:left}
+.cast529 .pk{flex:none;line-height:0}
+.bme529{display:flex;gap:6px;justify-content:center;max-width:360px;margin:6px auto}
+.bme529 i{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;font-style:normal;font-family:'Jua',sans-serif;font-size:17px;color:var(--subtext);background:#fff;border:3px dashed var(--border);border-radius:12px;transition:all .35s}
+.bme529 i.on{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.bme529 i.now{box-shadow:0 0 0 4px #FFE066}
+/* 소리 포인트 ar /아-/ — 단어째 낭독 · ar 조각 = 단어 위 작은 칩(단어는 통째 한 덩이) · 낱소리 0 */
+.ar529{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:360px;margin:6px auto}
+.ar529 .oc{display:flex;flex-direction:column;align-items:center;gap:2px;border:3px solid var(--border);border-radius:14px;background:#fff;padding:6px 2px;min-height:44px;font-family:inherit;cursor:pointer;color:var(--text)}
+.ar529 .oc.heard{border-color:var(--green);background:var(--green-light)}
+.ar529 .oc .wc{font-size:13px;line-height:1.2;border:2px solid #E6A800;border-radius:10px;padding:0 6px;background:var(--yellow-light);color:#E6A800}
+.ar529 .ow{font-size:23px;letter-spacing:1px}
+.ar529 .ok{font-size:12px;color:var(--subtext)}
+.or529{max-width:360px;margin:4px auto;font-size:14px;color:var(--subtext)}
+/* 그림 띠 따라 다시 보기(29_1 — 그림 12칸 · 낭독 0 · 칸 누르면 그 줄 글이 아래에) */
+.ps529{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:360px;margin:6px auto}
+.ps529 .pc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;padding:12px 0 2px;border:2px dashed var(--border);border-radius:10px;background:#fff;cursor:pointer;line-height:0;box-sizing:border-box}
+.ps529 .pc .cno{position:absolute;left:4px;top:1px;font-size:10px;line-height:1.2;color:var(--subtext)}
+.ps529 .pc.seen{border-style:solid;border-color:var(--green);background:var(--green-light)}
+.ps529 .pc.now{box-shadow:0 0 0 3px #FFE066}
+.pl529{max-width:360px;min-height:26px;margin:4px auto;font-size:18px;color:var(--primary)}
+/* 다시 보기 띠 자리 · 장면 카드 위 띠(펼치면 260px 스크롤) · 지문 펼친 채(29_B · 15px) · 인물의 말 꼬리표 · Amy 이름 칩 · 문장 탭 표시 */
+.rc5w{width:min(370px,100%);margin:0 auto}
+.rc5w.sc529 .rc5b{max-height:260px;overflow-y:auto}
+.ptxt.p529{font-size:15px;line-height:1.38;padding:4px 10px;max-width:360px;box-sizing:border-box}
+.ptxt.p529 .ln{display:block}
+.sy529{display:inline-block;margin-left:4px;font-style:normal;font-size:11px;color:#868E96;background:#F1F3F5;border-radius:99px;padding:0 6px;vertical-align:1px}
+.fc43.two{width:auto;min-width:1.3em;padding:0 2px;border-radius:10px}
+.fc43 .an529{font-size:.62em;font-weight:400;color:#FF8A3D;font-family:'Jua',sans-serif;padding:0 2px}
+.sil5 .ln.tp529{background:var(--primary-light)}
+/* 얼굴 칩 확인 — 따옴표 줄 하나 + 바로 다음 서술 줄(말꼬리 0 — 규칙 ③) */
+.tk529{display:flex;flex-direction:column;gap:6px;max-width:360px;margin:6px auto}
+.tk529 .tl{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--border);border-radius:12px;padding:4px 8px;text-align:left;font-size:17px;min-height:44px;cursor:pointer;font-family:inherit;color:var(--text)}
+.tk529 .tl.done{border-color:var(--green);background:var(--green-light)}
+.tk529 .tl .fc43{font-size:20px;flex:none}
+.tk529 .nx{display:block;text-align:left;font-size:16px;color:var(--subtext);border:2px dashed var(--border);border-radius:12px;padding:4px 8px;transition:all .35s}
+.tk529 .nx.ev{color:var(--text);border-style:solid;border-color:#FFD43B;background:#FFF3BF}
+/* 손판 「Amy 의 숫자 · 글의 숫자」 — 줄마다 말 칸 · 일 칸 나란히(두 칸 다 누르면 두 줄 낭독 · 판정 0) */
+.num529{display:flex;flex-direction:column;gap:8px;max-width:360px;margin:6px auto}
+.num529 .nr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.num529 .nc{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;border:3px solid var(--border);border-radius:14px;background:#fff;padding:4px 4px 6px;font-family:inherit;cursor:pointer;color:var(--text);line-height:1.25}
+.num529 .nc .nh{font-size:12px;color:var(--subtext)}
+.num529 .nc .nt{font-size:14px}
+.num529 .nc .np{line-height:0;opacity:.25;transition:opacity .35s}
+.num529 .nc.on .np{opacity:1}
+.num529 .nc.say.on{border-color:#ADB5BD;background:#F1F3F5}
+.num529 .nc.did.on{border-color:var(--green);background:var(--green-light)}
+.num529 .nr.done .nc.did{box-shadow:0 0 0 3px #FFE066}
+/* 결과 — 이야기 도장 10 */
+.st529{display:inline-flex;align-items:center;gap:6px;margin:6px auto;padding:4px 14px;border:3px solid var(--primary);border-radius:99px;background:var(--primary-light);color:var(--primary);font-family:'Jua',sans-serif;font-size:18px}
+/* ── Lv5 #28 과 같은 결의 자세 · 소품(이름만 529 꼬리 — 값 그대로) ── */
+.act.a-scr529{transform:rotate(-6deg);transform-origin:50% 90%}
+.act.a-scr529 .aL{transform:rotate(-70deg)}
+.act.a-scr529 .aR{transform:rotate(-128deg);animation:v529Scr .3s ease-in-out infinite alternate}
+@keyframes v529Scr{from{transform:rotate(-128deg)}to{transform:rotate(-112deg)}}
+.act.a-ntc529{transform:rotate(9deg);transform-origin:50% 90%}
+.act.a-ntc529 .aL{transform:rotate(-58deg)}
+.act.a-ntc529 .aR{transform:rotate(48deg)}
+.act.a-ntc529 .lL{transform:rotate(16deg)}
+.act.a-ntc529 .lR{transform:rotate(-16deg)}
+.act.a-hur529{transform:rotate(24deg);transform-origin:50% 90%}
+.act.a-hur529 .aL{transform:rotate(-40deg);animation:v529ArmA .22s ease-in-out infinite alternate}
+.act.a-hur529 .aR{transform:rotate(40deg);animation:v529ArmB .22s ease-in-out infinite alternate}
+.act.a-hur529 .lL{transform:rotate(14deg);animation:v529LegA .22s ease-in-out infinite alternate}
+.act.a-hur529 .lR{transform:rotate(-14deg);animation:v529LegB .22s ease-in-out infinite alternate}
+@keyframes v529ArmA{from{transform:rotate(-40deg)}to{transform:rotate(-20deg)}}
+@keyframes v529ArmB{from{transform:rotate(40deg)}to{transform:rotate(20deg)}}
+@keyframes v529LegA{from{transform:rotate(14deg)}to{transform:rotate(-14deg)}}
+@keyframes v529LegB{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.vs .bl529{position:absolute;left:66px;top:0;width:56px;height:34px;border-radius:50%;background:#fff;border:2.5px solid #868E96;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.vs .bl529::before{content:'';position:absolute;left:-10px;top:22px;width:7px;height:7px;border-radius:50%;background:#fff;border:2px solid #868E96;box-sizing:border-box}
+.vs .bl529::after{content:'';position:absolute;left:-17px;top:30px;width:5px;height:5px;border-radius:50%;background:#fff;border:2px solid #868E96;box-sizing:border-box}
+.vs .bl529.e{border-style:dashed;background:transparent;animation:v529Void 2.2s ease-in-out infinite}
+.vs .bl529.e::before,.vs .bl529.e::after{border-style:dashed;background:transparent}
+@keyframes v529Void{0%,100%{opacity:1}50%{opacity:.55}}
+.vs .sp529{position:absolute;left:24px;top:30px;width:18px;height:2px;border-radius:1px;background:#ADB5BD;animation:v529Rush .4s linear infinite}
+.vs .sp529::before{content:'';position:absolute;left:6px;top:-7px;width:12px;height:2px;border-radius:1px;background:#ADB5BD}
+.vs .sp529::after{content:'';position:absolute;left:3px;top:7px;width:15px;height:2px;border-radius:1px;background:#ADB5BD}
+@keyframes v529Rush{0%{transform:translateX(5px);opacity:.3}100%{transform:translateX(-5px);opacity:1}}
+.vs .ln529{position:absolute;left:52px;top:17px;width:9px;height:2px;border-radius:1px;background:#FAB005;animation:v529Spark 1.4s steps(1) infinite}
+.vs .ln529::before{content:'';position:absolute;left:-1px;top:-6px;width:9px;height:2px;border-radius:1px;background:#FAB005;transform:rotate(-28deg)}
+.vs .ln529::after{content:'';position:absolute;left:-1px;top:6px;width:9px;height:2px;border-radius:1px;background:#FAB005;transform:rotate(28deg)}
+@keyframes v529Spark{0%,40%{opacity:1}41%,60%{opacity:.2}61%,100%{opacity:1}}
+/* 우유 = 흰 줄기 · 흰 웅덩이(물 대신 우유 — 회색 테) */
+.vs .fw529{position:absolute;left:75px;top:28px;width:4px;height:28px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px #ADB5BD}
+.vs .pd529{position:absolute;left:66px;top:54px;width:44px;height:7px;border-radius:50%;background:#fff;border:1.5px solid #ADB5BD;box-sizing:border-box}
+/* ── 이 칸 새 자세 · 소품 ── */
+.act.a-wide529 .aL{transform:rotate(18deg) scaleX(1.25);animation:v529Wide .5s ease-in-out infinite alternate}
+.act.a-wide529 .aR{transform:rotate(-18deg) scaleX(1.25);animation:v529WideB .5s ease-in-out infinite alternate}
+@keyframes v529Wide{from{transform:rotate(10deg) scaleX(1.25)}to{transform:rotate(26deg) scaleX(1.25)}}
+@keyframes v529WideB{from{transform:rotate(-10deg) scaleX(1.25)}to{transform:rotate(-26deg) scaleX(1.25)}}
+[class*="v529-"] .fd420{position:absolute;font-size:9px}
+.vs .bu529{position:absolute;left:58px;top:2px;width:76px;height:44px;border-radius:50%;background:#fff;border:2.5px solid #868E96;box-sizing:border-box}
+.vs .bu529::before{content:'';position:absolute;left:-10px;top:30px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #868E96;box-sizing:border-box}
+.vs .bu529 .pr{position:absolute}
+.vs .sb529{position:absolute;left:54px;top:2px;width:82px;height:42px;display:flex;align-items:center;justify-content:center;border:2px solid #868E96;border-radius:14px;background:#fff;box-sizing:border-box}
+.vs .sb529::after{content:'';position:absolute;left:5px;bottom:-7px;width:8px;height:8px;background:#fff;border-left:2px solid #868E96;border-bottom:2px solid #868E96;transform:skewY(-30deg)}
+.vs .pl529{position:absolute;left:56px;top:20px;width:72px;display:flex;flex-wrap:wrap;justify-content:center;gap:0;line-height:1}
+.vs .pl529 i{font-style:normal;font-size:18px;line-height:1}
+.vs .tn529{position:absolute;display:grid;grid-template-columns:repeat(5,1fr);gap:1px;line-height:1;justify-items:center}
+.vs .tn529 i{font-style:normal;line-height:1}
+.vs .sb529 .tn529.s{position:static;font-size:11px}
+.vs .tn529.o{left:22px;top:6px;width:96px;font-size:18px;row-gap:4px}
+.vs .eb529{position:static;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:52px;height:18px;padding:2px;border-radius:4px;background:#E9C9A0;border:2px solid #A0703C;box-sizing:border-box}
+.vs .eb529 i{display:block;border-radius:50%;background:#C08A4E;box-shadow:inset 0 2px 0 rgba(0,0,0,.2)}
+.vs .rd529{position:absolute;left:0;top:50px;width:140px;height:14px;background:#CED4DA;border-radius:2px}
+.vs .tg529{position:absolute;left:70px;top:46px;width:6px;height:7px;border-radius:0 0 4px 4px;background:#FF8787;animation:v529Lick .5s ease-in-out infinite alternate}
+@keyframes v529Lick{from{transform:translateY(0)}to{transform:translateY(2px)}}
+/* ── 칸 장면(140×64 .vs) — 529 자리 ── */
+.vs .nb529{position:absolute;display:flex;flex-direction:column;align-items:flex-start;gap:2px;left:2px;top:2px;line-height:1;z-index:2}
+.vs .nb529 .nm501{position:static;font-size:10px;padding:0 3px}
+.vs .nb529 .nm501 .dd501{font-size:12px}
+.vs .nb529.r{left:auto;right:2px}
+.v529-mkt3 .nb529,.v529-mkt2 .nb529{flex-direction:row;top:0}
+.v529-cakethk .pr.mt{left:10px;top:24px;font-size:34px}
+.v529-cakethk .pr.bc{left:10px;top:6px;font-size:26px}
+.v529-cakethk .pr.bg{left:44px;top:12px;font-size:18px}
+.v529-buy3 .fd420.q1{left:2px;top:28px}
+.v529-buy3 .fd420.q2{left:28px;top:28px}
+.v529-buy3 .fd420.q3{left:54px;top:28px}
+.v529-buy3 .pr.bm{left:88px;top:18px;font-size:32px;z-index:1}
+.v529-buy3 .pr.hd{left:112px;top:28px;font-size:20px}
+.v529-buy3 .pr.fs{left:120px;top:2px;font-size:16px}
+.v529-sawapl .fg.ra{left:8px;top:16px}
+.v529-amysay .fg.wd,.v529-amysay2 .fg.wd{left:8px;top:18px}
+.v529-twoapl .fg.ho{left:28px;top:18px}
+.v529-twoapl .pr.a1{left:68px;top:24px;font-size:26px}
+.v529-twoapl .pr.a2{left:96px;top:24px;font-size:26px}
+.v529-hurbus .pr.hm{left:4px;top:30px;font-size:24px}
+.v529-hurbus .sp529{left:30px}
+.v529-hurbus .fg{left:50px}
+.v529-hurbus .pr.bs{left:98px;top:16px;font-size:34px}
+.v529-walkkit .fg.wk{left:2px;top:14px}
+.v529-walkkit .pr.wm{left:110px;top:28px;font-size:26px}
+.v529-walkkit .nb529{top:auto;bottom:2px}
+.v529-momsay .pr.sp{left:6px;top:24px;font-size:34px}
+.v529-momsay .sb529{width:70px}
+.v529-forgot .pr.fm{left:8px;top:26px;font-size:32px}
+.v529-forgot .bl529.e{left:40px;top:0;width:44px;height:26px}
+.v529-forgot .fd420.eg{left:84px;top:18px}
+.v529-runbk .fg{left:40px}
+.v529-runbk .fg.r2{left:84px}
+.v529-runbk .sl21{left:18px}
+.v529-bigcake .pr.c1{left:4px;top:22px;font-size:30px}
+.v529-bigcake .pr.c3{left:32px;top:32px;font-size:20px}
+.v529-bigcake .pr.bk{left:56px;top:12px;font-size:42px}
+.v529-bigcake .pr.c2{left:104px;top:22px;font-size:30px}
+.v529-buymb .fd420.q1{left:30px;top:20px;font-size:11px}
+.v529-buymb .pr.br{left:70px;top:22px;font-size:30px}
+.v529-holdmk .fg.ho{left:34px;top:18px}
+.v529-holdmk .fd420.hm{left:68px;top:22px;font-size:10px}
+.v529-scat .pr.sc{left:60px;top:30px;font-size:22px}
+.v529-wavecat .fg{left:22px}
+.v529-wavecat .fd420.tl{left:54px;top:24px;font-size:8px;transform:rotate(25deg)}
+.v529-wavecat .pr.wc{left:100px;top:30px;font-size:24px}
+.v529-spillst .cu414{left:44px;top:14px;transform:rotate(80deg)}
+.v529-spillst .wt414{height:30%;background:#fff}
+.v529-spillst .fw529{animation:v529Fall 1.6s linear infinite}
+.v529-spillst .pd529{animation:v529Pool 1.6s ease-out infinite}
+@keyframes v529Fall{0%{height:6px;opacity:1}60%,100%{height:24px;opacity:1}}
+@keyframes v529Pool{0%{width:14px;left:80px}100%{width:44px;left:66px}}
+.v529-catwk .pd529{left:84px}
+.v529-catwk .pr.cw{left:30px;top:28px;font-size:24px}
+.v529-catlk .pd529{left:52px;width:52px}
+.v529-catlk .pr.cl{left:56px;top:14px;font-size:34px}
+.v529-upset .pr.hb{left:58px;top:34px;font-size:18px}
+.v529-upset .nb529{top:auto;bottom:2px}
+.v529-notice .fg{left:10px;top:14px}
+.v529-notice .ln529{left:40px;top:16px}
+.v529-notice .pr.sh{left:112px;top:20px;font-size:24px}
+.v529-givemk .pr.gs{left:2px;top:12px;font-size:30px}
+.v529-givemk .pr.gb{left:36px;top:24px;font-size:28px}
+.v529-givemk .fd420.gm{left:64px;top:28px;font-size:8px}
+.v529-givemk .fg.ga{left:80px;top:18px}
+.v529-givemk .pr.zz{left:120px;top:46px;font-size:14px;filter:saturate(.6)}
+.vs .pr.big529{left:46px;top:6px;font-size:48px}
+.vs .fd420.big529{left:44px;top:2px;font-size:20px}
+.v529-oapl .pl529{left:26px;top:10px;width:88px}
+.v529-oapl .pl529 i{font-size:24px}
+.v529-spshop .pr.bs2{left:44px;top:0;font-size:46px}
+.v529-spshop .pd529{left:48px;top:55px}
+.v529-spkit .pd529{left:2px;top:54px;width:30px}
+.slide{justify-content:safe center} /*529 새 줄*/
+/*PSG529CSS-END*/
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">K-edu 영어 <span class="lv">Lv5 · 이야기 #29 · 시장에 간 날</span></div>
+    <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+  </div>
+
+  <div class="seed">
+    <div class="star">★</div>
+    <div>
+      <div class="label">오늘의 씨앗</div>
+      <div class="main">Amy 는 늘 <b>크게</b> 말해요 — <b>정말 일어난 일</b>은 따옴표 밖 줄에 있어요.</div>
+    </div>
+  </div>
+
+  <div class="board">
+    <div class="blabel">시장에 간 날 이야기 두 편 · 먼저 눈으로 읽어요</div>
+    <div class="textrow">
+      <div class="tx"><div class="who"><span class="pk0"><span class="vz" style="width:36px;height:17px"><span class="vs v514-market v529-mkt3 still" data-vs="mkt3" style="transform:scale(0.26)"><b class="mg514"></b><b class="mt514 t1"></b><b class="mt514 t2"></b><b class="mb514 b1"></b><i class="pr mf514">🐟</i><b class="mb514 b2"></b><b class="mv514 v1"></b><b class="mv514 v2"></b><b class="mv514 v3"></b><b class="nb529"><i class="nm501">Amy</i><i class="nm501"><i class="dd501">👩</i>Mom</i><i class="nm501"><i class="dd501">🧒</i>Ben</i></b></span></span></span>1 · Ben — 달걀은 어디에?</div><span class="ln"><b>1</b>Amy, Mom and I went to the market.</span><span class="ln"><b>2</b>Mom wanted a cake for Grandma's birthday.</span><span class="ln"><b>3</b>We bought milk, butter and sugar there.</span><span class="ln"><b>4</b>Then Amy saw big red apples.</span><span class="ln"><b>5</b>"I want ten apples, Mom!"</span><span class="ln"><b>6</b>Amy picked two big apples.</span><span class="ln"><b>7</b>Then we hurried to the bus.</span><span class="ln"><b>8</b>Mom and I walked to the kitchen.</span><span class="ln"><b>9</b>"The eggs are not here!"</span><span class="ln"><b>10</b>Mom forgot the eggs there!</span><span class="ln"><b>11</b>Amy and I ran to the market again.</span><span class="ln"><b>12</b>Then Mom baked a very big cake!</span></div>
+      <div class="tx"><div class="who"><span class="pk0"><span class="vz" style="width:36px;height:17px"><span class="vs v514-market v529-mkt2 still" data-vs="mkt2" style="transform:scale(0.26)"><b class="mg514"></b><b class="mt514 t1"></b><b class="mt514 t2"></b><b class="mb514 b1"></b><i class="pr mf514">🐟</i><b class="mb514 b2"></b><b class="mv514 v1"></b><b class="mv514 v2"></b><b class="mv514 v3"></b><b class="nb529"><i class="nm501">Amy</i><i class="nm501"><i class="dd501">🧒</i>Ben</i></b></span></span></span>2 · 이야기꾼 — 우유 웅덩이</div><span class="ln"><b>1</b>One day, Amy and Ben went to the market.</span><span class="ln"><b>2</b>They bought milk and bread for Grandma.</span><span class="ln"><b>3</b>Amy had the milk in her hands.</span><span class="ln"><b>4</b>Then she saw a small cat.</span><span class="ln"><b>5</b>Amy waved to the cat.</span><span class="ln"><b>6</b>She spilled the milk on the street!</span><span class="ln"><b>7</b>The small cat walked to the milk.</span><span class="ln"><b>8</b>It licked the milk on the street.</span><span class="ln"><b>9</b>"Ten cats are drinking my milk!"</span><span class="ln"><b>10</b>Amy was very upset and sad.</span><span class="ln"><b>11</b>Then Ben noticed a shop on the corner.</span><span class="ln"><b>12</b>He bought milk again for Amy.</span></div>
+    </div>
+  </div>
+
+  <h2 class="q"><span class="n">1</span> 달걀은 어디에? — 장면 그림에 <b>1 · 2 · 3 · 4</b> 번호를 써요 <span class="sub">먼저 일어난 장면부터</span></h2>
+  <div class="sc4"><span class="si4"><b>㉠</b><span class="pk0"><span class="vz" style="width:77px;height:35px"><span class="vs v529-forgot still" data-vs="forgot" style="transform:scale(0.55)"><i class="pr e529-mom fm">👩</i><b class="bl529 e"></b><b class="mt514 t2"></b><span class="fd420 f-egg eg"><i class="em420">🥚</i></span></span></span></span><i class="nb"></i></span><span class="si4"><b>㉡</b><span class="pk0"><span class="vz" style="width:77px;height:35px"><span class="vs v529-twoapl still" data-vs="twoapl" style="transform:scale(0.55)"><span class="fg ho"><span class="aw"><span class="act a-hold"><b class="hd"></b><b class="bd"></b><b class="aL"></b><b class="aR"></b><b class="lL"></b><b class="lR"></b><b class="ob"></b><b class="sh"></b><b class="wv"></b><b class="sp"></b></span></span></span><i class="pr e529-apple a1">🍎</i><i class="pr e529-apple a2">🍎</i><b class="nb529"><i class="nm501">Amy</i></b></span></span></span><i class="nb"></i></span><span class="si4"><b>㉢</b><span class="pk0"><span class="vz" style="width:77px;height:35px"><span class="vs v529-bigcake still" data-vs="bigcake" style="transform:scale(0.55)"><i class="pr e529-cake bk">🎂</i><i class="pr e529-mom c1">👩</i><i class="pr e529-ben c2">🧒</i><i class="pr e529-grandma c3">👵</i></span></span></span><i class="nb"></i></span><span class="si4"><b>㉣</b><span class="pk0"><span class="vz" style="width:77px;height:35px"><span class="vs v529-hurbus still" data-vs="hurbus" style="transform:scale(0.55)"><i class="sp529"></i><span class="fg"><span class="aw"><span class="act a-hur529"><b class="hd"></b><b class="bd"></b><b class="aL"></b><b class="aR"></b><b class="lL"></b><b class="lR"></b><b class="ob"></b><b class="sh"></b><b class="wv"></b><b class="sp"></b></span></span></span><i class="pr e529-mom hm">👩</i><i class="pr e529-bus bs">🚌</i><b class="nb529"><i class="nm501"><i class="dd501">🧒</i>Ben</i></b></span></span></span><i class="nb"></i></span></div>
+
+  <h2 class="q"><span class="n">2</span> Amy 의 말 · <b>정말 일어난 일</b> — 정말 일어난 일 그림에 ○ <span class="sub">따옴표 밖 줄을 찾아요</span></h2>
+  <div class="sd529"><span class="sr"><b>1</b><span class="sq">💬 Amy: "I want ten apples, Mom!"</span><span class="sp"><span class="so"><i>가</i><span class="pk0"><span class="vz" style="width:70px;height:32px"><span class="vs v529-twoapl still" data-vs="twoapl" style="transform:scale(0.5)"><span class="fg ho"><span class="aw"><span class="act a-hold"><b class="hd"></b><b class="bd"></b><b class="aL"></b><b class="aR"></b><b class="lL"></b><b class="lR"></b><b class="ob"></b><b class="sh"></b><b class="wv"></b><b class="sp"></b></span></span></span><i class="pr e529-apple a1">🍎</i><i class="pr e529-apple a2">🍎</i><b class="nb529"><i class="nm501">Amy</i></b></span></span></span></span><span class="so"><i>나</i><span class="pk0"><span class="vz" style="width:70px;height:32px"><span class="vs v529-tenapl still" data-vs="tenapl" style="transform:scale(0.5)"><b class="tn529 o"><i>🍎</i><i>🍎</i><i>🍎</i><i>🍎</i><i>🍎</i><i>🍎</i><i>🍎</i><i>🍎</i><i>🍎</i><i>🍎</i></b></span></span></span></span></span></span><span class="sr"><b>2</b><span class="sq">💬 Amy: "Ten cats are drinking my milk!"</span><span class="sp"><span class="so"><i>가</i><span class="pk0"><span class="vz" style="width:70px;height:32px"><span class="vs v529-tencat still" data-vs="tencat" style="transform:scale(0.5)"><b class="tn529 o"><i>🐱</i><i>🐱</i><i>🐱</i><i>🐱</i><i>🐱</i><i>🐱</i><i>🐱</i><i>🐱</i><i>🐱</i><i>🐱</i></b></span></span></span></span><span class="so"><i>나</i><span class="pk0"><span class="vz" style="width:70px;height:32px"><span class="vs v529-catlk still" data-vs="catlk" style="transform:scale(0.5)"><b class="rd529"></b><b class="pd529"></b><i class="pr e529-cat cl">🐱</i><i class="tg529"></i></span></span></span></span></span></span></div>
+
+  <div class="row2">
+    <div class="feel">
+      <h2 class="q" style="margin-top:0"><span class="n">3</span> 밑줄 친 말은 <b>누구</b>? — 선으로 이어요 <span class="sub">앞 줄을 찾아요</span></h2>
+      <div class="rf529w"><div class="rl"><span class="rq"><b>1</b><i>2 글 2번 줄</i><u>They</u> bought milk and bread for Grandma.<em class="dt"></em></span><span class="rq"><b>2</b><i>2 글 12번 줄</i><u>He</u> bought milk again for Amy.<em class="dt"></em></span></div><div class="rr"><span class="ra"><em class="dt"></em><b>가</b>Ben</span><span class="ra"><em class="dt"></em><b>나</b>Mom</span><span class="ra"><em class="dt"></em><b>다</b>Amy and Ben</span></div></div>
+    </div>
+    <div class="mine">
+      <h2 class="q" style="margin-top:0"><span class="n">4</span> 내가 <b>깜빡한 날</b> 그리기 <span class="sub">정답 없음</span></h2>
+      <div class="pad"></div>
+      <div class="line">I forgot my <span></span>.</div>
+      <div class="ex">보기 — bag · lunchbox · cup · book</div>
+    </div>
+  </div>
+
+  <div class="recap">★ <b>They</b> = Amy and Ben · <b>He</b> = Ben — 답은 <b>앞 줄</b>에 있어요</div>
+
+  <div class="parent">
+    <b>학습 안내</b> · 열두 문장 <b>시장에 간 날 이야기</b> 두 편입니다. 글을 <b>먼저 눈으로</b> 읽어요 — 소리는 아이가 원할 때만 들려주세요. Amy 는 늘 크게 말해요 — 「<b>정말 몇 개였어?</b>」 를 물어 글에서 찾게 해 주세요.
+    they 는 「<b>여럿</b>」 이에요 — 글 속 They 를 짚으며 누구누구인지 물어봐 주세요. 받아쓰기 금지 — ④ 는 아이가 고르고 그리는 칸이에요.
+    정답 — ① ㉠ 3 · ㉡ 1 · ㉢ 4 · ㉣ 2 / ② 1 가(사과 두 개) · 2 나(고양이 한 마리) / ③ 1-다 · 2-가 / ④ 정답 없음.
+  </div>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
