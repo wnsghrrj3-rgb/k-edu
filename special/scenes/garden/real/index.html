@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>진짜 텃밭으로</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--key); outline-offset: 2px; }
+  .wrap { width: min(100%, 880px); margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 18px 28px; }
+  .top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; }
+  .top a { padding: 8px 2px; text-decoration: none; }
+  .top .ex { color: var(--key); }
+  h1 { margin: 6px 0 4px; font-size: clamp(24px, 4vw, 32px); letter-spacing: -0.02em; }
+  .lead { margin: 0 0 6px; font-size: 16px; line-height: 1.6; color: rgba(31, 42, 48, 0.78); word-break: keep-all; }
+  .bring { margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: #fff; border: 1px solid rgba(31, 42, 48, 0.12); font-size: 15.5px; font-weight: 700; word-break: keep-all; }
+  .bring small { font-weight: 800; color: var(--key); margin-right: 8px; font-size: 13px; }
+  .days { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .days button { min-height: 40px; padding: 6px 14px; border-radius: 999px; font-size: 14.5px; font-weight: 800; background: #fff; border: 1px solid rgba(31, 42, 48, 0.16); }
+  .days button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 12px; }
+  .tabs button { flex: 1 1 0; min-height: 48px; border-radius: 999px; font-size: 16px; font-weight: 800; background: #fff; border: 1px solid rgba(31, 42, 48, 0.16); word-break: keep-all; }
+  .tabs button[aria-selected="true"] { background: var(--key); border-color: var(--key); color: #fff; }
+  .pane { display: none; } .pane.on { display: block; }
+  .shot { position: relative; border-radius: 20px; overflow: hidden; background: #DAD5C9; box-shadow: 0 6px 18px rgba(31, 42, 48, 0.12); aspect-ratio: 4 / 3; }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .big { margin: 12px 0; font-size: clamp(22px, 4.4vw, 30px); font-weight: 800; letter-spacing: -0.02em; text-align: center; word-break: keep-all; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 58px; padding: 10px 16px; border-radius: 16px; font-size: 17px; font-weight: 800; background: var(--key); color: #fff; word-break: keep-all; }
+  .btn.soft { background: #fff; color: var(--ink); border: 1px solid rgba(31, 42, 48, 0.2); }
+  .btn[disabled] { opacity: 0.32; cursor: default; }
+  /* 가기 전: 오늘 할 일을 그림으로 한 장씩 넘겨 본다 */
+  #before .one { width: min(100%, 560px); margin: 0 auto; }
+  #before .bar { display: flex; gap: 5px; margin: 12px 2px 0; }
+  #before .bar i { flex: 1 1 0; height: 5px; border-radius: 3px; background: rgba(31, 42, 48, 0.14); }
+  #before .bar i.on { background: var(--key); }
+  #before .nav { display: flex; gap: 10px; } #before .nav .btn { flex: 1 1 0; } #before .nav .btn.soft { flex: 0 0 34%; }
+  /* 텃밭에서: 「지금」 한 장과 「다음」 한 장만 */
+  #field .two { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; align-items: start; }
+  #field .tag { display: block; margin: 0 0 6px 4px; font-size: 15px; font-weight: 800; color: var(--key); }
+  #field .next .tag { color: rgba(31, 42, 48, 0.62); }
+  #field .next p { margin: 8px 0 0; font-size: 18px; font-weight: 800; text-align: center; word-break: keep-all; }
+  #field .btn { margin-top: 4px; min-height: 64px; font-size: 19px; }
+  @media (max-width: 560px) { #field .two { grid-template-columns: 1fr; } #field .next { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; background: #fff; } #field .next .shot { flex: 0 0 104px; border-radius: 12px; box-shadow: none; } #field .next .tag { margin: 0; } #field .next p { margin: 0; text-align: left; } }
+  /* 다녀와서: 한 것에 표시. 누르지 않은 줄은 그대로 둔다 */
+  #after ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  #after li { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; background: #fff; border: 1px solid rgba(31, 42, 48, 0.1); }
+  #after li .shot { flex: 0 0 92px; border-radius: 10px; box-shadow: none; }
+  #after li p { flex: 1 1 auto; margin: 0; font-size: 16.5px; font-weight: 800; word-break: keep-all; }
+  #after .pick { display: flex; gap: 6px; flex: 0 0 auto; }
+  #after .pick button { min-height: 44px; padding: 4px 12px; border-radius: 12px; font-size: 14px; font-weight: 700; background: #fff; border: 1px solid rgba(31, 42, 48, 0.2); white-space: nowrap; }
+  #after .pick button[aria-pressed="true"] { background: var(--key); border-color: var(--key); color: #fff; }
+  @media (max-width: 560px) { #after li { flex-wrap: wrap; } #after .pick { flex: 1 1 100%; } #after .pick button { flex: 1 1 0; } }
+  .note { margin: 14px 2px 0; font-size: 14px; line-height: 1.6; color: rgba(31, 42, 48, 0.7); word-break: keep-all; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><a href="../?mode=explain">‹ 텃밭 가꾸기</a><span class="ex">예시 · 선생님용</span></div>
+  <h1>진짜 텃밭으로</h1>
+  <p class="lead">화면에서 익힌 차례를 학교의 진짜 화단에서 해 볼 때 꺼내 보는 한 장입니다. 화면과 똑같은 그림을 씁니다.</p>
+  <p class="bring"><small>준비물</small>장갑 · 작은 물뿌리개 · 손 씻을 곳</p>
+  <div class="days" id="days" role="group" aria-label="어느 날을 할까요"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="before" aria-selected="true">가기 전</button>
+    <button role="tab" data-t="field" aria-selected="false">텃밭에서</button>
+    <button role="tab" data-t="after" aria-selected="false">다녀와서</button>
+  </div>
+  <section class="pane on" id="before" role="tabpanel">
+    <div class="one">
+      <div class="shot"><img id="b-img" alt=""></div>
+      <div class="bar" id="b-bar" aria-hidden="true"></div>
+      <p class="big" id="b-cap"></p>
+      <div class="nav"><button class="btn soft" id="b-prev" type="button">이전</button><button class="btn" id="b-next" type="button">다음</button></div>
+    </div>
+    <p class="note">가기 전에 아이와 같이 넘겨 보세요. 다 하지 못해도 괜찮아요. 한 가지만 해도 충분해요.</p>
+  </section>
+  <section class="pane" id="field" role="tabpanel">
+    <div class="two">
+      <div class="now"><span class="tag">지금</span><div class="shot"><img id="f-img" alt=""></div><p class="big" id="f-cap"></p></div>
+      <div class="next" id="f-next"><div class="shot"><img id="f-nimg" alt=""></div><div><span class="tag">다음</span><p id="f-ncap"></p></div></div>
+    </div>
+    <button class="btn" id="f-go" type="button">다 했어요</button>
+    <p class="note">화단 옆에서 아이에게 보여 주세요. 「지금」 한 장과 「다음」 한 장만 보입니다.</p>
+  </section>
+  <section class="pane" id="after" role="tabpanel">
+    <ul id="a-rows"></ul>
+    <p class="note">한 것에만 표시하세요. 누르지 않은 줄은 그대로 둡니다. 이 표시는 이 화면에만 있고, 창을 닫으면 사라집니다. 어디에도 저장하거나 보내지 않습니다.</p>
+  </section>
+</main>
+<script type="module">
+// 진짜 텃밭으로(예시, 선생님용 한 장). 화면에서 연습한 것과 똑같은 그림을 쓴다. 번호 · 점수 · 시간은 없다. 아무것도 저장하거나 보내지 않는다.
+import { GARDEN_DAY } from '../../../js/steps.js?v=2';
+const SAY = { tools: '장갑을 끼고 모종삽을 들어요', dig: '흙에 구멍을 파요', seed: '구멍에 씨를 넣어요', cover: '흙을 덮고 토닥여요', water: '물을 줘요', home: '도구를 제자리에 걸어요', wash: '손을 씻어요',
+  look: '화단을 살펴봐요', weed: '잡초를 뽑아요', nowater: '흙이 젖어 있으면 물을 주지 않아요', bug: '벌레는 만지지 않고 봐요', pick: '빨간 열매를 따요', rinse: '열매를 씻어요' };
+const DAYS = [null, ['tools', 'dig', 'seed', 'cover', 'water', 'home', 'wash'], ['look', 'water', 'home', 'wash'], ['look', 'tools', 'weed', 'water', 'home', 'wash'], ['look', 'nowater', 'wash'], ['look', 'bug', 'water', 'home', 'wash'], ['look', 'pick', 'rinse', 'wash']];
+const $ = (id) => document.getElementById(id), pic = (id) => `../img/step_${id}.jpg`;
+const q = new URLSearchParams(location.search);
+let day = Math.max(1, Math.min(6, +q.get('day') || 1)), bi = 0, fi = 0; const did = {};
+const steps = () => DAYS[day];
+function drawDays() { $('days').replaceChildren(...[1, 2, 3, 4, 5, 6].map((d) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = GARDEN_DAY[d]; b.setAttribute('aria-pressed', String(d === day)); b.onclick = () => { day = d; bi = fi = 0; for (const k in did) delete did[k]; draw(); }; return b; })); }
+function draw() {
+  drawDays(); const S = steps();
+  // 가기 전
+  $('b-img').src = pic(S[bi]); $('b-cap').textContent = SAY[S[bi]]; $('b-bar').innerHTML = S.map((_, i) => `<i class="${i <= bi ? 'on' : ''}"></i>`).join('');
+  $('b-prev').disabled = bi === 0; $('b-next').textContent = bi === S.length - 1 ? '텃밭에서 보기' : '다음';
+  // 텃밭에서
+  const end = fi >= S.length;
+  $('f-img').src = end ? `../img/poster_s${Math.min(5, day - 1)}.jpg` : pic(S[fi]); $('f-cap').textContent = end ? '다 했어요' : SAY[S[fi]];
+  const nx = S[fi + 1]; $('f-next').style.visibility = nx ? '' : 'hidden'; if (nx) { $('f-nimg').src = pic(nx); $('f-ncap').textContent = SAY[nx]; }
+  $('f-go').textContent = end ? '다녀와서 적기' : '다 했어요';
+  // 다녀와서
+  $('a-rows').innerHTML = S.map((id) => `<li><div class="shot"><img src="${pic(id)}" alt=""></div><p>${SAY[id]}</p><div class="pick">${['혼자 했어요', '같이 했어요'].map((t) => `<button type="button" data-id="${id}" data-v="${t}" aria-pressed="${did[id] === t}">${t}</button>`).join('')}</div></li>`).join('');
+}
+const tab = (t) => { document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t))); document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === t)); };
+document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => tab(b.dataset.t); });
+$('b-prev').onclick = () => { bi = Math.max(0, bi - 1); draw(); };
+$('b-next').onclick = () => { if (bi === steps().length - 1) { tab('field'); return; } bi++; draw(); };
+$('f-go').onclick = () => { if (fi >= steps().length) { tab('after'); return; } fi++; draw(); };
+$('a-rows').onclick = (e) => { const b = e.target.closest('button[data-id]'); if (!b) return; did[b.dataset.id] = did[b.dataset.id] === b.dataset.v ? '' : b.dataset.v; draw(); };
+draw();
+</script>
+</body>
+</html>

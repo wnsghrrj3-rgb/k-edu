@@ -149,9 +149,9 @@
 <script type="module">
 // 선생님: 우리 반과 오늘 이것만. 예시 아이 세 명. 별이만 시연 기억(이 창이 열려 있는 동안만, 서버로 가지 않는다)과 이어져 있어, 방금 편의점에서 한 것이 그대로 나온다.
 // 화면에 사진, 실명, 학교 이름을 쓰지 않는다. 전문 낱말을 쓰지 않고, 도움은 색이 아니라 모양과 낱말로 보인다. 숫자 · 점수 · 틀림 표시는 없다.
-import { demo } from '../js/demo.js?v=2';
-import { STEPS, HELP } from '../js/steps.js?v=1';
-import * as W from '../js/words.js?v=2';
+import { demo } from '../js/demo.js?v=3';
+import { STEPS, HELP, GARDEN_STEP, GARDEN_DAY, GARDEN_HELP } from '../js/steps.js?v=2';
+import * as W from '../js/words.js?v=3';
 
 const PIECES = { store: { name: '편의점', img: '../img/piece_store.jpg', go: '../scenes/store/?mode=child', mine: '../scenes/store/?mode=child&ease=one&from=teacher' } };
 const KIDS = [
@@ -176,10 +176,14 @@ const mark = (h) => `<span class="mk h${h}" role="img" aria-label="${HELP[h]}"><
 const isLearn = (r) => !!r && r.scene === 'learn';
 // 몸과 조절의 케이모션 놀이(scene 'move')는 도움 띠 없이 「…를 했어요」 한 줄만 남는다
 const isMove = (r) => !!r && r.scene === 'move';
+// 텃밭 가꾸기(scene 'garden'): 그날의 단계 띠와 한 줄, 작은 화단 그림
+const isGarden = (r) => !!r && r.scene === 'garden';
+const gPic = (id) => `../scenes/garden/img/step_${id}.jpg`, gBed = (r) => `../scenes/garden/img/poster_s${Math.max(0, Math.min(5, r.stage ?? 0))}.jpg`, gGo = (r) => `../scenes/garden/?mode=child&ease=one&from=teacher`;
+const gMark = (h) => `<span class="mk h${h}" role="img" aria-label="${GARDEN_HELP[h]}"></span>`;
 const main = (m) => m.runs.filter((r) => !isMove(r));
 const moveLines = (m) => [...new Set(m.runs.filter(isMove).map((r) => r.name))].map((n) => `${n}${/[가-힣]$/.test(n) && (n.charCodeAt(n.length - 1) - 0xac00) % 28 ? '을' : '를'} 했어요.`);
 const lastRun = (m) => main(m)[main(m).length - 1] || null;
-const prevRun = (m) => { const r = lastRun(m); if (!r) return null; const same = main(m).slice(0, -1).filter((x) => (isLearn(r) ? isLearn(x) && x.lesson === r.lesson : !isLearn(x))); return same[same.length - 1] || null; };
+const prevRun = (m) => { const r = lastRun(m); if (!r) return null; const same = main(m).slice(0, -1).filter((x) => (isLearn(r) ? isLearn(x) && x.lesson === r.lesson : isGarden(r) ? isGarden(x) && x.day === r.day : !isLearn(x) && !isGarden(x))); return same[same.length - 1] || null; };
 const learnPic = (r) => `../learn/art/card_${r.lesson}.jpg`, learnGo = (r) => `../learn/play/?id=${r.lesson}&mode=child&from=teacher`;
 
 // ── 우리 반
@@ -187,7 +191,7 @@ function room() {
   const m = demo.get(), run = lastRun(m);
   $('kids').innerHTML = KIDS.map((k) => {
     const me = k.id === 'byeol', fresh = me && run;
-    const under = fresh ? (isLearn(run) ? `<div class="mini three" aria-label="방금 한 ${esc(run.name)}">${run.steps.map((s) => `<span><img src="${learnPic(run)}" alt="">${`<span class="mk h${s.help}" role="img" aria-label="${W.LEARN_HELP[s.help]}"></span>`}</span>`).join('')}</div>` : `<div class="mini" aria-label="방금 한 여덟 단계">${run.steps.map((s) => `<span><img src="../img/steps/s${s.n}.jpg" alt="">${mark(s.help)}</span>`).join('')}</div>`)
+    const under = fresh ? (isGarden(run) ? `<div class="mini" aria-label="방금 한 텃밭 ${GARDEN_DAY[run.day]}">${run.steps.map((x) => `<span><img src="${gPic(x.id)}" alt="">${gMark(x.help)}</span>`).join('')}</div>` : isLearn(run) ? `<div class="mini three" aria-label="방금 한 ${esc(run.name)}">${run.steps.map((s) => `<span><img src="${learnPic(run)}" alt="">${`<span class="mk h${s.help}" role="img" aria-label="${W.LEARN_HELP[s.help]}"></span>`}</span>`).join('')}</div>` : `<div class="mini" aria-label="방금 한 여덟 단계">${run.steps.map((s) => `<span><img src="../img/steps/s${s.n}.jpg" alt="">${mark(s.help)}</span>`).join('')}</div>`)
       : `<div class="set">${k.today.length ? k.today.map((t) => `<img src="${PIECES[t.p].img}" alt="${PIECES[t.p].name}">`).join('') : '<span>오늘 할 것이 아직 없어요</span>'}</div>${me ? '<span class="band">오늘 아직 안 했어요</span>' : ''}`;
     return `<button class="card kid${k.warm ? ' warm' : ''}${fresh ? ' fresh' : ''}" data-id="${k.id}" aria-label="${k.name}, 지금 익히는 것 ${k.now}">
   <div class="pic"><img src="${k.img}" alt="">${me && m.visit ? '<span class="home">집에서 소식이 왔어요</span>' : ''}</div>
@@ -203,7 +207,7 @@ function one(id) {
   $('o-face').src = k.img; $('o-name').textContent = k.name; $('o-plan').href = 'plan/#' + k.id;
   $('o-ex').textContent = '예시';
   // 오늘의 한마디: 기록이 있으면 규칙으로 만든 초안, 고치면 고친 글
-  const word = me && run ? (m.word || (isLearn(run) ? W.learnWord(run) : W.word(run))) : k.word;
+  const word = me && run ? (m.word || (isGarden(run) ? W.gardenWord(run) : isLearn(run) ? W.learnWord(run) : W.word(run))) : k.word;
   if (!editing) {
     $('o-word').style.display = word ? '' : 'none';
     $('o-word').innerHTML = `<div><small>오늘의 한마디</small><span>${esc(word)}</span></div>${me && run ? '<button class="mini-btn" id="w-edit" type="button">고치기</button>' : ''}`;
@@ -221,15 +225,17 @@ function one(id) {
   if (!me) box.innerHTML = '<h3>오늘 한 것</h3>';
   else if (!run) box.innerHTML = '<h3>오늘 한 것</h3><p class="none">띄우기를 누르면 별이의 화면이 열려요. 끝나면 여기에 나와요.</p>';
   else if (!sending || !$('send')) {
-    const learn = isLearn(run), cmp = learn ? W.learnNext(run, prev) : W.compare(run, prev);
-    box.innerHTML = (learn ? `<h3>오늘 한 것 · 방금 학습에서</h3>
+    const learn = isLearn(run), gd = isGarden(run), cmp = gd ? W.gardenCompare(run, prev) : learn ? W.learnNext(run, prev) : W.compare(run, prev);
+    box.innerHTML = (gd ? `<h3>오늘 한 것 · 방금 텃밭에서</h3>
+      <ol class="strip">${run.steps.map((x) => `<li><div class="ph"><img src="${gPic(x.id)}" alt=""></div><b>${GARDEN_STEP[x.id]}</b><i>${gMark(x.help)}<br>${GARDEN_HELP[x.help]}</i></li>`).join('')}</ol>
+      <p class="sum gbed"><img src="${gBed(run)}" alt="오늘의 화단" style="width:112px;aspect-ratio:4/3;object-fit:cover;object-position:52% 62%;border-radius:10px;vertical-align:middle;margin-right:12px">${esc(W.gardenSummary(run))}</p>` : learn ? `<h3>오늘 한 것 · 방금 학습에서</h3>
       <ol class="strip three">${run.steps.map((s) => `<li><div class="ph"><img src="${learnPic(run)}" alt=""></div><b>${['첫', '둘째', '셋째', '넷째', '다섯째'][s.n - 1]} 번</b><i><span class="mk h${s.help}" role="img" aria-label="${W.LEARN_HELP[s.help]}"></span><br>${W.LEARN_HELP[s.help]}</i></li>`).join('')}</ol>
       <p class="sum">${esc(W.learnSummary(run))}</p>` : `<h3>오늘 한 것 · 방금 편의점에서</h3>
       <ol class="strip">${run.steps.map((s) => `<li><div class="ph"><img src="../img/steps/s${s.n}.jpg" alt=""></div><b>${STEPS[s.n - 1]}</b><i>${mark(s.help)}<br>${HELP[s.help]}</i></li>`).join('')}</ol>
       <p class="sum">${esc(W.summary(run))}</p>`) + `${cmp ? `<p class="cmp">${esc(cmp)}</p>` : ''}
-      <div class="acts"><a class="btn soft" href="${learn ? learnGo(run) : PIECES.store.mine}">한 번 더 띄우기</a><button class="btn" id="s-open" type="button">가정에 보내기</button></div>
+      <div class="acts"><a class="btn soft" href="${gd ? gGo(run) : learn ? learnGo(run) : PIECES.store.mine}">${gd ? '텃밭 띄우기' : '한 번 더 띄우기'}</a><button class="btn" id="s-open" type="button">가정에 보내기</button></div>
       <div class="send" id="send">
-        <div class="phone" aria-label="보호자의 휴대폰에 보이는 모습"><div class="scr"><img src="${learn ? '../img/door_learn.jpg' : '../img/family_today.jpg'}" alt=""><div class="pb"><div class="pw">별이의 오늘</div><p class="pl" id="p-line"></p><div class="pt"><b>집에서 해 볼 것</b><span id="p-try"></span></div></div></div></div>
+        <div class="phone" aria-label="보호자의 휴대폰에 보이는 모습"><div class="scr"><img src="${gd ? gBed(run) : learn ? '../img/door_learn.jpg' : '../img/family_today.jpg'}" alt=""><div class="pb"><div class="pw">별이의 오늘</div><p class="pl" id="p-line"></p><div class="pt"><b>집에서 해 볼 것</b><span id="p-try"></span></div></div></div></div>
         <div class="form" id="s-form">
           <div class="before">
             <label for="s-line">한 줄 소식 (두 문장까지)</label><textarea id="s-line" maxlength="200"></textarea>
@@ -241,7 +247,7 @@ function one(id) {
         </div>
       </div>`;
     const L = $('s-line'), T = $('s-try'), form = $('s-form'), panel = $('send');
-    L.value = m.sent ? m.sent.line : learn ? W.learnLine(run) : W.line(run, prev); T.value = m.sent ? m.sent.tryit : learn ? W.learnTry(run) : W.tryit(run);
+    L.value = m.sent ? m.sent.line : gd ? W.gardenLine(run) : learn ? W.learnLine(run) : W.line(run, prev); T.value = m.sent ? m.sent.tryit : gd ? W.gardenTry(run) : learn ? W.learnTry(run) : W.tryit(run);
     const pv = () => { $('p-line').textContent = L.value; $('p-try').textContent = T.value; };
     // 한 줄은 두 문장까지: 셋째 문장부터는 받지 않는다
     const two = () => { const t = L.value.match(/^([^.!?]*[.!?]+\s*[^.!?]*[.!?]+)\s*\S/); if (t) L.value = t[1]; };
@@ -249,7 +255,7 @@ function one(id) {
     const openSend = (on) => { sending = on; panel.classList.toggle('on', on); if (on) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     $('s-open').onclick = () => { form.classList.remove('sent'); openSend(!panel.classList.contains('on')); };
     $('s-no').onclick = () => openSend(false);
-    $('s-go').onclick = () => { if (!L.value.trim()) { L.focus(); return; } sending = true; demo.send(L.value.trim(), T.value.trim(), learn ? 'learn' : ''); form.classList.add('sent'); };
+    $('s-go').onclick = () => { if (!L.value.trim()) { L.focus(); return; } sending = true; demo.send(L.value.trim(), T.value.trim(), gd ? 'garden' : learn ? 'learn' : ''); form.classList.add('sent'); };
     $('s-again').onclick = () => form.classList.remove('sent');
     if (sending) panel.classList.add('on');
   }

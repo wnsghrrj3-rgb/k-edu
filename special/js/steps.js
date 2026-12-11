@@ -2,3 +2,7 @@
 export const STEPS = ['살 것 보기', '문 열고 들어가기', '우유 찾으러 가기', '우유 집기', '줄 끝에 서기', '차례 기다리기', '계산대에 올려놓기', '돈 내고 인사하기'];
 // 도움: 0 혼자 · 1 밝힘 · 2 안내 · 3 본보기. 화면에는 모양과 낱말로만 보인다
 export const HELP = ['혼자', '살짝 알려 줌', '길을 알려 줌', '친구가 먼저 보여 줌'];
+// 텃밭 가꾸기: 날의 이름과 단계의 이름. 그림은 scenes/garden/img/step_<id>.jpg
+export const GARDEN_DAY = [null, '심는 날', '살피는 날', '잡초 뽑는 날', '물 안 주는 날', '벌레 보는 날', '따는 날'];
+export const GARDEN_STEP = { tools: '도구 들기', dig: '흙 파기', seed: '씨 넣기', cover: '흙 덮기', water: '물 주기', home: '도구 제자리', wash: '손 씻기', look: '살펴보기', weed: '잡초 뽑기', nowater: '물 주지 않기', bug: '벌레 보기', pick: '열매 따기', rinse: '열매 씻기' };
+export const GARDEN_HELP = ['혼자', '할 곳을 밝혀 줌', '발자국과 짧은 말', '친구가 먼저 보여 줌'];

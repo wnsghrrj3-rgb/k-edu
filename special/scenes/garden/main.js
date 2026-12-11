@@ -94,7 +94,7 @@ const hideEnd = () => { end.classList.remove('on'); setTimeout(() => { if (!end.
 const p1 = $('poster'), p2 = $('poster2');
 const posterOf = (stage) => `img/poster_${stage < 0 ? 'e' : 's' + stage}.jpg`;
 function openDay(day, from) {
-  REC = []; saved = false; imgs = []; hideEnd(); capNow = ''; document.body.classList.add('blank');
+  choosing = false; choose.classList.remove('on'); REC = []; saved = false; imgs = []; hideEnd(); capNow = ''; document.body.classList.add('blank');
   if (from === 'night' && sense.get().motion === 0) {     // 겹쳐 바뀌기
     p1.src = posterOf(day - 2); p2.src = posterOf(day - 1); p2.classList.remove('on'); document.body.classList.remove('live'); document.body.classList.add('night'); F.night = 1; caption('night');
     setTimeout(() => p2.classList.add('on'), 700);
@@ -106,9 +106,21 @@ function openDay(day, from) {
 function nextDay() { if (F.night) return; const d = F.day >= 6 ? 1 : F.day + 1; keep({ day: d, doneToday: false, arrived: true }); openDay(d, d === 1 ? 'fresh' : 'night'); }
 function firstDay() { if (F.night) return; keep({ day: 1, doneToday: false, arrived: true, log: [] }); openDay(1, 'fresh'); }
 
+// ── 수준 층 3 · 살펴보고 정하기: 물을 줄 차례에 그림 둘(물 주기 · 물 주지 않기)이 뜬다. 흙을 보고 고른다.
+// 맞는 쪽을 고르면 나아가고, 다른 쪽을 고르면 맞는 쪽이 밝아질 뿐이다(틀림 표시는 없다)
+let choosing = false; const choose = $('choose');
+function askChoose(id) {
+  choose.classList.remove('on'); choosing = false; if (level !== 3 || F.day < 2 || (id !== 'water' && id !== 'nowater')) return;
+  choosing = true; choose.textContent = '';
+  for (const [k, label] of [['water', '물을 줘요'], ['nowater', '오늘은 물을 주지 않아요']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'glass'; b.setAttribute('aria-label', label); const im = new Image(); im.src = `img/step_${k}.jpg`; im.alt = ''; b.append(im);
+    b.onclick = () => { if (k === id) { choosing = false; choose.classList.remove('on'); F.idle = 0; return; } const ok = [...choose.children].find((x) => x !== b); ok.classList.add('glow'); setTimeout(() => ok.classList.remove('glow'), 1800); };
+    choose.append(b); }
+  choose.classList.add('on');
+}
 flow.on((ev, a) => {
   if (ev === 'day') { REC = F.steps.map((id) => ({ id, help: 0, ms: 0, idle: 0 })); $('shelf-day').textContent = `${F.day}일째 · ${DAY_NAME[F.day]}`; }
-  if (ev === 'step') { if (a === 0 || !imgs.length) buildStrip(); markStrip(); caption(F.steps[a]); }
+  if (ev === 'step') { if (a === 0 || !imgs.length) buildStrip(); markStrip(); caption(F.steps[a]); askChoose(F.steps[a]); }
   if (ev === 'night') { document.body.classList.toggle('night', a); if (a) caption('night'); }
   if (ev === 'look') document.body.classList.toggle('looking', a);
   if (ev === 'end') { if (!imgs.length) buildStrip(); markStrip(); if (!a.again) saveRun(); showEnd(); }
@@ -138,7 +150,7 @@ flow.on((ev, a) => {
   else if (!shot || q.has('intro')) { intro = true; panel.hidden = false; panel.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => pick(b.dataset.m); }); panel.querySelector('[data-m="explain"]').focus({ preventScroll: true }); } }
 
 // ── 누르기. 쉬운 누르기면 화면 어디를 눌러도 지금 일이 한 번 나아간다
-const tapAt = (x, y) => { if (intro || resting || shelf) return false; const r = canvas.getBoundingClientRect(); return flow.tap(easy ? [] : s.pick(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), easy); };
+const tapAt = (x, y) => { if (intro || resting || shelf || choosing) return false; const r = canvas.getBoundingClientRect(); return flow.tap(easy ? [] : s.pick(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), easy); };
 canvas.addEventListener('pointerup', (e) => tapAt(e.clientX, e.clientY));
 
 // ── 그날을 연다
@@ -148,7 +160,7 @@ document.body.classList.add('on', 'blank');
 { const from = P.done ? 'done' : P.night ? 'night' : 'fresh';
   if (from === 'night' && sense.get().motion === 0) openDay(P.day, 'night'); else { flow.startDay(P.day, from); document.body.classList.add('live'); } }
 if (mode) caption(F.done ? (F.day === 6 ? 'end6' : 'end') : F.night ? 'night' : F.steps[F.step]);
-const hold = () => { if (intro) F.idle = 0; };
+const hold = () => { if (intro || choosing) F.idle = 0; };
 window.__gd = () => ({ day: F.day, step: F.step, id: F.steps[F.step] || 'end', sub: F.sub, busy: F.busy, done: F.done, night: !!F.night, level: F.level, steps: F.steps.length, live: document.body.classList.contains('live') });
 
 if (shot) {

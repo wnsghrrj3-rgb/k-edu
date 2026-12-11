@@ -1,7 +1,7 @@
 // 규칙으로 만드는 문장. 바깥 서비스를 부르지 않는다. 같은 기록이면 늘 같은 글이 나온다.
 // 들어오는 것: 가장 최근 한 판의 여덟 줄(run.steps)과, 있으면 그 앞 한 판. 내놓는 것: 선생님이 보는 요약 · 한마디, 가정으로 가는 한 줄 · 집에서 해 볼 것.
 // 가정으로 가는 글에는 못한 것 · 오래 걸린 것 · 도움의 이름을 넣지 않는다.
-import { STEPS } from './steps.js?v=1';
+import { GARDEN_STEP, STEPS } from './steps.js?v=2';
 
 const q = (n) => `「${STEPS[n - 1]}」`;
 const steps = (run) => (run && Array.isArray(run.steps) ? run.steps : []);
@@ -68,3 +68,39 @@ export function learnWord(run) { return aloneCount(run) === steps(run).length ? 
 // 가정으로 가는 한 줄(두 문장까지). 못한 것 · 도움의 이름은 넣지 않는다
 export function learnLine(run) { return `오늘 ${run.did}. ${times(run) || '끝까지 했어요.'}`; }
 export function learnTry(run) { return run.home_try || ''; }
+
+// ── 텃밭 가꾸기: 날마다 한 줄. 숫자 · 점수 없이, 무엇을 혼자 했는지만 적는다
+const NTH = ['', '첫날', '이틀째', '사흘째', '나흘째', '닷새째', '엿새째'];
+const gq = (id) => GARDEN_STEP[id] || id;
+const fin = (t) => (t.charCodeAt(t.length - 1) - 0xac00) % 28 > 0;     // 받침이 있나
+const join = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(' · ')}${fin(a[a.length - 2]) ? '과' : '와'} ${a[a.length - 1]}`);
+const eul = (t) => t + (fin(t) ? '을' : '를');
+const gAlone = (run) => steps(run).filter((x) => x.help === 0).map((x) => gq(x.id));
+export const gardenHardest = (run) => { let best = null; for (const x of steps(run)) if (x.help > 0 && (!best || x.help > best.help)) best = x; return best; };
+// 선생님 화면의 한 줄: 「텃밭 사흘째: 잡초 뽑기와 물 주기를 혼자 했어요.」
+export function gardenSummary(run) {
+  const a = gAlone(run), all = steps(run).length;
+  if (a.length === all) return `텃밭 ${NTH[run.day]}: 처음부터 끝까지 혼자 했어요.`;
+  if (!a.length) return `텃밭 ${NTH[run.day]}: 도움을 받아 끝까지 했어요.`;
+  return `텃밭 ${NTH[run.day]}: ${eul(join(a.slice(0, 3)))} 혼자 했어요.`;
+}
+// 지난번과 견주기: 같은 단계에서 도움이 줄었으면 그것만 말한다
+export function gardenCompare(run, prev) {
+  if (!prev) return null; const was = Object.fromEntries(steps(prev).map((x) => [x.id, x.help]));
+  const up = steps(run).filter((x) => x.id in was && x.help < was[x.id]).map((x) => gq(x.id));
+  return up.length ? `지난번보다 ${eul(join(up.slice(0, 2)))} 더 스스로 했어요.` : null;
+}
+export function gardenWord(run) { const h = gardenHardest(run); return h ? `내일은 「${gq(h.id)}」에서 조금 기다려 주세요. 가만히 있으면 화면이 먼저 도와줘요.` : '내일은 옆에서 지켜보기만 해 주세요.'; }
+// 가정으로 가는 한 줄
+const G_LINE = [null,
+  '오늘 텃밭에 방울토마토 씨를 심었어요.', '오늘 텃밭에 가 보니 싹이 났어요. 물을 줬어요.', '오늘 텃밭에서 잡초를 뽑고 물을 줬어요.',
+  '오늘은 흙이 젖어 있어서 물을 주지 않았어요. 살펴보고 정했어요.', '오늘 텃밭에서 무당벌레를 봤어요. 만지지 않고 보기만 했어요.', '오늘 텃밭에서 빨갛게 익은 방울토마토를 땄어요.'];
+export function gardenLine(run) {
+  const a = gAlone(run), tail = run.day === 6 && run.take ? (run.take === 'home' ? ' 집에 가져가요.' : ' 급식실로 가져갔어요.') : a.length === steps(run).length ? ' 처음부터 끝까지 혼자 했어요.' : a.includes('손 씻기') ? ' 끝나고 손 씻기도 혼자 했어요.' : '';
+  return G_LINE[run.day] + tail;
+}
+const G_TRY = [null,
+  '집에 화분이 있으면 물 주기를 아이에게 맡겨 보세요. 날마다 같은 때에 하면 좋아요.', '어제와 달라진 것을 같이 찾아보세요. 「어제는 없었는데 오늘은 있네」 하고 말해 주세요.',
+  '화분이나 마당에서 뽑아도 되는 풀을 하나 정해 같이 뽑아 보세요.', '물을 주기 전에 흙을 손가락으로 만져 보게 해 주세요. 젖어 있으면 오늘은 쉬어요.',
+  '밖에서 작은 벌레를 보면 만지지 않고 같이 지켜봐 주세요. 날아갈 때까지요.', '방울토마토를 같이 씻어서 먹어 보세요. 씻는 것은 아이에게 맡겨 주세요.'];
+export function gardenTry(run) { return G_TRY[run.day] || ''; }

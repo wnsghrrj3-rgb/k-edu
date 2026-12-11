@@ -80,6 +80,8 @@
   #choose { position: fixed; z-index: 4; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 16px; opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
   #choose.on { opacity: 1; pointer-events: auto; }
   #choose button { width: min(22vw, 210px); padding: 8px; cursor: pointer; font-size: 0; }
+  #choose button.glow { box-shadow: 0 0 0 4px rgba(255, 241, 196, 0.95), 0 0 26px 8px rgba(255, 236, 170, 0.75); }
+  .looking #choose, .night #choose { opacity: 0; pointer-events: none; }
   #choose img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
@@ -118,8 +120,8 @@
   <h2>아이가 하는 일</h2>
   <ol class="do"><li>화단을 살펴보고 그날 필요한 것 한 가지를 합니다(심기 · 물 주기 · 잡초 뽑기 · 따기).</li><li>물을 줘도 바로 자라지 않습니다. 다음 날 와서 달라진 것을 봅니다.</li><li>도구를 제자리에 걸고 손을 씻어야 끝입니다.</li></ol>
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
-  <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.<br>텃밭의 날은 지금 창을 닫으면 처음으로 돌아갑니다. 오른쪽 위 나무 못을 꾹 누르면 「다음 날로」 넘길 수 있습니다.</small>
+  <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.<br>텃밭의 날은 지금 창을 닫으면 처음으로 돌아갑니다. 오른쪽 위 나무 못을 꾹 누르면 「다음 날로」 넘길 수 있습니다.<br><a href="real/" style="color:inherit;font-weight:700">진짜 텃밭에 갈 때 꺼내 보는 한 장 ›</a></small>
 </div></div>
-<script type="module" src="main.js?v=1"></script>
+<script type="module" src="main.js?v=2"></script>
 </body>
 </html>

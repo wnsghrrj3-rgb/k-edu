@@ -1,5 +1,5 @@
-"""그림 카드 첫 벌 열여덟 장 (bpy, 화면 없이 실행)
-   blender -b --python special/cards/tools/make_cards.py -- special/cards [카드 key …] [--samples 160] [--sheet] [--store 가게앞.jpg]
+"""그림 카드 첫 벌 열아홉 장 (bpy, 화면 없이 실행)
+   blender -b --python special/cards/tools/make_cards.py -- special/cards [카드 key …] [--samples 160] [--sheet] [--store 가게앞.jpg] [--garden 화단.jpg]
    · key 를 주지 않으면 블렌더로 짓는 열일곱 장과 한 판 그림을 모두 다시 찍는다. --sheet 는 한 판 그림(_sheet.jpg)만 다시 찍는다.
    · store 카드는 편의점 조각의 실제 화면을 잘라 쓴다(--store 로 1200×675 그림을 준다).
    블렌더 좌표: X 오른쪽 · Y 안쪽(벽 쪽) · Z 위. 1 = 1m. 카메라는 늘 −Y 쪽에서 본다.
@@ -12,12 +12,13 @@ from mathutils import Vector, Matrix, Euler, noise
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = os.path.abspath(argv[0] if argv else '.')
 IMGDIR = os.path.join(OUT, 'img')
-SAMPLES = 160; STORE = None; SHEET = False; KEYS = []
+SAMPLES = 160; STORE = None; GARDEN = None; SHEET = False; KEYS = []
 i = 1
 while i < len(argv):
     a = argv[i]
     if a == '--samples': SAMPLES = int(argv[i + 1]); i += 1
     elif a == '--store': STORE = os.path.abspath(argv[i + 1]); i += 1
+    elif a == '--garden': GARDEN = os.path.abspath(argv[i + 1]); i += 1
     elif a == '--sheet': SHEET = True
     else: KEYS.append(a)
     i += 1
@@ -1032,9 +1033,9 @@ CARDS = [
     ('pe', '체육', '학교의 하루', card_pe), ('music', '음악', '학교의 하루', card_music), ('art', '미술', '학교의 하루', card_art),
     ('library', '도서관', '학교의 하루', card_library), ('clean', '청소', '학교의 하루', card_clean), ('home', '집에 가기', '학교의 하루', card_home),
     ('wash', '손 씻기', '몸', card_wash), ('toilet', '화장실', '몸', card_toilet), ('water', '물 마시기', '몸', card_water), ('rest', '쉬기', '몸', card_rest),
-    ('store', '편의점', '이 프로그램', None), ('landscape', '움직이는 풍경', '이 프로그램', card_landscape),
+    ('store', '편의점', '이 프로그램', None), ('landscape', '움직이는 풍경', '이 프로그램', card_landscape), ('garden', '텃밭', '이 프로그램', None),
 ]
-ORDER = ['landscape', 'break'] + [c[0] for c in CARDS if c[0] not in ('landscape', 'break', 'store', 'morning')] + ['morning']   # 그림책 속 그림으로 쓰는 두 장을 먼저
+ORDER = ['landscape', 'break'] + [c[0] for c in CARDS if c[0] not in ('landscape', 'break', 'store', 'garden', 'morning')] + ['morning']   # 그림책 속 그림으로 쓰는 두 장을 먼저
 
 def make_card(key):
     fn = {c[0]: c[3] for c in CARDS}[key]
@@ -1045,14 +1046,14 @@ def make_card(key):
         shoot(cfg['target'], cfg['S'], **kw)
     render(os.path.join(IMGDIR, key + '.jpg'))
 
-def make_store(src):
-    """편의점 조각의 가게 앞 화면(16:9)에서 문을 가운데에 두고 4:3 으로 잘라 800×600 으로 줄인다."""
+def make_store(src, key='store', mid=0.492):
+    """조각의 실제 화면(16:9)에서 볼 것을 가운데에 두고 4:3 으로 잘라 800×600 으로 줄인다(편의점 · 텃밭)."""
     import numpy as np
     reset()
     im = bpy.data.images.load(src); w, h = im.size
     a = np.empty(w * h * 4, dtype=np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)
-    cw = int(h * 4 / 3); cx = int(w * 0.492); x0 = max(0, min(w - cw, cx - cw // 2)); c = a[:, x0:x0 + cw, :].copy()
-    out = bpy.data.images.new('store', cw, h); out.pixels.foreach_set(c.ravel()); out.scale(W, H)
+    cw = int(h * 4 / 3); cx = int(w * mid); x0 = max(0, min(w - cw, cx - cw // 2)); c = a[:, x0:x0 + cw, :].copy()
+    out = bpy.data.images.new(key, cw, h); out.pixels.foreach_set(c.ravel()); out.scale(W, H)
     s = bpy.context.scene; s.view_settings.view_transform = 'Standard'
     try: s.view_settings.look = 'None'
     except Exception: pass
@@ -1060,7 +1061,7 @@ def make_store(src):
     try: im2.media_type = 'IMAGE'
     except Exception: pass
     im2.file_format = 'JPEG'; im2.quality = 88; im2.color_mode = 'RGB'
-    out.save_render(os.path.join(IMGDIR, 'store.jpg'), scene=s); print('WROTE store')
+    out.save_render(os.path.join(IMGDIR, key + '.jpg'), scene=s); print('WROTE', key)
 
 # ═════════════════════════ 한 판 그림
 def rrect(w, h, r, n=8):
@@ -1094,8 +1095,8 @@ def make_sheet():
     mx = nt.nodes.new('ShaderNodeMixRGB'); mx.blend_type = 'ADD'; mx.inputs['Fac'].default_value = 1.0; nt.links.new(w1.outputs['Fac'], mx.inputs['Color1']); nt.links.new(w2.outputs['Fac'], mx.inputs['Color2'])
     _bump(nt, b, mx.outputs['Color'], 0.5, 0.0006)
     M('cardbody', '#fbfaf6', 0.45, coat=0.15)
-    CW, PX, PZ = 0.24, 0.272, 0.222
-    IW, IH, FR = 6 * PX + 0.05, 3 * PZ + 0.05, 0.05
+    CW, PX, PZ = 0.24, 0.272, 0.222; NC = 7     # 한 줄에 일곱 장. 마지막 줄은 가운데로 모은다
+    IW, IH, FR = NC * PX + 0.05, 3 * PZ + 0.05, 0.05
     add('wallq', [(-6, 0.03, -4), (6, 0.03, -4), (6, 0.03, 4), (-6, 0.03, 4)], [(0, 1, 2, 3)], 'wall', smooth=False)
     rbox('cloth', IW + 0.02, 0.012, IH + 0.02, (0, 0.012, 0), 0.002, 1)
     for sz in (-1, 1): rbox('wood_light', IW + 2 * FR, 0.04, FR, (0, 0.006, sz * (IH + FR) / 2), 0.008, 3)
@@ -1103,11 +1104,11 @@ def make_sheet():
     for k, (key, name, grp, fn) in enumerate(CARDS):
         p = os.path.join(IMGDIR, key + '.jpg')
         if not os.path.exists(p): print('없음', p); continue
-        img = bpy.data.images.load(p); col, row = k % 6, k // 6
-        with G(((col - 2.5) * PX + rnd.uniform(-0.003, 0.003), 0.0, (1 - row) * PZ + rnd.uniform(-0.003, 0.003)), (0, rad(rnd.uniform(-1.3, 1.3)), 0)):
+        img = bpy.data.images.load(p); col, row = k % NC, k // NC; col += (NC - (len(CARDS) - row * NC)) / 2 if row == (len(CARDS) - 1) // NC else 0
+        with G(((col - (NC - 1) / 2) * PX + rnd.uniform(-0.003, 0.003), 0.0, (1 - row) * PZ + rnd.uniform(-0.003, 0.003)), (0, rad(rnd.uniform(-1.3, 1.3)), 0)):
             card_obj(img, CW)
     cam = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cam); s.collection.objects.link(co); s.camera = co
-    t = Vector((0, 0, 0.0)); d = 2.74; a, e = rad(4), rad(3)
+    t = Vector((0, 0, 0.0)); d = 2.74 * NC / 6; a, e = rad(4), rad(3)
     co.location = t + d * Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))); co.rotation_euler = (t - co.location).to_track_quat('-Z', 'Y').to_euler()
     cam.lens = 50; cam.sensor_width = 36; cam.dof.use_dof = False
     light('AREA', (-2.6, -2.4, 2.2), (0, 0, 0), 190, 1.6, (1.0, 0.97, 0.93)); light('AREA', (2.6, -3.0, 0.2), (0, 0, 0), 45, 3.0, (0.95, 0.97, 1.0))
@@ -1118,8 +1119,9 @@ def make_sheet():
 # ═════════════════════════ 실행
 os.makedirs(IMGDIR, exist_ok=True)
 if STORE: make_store(STORE)
+if GARDEN: make_store(GARDEN, 'garden', 0.5)
 if SHEET and not KEYS: make_sheet()
 else:
-    todo = [k for k in ORDER if (not KEYS or k in KEYS)] if not (STORE and not KEYS) else []
+    todo = [k for k in ORDER if (not KEYS or k in KEYS)] if not ((STORE or GARDEN) and not KEYS) else []
     for key in todo: make_card(key)
-    if SHEET or (not KEYS and not STORE): make_sheet()
+    if SHEET or (not KEYS and not STORE and not GARDEN): make_sheet()

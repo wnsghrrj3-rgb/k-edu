@@ -28,7 +28,7 @@ export const demo = {
   setGarden(g) { const o = read(); o.garden = g; return write(o); },
   // 가장 최근 기록 한 줄에 덧적는다(따는 날에 「급식실로 · 집에」 고른 것)
   patchRun(patch) { const o = read(); if (!o.runs.length) return o; o.runs = [...o.runs.slice(0, -1), { ...o.runs[o.runs.length - 1], ...patch }]; return write(o); },
-  send(line, tryit, pic = '') { const o = read(); o.sent = { line: String(line || '').slice(0, 200), tryit: String(tryit || '').slice(0, 200), pic: pic === 'learn' ? 'learn' : '', at: new Date().toISOString() }; return write(o); },   // pic: 소식 위의 그림(학습이면 바구니 그림)
+  send(line, tryit, pic = '') { const o = read(); o.sent = { line: String(line || '').slice(0, 200), tryit: String(tryit || '').slice(0, 200), pic: pic === 'learn' || pic === 'garden' ? pic : '', at: new Date().toISOString() }; return write(o); },   // pic: 소식 위의 그림(학습이면 바구니 그림)
   visit(v) { const o = read(); o.visit = { did: [], word: '', ...v, at: new Date().toISOString() }; return write(o); },
   clear() { mem = null; try { sessionStorage.removeItem(KEY); } catch (_) { /* 없음 */ } seen = ''; const o = blank(); fns.forEach((f) => f(o)); return o; },
   on(fn) { fns.push(fn); return () => fns.splice(fns.indexOf(fn), 1); },

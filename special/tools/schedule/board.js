@@ -440,7 +440,7 @@ export async function createBoard(canvas, opt = {}) {
   function finale() { view.to = 1; fin.to = 1; if (opt.onPraise) opt.onPraise(S.praise); }
 
   // ── 조각으로 이어지기: 「지금」 카드가 떠올라 커지며 화면을 채운다. 그 뒤의 이동은 바깥(main)이 맡는다
-  const PIECES = ['store', 'landscape', 'study'];
+  const PIECES = ['store', 'landscape', 'study', 'garden'];
   function enter() {
     const c = now(); if (!c || st.busy || rest.to) return false;
     st.busy = true; st.entering = c.key; glow.to = 0; glow2.to = 0; clipLo.constant = clipHi.constant = 99;

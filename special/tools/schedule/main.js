@@ -26,7 +26,7 @@ const restBtn = document.getElementById('rest');
 if (q.get('sense') === 'high') sense.set(sense.HIGH); else if (q.get('sense') === 'mid') sense.set({ sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 1 }); else sense.set(sense.LOW);
 
 // 이 프로그램의 조각으로 가는 길
-const PIECE = { store: '../../scenes/store/?mode=child&ease=one&from=schedule', landscape: '../../move/landscape/?from=schedule', study: '../../learn/play/?id=M01&mode=child&from=schedule' };
+const PIECE = { store: '../../scenes/store/?mode=child&ease=one&from=schedule', landscape: '../../move/landscape/?from=schedule', study: '../../learn/play/?id=M01&mode=child&from=schedule', garden: '../../scenes/garden/?mode=child&ease=one&from=schedule' };
 
 const quiet = shot || q.has('mute');
 const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2)];
