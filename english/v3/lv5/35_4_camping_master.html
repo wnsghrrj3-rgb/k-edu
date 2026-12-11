@@ -1519,7 +1519,7 @@ function scn5(idx,o){
   슬라이드 = <div class="slide" data-kind="ref" data-concept="reading.story" data-score="10"> 물음 · <div class="ref5"></div> · <div class="feedback" id="fbN"></div>
   ①창 = 대상 줄 + 앞 3줄 · 창 밖 앞뒤 한 줄 흐림 · 대상 낱말(He · She · It) = 밑줄 + 깜빡(누를 수 없음) · 꾸밈 It = 흐림(누를 수 없음) · 그 밖 낱말 = 모두 누를 수 있음(지문이 곧 선택지 · 선택지 버튼 0)
   ②첫 탭 = 진단 1회(onFirst 1회) ③정답 → 두 낱말이 선으로 이어지고 두 줄이 켜짐(.rl.ev) + 「He = Ben」 칩 · 대상 줄 낭독 → 이름 낭독 · 점수
-  ④오답 → 그 낱말만 흔들림 · 비잠금 · 소리 0 · 2회 → o.hint 줄 형광(「He · She · It 의 답은 바로 앞 문장에!」) · 3회 → 정답 낱말 점선(숙달 힌트 2단 판형).
+  ④오답 → 그 낱말만 흔들림 · 비잠금 · 소리 0 · 2회 → o.hint 줄 형광(「(그 낱말 — He · She · It · They · him …) 의 답은 바로 앞 문장에!」 — 2026-12-12 They 물음에도 맞게) · 3회 → 정답 낱말 점선(숙달 힌트 2단 판형).
   바깥 기대 = playClick · playCorrect · setFB · addScore · answered(빌더 CORE) · KTTS · KDiagnosis. 이름 = 칸 꼬리 없이 그대로(여러 칸이 같은 블록) — 칸 VSIN 소품 class 에 rl · rt · rn · rp5 · rk5 · rv5 · rh5 는 쓰지 말 것. */
 function ref5(idx,o){
   o=o||{};
@@ -1538,7 +1538,7 @@ function ref5(idx,o){
     return l+'<button type="button" class="rt" data-i="'+x.i+'" data-j="'+j+'" data-b="'+b+'">'+b+'</button>'+t;
   };
   const fade=x=>x?'<div class="rl fade" data-i="'+x.i+'"><span class="rn">'+(x.i+1)+'</span>'+x.en+'</div>':'';
-  root.innerHTML='<div class="rp5">이 <b class="rpw">'+pro+'</b> '+(pro==='It'?'은 무엇':'는 누구')+'일까요?</div>'
+  root.innerHTML='<div class="rp5">이 <b class="rpw">'+pro+'</b> '+(/^it$/i.test(pro)?'은 무엇':'는 누구')+'일까요?</div>'
     +'<div class="rw5">'+fade(o.above)+L.map(x=>'<div class="rl" data-i="'+x.i+'"><span class="rn">'+(x.i+1)+'</span>'+x.w.map((w,j)=>word(x,j)).join(' ')+x.p+'</div>').join('')+fade(o.below)+'<b class="rv5"></b></div>'
     +'<div class="rk5"></div>';
   const box=root.querySelector(':scope>.rw5'),toks=[...box.querySelectorAll(':scope>.rl>button.rt')],tg=box.querySelector(':scope>.rl>.rt.tg');
@@ -1593,8 +1593,8 @@ function ref5(idx,o){
     st.wrong++;
     el.classList.remove('no');void el.offsetWidth;el.classList.add('no');
     setTimeout(()=>el.classList.remove('no'),460);
-    let msg='🙋 Sam: "'+el.dataset.b+'…?" — <b>'+pro+'</b> 가 가리키는 건 <b>'+(pro==='It'?'물건':'사람')+'</b>의 이름이에요. 앞 줄에서 다시 찾아요!';
-    if(st.wrong>=2){const h=lineOf(o.hint);if(h)h.classList.add('hint');msg='힌트 💡 He · She · It 의 답은 <b>바로 앞 문장</b>에! 반짝이는 <b>'+(o.hint+1)+'번 줄</b>의 이름 낱말을 눌러요.';}
+    let msg='🙋 Sam: "'+el.dataset.b+'…?" — <b>'+pro+'</b> 가 가리키는 건 <b>'+(/^it$/i.test(pro)?'물건':'사람')+'</b>의 이름이에요. 앞 줄에서 다시 찾아요!';
+    if(st.wrong>=2){const h=lineOf(o.hint);if(h)h.classList.add('hint');msg='힌트 💡 <b>'+pro+'</b> 의 답은 <b>바로 앞 문장</b>에! 반짝이는 <b>'+(o.hint+1)+'번 줄</b>의 이름 낱말을 눌러요.';}
     if(st.wrong>=3){toks.filter(okTok).forEach(x=>x.classList.add('hint'));msg='정답은 <b>점선</b> 낱말 — '+(o.hint+1)+'번 줄의 <b>'+o.name+'</b>!';}
     setFB(fb,msg,false);
   }
