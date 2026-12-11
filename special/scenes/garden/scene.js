@@ -19,9 +19,9 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 const QUALITY = {
-  high: { px: 1.5, shadow: 4096, ao: true, bloom: true, dof: true, smaa: true, tufts: 1 },
-  mid: { px: 1.0, shadow: 2048, ao: true, bloom: true, dof: false, smaa: true, tufts: 0.7 },
-  low: { px: 0.8, shadow: 1024, ao: false, bloom: false, dof: false, smaa: false, tufts: 0.4 },
+  high: { px: 1.5, shadow: 4096, ao: true, bloom: true, dof: true, smaa: true, tufts: 1, grass: 1, cards: 1, dust: true },
+  mid: { px: 1.0, shadow: 2048, ao: true, bloom: true, dof: false, smaa: true, tufts: 0.7, grass: 0.4, cards: 0.5, dust: true },
+  low: { px: 0.8, shadow: 1024, ao: false, bloom: false, dof: false, smaa: false, tufts: 0.4, grass: 0, cards: 0, dust: false },     // grass · cards · dust 는 ?look=2 에서만 쓴다
 };
 export const VFOV = 40;            // 16:9 일 때의 세로 화각. 먼저 까는 그림(img/poster_*.jpg)과 3D 가 어느 화면 비율에서도 겹치게 하는 기준
 
@@ -73,17 +73,20 @@ export async function createScene(canvas, opt = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(VFOV, 16 / 9, 0.08, 120);
   const loader = new GLTFLoader();
-  const [gardenG, X, people] = await Promise.all([loader.loadAsync(base + 'garden.glb'), fetch(base + 'garden.json').then((r) => r.json()), loader.loadAsync(storeBase + 'people.glb')]);
+  // 그림 한 단계 올리기(?look=2): 모델은 garden2.glb, 꾸밈은 look2.js. 자리(garden.json)와 흐름은 같다
+  const L2 = opt.look === 2 ? await import('./look2.js?v=1') : null, vfov = L2 ? L2.VFOV2 : VFOV; if (L2) camera.fov = vfov;
+  const [gardenG, X, people] = await Promise.all([loader.loadAsync(base + (L2 ? 'garden2.glb' : 'garden.glb')), fetch(base + 'garden.json').then((r) => r.json()), loader.loadAsync(storeBase + 'people.glb')]);
   const texS = makeTextures(renderer), texG = groundTextures();
   const st = { t: 0, sway: 1 };
   const S = { calm: false, pace: 1, people: 1 };
 
   // ── 하늘: 낮 → 해 질 녘 → 별 뜬 밤 → 새벽 → 낮. 번쩍임 없이 색만 흐른다
   const skyU = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, night: { value: 0 }, cloud: { value: new THREE.Color(1, 0.99, 0.97) }, t: { value: 0 } };
+  if (L2) skyU.sunD = { value: B(...L2.SUN2).normalize() };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform vec3 top, mid, low, cloud; uniform float night, t; varying vec3 d;
+    fragmentShader: L2 ? L2.SKY2 : `uniform vec3 top, mid, low, cloud; uniform float night, t; varying vec3 d;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1,0)), f.x), mix(h(i + vec2(0,1)), h(i + vec2(1,1)), f.x), f.y); }
       float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * n(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
@@ -121,8 +124,11 @@ export async function createScene(canvas, opt = {}) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         float wet = wetAll * (0.86 + 0.14 * wh(vWp.xz * 90.0));
         for (int i = 0; i < 3; i++) { float dd = distance(vWp.xz, wetP[i]) + (wh(vWp.xz * 140.0) - 0.5) * 0.02; wet = max(wet, wetA[i] * (1.0 - smoothstep(0.045 + 0.1 * wetA[i], 0.09 + 0.13 * wetA[i], dd))); }
-        diffuseColor.rgb *= mix(1.0, 0.46, wet);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.5, wet);');
+        ${L2 ? 'wet *= 1.0 - 0.55 * smoothstep(0.205, 0.26, vWp.y);' : ''}
+        diffuseColor.rgb *= mix(1.0, ${L2 ? '0.62' : '0.46'}, wet);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, ${L2 ? '0.78' : '0.5'}, wet);`);      // look 2: 낮은 해에 젖은 흙이 하얗게 되쏘지 않게
+    // look 2 는 해를 마주 보는 각도라 흙의 되쏘는 빛이 젖은 자리를 덮는다. 마지막 색에서 한 번 더 짙게 해 물 준 자리가 또렷이 보이게 한다
+    if (L2) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= mix(1.0, 0.42, wet);\n#include <opaque_fragment>');
   };
   // 잎의 작은 흔들림(움직이는 것은 이것뿐이다)
   const swayU = { swT: { value: 0 }, swA: { value: 1 } };
@@ -136,7 +142,8 @@ export async function createScene(canvas, opt = {}) {
 
   // 풀 포기를 뜰에 뿌린다(길 · 화단 · 도구 걸이 · 수돗가 자리는 비운다)
   const tufts = [];
-  { const proto = O('proto_tuft'); proto.visible = false; const r = rng(77), dummy = new THREE.Object3D(), path = X.path;
+  if (L2 && Q.grass > 0) O('proto_tuft').visible = false;      // look 2 는 낱 풀잎 잔디를 깐다(가장 낮은 수준에서만 예전 풀 포기)
+  else { const proto = O('proto_tuft'); proto.visible = false; const r = rng(77), dummy = new THREE.Object3D(), path = X.path;
     const dPath = (x, y) => { let d = 9; for (let i = 0; i < path.length - 1; i++) { const [ax, ay] = path[i], [bx, by] = path[i + 1], vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy))); d = Math.min(d, Math.hypot(x - ax - vx * t, y - ay - vy * t)); } return d; };
     const spots = [];
     for (let k = 0; k < 9000 && spots.length < 2600; k++) {
@@ -158,6 +165,13 @@ export async function createScene(canvas, opt = {}) {
   const sunAt = B(0, 0.6, 0); sun.position.copy(sunAt).add(B(7, -9, 13).normalize().multiplyScalar(30)); sun.target.position.copy(sunAt); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -5, near: 2, far: 70 });
+  let look2 = null;
+  if (L2) {      // 맑은 아침: 해는 화면 왼쪽 뒤에서 낮게, 그늘은 하늘빛으로 푸르스름하게
+    sun.position.copy(sunAt).add(B(...L2.SUN2).normalize().multiplyScalar(30)); sun.shadow.radius = 4.5; sun.shadow.bias = -0.0022; sun.shadow.normalBias = 0.035; Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 });
+    hemi.groundColor.set(0x9aa772); scene.fog = new THREE.FogExp2(0xe9eee6, 0.026);
+    for (const n of ['trees', 'school', 'ivy', 'yard']) O(n).traverse((o) => { if (o.isMesh) o.castShadow = false; });      // 낮은 해에 학교 벽과 먼 나무의 그림자가 뜰을 덮지 않게
+    look2 = L2.setupLook2({ scene, root, M, O, X, B, rng, texG, swayOn, sun, Q });
+  }
   const moon = new THREE.DirectionalLight(0x9fb6e6, 0); moon.position.copy(B(-6, -4, 10)); scene.add(moon);
 
   // 밤낮: k 0 낮 → 0.28 해 질 녘 → 0.5 밤 → 0.76 새벽 → 1 낮
@@ -168,6 +182,7 @@ export async function createScene(canvas, opt = {}) {
     { k: 0.76, top: 0x5b84c0, mid: 0xf0c4a4, low: 0xfbe0b8, sun: 0xffc696, si: 1.6, hi: 0.42, hc: 0xe6d2c8, n: 0, ex: 0.96, cl: 0xffe6d2 },
     { k: 1.0, top: 0x4f93d8, mid: 0xb4d6f1, low: 0xdce9f1, sun: 0xfff1dc, si: 3.0, hi: 0.55, hc: 0xdcecff, n: 0, ex: 1.0, cl: 0xfffcf7 },
   ];
+  if (L2) KEY.splice(0, KEY.length, ...L2.KEY2);
   const ca = new THREE.Color(), cb = new THREE.Color();
   const mixHex = (a, b, t, out) => out.copy(ca.set(a)).lerp(cb.set(b), t);
   function setTime(k) {
@@ -176,7 +191,8 @@ export async function createScene(canvas, opt = {}) {
     mixHex(a.top, b.top, t, skyU.top.value); mixHex(a.mid, b.mid, t, skyU.mid.value); mixHex(a.low, b.low, t, skyU.low.value); mixHex(a.cl, b.cl, t, skyU.cloud.value);
     mixHex(a.sun, b.sun, t, sun.color); sun.intensity = lerp(a.si, b.si, t); hemi.intensity = lerp(a.hi, b.hi, t); mixHex(a.hc, b.hc, t, hemi.color);
     skyU.night.value = lerp(a.n, b.n, t); moon.intensity = 0.5 * skyU.night.value; renderer.toneMappingExposure = lerp(a.ex, b.ex, t);
-    scene.environmentIntensity = 0.5 * lerp(0.5, 1, Math.min(1, sun.intensity / 3));     // 낮에 구운 둘레 빛이 밤을 밝히지 않게
+    scene.environmentIntensity = (L2 ? 0.72 : 0.5) * lerp(0.5, 1, Math.min(1, sun.intensity / 3));     // 낮에 구운 둘레 빛이 밤을 밝히지 않게
+    if (L2) scene.fog.color.copy(skyU.low.value).lerp(skyU.mid.value, 0.6);
     st.time = k;
   }
 
@@ -185,14 +201,14 @@ export async function createScene(canvas, opt = {}) {
   const fruitGreen = new THREE.Color(0x6fa23c), fruitRed = new THREE.Color(0xd9372a);
   const RED = [0, 1, 3, 4];            // 익는 넷. 2와 5는 아직 초록
   const fruits = X.fruits.map((f, k) => { const o = O(`fruit${k}`), home = o.position.clone(); let m = null;
-    o.traverse((c) => { if (c.isMesh && c.material.name === 'fruit') { m = c.material = c.material.clone(); m.roughness = 0.22; m.envMapIntensity = 1.3; } });
+    o.traverse((c) => { if (c.isMesh && c.material.name === 'fruit') { m = c.material = c.material.clone(); m.roughness = L2 ? 0.13 : 0.22; m.envMapIntensity = L2 ? 1.7 : 1.3; } });
     return { o, m, home, plant: f[0], red: RED.includes(k), at: 'plant', ripe: 0 }; });
   const setRipe = (k) => { for (const f of fruits) { f.ripe = f.red ? k : k * 0.12; f.m.color.copy(fruitGreen).lerp(fruitRed, f.ripe); } };
   // soil: 'flat' 고른 흙 · 'hole' 판 구멍 · 'seed' 씨가 든 구멍 · 'mound' 덮은 둔덕
   function setSoil(i, v) { const p = plants[i]; p.soil = v; p.hole.visible = v === 'hole' || v === 'seed'; p.seed.visible = v === 'seed'; p.mound.visible = v === 'mound'; }
   function setStage(i, stage, scale = 1) {
     const p = plants[i]; p.stage = stage; const body = Math.min(4, stage);
-    for (let n = 1; n <= 4; n++) { p.s[n].visible = n === body; if (n === body) p.s[n].scale.setScalar(scale); }
+    for (let n = 1; n <= 4; n++) { p.s[n].visible = n === body; if (n === body) p.s[n].scale.setScalar(scale * (L2 && n === 1 ? 1.35 : 1)); }      // look 2: 떡잎이 멀리서도 읽히게 조금 크게
     p.stake.visible = stage >= 3; p.stake.scale.setScalar(stage >= 3 ? 1 : 0.01);
     if (stage >= 1) setSoil(i, 'flat'); else if (stage === 0) setSoil(i, 'mound');
     for (const f of fruits) if (f.plant === i && f.at === 'plant') { f.o.visible = stage >= 4; f.o.scale.setScalar(stage >= 4 ? scale : 0.01); }
@@ -350,9 +366,9 @@ export async function createScene(canvas, opt = {}) {
   gtao.updateGtaoMaterial({ radius: 0.22, distanceExponent: 1.3, thickness: 1.0, scale: 1.2, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
   const dof = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, near: { value: 0.08 }, far: { value: 120 }, focus: { value: 6 }, range: { value: 14 }, maxR: { value: 2.2 }, px: { value: new THREE.Vector2(1, 1) } },
+    uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, near: { value: 0.08 }, far: { value: 120 }, focus: { value: L2 ? 5.6 : 6 }, range: { value: L2 ? 5 : 14 }, maxR: { value: L2 ? 5 : 2.2 }, px: { value: new THREE.Vector2(1, 1) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform float near, far, focus, range, maxR; uniform vec2 px; varying vec2 vUv;
+    fragmentShader: L2 ? L2.DOF2 : `uniform sampler2D tDiffuse, tDepth; uniform float near, far, focus, range, maxR; uniform vec2 px; varying vec2 vUv;
       float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
       void main(){ float z = lin(texture2D(tDepth, vUv).x); float r = clamp((z - focus) / range, 0.0, 1.0) * maxR;
         vec4 c = texture2D(tDiffuse, vUv); if (r < 0.15) { gl_FragColor = c; return; }
@@ -363,12 +379,12 @@ export async function createScene(canvas, opt = {}) {
   });
   { const r0 = dof.render.bind(dof); dof.render = (...a) => { dof.uniforms.tDepth.value = sceneBuffer ? sceneBuffer.depthTexture : null; return r0(...a); }; }
   composer.addPass(dof); composer.addPass(gtao);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.16, 0.5, 1.1); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), L2 ? 0.2 : 0.16, L2 ? 0.6 : 0.5, L2 ? 1.0 : 1.1); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, sat: { value: 1 }, gain: { value: 1 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'uniform sampler2D tDiffuse; uniform float sat, gain; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 g = mix(vec3(l), c.rgb, sat) * gain; gl_FragColor = vec4(g, c.a); }',
+    fragmentShader: L2 ? L2.GRADE2 : 'uniform sampler2D tDiffuse; uniform float sat, gain; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 g = mix(vec3(l), c.rgb, sat) * gain; gl_FragColor = vec4(g, c.a); }',
   });
   composer.addPass(grade);
   const smaa = new SMAAPass(4, 4); composer.addPass(smaa);
@@ -376,11 +392,12 @@ export async function createScene(canvas, opt = {}) {
 
   // ── 카메라. 화면 「나」: 화단, 아이의 어깨 너머 조금 위
   const view = (v) => ({ pos: B(v[0], v[1], v[2]), look: B(v[3], v[4], v[5]), zoom: v[6] || 1 });
-  const VIEWS = { bed: X.cam_bed, rack: X.cam_rack, sink: X.cam_sink };
-  const cam = { ...view(X.cam_bed), to: view(X.cam_bed) };
-  const camTo = (v, snap) => { const t = view(Array.isArray(v) ? v : VIEWS[v]); cam.to = t; if (snap || S.calm) { cam.pos.copy(t.pos); cam.look.copy(t.look); cam.zoom = t.zoom; } };
+  const VIEWS = L2 ? L2.CAMS2 : { bed: X.cam_bed, rack: X.cam_rack, sink: X.cam_sink };
+  const cam = { ...view(VIEWS.bed), to: view(VIEWS.bed) };
+  // look 2 는 세 화면만 좁은 화각으로 당겨 찍는다. 흐름이 자리를 직접 주는 가까운 화면은 지금과 같은 화각으로 보이게 맞춘다
+  const camTo = (v, snap) => { const t = view(Array.isArray(v) ? v : VIEWS[v]); if (L2 && Array.isArray(v)) t.zoom *= VFOV / vfov; cam.to = t; if (snap || S.calm) { cam.pos.copy(t.pos); cam.look.copy(t.look); cam.zoom = t.zoom; } };
   let W = 0, Hh = 0;
-  const fovFor = (aspect) => (aspect >= 16 / 9 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(VFOV) / 2) * (16 / 9) / aspect)) : VFOV);
+  const fovFor = (aspect) => (aspect >= 16 / 9 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(vfov) / 2) * (16 / 9) / aspect)) : vfov);
   function resize(w, h, dpr = 1) {
     const px = Math.min(dpr, Q.px) * (Q.px < 1 ? Q.px : 1);
     const pw = Math.max(2, Math.round(w * px)), ph = Math.max(2, Math.round(h * px));
@@ -407,7 +424,7 @@ export async function createScene(canvas, opt = {}) {
   function tick(dt) {
     st.t += dt; skyU.t.value = st.t; swayU.swT.value = st.t;
     for (const a of [kid, friend]) { if (a === friend && !friend.holder.visible) continue; moveTick(a, dt); a.mixer.update(dt * (a.now === 'walk' ? S.pace : S.people)); pose(a, st.t); }
-    propTick(); waterTick(dt); bugTick();
+    propTick(); waterTick(dt); bugTick(); if (look2) look2.tick(st.t, S.calm, 1 - skyU.night.value);
     H.on += (H.want - H.on) * Math.min(1, dt * 1.6); H.pulse = Math.max(0, H.pulse - dt * 0.7);
     halo.material.opacity = Math.min(1, H.on * 0.9 + Math.sin(Math.min(1, H.pulse) * Math.PI) * 0.8); halo.visible = halo.material.opacity > 0.01;
     if (halo.visible) { halo.position.copy(H.at); halo.quaternion.copy(camera.quaternion); halo.scale.setScalar(H.size * (1 + 0.04 * Math.sin(st.t * 1.2))); }
@@ -439,7 +456,7 @@ export async function createScene(canvas, opt = {}) {
     before.forEach((s2, i) => setStage(i, s2)); setRipe(before[0] >= 5 ? 1 : 0); kid.holder.visible = vis[0]; tomorrow.visible = vis[1];
     const mk = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t; };
     const round = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-    M('sign_face').map = mk(320, 256, (g) => { g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 320, 256); g.save(); round(g, 12, 12, 296, 232, 18); g.clip(); g.drawImage(shot, 12, 12, 296, 232); g.restore(); }); M('sign_face').color.set(0xffffff); M('sign_face').needsUpdate = true;
+    M('sign_face').map = mk(320, 256, (g) => { if (look2) { look2.sign(g, 320, 256); return; } g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 320, 256); g.save(); round(g, 12, 12, 296, 232, 18); g.clip(); g.drawImage(shot, 12, 12, 296, 232); g.restore(); }); M('sign_face').color.set(0xffffff); M('sign_face').needsUpdate = true;
     const pm = M('packet_pic'); const pk = O('packet'), tmw = O('tomorrow');
     const picMat = (o, t) => o.traverse((c) => { if (c.isMesh && c.material.name === 'packet_pic') { c.material = pm.clone(); c.material.map = t; c.material.color.set(0xffffff); } });
     picMat(pk, mk(224, 256, (g) => { g.fillStyle = '#f3ead6'; g.fillRect(0, 0, 224, 256); g.save(); round(g, 16, 30, 192, 196, 16); g.clip(); g.drawImage(shot, 40, 0, 240, 256, 16, 30, 192, 196); g.restore(); }));
@@ -461,7 +478,7 @@ export async function createScene(canvas, opt = {}) {
   function lower() {
     if (qName === 'low') return false; qName = qName === 'high' ? 'mid' : 'low'; Q = QUALITY[qName];
     sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
-    tufts.forEach((im) => { im.count = Math.round(im.instanceMatrix.count * Q.tufts); });
+    tufts.forEach((im) => { im.count = Math.round(im.instanceMatrix.count * Q.tufts); }); if (look2) look2.setQuality(Q);
     const w = W, h = Hh; W = 0; resize(opt.width || w, opt.height || h, opt.dpr || 1); return true;
   }
   const ray = new THREE.Raycaster();
@@ -470,7 +487,7 @@ export async function createScene(canvas, opt = {}) {
     THREE, B, V, scene, camera, renderer, tick, render, resize, applySense, lower, snapshot, pick, X, S, st, cam, camTo, VIEWS, setTime,
     plants, fruits, weeds, bug, bugS, tomorrow, setStage, setGarden, setSoil, setRipe, wet: wetU, RED,
     kid, friend, play, place, walk, turn, yawTo, fwdOf, hand, setGhost, props, take, putHome, wear, gloveHands, pour, spout, tap, HIT, H, FT, footsTo, O, M, POSE,
-    get quality() { return qName; },
+    get quality() { return qName; }, look: L2 ? 2 : 1,
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };
 }

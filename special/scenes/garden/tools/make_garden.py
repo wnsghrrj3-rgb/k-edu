@@ -14,6 +14,8 @@ from math import sin, cos, pi, radians
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 OUT = os.path.abspath(argv[0] if argv else '.')
+LOOK2 = '--look' in argv and argv[argv.index('--look') + 1] == '2'      # 그림 한 단계 올리기(?look=2): garden2.glb 로 따로 뽑는다
+NAME = 'garden2' if LOOK2 else 'garden'
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -49,6 +51,7 @@ mat('bug_red', '#d8402c', 0.22); mat('bug_black', '#1c1a1a', 0.3)
 mat('tuft_a', '#7fae52', 0.85, two=True); mat('tuft_b', '#5f8f40', 0.88, two=True)
 mat('wall', '#e6dccb', 0.9); mat('wall_base', '#b9ad9c', 0.9); mat('wall_trim', '#cfc4b2', 0.85); mat('win', '#243540', 0.08); mat('win_frame', '#f1efe9', 0.5); mat('pipe', '#9aa3a6', 0.45, 0.6)
 mat('fence', '#ead9bd', 0.8); mat('fence_post', '#d8c4a4', 0.8)
+mat('pebble', '#a39c90', 0.8); mat('chip', '#8a6a48', 0.9); mat('dew', '#ffffff', 0.03); mat('nail', '#4a4f52', 0.45, 0.9); mat('glove_dirt', '#7a5a3c', 0.95); mat('ivy', '#3f6e35', 0.7, two=True); mat('ivy_b', '#588a3e', 0.7, two=True); mat('fruit_nub', '#86ad4a', 0.4)
 mat('bark', '#6b5441', 0.92); mat('tree_a', '#6f9a4a', 0.85); mat('tree_b', '#58853c', 0.85); mat('tree_c', '#86ad5c', 0.85); mat('hedge', '#567f3d', 0.9); mat('hedge_b', '#6a9248', 0.9)
 
 # ───────────────────────── 모으는 그릇
@@ -113,7 +116,16 @@ def ball(r=1, sub=2, sx=1, sy=1, sz=1, rough=0, seed=0, freq=3):
         k = 1 + (rough * noise.noise(v.co * freq / max(r, 1e-6) * r + Vector((seed * 7.1, seed * 3.3, seed))) if rough else 0)
         v.co = Vector((v.co.x * sx * k, v.co.y * sy * k, v.co.z * sz * k))
     return bm
+def grid_uv(us, vs, fn):
+    """us × vs 그물. 잎맥 무늬가 올라가게 UV(u 길이 · v 너비)를 같이 적는다."""
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); g = [[bm.verts.new(fn(u, v)) for v in vs] for u in us]
+    for i in range(len(us) - 1):
+        for j in range(len(vs) - 1):
+            f = bm.faces.new((g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]))
+            for lp, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): lp[uvl].uv = (us[a], vs[b] * 0.5 + 0.5)
+    return bm
 def sheet(nu, nv, fn):
+    if LOOK2: return grid_uv([i / nu for i in range(nu + 1)], [j / nv * 2 - 1 for j in range(nv + 1)], fn)
     bm = bmesh.new(); g = [[bm.verts.new(fn(i / nu, j / nv * 2 - 1)) for j in range(nv + 1)] for i in range(nu + 1)]
     for i in range(nu):
         for j in range(nv): bm.faces.new((g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]))
@@ -127,7 +139,37 @@ def leaflet(L, W, fold=0.3, droop=0.25, nu=6, wave=0.0, ph=0.0):
         return Vector((L * u, v * w * edge, abs(v) * w * fold - droop * L * u * u + wave * 0.4 * W * sin(u * 9 + ph) * v))
     return sheet(nu, 4, fn)
 LEAFM = ['leaf_a', 'leaf_b', 'leaf_c']
+def leaflet2(L, W, fold=0.4, droop=0.3, teeth=5, depth=0.32, ph=0.0):
+    """방울토마토의 작은 잎 한 장: 달걀꼴에 가장자리 톱니, 가운데 잎맥에서 살짝 접히고 끝이 처진다."""
+    us = [0.0, 0.06]; pk = {}
+    for k in range(teeth):
+        a, b = 0.06 + (k + 0.72) / teeth * 0.9, 0.06 + (k + 1.0) / teeth * 0.9
+        us += [a, min(b, 0.985)]; pk[len(us) - 2] = 1.0; pk[len(us) - 1] = 1 - depth * (1 - 0.5 * k / teeth)
+    us.append(1.0); row = {u: i for i, u in enumerate(us)}
+    def fn(u, v):
+        base = W * (sin(pi * min(1, u ** 0.62)) ** 0.75) * (1 - 0.18 * u) + W * 0.03 * (1 - u)
+        k = pk.get(row[u], 1 - depth * 0.5) if abs(v) > 0.9 else 1 - depth * 0.42
+        y = v * base * k; cup = 0.05 * W * sin(u * 7 + ph) * abs(v)
+        return Vector((L * u, y, abs(y) * fold - droop * L * u * u + cup))
+    return grid_uv(us, [-1, -0.5, 0, 0.5, 1], fn)
+def leaf2(o, M, size, rnd, pairs=2, young=False):
+    """겹잎: 가운데 잎줄기에 작은 잎이 마주 달리고(다섯~일곱 장) 끝에 한 장. 줄기에서 +X 로 뻗는다."""
+    L = size; sag = rnd.uniform(0.4, 0.7)
+    P = [Vector((L * t, 0, L * (0.26 * t - sag * t * t))) for t in [i / 6 for i in range(7)]]
+    o.take(tube(P, lambda t: L * (0.017 - 0.009 * t), 5), MAT['stem'], M)
+    def at(t):
+        i = min(5, int(t * 6)); f = t * 6 - i; p = P[i].lerp(P[i + 1], f); d = (P[i + 1] - P[i]).normalized(); return p, math.atan2(d.z, d.x)
+    mats = ['leaf_young'] if young else LEAFM; mk = rnd.choice(mats)
+    p, el = at(1.0)
+    o.take(leaflet2(L * 0.5, L * 0.2, droop=rnd.uniform(0.2, 0.45), ph=rnd.random() * 6), MAT[mk], M @ T(*p) @ RY(-el + rnd.uniform(0.1, 0.35)) @ RX(rnd.uniform(-0.25, 0.25)), fix=False)
+    for k in range(pairs):
+        t = 0.84 - k * (0.6 / max(1, pairs)); p, el = at(t); s = 1 - 0.13 * k
+        for side in (-1, 1):
+            a = side * rnd.uniform(0.95, 1.3); ll = L * 0.4 * s * rnd.uniform(0.82, 1.12)
+            o.take(leaflet2(ll, ll * 0.42, droop=rnd.uniform(0.25, 0.6), teeth=4 if s < 0.8 else 5, ph=rnd.random() * 6), MAT[mk if rnd.random() < 0.7 else rnd.choice(mats)],
+                   M @ T(*p) @ RZ(a) @ RY(rnd.uniform(0.05, 0.4)) @ RX(side * rnd.uniform(0.1, 0.45)) @ T(L * 0.03, 0, 0), fix=False)
 def leaf(o, M, size, rnd, pairs=2, young=False):
+    if LOOK2: return leaf2(o, M, size * 1.12, rnd, pairs, young)
     """겹잎 하나. 줄기에서 +X 로 뻗는다."""
     L = size; sag = rnd.uniform(0.35, 0.6)
     P = [Vector((L * t, 0, L * (0.3 * t - sag * t * t))) for t in [i / 6 for i in range(7)]]
@@ -147,6 +189,8 @@ def flower(o, M, r=0.012):
     for k in range(5): o.take(leaflet(r, r * 0.3, fold=0.1, droop=-0.5, nu=3), MAT['petal'], M @ RZ(k * 2 * pi / 5) @ RY(-0.25), fix=False)
     o.take(lathe([(0, 0), (r * 0.22, 0.0), (r * 0.1, r * 0.55), (0, r * 0.6)], 6), MAT['petal_core'], M)
 
+def node(o, p, r): o.take(ball(r, 1, 1, 1, 0.8), MAT['stem'], T(*p))          # 줄기의 마디
+def dew(o, M, r): o.take(ball(r, 2), MAT['dew'], M)                          # 잎 끝의 이슬 한 방울
 PX = [-0.4, 0.0, 0.4]; PY = 0.6; SOIL_Z = 0.17
 FRUITS = []          # (포기, 화단 기준 자리)
 def stem_path(h, rnd, lean=0.03):
@@ -165,6 +209,7 @@ def plant(i, stage):
         h = 0.05 * grow; P = stem_path(h, rnd, 0.08); o.take(tube(P, lambda t: 0.0038 - 0.0008 * t, 6), MAT['stem_low'], None)
         for k in range(2):
             o.take(leaflet(0.046 * grow, 0.011, fold=0.18, droop=0.3, nu=4), MAT['leaf_young'], T(*P[-1]) @ RZ(az0 + k * pi + rnd.uniform(-0.2, 0.2)) @ RY(-0.35), fix=False)
+        if LOOK2 and i == 1: dew(o, T(*P[-1]) @ RZ(az0) @ RY(-0.35) @ T(0.04 * grow, 0, 0.001), 0.0032)
         return
     if stage == 2:                       # 잎 네댓 장, 한 뼘
         h = 0.17 * grow; P = stem_path(h, rnd, 0.05); o.take(tube(P, lambda t: 0.0048 - 0.0022 * t, 6), MAT['stem'], None)
@@ -172,7 +217,9 @@ def plant(i, stage):
         n = 4 if i == 0 else 5
         for k in range(n):
             z = h * (0.4 + 0.58 * k / (n - 1)); sz = (0.095 + 0.035 * (1 - abs(k / (n - 1) - 0.45))) * grow * (0.6 if k == n - 1 else 1)
-            leaf(o, T(*along(P, h, z)) @ RZ(az0 + k * 2.4) @ RY(-rnd.uniform(0.45, 0.8)), sz, rnd, pairs=1, young=(k == n - 1))
+            leaf(o, T(*along(P, h, z)) @ RZ(az0 + k * 2.4) @ RY(-rnd.uniform(0.45, 0.8)), sz * (1.15 if LOOK2 else 1), rnd, pairs=1, young=(k == n - 1))
+            if LOOK2: node(o, along(P, h, z), 0.0052)
+            if LOOK2 and i == 1 and k == 1: dew(o, T(*along(P, h, z)) @ RZ(az0 + k * 2.4) @ RY(-0.6) @ T(sz * 0.95, 0, sz * -0.2), 0.0036)
         return
     h = (0.47 if stage == 3 else 0.66) * grow; P = stem_path(h, rnd, 0.035)
     o.take(tube(P, lambda t: 0.011 - 0.006 * t, 7), MAT['stem'], None)
@@ -181,7 +228,11 @@ def plant(i, stage):
         t = k / (n - 1); z = h * (0.14 + 0.84 * t); sz = (0.17 + 0.08 * sin(pi * min(1, t * 1.25)) - 0.08 * max(0, t - 0.8) * 5) * grow * (1.0 if stage == 3 else 1.2)
         az = az0 + k * 2.399
         if stage == 4 and z < 0.36 and -2.4 < ((az + pi / 2) % 6.283) - pi < 2.4 and abs(((az + pi / 2) % 6.283)) < 0.9: az += 1.6      # 열매 앞은 비워 둔다
+        if LOOK2 and stage == 4 and z < 0.47:                # 열매가 잎에 가리지 않게, 앞쪽으로 뻗는 아래 잎은 옆으로 돌린다
+            dfr = ((az + pi / 2 + pi) % (2 * pi)) - pi
+            if abs(dfr) < 1.25: az += (1.25 - abs(dfr) + 0.5) * (1 if dfr >= 0 else -1)
         leaf(o, T(*along(P, h, z)) @ RZ(az) @ RY(-rnd.uniform(0.3, 0.75)), sz, rnd, pairs=3 if t < 0.7 else 2 if t < 0.88 else 1, young=(t > 0.9))
+        if LOOK2: node(o, along(P, h, z), 0.011 - 0.006 * (z / h) + 0.0025)
     # 꽃송이
     for k, zt in enumerate(([0.62, 0.84] if stage == 3 else [0.93])):
         b = along(P, h, h * zt); az = -pi / 2 + (-0.5 + k) * 0.9 + rnd.uniform(-0.2, 0.2); d = Vector((cos(az), sin(az), 0))
@@ -189,7 +240,21 @@ def plant(i, stage):
         for q in range(4):
             c = S[-1 - q * 2] + Vector((rnd.uniform(-0.012, 0.012), rnd.uniform(-0.012, 0.012), -0.006 - q * 0.002))
             flower(o, T(*c) @ RZ(az + rnd.uniform(-0.6, 0.6)) @ RY(pi / 2 + rnd.uniform(-0.4, 0.4)) @ RZ(rnd.random() * 6), 0.013)
-    if stage == 4:                       # 열매 두 알이 달리는 자루(열매는 따로 만든다)
+    if stage == 4 and LOOK2:             # 송이: 한 자루가 줄기에서 나와 아래로 늘어지고, 두 알과 끝의 작은 풋알이 마디마다 달린다(열매 자리는 그대로)
+        tips = []
+        for k in range(2):
+            zt = [0.36, 0.52][k] * (1.0 if i != 1 else 0.94); b = along(P, h, h * zt); az = -pi / 2 + [0.55, -0.6][k] * (1 if i != 2 else -1); d = Vector((cos(az), sin(az), 0))
+            tip = b + d * 0.07 + Vector((0, 0, -0.035)); tips.append(tip); FRUITS.append((i, Vector((PX[i], PY, SOIL_Z)) + tip + Vector((0, 0, -0.03))))
+        top = along(P, h, h * 0.6 * (1.0 if i != 1 else 0.94)); f0 = Vector((0, -1, 0))
+        j1 = tips[1] + Vector((-(tips[1].x - top.x) * 0.5, -0.012, 0.03)); j0 = tips[0] + Vector((-(tips[0].x - top.x) * 0.45, -0.014, 0.034)); end = j0 + Vector((0.004, -0.012, -0.05))
+        S = cr([top, top + f0 * 0.03 + Vector((0, 0, 0.006)), j1, (j1 + j0) / 2 + f0 * 0.008, j0, end], 4)
+        o.take(tube(S, lambda t: 0.0036 - 0.0016 * t, 6), MAT['stem'], None)
+        for jj, tp in ((j1, tips[1]), (j0, tips[0])):
+            o.take(tube(cr([jj, (jj + tp) / 2 + Vector((0, -0.006, 0.006)), tp], 3), 0.0022, 5), MAT['stem'], None); node(o, (jj + tp) / 2 + Vector((0, -0.006, 0.006)), 0.0034); node(o, jj, 0.0044)
+        for q, off in enumerate([Vector((0.008, -0.004, -0.004)), Vector((-0.009, 0.002, -0.016))]):      # 아직 여물지 않은 작은 풋알(누르는 것이 아니다)
+            c = end + off; r = 0.0075 - q * 0.0015; o.take(ball(r, 2), MAT['fruit_nub'], T(*c))
+            for w in range(5): o.take(leaflet(r * 1.5, r * 0.3, fold=0.1, droop=0.3, nu=3), MAT['calyx'], T(c.x, c.y, c.z + r * 0.9) @ RZ(w * 2 * pi / 5 + q) @ RY(-0.05), fix=False)
+    elif stage == 4:                     # 열매 두 알이 달리는 자루(열매는 따로 만든다)
         for k in range(2):
             zt = [0.36, 0.52][k] * (1.0 if i != 1 else 0.94); b = along(P, h, h * zt); az = -pi / 2 + [0.55, -0.6][k] * (1 if i != 2 else -1); d = Vector((cos(az), sin(az), 0))
             tip = b + d * 0.07 + Vector((0, 0, -0.035)); S = cr([b, b + d * 0.04 + Vector((0, 0, 0.012)), tip], 4)
@@ -203,11 +268,15 @@ for i in range(3):
     o.take(tube([(0, 0, -0.05), (0, 0, hh * 0.33), (0.002, 0, hh * 0.66), (0, 0, hh)], 0.0075, 7), MAT['bamboo'], None)
     for z in (hh * 0.33, hh * 0.66): o.take(lathe([(0.0078, -0.003), (0.0096, 0), (0.0078, 0.003)], 7), MAT['bamboo'], T(0, 0, z))
     for z in (0.2, 0.4): o.take(lathe([(0.016, -0.003), (0.019, 0), (0.016, 0.003), (0.014, 0), (0.016, -0.003)], 10), MAT['twine'], T(-0.011, -0.014, z) @ SC(1.3, 1.5, 1))
+    if LOOK2:
+        for z in (0.2, 0.4, 0.58):
+            o.take(tube([(0.004, -0.012, z + 0.004), (0.014, -0.03, z - 0.012), (0.01, -0.034, z - 0.03)], 0.0016, 4), MAT['twine'], None); o.take(tube([(0.0, -0.012, z + 0.004), (-0.012, -0.03, z - 0.008), (-0.016, -0.03, z - 0.024)], 0.0016, 4), MAT['twine'], None)
+            o.take(ball(0.0042, 1), MAT['twine'], T(0.002, -0.012, z + 0.004))
 # 열매: 화단 전체에 여섯. 꼭지가 붙어 있다
 for k, (i, p) in enumerate(FRUITS):
     o = obj(f'fruit{k}', tuple(p)); r = 0.028 + (k % 3) * 0.0014
     o.take(lathe([(0, -r * 0.96), (r * 0.55, -r * 0.82), (r * 0.93, -r * 0.35), (r, 0.08 * r), (r * 0.86, r * 0.58), (r * 0.5, r * 0.9), (r * 0.12, r * 0.97), (0, r * 0.93)], 14), MAT['fruit'], None)
-    for q in range(5): o.take(leaflet(r * 0.85, r * 0.17, fold=0.1, droop=0.55, nu=3), MAT['calyx'], T(0, 0, r * 0.94) @ RZ(q * 2 * pi / 5 + k) @ RY(-0.1), fix=False)
+    for q in range(5): o.take(leaflet(r * (1.25 if LOOK2 else 0.85), r * (0.2 if LOOK2 else 0.17), fold=0.1, droop=(0.3 if LOOK2 else 0.55), nu=3), MAT['calyx'], T(0, 0, r * 0.94) @ RZ(q * 2 * pi / 5 + k) @ RY(-0.22 if LOOK2 else -0.1), fix=False)
     o.take(tube([(0, 0, r * 0.92), (0, 0, r * 1.25)], 0.0022, 5), MAT['calyx'], None)
 
 # ───────────────────────── 화단
@@ -219,6 +288,11 @@ for lvl in range(2):
 for sx in (-1, 1):
     for y in (BY0 - 0.018, BY1 + 0.018): box(bed, 'wood_post', sx * (BX + 0.018) - 0.036, sx * (BX + 0.018) + 0.036, y - 0.036, y + 0.036, 0, 0.262, 0.009)
 box(bed, 'soil_dark', -BX, BX, BY0, BY1, 0.02, 0.1, 0)
+if LOOK2:
+    for lvl in range(2):
+        for sx in (-1, 1):
+            for dz in (0.03, 0.082): bed.take(lathe([(0, 0), (0.0052, 0), (0.0045, 0.0018), (0, 0.0022)], 8), MAT['nail'], T(sx * (BX - 0.03), BY0 - 0.036, 0.005 + lvl * 0.112 + dz) @ RX(pi / 2))
+            for dz in (0.03, 0.082): bed.take(lathe([(0, 0), (0.0052, 0), (0.0045, 0.0018), (0, 0.0022)], 8), MAT['nail'], T(sx * (BX + 0.036), BY0 + 0.05 + 0.6 * (dz > 0.05), 0.005 + lvl * 0.112 + dz) @ RY(sx * pi / 2))
 # 흙: 고르지만 손으로 고른 흙이라 잔 굴곡과 덩이가 있다
 soil = obj('soil')
 def soil_h(x, y): return SOIL_Z + 0.012 * noise.noise(Vector((x * 5, y * 5, 0.3))) + 0.006 * noise.noise(Vector((x * 17, y * 17, 2.1))) - 0.03 * max(0, max(abs(x) / BX, abs(y - 0.6) / 0.4) - 0.88) / 0.12
@@ -228,6 +302,13 @@ for k in range(46):
     x, y = rnd.uniform(-BX + 0.05, BX - 0.05), rnd.uniform(BY0 + 0.05, BY1 - 0.05)
     if min(abs(x - px) for px in PX) < 0.09 and abs(y - PY) < 0.09: continue
     r = rnd.uniform(0.007, 0.016); soil.take(ball(r, 1, 1, 1, 0.6, 0.35, k), MAT['soil'], T(x, y, soil_h(x, y) + r * 0.2) @ RZ(rnd.random() * 6))
+if LOOK2:
+    rnd = random.Random(15)
+    for k in range(60):
+        x, y = rnd.uniform(-BX + 0.04, BX - 0.04), rnd.uniform(BY0 + 0.04, BY1 - 0.04)
+        if min(abs(x - px) for px in PX) < 0.1 and abs(y - PY) < 0.1: continue
+        if k % 3: r = rnd.uniform(0.004, 0.009); soil.take(ball(r, 1, 1, rnd.uniform(0.7, 1), 0.6, 0.3, k), MAT['pebble'], T(x, y, soil_h(x, y) + r * 0.15) @ RZ(rnd.random() * 6))
+        else: soil.take(rbox(rnd.uniform(0.012, 0.03), rnd.uniform(0.004, 0.008), 0.003, 0.001, 1), MAT['chip'], T(x, y, soil_h(x, y) + 0.002) @ RZ(rnd.random() * 6) @ RX(rnd.uniform(-0.3, 0.3)))
 for i in range(3):
     o = obj(f'mound{i}', (PX[i], PY, SOIL_Z)); o.take(ball(0.075, 2, 1, 1, 0.3, 0.12, i + 3, 2.5), MAT['soil'], T(0, 0, -0.004))
     for k in range(7): a = k * 0.9 + i; r = random.Random(i * 9 + k).uniform(0.006, 0.012); o.take(ball(r, 1, 1, 1, 0.7, 0.3, k), MAT['soil'], T(cos(a) * 0.05, sin(a) * 0.05, 0.012))
@@ -288,12 +369,19 @@ def trowel_parts(o, flat=None):
         w = 0.043 * (sin(pi * min(1, (u * 0.93 + 0.07) ** 0.55)) ** 0.8) * (1 - 0.5 * u * u) + 0.001
         return Vector((v * w, 0.018 + 0.014 * (v * v) * (1 - 0.6 * u) - 0.004 * u, -0.18 - u * 0.15))
     b = sheet(8, 6, blade); bmesh.ops.solidify(b, geom=b.faces[:], thickness=0.0022); o.take(b, m('steel'), None)
+    if LOOK2 and not flat:           # 날 끝에 묻은 흙
+        rr = random.Random(3)
+        for k in range(9): z = -0.33 + rr.uniform(0, 0.085); x = rr.uniform(-0.02, 0.02) * (1 - (-(z + 0.245)) / 0.1 * 0.6); o.take(ball(rr.uniform(0.005, 0.011), 1, 1, 0.22, 1, 0.3, k), MAT['soil'], T(x, 0.0125 + 0.012 * (x / 0.03) ** 2, z))
 def can_parts(o, flat=None):
     """물뿌리개. 기준은 바닥 가운데, 주둥이는 +X."""
     m = (lambda n: MAT[flat]) if flat else (lambda n: MAT[n])
     o.take(lathe([(0, 0), (0.082, 0), (0.086, 0.006), (0.088, 0.02), (0.084, 0.15), (0.086, 0.158), (0.083, 0.164), (0.078, 0.158), (0.078, 0.03), (0, 0.03)], 28), m('can_body'), None)
     o.take(lathe([(0.0865, 0), (0.0895, 0.004), (0.0865, 0.008)], 28), m('can_trim'), T(0, 0, 0.05)); o.take(lathe([(0.085, 0), (0.088, 0.004), (0.085, 0.008)], 28), m('can_trim'), T(0, 0, 0.125))
     if not flat: o.take(lathe([(0, 0.032), (0.078, 0.032)], 20), MAT['can_in'], None, fix=False)
+    if LOOK2 and not flat:           # 맺힌 물방울과 바닥 쪽의 흙 튄 자국
+        rr = random.Random(8)
+        for k in range(14): a = rr.uniform(-2.6, -0.5); z = rr.uniform(0.03, 0.145); o.take(ball(rr.uniform(0.0022, 0.004), 1, 1, 1, 1.25), MAT['dew'], T(cos(a) * 0.0865, sin(a) * 0.0865, z))
+        for k in range(10): a = rr.uniform(-2.9, -0.2); z = rr.uniform(0.004, 0.03); o.take(ball(rr.uniform(0.004, 0.009), 1, 1, 1, 0.8, 0.3, k), MAT['glove_dirt'], T(cos(a) * 0.0868, sin(a) * 0.0868, z) @ RZ(a) @ SC(0.16, 1, 1))
     # 앞쪽 반을 덮는 덮개
     cov = sheet(6, 10, lambda u, v: Vector((0.084 * cos(v * 1.3) * (1 - 0.25 * u), 0.084 * sin(v * 1.3) * (1 - 0.25 * u), 0.16 + 0.03 * sin(u * pi / 2))))
     bmesh.ops.solidify(cov, geom=cov.faces[:], thickness=0.003); o.take(cov, m('can_body'), None)
@@ -311,6 +399,9 @@ def glove_one(o, M, flat=None):
     o.take(rbox(0.078, 0.032, 0.045, 0.008, 2), m('glove_cuff'), M @ T(0, 0, -0.025))
 def gloves_parts(o, flat=None):
     glove_one(o, T(-0.028, 0, 0) @ RY(0.1) @ RZ(0.0), flat); glove_one(o, T(0.03, -0.012, 0) @ RY(-0.12) @ SC(-1, 1, 1), flat)
+    if LOOK2 and not flat:           # 손가락 끝과 손바닥의 흙 얼룩
+        rr = random.Random(12)
+        for k in range(11): x = rr.uniform(-0.06, 0.07); z = rr.uniform(-0.185, -0.1); o.take(ball(rr.uniform(0.006, 0.012), 1, 1, 0.14, 1, 0.3, k), MAT['glove_dirt'], T(x, -0.0165 - (0.012 if x > 0 else 0), z))
     if not flat: o.take(rbox(0.03, 0.018, 0.022, 0.004, 1), MAT['hook'], T(0, -0.004, -0.002))
 
 trowel_parts(obj('trowel', (HOOKS['trowel'][0], RY0 - 0.045, HOOKS['trowel'][1])))
@@ -412,15 +503,27 @@ for fl in range(2):
         box(school, 'win_frame', WX - 0.02, WX + 0.035, y0 - 0.06, y0 + 1.66, z0 - 0.06, z0 + 1.56, 0.006); box(school, 'win', WX, WX + 0.045, y0, y0 + 0.77, z0, z0 + 1.5, 0); box(school, 'win', WX, WX + 0.045, y0 + 0.83, y0 + 1.6, z0, z0 + 1.5, 0)
         box(school, 'wall_trim', WX - 0.02, WX + 0.08, y0 - 0.1, y0 + 1.7, z0 - 0.12, z0 - 0.06, 0.006)
 school.take(tube([(WX + 0.09, 3.4, 0.05), (WX + 0.09, 3.4, 7.3)], 0.045, 10), MAT['pipe'], None)
+if LOOK2:
+    ivy = obj('ivy'); rr = random.Random(31)
+    for stem in range(7):
+        y = 3.5 + stem * 0.28 + rr.uniform(-0.1, 0.1); z = 0.0; pts = [(WX + 0.045, y, 0)]
+        top = rr.uniform(1.3, 2.9) * (1 - 0.08 * abs(stem - 3))
+        while z < top:
+            z += rr.uniform(0.07, 0.12); y += rr.uniform(-0.07, 0.07); pts.append((WX + (0.045 if z > 0.8 else 0.075), y, z))
+            for q in range(rr.choice((2, 3, 3))):
+                a = rr.uniform(-2.6, -0.5) if q % 2 else rr.uniform(0.5, 2.6); L = rr.uniform(0.07, 0.12) * (1 - 0.3 * z / 3)
+                ivy.take(leaflet(L, L * 0.42, fold=0.2, droop=0.5, nu=4, wave=0.2, ph=rr.random() * 6), MAT[['ivy', 'ivy_b'][rr.random() < 0.35]], T(WX + (0.05 if z > 0.8 else 0.08), y + rr.uniform(-0.05, 0.05), z + rr.uniform(-0.04, 0.04)) @ RY(-pi / 2 + rr.uniform(0.25, 0.6)) @ RX(a + pi / 2), fix=False)
+        ivy.take(tube(pts, 0.006, 4), MAT['bark'], None)
 # 울타리: 북쪽과 동쪽
-fence = obj('fence')
+fence = obj('fence'); FR = random.Random(77)
 def run(p0, p1):
     p0, p1 = Vector(p0), Vector(p1); L = (p1 - p0).length; d = (p1 - p0).normalized(); a = math.atan2(d.y, d.x); n = int(L / 0.135)
     M0 = T(*p0) @ RZ(a)
     for k in range(n):
-        x = (k + 0.5) * L / n; hgt = 0.86 + 0.02 * sin(k * 1.7)
-        fence.take(rbox(0.085, 0.018, hgt, 0.004, 1), MAT['fence'], M0 @ T(x, 0, 0.06 + hgt / 2), smooth=False)
-        fence.take(sheet(1, 1, lambda u, v: Vector((v * 0.0425, (u - 0.5) * 0.018, 0.045 * (1 - abs(v))))), MAT['fence'], M0 @ T(x, 0, 0.06 + hgt), fix=False, smooth=False)
+        x = (k + 0.5) * L / n; hgt = 0.86 + 0.02 * sin(k * 1.7); tilt = Matrix.Identity(4)
+        if LOOK2: hgt += FR.uniform(-0.03, 0.022); tilt = RY(FR.uniform(-0.016, 0.016)) @ RX(FR.uniform(-0.012, 0.012)); x += FR.uniform(-0.004, 0.004)
+        fence.take(rbox(0.085, 0.018, hgt, 0.004, 1), MAT['fence'], M0 @ T(x, 0, 0.06) @ tilt @ T(0, 0, hgt / 2), smooth=False)
+        fence.take(sheet(1, 1, lambda u, v: Vector((v * 0.0425, (u - 0.5) * 0.018, 0.045 * (1 - abs(v))))), MAT['fence'], M0 @ T(x, 0, 0.06) @ tilt @ T(0, 0, hgt), fix=False, smooth=False)
     for z in (0.3, 0.72): fence.take(rbox(L, 0.03, 0.07, 0.004, 1), MAT['fence_post'], M0 @ T(L / 2, 0.022, z))
     for k in range(int(L / 1.9) + 1): fence.take(rbox(0.09, 0.09, 1.06, 0.01, 1), MAT['fence_post'], M0 @ T(min(L, k * 1.9), 0.06, 0.53))
 run((WX, 5.4, 0), (8.6, 5.4, 0)); run((8.6, 5.4, 0), (8.6, -8, 0))
@@ -430,7 +533,7 @@ def blob(x, y, z, r, rz, mats, n, seed):
     rr = random.Random(seed)
     for k in range(n):
         a = rr.random() * 6.28; d = rr.uniform(0, r * 0.75); rr2 = r * rr.uniform(0.45, 0.8)
-        trees.take(ball(rr2, 3, 1, 1, rz, 0.14, seed * 13 + k, 2.2), MAT[mats[k % len(mats)]], T(x + cos(a) * d, y + sin(a) * d, z + rr.uniform(-0.3, 0.5) * r), sharp=180)
+        trees.take(ball(rr2, 2 if LOOK2 else 3, 1, 1, rz, 0.22 if LOOK2 else 0.14, seed * 13 + k, 2.2), MAT[mats[k % len(mats)]], T(x + cos(a) * d, y + sin(a) * d, z + rr.uniform(-0.3, 0.5) * r), sharp=180)
 def tree(x, y, s, seed):
     rr = random.Random(seed); h = 1.7 * s
     trees.take(tube(cr([(x, y, 0), (x + 0.05 * s, y, h * 0.5), (x - 0.04 * s, y + 0.05, h)], 4), lambda t: 0.12 * s * (1 - 0.5 * t), 9), MAT['bark'], None)
@@ -443,11 +546,14 @@ for k in range(10):
     y = 4.6 - k * 1.15; blob(9.35 + 0.2 * sin(k * 1.3), y, 0.5, 0.62, 0.85, ['hedge', 'hedge_b'], 3, 90 + k)
 
 # ───────────────────────── 메시로
+KEEP_UV = {'leaf_a', 'leaf_b', 'leaf_c', 'leaf_young', 'ivy', 'ivy_b', 'weed', 'weed_b', 'calyx', 'petal'}
 def build(o):
     me = bpy.data.meshes.new(o.name); o.bm.to_mesh(me); o.bm.free()
     for m in o.mats: me.materials.append(m)
-    uvl = me.uv_layers.new(name='UVMap')
+    uvl = me.uv_layers.get('UVMap') or me.uv_layers.new(name='UVMap')
+    keep = {k for k, m in enumerate(me.materials) if LOOK2 and m.name in KEEP_UV}
     for p in me.polygons:
+        if p.material_index in keep: continue
         n = p.normal; ax = max(range(3), key=lambda i: abs(n[i]))
         for k, vi in enumerate(p.vertices):
             co = me.vertices[vi].co + o.at; uvl.data[p.loop_start + k].uv = (co.x, co.y) if ax == 2 else (co.x, co.z) if ax == 1 else (co.y, co.z)
@@ -465,7 +571,7 @@ for name in ('sign', 'tomorrow', 'packet'):
             for k, c in enumerate(cs): me.uv_layers[0].data[p.loop_start + k].uv = ((c.x - u0) / (u1 - u0), (c[ax] - v0) / (v1 - v0))
 print('세모 수', sum(tris.values()), {k: v for k, v in sorted(tris.items(), key=lambda kv: -kv[1])[:12]})
 
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'garden.glb'), export_format='GLB', export_yup=True, export_apply=True, export_animations=False)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, NAME + '.glb'), export_format='GLB', export_yup=True, export_apply=True, export_animations=False)
 spots = {
     'plants': [[x, PY, SOIL_Z] for x in PX], 'fruits': [[i, round(p.x, 4), round(p.y, 4), round(p.z, 4)] for i, p in FRUITS],
     'bed': [-BX, BX, BY0, BY1], 'soil_z': SOIL_Z, 'weeds': [[-0.2, 0.42], [0.21, 0.78]],
@@ -476,5 +582,8 @@ spots = {
     'cam_bed': [0.95, -2.0, 1.32, -0.08, 0.7, 0.42], 'cam_rack': [-1.62, -0.72, 1.36, -2.52, 1.3, 0.86], 'cam_sink': [3.42, -0.62, 1.36, 2.64, 1.3, 0.66],
     'path': [[round(p.x, 3), round(p.y, 3)] for p in PATH[::6]],
 }
-json.dump(spots, open(os.path.join(OUT, 'garden.json'), 'w'), indent=0)
+if not LOOK2: json.dump(spots, open(os.path.join(OUT, 'garden.json'), 'w'), indent=0)       # 자리는 look 1 과 같다(같은 garden.json 을 쓴다)
+else:
+    old = json.load(open(os.path.join(OUT, 'garden.json')))
+    for k in ('plants', 'fruits', 'hooks', 'weeds'): assert json.dumps(old[k]) == json.dumps(spots[k]), ('자리가 달라졌다', k)
 print('끝', OUT)

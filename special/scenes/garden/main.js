@@ -1,5 +1,5 @@
 // 텃밭 가꾸기: 화면 위에 얹는 것(순서 띠 · 쉬기 · 끝 화면 · 어른 손잡이 · 설명)과 기록. 장면은 scene.js, 날과 단계는 flow.js
-import { createScene } from './scene.js?v=1';
+import { createScene } from './scene.js?v=2';
 import { createFlow, STEP_NAME, DAY_NAME } from './flow.js?v=1';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js';
@@ -14,7 +14,8 @@ const SENSE = { low: sense.LOW, mid: { sound: 1, motion: 1, color: 1, speed: 0, 
 sense.set(SENSE);
 const muted = () => q.has('mute') || shot;
 const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2)];
-const s = await createScene(canvas, { quality: q.get('q') || 'high', width: size()[0], height: size()[1], dpr: size()[2] });
+const look = q.get('look') === '2' ? 2 : 1;      // 그림 한 단계 올리기는 ?look=2 로만 열린다(기본은 지금 그림)
+const s = await createScene(canvas, { quality: q.get('q') || 'high', width: size()[0], height: size()[1], dpr: size()[2], look });
 s.applySense(sense.get()); sense.on((v) => s.applySense(v));
 window.addEventListener('resize', () => s.setSize(...size()));
 
@@ -81,10 +82,10 @@ function showEnd() {
   const btn = (label, src, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'glass ' + cls; b.setAttribute('aria-label', label); const im = new Image(); im.src = src; im.alt = ''; b.append(im, label); b.onclick = fn; end.append(b); return b; };
   if (F.day === 6) {
     btn('급식실로 가져가기', '../../cards/img/lunch.jpg', () => { demo.patchRun({ take: 'lunch' }); goBack(); }); btn('집에 가져가기', '../../cards/img/home.jpg', () => { demo.patchRun({ take: 'home' }); goBack(); });
-    btn('새로 심기', 'img/poster_e.jpg', () => firstDay());
+    btn('새로 심기', posterOf(-1), () => firstDay());
   } else {
     btn('한 번 더 살펴보기', flow.bedShot(), () => flow.lookAgain()); btn('돌아가기', '../../cards/img/study.jpg', goBack);
-    if (mode === 'explain') btn('다음 날로', `img/poster_s${Math.min(5, F.day)}.jpg`, () => nextDay(), 'next');
+    if (mode === 'explain') btn('다음 날로', posterOf(Math.min(5, F.day)), () => nextDay(), 'next');
   }
   end.hidden = false; requestAnimationFrame(() => end.classList.add('on')); caption(F.day === 6 ? 'end6' : 'end');
 }
@@ -92,7 +93,7 @@ const hideEnd = () => { end.classList.remove('on'); setTimeout(() => { if (!end.
 
 // ── 날을 넘기기. 움직임이 가장 낮으면 밤낮이 흐르지 않고 어제 그림과 오늘 그림이 천천히 겹쳐 바뀐다
 const p1 = $('poster'), p2 = $('poster2');
-const posterOf = (stage) => `img/poster_${stage < 0 ? 'e' : 's' + stage}.jpg`;
+const posterOf = (stage) => `img/poster${look === 2 ? '2' : ''}_${stage < 0 ? 'e' : 's' + stage}.jpg`;
 function openDay(day, from) {
   choosing = false; choose.classList.remove('on'); REC = []; saved = false; imgs = []; hideEnd(); capNow = ''; document.body.classList.add('blank');
   if (from === 'night' && sense.get().motion === 0) {     // 겹쳐 바뀌기
@@ -113,7 +114,7 @@ function askChoose(id) {
   choose.classList.remove('on'); choosing = false; if (level !== 3 || F.day < 2 || (id !== 'water' && id !== 'nowater')) return;
   choosing = true; choose.textContent = '';
   for (const [k, label] of [['water', '물을 줘요'], ['nowater', '오늘은 물을 주지 않아요']]) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'glass'; b.setAttribute('aria-label', label); const im = new Image(); im.src = `img/step_${k}.jpg`; im.alt = ''; b.append(im);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'glass'; b.setAttribute('aria-label', label); const im = new Image(); im.src = look === 2 ? flow.thumb(k, 320, 240) : `img/step_${k}.jpg`; im.alt = ''; b.append(im);
     b.onclick = () => { if (k === id) { choosing = false; choose.classList.remove('on'); F.idle = 0; return; } const ok = [...choose.children].find((x) => x !== b); ok.classList.add('glow'); setTimeout(() => ok.classList.remove('glow'), 1800); };
     choose.append(b); }
   choose.classList.add('on');

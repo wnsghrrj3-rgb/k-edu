@@ -98,7 +98,7 @@
   day = Math.max(1, Math.min(6, day)); if (day < 2) night = false;
   var stage = done ? Math.max(0, day - 1) : night ? day - 2 : day <= 1 ? -1 : day - 1;
   window.__poster = { day: day, done: done, night: night, stage: stage };
-  document.getElementById('poster').src = 'img/poster_' + (stage < 0 ? 'e' : 's' + stage) + '.jpg';
+  document.getElementById('poster').src = 'img/poster' + (q.get('look') === '2' ? '2' : '') + '_' + (stage < 0 ? 'e' : 's' + stage) + '.jpg';
 })();
 </script>
 <canvas id="view" aria-label="학교 뒤뜰의 텃밭. 나무 틀 화단에 방울토마토를 심고 날마다 돌봅니다."></canvas>
@@ -122,6 +122,6 @@
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
   <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.<br>텃밭의 날은 지금 창을 닫으면 처음으로 돌아갑니다. 오른쪽 위 나무 못을 꾹 누르면 「다음 날로」 넘길 수 있습니다.<br><a href="real/" style="color:inherit;font-weight:700">진짜 텃밭에 갈 때 꺼내 보는 한 장 ›</a></small>
 </div></div>
-<script type="module" src="main.js?v=3"></script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>
