@@ -98,7 +98,7 @@ function openDay(day, from) {
   if (from === 'night' && sense.get().motion === 0) {     // 겹쳐 바뀌기
     p1.src = posterOf(day - 2); p2.src = posterOf(day - 1); p2.classList.remove('on'); document.body.classList.remove('live'); document.body.classList.add('night'); F.night = 1; caption('night');
     setTimeout(() => p2.classList.add('on'), 700);
-    setTimeout(() => { flow.startDay(day, 'fresh'); document.body.classList.add('live'); document.body.classList.remove('night'); setTimeout(() => { p1.src = p2.src; p2.classList.remove('on'); }, 1200); }, 4200);
+    setTimeout(() => { F.night = 0; flow.startDay(day, 'fresh'); document.body.classList.add('live'); document.body.classList.remove('night'); setTimeout(() => { p1.src = p2.src; p2.classList.remove('on'); }, 1200); }, 4200);
     return;
   }
   flow.startDay(day, from);
