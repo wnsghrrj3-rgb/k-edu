@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv5 #33 교통③ 여행 10단어 — places5.html(Lv5 #31) 판형 계승, V트랙 주황
+     ★그림 = 화면과 같은 그림(ACT · VB301CSS · PH5CSS · TRN533CSS 블록 그대로) — 그림 마크업 = 화면 TRN533 vs(w,true) · 네 칸 판 zone533('ws') 를 생성기 ws/gen_travel.js 로 그대로 뽑음 + .still(움직임 끔).
+     ★① 따라쓰기 10(번호 1~10 = 재료 차례) · ② 네 칸 판 칸에 번호 쓰기 + 싸고 / 타고 / 찍고 / 보내요 상자 나누기 · ③ 짝 고르기 camera / photo · ticket / seat 4(그림 한 장)
+     · ④ 내가 보내는 엽서 — 그림 + It is a postcard from ___.(자기 이름).
+     from = 떠난 곳 · 보낸 사람 앞만. 지난 꼴 0(화면 뒷면 · 숙달 한 자리만). 받아쓰기 금지. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root { --primary:#FF8A3D; --green:#4CAF50; --red:#F44336; --yellow:#FFC107; --yellow-light:#FFF8E1; --subtext:#888780; --border:#F7DFCB; }
+  @page { size: A4; margin: 10mm 12mm 8mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.45; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #d9702a; padding-bottom: 5px; }
+  .brand { font-size: 13px; font-weight: 700; color: #9c4d13; }
+  .brand .lv { background: #d9702a; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 70px; margin: 0 4px; }
+  .seed { margin-top: 7px; background: #fdeee1; border: 2px solid #d9702a; border-radius: 12px; padding: 7px 13px; display: flex; align-items: center; gap: 12px; }
+  .seed .star { font-size: 24px; color: #ef9f27; line-height: 1; }
+  .seed .label { font-size: 10px; color: #9c4d13; font-weight: 700; letter-spacing: 1px; }
+  .seed .main { font-size: 15px; font-weight: 800; color: #4a2408; }
+  .seed .seedpic { margin-left: auto; }
+  .keypoint { margin-top: 6px; background: #faeeda; border-left: 6px solid #ef9f27; border-radius: 0 8px 8px 0; padding: 5px 12px; font-size: 12px; }
+  .keypoint .k { color: #854f0b; font-weight: 800; }
+  h2 { margin-top: 7px; font-size: 13px; color: #9c4d13; display: flex; align-items: center; gap: 7px; }
+  h2 .n { background: #9c4d13; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2 .hint { font-weight: 400; font-size: 10px; color: #888780; }
+  .trace { display: flex; gap: 8px; margin-top: 3px; }
+  .traceword { text-align: center; flex: 1; min-width: 56px; position: relative; }
+  .traceword .tn { position: absolute; left: 0; top: 2px; line-height: 1; font-size: 10px; font-weight: 800; color: #fff; background: #9c4d13; border-radius: 50%; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; }
+  .traceword .outline { font-size: 18px; font-weight: 800; color: transparent; -webkit-text-stroke: 1.4px #c4c2b8; letter-spacing: 1px; }
+  .traceword .line { border-bottom: 1.5px solid #d3d1c7; height: 14px; margin-top: 2px; }
+  .twocol { display: flex; gap: 10px; margin-top: 2px; align-items: stretch; }
+  .recap { margin-top: 7px; background: #4a2408; color: #fdeee1; border-radius: 10px; padding: 6px 13px; text-align: center; font-size: 12px; }
+  .recap b { color: #fac775; }
+  .parent { margin-top: 6px; border-top: 1px dashed #b4b2a9; padding-top: 5px; font-size: 9.5px; color: #888780; line-height: 1.45; }
+  .parent b { color: #5f5e5a; }
+  /* 그림 — 화면 블록 그대로(움직임은 .still 로 꺼짐) */
+  .pic { position: relative; display: inline-block; overflow: hidden; width: 84px; height: 38px; }
+  .pic .vs { transform-origin: 0 0; transform: scale(.6); }
+/*ACT-BEGIN — 동작 도형 8종 공통 규격. 4파일 문자 단위 동일(하네스 A3).
+  ★#7 판정: 8동작을 전부 「같은 사람 도형 + 움직임만 다름」으로 세운다.
+    이모지를 섞으면 선택지에서 「이모지냐 도형이냐」가 그 자체로 단서가 된다
+    (#5 「도형이 정답 단서가 되지 않게」 원칙). 그리고 🛑 은 표지판이지 동작이 아니다.
+    동사의 뜻은 「사람이 무엇을 하는가」라 사람 그림만이 정직한 근거다.
+  마크업은 8종이 완전히 같다 — 클래스 a-xxx 하나만 바뀐다. */
+.aw{display:inline-block;line-height:0;vertical-align:middle}
+.act{position:relative;display:inline-block;width:46px;height:52px;vertical-align:middle}
+.act b{position:absolute;display:block;background:#E8823C;border-radius:3px}
+.act .hd{left:15px;top:0;width:16px;height:16px;border-radius:50%}
+.act .bd{left:21px;top:16px;width:5px;height:20px}
+.act .aL{left:8px;top:19px;width:14px;height:5px;transform-origin:right center}
+.act .aR{left:24px;top:19px;width:14px;height:5px;transform-origin:left center}
+.act .lL{left:14px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .lR{left:27px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .ob{left:36px;top:16px;width:11px;height:11px;border-radius:50%;background:#3C7FE8}
+.act .sh{left:11px;top:50px;width:24px;height:5px;border-radius:50%;background:rgba(0,0,0,.15)}
+.act .wv{left:-3px;top:44px;width:52px;height:0;background:none;border-top:3px dotted #3C7FE8;border-radius:0}
+.act .sp{left:36px;top:2px;width:13px;height:13px;background:none;color:#E8A93C;font-size:14px;line-height:13px;text-align:center;font-weight:700}
+/* 부품 표시 — 그 동작에 필요한 것만 나온다(장식 0) */
+.act .ob,.act .wv,.act .sp{display:none}
+.act.a-drop .ob,.act.a-grab .ob{display:block}
+.act.a-swim .wv{display:block}
+.act.a-clap .sp,.act.a-snap .sp,.act.a-spin .sp{display:block}
+.act.a-clap .sp::after{content:'✦'}
+.act.a-snap .sp::after{content:'✦'}
+.act.a-spin .sp::after{content:'↻'}
+/* ── stop : 걸어오다 손을 들고 「딱」 멈춘다 ── */
+.act.a-stop .aR{animation:aStopArm 2.2s infinite}
+.act.a-stop .aR::after{content:'';position:absolute;right:-7px;top:-4px;width:10px;height:13px;background:#E8823C;border-radius:3px}
+.act.a-stop .lL{animation:aStopLegL 2.2s infinite}
+.act.a-stop .lR{animation:aStopLegR 2.2s infinite}
+@keyframes aStopArm{0%,42%{transform:rotate(0)}54%,100%{transform:rotate(-74deg)}}
+@keyframes aStopLegL{0%{transform:rotate(15deg)}21%{transform:rotate(-15deg)}42%{transform:rotate(15deg)}54%,100%{transform:rotate(0)}}
+@keyframes aStopLegR{0%{transform:rotate(-15deg)}21%{transform:rotate(15deg)}42%{transform:rotate(-15deg)}54%,100%{transform:rotate(0)}}
+/* ── swim : 두 팔이 번갈아 크게 돌고 물결이 흐른다 ── */
+.act.a-swim .aL{animation:aSwimArm 1s linear infinite}
+.act.a-swim .aR{animation:aSwimArm 1s linear infinite -.5s}
+.act.a-swim .wv{animation:aSwimWave 1.2s linear infinite}
+@keyframes aSwimArm{0%{transform:rotate(0)}100%{transform:rotate(-360deg)}}
+@keyframes aSwimWave{0%{transform:translateX(-9px)}100%{transform:translateX(0)}}
+/* ── clap : 두 손이 가운데서 만난다(두 손 — snap 과 갈리는 자리) ── */
+.act.a-clap .aL{animation:aClapL .52s ease-in-out infinite}
+.act.a-clap .aR{animation:aClapR .52s ease-in-out infinite}
+.act.a-clap .sp{left:17px;top:14px;animation:aSpark .52s ease-out infinite}
+@keyframes aClapL{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+@keyframes aClapR{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@keyframes aSpark{0%,38%{opacity:0;transform:scale(.4)}54%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5)}}
+/* ── snap : 한 손만 위로 올려 「딱」 튕긴다(한 손 — clap 과 갈리는 자리) ── */
+.act.a-snap .aR{animation:aSnapArm .95s ease-in-out infinite}
+.act.a-snap .sp{left:37px;top:0;animation:aSnapSpark .95s ease-out infinite}
+@keyframes aSnapArm{0%,56%{transform:rotate(-56deg)}64%{transform:rotate(-74deg)}72%,100%{transform:rotate(-56deg)}}
+@keyframes aSnapSpark{0%,56%{opacity:0;transform:scale(.4)}66%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
+/* ── drop : 들고 있던 것이 손에서 「간다」(grab 의 반대 방향) ── */
+.act.a-drop .aR{transform:rotate(-12deg)}
+.act.a-drop .ob{animation:aDropOb 1.7s ease-in infinite}
+@keyframes aDropOb{0%,14%{transform:translateY(0);opacity:1}68%{transform:translateY(29px)}78%{transform:translateY(22px)}88%{transform:translateY(29px);opacity:1}100%{transform:translateY(29px);opacity:0}}
+/* ── grab : 팔이 뻗어 나가 붙잡아 「온다」(drop 의 반대 방향) ── */
+.act.a-grab .aR{animation:aGrabArm 1.7s ease-in-out infinite}
+.act.a-grab .ob{animation:aGrabOb 1.7s ease-in-out infinite}
+@keyframes aGrabArm{0%,18%{transform:scaleX(1)}44%{transform:scaleX(1.5)}72%,100%{transform:scaleX(1)}}
+@keyframes aGrabOb{0%,44%{transform:translateX(15px)}72%,100%{transform:translateX(0)}}
+/* ── spin : 몸 전체가 빙글 돈다 ── */
+.act.a-spin{animation:aSpinBody 1.5s linear infinite}
+@keyframes aSpinBody{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+/* ── jump : 몸이 뜨고 그림자가 작아진다 ── */
+.act.a-jump{animation:aJumpBody 1s ease-in-out infinite}
+.act.a-jump .sh{animation:aJumpSh 1s ease-in-out infinite}
+.act.a-jump .aL{transform:rotate(-42deg)}
+.act.a-jump .aR{transform:rotate(42deg)}
+@keyframes aJumpBody{0%,100%{transform:translateY(0)}46%{transform:translateY(-17px)}}
+@keyframes aJumpSh{0%,100%{transform:scaleX(1);opacity:1}46%{transform:scaleX(.55);opacity:.35}}
+/*ACT-END*/
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*PH5CSS-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(낱말 그림 아님 · Lv5 규약 §4-9 · §9 ⑧). Lv5 공통(blocks/PH5CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  ★같은 표지 = 같은 그림 — 장면 안 자리(.vs .ph5) = Lv4 #44 끝 사진 .vs .ph444 선언 문자 그대로(값 · 차례) · 이름만 ph5(Lv4 #44 · #45 산출물은 손대지 않는다).
+  ★흐름 안 판(.ph5f — 덱 카드 · 말풍선 옆 · 보기 칸 · 세 칸 판 「지난 일」 칸) = 같은 바탕·테두리·그림자·기울기·바램(sepia) · 자리만 흐름 안.
+  ★쓰는 곳: V 뒷면 -ed 1자리 장면 · #1 · #2 숙달 말풍선 장면 · #3 끝 줄 그림 · #4 덱 「지난 일」 카드 · 분류 상자. 움직임 0(멈춘 장면 — 안의 움직임도 끔). */
+.vs .ph5{position:absolute;left:12px;top:3px;width:116px;height:56px;display:block;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.vs .ph5 *{animation:none!important}
+.ph5f{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;min-width:64px;min-height:48px;padding:4px 8px;line-height:1;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.ph5f *{animation:none!important}
+/*PH5CSS-END*/
+/*TRN533CSS-BEGIN — Lv5 #33 교통③ 여행 그림 · 뒷면 장면 · 네 칸 판(열린 여행 가방) · from 작은 말 카드 · from 화살표(시작점 빛남) · 엽서 날아옴 · 누가 보냈을까 엽서 · 빛바랜 사진 안 자리 · 카드 테두리 · 4파일 + 활동지 문자 단위 동일(blocks/TRN533CSS.css → sync_blocks.py 주입, 하네스 B2 · W4).
+  ★그림 = .vs 상자(Lv3 #1 VB301CSS 의 .vs·.me·.pr·.fg·.still 그대로) — 이모지 둘 신규 주인 🎫 ticket · 🧳 suitcase + CSS 다섯 신규: trip 집 → 점선 길 → 바닷가(🏖️ 소품) + 깃발 · camera 네모 몸 · 둥근 렌즈 · 위 단추 · 셔터 번쩍
+    · passport 펼친 수첩(진한 표지 + 동그란 무늬 / 얼굴 사진 칸 + 줄) · postcard 한쪽 바다 그림 · 한쪽 줄 셋 + 우표 칸 · stamp 톱니(점) 테두리 + 🌷.
+  ★원 칸 줄 문자 그대로(블록째 주입 0 — 이름 겹침 막기): Lv4 #14 VB414CSS pack 줄(.act.a-pack 네 줄 + v414Into · .it414 두 줄 · .v414-pack 네 줄 + v414Drop) · Lv3 #41 photo 줄(.ph41 · .fc41 일곱 줄)
+    · .nm533 = Lv3 #39 .nm39 값(이름만 바꿈). seat 💺 = Lv2 #21 실물(이모지 · 자리 값만 이 칸).
+  ★네 칸 판(.zb533) = 싸고(살구) · 타고(하늘) · 찍고(연보라) · 보내요(연분홍) 2×2 · 원리 1슬(m-map)만 손잡이(.hd533) + 갈색 테 = 열린 여행 가방 · 칸이 차례로 열림 · 칩 52px↑ · 판 360px 안.
+  ★from = 작은 말 카드 한 장(새 색 파랑 #1971C2 · 앞 칸 작은 말 색 to #B197FC · in·on #94D82D · has #38D9A9 · 's #F783AC · with #DA77F2 · there · his/her #4C6EF5 · by #15AABF · under · me #D6336C · into · out of #7048E8 와 겹침 0)
+    · from 화살표(.fa533) = 같은 색 실선 + 머리 · 시작점(.fo533 — 떠난 곳 · 보낸 사람)만 빛남 · 도착점 0 · 글자 형광 0.
+  ★움직임 — 이름 그림은 멈춤(pack · camera 번쩍은 원 칸 · 이 칸 그림 그대로 .still 이면 끔) · 원리 2슬 엽서 · 가족(.fr533) · 시작점 빛(.fo533)만 움직인다 · 빛바랜 사진 안 움직임 0(PH5). */
+/* ── Lv4 #14 VB414CSS 줄 문자 그대로 — pack(ACT a-pack + 🎒 + 떨어지는 물건 둘) ── */
+.act.a-pack .aL{transform:rotate(-112deg)}
+.act.a-pack .aR{transform:rotate(68deg) scaleX(1.15);animation:v414Into 1.6s ease-in-out infinite}
+.act.a-pack .lL{transform:rotate(8deg)}
+.act.a-pack .lR{transform:rotate(-8deg)}
+@keyframes v414Into{0%,20%{transform:rotate(26deg) scaleX(1.15)}60%,100%{transform:rotate(68deg) scaleX(1.15)}}
+.vs .it414{position:absolute;display:block;width:9px;height:11px;border-radius:2px;background:#4DABF7;border:1.5px solid #1C7ED6;box-sizing:border-box}
+.vs .it414.i2{background:#FFD43B;border-color:#F08C00;width:7px;height:9px}
+.v414-pack .fg{left:22px}
+.v414-pack .pr{left:66px;top:26px;font-size:28px}
+.v414-pack .it414{left:72px;top:16px;animation:v414Drop 1.6s ease-in infinite}
+.v414-pack .it414.i2{left:84px;animation-delay:-.6s}
+@keyframes v414Drop{0%{transform:translateY(-14px);opacity:1}70%{transform:translateY(8px);opacity:1}100%{transform:translateY(12px);opacity:0}}
+/* ── Lv3 #41 줄 문자 그대로 — photo(흰 테두리 작은 사진 · 기울어짐 · 웃는 얼굴 셋) ── */
+.vs .ph41{position:absolute;left:40px;top:4px;width:60px;height:54px;display:block;background:#fff;border:1px solid #CED4DA;box-shadow:0 2px 3px rgba(0,0,0,.18);transform:rotate(-5deg)}
+.vs .ph41::before{content:'';position:absolute;left:5px;top:5px;right:5px;bottom:13px;background:linear-gradient(#A5D8FF 0 60%,#B2F2BB 60%)}
+.vs .fc41{position:absolute;top:14px;width:14px;height:14px;display:block;border-radius:50%;background:#F7BE93;border:1.5px solid #E8590C;box-sizing:border-box}
+.vs .fc41::after{content:'';position:absolute;left:3px;top:5px;width:6px;height:3px;border-bottom:1.5px solid #862E00;border-radius:0 0 6px 6px}
+.vs .fc41.f1{left:7px}
+.vs .fc41.f2{left:22px;top:11px}
+.vs .fc41.f3{left:37px}
+/* ── 이름표(Lv3 #39 .nm39 값) ── */
+.nm533{display:inline-flex;align-items:center;gap:2px;font-size:14px;line-height:1.3;font-style:normal;background:#fff;border:2px solid #FF8A3D;color:#FF8A3D;border-radius:8px;padding:0 6px;font-family:'Jua',sans-serif}
+.nm533 .dd533{font-size:16px;font-style:normal}
+.vs .nm533{position:absolute;left:2px;top:2px;font-size:11px;padding:0 4px;z-index:5}
+.vs .nm533 .dd533{font-size:13px}
+/* ── ticket · suitcase · seat : 이모지 한 장(🎫 🧳 = 이 칸이 주인 · 💺 = Lv2 #21 실물) ── */
+.vs .pr.em533{left:44px;top:4px;font-size:50px}
+/* ── trip : 집 → 점선 여행길(활) → 바닷가 🏖️ · 길 끝 깃발 ── */
+.vs .th533{position:absolute;left:6px;top:32px;width:24px;height:22px;background:#FFD8A8;border:2px solid #E8590C;box-sizing:border-box}
+.vs .th533::before{content:'';position:absolute;left:-6px;top:-15px;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:14px solid #E8590C}
+.vs .th533::after{content:'';position:absolute;left:7px;bottom:0;width:7px;height:10px;background:#E8590C}
+.vs .th533.h2{left:106px;top:34px}
+.vs .tp533{position:absolute;left:28px;top:16px;width:74px;height:30px;border:3px dashed #868E96;border-bottom:0;border-radius:50% 50% 0 0/100% 100% 0 0;box-sizing:border-box}
+.vs .pr.tb533{left:94px;top:30px;font-size:28px}
+.vs .tf533{position:absolute;left:120px;top:4px;width:3px;height:28px;background:#495057}
+.vs .tf533::after{content:'';position:absolute;left:3px;top:0;width:14px;height:10px;background:#FA5252;clip-path:polygon(0 0,100% 50%,0 100%)}
+/* ── camera : 네모 몸 + 위 혹 · 둥근 렌즈 · 빨간 단추 · 셔터 번쩍(📷 = UI 0) ── */
+.vs .cm533{position:absolute;left:36px;top:18px;width:68px;height:42px;background:#495057;border-radius:8px}
+.vs .cm533::before{content:'';position:absolute;left:10px;top:-8px;width:22px;height:9px;background:#495057;border-radius:3px 3px 0 0}
+.vs .cn533{position:absolute;left:55px;top:24px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#A5D8FF 0 22%,#1C2A5A 26% 56%,#ADB5BD 60%);border:3px solid #212529;box-sizing:border-box}
+.vs .cu533{position:absolute;left:84px;top:12px;width:12px;height:6px;background:#FA5252;border-radius:2px 2px 0 0}
+.vs .cf533{position:absolute;left:104px;top:0;width:24px;height:24px;background:#FFE066;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:cf533 1.4s ease-in-out infinite}
+@keyframes cf533{0%,55%,100%{opacity:.15}70%,85%{opacity:1}}
+/* ── passport : 펼친 작은 수첩 — 진한 표지 + 동그란 무늬 / 얼굴 사진 칸 + 줄(🛂 · 🪪 0) ── */
+.vs .pa533{position:absolute;left:32px;top:6px;width:38px;height:52px;background:#1B3A6B;border-radius:5px 0 0 5px}
+.vs .pa533::after{content:'';position:absolute;left:9px;top:15px;width:20px;height:20px;border-radius:50%;border:2.5px solid #FCC419;box-sizing:border-box}
+.vs .pb533{position:absolute;left:70px;top:6px;width:38px;height:52px;background:#E7F5FF;border:2px solid #1B3A6B;border-radius:0 5px 5px 0;box-sizing:border-box}
+.vs .pb533::before{content:'';position:absolute;left:20px;top:7px;width:11px;height:3px;background:#ADB5BD;box-shadow:0 6px 0 #ADB5BD,0 12px 0 #ADB5BD}
+.vs .pb533::after{content:'';position:absolute;left:4px;top:32px;width:26px;height:3px;background:#ADB5BD;box-shadow:0 7px 0 #ADB5BD}
+.vs .pf533{position:absolute;left:4px;top:5px;width:13px;height:17px;background:#F7BE93;border:1.5px solid #868E96;border-radius:6px 6px 2px 2px;box-sizing:border-box}
+/* ── postcard : 한쪽 바다 그림 · 한쪽 줄 셋 + 오른쪽 위 우표 칸(✉️ = mail 0) · .on = 우표가 붙음 ── */
+.vs .pk533{position:absolute;left:20px;top:8px;width:100px;height:50px;background:#fff;border:2px solid #CED4DA;border-radius:3px;box-sizing:border-box;box-shadow:0 2px 3px rgba(0,0,0,.15)}
+.vs .pk533 .pp533{position:absolute;left:3px;top:3px;width:44px;height:40px;background:linear-gradient(#A5D8FF 0 50%,#4DABF7 50% 74%,#FFE8A3 74%);border-radius:2px}
+.vs .pk533 .pl533{position:absolute;left:54px;width:28px;height:2px;background:#ADB5BD}
+.vs .pk533 .pl533.l1{top:22px}
+.vs .pk533 .pl533.l2{top:30px}
+.vs .pk533 .pl533.l3{top:38px}
+.vs .pk533 .pq533{position:absolute;right:4px;top:3px;width:14px;height:13px;border:1.5px dashed #F06595;box-sizing:border-box}
+.vs .pk533.on .pq533{background:#FFDEEB;border:2px dotted #F06595;width:16px;height:15px}
+/* ── stamp : 톱니(점) 테두리 작은 네모 + 🌷(소품) ── */
+.vs .sp533{position:absolute;left:46px;top:6px;width:46px;height:52px;background:#fff;border:5px dotted #ADB5BD;box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.vs .sp533 .si533{position:absolute;left:3px;top:3px;right:3px;bottom:3px;background:#FFDEEB;font-size:20px;line-height:1;font-style:normal;text-align:center;padding-top:7px;box-sizing:border-box}
+/* ── from 화살표 — 실선 + 머리 · 시작점(떠난 곳 · 보낸 사람)만 빛남 · 도착점 0 ── */
+.fa533{position:absolute;height:0;border-top:3px solid #1971C2;z-index:3}
+.fa533::after{content:'';position:absolute;right:-5px;top:-7px;border-left:8px solid #1971C2;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent}
+.fo533{position:absolute;width:12px;height:12px;border-radius:50%;background:#1971C2;box-shadow:0 0 0 4px rgba(25,113,194,.28);z-index:4;animation:fo533 1.2s ease-in-out infinite}
+@keyframes fo533{0%,100%{box-shadow:0 0 0 2px rgba(25,113,194,.25)}50%{box-shadow:0 0 0 7px rgba(25,113,194,.4)}}
+.vs .fo533.a-gm{left:30px;top:34px}
+.vs .fa533.a-gm{left:40px;top:39px;width:20px}
+.vs .fo533.a-tk,.vs .fo533.a-tr,.vs .fo533.a-st,.vs .fo533.a-ph{left:32px;top:34px}
+.vs .fa533.a-tk{left:42px;top:39px;width:30px}
+.vs .fa533.a-tr,.vs .fa533.a-st{left:42px;top:39px;width:56px}
+.vs .fa533.a-ph{left:42px;top:39px;width:16px}
+/* ── 뒷면 장면 — 주어가 보인다 · 인물 개그 ── */
+.sc533 .mi533,.tw533 .mi533{position:absolute;left:0;top:0;width:140px;height:64px;transform-origin:0 0}
+.sc533 .pr.tk533{left:30px;top:22px;font-size:22px;transform:rotate(-12deg)}
+.sc533 .pr.tn533{left:76px;top:14px;font-size:40px}
+.sc533 .pr.wk533{left:52px;top:0;font-size:18px}
+.sc533 .pr.bg533{left:34px;top:-4px;font-size:62px}
+.sc533 .pr.bs533{left:110px;top:46px;font-size:13px}
+.sc533 .pr.mc533{left:44px;top:28px;font-size:28px;z-index:2}
+.sc533 .mi533.m-cam{transform:translate(66px,14px) scale(.42)}
+.sc533 .pr.bh533{left:22px;top:30px;font-size:24px;z-index:1;transform:scaleX(-1)}
+.sc533 .eq533{position:absolute;left:10px;top:28px;width:10px;height:10px;border-left:2px solid #868E96;border-radius:50%}
+.sc533 .nm533.n2{left:auto;right:0;top:48px}
+.sc533 .pr.dp533{left:24px;top:22px;font-size:30px}
+.sc533 .mi533.m-pas{transform:translate(52px,12px) scale(.7)}
+.sc533 .pr.gm533{left:4px;top:24px;font-size:26px}
+.sc533 .mi533.m-pc{transform:translate(52px,12px) scale(.62)}
+.sc533 .mi533.m-st{transform:translate(-8px,6px) scale(.72)}
+.sc533 .pr.sm533{left:92px;top:24px;font-size:26px}
+.sc533 .sf533{position:absolute;left:101px;top:24px;width:9px;height:9px;background:#FFDEEB;border:2px dotted #F06595;box-sizing:border-box;z-index:3}
+.sc533 .pr.ms533{left:118px;top:34px;font-size:20px}
+.sc533.v533-stamp .nm533{left:auto;right:0;top:2px}
+.sc533 .pr.st533{left:40px;top:6px;font-size:46px}
+.sc533.v533-seat .me{left:56px;top:12px}
+.sc533 .pr.ck533{font-size:13px;z-index:2}
+.sc533 .pr.ck533.c1{left:62px;top:4px}
+.sc533 .pr.ck533.c2{left:78px;top:0}
+.sc533 .pr.ck533.c3{left:94px;top:6px}
+.sc533.v414-pack .nm533{left:auto;right:0;top:46px}
+.sc533 .pr.ka533{left:70px;top:26px;font-size:26px}
+.sc533 .pr.kb533{left:100px;top:26px;font-size:26px}
+.sc533 .mi533.m-ph{transform:translate(0,18px) scale(.42)}
+/* ★둘째 장 넷 — from 화살표(시작점이 빛남) */
+.tw533 .pr.dd2533{left:2px;top:22px;font-size:28px}
+.tw533 .pr.tk2533{left:78px;top:20px;font-size:26px;transform:rotate(-12deg)}
+.tw533 .me.m2{left:110px;top:24px}
+.tw533 .pr.bc533{left:0;top:24px;font-size:30px}
+.tw533 .pr.wk2533{left:52px;top:12px;font-size:18px}
+.tw533 .pr.wk3533{left:72px;top:12px;font-size:18px}
+.tw533 .pr.sc2533{left:0;top:22px;font-size:30px}
+.tw533 .pr.sb2533{left:58px;top:12px;font-size:22px}
+.tw533 .pr.bn2533{left:62px;top:4px;font-size:16px}
+.tw533 .nm533{left:auto;right:0;top:2px}
+.tw533 .mi533.m-p2{transform:translate(58px,4px) scale(.7)}
+.tw533.v41-photo .me.m2{left:112px;top:36px}
+/* ★pack 뒷면 둘째 장 — 빛바랜 사진 안(PH5 .ph5 116×56) : 꽉 닫힌 🧳 위에 앉아 웃는 아이 · 움직임 0 */
+.ps533 .ph5 .kc533{left:36px;top:14px;font-size:36px}
+.ps533 .ph5 .ks533{left:46px;top:-2px;font-size:22px}
+/* ── 원리 2슬 — 바닷가(시작점 빛남) → 집 · 엽서가 날아옴(보낸 사람 👵) / 가족이 걸어옴 · .still = 다 온 자리 ── */
+.fr533 .pr.bc533{left:0;top:28px;font-size:30px}
+.fr533 .pr.gm533{left:6px;top:2px;font-size:20px}
+.fr533 .fo533.a-fr{left:34px;top:44px}
+.fr533 .fa533.a-fr{left:44px;top:49px;width:56px}
+.fr533 .th533.h2{left:108px;top:30px}
+.fr533 .fy533{position:absolute;left:84px;top:4px;width:140px;height:64px;transform:scale(.3);transform-origin:0 0;animation:fy533 2.6s ease-in-out infinite}
+@keyframes fy533{0%,15%{left:26px}75%,100%{left:84px}}
+.fr533 .pr.wf533{top:24px;font-size:20px}
+.fr533 .pr.wf533.w1{left:70px;animation:wf533a 2.6s ease-in-out infinite}
+.fr533 .pr.wf533.w2{left:86px;animation:wf533b 2.6s ease-in-out infinite}
+@keyframes wf533a{0%,15%{left:28px}75%,100%{left:70px}}
+@keyframes wf533b{0%,15%{left:44px}75%,100%{left:86px}}
+/* ── to ↔ from — 같은 화살표 · from = 시작점 빛남(떠난 곳) / to = 끝점(가는 곳) ── */
+.tf533x{position:relative;display:inline-block;width:64px;height:20px;vertical-align:middle;line-height:0}
+.tf533x .tl533{position:absolute;left:8px;right:10px;top:9px;height:0;border-top:3px solid #1971C2}
+.tf533x .tl533::after{content:'';position:absolute;right:-5px;top:-7px;border-left:8px solid #1971C2;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent}
+.tf533x .fo533.a-tf{left:0;top:4px}
+.tf533x .te533{position:absolute;right:0;top:4px;width:12px;height:12px;border-radius:50%;background:#B197FC;box-shadow:0 0 0 4px rgba(177,151,252,.3)}
+/* ── 33-3 「누가 보냈을까?」 엽서 — 앞(그림 한 장) / 뒤(줄 셋 · 우표 · 우표 옆 보낸 사람 얼굴) · .flip = 뒤집힘 · .bite = 귀퉁이 한 입 ── */
+.po533 .pfr533{position:absolute;left:20px;top:6px;width:100px;height:52px;border:3px solid #fff;outline:2px solid #CED4DA;border-radius:3px;box-sizing:border-box}
+.po533.f-sea .pfr533{background:linear-gradient(#A5D8FF 0 50%,#4DABF7 50%)}
+.po533.f-mt .pfr533{background:linear-gradient(#D0EBFF 0 60%,#B2F2BB 60%)}
+.po533.f-zoo .pfr533{background:linear-gradient(#FFF3BF 0 60%,#D8F5A2 60%)}
+.po533.f-cake .pfr533{background:#FFE3E3}
+.po533 .pe533{position:absolute;left:34px;top:10px;font-size:26px;font-style:normal;line-height:1}
+.po533 .pbk533{display:none;position:absolute;left:20px;top:6px;width:100px;height:52px;background:#fff;border:2px solid #CED4DA;border-radius:3px;box-sizing:border-box}
+.po533.flip .pfr533{display:none}
+.po533.flip .pbk533{display:block}
+.po533 .pbk533 .pl533{position:absolute;left:6px;width:50px;height:2px;background:#ADB5BD}
+.po533 .pbk533 .pl533.l1{top:18px}
+.po533 .pbk533 .pl533.l2{top:28px}
+.po533 .pbk533 .pl533.l3{top:38px}
+.po533 .sp533.s2{left:70px;top:3px;width:24px;height:26px;border-width:3px}
+.po533 .sp533.s2 .si533{font-size:11px;padding-top:4px}
+.po533 .fc533{position:absolute;left:68px;top:30px;font-size:17px;font-style:normal;line-height:1}
+.po533 .bt533{position:absolute;left:106px;top:-4px;width:22px;height:22px;border-radius:50%;background:#fff;z-index:5}
+/* ── 네 칸 판 — 싸고 · 타고 · 찍고 · 보내요 2×2 · 원리 1슬은 손잡이 + 갈색 테 = 열린 여행 가방(칸이 차례로 열림) ── */
+.zb533{position:relative;width:min(360px,100%);margin:8px auto;box-sizing:border-box}
+.zb533.m-map{margin-top:26px;border:4px solid #A0703C;border-radius:14px;padding:5px;background:#F8F0E3}
+.zb533 .hd533{position:absolute;left:50%;top:-22px;width:70px;height:20px;margin-left:-35px;border:5px solid #A0703C;border-bottom:0;border-radius:14px 14px 0 0;box-sizing:border-box}
+.zg533{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.zr533{display:flex;flex-direction:column;align-items:stretch;gap:3px;border-radius:12px;padding:4px;border:3px solid transparent;box-sizing:border-box;min-width:0}
+.zr533.z-pack{background:#FFE8CC;border-color:#FFC078}
+.zr533.z-ride{background:#D0EBFF;border-color:#74C0FC}
+.zr533.z-shot{background:#E5DBFF;border-color:#B197FC}
+.zr533.z-send{background:#FFDEEB;border-color:#FAA2C1}
+.zb533.m-map .zr533{animation:zo533 .5s ease-out both}
+.zb533.m-map .zr533.z-ride{animation-delay:.25s}
+.zb533.m-map .zr533.z-shot{animation-delay:.5s}
+.zb533.m-map .zr533.z-send{animation-delay:.75s}
+@keyframes zo533{0%{opacity:0;transform:translateY(-8px)}100%{opacity:1;transform:none}}
+.zn533{font-size:14px;line-height:1.2;color:#495057;font-family:'Jua',sans-serif;text-align:center}
+.zc533{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.zb533 .spot{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:72px;min-height:52px;line-height:0;cursor:pointer;border-radius:3px;box-sizing:border-box;background:rgba(255,255,255,.85);border:2px dashed #ADB5BD;padding:2px}
+.zb533 .spot.rd533{border-radius:999px}
+.zb533 .spot .tag{display:none;position:absolute;left:50%;bottom:-.75em;transform:translateX(-50%);font-size:12px;background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;padding:0 4px;white-space:nowrap;font-family:'Jua',sans-serif;line-height:1.2;z-index:4}
+.zb533 .spot.found,.zb533 .spot.lit{border:3px solid var(--green);background:rgba(235,251,238,.95)}
+.zb533 .spot.found .tag,.zb533 .spot.lit .tag{display:block}
+.zb533 .spot.now{border:3px solid var(--yellow);background:var(--yellow-light);animation:tapBlink 1.1s infinite}
+.zb533 .spot.bad{border:3px solid var(--red);animation:shake .4s}
+.zb533.all .zr533{box-shadow:0 0 0 2px #B2F2BB}
+/* ── from 작은 말 카드 — 한 장(파랑 · 누르면 낭독만) ── */
+.ic533{display:inline-flex;flex-direction:column;align-items:center;min-width:124px;min-height:44px;border:3px solid #1971C2;border-radius:16px;padding:10px 10px 6px;background:#fff;position:relative;box-sizing:border-box;margin:6px 4px;gap:2px;cursor:pointer;font-family:inherit}
+.ic533::after{content:'작은 말';position:absolute;top:-11px;right:-6px;background:#1971C2;color:#fff;font-size:12px;padding:1px 8px;border-radius:99px}
+.ic533 .ict{font-family:'Jua',sans-serif;font-size:28px;color:#1864AB;line-height:1.1}
+.ic533 .ick{font-size:15px;color:var(--subtext);line-height:1.3}
+.ic533.heard{background:#E7F5FF}
+/* ── 카드 테두리 — 이름 아홉 사각(Lv3 #38 값 3px) · pack(하는 일) 둥근(Lv4 #14 rd414 값 · 이름만) ── */
+.wcard.sq533,.fcard.sq533,.vw.sq533,.pcol.sq533{border-radius:3px}
+.wcard.rd533,.vw.rd533,.pcol.rd533{border-radius:999px}
+.fcard.rd533{border-radius:40px}
+/* 세로 넘침 — 긴 슬은 위에서부터(Lv4 #41 · #44 · #45 · 12-08 공용 틀) */
+.slide{justify-content:safe center}
+@media (prefers-reduced-motion:reduce){.fr533 .fy533,.fr533 .pr.wf533,.fo533,.zb533.m-map .zr533,.vs .cf533{animation:none!important}}
+.fr533.still .fy533,.fr533.still .pr.wf533,.still .fo533{animation:none!important}
+/*TRN533CSS-END*/
+  .bx { flex: 1; border: 2px solid #e0b48c; border-radius: 12px; background: #fffaf5; padding: 5px 10px; }
+  .mapw { width: 238px; height: 160px; margin: 2px auto; overflow: hidden; }
+  .mapw .zb533.m-ws { width: 360px; margin: 0; transform: scale(.66); transform-origin: 0 0; }
+  .zb533.m-ws .spot { cursor: default; }
+  .zb533.m-ws .spot .nb { position: absolute; right: -4px; top: -6px; width: 18px; height: 18px; border: 1.8px solid #9c4d13; border-radius: 5px; background: #fff; z-index: 4; }
+  .sort3 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; }
+  .sort3 .sb { display: flex; align-items: center; gap: 5px; border: 1.5px solid #e0b48c; border-radius: 8px; background: #fff; padding: 3px 8px; }
+  .sort3 .sb b { font-size: 12px; color: #4a2408; min-width: 40px; }
+  .sort3 .sq { display: inline-block; width: 22px; height: 20px; border: 1.8px solid #9c4d13; border-radius: 5px; }
+  .pk4 { display: flex; flex-direction: column; gap: 6px; }
+  .pk4 .pkr { position: relative; display: flex; align-items: center; gap: 8px; border: 1.5px solid #e0b48c; border-radius: 8px; background: #fff; padding: 3px 8px; }
+  .pk4 .mn { font-size: 10px; font-weight: 800; color: #fff; background: #9c4d13; border-radius: 50%; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .pk4 .op { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pk4 .op b { font-size: 15px; color: #4a2408; border: 1.5px dashed #c4c2b8; border-radius: 99px; padding: 0 8px; }
+  .pk4 .op i { font-style: normal; color: #b4b2a9; }
+  .s4 { display: flex; gap: 14px; margin-top: 4px; align-items: center; }
+  .s4 .drawmap.pc533w { position: relative; width: 220px; height: 112px; }
+  .s4 .drawmap .stw { position: absolute; right: 6px; top: 6px; width: 26px; height: 30px; border: 2px dotted #F06595; border-radius: 2px; }
+  .s4 .drawmap { width: 190px; height: 104px; border: 2px dashed #e0b48c; border-radius: 8px; background: #fff; font-size: 10px; color: #6b5a3c; padding: 6px 8px; line-height: 1.3; flex: none; }
+  .s4r { display: flex; flex-direction: column; justify-content: center; gap: 6px; flex: 1; }
+  .s { font-size: 14px; font-weight: 800; color: #4a2408; display: flex; align-items: flex-end; gap: 4px; letter-spacing: .4px; flex-wrap: wrap; }
+  .s .ln { display: inline-block; width: 90px; border-bottom: 1.8px solid #b4b2a9; height: 18px; }
+  .wb { font-size: 10px; color: #888780; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">K-edu 영어 <span class="lv">Lv5 · 어휘 #33</span></div>
+    <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+  </div>
+
+  <div class="seed">
+    <div class="star">★</div>
+    <div>
+      <div class="label">오늘 진짜 남길 단 하나</div>
+      <div class="main">멀리 가는 날 — 싸고, 타고, 찍고, 보내요.</div>
+    </div>
+    <div class="seedpic"><span class="pic"><span class="vs v533-suitcase still" data-vs="suitcase"><i class="pr em533">🧳</i></span></span></div>
+  </div>
+
+  <div class="keypoint">
+    <span class="k">★ 핵심!</span> 싸고 — pack · suitcase · passport / 타고 — ticket · seat · trip / 찍고 — camera · photo / 보내요 — postcard · stamp.
+  </div>
+
+  <h2><span class="n">1</span> 따라 써요 <span class="hint">흐린 글자를 따라 써요 — 번호를 기억해요</span></h2>
+  <div class="trace"><div class="traceword"><span class="tn">1</span><div class="outline">ticket</div><div class="line"></div></div><div class="traceword"><span class="tn">2</span><div class="outline">trip</div><div class="line"></div></div><div class="traceword"><span class="tn">3</span><div class="outline">suitcase</div><div class="line"></div></div><div class="traceword"><span class="tn">4</span><div class="outline">camera</div><div class="line"></div></div><div class="traceword"><span class="tn">5</span><div class="outline">passport</div><div class="line"></div></div></div>
+  <div class="trace"><div class="traceword"><span class="tn">6</span><div class="outline">postcard</div><div class="line"></div></div><div class="traceword"><span class="tn">7</span><div class="outline">stamp</div><div class="line"></div></div><div class="traceword"><span class="tn">8</span><div class="outline">seat</div><div class="line"></div></div><div class="traceword"><span class="tn">9</span><div class="outline">pack</div><div class="line"></div></div><div class="traceword"><span class="tn">10</span><div class="outline">photo</div><div class="line"></div></div></div>
+
+  <div class="twocol">
+    <div style="flex:1.1;display:flex;flex-direction:column">
+      <h2><span class="n">2</span> 네 칸 상자 <span class="hint">칸마다 번호를 쓰고, 네 상자에 나눠 써요</span></h2>
+      <div class="bx"><div class="mapw"><div class="zb533 m-ws"><div class="zg533"><div class="zr533 z-pack"><span class="zn533">싸고</span><span class="zc533"><span class="spot rd533 t-pack"><span class="sp-pic"><span class="vz" style="width:70px;height:32px"><span class="vs v414-pack still" data-vs="pack" style="transform:scale(0.5)"><span class="fg"><span class="aw"><span class="act a-pack"><b class="hd"></b><b class="bd"></b><b class="aL"></b><b class="aR"></b><b class="lL"></b><b class="lR"></b><b class="ob"></b><b class="sh"></b><b class="wv"></b><b class="sp"></b></span></span></span><i class="pr">🎒</i><b class="it414"></b><b class="it414 i2"></b></span></span></span><span class="nb"></span></span><span class="spot sq533 t-suitcase"><span class="sp-pic"><span class="vz" style="width:70px;height:32px"><span class="vs v533-suitcase still" data-vs="suitcase" style="transform:scale(0.5)"><i class="pr em533">🧳</i></span></span></span><span class="nb"></span></span><span class="spot sq533 t-passport"><span class="sp-pic"><span class="vz" style="width:70px;height:32px"><span class="vs v533-passport still" data-vs="passport" style="transform:scale(0.5)"><b class="pa533"></b><b class="pb533"><b class="pf533"></b></b></span></span></span><span class="nb"></span></span></span></div><div class="zr533 z-ride"><span class="zn533">타고</span><span class="zc533"><span class="spot sq533 t-ticket"><span class="sp-pic"><span class="vz" style="width:70px;height:32px"><span class="vs v533-ticket still" data-vs="ticket" style="transform:scale(0.5)"><i class="pr em533">🎫</i></span></span></span><span class="nb"></span></span><span class="spot sq533 t-seat"><span class="sp-pic"><span class="vz" style="width:70px;height:32px"><span class="vs v533-seat still" data-vs="seat" style="transform:scale(0.5)"><i class="pr em533">💺</i></span></span></span><span class="nb"></span></span><span class="spot sq533 t-trip"><span class="sp-pic"><span class="vz" style="width:70px;height:32px"><span class="vs v533-trip still" data-vs="trip" style="transform:scale(0.5)"><b class="th533"></b><b class="tp533"></b><i class="pr tb533">🏖️</i><b class="tf533"></b></span></span></span><span class="nb"></span></span></span></div><div class="zr533 z-shot"><span class="zn533">찍고</span><span class="zc533"><span class="spot sq533 t-camera"><span class="sp-pic"><span class="vz" style="width:70px;height:32px"><span class="vs v533-camera still" data-vs="camera" style="transform:scale(0.5)"><b class="cm533"></b><b class="cn533"></b><b class="cu533"></b><b class="cf533"></b></span></span></span><span class="nb"></span></span><span class="spot sq533 t-photo"><span class="sp-pic"><span class="vz" style="width:70px;height:32px"><span class="vs v41-photo still" data-vs="photo" style="transform:scale(0.5)"><b class="ph41"><b class="fc41 f1"></b><b class="fc41 f2"></b><b class="fc41 f3"></b></b></span></span></span><span class="nb"></span></span></span></div><div class="zr533 z-send"><span class="zn533">보내요</span><span class="zc533"><span class="spot sq533 t-postcard"><span class="sp-pic"><span class="vz" style="width:70px;height:32px"><span class="vs v533-postcard still" data-vs="postcard" style="transform:scale(0.5)"><b class="pk533"><b class="pp533"></b><b class="pl533 l1"></b><b class="pl533 l2"></b><b class="pl533 l3"></b><b class="pq533"></b></b></span></span></span><span class="nb"></span></span><span class="spot sq533 t-stamp"><span class="sp-pic"><span class="vz" style="width:70px;height:32px"><span class="vs v533-stamp still" data-vs="stamp" style="transform:scale(0.5)"><b class="sp533"><i class="si533">🌷</i></b></span></span></span><span class="nb"></span></span></span></div></div></div></div><div class="sort3"><div class="sb" data-k="pack"><b>싸고</b><span class="sq"></span><span class="sq"></span><span class="sq"></span></div><div class="sb" data-k="ride"><b>타고</b><span class="sq"></span><span class="sq"></span><span class="sq"></span></div><div class="sb" data-k="shot"><b>찍고</b><span class="sq"></span><span class="sq"></span></div><div class="sb" data-k="send"><b>보내요</b><span class="sq"></span><span class="sq"></span></div></div></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column">
+      <h2><span class="n">3</span> 짝 고르기 <span class="hint">그림을 보고 맞는 말에 동그라미</span></h2>
+      <div class="bx"><div class="pk4"><div class="pkr" data-w="photo"><span class="mn">1</span><span class="pic"><span class="vs v41-photo still" data-vs="photo"><b class="ph41"><b class="fc41 f1"></b><b class="fc41 f2"></b><b class="fc41 f3"></b></b></span></span><span class="op"><b>camera</b><i>/</i><b>photo</b></span></div><div class="pkr" data-w="ticket"><span class="mn">2</span><span class="pic"><span class="vs v533-ticket still" data-vs="ticket"><i class="pr em533">🎫</i></span></span><span class="op"><b>ticket</b><i>/</i><b>seat</b></span></div><div class="pkr" data-w="camera"><span class="mn">3</span><span class="pic"><span class="vs v533-camera still" data-vs="camera"><b class="cm533"></b><b class="cn533"></b><b class="cu533"></b><b class="cf533"></b></span></span><span class="op"><b>camera</b><i>/</i><b>photo</b></span></div><div class="pkr" data-w="seat"><span class="mn">4</span><span class="pic"><span class="vs v533-seat still" data-vs="seat"><i class="pr em533">💺</i></span></span><span class="op"><b>ticket</b><i>/</i><b>seat</b></span></div></div></div>
+    </div>
+  </div>
+
+  <h2><span class="n">4</span> 내가 보내는 엽서 <span class="hint">엽서 앞에 그림을 그리고 — 빈칸에 내 이름을 써요</span></h2>
+  <div class="bx"><div class="s4"><div class="drawmap pc533w"><b class="stw"></b>엽서 앞에 그림을 그려요 — 어디에서 보내나요?</div><div class="s4r"><span class="s">It is a postcard from <span class="ln"></span>.</span><div class="wb">빈칸 = 내 이름</div></div></div></div>
+
+  <div class="recap">오늘 열 단어 = <b>ticket · trip · suitcase · camera · passport · postcard · stamp · seat · pack · photo</b></div>
+
+  <div class="parent">
+    <b>부모님께</b> · <b>from</b> = 「~에서 온」 — 떠난 곳이나 보낸 사람 앞에 와요(It is a postcard from Grandma.).
+    · <b>to</b> 는 가는 곳, <b>from</b> 은 떠난 곳 — 같은 길의 끝과 시작이에요.
+    · seat · pack · photo 는 앞에서 만난 단어예요. 여행 가방에 무엇을 넣을지 함께 이야기해 보세요.
+    · 이 활동지는 <b>보고 옮겨 쓰는</b> 종이입니다. <b>받아쓰기로 확인하지 마세요.</b><br>
+    <b>정답</b> · ② (싸고부터 · 타고 · 찍고 · 보내요) 9 · 3 · 5 · 1 · 8 · 2 · 4 · 10 · 6 · 7 · 싸고 3 · 5 · 9 / 타고 1 · 2 · 8 / 찍고 4 · 10 / 보내요 6 · 7 · ③ 1 photo · 2 ticket · 3 camera · 4 seat · ④ 그린 엽서 + 내 이름
+  </div>
+</body>
+</html>
