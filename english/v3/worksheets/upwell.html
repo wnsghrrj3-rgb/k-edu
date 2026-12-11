@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<!-- K-edu 영어 v3 활동지 · Lv5 #37 옛이야기③ 우물 안 개구리 1편(14문장 · 두 마당 7 + 7) — Lv5 #29 활동지 판형 계승, R트랙 초록 · 생성기 ws/gen_upwell.js
+     ★그림 = 화면과 같은 그림(VB301CSS · PSG537CSS 블록 그대로) — 그림 마크업 = 화면 PSG537 vz(w,k,true) 를 그대로 뽑음 + .still(움직임 끔) · 빛바랜 사진 0.
+     ★글판 1편(앞 마당 · 뒤 마당 두 칸 · 그림 띠 · 줄 번호) · ① 따옴표 줄 여섯 🐸 / 🐢 ○(말꼬리 — 화면 손활동 줄) · ② 장면 그림 5장에 1~5 번호(화면 장면 카드 줄) · ③ 개구리가 한 말 / 정말 그랬던 것 짝 잇기 2 · ④ I saw a very big ___! 그리기 · 부모안내(속담 뜻 1줄) + 정답. -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 12mm 12mm 10mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Noto Sans CJK KR', sans-serif; color: #1f2430; font-size: 12px; line-height: 1.45; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #0d7a5c; padding-bottom: 5px; }
+  .brand { font-size: 13px; font-weight: 700; color: #094c39; }
+  .brand .lv { background: #0d7a5c; color: #fff; padding: 2px 9px; border-radius: 20px; font-size: 11px; margin-left: 6px; }
+  .namebox { font-size: 11px; color: #5f5e5a; }
+  .namebox span { display: inline-block; border-bottom: 1px solid #b4b2a9; width: 70px; margin: 0 4px; }
+  .seed { margin-top: 6px; background: #e4f6ef; border: 2px solid #0d7a5c; border-radius: 12px; padding: 4px 14px; display: flex; align-items: center; gap: 12px; }
+  .seed .star { font-size: 22px; color: #ef9f27; line-height: 1; }
+  .seed .label { font-size: 10px; color: #094c39; font-weight: 700; letter-spacing: 1px; }
+  .seed .main { font-size: 14px; font-weight: 800; color: #08301f; }
+  .seed .main b { color: #0d7a5c; }
+  .board { margin-top: 5px; border: 1.5px solid #a9ddc9; border-radius: 10px; padding: 4px 5px; background: #f5fdfa; }
+  .blabel { font-size: 10px; color: #094c39; font-weight: 700; text-align: center; margin-bottom: 2px; }
+  .textrow { display: flex; gap: 6px; }
+  .tx { flex: 1; min-width: 0; border: 2px solid #0d7a5c; border-radius: 9px; background: #fff; padding: 3px 7px 4px; text-align: left; }
+  .tx .who { font-size: 10px; color: #094c39; font-weight: 700; text-align: center; }
+  .tx .gs { display: flex; justify-content: center; gap: 2px; margin: 1px 0 2px; }
+  .tx .ln { display: block; font-size: 12.5px; font-weight: 800; color: #08301f; line-height: 1.45; padding-left: 15px; text-indent: -15px; }
+  .tx .ln b { display: inline-block; width: 15px; text-indent: 0; font-size: 9px; color: #0d7a5c; }
+  h2.q { margin-top: 6px; font-size: 12.5px; color: #094c39; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  h2.q .n { background: #094c39; color: #fff; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2.q .sub { font-weight: 400; font-size: 10px; color: #888780; }
+  .pk0 { line-height: 0; display: inline-block; vertical-align: middle; }
+  .pk0 .vs, .pk0 .vs * { animation: none !important; }
+  /* ① 따옴표 줄 — 🐸 / 🐢 ○ */
+  .wh537 { margin-top: 3px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 10px; }
+  .wh537 .wr { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; color: #08301f; }
+  .wh537 .wr>b, .sc5w .si5>b, .pr537 .pq>b, .pr537 .pa>b { font-size: 12px; color: #0d7a5c; }
+  .wh537 .wt { flex: 1; min-width: 0; }
+  .wh537 .wf { display: flex; gap: 6px; }
+  .wh537 .wf i { font-style: normal; font-size: 15px; line-height: 1; padding: 1px 3px; }
+  /* ② 장면 그림 번호 */
+  .sc5w { margin-top: 3px; display: flex; gap: 6px; justify-content: space-between; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 8px; }
+  .sc5w .si5 { display: flex; align-items: center; gap: 3px; }
+  .sc5w .nb { display: inline-block; width: 22px; height: 22px; border: 2px solid #094c39; border-radius: 6px; }
+  /* ③ 짝 잇기 */
+  .pr537 { margin-top: 3px; display: flex; gap: 12px; justify-content: space-between; align-items: center; }
+  .pr537 .pl, .pr537 .pp { display: flex; flex-direction: column; gap: 6px; }
+  .pr537 .pq, .pr537 .pa { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: #08301f; }
+  .pr537 .dt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #094c39; margin: 0 3px; }
+  .row2 { display: flex; gap: 8px; margin-top: 3px; }
+  .feel, .mine { flex: 1; min-width: 0; border: 1.5px solid #d3d1c7; border-radius: 10px; padding: 4px 8px; }
+  .line { font-size: 13.5px; font-weight: 800; color: #08301f; line-height: 1.7; text-align: center; }
+  .line span { display: inline-block; border-bottom: 2px solid #1f2430; width: 74px; }
+  .mine .pad { height: 84px; border: 2px dashed #a9ddc9; border-radius: 8px; background: #fbfffd; }
+  .mine .ex { font-size: 10px; color: #854f0b; text-align: center; }
+  .recap { margin-top: 6px; background: #e4f6ef; border: 2px solid #0d7a5c; border-radius: 10px; padding: 3px 12px; font-size: 12px; text-align: center; color: #08301f; }
+  .recap b { color: #0d7a5c; }
+  .parent { margin-top: 4px; border-top: 1.5px dashed #b4b2a9; padding-top: 3px; font-size: 10px; color: #5f5e5a; line-height: 1.42; }
+  .parent b { color: #094c39; }
+  /* ── 화면 그림 CSS(VB301CSS · PSG537CSS 블록 그대로) ── */
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*PSG537CSS-BEGIN — Lv5 #37 옛이야기③ 우물 안 개구리 · 글 · 칸 · 근거 줄 · 문항 · 칸 장면 · 선택지 그림 · 표지 · 두 마당 띠 · 소리 포인트 · 말꼬리 얼굴 칩 · 손활동 CSS(blocks/PSG537CSS.css → sync_blocks.py · 5파일 + 활동지 문자 단위 동일 · 하네스 smoke_en_v3_lv5_37 A · X).
+  ★짜임 = 「← 원천 파일 · 무엇」 머리 아래 줄은 그 원천의 줄을 「줄째」 그대로(하네스 X 가 원천 파일에서 같은 줄을 찾는다 — 값 · 차례 · 공백 그대로) · 「── 537 새 줄 ──」 머리 아래 = 이 칸이 새로 쓴 줄.
+  ★원 칸 그림 = 원 칸 class 그대로(pond = Lv4 #17 · 발자국 = Lv5 #1) — 이 칸 장면 자리만 .v537-* 줄이 더한다 · 빛바랜 사진(PH5) 0(지난 꼴 이야기).
+  ★지칭어 탭 판(.ref5) · 장면 카드 판(.scn5) = 공용 블록 CSS(REF5CSS · SCN5CSS) — 이 블록은 그 판 안을 꾸미지 않는다.
+  ★390px — 판 · 칩 열 · 띠 = max-width 360px 안 · 누를 곳 44px↑ · 맨 끝 .slide safe center(넘친 슬도 위가 잘리지 않게). */
+/* ← parts/L4_44_1.part · Lv4 #44 R 칸 줄(소환 카드 · N줄 문장틀 · 문항 · 스스로 읽기) */
+.wcards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.wcard{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:14px;
+       padding:6px 11px;font-size:23px;cursor:pointer;box-shadow:0 3px 0 rgba(18,184,134,.25);transition:transform .1s}
+.wcard:active{transform:scale(.94)}
+.wcard.tapped{background:var(--green-light);border-color:var(--green)}
+.wcard .ko{display:block;font-size:12px;color:var(--subtext)}
+.wcard.isnew{border-color:#E6A800;box-shadow:0 3px 0 rgba(230,168,0,.3)}
+.rowlab{font-size:15px;color:var(--subtext);margin-top:6px}
+.frame{display:flex;flex-direction:column;align-items:center;gap:3px;margin:8px 0}
+.frow{display:flex;gap:5px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.fbox{display:flex;flex-direction:column;align-items:center;gap:1px}
+.fword{position:relative;background:#fff;border:3px solid var(--border);color:var(--subtext);border-radius:12px;
+       padding:5px 8px;font-size:22px;min-width:36px;transition:all .3s;cursor:pointer}
+.fword.now{border-color:var(--yellow);background:var(--yellow-light);color:#e6a800;animation:tapBlink 1.2s infinite}
+.fword.read{border-color:var(--green);background:var(--green-light);color:var(--green);animation:none}
+.fdot{font-size:24px;color:var(--subtext);align-self:center}
+.fko{font-size:11px;color:var(--subtext);min-height:15px}
+.sent-full{font-size:19px;color:var(--primary);margin:6px 0;letter-spacing:.3px;min-height:26px}
+.today-blank{color:#e6a800;background:var(--yellow-light);border-radius:8px;padding:0 10px}
+.choice-btn.pic-btn{padding:10px 12px;min-width:104px;min-height:84px;font-size:32px;overflow:visible}
+.choice-btn.tf{font-size:27px;min-width:120px}
+.tfs{display:inline-block;font-size:20px;color:var(--text);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:12px;padding:5px 12px;margin:6px auto}
+.qline{font-size:22px;color:var(--primary);margin:6px 0}
+.selfrow{display:flex;gap:10px;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.sbtn{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:8px 16px;font-size:19px;font-family:inherit;cursor:pointer;box-shadow:0 3px 0 rgba(18,184,134,.25)}
+.sbtn.done{background:var(--green-light);border-color:var(--green);color:var(--green)}
+.sbtn.lock{opacity:.45;border-style:dashed}
+.choice-btn.hint{outline:3px dashed var(--yellow);outline-offset:2px}
+.cl{font-size:14px;color:var(--subtext)}
+/* ← blocks/PSG444CSS.css · Lv4 #44 PSG444CSS 줄(be · 칸 · 근거 줄 · 내용 일치 · 빈칸 칩 · 띠 · 얼굴 칩) */
+.bev{color:#7950F2;border-bottom:3px dotted #7950F2}
+.ptxt{display:inline-block;text-align:left;font-size:21px;line-height:1.5;color:var(--text);background:#FBFEFD;border:2px solid var(--border);border-radius:14px;padding:6px 14px;margin:6px auto}
+.ptxt .ln{display:block}
+.cel{position:relative;min-width:0;border:2px dashed var(--border);border-radius:11px;background:#fff;min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px 1px 3px;overflow:visible;transition:all .3s}
+.cel .cno{position:absolute;left:5px;top:1px;font-size:11px;color:var(--subtext)}
+.cel .cp{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;font-size:22px;opacity:0;transform:scale(.4);transition:all .45s cubic-bezier(.34,1.6,.5,1)}
+.cel.on{border-style:solid;border-color:var(--green)}
+.cel.on .cp{opacity:1;transform:none}
+.cel.now{border-color:var(--yellow);background:var(--yellow-light);animation:tapBlink 1.2s infinite}
+.cel .ctx{font-size:10px;color:var(--primary);line-height:1.2;text-align:center}
+.ptxt .ln{border-radius:8px;padding:0 4px;transition:background .4s,box-shadow .4s}
+.ptxt .ln.ev{background:#FFF3BF;box-shadow:0 0 0 3px #FFD43B}
+.choices.col{flex-direction:column;align-items:center;gap:8px}
+.choice-btn.mt{font-size:19px;min-width:250px;padding:8px 14px;text-align:center}
+.bline{display:inline-block;font-size:24px;color:var(--text);background:#fff;border:3px solid var(--primary);border-radius:16px;padding:6px 14px;margin:6px auto;line-height:1.5}
+.bk{display:inline-block;min-width:78px;height:1.3em;vertical-align:-.3em;border-bottom:3px dashed #E6A800;background:var(--yellow-light);border-radius:8px 8px 0 0;text-align:center;margin:0 3px;transition:all .35s}
+.bk.fill{height:auto;vertical-align:baseline;padding:0 6px;color:var(--green);background:var(--green-light);border-bottom:3px solid var(--green);animation:bkIn .45s cubic-bezier(.34,1.6,.5,1)}
+@keyframes bkIn{0%{transform:translateY(34px) scale(.6);opacity:.3}100%{transform:none;opacity:1}}
+.choice-btn.chip{font-size:24px;min-width:96px;padding:8px 16px;border-radius:22px}
+.choice-btn.chip.correct{visibility:hidden}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:390px;margin:8px auto;padding:4px;border:3px solid transparent;border-radius:16px;transition:all .5s}
+.strip.merge{border-color:var(--primary);background:#fff;box-shadow:0 4px 0 rgba(18,184,134,.25)}
+@keyframes plpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+.fc43{display:inline-flex;align-items:center;justify-content:center;width:1.3em;height:1.3em;margin-right:4px;border:2px dashed #CDEBE0;border-radius:50%;font-style:normal;font-size:.85em;line-height:1;vertical-align:-.2em;background:#fff;box-sizing:border-box;transition:all .3s}
+.fc43.on{border:2px solid #FF8A3D;background:#FFF4E6}
+.fc43.flash{animation:plpop .5s ease-out 2}
+.frow .fc43{align-self:center;font-size:20px;flex:none}
+/* ← blocks/ANH417CSS.css · Lv4 #17 pond(풀 · 물 · 연잎 둘) */
+.vs .pg417{position:absolute;left:22px;top:12px;width:96px;height:48px;border-radius:50%;background:#8CE99A}
+.vs .pw417{position:absolute;left:32px;top:18px;width:76px;height:36px;border-radius:50%;background:radial-gradient(ellipse at 40% 35%,#A5D8FF 0 30%,#4DABF7 100%)}
+.vs .lp417{position:absolute;left:46px;top:26px;width:20px;height:13px;border-radius:50%;background:conic-gradient(from 20deg,transparent 0 40deg,#2F9E44 40deg)}
+.vs .lp417.l2{left:78px;top:34px;width:15px;height:10px}
+/* ← blocks/VB501CSS.css · Lv5 #1 follow 점선 발자국(ft501) */
+.vs .ft501{position:absolute;display:block;height:6px;background:radial-gradient(ellipse 3px 2px,#ADB5BD 90%,transparent 100%) 0 0/12px 6px repeat-x}
+/* ── 537 새 줄 ── */
+/* ── R트랙 초록 파생(골격 무변경 · Lv4 R 칸 :root 값 한 줄로) ── */
+:root{--bg:#F1FBF7;--primary:#12B886;--primary-light:#E3F7EF;--secondary:#63D9B4;--border:#CDEBE0}
+/* 짚어 읽기 틀(37_B 보조에만) — 마당 한 슬 7줄(.fp5 · .fl5) = 한 단계 작게(390px) */
+.frame.fp5{gap:2px;margin:4px 0}
+.frame.fp5 .fword{font-size:18px;padding:3px 6px;min-width:28px}
+.frame.fp5 .fko{font-size:10px;min-height:12px}
+.frame.fp5 .fdot{font-size:20px}
+.strip.p5 .cel{min-height:68px}
+/* 표지 — 우물 안 개구리 · 두 마당 띠 · 계단참⑤ 띠 · 처음 · 일 · 끝 띠 */
+.cast537{display:flex;align-items:center;gap:10px;max-width:360px;margin:8px auto;background:#fff;border:3px solid var(--border);border-radius:14px;padding:6px 10px;text-align:left}
+.cast537 .pk{flex:none;line-height:0}
+.lg537{display:inline-block;margin:4px auto;padding:2px 12px;border:2px solid #E6A800;border-radius:99px;background:var(--yellow-light);color:#B07D00;font-size:14px}
+.md537{display:flex;gap:6px;justify-content:center;max-width:360px;margin:6px auto}
+.md537 i{flex:1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:var(--subtext);background:#fff;border:3px dashed var(--border);border-radius:12px;transition:all .35s}
+.md537 i b{font-family:'Jua',sans-serif;font-size:17px;font-weight:400}
+.md537 i.on{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.bme537{display:flex;gap:6px;justify-content:center;max-width:360px;margin:6px auto}
+.bme537 i{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;font-style:normal;font-family:'Jua',sans-serif;font-size:17px;color:var(--subtext);background:#fff;border:3px dashed var(--border);border-radius:12px;transition:all .35s}
+.bme537 i.on{border-style:solid;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+.bme537 i.now{box-shadow:0 0 0 4px #FFE066}
+/* 소리 포인트 mb — 단어째 낭독 · mb 조각 = 단어 위 작은 칩(단어는 통째 한 덩이) · 낱소리 0 · 그림 0 */
+.mb537{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:360px;margin:6px auto}
+.mb537 .oc{display:flex;flex-direction:column;align-items:center;gap:2px;border:3px solid var(--border);border-radius:14px;background:#fff;padding:6px 2px;min-height:44px;font-family:inherit;cursor:pointer;color:var(--text)}
+.mb537 .oc.heard{border-color:var(--green);background:var(--green-light)}
+.mb537 .oc .wc{font-size:13px;line-height:1.2;border:2px solid #E6A800;border-radius:10px;padding:0 6px;background:var(--yellow-light);color:#E6A800}
+.mb537 .ow{font-size:23px;letter-spacing:1px}
+.mb537 .ok{font-size:12px;color:var(--subtext)}
+.hb537{max-width:360px;margin:4px auto;font-size:14px;color:var(--subtext)}
+/* 다시 보기 띠 자리 · 장면 카드 위 띠(펼치면 240px 스크롤) · 지문 펼친 채(37_B · 14px) · 인물의 말 꼬리표 · 문장 탭 표시 */
+.rc5w{width:min(370px,100%);margin:0 auto}
+.rc5w.sc537 .rc5b{max-height:240px;overflow-y:auto}
+.ptxt.p537{font-size:14px;line-height:1.34;padding:4px 10px;max-width:360px;box-sizing:border-box}
+.ptxt.p537 .ln{display:block}
+.ptxt.p537.sc537{max-height:190px;overflow-y:auto}
+.sy537{display:inline-block;margin-left:4px;font-style:normal;font-size:11px;color:#868E96;background:#F1F3F5;border-radius:99px;padding:0 6px;vertical-align:1px}
+.sil5 .ln.tp537{background:var(--primary-light)}
+/* 말꼬리 얼굴 칩 줄 — 따옴표 줄(누르면 그 줄 낭독 · 말꼬리 밑 칩 켜짐) · 말꼬리 = 붙인 칩 색 */
+.tk537{display:flex;flex-direction:column;gap:6px;max-width:360px;margin:6px auto}
+.tr537{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;background:#fff;border:2px solid var(--border);border-radius:12px;padding:4px 8px;text-align:left;font-size:15px;line-height:1.3;min-height:44px;cursor:pointer;font-family:inherit;color:var(--text)}
+.tr537 .tn{flex:none;font-size:11px;color:var(--subtext);min-width:14px}
+.tr537 .tt{flex:1;min-width:0}
+.tr537 .fc43{font-size:20px;flex:none;margin:0}
+.tr537.done{border-color:var(--green);background:var(--green-light)}
+.tr537.rd{box-shadow:0 0 0 3px #FFE066}
+.tg537{text-decoration:none;border-bottom:2px dashed #ADB5BD;padding:0 2px;border-radius:4px;transition:all .3s}
+.tg537.on[data-who="frog"]{border-bottom:2px solid #2F9E44;background:#D3F9D8;color:#2B8A3E}
+.tg537.on[data-who="turtle"]{border-bottom:2px solid #E8590C;background:#FFE8CC;color:#D9480F}
+.tr537 .fc43.no{animation:shake .4s}
+/* 손활동 「말꼬리 얼굴 칩」 — 🐸 · 🐢 칩 고르기(노란 테) → 줄의 빈 칩 누르기 · 🎭 역할 읽기 */
+.hp537{display:flex;gap:10px;justify-content:center;max-width:360px;margin:4px auto}
+.hc537{font-size:28px;line-height:1;min-width:70px;min-height:48px;border:3px solid var(--border);border-radius:14px;background:#fff;cursor:pointer;font-family:inherit}
+.hc537.sel{border-color:#FAB005;box-shadow:0 0 0 3px #FFE066}
+.hr537{display:flex;flex-direction:column;gap:5px;max-width:360px;margin:4px auto}
+.hr537 .tr537{font-size:14px;min-height:44px;padding:3px 8px}
+.rb537{display:none;margin:6px auto 0;min-height:44px;padding:6px 18px;border:3px solid var(--primary);border-radius:99px;background:#fff;color:var(--primary);font-size:17px;font-family:'Jua',sans-serif;cursor:pointer}
+.rb537.on{display:inline-block}
+/* 앞 마당 ↔ 뒤 마당(37_2) · 개구리의 말 / 글이 알려 준 것(37_B) — 두 칸 나란히(칸마다 그 줄 낭독 · 판정 0) */
+.fl537{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-width:360px;margin:6px auto}
+.fl537 .fc537{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;border:3px solid var(--border);border-radius:14px;background:#fff;padding:4px 4px 6px;font-family:inherit;cursor:pointer;color:var(--text);line-height:1.25}
+.fl537 .fc537 .nh{font-size:12px;color:var(--subtext)}
+.fl537 .fc537 .nt{font-size:14px}
+.fl537 .fc537 .np{line-height:0;opacity:.3;transition:opacity .35s}
+.fl537 .fc537.on .np{opacity:1}
+.fl537 .fc537.on{border-color:var(--green);background:var(--green-light);animation:fl537 .5s ease-out}
+.fl537 .fc537.say.on{border-color:#ADB5BD;background:#F1F3F5}
+@keyframes fl537{0%{transform:rotateY(90deg)}100%{transform:none}}
+.fl537.done .fc537{box-shadow:0 0 0 3px #FFE066}
+/* 결과 — 이야기 도장 13 */
+.stp537{display:inline-flex;align-items:center;gap:6px;margin:6px auto;padding:4px 14px;border:3px solid var(--primary);border-radius:99px;background:var(--primary-light);color:var(--primary);font-family:'Jua',sans-serif;font-size:18px}
+/* ── 이 칸 소품 — 돌우물 · 바다 · 흙길 · 말풍선 · 동그라미 · 팔 · 그림자 · 화살표 · 「!」 · 「?」 · 손가락 ── */
+.vs .wl537{position:absolute;left:46px;top:12px;width:48px;height:50px;border:6px solid #868E96;border-top:0;border-radius:0 0 14px 14px;background:linear-gradient(#E7F5FF,#C5E3F6);box-sizing:border-box}
+.vs .wl537::before{content:'';position:absolute;left:0;right:0;bottom:0;height:10px;background:#4DABF7;border-radius:0 0 8px 8px}
+.vs .wl537::after{content:'';position:absolute;left:-9px;right:-9px;top:-5px;height:8px;border-radius:50%;background:#A5D8FF;border:2px solid #868E96;box-sizing:border-box}
+.vs .wl537.w{left:14px;width:112px}
+.vs .wl537.r{left:102px;top:24px;width:32px;height:38px;border-width:4px}
+.vs .wl537.far{left:110px;top:38px;width:22px;height:24px;border-width:3px}
+.vs .wl537.far::before,.vs .wl537.r::before{height:6px}
+.vs .sb537 .wl537.mini{position:relative;left:auto;top:auto;width:22px;height:24px;border-width:3px;margin-top:4px}
+.vs .sb537 .wl537.mini::before{height:6px}
+.vs .sb537 .wl537.mini::after{left:-5px;right:-5px;top:-4px;height:6px}
+.vs .se537{position:absolute;left:0;top:30px;width:140px;height:34px;background:linear-gradient(#74C0FC,#1C7ED6);border-radius:4px 4px 0 0}
+.vs .se537.all{top:4px;height:60px}
+.vs .se537.far{top:16px;width:40px;height:46px;border-radius:0 22px 22px 0}
+.vs .pt537{position:absolute;left:0;top:44px;width:140px;height:16px;background:#D9B98C;border-radius:8px;transform:skewX(-18deg)}
+.vs .sb537{position:absolute;left:58px;top:2px;width:78px;height:42px;display:flex;align-items:center;justify-content:center;gap:2px;border:2px solid #868E96;border-radius:14px;background:#fff;box-sizing:border-box}
+.vs .sb537::after{content:'';position:absolute;left:5px;bottom:-7px;width:8px;height:8px;background:#fff;border-left:2px solid #868E96;border-bottom:2px solid #868E96;transform:skewY(-30deg)}
+.vs .sb537 .pr{position:static;font-size:16px}
+.vs .bo537{display:block;width:30px;height:30px;border-radius:50%;background:#FFD43B;border:2px solid #E67700;box-sizing:border-box}
+.vs .bo537.s{width:9px;height:9px}
+.vs .am537{position:absolute;left:0;top:36px;width:58px;height:5px;background:#51CF66;border-radius:3px}
+.v537-tsaysea .am537{background:#A9805B;top:40px}
+.vs .sd537{position:absolute;left:52px;top:14px;width:36px;height:30px;background:rgba(47,158,68,.32);border-radius:45% 45% 20% 20%}
+.vs .up537{position:absolute;left:86px;top:8px;width:4px;height:22px;background:#E8590C;border-radius:2px}
+.vs .up537::before{content:'';position:absolute;left:-5px;top:-7px;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:9px solid #E8590C}
+.vs .ws537{position:absolute;left:52px;top:30px;width:36px;height:3px;background:#E8590C}
+.vs .ws537::before,.vs .ws537::after{content:'';position:absolute;top:-4px;width:3px;height:11px;background:#E8590C}
+.vs .ws537::before{left:0}
+.vs .ws537::after{right:0}
+.vs .bg537{position:absolute;left:92px;top:6px;width:5px;height:14px;background:#E03131;border-radius:3px}
+.vs .bg537::after{content:'';position:absolute;left:0;top:17px;width:5px;height:5px;border-radius:50%;background:#E03131}
+.vs .sb537 .bg537{position:relative;left:auto;top:-3px}
+.vs .qm537{font-size:20px;line-height:1;color:#1C7ED6;font-weight:700;font-family:'Jua',sans-serif}
+.vs .fi537{position:absolute;left:36px;top:22px;width:11px;height:12px;border-left:3px solid #2B8A3E;border-right:3px solid #2B8A3E;box-sizing:border-box}
+/* ── 칸 장면(140×64 .vs) — 537 자리 ── */
+.vs .e537-frog.in{left:61px;top:32px;font-size:18px}
+.vs .e537-frog.sp{left:8px;top:20px;font-size:30px}
+.vs .e537-frog.rim{left:58px;top:0;font-size:20px;transform:rotate(-14deg)}
+.vs .e537-frog.big{left:46px;top:14px;font-size:38px}
+.vs .e537-frog.tail{left:30px;top:28px;font-size:18px}
+.vs .e537-frog.back{left:14px;top:42px;font-size:18px}
+.vs .e537-frog.pd{left:58px;top:16px;font-size:18px}
+.vs .e537-frog.o,.vs .e537-turtle.o{left:50px;top:10px;font-size:40px}
+.vs .e537-turtle.rim{left:84px;top:0;font-size:30px}
+.vs .e537-turtle.mid{left:58px;top:30px;font-size:22px}
+.vs .e537-turtle.sp{left:4px;top:20px;font-size:32px}
+.vs .e537-turtle.lead{left:86px;top:22px;font-size:24px}
+.vs .e537-sea.w1{left:16px;top:14px;font-size:22px}
+.vs .e537-sea.w2{left:60px;top:8px;font-size:22px}
+.vs .e537-sea.w3{left:102px;top:16px;font-size:22px}
+.vs .e537-whale{left:52px;top:14px;font-size:32px}
+.vs .e537-surp{left:96px;top:4px;font-size:20px}
+.v537-fsurp .bg537{left:28px;top:12px}
+.v537-tvisit .ft501{left:98px;top:56px;width:40px}
+.v537-tfrom .ft501{left:40px;top:54px;width:58px}
+.v537-ffollow .ft501{left:50px;top:46px;width:34px}
+.v537-fsaysmall .wl537.far{left:116px;top:44px}
+.v537-fsaysmall .sb537{left:54px;width:56px}
+.v537-fclimb .wl537{top:16px}
+.v537-pfrog .e537-frog{z-index:1}
+.slide{justify-content:safe center} /*537 새 줄*/
+/*PSG537CSS-END*/
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">K-edu 영어 <span class="lv">Lv5 · 옛이야기 #37 · 우물 안 개구리</span></div>
+    <div class="namebox">이름 <span></span> 날짜 <span></span></div>
+  </div>
+
+  <div class="seed">
+    <div class="star">★</div>
+    <div>
+      <div class="label">오늘의 씨앗</div>
+      <div class="main">개구리는 「<b>아주 커!</b>」 라고 말했지만 — 글은 우물이 <b>아주 작았다</b>고 알려 줘요.</div>
+    </div>
+  </div>
+
+  <div class="board">
+    <div class="blabel">우물 안 개구리 — 긴 이야기 한 편 · 먼저 눈으로 읽어요</div>
+    <div class="textrow">
+      <div class="tx"><div class="who">앞 마당 · 1~7번 줄</div><div class="gs"><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-inwell still" data-vs="inwell" style="transform:scale(0.24)"><b class="wl537"></b><i class="pr e537-frog in">🐸</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-smallwell still" data-vs="smallwell" style="transform:scale(0.24)"><b class="wl537"></b><i class="pr e537-frog in">🐸</i><b class="ws537"></b></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-fsaybig still" data-vs="fsaybig" style="transform:scale(0.24)"><i class="pr e537-frog sp">🐸</i><b class="am537"></b><b class="sb537"><b class="bo537"></b></b></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-tvisit still" data-vs="tvisit" style="transform:scale(0.24)"><b class="wl537"></b><b class="ft501"></b><i class="pr e537-turtle rim">🐢</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-tfrom still" data-vs="tfrom" style="transform:scale(0.24)"><b class="se537 far"></b><b class="ft501"></b><i class="pr e537-turtle mid">🐢</i><b class="wl537 r"></b></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-tasks still" data-vs="tasks" style="transform:scale(0.24)"><i class="pr e537-turtle sp">🐢</i><b class="sb537"><b class="wl537 mini"></b><b class="qm537">?</b></b></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-fsayyes still" data-vs="fsayyes" style="transform:scale(0.24)"><b class="wl537"></b><b class="sd537"></b><i class="pr e537-frog in">🐸</i><b class="sb537"><b class="bo537"></b><b class="bg537"></b></b></span></span></span></div><span class="ln"><b>1</b>Once upon a time, a frog was in a well.</span><span class="ln"><b>2</b>The well was very small.</span><span class="ln"><b>3</b>"My home is very big!" said the frog.</span><span class="ln"><b>4</b>One day, a big turtle visited the well.</span><span class="ln"><b>5</b>The turtle was from the sea.</span><span class="ln"><b>6</b>"Is the well big?" asked the turtle.</span><span class="ln"><b>7</b>"Yes! It is very big!" said the frog.</span></div>
+      <div class="tx"><div class="who">뒤 마당 · 8~14번 줄</div><div class="gs"><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-tsaysea still" data-vs="tsaysea" style="transform:scale(0.24)"><i class="pr e537-turtle sp">🐢</i><b class="am537"></b><b class="sb537"><i class="pr e537-sea b1">🌊</i><i class="pr e537-sea b2">🌊</i><i class="pr e537-sea b3">🌊</i></b></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-fsurp still" data-vs="fsurp" style="transform:scale(0.24)"><i class="pr e537-frog big">🐸</i><b class="bg537"></b><i class="pr e537-surp bd">😲</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-fasks still" data-vs="fasks" style="transform:scale(0.24)"><i class="pr e537-frog sp">🐸</i><b class="sb537"><i class="pr e537-sea b2">🌊</i><b class="qm537">?</b></b></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-fclimb still" data-vs="fclimb" style="transform:scale(0.24)"><b class="wl537"></b><i class="pr e537-frog rim">🐸</i><b class="up537"></b></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-ffollow still" data-vs="ffollow" style="transform:scale(0.24)"><b class="pt537"></b><b class="ft501"></b><i class="pr e537-turtle lead">🐢</i><i class="pr e537-frog tail">🐸</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-fsea still" data-vs="fsea" style="transform:scale(0.24)"><b class="se537 all"></b><i class="pr e537-sea w1">🌊</i><i class="pr e537-sea w2">🌊</i><i class="pr e537-sea w3">🌊</i><i class="pr e537-frog back">🐸</i></span></span></span><span class="pk0"><span class="vz" style="width:34px;height:15px"><span class="vs v537-fsaysmall still" data-vs="fsaysmall" style="transform:scale(0.24)"><i class="pr e537-frog sp">🐸</i><b class="fi537"></b><b class="sb537"><b class="bo537 s"></b></b><b class="wl537 far"></b></span></span></span></div><span class="ln"><b>8</b>"The sea is very big," said the turtle.</span><span class="ln"><b>9</b>The frog was very surprised.</span><span class="ln"><b>10</b>"What is the sea?" asked the frog.</span><span class="ln"><b>11</b>The frog climbed out of the well.</span><span class="ln"><b>12</b>He followed the turtle on a path.</span><span class="ln"><b>13</b>The frog saw the big blue sea!</span><span class="ln"><b>14</b>"My well is very small!" said the frog.</span></div>
+    </div>
+  </div>
+
+  <h2 class="q"><span class="n">1</span> 누가 한 말? — 따옴표 줄마다 <b>🐸</b> 또는 <b>🐢</b> 에 ○ <span class="sub">말꼬리를 봐요</span></h2>
+  <div class="wh537"><span class="wr"><b>3</b><span class="wt">"My home is very big!" said the frog.</span><span class="wf"><i>🐸</i><i>🐢</i></span></span><span class="wr"><b>6</b><span class="wt">"Is the well big?" asked the turtle.</span><span class="wf"><i>🐸</i><i>🐢</i></span></span><span class="wr"><b>7</b><span class="wt">"Yes! It is very big!" said the frog.</span><span class="wf"><i>🐸</i><i>🐢</i></span></span><span class="wr"><b>8</b><span class="wt">"The sea is very big," said the turtle.</span><span class="wf"><i>🐸</i><i>🐢</i></span></span><span class="wr"><b>10</b><span class="wt">"What is the sea?" asked the frog.</span><span class="wf"><i>🐸</i><i>🐢</i></span></span><span class="wr"><b>14</b><span class="wt">"My well is very small!" said the frog.</span><span class="wf"><i>🐸</i><i>🐢</i></span></span></div>
+
+  <h2 class="q"><span class="n">2</span> 장면 그림에 <b>1 · 2 · 3 · 4 · 5</b> 번호를 써요 <span class="sub">먼저 일어난 장면부터</span></h2>
+  <div class="sc5w"><span class="si5"><b>㉠</b><span class="pk0"><span class="vz" style="width:70px;height:32px"><span class="vs v537-ffollow still" data-vs="ffollow" style="transform:scale(0.5)"><b class="pt537"></b><b class="ft501"></b><i class="pr e537-turtle lead">🐢</i><i class="pr e537-frog tail">🐸</i></span></span></span><i class="nb"></i></span><span class="si5"><b>㉡</b><span class="pk0"><span class="vz" style="width:70px;height:32px"><span class="vs v537-inwell still" data-vs="inwell" style="transform:scale(0.5)"><b class="wl537"></b><i class="pr e537-frog in">🐸</i></span></span></span><i class="nb"></i></span><span class="si5"><b>㉢</b><span class="pk0"><span class="vz" style="width:70px;height:32px"><span class="vs v537-fsea still" data-vs="fsea" style="transform:scale(0.5)"><b class="se537 all"></b><i class="pr e537-sea w1">🌊</i><i class="pr e537-sea w2">🌊</i><i class="pr e537-sea w3">🌊</i><i class="pr e537-frog back">🐸</i></span></span></span><i class="nb"></i></span><span class="si5"><b>㉣</b><span class="pk0"><span class="vz" style="width:70px;height:32px"><span class="vs v537-fclimb still" data-vs="fclimb" style="transform:scale(0.5)"><b class="wl537"></b><i class="pr e537-frog rim">🐸</i><b class="up537"></b></span></span></span><i class="nb"></i></span><span class="si5"><b>㉤</b><span class="pk0"><span class="vz" style="width:70px;height:32px"><span class="vs v537-tvisit still" data-vs="tvisit" style="transform:scale(0.5)"><b class="wl537"></b><b class="ft501"></b><i class="pr e537-turtle rim">🐢</i></span></span></span><i class="nb"></i></span></div>
+
+  <div class="row2">
+    <div class="feel">
+      <h2 class="q" style="margin-top:0"><span class="n">3</span> 개구리가 한 말 · <b>정말 그랬던 것</b> — 선으로 이어요</h2>
+      <div class="pr537"><div class="pl"><span class="pq"><b>1</b>💬 "My home is very big!"<em class="dt"></em></span><span class="pq"><b>2</b>💬 "My well is very small!"<em class="dt"></em></span></div><div class="pp"><span class="pa"><em class="dt"></em><b>가</b><span class="pk0"><span class="vz" style="width:56px;height:26px"><span class="vs v537-fsea still" data-vs="fsea" style="transform:scale(0.4)"><b class="se537 all"></b><i class="pr e537-sea w1">🌊</i><i class="pr e537-sea w2">🌊</i><i class="pr e537-sea w3">🌊</i><i class="pr e537-frog back">🐸</i></span></span></span></span><span class="pa"><em class="dt"></em><b>나</b>The well was very small.</span></div></div>
+    </div>
+    <div class="mine">
+      <h2 class="q" style="margin-top:0"><span class="n">4</span> 내가 처음 본 <b>아주 큰 것</b> 그리기 <span class="sub">정답 없음</span></h2>
+      <div class="pad"></div>
+      <div class="line">I saw a very big <span></span>!</div>
+      <div class="ex">보기 — sea · mountain · whale · tower</div>
+    </div>
+  </div>
+
+  <div class="recap">★ 처음엔 <b>very big</b> · 끝엔 <b>very small</b> — 바다를 보고 개구리의 말이 바뀌었어요</div>
+
+  <div class="parent">
+    <b>학습 안내</b> · 열네 문장 <b>「우물 안 개구리」</b> 한 편입니다. 우리 속담 이야기예요 — <b>좁은 곳에서 보면 다 커 보인다</b>는 뜻이에요. 글을 <b>먼저 눈으로</b> 읽어요 — 소리는 아이가 원할 때만 들려주세요.
+    개구리가 「<b>크다</b>」 고 말한 것과 글이 「<b>작다</b>」 고 한 것을 아이가 갈라 보게 해 주세요. 받아쓰기 금지 — ④ 는 아이가 고르고 그리는 칸이에요.
+    정답 — ① 3 🐸 · 6 🐢 · 7 🐸 · 8 🐢 · 10 🐸 · 14 🐸 / ② ㉠ 4 · ㉡ 1 · ㉢ 5 · ㉣ 3 · ㉤ 2 / ③ 1-나 · 2-가 / ④ 정답 없음.
+  </div>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
