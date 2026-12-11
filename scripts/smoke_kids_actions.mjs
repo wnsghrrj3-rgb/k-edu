@@ -9,7 +9,7 @@ const THINGS = (await import(pathToFileURL(path.join(root, 'kids/art/things.js')
 let fails = 0; const bad = (m) => { fails++; if (fails < 16) console.log('✗', m); }; const N = 3000; const count = {};
 const FIRST = ['M01', 'M02', 'M03', 'K01', 'K02'];
 const actionsOf = (l) => [].concat(l.action || []);
-const posCount = {}, tgt = {};
+const posCount = {}, tgt = {}, spotCount = {};
 for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons) {
   if (FIRST.includes(lesson.id)) continue;
   for (let seed = 1; seed <= N; seed++) for (const mode of ['kids', 'special']) {
@@ -39,6 +39,12 @@ for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons
           if (!p.sounds || !p.sounds[p.target] || p.choices.some((c) => !p.sounds[c])) bad(`${lesson.id}: 카드의 제 소리가 없다`);
           if (ph.name === 'alone' && !lesson.mix) { const tk = lesson.id + ':' + mode; tgt[tk] = tgt[tk] || {}; tgt[tk][p.target] = (tgt[tk][p.target] || 0) + 1; }
         }
+        if (p.action === 'listen_pick' && src.words && (p.show !== 'picture' || !p.word || !p.art || src.words.find((w) => w.first === p.target).text !== p.word)) bad(`${lesson.id}: 그림 낱말이 답과 맞지 않다 ${JSON.stringify(p)}`);
+        if (p.action === 'find_hidden') {      // 숨은 것 찾기: 넷 · 겹치지 않는 자리 넷(여섯 가운데) · 헷갈리는 짝 · 빛깔 넷
+          if (p.choices.length !== 4 || !p.spots || new Set(p.spots).size !== 4 || p.spots.some((x) => x < 0 || x > 5) || new Set(p.tones).size !== 4) bad(`${lesson.id}: 숨은 모양 자리 ${JSON.stringify(p)}`);
+          const near = (R.CONFUSE[p.target] || []); if (!p.choices.some((c) => near.includes(c))) bad(`${lesson.id}: 숨은 것에 헷갈리는 짝이 없다`);
+          if (ph.name === 'alone' && mode === 'kids' && !lesson.mix) { const sp = p.spots[p.choices.indexOf(p.target)]; spotCount[sp] = (spotCount[sp] || 0) + 1; }
+        }
         if (p.action === 'say_after' && (!p.target || !p.sound)) bad(`${lesson.id}: 따라 말하기 글자 · 소리`);
         if (p.mode === 'meet' && (mode !== 'kids' || !p.letters || p.letters.some((c) => !p.sounds[c]) || p.taps !== 3)) bad(`${lesson.id}: 만나는 걸음`);
         if (p.action === 'put_n' && !(p.pool >= p.n + 2 && p.pool <= Math.max(9, p.n + 2))) bad(`${lesson.id}: 담을 것의 수 ${p.pool}/${p.n}`);
@@ -61,6 +67,7 @@ for (const id of ['K01', 'K02', 'K03']) { const l = SETS.korean.find((x) => x.id
 if (R.meetDone) { if (!R.meetDone({ letters: ['ㅏ', 'ㅓ'], taps: 3 }, { 'ㅏ': 3, 'ㅓ': 3 }) || R.meetDone({ letters: ['ㅏ', 'ㅓ'], taps: 3 }, { 'ㅏ': 5, 'ㅓ': 2 })) bad('만나는 걸음 판정'); }
 // 따라 말하기는 판정에서 빠진다(늘 깨끗): 따라 말하기에서 도움을 받아도 통과는 듣고 고르기로
 { const al = [{ action: 'say_after', help: 3, slips: 2 }, { action: 'say_after', help: 3, slips: 2 }, { action: 'say_after', help: 3, slips: 2 }, { action: 'listen_pick', help: 0, slips: 0 }, { action: 'listen_pick', help: 0, slips: 0 }]; const j = R.judge('kids', al); if (!j.passed || j.of !== 2) bad('따라 말하기 판정 빠짐 ' + JSON.stringify(j)); }
+{ const v = Object.values(spotCount), m = v.reduce((a, b) => a + b, 0) / (v.length || 1); if (v.length && (v.length !== 6 || v.some((x) => Math.abs(x - m) > m * 0.2))) bad('숨은 글자의 판 위 자리가 치우친다 ' + JSON.stringify(spotCount)); }
 // 판정 함수
 if (!R.dragCount(3, 3).done || R.dragCount(3, 2).done) bad('담으며 세기 판정');
 if (!R.pickNumeral({ n: 3 }, 3).ok || R.pickNumeral({ n: 3 }, 4).ok) bad('숫자 고르기 판정');

@@ -2,13 +2,14 @@
 //   왼쪽 위 돌아가기(「그만할까?」) · 오른쪽 위 작은 퍼즐 판 · 왼쪽 아래 단짝 · 오른쪽 아래 다시 듣기 · 끝의 차례(별 → 조각 → 카드 → 단추 둘) · 옆 판
 // 아이 화면에는 글 · 숫자 · ✗ 가 없다. 단짝은 답을 말하지 않는다.
 //   ?id=M01 · ?seed= · ?wait=(초, 확인용) · ?day=(확인용)
-import { createLesson } from '../engine/lesson.js?v=6';
+import { createLesson } from '../engine/lesson.js?v=7';
 import { span } from '../engine/voice.js';
 import { installDefs, KIND, svg } from '../art/defs.js';
 import { buddySvg, setFace, hop, tilt, nod } from '../art/buddy.js';
 import { thingUrl, letterGlyphUrl, cardUrl, digitUrl, binUrl, bellUrl, mouthUrl, speakUrl, MOUTH } from '../art/things.js';
 import { sceneUrl, EDGE } from '../art/scenes.js';
-import { handUrl, basketUrl, basketFrontUrl, HAND_TIP, button, star, piece, sprout, flower as flowerArt, book, rotate } from '../art/ui.js';
+import { handUrl, basketUrl, basketFrontUrl, HAND_TIP, button, star, piece, sprout, flower as flowerArt, book, rotate, WEAR_SLOT, wearOffer, wearBalloon, plank } from '../art/ui.js';
+import { letterGlyph } from '../art/things.js';
 import { boardSvg } from '../art/puzzles.js';
 import { certSvg } from '../art/cert.js';
 import { picnicUrl } from '../art/things.js';
@@ -102,15 +103,31 @@ function begin(mode) {
   document.body.classList.remove('ended'); endL.replaceChildren(); veil.classList.remove('on'); B.classList.remove('back'); face('base');
   const { L, plan } = lessonFor(mode), seed = (q.has('seed') ? +q.get('seed') : (Date.now() % 100000) + 1) + S.round * 7 + (mode === 'side' ? 101 : 0);
   api = createLesson({ host: document.getElementById('host'), lesson: L, lessons: D.bySubject[lesson.subject], mode: 'kids', skin, seed, visit: S.round, plan, on: signal });
-  if (boss) { const mat = el('img', { cls: 'k-picnic', src: picnicUrl(), alt: '', draggable: false }); const st = api.root.querySelector('.kl-stage'); st.insertBefore(mat, st.querySelector('.kl-field')); }      // 고비 판(소풍 바구니): 냇가에 돗자리
+  if (boss && lesson.subject === 'math') { const mat = el('img', { cls: 'k-picnic', src: picnicUrl(), alt: '', draggable: false }); const st = api.root.querySelector('.kl-stage'); st.insertBefore(mat, st.querySelector('.kl-field')); }      // 고비 판(소풍 바구니): 냇가에 돗자리
+  if (boss && lesson.subject === 'korean') makeBridge();      // 고비 판(모음 다리): 아래에 널빤지 여덟 — 혼자 하기 하나를 할 때마다 밝아지고 단짝이 건넌다
   S.round++;
   // 헛누름: 진행기가 물건을 흔들거나(이미 센 것) 맞는 카드를 반짝이면(다른 글자) 단짝이 갸웃한다
   obs = new MutationObserver((ms) => { for (const m of ms) { const c = m.target.classList, was = m.oldValue || ''; if ((c.contains('kl-wiggle') && !was.includes('kl-wiggle')) || (c.contains('kl-flash') && !was.includes('kl-flash'))) { tilt(B); log('slip'); return; } } });
   obs.observe(api.root, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
   replay.classList.toggle('dim', !voice.has());
 }
+// ── 모음 다리(K10): 널빤지 여덟. 혼자 하기의 문제를 하나 끝낼 때마다 널빤지가 밝아지며 그 글자가 새겨지고 작은 단짝이 그 위로 뛴다
+let bridge = null;
+function makeBridge() {
+  const n = (COUNTS.boss && COUNTS.boss.alone) || 8, row = el('div', { cls: 'k-bridge', ariaHidden: 'true' });
+  const planks = Array.from({ length: n }, () => { const p = el('div', { cls: 'k-plank', html: svg(plank(false), 120, 60) }); row.append(p); return p; });
+  const walker = el('div', { cls: 'k-bwalk', html: buddySvg(kind, growth(state) === 'egg' ? 'baby' : growth(state), { wear: state.buddy && state.buddy.wear }) }); row.append(walker);
+  api.root.classList.add('k-bridged'); api.root.querySelector('.kl-stage').append(row); bridge = { planks, walker, k: 0, phase: null, target: null };
+}
+function stepBridge() {
+  if (!bridge || bridge.phase !== 'alone' || bridge.k >= bridge.planks.length) return;
+  const p = bridge.planks[bridge.k++], ch = bridge.target;
+  p.innerHTML = svg(plank(true) + (ch ? `<g transform="translate(37 7) scale(0.5)">${letterGlyph(ch, 'coral', 15)}</g>` : ''), 120, 60); p.classList.add('lit');
+  bridge.walker.style.left = (p.offsetLeft + p.offsetWidth / 2) + 'px'; hop(bridge.walker.firstChild); fx('tap');
+}
 function signal(type, d) {
   log(type, type === 'done' ? { passed: d.passed, steps: d.steps } : d);
+  if (bridge) { if (type === 'phase') bridge.phase = d.name; if (type === 'problem') bridge.target = d.problem && d.problem.target; if (type === 'bead') stepBridge(); }
   if (type === 'phase') {
     caption(d.name);
     if (d.name === 'demo') buddySays((lesson.voice && lesson.voice.demo) || LINES.demo, 'curious');
@@ -163,6 +180,7 @@ async function gather(show) {
       endL.append(card); fx('star'); face('joy'); await sleep(500); talk(stage.can_do); await sleep(TIMES.cert || 3000);
       const b = B.getBoundingClientRect(); card.style.left = (b.left + b.width / 2) + 'px'; card.style.top = (b.top + b.height / 2) + 'px'; card.classList.add('hug'); await sleep(800); card.remove(); hop(B); talk(LINES.cert); await sleep(1200);
     }
+    if (s.t === 'wear') await pickWear();      // 둘째 고비부터: 꾸밈 고르기
     if (s.t === 'sprout') { endL.append(art(sprout(), 120, 120, 'k-sprout')); face('joy'); talk(LINES.sprout); await sleep(TIMES.sproutHold); }
     if (s.t === 'piece') {
       const p = art(piece(), 120, 120, 'k-flypiece'), [cx, cy] = center(); p.style.left = cx + 'px'; p.style.top = cy + 'px'; endL.append(p); fx('pop');
@@ -185,6 +203,22 @@ async function gather(show) {
   onTap(home, () => { clearInterval(idleT); leave(true); });
   let idle = 0; const idleT = setInterval(() => { idle += 1000; if (idle >= TIMES.idleHint) { bounceEl(home); idle = TIMES.idleHint - 3000; } }, 1000);
   window.__k.endMs = Math.round(performance.now() - t0);
+}
+// ── 꾸밈 고르기(40번 11절): 풍선 셋에 꾸밈이 하나씩. 누르면 단짝이 걸쳐 본다 · 초록 동그라미로 정한다. 고르지 않은 것은 다음에 다시 나온다
+async function pickWear() {
+  const owned = (state.buddy && state.buddy.owned) || [], offer = wearOffer(owned); if (!offer.length) return;
+  const wear0 = (state.buddy && state.buddy.wear) || {}, box = el('div', { cls: 'k-wearpick' }); endL.append(box);
+  const big = el('div', { cls: 'k-wearbuddy', html: buddySvg(kind, 'grown', { face: 'joy', wear: wear0 }) }); box.append(big);
+  const ok = disc('ok', '이걸로'); let tried = null;
+  const bs = offer.map((it, i) => { const b = el('button', { type: 'button', cls: 'k-balloon k-wb', ariaLabel: '꾸밈', html: svg(wearBalloon(it, i), 120, 170) }); b.dataset.it = it; b.style.left = [8, 22, 70][i] + '%'; b.style.top = [14, 44, 22][i] + '%'; box.append(b); return b; });
+  face('curious'); talk(LINES.wear);
+  await new Promise((res) => {
+    for (const b of bs) onTap(b, () => { tried = b.dataset.it; bs.forEach((x) => x.classList.toggle('picked', x === b)); big.innerHTML = buddySvg(kind, 'grown', { face: 'joy', wear: { ...wear0, [WEAR_SLOT[tried]]: tried } }); hop(big.firstChild); fx('pop'); if (!ok.isConnected) box.append(el('div', { cls: 'k-pair one' }, [ok])); });
+    onTap(ok, () => { if (tried) res(); });
+  });
+  state.buddy = { ...state.buddy, owned: [...owned, tried], wear: { ...wear0, [WEAR_SLOT[tried]]: tried } }; state = save(state); log('wear', tried);
+  ok.parentNode && ok.parentNode.remove(); bs.forEach((b) => b.classList.add(b.dataset.it === tried ? 'up' : 'gone')); fx('star'); face('cheer'); hop(big.firstChild); B = drawBuddy(); hop(B);
+  await sleep(1600); box.remove();
 }
 const bounceEl = (n) => { n.classList.remove('bnc'); void n.offsetWidth; n.classList.add('bnc'); };
 

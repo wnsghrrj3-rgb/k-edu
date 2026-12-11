@@ -121,6 +121,11 @@ export function problems(lesson, phase, count, rand) {
       const word = lesson.words ? lesson.words.find((w) => w.first === target) || null : null;
       return { ...base, target, choices: letterChoices(target, pool, k, rand, at), sound: lesson.sounds[target], sounds: lesson.sounds, show: word ? 'picture' : 'letter', ...(word ? { word: word.text, art: word.art } : {}) }; });
   }
+  if (lesson.action === 'find_hidden') {      // 숨은 것 찾기(50번 M-12 · K09): 장면 여섯 자리 가운데 넷에 글자 모양, 찾을 것은 문제마다 하나
+    const T = lesson.targets || lesson.letters, pool = lesson.pool || T, ts = turns(shuffle(rand, T), count, rand), at = places(count, 4, rand);
+    return ts.map((target, i) => { const choices = letterChoices(target, pool, 4, rand, at[i]), spots = shuffle(rand, [0, 1, 2, 3, 4, 5]).slice(0, 4), tones = shuffle(rand, [0, 1, 2, 3]);
+      return { ...base, target, choices, spots, tones, sound: lesson.sounds[target], sounds: lesson.sounds }; });
+  }
   if (lesson.action === 'say_after') {      // 따라 말하기(50번 K-3): 판정 없음
     const T = lesson.targets || lesson.letters, ts = turns(shuffle(rand, T), count, rand);
     return ts.map((target) => ({ ...base, target, sound: lesson.sounds[target], show: 'letter' }));
@@ -171,6 +176,11 @@ export function tapCount(n, counted, i) {
 export function listenTap(problem, letter) { return { ok: letter === problem.target }; }
 // 듣고 고르기
 export function listenPick(problem, v) { return { ok: v === problem.target }; }
+// 숨은 것 찾기
+export function findHidden(problem, id, found = []) {      // 찾을 것이 여럿일 수 있다(M33 · 50번 M-12). K09 는 하나(target)
+  const ts = problem.targets || [problem.target]; if (found.includes(id)) return { ok: false, again: true, done: found.length >= ts.length };
+  const ok = ts.includes(id), next = ok ? [...found, id] : found; return { ok, again: false, found: next, done: next.length >= ts.length };
+}
 // 만나는 걸음: 글자마다 taps 번 눌렀으면 끝
 export function meetDone(problem, count) { return problem.letters.every((c) => (count[c] || 0) >= (problem.taps || 3)); }
 // 담으며 세기: 담긴 수 = n 이면 끝(틀릴 길이 없다)
@@ -204,8 +214,9 @@ export function newThings(lessons, mode = 'kids') {
     if (l.range ? l.range[1] > top : oldActs.length === acts.length && Ls.some((c) => oldActs.some((a) => !(pickL[a] || new Set()).has(c)))) now.push('범위');
     if (l.layout && !seen.layout.has(l.layout)) now.push('배치');
     if (l.show_numeral != null && !seen.show.has(!!l.show_numeral)) now.push('표현');
+    if (l.words && l.words.some((w) => w.art) && !seen.show.has('pic')) now.push('표현');      // 그림 낱말이 처음 뜬다(K08)
     out.push({ id: l.id, declared: l.new, found: out.length ? now : [] });      // 과목의 첫 차시는 모든 것이 처음이다(시작)
-    acts.forEach((a) => seen.action.add(a)); if (l.choices_all) seen.show.add('c' + l.choices_all); if (mat) seen.material.add(mat); if (l.layout) seen.layout.add(l.layout); if (l.show_numeral != null) seen.show.add(!!l.show_numeral);
+    acts.forEach((a) => seen.action.add(a)); if (l.choices_all) seen.show.add('c' + l.choices_all); if (mat) seen.material.add(mat); if (l.layout) seen.layout.add(l.layout); if (l.show_numeral != null) seen.show.add(!!l.show_numeral); if (l.words && l.words.some((w) => w.art)) seen.show.add('pic');
     if (l.range) top = Math.max(top, l.range[1]); (l.letters || []).forEach((c) => seen.letters.add(c)); acts.forEach((a) => { pickL[a] = pickL[a] || new Set(); Ls.forEach((c) => pickL[a].add(c)); });
   }
   return out;

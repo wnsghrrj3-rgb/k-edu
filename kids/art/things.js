@@ -37,8 +37,35 @@ export const THINGS = {
   car: sh + `<path d="M12 78C12 64 18 60 28 58L40 36C44 30 50 28 58 28H76C86 28 92 32 96 40L102 58C110 60 112 66 112 78V88C112 92 110 94 106 94H18C14 94 12 92 12 88Z" fill="url(#k-red)"/><path d="M12 78C12 64 18 60 28 58L40 36C44 30 50 28 58 28H76C86 28 92 32 96 40L102 58C110 60 112 66 112 78V88C112 92 110 94 106 94H18C14 94 12 92 12 88Z" fill="url(#k-shade)"/><path d="M44 40C46 36 50 34 56 34H62V56H36Z" fill="#D6F0FF"/><path d="M68 34H76C82 34 86 36 88 42L92 56H68Z" fill="#D6F0FF"/><rect x="16" y="68" width="14" height="9" rx="4.5" fill="#FFE98A"/><circle cx="36" cy="94" r="14" fill="${INK}"/><circle cx="36" cy="94" r="6" fill="#DAD6EC"/><circle cx="88" cy="94" r="14" fill="${INK}"/><circle cx="88" cy="94" r="6" fill="#DAD6EC"/><path d="M22 62H50" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/>` + shine(54, 38, 4, 2, 0, 0.8),
   umbrella: sh + `<path d="M60 20V92C60 104 76 104 76 92" fill="none" stroke="#8A5A3C" stroke-width="6" stroke-linecap="round"/><path d="M10 64C12 34 34 16 60 16C86 16 108 34 110 64C102 54 92 54 85 64C78 54 68 54 60 64C52 54 42 54 35 64C28 54 18 54 10 64Z" fill="url(#k-grape)"/><path d="M60 16C48 28 38 44 35 64C42 54 52 54 60 64Z" fill="#FFCB4F"/><path d="M60 16C72 28 82 44 85 64C78 54 68 54 60 64Z" fill="#FF9DBD"/><path d="M10 64C12 34 34 16 60 16C86 16 108 34 110 64C102 54 92 54 85 64C78 54 68 54 60 64C52 54 42 54 35 64C28 54 18 54 10 64Z" fill="url(#k-shade)"/><ellipse cx="34" cy="36" rx="12" ry="5" transform="rotate(-38 34 36)" fill="#fff" opacity=".45"/>`,
   star: sh + `<path d="M60 12C64 12 66 14 68 18L77 38L99 41C108 42 110 50 104 56L88 71L92 93C93 101 86 106 79 102L60 92L41 102C34 106 27 101 28 93L32 71L16 56C10 50 12 42 21 41L43 38L52 18C54 14 56 12 60 12Z" fill="url(#k-gold)"/><path d="M60 12C64 12 66 14 68 18L77 38L99 41C108 42 110 50 104 56L88 71L92 93C93 101 86 106 79 102L60 92L41 102C34 106 27 101 28 93L32 71L16 56C10 50 12 42 21 41L43 38L52 18C54 14 56 12 60 12Z" fill="url(#k-shade)"/><circle cx="50" cy="56" r="4" fill="${INK}"/><circle cx="70" cy="56" r="4" fill="${INK}"/><path d="M52 66Q60 74 68 66" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="42" cy="66" rx="6" ry="4" fill="#FF8FA3" opacity=".6"/><ellipse cx="78" cy="66" rx="6" ry="4" fill="#FF8FA3" opacity=".6"/><ellipse cx="46" cy="34" rx="5" ry="10" transform="rotate(28 46 34)" fill="#fff" opacity=".5"/>`,
+  // ── K08 그림 낱말(첫소리): 아기 · 어항 · 오이 · 우유 · 이
+  baby: sh + `<path d="M24 108C24 84 40 74 60 74C80 74 96 84 96 108Z" fill="url(#k-skyball)"/><path d="M24 108C24 84 40 74 60 74C80 74 96 84 96 108Z" fill="url(#k-shade)"/>`
+    + `<path d="M44 80Q60 92 76 80" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>`
+    + `<circle cx="60" cy="50" r="32" fill="#FFE2CC"/><circle cx="60" cy="50" r="32" fill="url(#k-shade)" opacity=".6"/>`
+    + `<circle cx="28" cy="52" r="7" fill="#FFD3B8"/><circle cx="92" cy="52" r="7" fill="#FFD3B8"/>`
+    + `<path d="M50 20C52 12 62 12 64 18C66 12 74 14 72 22" fill="none" stroke="#B07A4F" stroke-width="4" stroke-linecap="round"/>`
+    + `<path d="M44 50Q48 46 52 50M68 50Q72 46 76 50" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`
+    + `<ellipse cx="42" cy="60" rx="6" ry="3.6" fill="#FF8FA3" opacity=".6"/><ellipse cx="78" cy="60" rx="6" ry="3.6" fill="#FF8FA3" opacity=".6"/>`
+    + `<circle cx="60" cy="66" r="7" fill="url(#k-coral)"/><circle cx="60" cy="66" r="3.4" fill="#fff" opacity=".8"/>` + shine(46, 34, 10, 5, -30, 0.55),
+  fishbowl: sh + `<path d="M30 30H90" stroke="#9FD8F2" stroke-width="6" stroke-linecap="round"/>`
+    + `<path d="M34 30C14 44 12 82 30 98C40 106 80 106 90 98C108 82 106 44 86 30Z" fill="#E6F6FF" opacity=".9"/>`
+    + `<path d="M22 58C34 54 46 62 60 58C74 54 86 62 98 58C100 70 98 86 90 98C80 106 40 106 30 98C22 86 20 70 22 58Z" fill="url(#k-water)"/><path d="M22 58C34 54 46 62 60 58C74 54 86 62 98 58C100 70 98 86 90 98C80 106 40 106 30 98C22 86 20 70 22 58Z" fill="url(#k-shade)"/>`
+    + `<path d="M50 78C58 64 78 64 86 78C78 92 58 92 50 78Z" fill="url(#k-coral)"/><path d="M52 78L40 68C42 76 42 80 40 88Z" fill="#F2836F"/>` + eye(76, 75, 3.4)
+    + `<circle cx="44" cy="52" r="3" fill="#fff" opacity=".8"/><circle cx="50" cy="44" r="2.2" fill="#fff" opacity=".8"/>`
+    + `<path d="M34 30C14 44 12 82 30 98C40 106 80 106 90 98C108 82 106 44 86 30" fill="none" stroke="#9FD8F2" stroke-width="4"/>` + shine(28, 64, 6, 16, 10, 0.7),
+  cucumber: sh + `<path d="M22 86C14 76 18 66 30 62C50 54 74 38 88 26C96 20 106 26 102 36C94 54 70 80 46 92C36 96 28 94 22 86Z" fill="url(#k-leaf)"/>`
+    + `<path d="M22 86C14 76 18 66 30 62C50 54 74 38 88 26C96 20 106 26 102 36C94 54 70 80 46 92C36 96 28 94 22 86Z" fill="url(#k-shade)"/>`
+    + `<g fill="#2F8F4E" opacity=".55"><circle cx="40" cy="70" r="2.6"/><circle cx="54" cy="64" r="2.6"/><circle cx="66" cy="54" r="2.6"/><circle cx="78" cy="46" r="2.6"/><circle cx="48" cy="80" r="2.6"/><circle cx="62" cy="72" r="2.6"/><circle cx="76" cy="60" r="2.6"/><circle cx="88" cy="40" r="2.6"/></g>`
+    + `<path d="M96 26C100 18 106 16 110 18" fill="none" stroke="#86542F" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="80" r="5" fill="#FFE27A"/>` + shine(52, 60, 20, 4, -32, 0.5),
+  milk: sh + `<path d="M36 40L44 22H76L84 40Z" fill="#DDEFFF"/><path d="M44 22L52 12H68L76 22Z" fill="url(#k-skyball)"/>`
+    + `<rect x="36" y="40" width="48" height="66" rx="6" fill="url(#k-white)"/><rect x="36" y="40" width="48" height="66" rx="6" fill="url(#k-shade)"/>`
+    + `<rect x="36" y="60" width="48" height="28" fill="url(#k-skyball)"/><path d="M48 74C52 66 60 66 62 72C64 66 72 66 72 74C72 80 62 84 60 84C58 84 48 80 48 74Z" fill="#fff"/>`
+    + `<path d="M84 40L92 30V96L84 106Z" fill="#C9E2F5"/>` + shine(44, 50, 4, 8, 0, 0.8),
+  tooth: sh + `<path d="M28 34C28 18 44 14 60 22C76 14 92 18 92 34C92 54 86 66 84 84C82 100 74 106 70 96C66 86 64 76 60 76C56 76 54 86 50 96C46 106 38 100 36 84C34 66 28 54 28 34Z" fill="url(#k-white)"/>`
+    + `<path d="M28 34C28 18 44 14 60 22C76 14 92 18 92 34C92 54 86 66 84 84C82 100 74 106 70 96C66 86 64 76 60 76C56 76 54 86 50 96C46 106 38 100 36 84C34 66 28 54 28 34Z" fill="url(#k-shade)"/>`
+    + `<path d="M28 34C28 18 44 14 60 22C76 14 92 18 92 34C92 54 86 66 84 84C82 100 74 106 70 96C66 86 64 76 60 76C56 76 54 86 50 96C46 106 38 100 36 84C34 66 28 54 28 34Z" fill="none" stroke="#C9D6E6" stroke-width="3"/>`
+    + eye(48, 46, 4) + eye(72, 46, 4) + `<path d="M52 58Q60 64 68 58" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><ellipse cx="40" cy="56" rx="5" ry="3" fill="#FF8FA3" opacity=".6"/><ellipse cx="80" cy="56" rx="5" ry="3" fill="#FF8FA3" opacity=".6"/>` + shine(40, 28, 9, 5, -30, 0.8),
 };
-export const NAMES_KO = { fish: '물고기', duck: '오리', shell: '조개', acorn: '도토리', pinecone: '솔방울', apple: '사과', banana: '바나나', butterfly: '나비', flower: '꽃', car: '차', umbrella: '우산', star: '별' };
+export const NAMES_KO = { baby: '아기', fishbowl: '어항', cucumber: '오이', milk: '우유', tooth: '이', fish: '물고기', duck: '오리', shell: '조개', acorn: '도토리', pinecone: '솔방울', apple: '사과', banana: '바나나', butterfly: '나비', flower: '꽃', car: '차', umbrella: '우산', star: '별' };
 
 export const thing = (name) => THINGS[name] || THINGS.star;
 export const thingSvg = (name, o = {}) => svg(thing(name), 120, 120, o);
@@ -63,6 +90,19 @@ export function letterGlyph(ch, tone = 'coral', w = 15) {
     + `<path d="${P}" fill="none" stroke="${m}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
     + `<path d="${s.map(([a, b, c, e]) => (a === c ? `M${a - w * 0.18} ${b + 2}L${c - w * 0.18} ${e - w * 0.5}` : `M${a + 2} ${b - w * 0.2}L${c - w * 0.4} ${e - w * 0.2}`)).join('')}" fill="none" stroke="${l}" stroke-width="${w * 0.26}" stroke-linecap="round" opacity=".9"/>`;
 }
+// 숨은 글자 모양(120×120, K09): 글자의 획이 놀이 기구의 봉. 빛깔은 문제마다 섞여 답을 알려 주지 않는다
+export function hidden(ch, tone = 'coral') {
+  const s = VOWEL[ch]; if (!s) return ''; const [m, d, l] = TONE[tone] || TONE.coral, w = 13;
+  const P = s.map(([a, b, c, e]) => `M${a + 15} ${b}L${c + 15} ${e}`).join('');
+  const ends = s.flatMap(([a, b, c, e]) => [[a + 15, b], [c + 15, e]]);
+  return shadow(60, 108, 40, 5, 0.14) + `<ellipse cx="60" cy="106" rx="38" ry="7" fill="url(#k-sand)"/><ellipse cx="60" cy="106" rx="38" ry="7" fill="url(#k-shade)"/>` + `<path d="${P}" transform="translate(0 3)" fill="none" stroke="${INK}" stroke-width="${w + 5}" stroke-linecap="round" opacity=".18"/>`
+    + `<path d="${P}" fill="none" stroke="${d}" stroke-width="${w + 4}" stroke-linecap="round"/><path d="${P}" fill="none" stroke="${m}" stroke-width="${w}" stroke-linecap="round"/>`
+    + `<path d="${P}" transform="translate(-2.5 -2.5)" fill="none" stroke="${l}" stroke-width="${w * 0.28}" stroke-linecap="round" opacity=".9"/>`
+    + ends.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" opacity=".85"/><circle cx="${x}" cy="${y}" r="2.4" fill="${d}"/>`).join('');
+}
+const hcache = {};
+export const hiddenUrl = (ch, tone = 'coral') => hcache[ch + tone] || (hcache[ch + tone] = url(svg(hidden(ch, tone), 120, 120, { defs: true })));
+export const HIDE_TONES = ['coral', 'mint', 'grape', 'sun'];
 // 카드 한 장(90×120): 크림색 종이, 아래 그늘, 바닥 그림자
 export function letterCard(ch, tone = 'coral') {
   return `<ellipse cx="45" cy="116" rx="36" ry="4" fill="${INK}" opacity=".12"/><rect x="4" y="4" width="82" height="108" rx="16" fill="url(#k-cream)"/><rect x="4" y="4" width="82" height="108" rx="16" fill="url(#k-shade)" opacity=".6"/>`

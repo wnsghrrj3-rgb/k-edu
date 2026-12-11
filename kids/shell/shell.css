@@ -219,3 +219,29 @@ body.book { --edge-top: #FFE9D6; --edge-bottom: #FFE9D6; }
 .k-isle .k-veilcloud { position: absolute; left: -6%; right: -6%; bottom: 4%; height: 70%; pointer-events: none; animation: k-drift 9s ease-in-out infinite alternate; }
 .k-isle .k-veilcloud svg { width: 100%; height: 100%; display: block; }
 @keyframes k-drift { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+
+/* 모음 다리(K10): 아래 널빤지 여덟과 건너는 작은 단짝 */
+.kl.k-bridged .kl-hide { height: 58%; }
+.kl-stage .k-bridge { position: absolute; left: 14%; right: 12%; bottom: 1.5%; height: 8.5%; display: flex; gap: 0.6%; z-index: 3; pointer-events: none; }
+.k-plank { flex: 1; height: 100%; } .k-plank svg { width: 100%; height: 100%; display: block; }
+.k-plank.lit { animation: k-pop 0.45s ease; }
+.k-bwalk { position: absolute; left: -4%; bottom: 55%; width: 7%; aspect-ratio: 1; translate: -50% 0; transition: left 0.7s cubic-bezier(0.4, 0, 0.3, 1); }
+.k-bwalk svg { width: 100%; height: 100%; overflow: visible; }
+/* 꾸밈 고르기: 가운데 큰 단짝, 둘레에 풍선 셋 */
+.k-wearpick { position: fixed; inset: 0; z-index: 30; }
+.k-wearbuddy { position: absolute; left: 50%; top: 46%; width: min(34vh, 30vw); aspect-ratio: 200 / 220; translate: -50% -50%; }
+.k-wearbuddy svg { width: 100%; height: 100%; overflow: visible; }
+.k-balloon.k-wb { position: absolute; width: min(18vh, 15vw); aspect-ratio: 120 / 170; padding: 0; border: 0; background: none; cursor: pointer; }
+.k-balloon.k-wb svg { width: 100%; height: 100%; }
+/* 옷장(내 마당에서 단짝을 꾹): 자리마다 하나 */
+.k-wardrobe { position: fixed; inset: 0; z-index: 40; background: rgba(59, 51, 85, 0.35); display: flex; align-items: center; justify-content: center; gap: 4vw; animation: k-wfade 0.35s ease both; }
+@keyframes k-wfade { from { opacity: 0; } }
+.k-wardrobe .k-wbuddy { width: min(40vh, 32vw); aspect-ratio: 200 / 220; } .k-wardrobe .k-wbuddy svg { width: 100%; height: 100%; overflow: visible; }
+.k-wardrobe .k-witems { display: flex; flex-wrap: wrap; max-width: calc(3 * min(16vh, 12vw) + 10vh); gap: 2vh; padding: 3vh; border-radius: 4vh; background: rgba(255, 252, 245, 0.95); box-shadow: 0 2vh 4vh rgba(59, 51, 85, 0.25); }
+.k-witem { width: min(16vh, 12vw); aspect-ratio: 1; padding: 0; border: 0; border-radius: 2.4vh; background: #f4eee2; cursor: pointer; } .k-witem svg { width: 100%; height: 100%; }
+.k-witem.on { background: #fff3c4; box-shadow: 0 0 0 0.6vh #f2c14e; }
+.k-wardrobe .k-pair { bottom: 5vh; }
+.kl.k-bridged .kl-listen { top: 42%; height: 38%; }
+.kl.k-bridged .kl-pick.kl-withpic { top: 23%; height: 62%; }
+.kl.k-bridged .kl-hide { top: 29%; height: 57%; }
+.k-wearpick ~ .k-stars, .k-stars:has(~ .k-wearpick) { opacity: 0; transition: opacity 0.4s ease; }

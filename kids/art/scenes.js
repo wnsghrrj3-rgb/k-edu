@@ -51,6 +51,23 @@ function bridge() {
 }
 const pot = (x, y, col) => `<g transform="translate(${x} ${y})">${shadow(0, 6, 46, 7, 0.14)}${bloom(-18, -56, col)}${bloom(4, -66, '#B9A6F5')}${bloom(22, -54, col)}<path d="M-34 -50C-20 -70 20 -70 34 -50Z" fill="url(#k-leaf)"/><path d="M-36 -52H36L28 4H-28Z" fill="url(#k-coral)"/><path d="M-36 -52H36L28 4H-28Z" fill="url(#k-shade)"/><rect x="-40" y="-58" width="80" height="14" rx="7" fill="#FF9A8B"/>${shine(-20, -30, 5, 14, 8, 0.4)}</g>`;
 
+// ── 놀이터 판(1000×560, K09 숨은 글자 찾기): 미끄럼틀 · 그네 · 모래밭 · 나무. 글자 모양 놀이 기구는 그 위에 따로 얹힌다(자리는 아래 반 여섯 곳)
+export function playground() {
+  return `<rect width="1000" height="560" rx="36" fill="url(#k-sky)"/>${cloud(120, 40, 0.7)}${cloud(640, 60, 0.6, 'k-cloud c2', 0.85)}
+  <path d="M0 230C160 196 320 206 500 224C680 242 840 200 1000 214V560H0Z" fill="url(#k-hill)"/>
+  <path d="M0 270C200 250 400 258 600 268C780 276 900 256 1000 262V560H0Z" fill="url(#k-grass)"/>
+  ${tree(70, 268, 0.9)}${tree(930, 262, 0.95)}${bush(250, 270, 0.7)}${bush(760, 268, 0.6)}
+  <ellipse cx="500" cy="452" rx="420" ry="88" fill="url(#k-sand)"/><ellipse cx="500" cy="452" rx="420" ry="88" fill="url(#k-shade)" opacity=".35"/>
+  <g transform="translate(140 300)">${shadow(60, 6, 80, 8, 0.12)}<path d="M0 0L10 -110H30L20 0Z" fill="url(#k-wood)"/><path d="M14 -100H40M12 -76H38M10 -52H36M8 -28H34" stroke="#B07A4F" stroke-width="6" stroke-linecap="round"/>
+    <path d="M30 -112C70 -112 90 -60 150 -10L160 2H138C96 -40 74 -90 30 -92Z" fill="url(#k-coral)"/><path d="M30 -112C70 -112 90 -60 150 -10L160 2H138C96 -40 74 -90 30 -92Z" fill="url(#k-shade)"/>${shine(64, -96, 22, 5, 30, 0.5)}</g>
+  <g transform="translate(800 300)">${shadow(0, 6, 90, 8, 0.12)}<path d="M-80 0L-60 -130M80 0L60 -130M-70 -128H70" fill="none" stroke="url(#k-grape)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M-30 -126V-40M10 -126V-40" stroke="#9A8CD8" stroke-width="3"/><rect x="-40" y="-44" width="60" height="12" rx="6" fill="url(#k-gold)"/>${shine(-56, -110, 4, 14, 10, 0.45)}</g>
+  ${bloom(330, 290, '#FF9DBD')}${bloom(360, 300, '#FFD25E')}${bloom(640, 296, '#A890F5')}${pebble(220, 520, 22, 9, 0.8)}${pebble(800, 528, 26, 10, 0.8)}
+  <rect x="6" y="6" width="988" height="548" rx="32" fill="none" stroke="#fff" stroke-width="10" opacity=".8"/>`;
+}
+export const playgroundUrl = () => cache.pg || (cache.pg = url(svg(playground(), 1000, 560, { defs: true })));
+// 숨은 글자 모양의 자리(판 안의 % · 가운데 x · 바닥 y)
+export const HIDE_SPOTS = [[17, 62], [38, 58], [60, 58], [82, 62], [28, 92], [72, 92]];
 export const SCENES = { brook, bridge };
 export const scene = (name) => (SCENES[name] || brook)();
 export const sceneSvg = (name, o = {}) => svg(scene(name), 1600, 900, o);

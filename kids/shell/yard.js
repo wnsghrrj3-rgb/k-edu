@@ -3,7 +3,7 @@
 // 이 화면에는 글자가 없다(「가」 · 「3」 · 「A」 바위는 그림).
 import { installDefs, KINDS, svg } from '../art/defs.js';
 import { buddySvg, setFace, hop, tilt, nod, FACE_NAMES } from '../art/buddy.js';
-import { island, button, flower as flowerArt, book, hand, rotate } from '../art/ui.js';
+import { island, button, flower as flowerArt, book, hand, rotate, WEAR, WEAR_SLOT } from '../art/ui.js';
 import { placeUrl, balloonSvg } from '../art/places.js';
 import { cloud } from '../art/scenes.js';
 import { TIMES, el, sleep, q, onTap, onHold, wiggle, fx, audioUnlock, loadData, today, go, noMenus, rotateGuard } from './kit.js';
@@ -110,7 +110,18 @@ function yardScreen() {
   const bd = el('button', { type: 'button', cls: 'k-ybuddy', ariaLabel: name, html: buddySvg(k, stage, { all: true, wear: state.buddy.wear }) }); at(bd, 4, 58, 15);
   const B = bd.firstChild; let taps = 0;
   if (stage === 'egg') B.classList.add('crackle');
-  onTap(bd, () => { taps++; hop(B); if (taps >= 3) setFace(B, FACE_NAMES[1 + (taps % 4)]); say(line('helloBuddy', name)); });
+  onTap(bd, () => { taps++; hop(bd.firstChild); if (taps >= 3) setFace(bd.firstChild, FACE_NAMES[1 + (taps % 4)]); say(line('helloBuddy', name)); });
+  // 옷장(40번 11절): 받은 꾸밈이 있으면 단짝을 꾹 눌러 갈아입힌다. 자리마다 하나 — 누르면 걸치고 · 걸친 것을 누르면 벗는다
+  if (stage === 'grown' && (state.buddy.owned || []).length) onHold(bd, TIMES.adultHold, () => {
+    if (document.querySelector('.k-wardrobe')) return; let w = { head: null, neck: null, back: null, ...(state.buddy.wear || {}) };
+    const big = el('div', { cls: 'k-wbuddy', html: buddySvg(k, 'grown', { face: 'joy', wear: w }) }), items = el('div', { cls: 'k-witems' }), ok = el('button', { type: 'button', cls: 'k-btn k-ok', ariaLabel: '다 했어', html: svg(button('ok'), 100, 100) });
+    const box = el('div', { cls: 'k-wardrobe' }, [big, items, el('div', { cls: 'k-pair one' }, [ok])]); document.body.append(box); fx('pop');
+    const draw = () => { big.innerHTML = buddySvg(k, 'grown', { face: 'joy', wear: w }); items.querySelectorAll('.k-witem').forEach((b) => b.classList.toggle('on', w[WEAR_SLOT[b.dataset.it]] === b.dataset.it)); };
+    for (const it of state.buddy.owned) { const b = el('button', { type: 'button', cls: 'k-witem', ariaLabel: '꾸밈', html: svg(WEAR[it](), 120, 120) }); b.dataset.it = it; items.append(b);
+      onTap(b, () => { const sl = WEAR_SLOT[it]; w = { ...w, [sl]: w[sl] === it ? null : it }; draw(); hop(big.firstChild); fx('tap'); }); }
+    draw();
+    onTap(ok, () => { state.buddy = { ...state.buddy, wear: w }; save(state); box.remove(); bd.innerHTML = buddySvg(k, stage, { all: true, wear: w }); hop(bd.firstChild); fx('right'); });
+  });
   // 도감 책: 새 카드가 있으면 반짝
   const bk = el('button', { type: 'button', cls: 'k-ybook' + ((state.cards.length > ((state.seen && state.seen.cards) || 0)) ? ' new' : ''), ariaLabel: '도감', html: svg(book(), 120, 120) }); at(bk, 84, 66, 11);
   onTap(bk, () => { fx('tap'); go('book/'); });

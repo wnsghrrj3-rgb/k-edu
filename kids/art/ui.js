@@ -118,6 +118,24 @@ export const WEAR = {
     + `<path d="M24 58Q60 74 96 58V54Q96 36 76 36H44Q24 36 24 54Z" fill="#F2A52E"/><rect x="38" y="72" width="44" height="24" rx="10" fill="#FFD46A"/><circle cx="60" cy="64" r="6" fill="url(#k-coral)"/>${shine(40, 48, 9, 4, -20, 0.6)}`,
 };
 
+// 꾸밈의 자리와 고를 차례(40번 11절: 자리마다 일곱까지 늘린다 — 지금은 자리마다 하나)
+export const WEAR_SLOT = { hat: 'head', scarf: 'neck', bag: 'back' };
+export const WEAR_ORDER = { head: ['hat'], neck: ['scarf'], back: ['bag'] };
+export const wearOffer = (owned = []) => ['head', 'neck', 'back'].map((s) => WEAR_ORDER[s].find((it) => !owned.includes(it))).filter(Boolean);
+// 꾸밈 풍선(120×170): 맑은 풍선 속에 꾸밈 하나가 떠 있다
+const WB = ['url(#k-skyball)', 'url(#k-pink)', 'url(#k-mint)'];
+export function wearBalloon(item, i = 0) {
+  const f = WB[i % WB.length];
+  return `${shadow(60, 166, 16, 2.5, 0.12)}<path d="M60 120C58 136 66 150 60 166" fill="none" stroke="#A69DC2" stroke-width="2.5"/><path d="M54 114L66 114L62 106H58Z" fill="${f}"/>`
+    + `<ellipse cx="60" cy="60" rx="52" ry="56" fill="${f}" opacity=".55"/><ellipse cx="60" cy="60" rx="52" ry="56" fill="url(#k-shade)" opacity=".35"/>`
+    + `<g transform="translate(18 16) scale(0.7)">${(WEAR[item] || WEAR.hat)()}</g><ellipse cx="60" cy="60" rx="52" ry="56" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>${shine(36, 30, 10, 18, 24, 0.7)}`;
+}
+// 다리 널빤지(120×60, K10 모음 다리): 건너면 밝아지고 그 글자가 새겨진다
+export function plank(lit = false) {
+  return `${shadow(60, 56, 54, 4, 0.14)}<rect x="6" y="10" width="108" height="42" rx="10" fill="url(#k-plank)"/><rect x="6" y="10" width="108" height="42" rx="10" fill="url(#k-shade)"/>`
+    + `<path d="M14 24H70M40 40H104" stroke="#C98A4E" stroke-width="2.5" stroke-linecap="round" opacity=".55"/><circle cx="16" cy="31" r="3" fill="#8E5B33"/><circle cx="104" cy="31" r="3" fill="#8E5B33"/>`
+    + (lit ? `<rect x="6" y="10" width="108" height="42" rx="10" fill="#FFE9A8" opacity=".55"/><rect x="6" y="10" width="108" height="42" rx="10" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/>` : '') + shine(34, 18, 18, 3, -4, 0.55);
+}
 // 그림 주소(진행기에 준다)
 const cache = {};
 export const uiUrl = (key, inner, w, h) => cache[key] || (cache[key] = url(svg(inner, w, h, { defs: true })));

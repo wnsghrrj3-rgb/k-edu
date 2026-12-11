@@ -126,3 +126,19 @@
 .kl-speak.kl-pressed { transform: scale(0.9); }
 .kl-speak:focus-visible { box-shadow: 0 0 0 calc(var(--kl-u) * 0.6) #f2c14e; }
 .kl-flyer .kl-dots { display: none; }
+
+/* 숨은 것 찾기: 놀이터 판 위 여섯 자리 가운데 넷에 글자 모양 놀이 기구. 위 가운데 빈 동그라미 */
+.kl-hide { top: 30%; height: 66%; display: flex; justify-content: center; }
+.kl-board { position: relative; height: 100%; aspect-ratio: 1000 / 560; }
+.kl-board > img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.kl-found { position: absolute; left: 50%; top: 3%; translate: -50% 0; display: flex; gap: calc(var(--kl-u) * 1); }
+.kl-found b { width: calc(var(--kl-u) * 4.2); aspect-ratio: 1; border-radius: 50%; background: rgba(255, 255, 255, 0.75); box-shadow: inset 0 -2px 4px rgba(90, 60, 30, 0.25); transition: background 0.3s ease, transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.kl-found b.on { background: radial-gradient(circle at 36% 30%, #ffe9a8 0, #f4b740 70%, #c98a1e 100%); transform: scale(1.18); }
+.kl-shape { position: absolute; width: 17%; aspect-ratio: 1; translate: -50% -88%; padding: 0; border: 0; background: none; cursor: pointer; outline: none; animation: kl-in 0.5s ease backwards; border-radius: 30%; }
+.kl-shape img { width: 100%; height: 100%; pointer-events: none; }
+.kl-shape.kl-wiggle { animation: kl-wiggle 0.42s ease; }
+.kl-shape.kl-hop { animation: kl-hop 0.5s ease; }
+.kl-shape.kl-bright, .kl-shape.kl-counted { filter: drop-shadow(0 0 calc(var(--kl-u) * 1.6) rgba(255, 224, 140, 0.98)); }
+.kl-shape.kl-away { opacity: 0.25; pointer-events: none; transition: opacity 0.5s ease; }
+.kl-shape:focus-visible { box-shadow: 0 0 0 calc(var(--kl-u) * 0.5) #f2c14e; }
+.kl-hidecard { animation: none; }

@@ -5,7 +5,7 @@
 import { listenPick } from '../rules.js';
 
 export function mount(ctx, problem) {
-  const { field, T } = ctx; let over = false, wrong = 0, talking = false, finish;
+  const { field, T } = ctx; let over = false, wrong = 0, wseq = 0, finish;      // 틀린 뒤 소리를 내는 동안에도 누름은 그대로 받는다
   const done = new Promise((res) => { finish = res; });
   field.className = 'kl-field kl-listen kl-pick' + (problem.choices.length > 2 ? ' kl-three' : '') + (problem.show === 'picture' ? ' kl-withpic' : ''); field.replaceChildren();
   let pic = null;
@@ -18,13 +18,13 @@ export function mount(ctx, problem) {
   const target = cards.find((c) => c.dataset.ch === problem.target);
   const ask = () => (problem.show === 'picture' ? problem.word : problem.sound);      // 그림 낱말이면 낱말을 읽는다(「아기」)
   async function press(el, by) {
-    if (over || talking) return;
+    if (over) return;
     if (!listenPick(problem, el.dataset.ch).ok) {
       el.classList.remove('kl-wiggle'); void el.offsetWidth; el.classList.add('kl-wiggle');
       if (by === 'child') { ctx.slip('other'); wrong++; }
       if (wrong >= 2) target.classList.add('kl-bright');
-      talking = true; ctx.busy(true); const own = (problem.sounds || {})[el.dataset.ch] || ''; await ctx.sleep(ctx.say(own || el.dataset.ch) + 500);      // 누른 카드가 제 소리를 낸다
-      await ctx.sleep(ctx.say(ask())); talking = false; ctx.busy(false); return;
+      const my = ++wseq; const own = (problem.sounds || {})[el.dataset.ch] || ''; await ctx.sleep(ctx.say(own || el.dataset.ch) + 500); if (over || my !== wseq) return;      // 누른 카드가 제 소리를 낸다
+      ctx.say(ask()); return;
     }
     over = true; if (by === 'child') ctx.progress(); ctx.busy(true);
     target.classList.add('kl-counted', 'kl-hop'); ctx.fx('tap'); if (pic) pic.classList.add('kl-hop');

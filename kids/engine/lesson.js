@@ -13,8 +13,9 @@ import * as pick_numeral from './actions/pick_numeral.js';
 import * as put_n from './actions/put_n.js';
 import * as listen_pick from './actions/listen_pick.js';
 import * as say_after from './actions/say_after.js';
+import * as find_hidden from './actions/find_hidden.js';
 const SHELF = ['listen_tap', 'listen_pick', 'say_after', 'find_hidden'];      // 글자가 선반(난간)에 남는 조작 — 바구니를 쓰지 않는다
-const ACTIONS = { tap_count, listen_tap, drag_count, pick_numeral, put_n, listen_pick, say_after };
+const ACTIONS = { tap_count, listen_tap, drag_count, pick_numeral, put_n, listen_pick, say_after, find_hidden };
 export const ACTION_NAMES = Object.keys(ACTIONS);
 
 // 내가 정한 수치는 여기 한 곳에(ms)
@@ -101,7 +102,7 @@ export function createLesson(o) {
 
   // 누를 수 없는 곳을 눌러도 작은 반응이 있다
   root.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.kl-item, .kl-card:not(.kl-flyer), .kl-zone, .kl-bell, .kl-speak')) return; const r = root.getBoundingClientRect(), d = el('i', 'kl-ripple'); d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; root.append(d); setTimeout(() => d.remove(), 600);
+    if (e.target.closest('.kl-item, .kl-card:not(.kl-flyer), .kl-zone, .kl-bell, .kl-speak, .kl-shape')) return; const r = root.getBoundingClientRect(), d = el('i', 'kl-ripple'); d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; root.append(d); setTimeout(() => d.remove(), 600);
   });
 
   // ── 한 문제
