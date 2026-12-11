@@ -296,6 +296,17 @@ body{font-family:'Jua',sans-serif;background:var(--bg);color:var(--text);height:
 .slide{justify-content:safe center}
 /*ED504CSS-END*/
 .dcard504.tx504{font-size:20px}
+/* ★드러남 한 화면(390×844 — 조율자 실측 S2 넘침 723px 정정) — 정렬이 시작되면 S2 에 .rv504: 제목 · 상자 둘을 접고(한 줄 표지로) 정렬판만 촘촘히 · 되돌림이면 다시 펼침 */
+.lg504{display:none;font-size:15px;color:var(--subtext);margin:0 0 2px}
+.lg504 b{color:var(--primary);font-weight:400}
+.slide.rv504 .slide-title,.slide.rv504 .dbins{display:none}
+.slide.rv504 .lg504{display:block}
+.slide.rv504 .card{padding:10px 10px}
+.slide.rv504 .align.al504{margin:2px auto}
+.slide.rv504 .apair{margin:3px 0;padding:2px 4px}
+.slide.rv504 .align .arow{margin:1px 0}
+.slide.rv504 .align.al504 .c{font-size:15px;line-height:1.2;padding:1px 2px}
+.slide.rv504 .feedback{margin-top:4px;font-size:17px;padding:3px 8px}
 </style>
   <script src="/kedu_gate.js"></script>
 <script src="/kedu_boxbar.js"></script>
@@ -335,9 +346,10 @@ body{font-family:'Jua',sans-serif;background:var(--bg);color:var(--text);height:
   </div>
 
   <!-- ━━━ S2 ②분류 + ③정렬 공개 ★발견 장치의 몸통 — 기준은 카드의 작은 그림(요일 띠 · 빛바랜 사진) ━━━ -->
-  <div class="slide">
+  <div class="slide" id="sortS504">
     <div class="card">
       <div class="slide-title">📦 <b>그림</b>을 보고 상자에 넣어요</div>
+      <div class="lg504" id="lg504">위 줄 = <b>요일 띠</b> · 아래 줄 = <b>빛바랜 사진</b></div>
       <div class="dcard504" id="dCur">준비 중…</div>
       <div class="dbins" id="dBins"></div>
       <div class="align al504" id="dAlign" style="display:none"></div>
@@ -745,6 +757,8 @@ const DQ=[
   {t:'지난 일 문장엔 <b>am</b> 이 들어가요',ok:0},
   {t:'지난 일 문장은 동사 끝에 <b>s</b> 가 붙어요',ok:0}
 ];
+/* 드러남 한 화면 — 정렬 시작(alignOrder)에 S2 를 접고 맨 위로 · 되돌림(msg.back)에 다시 펼침(엔진 무변경 · 소비처 훅만) */
+function rv504(on){const s=document.getElementById('sortS504');s.classList.toggle('rv504',!!on);if(on)s.scrollTop=0;return '';}
 const DSC=KDiscover.bind({
   deck:DECK, back:BACK, maxBack:2,
   bins:[{id:'daily',html:'<div class="bp504">'+day5('',{sm:1})+'</div><div class="bt">요일 띠</div><div class="bko">날마다</div>'},
@@ -752,7 +766,7 @@ const DSC=KDiscover.bind({
   binOf:k=>isP(k)?'past':'daily',
   cardHTML:k=>'<span class="dp">'+pic5(k,0)+'</span>'+sen5(k),
   wrongMsg:k=>'🤔 <b>사진인가요, 날마다 띠인가요?</b> 카드 속 그림을 다시 봐요.',
-  alignHTML:alignPairs5, alignOrder:pl=>pairKeys5(pl.daily.concat(pl.past)),
+  alignHTML:alignPairs5, alignOrder:pl=>{rv504(1);return pairKeys5(pl.daily.concat(pl.past));},
   qKeys:['d-call','p-call','d-clean','p-clean'],
   el:{cur:'dCur',bins:'dBins',align:'dAlign',q:'dQ',qAlign:'qAlign'},
   sortSlide:2, qSlide:3, fbSort:'fb2', fbQ:'fb3',
@@ -761,8 +775,8 @@ const DSC=KDiscover.bind({
   onQReveal:box=>box.classList.add('pop'),
   msg:{
     sortOk:(k,n,N,b)=>'✅ <b>'+sen5(k)+'</b> → '+(b==='past'?'빛바랜 사진':'요일 띠')+' 상자 ('+n+' / '+N+')',
-    sortDone:()=>'🎉 다 나눴어요! 짝끼리 <b>나란히</b> 섰어요 — 다음 ▶ +10점',
-    back:n=>'🤔 조금 더 볼까요? <b>카드를 '+(n===1?'2장 더 ':'')+'</b>나눠 보고 다시 와요.',
+    sortDone:()=>'🎉 짝끼리 <b>나란히</b>! 다음 ▶ +10점',
+    back:n=>rv504(0)+'🤔 조금 더 볼까요? <b>카드를 '+(n===1?'2장 더 ':'')+'</b>나눠 보고 다시 와요.',
     backSort:n=>n===1?'🃏 카드 <b>두 장</b>을 더 얹었어요 — 다시 나눠 봐요!':'🃏 한 번 더 나눠 보고 <b>짝끼리</b> 봐요!',
     hint:()=>'💡 <b>아래 줄</b>만 다시 봐요 — 노란 칸이 어느 줄에만 있죠?'
   },
