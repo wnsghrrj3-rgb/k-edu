@@ -15,6 +15,8 @@ export const LINES = {
   sprout: '오늘 많이 했다! 내일 또 하자.',
   piece: '조각 하나!',
   boss: '다 모았다! 그림이 살아났어!',
+  tomorrow: '내일 또 하자!',
+  cert: '이거 봐! 우리가 해냈어!',
   hatch: '안녕! 나 깨어났어!',
   grow: '나 이만큼 컸어!',
   wear: '뭐가 좋을까?',

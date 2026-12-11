@@ -47,6 +47,36 @@ export function growth(state) {
   return 'egg';
 }
 
+// ── 고비 판(40번 9-5): 옆 판이 없다. 못 하면 「내일 또 하자」(조각은 이미 다 모았으므로 주지 않는다) · 세 번째에는 통과로 친다.
+//   통과하면 별 → 퍼즐의 남은 조각이 모두 맞고 그림이 살아난다 → 단계 증서 → (첫 고비) 자란 모습 · (그 뒤) 꾸밈 고르기
+export function settleBoss(state0, lesson, result, today, o = {}) {
+  const st = clone(state0), id = lesson.id, L = lessonOf(st, id), show = [], before = growth(st);
+  const sid = o.stage ? o.stage.id : `${lesson.subject}-${lesson.stage}`, S = st.stages[sid] || { pieces: 0, cleared: null };
+  const passed = !!(result && (result.passed || result.judged === false)), already = !!S.cleared;
+  L.done = true; L.last = today; if (!L.first) L.first = today;
+  if (!passed && !already) L.tries += 1;
+  const forced = !passed && !already && L.tries >= 3;      // 세 번째에는 통과로 친다
+  if (passed || forced || already) {
+    const n = passed ? stars(result) : 1; L.stars = Math.max(L.stars, n); L.forced = L.forced || forced; L.sprout = false; L.failDay = null;
+    show.push({ t: 'stars', n });
+    if (!already) {
+      const cells = o.cells || puzzleBoard((o.stage && o.stage.lessons.length) || 10).cells;
+      S.pieces = cells; S.cleared = today; st.stages[sid] = S;
+      show.push({ t: 'alive' }, { t: 'cert', stage: sid });
+    }
+  } else { L.failDay = today; show.push({ t: 'tomorrow' }); }
+  if ((passed || forced) && !L.carded) { const ids = (lesson.cards || []).map((c) => c.id).filter((cid) => !st.cards.includes(cid)); st.cards.push(...ids); L.carded = true; if (ids.length) show.push({ t: 'cards', ids }); }
+  st.lessons[id] = L; st.recent = id;
+  const f = flower(st, today);
+  if (f.bloom) { st.garden.push({ day: today, subject: lesson.subject, kind: f.kind, shape: f.shape }); st.streak = { days: f.days, last: today }; show.push({ t: 'flower', kind: f.kind, shape: f.shape, subject: lesson.subject }); }
+  const after = growth(st);
+  if (after !== before) show.push({ t: after === 'baby' ? 'hatch' : 'grow' });
+  else if (before === 'grown' && !already && (passed || forced)) { st.wearPicks = (st.wearPicks || 0) + 1; show.push({ t: 'wear' }); }      // 둘째 고비부터: 꾸밈 셋 가운데 하나
+  return { state: st, next: 'end', show };
+}
+// 증서: 넘은 고비 판마다 한 장(부모 기록 · 아이 화면). stage 자료의 can_do 한 줄 · 날짜
+export function certs(state, stages) { return stages.filter((s) => state.stages[s.id] && state.stages[s.id].cleared).map((s) => ({ stage: s.id, subject: s.subject, name: s.name, can_do: s.can_do, day: state.stages[s.id].cleared })).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0)); }
+
 // ── 열린 차시와 오늘 차시(한 단계의 차시 목록 안에서). 앞 차시를 통과했거나, 세 번 못 해 열어 준 차시 다음이 열린다. 아이는 갇히지 않는다
 export function open(state, ids) {
   const out = []; for (let i = 0; i < ids.length; i++) { if (i === 0) { out.push(ids[i]); continue; } const p = lessonOf(state, ids[i - 1]); if (p.stars > 0 || p.forced) out.push(ids[i]); else break; }
@@ -63,8 +93,11 @@ export function todaySubject(state, today, subjects = ['math', 'korean']) {
 
 // ── 끝: 진행기가 result 를 주면 한 번에 정한다. 화면은 돌려준 show 를 차례대로 틀기만 한다
 //   o: { side: 옆 판의 결과인가, stage: { id, lessons, hero }, cells }
-//   돌려준다 { state, next: 'side' | 'end', show: [ {t:'side'} | {t:'stars',n} | {t:'sprout'} | {t:'piece'} | {t:'cards',ids} | {t:'flower',kind,shape} | {t:'hatch'} ] }
+//   돌려준다 { state, next: 'side' | 'end', show: [ {t:'side'} | {t:'stars',n} | {t:'sprout'} | {t:'piece'} | {t:'cards',ids} | {t:'flower',kind,shape} | {t:'hatch'}
+//                                                | {t:'tomorrow'} | {t:'alive'} | {t:'cert',stage} | {t:'grow'} | {t:'wear'} ] }
+export const isBoss = (lesson, o = {}) => !!(lesson.mix || (o.stage && o.stage.boss === lesson.id));
 export function settle(state0, lesson, result, today, o = {}) {
+  if (isBoss(lesson, o) && !o.side) return settleBoss(state0, lesson, result, today, o);
   const st = clone(state0), id = lesson.id, side = !!o.side;
   if (!side && result && result.judged !== false && !result.passed) return { state: st, next: 'side', show: [{ t: 'side' }] };      // 벌 없이 바로 옆 판
   const before = growth(st), L = lessonOf(st, id), passed = !!(result && (result.passed || result.judged === false)), n = stars(result, side), show = [];

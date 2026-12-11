@@ -10,10 +10,12 @@ import { thingUrl, letterGlyphUrl, cardUrl, digitUrl, binUrl, bellUrl } from '..
 import { sceneUrl, EDGE } from '../art/scenes.js';
 import { handUrl, basketUrl, basketFrontUrl, HAND_TIP, button, star, piece, sprout, flower as flowerArt, book, rotate } from '../art/ui.js';
 import { boardSvg } from '../art/puzzles.js';
+import { certSvg } from '../art/cert.js';
+import { picnicUrl } from '../art/things.js';
 import { TIMES, COUNTS, el, sleep, q, onTap, fx, audioUnlock, loadData, today, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
 import { LINES, line, GUIDE } from './lines.js';
-import { settle, stars, puzzleBoard, growth } from './reward.js';
+import { settle, stars, puzzleBoard, growth, isBoss } from './reward.js';
 import { applySettings } from './settings.js';
 import { load, save } from './state.js';
 
@@ -59,7 +61,8 @@ cap.append(el('p', {}, [el('b', { textContent: '지금 하는 일' }), capA]), e
 const caption = async (k) => { const g = GUIDE[k]; if (!guide || !g) return; cap.dataset.step = k; cap.classList.add('swap'); await sleep(250); capA.textContent = g[0]; capB.textContent = g[1]; cap.classList.remove('swap'); };
 if (guide) document.body.append(cap);
 const pieces = () => (state.stages[stage.id] || {}).pieces || 0;
-const drawPz = (have = pieces()) => { pzInner.innerHTML = boardSvg(stage.id, kind, { cols: board.cols, rows: board.rows, have, order: board.order }); };
+let pzHave = 0; const drawPz = (have = pieces(), alive = false) => { pzHave = have; pzInner.innerHTML = boardSvg(stage.id, kind, { cols: board.cols, rows: board.rows, have, order: board.order, alive }); };
+const boss = isBoss(lesson, { stage });
 drawPz();
 const drawBuddy = () => { bd.innerHTML = buddySvg(kind, lent ? 'baby' : growth(state), { all: true, wear: state.buddy && state.buddy.wear }); return bd.firstChild; };
 let B = drawBuddy();
@@ -97,6 +100,7 @@ function begin(mode) {
   document.body.classList.remove('ended'); endL.replaceChildren(); veil.classList.remove('on'); B.classList.remove('back'); face('base');
   const { L, plan } = lessonFor(mode), seed = (q.has('seed') ? +q.get('seed') : (Date.now() % 100000) + 1) + S.round * 7 + (mode === 'side' ? 101 : 0);
   api = createLesson({ host: document.getElementById('host'), lesson: L, lessons: D.bySubject[lesson.subject], mode: 'kids', skin, seed, visit: S.round, plan, on: signal });
+  if (boss) { const mat = el('img', { cls: 'k-picnic', src: picnicUrl(), alt: '', draggable: false }); const st = api.root.querySelector('.kl-stage'); st.insertBefore(mat, st.querySelector('.kl-field')); }      // 고비 판(소풍 바구니): 냇가에 돗자리
   S.round++;
   // 헛누름: 진행기가 물건을 흔들거나(이미 센 것) 맞는 카드를 반짝이면(다른 글자) 단짝이 갸웃한다
   obs = new MutationObserver((ms) => { for (const m of ms) { const c = m.target.classList, was = m.oldValue || ''; if ((c.contains('kl-wiggle') && !was.includes('kl-wiggle')) || (c.contains('kl-flash') && !was.includes('kl-flash'))) { tilt(B); log('slip'); return; } } });
@@ -127,7 +131,7 @@ async function finish(result) {
   if (visitOnly) {      // 구경 · 해 보기: 아무것도 저장하지 않고 모으기만 보여 준다
     caption('gather'); document.body.classList.add('ended'); B.classList.remove('back');
     const n = stars(result, false), show = [];
-    if (n > 0) show.push({ t: 'stars', n }); show.push({ t: 'piece' }); if ((lesson.cards || []).length) show.push({ t: 'cards', ids: lesson.cards.map((c) => c.id) });
+    if (n > 0) show.push({ t: 'stars', n }); if (boss) show.push({ t: 'alive' }, { t: 'cert', stage: stage.id }); else show.push({ t: 'piece' }); if ((lesson.cards || []).length) show.push({ t: 'cards', ids: lesson.cards.map((c) => c.id) });
     S.pending = []; await gather(show); return;
   }
   const r = settle(state, lesson, result, today(), { side, stage, cells: board.cells });
@@ -144,6 +148,18 @@ async function gather(show) {
     if (s.t === 'stars') {
       const row = el('div', { cls: 'k-stars' }); endL.append(row);
       for (let i = 0; i < s.n; i++) { row.append(art(star(), 120, 120, 'k-star')); fx('star'); await sleep(TIMES.starGap); }
+    }
+    if (s.t === 'tomorrow') { face('joy'); hop(B); talk(LINES.tomorrow); await sleep(TIMES.sproutHold); }      // 고비 판을 못 함: 벌 없이 「내일 또 하자」
+    if (s.t === 'alive') {      // 퍼즐의 남은 조각이 하나씩 맞고 그림이 살아난다(5초)
+      pz.classList.add('k-pzbig'); await sleep(700);
+      for (let h = pzHave + 1; h <= board.cells; h++) { drawPz(h); fx('pop'); await sleep(240); }
+      drawPz(board.cells, true); fx('piece'); face('cheer'); hop(B); talk(LINES.boss); await sleep(TIMES.alive || 5000);
+      pz.classList.remove('k-pzbig'); await sleep(600);
+    }
+    if (s.t === 'cert') {      // 단계 증서: 3초 보여 주고 단짝이 가슴에 안는다. 글은 읽어 준다
+      const card = el('div', { cls: 'k-cert', html: certSvg({ subject: lesson.subject, stage: stage.id, kind, wear: (state.buddy && state.buddy.wear) || {}, can_do: stage.can_do, day: today(), name: (state.buddy && state.buddy.name) || '', cols: board.cols, rows: board.rows }) });
+      endL.append(card); fx('star'); face('joy'); await sleep(500); talk(stage.can_do); await sleep(TIMES.cert || 3000);
+      const b = B.getBoundingClientRect(); card.style.left = (b.left + b.width / 2) + 'px'; card.style.top = (b.top + b.height / 2) + 'px'; card.classList.add('hug'); await sleep(800); card.remove(); hop(B); talk(LINES.cert); await sleep(1200);
     }
     if (s.t === 'sprout') { endL.append(art(sprout(), 120, 120, 'k-sprout')); face('joy'); talk(LINES.sprout); await sleep(TIMES.sproutHold); }
     if (s.t === 'piece') {
@@ -162,7 +178,7 @@ async function gather(show) {
     }
   }
   const left = TIMES.endTotal - (performance.now() - t0) - 1600; await sleep(Math.max(TIMES.pairMin, Math.min(TIMES.pairMax, left)));
-  const again = disc('again', '한 번 더'), home = disc('home', '그만하기'); const pair = el('div', { cls: 'k-pair' }, [again, home]); endL.append(pair);
+  const again = disc('again', '한 번 더'), home = disc('home', '그만하기'); const pair = el('div', { cls: 'k-pair' }, show.some((x) => x.t === 'tomorrow') ? [home] : [again, home]); endL.append(pair);      // 고비 판을 못 한 날은 「그만하기」만(내일 또)
   onTap(again, () => { clearInterval(idleT); begin('main'); });
   onTap(home, () => { clearInterval(idleT); leave(true); });
   let idle = 0; const idleT = setInterval(() => { idle += 1000; if (idle >= TIMES.idleHint) { bounceEl(home); idle = TIMES.idleHint - 3000; } }, 1000);

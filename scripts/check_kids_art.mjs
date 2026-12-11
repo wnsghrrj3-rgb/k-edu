@@ -2,7 +2,7 @@
 // 그림 하나하나가 ① 색 번짐(그라디언트) ② 아래 그늘 ③ 흰 반짝임 ④ 바닥 그림자를 갖는가, ⑤ 검정 · 그림 기호(이모지)가 없는가
 import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), A = (n) => import(pathToFileURL(path.join(root, 'kids/art', n)).href);
-const PL = await A('places.js'), C = await A('things.js'); const D = await A('defs.js'), B = await A('buddy.js'), T = await A('things.js'), U = await A('ui.js'), S = await A('scenes.js'), P = await A('puzzles.js');
+const CE = await A('cert.js'), PL = await A('places.js'), C = await A('things.js'); const D = await A('defs.js'), B = await A('buddy.js'), T = await A('things.js'), U = await A('ui.js'), S = await A('scenes.js'), P = await A('puzzles.js');
 const items = [];
 for (const k of D.KINDS) { items.push([`단짝 ${k} 알`, B.buddy(k, 'egg')], [`단짝 ${k} 아기`, B.buddy(k, 'baby')]); for (const f of B.FACE_NAMES) items.push([`단짝 ${k} ${f}`, B.buddy(k, 'grown', { face: f })]); items.push([`단짝 ${k} 꾸밈`, B.buddy(k, 'grown', { wear: { head: 1, neck: 1, back: 1 } })]); }
 for (const n of Object.keys(T.THINGS)) items.push(['재료 ' + n, T.thing(n)]);
@@ -16,8 +16,9 @@ for (const w of Object.keys(U.WEAR)) items.push(['꾸밈 ' + w, U.WEAR[w]()]);
 for (const n of ['토리', '몽글', '새싹', '콩이', '별이', '구름', '보리', '달이']) items.push(['이름 풍선 ' + n, PL.balloon(n)]);
 for (const k of ['done', 'today', 'locked', 'sprout', 'boss', 'bosslocked']) items.push(['차시 자리 ' + k, PL.slot(k)]);
 items.push(['공사 중 팻말', PL.workSign()]);
+for (const sub of ['math', 'korean', 'english']) items.push(['증서 바탕 ' + sub, CE.certFrame(sub)]);
 for (let n = 0; n <= 9; n++) items.push(['숫자 카드 ' + n, T.numeralCard(n)]);
-items.push(['문제용 바구니', T.bin()], ['종', T.bell()]);
+items.push(['문제용 바구니', T.bin()], ['종', T.bell()], ['소풍 돗자리', T.picnic()]);
 for (let n = 1; n <= 5; n++) items.push(['도감 숫자 붙은 점 카드 ' + n, C.cardArt({ id: 'n' + n, kind: 'number', n, numeral: true })]);
 for (const c of [{ id: 'n3', kind: 'number', n: 3 }, { id: 'w', kind: 'word', art: 'shell' }]) items.push(['도감 카드 ' + c.kind, C.cardArt(c)]);
 const big = [['장면 냇가', S.scene('brook')], ['장면 모음 다리', S.scene('bridge')], ['퍼즐 수 1단계', P.puzzle('math-1', 'tori')], ['퍼즐 한글 1단계', P.puzzle('korean-1', 'mong')], ['바탕 내 마당', PL.yard()], ['바탕 풀밭', PL.meadow()], ['섬 지도 냇가', PL.islandMap('brook')], ['섬 지도 모음 다리', PL.islandMap('bridge')]];

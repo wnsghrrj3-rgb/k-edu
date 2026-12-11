@@ -27,10 +27,14 @@
   .btn.warn { background: #FFE1DC; color: #B4483A; }
   .confirm { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .confirm p { flex-basis: 100%; margin: 0; }
   footer { text-align: center; color: #6E678A; margin-top: 24px; }
+  .cert { padding: 6px 0 14px; border-bottom: 1px solid #F1F0FF; } .cert:last-child { border: 0; }
+  .cert-pic { max-width: 440px; margin: 0 auto; } .cert-pic svg { width: 100%; height: auto; display: block; }
+  .cert-cap { margin: 8px 0; color: #6E678A; font-size: 15px; text-align: center; } .cert .inline { justify-content: center; display: flex; }
+  @media print { body.print-one #app > *:not(section), body.print-one section { display: none !important; } body.print-one section:has(.printing) { display: block !important; box-shadow: none; } body.print-one section:has(.printing) > :not(.printing) { display: none !important; } body.print-one .printing .inline, body.print-one .printing .cert-cap { display: none; } body.print-one .cert-pic { max-width: 100%; } body { background: #fff; } }
 </style>
 </head>
 <body>
 <main id="app"></main>
-<script type="module" src="../shell/parent.js?v=3"></script>
+<script type="module" src="../shell/parent.js?v=4"></script>
 </body>
 </html>

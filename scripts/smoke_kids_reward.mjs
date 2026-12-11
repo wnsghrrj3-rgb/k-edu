@@ -100,5 +100,30 @@ for (let run = 0; run < 3000; run++) {
     ok(open(s2, ids).open.includes('M10'), `run ${run}: 늘 못 하는 아이가 서른 번에 M10 까지 못 갔다`); }
 }
 
+// 8. 고비 판(둘째 묶음 관문 3): 옆 판 없음 · 못 하면 「내일 또 하자」 · 조각 없음 · 세 번째에 통과로 침 · 통과하면 조각이 다 차고 살아남 · 증서 · 첫 고비에 자람 · 둘째 고비부터 꾸밈
+{
+  const M10 = math.find((l) => l.id === 'M10');
+  if (M10) {
+    const stage = stageOf('M10'), o = { stage, cells: puzzleBoard(stage.lessons.length, stage.hero).cells };
+    const boss8 = (clean) => ({ steps: Array.from({ length: 8 }, (_, i) => ({ n: i + 1, help: i < 8 - clean ? 2 : 0, ms: 3000, slips: 0 })), passed: clean >= 7, judged: true });
+    let st = blank(); st.buddy = { kind: 'tori' }; for (const id of stage.lessons.slice(0, 9)) st = settle(st, math.find((l) => l.id === id) || { id, subject: 'math', stage: 1, cards: [] }, result('clean'), '2026-12-01', o).state;
+    ok(growth(st) === 'baby', '고비 앞: 아기여야');
+    const p0 = st.stages[stage.id].pieces;
+    let r = settle(st, M10, boss8(5), '2026-12-02', o);
+    ok(r.next === 'end' && r.show.some((x) => x.t === 'tomorrow') && !r.show.some((x) => x.t === 'side' || x.t === 'piece'), '고비 못 함: 옆 판 없이 「내일 또 하자」, 조각 없음');
+    ok(r.state.stages[stage.id].pieces === p0 && !r.state.stages[stage.id].cleared, '고비 못 함: 조각 · 넘음이 그대로여야');
+    r = settle(r.state, M10, boss8(4), '2026-12-03', o); ok(r.show.some((x) => x.t === 'tomorrow'), '고비 두 번째 못 함');
+    r = settle(r.state, M10, boss8(3), '2026-12-04', o);
+    ok(r.show.some((x) => x.t === 'alive') && r.show.some((x) => x.t === 'cert') && r.state.stages[stage.id].cleared === '2026-12-04' && r.state.stages[stage.id].pieces === o.cells, '세 번째에는 통과로 쳐서 그림이 살아나고 증서');
+    ok(growth(r.state) === 'grown' && r.show.some((x) => x.t === 'grow'), '첫 고비: 자란 모습');
+    const again = settle(r.state, M10, boss8(8), '2026-12-05', o); ok(!again.show.some((x) => x.t === 'cert' || x.t === 'alive' || x.t === 'wear'), '넘은 고비를 다시 해도 증서 · 꾸밈이 또 나오지 않는다');
+    let s2 = blank(); s2.buddy = { kind: 'tori' }; for (const id of stage.lessons.slice(0, 9)) s2 = settle(s2, math.find((l) => l.id === id) || { id, subject: 'math', stage: 1, cards: [] }, result('clean'), '2026-12-01', o).state;
+    const rp = settle(s2, M10, boss8(8), '2026-12-02', o); ok(rp.show.map((x) => x.t).join(',').startsWith('stars,alive,cert') && rp.show.find((x) => x.t === 'stars').n === 3, '깨끗한 고비: 별 → 살아남 → 증서 차례');
+    // 둘째 고비(다른 과목의 고비라고 치고): 이미 자랐으면 꾸밈 고르기
+    const fakeBoss = { id: 'K10', subject: 'korean', stage: 1, mix: ['K01'], cards: [] }, kst = stages.find((x) => x.id === 'korean-1');
+    const rw = settle(rp.state, fakeBoss, boss8(8), '2026-12-03', { stage: kst, cells: puzzleBoard(kst.lessons.length, kst.hero).cells }); ok(rw.show.some((x) => x.t === 'wear') && !rw.show.some((x) => x.t === 'grow'), '둘째 고비: 꾸밈 고르기');
+  }
+}
+
 console.log(fails ? `실패 ${fails}\n` + errs.join('\n') : '성취 규칙 검사 · 무작위 3000판 · 실패 0');
 process.exit(fails ? 1 : 0);

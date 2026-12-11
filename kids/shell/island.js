@@ -11,7 +11,7 @@ import { boardSvg } from '../art/puzzles.js';
 import { TIMES, el, sleep, q, onTap, onHold, wiggle, fx, audioUnlock, loadData, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
 import { LINES } from './lines.js';
-import { open, puzzleBoard, growth } from './reward.js';
+import { open, puzzleBoard, growth, dayKey } from './reward.js';
 import { applySettings } from './settings.js';
 import { load } from './state.js';
 import { span } from '../engine/voice.js';
@@ -57,6 +57,7 @@ stage.lessons.forEach((id, i) => {
     + (kind === 'sprout' ? `<span class="k-sp">${svg(sprout(), 120, 120)}</span>` : '');
   b.style.left = (x - w / 2) + '%'; b.style.top = (y - w * 16 / 9 / 2 * 0.9) + '%'; b.style.width = w + '%'; b.dataset.id = id; stageEl.append(b); slots[id] = b;
   onTap(b, () => {
+    if (boss && L.failDay && L.failDay === dayKey() && !((state.stages[stage.id] || {}).cleared)) { wiggle(b); fx('pop'); setFace(B, 'joy'); say(LINES.tomorrow); return; }      // 고비 판을 못 한 날: 「내일 또 하자」
     if (can && isOpen) { fx('tap'); b.classList.add('go'); setTimeout(() => go(`../play/?id=${id}`), TIMES.tapGo); return; }
     wiggle(b); fx('pop'); const t = slots[standId]; if (t) { const r1 = b.getBoundingClientRect(), r2 = t.getBoundingClientRect(); bd.classList.toggle('look-l', r1.left < r2.left); }
     setFace(B, 'curious'); tilt(B); if (!can) say(LINES.soon);

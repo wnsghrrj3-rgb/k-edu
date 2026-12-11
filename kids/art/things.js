@@ -135,3 +135,13 @@ export function bell() {
     + `<rect x="18" y="82" width="84" height="10" rx="5" fill="#F4B740"/><circle cx="60" cy="94" r="7" fill="#C98A1E"/>${shine(46, 42, 6, 14, 12, 0.7)}`;
 }
 export const bellUrl = () => dcache.bell || (dcache.bell = url(svg(bell(), 120, 120, { defs: true })));
+
+// ── 소풍 돗자리(400×160, 비스듬히 본 체크무늬): 고비 판 「소풍 바구니」의 냇가
+export function picnic() {
+  const P = 'M60 20H340L392 140H8Z', cells = [];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 0) { const y0 = 20 + r * 30, y1 = y0 + 30, l0 = 60 - (52 * (y0 - 20)) / 120, r0 = 340 + (52 * (y0 - 20)) / 120, l1 = 60 - (52 * (y1 - 20)) / 120, r1 = 340 + (52 * (y1 - 20)) / 120;
+    const x = (L, R, k) => L + ((R - L) * k) / 8; cells.push(`M${x(l0, r0, c).toFixed(1)} ${y0}H${x(l0, r0, c + 1).toFixed(1)}L${x(l1, r1, c + 1).toFixed(1)} ${y1}H${x(l1, r1, c).toFixed(1)}Z`); }
+  return `${shadow(200, 146, 196, 12, 0.12)}<path d="${P}" fill="#FFF4E4"/><path d="${cells.join('')}" fill="url(#k-coral)" opacity=".75"/><path d="${P}" fill="url(#k-shade)" opacity=".5"/>`
+    + `<path d="${P}" fill="none" stroke="#fff" stroke-width="4" opacity=".7"/>${shine(110, 36, 40, 6, -4, 0.55)}`;
+}
+export const picnicUrl = () => dcache.picnic || (dcache.picnic = url(svg(picnic(), 400, 160, { defs: true })));

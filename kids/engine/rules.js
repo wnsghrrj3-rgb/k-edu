@@ -127,7 +127,7 @@ export function buildBoss(lesson, lessons, mode = 'kids', seed = 1, visit = 0, c
   const from = lesson.mix.map((id) => lessons.find((l) => l.id === id)).filter(Boolean); if (!from.length) throw new Error('고비 판의 mix 가 비었다: ' + lesson.id);
   let turn = 0; const order = () => { const cyc = Math.floor(turn / from.length), list = shuffle(rng(seed * 31 + cyc), from); return list[turn++ % from.length]; };
   for (const name of ['demo', 'together', 'alone']) {
-    const list = []; for (let i = 0; i < (plan[name] || 0); i++) { const src = order(); const p = problems(src, name === 'together' ? 'together' : 'alone', 1, rand)[0]; list.push({ ...p, lesson: lesson.id, from: src.id, material: material(src, mode, visit), tell: (lesson.boss_tell || {})[src.action] || null }); }
+    const list = []; for (let i = 0; i < (plan[name] || 0); i++) { const src = order(); const p = problems(src, name === 'together' ? 'together' : 'alone', 1, rand)[0]; const bm = mode === 'special' ? null : (lesson.boss_material || {})[src.action]; list.push({ ...p, lesson: lesson.id, from: src.id, material: bm || material(src, mode, visit), tell: (lesson.boss_tell || {})[src.action] || null }); }      // 재료는 이야기에 맞춰 바꿀 수 있다(아는 재료만)
     phases.push({ name, problems: list });
   }
   return { id: lesson.id, mode, seed, visit, material: null, boss: true, phases };
@@ -164,6 +164,7 @@ export function newThings(lessons, mode = 'kids') {
   const seen = { action: new Set(), material: new Set(), layout: new Set(), show: new Set(), letters: new Set() }; let top = 0; const out = [];
   for (const l of lessons) {
     const now = [], mat = material(l, mode, 0);
+    if (l.mix) { out.push({ id: l.id, declared: l.new, found: ['고비'] }); continue; }      // 고비 판: 새로 나오는 것 없이 그 단계를 섞는다
     if (!seen.action.has(l.action)) now.push('조작');
     if (mat && !seen.material.has(mat)) now.push('재료');
     if (l.range ? l.range[1] > top : (l.letters || []).some((c) => !seen.letters.has(c))) now.push('범위');

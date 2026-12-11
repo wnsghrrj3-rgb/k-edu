@@ -1,11 +1,13 @@
 // /kids/parent/ — 부모 기록. 어른 단추를 꾹 눌러 들어온다. 이 화면만 글이 있다.
-// 40번 문서 14절의 일곱 가운데 증서를 뺀 여섯: 오늘 · 어디까지 · 조금 더 익히는 중 · 집에서 해 볼 것 · 설정 · 맨 아래 한 줄
+// 40번 문서 14절의 일곱: 오늘 · 어디까지 · 조금 더 익히는 중 · 집에서 해 볼 것 · 증서 · 설정 · 맨 아래 한 줄
 // 점수 · 틀린 횟수 · 걸린 시간은 보여 주지 않는다(남기지도 않는다).
 import { el, loadData, today, go } from './kit.js';
 import * as voice from './voice_pick.js';
 import { load, save, kept, keep, reset } from './state.js';
 import { applySettings } from './settings.js';
 import { josa } from './lines.js';
+import { certs, puzzleBoard } from './reward.js';
+import { certSvg } from '../art/cert.js';
 
 const D = await loadData(); await voice.init();
 let state = load(); applySettings(state); const day = today();
@@ -35,6 +37,22 @@ function draw() {
   // 4. 집에서 해 볼 것
   const recent = state.recent || Object.keys(state.lessons).pop(), ht = recent && (D.lesson(recent) || {}).home_try;
   root.append(sec('집에서 해 볼 것', h('p', { textContent: ht || '놀이를 하고 나면 여기에 한 줄이 생겨요.' })));
+  // 5. 증서: 넘은 고비 판마다 한 장. 크게 보고, 인쇄하거나 그림으로 저장한다
+  const cs = certs(state, D.stages);
+  root.append(sec('증서', cs.length ? cs.map((c) => {
+    const stg = D.stage(c.stage), pb = puzzleBoard(stg.lessons.length, stg.hero);
+    const text = certSvg({ subject: c.subject, stage: c.stage, kind: state.buddy.kind, wear: state.buddy.wear || {}, can_do: c.can_do, day: c.day, name: state.buddy.name, cols: pb.cols, rows: pb.rows });
+    const box = h('div', { cls: 'cert' }, [h('div', { cls: 'cert-pic', html: text })]);
+    const pr = h('button', { type: 'button', cls: 'btn', textContent: '인쇄하기' }), sv = h('button', { type: 'button', cls: 'btn', textContent: '그림으로 저장' });
+    pr.addEventListener('click', () => { document.body.classList.add('print-one'); box.classList.add('printing'); window.print(); setTimeout(() => { document.body.classList.remove('print-one'); box.classList.remove('printing'); }, 500); });
+    sv.addEventListener('click', () => {      // 증서 그림을 1600×2000 그림 파일로
+      const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 2000; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, 1600, 2000);
+        cv.toBlob((bl) => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `증서-${stg.name || c.stage}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png'); };
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
+    });
+    box.append(h('p', { cls: 'cert-cap', textContent: `${stg.name || ''} · ${c.can_do}` }), h('div', { cls: 'inline' }, [pr, sv]));
+    return box;
+  }) : h('p', { cls: 'muted', textContent: '단계의 끝에 있는 큰 놀이를 넘으면 여기에 증서가 생겨요.' })));
   // 6. 설정
   const S = state.settings || {};
   const row = (label, ctrl, note) => h('div', { cls: 'row' }, [h('label', {}, [h('span', { textContent: label }), ctrl]), note ? h('p', { cls: 'muted', textContent: note }) : null]);

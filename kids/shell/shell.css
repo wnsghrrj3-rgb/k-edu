@@ -24,6 +24,13 @@ body.kids { background: linear-gradient(var(--edge-top, #9ED6FF) 0 50%, var(--ed
 .k-pz { position: fixed; z-index: 20; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); width: max(132px, 20vh); padding: 6px; border-radius: 16px; background: rgba(255, 255, 255, 0.72); box-shadow: 0 4px 10px rgba(59, 51, 85, 0.15); pointer-events: none; }
 .k-pz svg { width: 100%; height: auto; display: block; border-radius: 10px; }
 .k-pz.got { animation: k-got 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+/* 고비 판: 퍼즐이 가운데로 크게 와서 살아난다 */
+.k-pz { transition: right 0.7s cubic-bezier(0.4, 0, 0.2, 1), top 0.7s cubic-bezier(0.4, 0, 0.2, 1), width 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+.k-pz.k-pzbig { z-index: 23; right: calc(50vw - min(36vw, 54vh)); top: max(8vh, 50vh - min(24vw, 36vh)); width: min(72vw, 108vh); padding: 1.2vh; border-radius: 3vh; }
+.k-cert { position: fixed; z-index: 24; left: 50%; top: 48%; height: 84vh; width: 67.2vh; margin: -42vh 0 0 -33.6vh; animation: k-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; transition: left 0.8s ease, top 0.8s ease, transform 0.8s ease, opacity 0.8s ease; pointer-events: none; }
+.k-cert svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.k-cert.hug { animation: none; transform: scale(0.12); opacity: 0.2; }
+.kl-stage .k-picnic { position: absolute; left: 6%; top: 66%; width: 50%; pointer-events: none; }
 
 /* 왼쪽 아래: 단짝 */
 .k-buddy { position: fixed; z-index: 21; left: max(6px, env(safe-area-inset-left)); bottom: max(4px, env(safe-area-inset-bottom)); width: max(110px, 19vh); cursor: pointer; touch-action: none; }
