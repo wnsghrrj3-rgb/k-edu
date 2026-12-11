@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<!-- ════════════════════════════════════════
+     K-edu 영어 v3 양산 · Lv5 #25-3 이야기어휘② 때 말 「숙달」 때 말 열 단어 「숙달」
+     베이스: lv5/16_3_storywords1_master.html (Lv5 #16 V판형 숙달 · 「내 이야기 상자」 → 「때 말 띠에 붙이기」 손활동(세 칸 지난 일 · 날마다 · 오늘 밤 · 카드 넷 · 넷째 Sam 반전) · 섞어 6 = vocab 5 + ★grammar.past 1(Yesterday, I ___ the zoo. — 그림 = 요일 띠만 · 낱말 yesterday 가 시간 단서) · 게이트②) · Lv5 #4 세 칸 판 판형(합류 뒤 대조)
+     펼침 원천: handoff kedu/english/v3/lv5/25_storywords2_time.md
+     ════════════════════════════════════════ -->
+
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>K-edu | 영어 Lv5 — 이야기 단어 2 때 말 10단어 때 말 띠에 붙이기 · 섞어 고르기 (25-3 숙달)</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   골격 = 골든 불변 / 옷 = P트랙 파랑 #1565C0
+   두 글자 한 소리(이중자음) 블록은 자음이므로 파랑 유지 — 모음만 주황
+   ============================================================ */
+:root{
+  --bg:#F0F6FE; --card:#fff;
+  --primary:#1565C0; --primary-light:#E3EEFC; --secondary:#5B8DEF;
+  --vowel:#FF8A3D; --vowel-light:#FFF1E6;
+  --green:#4CAF50; --green-light:#E8F5E9; --red:#F44336; --red-light:#FFEBEE;
+  --yellow:#FFC107; --yellow-light:#FFF8E1;
+  --text:#333; --subtext:#888; --border:#D7E4F7;
+  --shadow:0 4px 16px rgba(0,0,0,.08); --radius:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Jua',sans-serif;background:var(--bg);color:var(--text);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);flex-shrink:0;gap:8px}
+.back{font-size:18px;color:var(--subtext);text-decoration:none}
+.progress-wrap{display:flex;align-items:center;gap:8px;flex:1;margin:0 4px}
+.progress-bar{flex:1;height:10px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:99px;transition:width .5s}
+.page-info{font-size:16px;color:var(--subtext);white-space:nowrap}
+.score-badge{background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:3px 12px;font-size:18px;color:#e6a800}
+.kedu-logo{display:flex;align-items:center;gap:4px;background:var(--primary);color:#fff;border-radius:99px;padding:4px 10px;font-size:14px}
+.kedu-logo .logo-circle{width:20px;height:20px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:12px}
+.slides{flex:1;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:14px 18px;opacity:0;transform:translateX(60px);transition:all .4s cubic-bezier(.4,0,.2,1);pointer-events:none;overflow-y:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-60px)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;width:100%;max-width:560px;text-align:center}
+.slide-title{font-size:21px;color:var(--subtext);margin-bottom:8px}
+.badge{display:inline-block;background:var(--primary-light);color:var(--primary);border-radius:99px;padding:4px 14px;font-size:17px;margin-bottom:8px}
+.concept-text{font-size:24px;line-height:1.6;margin:8px 0}
+.highlight{color:var(--primary)}
+/* 표지 */
+.today-label{font-size:22px;color:var(--secondary);letter-spacing:.5px;margin:18px 0 18px}
+.today-en{font-size:42px;color:var(--primary);font-weight:bold;line-height:1.3;margin:8px 0}
+.today-ko{font-size:26px;color:#2B925E;line-height:1.4;margin:14px 0 18px}
+/* 형광 강조 */
+.hl{background:linear-gradient(transparent 58%,#FFE680 58%);background-repeat:no-repeat;background-size:0% 100%;transition:background-size .55s cubic-bezier(.4,0,.2,1) .15s;padding:0 3px;font-weight:bold;color:var(--text)}
+.slide.lit .hl{background-size:100% 100%}
+/* 탭 단계 등장 */
+.step{opacity:0;transform:translateY(34px) scale(.82);transition:opacity .26s ease,transform .42s cubic-bezier(.34,1.6,.5,1);pointer-events:none}
+.step.in{opacity:1;transform:none;pointer-events:auto}
+.concept-big{font-size:30px;line-height:1.5;margin:10px 0}
+@keyframes tapBlink{0%,100%{opacity:.4}50%{opacity:1}}
+.hl-slot{background:var(--yellow-light);border:2px dashed var(--yellow);border-radius:8px;padding:1px 8px;color:#e6a800}
+.kay-says{display:flex;align-items:center;gap:12px;background:var(--primary-light);border-radius:16px;padding:12px 16px;margin:10px 0;text-align:left}
+.kay-icon{font-size:30px;flex-shrink:0}
+.kay-text{font-size:21px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+/* 소리 블록 — 파닉스 심장 */
+.sblocks{display:flex;gap:12px;justify-content:center;align-items:center;margin:14px 0;transition:gap .5s cubic-bezier(.4,0,.2,1);flex-wrap:wrap}
+.sblocks.merged{gap:2px}
+.sblock{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;padding:12px 18px;font-size:40px;line-height:1;cursor:pointer;box-shadow:0 4px 0 rgba(21,101,192,.25);transition:transform .12s,box-shadow .3s;position:relative}
+.sblock .sko{font-size:14px;color:var(--subtext)}
+.sblock.vowel{border-color:var(--vowel);color:var(--vowel);box-shadow:0 4px 0 rgba(255,138,61,.3)}
+.sblock:active{transform:scale(.94)}
+.sblock.singing{transform:scale(1.15);box-shadow:0 0 0 5px var(--yellow-light),0 4px 0 rgba(21,101,192,.25)}
+.sblock.isnew::after{content:'NEW';position:absolute;top:-10px;right:-6px;background:var(--red);color:#fff;font-size:11px;padding:1px 6px;border-radius:99px}
+.sblock.used{opacity:.25;pointer-events:none}
+.sblock.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+/* 소리 슬롯 */
+.sslots{display:flex;gap:10px;justify-content:center;align-items:center;margin:14px 0;flex-wrap:wrap}
+.sslot{min-width:72px;height:70px;border:3px dashed #A8C4EA;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#A8C4EA;background:#F8FBFF;padding:0 10px;transition:all .3s}
+.sslot.filled{border-style:solid;border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.sslot.filled.vslot{border-color:var(--vowel);color:var(--vowel);background:var(--vowel-light)}
+.sslot.swap{animation:swapPop .5s ease}
+@keyframes swapPop{0%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.1);background:var(--yellow-light);border-color:var(--yellow)}100%{transform:translateY(0)}}
+.word-done{font-size:34px;color:var(--primary);margin:8px 0}
+.mean{font-size:20px;color:var(--subtext)}
+.pic{font-size:80px;margin:6px 0;line-height:1}
+@keyframes popIn{0%{transform:scale(0) rotate(-15deg)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+/* 합치기 다이어그램 */
+.blend-map{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;flex-wrap:wrap}
+.bm-piece{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:12px;padding:6px 14px;font-size:28px}
+.bm-piece.v{border-color:var(--vowel);color:var(--vowel)}
+.bm-arrow{font-size:26px;color:#e6a800;font-weight:bold}
+.bm-word{background:var(--yellow-light);border:3px solid var(--yellow);color:#e6a800;border-radius:12px;padding:6px 16px;font-size:30px;font-weight:bold}
+/* 문제 */
+.question-label{display:inline-flex;gap:6px;background:var(--primary);color:#fff;border-radius:99px;padding:5px 16px;font-size:17px;margin-bottom:8px}
+.stars{color:#FCD34D}
+.question-text{font-size:23px;margin:6px 0 12px;line-height:1.5}
+.choices{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}
+.choice-btn{background:#fff;border:3px solid var(--border);border-radius:16px;padding:12px 22px;font-family:'Jua',sans-serif;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06);color:var(--text)}
+.choice-btn .ko{display:block;font-size:14px;color:var(--subtext)}
+.choice-btn.big{font-size:40px;padding:10px 22px}
+.choice-btn.correct{background:var(--green-light);border-color:var(--green);animation:cpop .4s}
+@keyframes cpop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+.choice-btn.wrong{background:var(--red-light);border-color:var(--red);animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.listen-btn{background:var(--primary-light);border:2px solid var(--primary);border-radius:12px;padding:8px 22px;font-family:'Jua',sans-serif;font-size:22px;cursor:pointer;color:var(--primary);margin:4px 0 8px}
+.feedback{font-size:19px;margin-top:10px;min-height:34px;border-radius:12px;padding:5px 12px;line-height:1.5}
+.feedback.ok{color:var(--green);background:var(--green-light)}
+.feedback.err{color:var(--red);background:var(--red-light)}
+.combo-toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) scale(0);background:var(--yellow-light);border:2px solid var(--yellow);border-radius:99px;padding:6px 20px;font-size:22px;color:#e6a800;z-index:99;transition:transform .3s}
+.combo-toast.show{transform:translateX(-50%) scale(1)}
+.result-emoji{font-size:76px;margin:8px 0;animation:bounce 1s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.result-score{font-size:30px;color:#e6a800;margin:6px 0}
+.result-stars{font-size:34px;margin:4px 0}
+.nav{display:flex;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -2px 8px rgba(0,0,0,.06);flex-shrink:0;gap:10px}
+.nav-btn{flex:1;max-width:200px;background:var(--primary);color:#fff;border:none;border-radius:14px;padding:13px 0;font-family:'Jua',sans-serif;font-size:20px;cursor:pointer}
+.nav-btn:disabled{opacity:.3}
+.hint{font-size:16px;color:var(--subtext);margin-top:6px}
+/* ── V트랙 주황 파생 ── */
+:root{
+  --bg:#FFF6EF;
+  --primary:#FF8A3D; --primary-light:#FFF0E4; --secondary:#FFB27A;
+  --border:#F7DFCB;
+}
+/*ACT-BEGIN — 동작 도형 8종 공통 규격. 4파일 문자 단위 동일(하네스 A3).
+  ★#7 판정: 8동작을 전부 「같은 사람 도형 + 움직임만 다름」으로 세운다.
+    이모지를 섞으면 선택지에서 「이모지냐 도형이냐」가 그 자체로 단서가 된다
+    (#5 「도형이 정답 단서가 되지 않게」 원칙). 그리고 🛑 은 표지판이지 동작이 아니다.
+    동사의 뜻은 「사람이 무엇을 하는가」라 사람 그림만이 정직한 근거다.
+  마크업은 8종이 완전히 같다 — 클래스 a-xxx 하나만 바뀐다. */
+.aw{display:inline-block;line-height:0;vertical-align:middle}
+.act{position:relative;display:inline-block;width:46px;height:52px;vertical-align:middle}
+.act b{position:absolute;display:block;background:#E8823C;border-radius:3px}
+.act .hd{left:15px;top:0;width:16px;height:16px;border-radius:50%}
+.act .bd{left:21px;top:16px;width:5px;height:20px}
+.act .aL{left:8px;top:19px;width:14px;height:5px;transform-origin:right center}
+.act .aR{left:24px;top:19px;width:14px;height:5px;transform-origin:left center}
+.act .lL{left:14px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .lR{left:27px;top:35px;width:5px;height:16px;transform-origin:top center}
+.act .ob{left:36px;top:16px;width:11px;height:11px;border-radius:50%;background:#3C7FE8}
+.act .sh{left:11px;top:50px;width:24px;height:5px;border-radius:50%;background:rgba(0,0,0,.15)}
+.act .wv{left:-3px;top:44px;width:52px;height:0;background:none;border-top:3px dotted #3C7FE8;border-radius:0}
+.act .sp{left:36px;top:2px;width:13px;height:13px;background:none;color:#E8A93C;font-size:14px;line-height:13px;text-align:center;font-weight:700}
+/* 부품 표시 — 그 동작에 필요한 것만 나온다(장식 0) */
+.act .ob,.act .wv,.act .sp{display:none}
+.act.a-drop .ob,.act.a-grab .ob{display:block}
+.act.a-swim .wv{display:block}
+.act.a-clap .sp,.act.a-snap .sp,.act.a-spin .sp{display:block}
+.act.a-clap .sp::after{content:'✦'}
+.act.a-snap .sp::after{content:'✦'}
+.act.a-spin .sp::after{content:'↻'}
+/* ── stop : 걸어오다 손을 들고 「딱」 멈춘다 ── */
+.act.a-stop .aR{animation:aStopArm 2.2s infinite}
+.act.a-stop .aR::after{content:'';position:absolute;right:-7px;top:-4px;width:10px;height:13px;background:#E8823C;border-radius:3px}
+.act.a-stop .lL{animation:aStopLegL 2.2s infinite}
+.act.a-stop .lR{animation:aStopLegR 2.2s infinite}
+@keyframes aStopArm{0%,42%{transform:rotate(0)}54%,100%{transform:rotate(-74deg)}}
+@keyframes aStopLegL{0%{transform:rotate(15deg)}21%{transform:rotate(-15deg)}42%{transform:rotate(15deg)}54%,100%{transform:rotate(0)}}
+@keyframes aStopLegR{0%{transform:rotate(-15deg)}21%{transform:rotate(15deg)}42%{transform:rotate(-15deg)}54%,100%{transform:rotate(0)}}
+/* ── swim : 두 팔이 번갈아 크게 돌고 물결이 흐른다 ── */
+.act.a-swim .aL{animation:aSwimArm 1s linear infinite}
+.act.a-swim .aR{animation:aSwimArm 1s linear infinite -.5s}
+.act.a-swim .wv{animation:aSwimWave 1.2s linear infinite}
+@keyframes aSwimArm{0%{transform:rotate(0)}100%{transform:rotate(-360deg)}}
+@keyframes aSwimWave{0%{transform:translateX(-9px)}100%{transform:translateX(0)}}
+/* ── clap : 두 손이 가운데서 만난다(두 손 — snap 과 갈리는 자리) ── */
+.act.a-clap .aL{animation:aClapL .52s ease-in-out infinite}
+.act.a-clap .aR{animation:aClapR .52s ease-in-out infinite}
+.act.a-clap .sp{left:17px;top:14px;animation:aSpark .52s ease-out infinite}
+@keyframes aClapL{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+@keyframes aClapR{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@keyframes aSpark{0%,38%{opacity:0;transform:scale(.4)}54%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5)}}
+/* ── snap : 한 손만 위로 올려 「딱」 튕긴다(한 손 — clap 과 갈리는 자리) ── */
+.act.a-snap .aR{animation:aSnapArm .95s ease-in-out infinite}
+.act.a-snap .sp{left:37px;top:0;animation:aSnapSpark .95s ease-out infinite}
+@keyframes aSnapArm{0%,56%{transform:rotate(-56deg)}64%{transform:rotate(-74deg)}72%,100%{transform:rotate(-56deg)}}
+@keyframes aSnapSpark{0%,56%{opacity:0;transform:scale(.4)}66%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
+/* ── drop : 들고 있던 것이 손에서 「간다」(grab 의 반대 방향) ── */
+.act.a-drop .aR{transform:rotate(-12deg)}
+.act.a-drop .ob{animation:aDropOb 1.7s ease-in infinite}
+@keyframes aDropOb{0%,14%{transform:translateY(0);opacity:1}68%{transform:translateY(29px)}78%{transform:translateY(22px)}88%{transform:translateY(29px);opacity:1}100%{transform:translateY(29px);opacity:0}}
+/* ── grab : 팔이 뻗어 나가 붙잡아 「온다」(drop 의 반대 방향) ── */
+.act.a-grab .aR{animation:aGrabArm 1.7s ease-in-out infinite}
+.act.a-grab .ob{animation:aGrabOb 1.7s ease-in-out infinite}
+@keyframes aGrabArm{0%,18%{transform:scaleX(1)}44%{transform:scaleX(1.5)}72%,100%{transform:scaleX(1)}}
+@keyframes aGrabOb{0%,44%{transform:translateX(15px)}72%,100%{transform:translateX(0)}}
+/* ── spin : 몸 전체가 빙글 돈다 ── */
+.act.a-spin{animation:aSpinBody 1.5s linear infinite}
+@keyframes aSpinBody{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+/* ── jump : 몸이 뜨고 그림자가 작아진다 ── */
+.act.a-jump{animation:aJumpBody 1s ease-in-out infinite}
+.act.a-jump .sh{animation:aJumpSh 1s ease-in-out infinite}
+.act.a-jump .aL{transform:rotate(-42deg)}
+.act.a-jump .aR{transform:rotate(42deg)}
+@keyframes aJumpBody{0%,100%{transform:translateY(0)}46%{transform:translateY(-17px)}}
+@keyframes aJumpSh{0%,100%{transform:scaleX(1);opacity:1}46%{transform:scaleX(.55);opacity:.35}}
+/*ACT-END*/
+/*VB301CSS-BEGIN — Lv3 #1 동사① 장면 그림 · 4파일 문자 단위 동일(blocks/VB301CSS.css → sync_blocks.py 주입, 하네스 A4).
+  ★그림 = Lv2 #7 ACT 사람 도형 + 물건·방향(펼침 01_verbs1.md) — 열 장면 전부 같은 얼개(.vs 상자 안에 도형 하나 이상).
+    도형 없이 이모지만 선 장면은 0 — 섞이면 선택지에서 「이모지냐 도형이냐」가 정답 단서가 된다(Lv2 #7 판정). play 의 🛝 도 도형이 탄다.
+  ★「나」 동그라미(.me) = 방향 넷(go·come·give·get)의 기준 — Lv2 #27 we/they 의 「나」 그대로(노란 동그라미 · 얼굴 0).
+    go/come = 친구 도형이 「나」에게서 멀어지나 ➡ / 다가오나 ⬅. give/get = 물건이 「나」에게서 나가나 ➡ / 들어오나 ⬅.
+  ★갈리는 자리 — take(탁자 위 🖊️ 가 손으로 ⬆) ↔ put(손의 ☕ 가 탁자로 ⬇) · make(반죽 덩어리 → 🎂) ↔ help(누운 친구가 일어선다)
+    · open(📦 뚜껑이 열린다) ↔ play(🛝 를 미끄러져 내려온다).
+  ★give 의 물건 = 🍎(Lv2 #24 apple) — 🎂 는 make 몫이라 겹치지 않게 갈랐다(펼침의 「🎂 를 내민다」 판정 변경).
+  ★기본 위치 = 뜻이 가장 잘 보이는 한 순간(움직임이 꺼진 .still 에서 그대로 보인다 — 활동지·움직임 줄이기). 애니메이션은 거기로 「가는」 길이다. */
+.vs{position:relative;display:inline-block;width:140px;height:64px;line-height:0;vertical-align:middle;text-align:left}
+.vz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.vz>.vs{position:absolute;left:0;top:0;transform-origin:0 0}
+.vs .me{position:absolute;left:2px;top:24px;width:28px;height:28px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box}
+.vs .fg{position:absolute;top:20px;left:40px;line-height:0;transform:scale(.78);transform-origin:0 0}
+.vs .fg.fl .act{transform:scaleX(-1)}
+.vs .pr{position:absolute;font-size:20px;line-height:1;font-style:normal}
+.vs .ar{position:absolute;top:0;font-size:15px;line-height:1;font-style:normal}
+.vs .tb{position:absolute;left:46px;top:47px;width:44px;height:5px;background:#A1887F;border-radius:2px}
+.vs .tb::before,.vs .tb::after{content:'';position:absolute;top:5px;width:4px;height:12px;background:#A1887F;border-radius:1px}
+.vs .tb::before{left:3px}
+.vs .tb::after{right:3px}
+.vs .lp{position:absolute;left:52px;top:38px;width:22px;height:13px;border-radius:50% 50% 45% 45%;background:#D7B48C;opacity:.4}
+.vs .to{position:absolute;left:78px;top:38px;font-size:12px;line-height:1;color:#B0A48A;font-style:normal}
+.vs .sk{position:absolute;font-size:13px;line-height:1;color:#E8A93C;font-style:normal}
+.vs .ld{position:absolute;left:60px;top:26px;width:28px;height:6px;border-radius:2px;background:#B07A3E;transform-origin:0 100%;transform:rotate(-65deg)}
+/* 새 자세 여섯 — ACT 10부품 그대로, 클래스 a-xxx 만 더한다(Lv2 #32 ACT32CSS 와 같은 방식) */
+.act.a-walk .aL,.act.a-hold .aL,.act.a-reach .aL,.act.a-knead .aL{transform:rotate(-70deg)}
+.act.a-walk .aL{animation:vArmL .6s ease-in-out infinite}
+.act.a-walk .aR{transform:rotate(70deg);animation:vArmR .6s ease-in-out infinite}
+.act.a-walk .lL{animation:vLegL .6s ease-in-out infinite}
+.act.a-walk .lR{animation:vLegR .6s ease-in-out infinite}
+@keyframes vArmL{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-82deg)}}
+@keyframes vArmR{0%,100%{transform:rotate(82deg)}50%{transform:rotate(58deg)}}
+@keyframes vLegL{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes vLegR{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.act.a-hold .aR{transform:rotate(-18deg)}
+.act.a-reach .aR{transform:rotate(22deg) scaleX(1.25)}
+.act.a-knead .aR{animation:vKnead .5s ease-in-out infinite}
+@keyframes vKnead{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg)}}
+.act.a-rise .aL{transform:rotate(30deg)}
+.act.a-rise .aR{transform:rotate(-70deg)}
+.act.a-slide .aL{transform:rotate(40deg)}
+.act.a-slide .aR{transform:rotate(-40deg)}
+.act.a-slide .lL,.act.a-slide .lR{transform:rotate(-58deg)}
+/* ── go : 「나」에게서 친구가 멀어진다 ➡ 🏠 ── */
+.v-go .fg{left:62px;animation:vGo 2.4s linear infinite}
+.v-go .ar{left:44px}
+.v-go .pr{left:116px;top:34px}
+@keyframes vGo{0%{left:30px;opacity:1}78%{left:72px;opacity:1}100%{left:78px;opacity:0}}
+/* ── come : 친구가 「나」 쪽으로 다가온다 ⬅ ── */
+.v-come .fg{left:42px;animation:vCome 2.4s linear infinite}
+.v-come .ar{left:70px}
+@keyframes vCome{0%{left:100px;opacity:0}14%{opacity:1}82%,100%{left:38px;opacity:1}}
+/* ── give : 🍎 가 「나」에게서 친구에게 간다 ➡ ── */
+.v-give .fg{left:98px}
+.v-give .pr{left:66px;top:30px;animation:vGive 2.2s ease-in-out infinite}
+.v-give .ar{left:52px}
+@keyframes vGive{0%,16%{left:32px}72%,100%{left:84px}}
+/* ── get : 📕 가 친구에게서 「나」에게 온다 ⬅ ── */
+.v-get .fg{left:98px}
+.v-get .pr{left:46px;top:30px;animation:vGet 2.2s ease-in-out infinite}
+.v-get .ar{left:62px}
+@keyframes vGet{0%,16%{left:84px}72%,100%{left:32px}}
+/* ── take : 탁자 위 🖊️ 가 손으로 올라온다 ⬆ ── */
+.v-take .fg{left:8px}
+.v-take .pr{left:38px;top:8px;animation:vTake 2.2s ease-in-out infinite}
+.v-take .ar{left:100px;top:16px}
+@keyframes vTake{0%,22%{left:58px;top:28px}72%,100%{left:38px;top:8px}}
+/* ── put : 손의 ☕ 가 탁자로 내려간다 ⬇ ── */
+.v-put .fg{left:8px}
+.v-put .pr{left:58px;top:28px;animation:vPut 2.2s ease-in-out infinite}
+.v-put .ar{left:100px;top:16px}
+@keyframes vPut{0%,22%{left:38px;top:8px}72%,100%{left:58px;top:28px}}
+/* ── make : 반죽 덩어리가 🎂 가 된다 ── */
+.v-make .fg{left:8px}
+.v-make .lp{animation:vLump 2.6s ease-in-out infinite}
+.v-make .pr{left:94px;top:28px;animation:vCake 2.6s ease-in-out infinite}
+.v-make .sk{left:118px;top:20px;animation:vSpark 2.6s ease-out infinite}
+.v-make .sk::after{content:'✦'}
+@keyframes vLump{0%,30%{opacity:1;transform:scale(1)}60%,100%{opacity:.4;transform:scale(.8)}}
+@keyframes vCake{0%,36%{opacity:0;transform:scale(.4)}64%,100%{opacity:1;transform:scale(1)}}
+@keyframes vSpark{0%,56%{opacity:0}70%{opacity:1}100%{opacity:0}}
+/* ── help : 누운 친구의 손을 잡아 일으킨다 ── */
+.v-help .fg{left:6px}
+.v-help .fg.f2{left:58px}
+.v-help .f2 .act{transform-origin:50% 100%;transform:rotate(28deg);animation:vRise 2.6s ease-in-out infinite}
+@keyframes vRise{0%,24%{transform:rotate(82deg)}74%,100%{transform:rotate(0)}}
+/* ── open : 📦 뚜껑이 열린다 ── */
+.v-open .fg{left:8px}
+.v-open .pr{left:60px;top:30px;font-size:24px}
+.v-open .ld{animation:vLid 2.2s ease-in-out infinite}
+.v-open .sk{left:72px;top:6px;animation:vSpark 2.2s ease-out infinite}
+.v-open .sk::after{content:'✦'}
+@keyframes vLid{0%,24%{transform:rotate(0)}62%,100%{transform:rotate(-65deg)}}
+/* ── play : 🛝 를 미끄러져 내려온다 ── */
+.v-play .pr{left:54px;top:16px;font-size:40px}
+.v-play .fg{left:78px;top:8px;transform:scale(.6);animation:vSlide 1.8s ease-in infinite}
+@keyframes vSlide{0%{left:58px;top:0}100%{left:98px;top:22px}}
+/* 움직임 끄기 — 활동지·움직임 줄이기 설정. 기본 위치가 곧 뜻이 가장 잘 보이는 순간이다 */
+.vs.still,.vs.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.vs,.vs *{animation:none!important}}
+/*VB301CSS-END*/
+/*PH5CSS-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(낱말 그림 아님 · Lv5 규약 §4-9 · §9 ⑧). Lv5 공통(blocks/PH5CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  ★같은 표지 = 같은 그림 — 장면 안 자리(.vs .ph5) = Lv4 #44 끝 사진 .vs .ph444 선언 문자 그대로(값 · 차례) · 이름만 ph5(Lv4 #44 · #45 산출물은 손대지 않는다).
+  ★흐름 안 판(.ph5f — 덱 카드 · 말풍선 옆 · 보기 칸 · 세 칸 판 「지난 일」 칸) = 같은 바탕·테두리·그림자·기울기·바램(sepia) · 자리만 흐름 안.
+  ★쓰는 곳: V 뒷면 -ed 1자리 장면 · #1 · #2 숙달 말풍선 장면 · #3 끝 줄 그림 · #4 덱 「지난 일」 카드 · 분류 상자. 움직임 0(멈춘 장면 — 안의 움직임도 끔). */
+.vs .ph5{position:absolute;left:12px;top:3px;width:116px;height:56px;display:block;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.vs .ph5 *{animation:none!important}
+.ph5f{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;min-width:64px;min-height:48px;padding:4px 8px;line-height:1;background:#F1E4CF;border:4px solid #fff;outline:1px solid #D9C7A8;box-sizing:border-box;box-shadow:2px 3px 0 rgba(120,90,40,.25);transform:rotate(-3deg);filter:sepia(.75) saturate(.75);overflow:hidden}
+.ph5f *{animation:none!important}
+/*PH5CSS-END*/
+/*DAY5CSS-BEGIN — ★Lv5 요일 띠 일곱 칸 = 「날마다」 표지(Lv5 규약 §9 ⑧). Lv5 공통(blocks/DAY5CSS.css → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre W).
+  ★색 = Lv3 #20 DAY320CSS 값 그대로 — 칸 #FFF3E0/#E0C3A8 · 토 #E3F2FD/#90CAF9 · 일 #FFEBEE/#EF9A9A · 글자 #5D4037 · 토 #1E88E5 · 일 #E53935 · 띠 바탕 #FFE9D6/#D7B899(.wcal) · 켜진 칸 #FF8A65/#E64A19(.cal i.on).
+  ★같은 그림 일곱 칸 = 움직임 0(「날마다 그래요」 — 멈춘 반복) · 340px 안(칸 ≈ 46px) · .sm = 220px(덱 카드 · 보기 칸). */
+.dy5{display:inline-grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;width:min(340px,100%);padding:3px;border-radius:10px;background:#FFE9D6;border:2px solid #D7B899;box-sizing:border-box;vertical-align:middle}
+.dy5 .d{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;border-radius:6px;background:#FFF3E0;border:1.5px solid #E0C3A8;box-sizing:border-box;font-style:normal;padding:1px 0 3px;overflow:hidden}
+.dy5 .d.c6{background:#E3F2FD;border-color:#90CAF9}
+.dy5 .d.c7{background:#FFEBEE;border-color:#EF9A9A}
+.dy5 .d.on{border-color:#E64A19;box-shadow:0 0 0 2px #FF8A65 inset}
+.dy5 .k{display:block;font-family:'Jua',sans-serif;font-weight:400;font-size:12px;line-height:1.2;color:#5D4037}
+.dy5 .k.d6{color:#1E88E5}
+.dy5 .k.d7{color:#E53935}
+.dy5 .p{display:flex;align-items:center;justify-content:center;min-height:28px;font-size:22px;line-height:1}
+.dy5 .p *{animation:none!important}
+.dy5.sm{width:min(220px,100%);gap:1px;padding:2px}
+.dy5.sm .k{font-size:10px}
+.dy5.sm .p{min-height:18px;font-size:14px}
+/*DAY5CSS-END*/
+/*TIM525CSS-BEGIN — Lv5 #25 이야기어휘② 때 말 그림 · 뒷면 장면 · 두 판 · 요일 띠 · 덩어리 카드 · every 띠 · 카드 테두리 · 4파일 + 활동지 문자 단위 동일(blocks/TIM525CSS.css → sync_blocks.py 주입, 하네스 A·W4).
+  ★그림 = .vs 상자(Lv3 #1 VB301CSS 의 .vs·.me·.fg·.pr·.still 그대로) 안 140×64 그림 틀(.pg525) — 뒷면 장면은 틀째 줄여 옮긴다(같은 단어 = 같은 그림).
+    · 작은 요일 띠(.wk525 — 색 = DAY5CSS · Lv3 #20 DAY320CSS 값 그대로 · 오늘 = 넷째 칸 주황 테 + ▼) · 어제 칸 = PH5 .ph5f(자리 · 크기만 이 칸이 정함 — 사진 틀 선언은 PH5CSS)
+    · CSS 새 그림 — 튀어나오는 상자(suddenly · 🐸 소품) · 두 칸 만화 + 시곗바늘(later) · 손가락 하나 + 사진 한 장(once) · 지평선 해(sunset).
+  ★원 칸 줄 문자 그대로(블록째 주입 0 — 이름 겹침 막기): Lv3 #20 DAY320CSS 타일 .dyp · .dyz 세 줄 + Lv4 #30 SEQ430CSS .dyp.still · 차례 띠 .os430 다섯 줄 · 앞·뒤 판 .ba430 넉 줄 · .me430 · .ss430 한 줄(then · after · before — Lv4 #30 실물 그림)
+    · .nm525 = Lv3 #39 .nm39 값(이름만 바꿈) · ★once 🚫 배지 = Lv3 #1 .wcard.nor 줄 문자 그대로(새 낱말 🚫 — 「🚫 규칙」).
+  ★두 판(.sb525) = 언제 판(하늘) · 그다음 판(살구) 위아래 두 띠 · 띠 이름 = 귀퉁이 · 칸 테두리 = 때 말 점선 · 칩 64×48↑(65px) · 판 360px 안(360 = 다섯 칸 한 줄 5×65 + 4×3 ≤ 352 · 390px 화면 = 3 + 2 — 펼침).
+  ★움직임 — 이름 그림 중 suddenly 퐁 · later 시곗바늘만 · 뒷면 사진 장면은 멈춤(PH5) · 원리 1슬 「무대로 걸어 들어오는」 줄(.ps525r)만 한 번. */
+/* ── 그림 틀 — 140×64 · 장면에서는 틀째 옮기고 줄인다 ── */
+.vs .pg525{position:absolute;left:0;top:0;width:140px;height:64px;transform-origin:0 0;line-height:0}
+/* ── Lv3 #20 DAY320CSS 그림 타일 줄 문자 그대로(then · after · before — Lv4 #30 타일) ── */
+.dyp{position:relative;display:inline-flex;align-items:center;justify-content:center;width:80px;height:64px;border-radius:14px;background:#FFFDF9;border:2px solid #F1DFCD;box-sizing:border-box;line-height:1;vertical-align:middle;overflow:hidden;text-align:center}
+.dyz{display:inline-block;position:relative;vertical-align:middle;line-height:0}
+.dyz>.dyp{position:absolute;left:0;top:0;transform-origin:0 0}
+/* ── Lv4 #30 SEQ430CSS 줄 문자 그대로 — 차례 띠 · 앞·뒤 판 · 「나」 ── */
+.dyp.still,.dyp.still *{animation:none!important}
+.dyp .os430{position:absolute;left:4px;top:13px;width:72px;height:34px;display:flex;gap:2px}
+.os430 .c{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;border-radius:5px;border:1.5px solid #CED4DA;background:#F1F3F5;font-style:normal;font-size:13px;line-height:1;box-sizing:border-box;filter:grayscale(1);opacity:.45}
+.os430 .c.on{filter:none;opacity:1;background:#FFE8CC;border:2.5px solid #FD7E14;font-size:16px;box-shadow:0 0 0 2px #FFD8A8}
+.os430::before{content:'';position:absolute;left:3px;right:8px;bottom:-8px;height:2px;border-radius:1px;background:#ADB5BD}
+.os430::after{content:'';position:absolute;right:2px;bottom:-11px;border-left:7px solid #ADB5BD;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.dyp .ba430{position:absolute;left:3px;top:12px;width:74px;height:40px;display:flex;gap:3px;align-items:center}
+.ba430 .c{flex:1;height:30px;display:flex;align-items:center;justify-content:center;min-width:0;border-radius:6px;border:1.5px solid #CED4DA;background:#F1F3F5;font-style:normal;font-size:14px;line-height:1;box-sizing:border-box;filter:grayscale(1);opacity:.45}
+.ba430 .c.m{flex:1.25;height:40px;filter:none;opacity:1;background:#FFF9DB;border:2.5px dashed #FAB005;font-size:21px}
+.ba430 .c.on{filter:none;opacity:1;background:#E6FCF5;border:2.5px solid #12B886;font-size:17px;box-shadow:0 0 0 2px #96F2D7}
+.dyp .me430{position:absolute;right:2px;bottom:2px;width:22px;height:22px;border-radius:50%;background:#FFE066;border:2px solid #F0C419;color:#7a5600;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-style:normal;box-sizing:border-box;z-index:2}
+.ss430 .os430,.ss430 .ba430{top:3px}
+/* 타일 자리 — 그림 틀 가운데 */
+.vs .rc525{position:absolute;left:30px;top:0}
+/* ── 이름표(Lv3 #39 .nm39 값) ── */
+.nm525{display:inline-flex;align-items:center;gap:2px;font-size:14px;line-height:1.3;font-style:normal;background:#fff;border:2px solid #FF8A3D;color:#FF8A3D;border-radius:8px;padding:0 6px;font-family:'Jua',sans-serif}
+.nm525 .dd525{font-size:16px;font-style:normal}
+.vs .nm525{position:absolute;left:2px;top:2px;font-size:11px;padding:0 4px;z-index:2}
+/* ── 작은 요일 띠 — 일곱 칸(DAY5CSS 색) · 오늘 = 넷째 칸 ── */
+.vs .wk525{position:absolute;left:3px;top:24px;width:134px;height:32px;display:flex;gap:2px}
+.wk525 .d{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:4px;background:#FFF3E0;border:1.5px solid #E0C3A8;box-sizing:border-box;font-style:normal;line-height:1}
+.wk525 .d.c6{background:#E3F2FD;border-color:#90CAF9}
+.wk525 .d.c7{background:#FFEBEE;border-color:#EF9A9A}
+.wk525 .d.td{border:2.5px solid #E64A19;box-shadow:0 0 0 2px #FF8A65}
+.wk525::before{content:'';position:absolute;left:61px;top:-12px;border-top:8px solid #E64A19;border-left:6px solid transparent;border-right:6px solid transparent}
+.wk525.m-o::before,.wk525.m-a::before{display:none}
+.wk525 .d.py{background:transparent;border:none;overflow:visible}
+.wk525 .py .ph5f{min-width:0;min-height:0;width:22px;height:30px;padding:0;border-width:2px}
+.ms525{display:block;width:9px;height:9px;border-radius:50%;background:#FFD43B;box-shadow:0 8px 0 2px #8CE99A}
+.wk525 .d.nt{background:#1C2A5A}
+.wk525 .mo525{font-style:normal;font-size:13px;line-height:1}
+.wk525 .d.tg{border:2px dashed #7048E8;background:#F3F0FF}
+.wk525 .ab525{position:absolute;left:29px;top:-13px;width:40px;height:11px;border:2.5px solid #7048E8;border-bottom:none;border-radius:14px 14px 0 0;box-sizing:border-box}
+.wk525 .ab525::after{content:'';position:absolute;left:-6px;bottom:-6px;border-top:7px solid #7048E8;border-left:5px solid transparent;border-right:5px solid transparent}
+.wk525 .an525{position:absolute;left:41px;top:-24px;min-width:16px;height:14px;border-radius:99px;background:#7048E8;color:#fff;font-size:11px;line-height:14px;text-align:center;font-style:normal;font-family:'Jua',sans-serif}
+.wk525 .d.gl{background:#FFF3BF;border:2.5px solid #FAB005;box-shadow:0 0 6px 2px #FFE066}
+/* ── suddenly : 상자에서 퐁 튀어나오는 🐸 + 「!」 말풍선(⚡ 0) ── */
+.vs .bo525{position:absolute;left:46px;top:38px;width:44px;height:22px;background:#C08A55;border:2px solid #8D5524;border-radius:3px;box-sizing:border-box}
+.vs .lo525{position:absolute;left:26px;top:34px;width:24px;height:6px;background:#8D5524;border-radius:3px;transform:rotate(-35deg);transform-origin:100% 100%}
+.vs .fr525{left:54px;top:10px;font-size:26px;animation:pop525 1.8s ease-out infinite}
+@keyframes pop525{0%,25%{transform:translateY(22px) scale(.5);opacity:0}45%{transform:translateY(-4px)}60%,100%{transform:none;opacity:1}}
+.vs .ex525{position:absolute;left:88px;top:2px;width:22px;height:20px;background:#fff;border:2px solid #E03131;border-radius:50%;box-sizing:border-box}
+.vs .ex525::after{content:'!';position:absolute;left:0;right:0;top:0;text-align:center;font-size:14px;line-height:16px;font-weight:700;color:#E03131}
+.vs .ml525{position:absolute;width:10px;height:2px;background:#ADB5BD;border-radius:1px}
+.vs .ml525.m1{left:40px;top:16px;transform:rotate(30deg)}
+.vs .ml525.m2{left:86px;top:28px;transform:rotate(-20deg)}
+/* ── later : 두 칸 만화 — 앞 칸 흐림 · 시곗바늘 한 바퀴 · 뒤 칸 밝음(해가 기욺 · ⏰ 0) ── */
+.vs .sn525{position:absolute;width:14px;height:14px;border-radius:50%;background:#FCC419}
+.vs .lp525{position:absolute;top:8px;width:52px;height:48px;border:2px solid #ADB5BD;border-radius:6px;background:#E7F5FF;box-sizing:border-box;overflow:hidden}
+.vs .lp525.l{left:2px;opacity:.45;filter:grayscale(.6)}
+.vs .lp525.r{left:86px;border-color:#4DABF7}
+.vs .lp525.l .sn525{left:18px;top:4px}
+.vs .lp525.r .sn525{left:30px;top:20px;background:#FFA94D}
+.vs .lp525::after{content:'';position:absolute;left:0;bottom:0;width:100%;height:10px;background:#8CE99A}
+.vs .ck525{position:absolute;left:57px;top:18px;width:26px;height:26px;border-radius:50%;border:2.5px solid #495057;background:#fff;box-sizing:border-box}
+.vs .ck525::after{content:'';position:absolute;left:10px;top:2px;width:2px;height:9px;background:#E03131;transform-origin:50% 100%;animation:spin525 2.4s linear infinite}
+@keyframes spin525{to{transform:rotate(360deg)}}
+/* ── once : 손가락 하나 + 빛바랜 사진 한 장(쿠키 앞 Max) ── */
+.vs .fi525{position:absolute;left:8px;top:30px;width:20px;height:22px;background:#FFD8A8;border:2px solid #E8590C;border-radius:8px 8px 6px 6px;box-sizing:border-box}
+.vs .fi525::before{content:'';position:absolute;left:4px;top:-18px;width:7px;height:20px;background:#FFD8A8;border:2px solid #E8590C;border-bottom:none;border-radius:4px 4px 0 0;box-sizing:border-box}
+.vs .po525{position:absolute;left:30px;top:4px;width:140px;height:64px;transform:scale(.78);transform-origin:0 0}
+.ph5 .mx525{left:8px;top:10px;font-size:28px}
+.ph5 .ck525a{left:46px;top:22px;font-size:18px}
+.ph5 .ck525b{left:62px;top:14px;font-size:18px}
+.ph5 .ck525c{left:78px;top:24px;font-size:18px}
+/* ── sunset : 붉은 하늘 + 지평선에 반쯤 걸린 해(🌅 · ☀️ 0) ── */
+.vs .hz525{position:absolute;left:0;top:0;width:140px;height:64px;border-radius:10px;background:linear-gradient(#FF6B6B,#FFA94D 70%,#FFD8A8)}
+.vs .ss525{position:absolute;left:52px;top:28px;width:36px;height:18px;border-radius:36px 36px 0 0;background:#FA5252;box-shadow:0 0 12px 4px rgba(255,212,59,.7)}
+.vs .sea525{position:absolute;left:0;top:46px;width:140px;height:18px;border-radius:0 0 10px 10px;background:#5C3D2E}
+/* ── 뒷면 장면 — ★지난 꼴 여섯 = 빛바랜 사진 안(PH5 .ph5 116×56 · 안쪽 108×48) · 사진 밖 = 인물 개그 ── */
+.vs .pw525{position:absolute;left:-6px;top:6px;width:140px;height:64px;transform:scale(.72);transform-origin:0 0}
+.ph5 .in525{left:-14px;top:-10px;transform:scale(.85)}
+.ph5 .fr525{animation:none}
+.ps525 .ph5 .me{left:12px;top:12px}
+.ph5 .gm525{left:58px;top:8px;font-size:32px}
+.ph5 .wh525{left:36px;top:8px;font-size:32px}
+.ph5 .ck525k{left:46px;top:10px;font-size:28px}
+.ph5 .fd525{left:78px;top:12px;font-size:26px}
+.ph5 .ba525{left:48px;top:20px;font-size:22px}
+.vs .fg.am525{left:90px;top:12px;transform:scale(.9)}
+.act.a-wide525 .aL{left:0;width:22px}
+.act.a-wide525 .aR{width:22px}
+.ss525.v525-ago .nm525{left:96px;top:1px}
+.vs .bc525{position:absolute;left:96px;top:48px;width:40px;height:5px;background:#A1887F;border-radius:2px}
+.vs .bc525::before,.vs .bc525::after{content:'';position:absolute;top:5px;width:4px;height:10px;background:#A1887F;border-radius:1px}
+.vs .bc525::before{left:3px}
+.vs .bc525::after{right:3px}
+.vs .bn525{left:104px;top:22px;font-size:24px}
+.ss525.v525-suddenly .nm525{left:98px;top:1px}
+.ss525.v525-once .nm525{left:100px;top:46px}
+.vs .ns525{position:absolute;left:46px;top:0;width:94px;height:64px;border-radius:0 10px 10px 0;background:#1C2A5A}
+.vs .mb525{left:80px;top:8px;font-size:40px}
+.vs .dl525{position:absolute;left:0;top:0;width:46px;height:64px;border-radius:10px 0 0 10px;background:#D0EBFF}
+.vs .dl525 .sn525{left:28px;top:4px}
+.vs .sm525{left:10px;top:20px;font-size:26px}
+.vs .pj525{position:absolute;left:12px;top:46px;width:24px;height:12px;background:repeating-linear-gradient(90deg,#74C0FC 0 4px,#fff 4px 8px);border-radius:3px}
+.ss525.v525-tonight .nm525{left:2px;top:1px}
+/* ── 덩어리 카드 뒷면 장면 — 숲 실루엣 + 🐰 🐢 · Ben + 큰 🐶 ── */
+.vs.ch525.c0{background:#E6FCF5;border-radius:10px}
+.vs .fo525{position:absolute;width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:44px solid #2B8A3E}
+.vs .fo525.f1{left:0;top:20px}
+.vs .fo525.f2{left:22px;top:12px;border-bottom-width:52px}
+.vs .fo525.f3{left:102px;top:18px;border-bottom-width:46px}
+.vs .rb525{left:54px;top:30px;font-size:26px}
+.vs .tt525{left:82px;top:36px;font-size:24px}
+.vs .bn525b{left:20px;top:30px;font-size:26px}
+.vs .dg525{left:66px;top:4px;font-size:50px}
+.vs.ch525.c1 .nm525{left:2px;top:2px}
+/* ── 요일 띠 큰 판(.dy5 — DAY5CSS) · 어제 칸 = 빛바랜 사진 · 「오늘」 꼬리표 ── */
+.bw525{position:relative;display:inline-block;width:min(340px,100%);padding-bottom:16px;line-height:1}
+.bw525 .py .ph5f{min-width:0;min-height:0;width:30px;height:26px;padding:0;border-width:3px}
+.bw525 .tl525{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-size:12px;line-height:1.2;color:#E64A19;font-family:'Jua',sans-serif}
+/* ── every 띠 — 같은 그림 일곱 칸(DAY5) · every week = 두 주 · 토요일 칸 👵 ── */
+.ev525{display:flex;flex-direction:column;gap:5px;max-width:360px;margin:6px auto}
+.ev525 .er{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;cursor:pointer}
+.ev525 .ec{min-width:118px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:3px dashed var(--primary);border-radius:14px;background:#fff;font-family:'Jua',sans-serif;font-size:19px;color:var(--primary);padding:0 8px;box-sizing:border-box}
+.ev525 .er.lv4 .ec{border-color:#ADB5BD;color:#868E96;font-size:16px}
+.ev525 .er.on .ec{border-color:var(--green);background:var(--green-light);color:#2B8A3E}
+.ev525 .er .dy5{width:min(230px,100%)}
+.ev525 .er.n-night .dy5 .p{background:#1C2A5A;border-radius:4px}
+.rn525{display:inline-block;width:18px;height:9px;background:#4DABF7;border-radius:9px 4px 3px 3px;box-shadow:inset 0 -3px 0 #fff}
+.mr525{display:inline-block;width:14px;height:14px;border-radius:50%;background:#FFD43B;box-shadow:0 0 0 3px #FFF3BF}
+.wks525{display:inline-flex;flex-direction:column;gap:2px;width:min(230px,100%)}
+.wks525 .dy5.sm{width:100%}
+/* ── 두 판 — 언제 판 · 그다음 판(위아래 두 띠) · 칩 칸 ── */
+.sb525{display:flex;flex-direction:column;gap:6px;width:min(360px,100%);margin:6px auto;box-sizing:border-box}
+.sr525{position:relative;display:flex;gap:3px;flex-wrap:wrap;justify-content:center;border-radius:12px;padding:16px 2px 5px;border:2px solid transparent;box-sizing:border-box}
+.sr525.k-wn{background:#E7F5FF;border-color:#74C0FC}
+.sr525.k-nx{background:#FFF4E6;border-color:#FFA94D}
+.sn525n{position:absolute;left:8px;top:0;font-size:12px;line-height:1.3;color:#495057;font-family:'Jua',sans-serif}
+.sb525.m-map .sr525{cursor:pointer}
+.sb525 .sr525.lit{box-shadow:0 0 0 3px var(--green)}
+.sb525 .spot{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:48px;line-height:0;cursor:pointer;border-radius:10px;box-sizing:border-box;background:rgba(255,255,255,.85);border:2px dashed #ADB5BD;padding:2px}
+.sb525 .spot .tag{display:none;position:absolute;left:50%;bottom:-.75em;transform:translateX(-50%);font-size:12px;background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;padding:0 4px;white-space:nowrap;font-family:'Jua',sans-serif;line-height:1.2;z-index:4}
+.sb525 .spot.found{border:3px dashed var(--green);background:rgba(235,251,238,.95)}
+.sb525 .spot.found .tag{display:block}
+.sb525 .spot.now{border:3px dashed var(--yellow);background:var(--yellow-light);animation:tapBlink 1.1s infinite}
+.sb525 .spot.bad{border:3px solid var(--red);animation:shake .4s}
+.sb525.all .sr525{box-shadow:0 0 0 2px #B2F2BB}
+/* 원리 1슬 — 누른 띠의 그림이 무대로 한 줄로 걸어 들어온다(한 번 · 움직임 줄이기 = 0) */
+.ps525r{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;line-height:0;max-width:360px;margin:0 auto}
+.ps525r .pc525{display:inline-flex;flex-direction:column;align-items:center;gap:2px;animation:walk525 .9s ease-out both}
+.ps525r .pc525 .pn525{font-family:'Jua',sans-serif;font-size:16px;line-height:1.2;color:var(--primary)}
+@keyframes walk525{0%{transform:translateX(36px);opacity:0}100%{transform:none;opacity:1}}
+/* ── 덩어리 카드 둘 — Once upon a time, · One day,(점선 + 쉼표 꼬리 · 새 색 청록) ── */
+.ck525c{display:inline-flex;flex-direction:column;align-items:center;min-width:150px;max-width:172px;border:3px dashed #0C8599;border-radius:16px;padding:10px 8px 6px;background:#fff;position:relative;box-sizing:border-box;margin:6px 3px;gap:2px;cursor:pointer;vertical-align:top}
+.ck525c::after{content:'덩어리';position:absolute;top:-11px;right:-6px;background:#0C8599;color:#fff;font-size:12px;padding:1px 8px;border-radius:99px}
+.ck525c .cct{font-family:'Jua',sans-serif;font-size:21px;color:#0B7285;line-height:1.15}
+.ck525c .cct .cm525{color:#E03131;font-size:26px}
+.ck525c .cck{font-size:14px;color:var(--subtext);line-height:1.3}
+.ck525c .cfp{line-height:0;margin-bottom:2px}
+.ck525c.open .cfp{display:none}
+.ck525c .cbk{display:none;flex-direction:column;align-items:center;gap:2px;line-height:0}
+.ck525c .cbk .sline{font-size:15px;line-height:1.3}
+.ck525c .cbk .cnx{font-size:12px;line-height:1.3;color:#0B7285}
+.ck525c.open{border-color:var(--green);background:var(--green-light)}
+.ck525c.open .cbk{display:flex}
+/* ── 배지 — once 🚫(Lv3 #1 .wcard.nor 줄 그대로) · 초록 old(Lv5 #11 줄) ── */
+.wcard.nor::after,.fcard.nor::after{content:'🚫 규칙';position:absolute;top:-10px;right:-6px;background:#E03131;color:#fff;font-size:11px;padding:1px 7px;border-radius:99px}
+.vrow .vw.nor::after{content:'🚫';font-size:11px;color:#fff;background:#E03131;border-radius:99px;padding:0 5px;margin-left:3px;vertical-align:middle}
+.wcard.isold::after,.fcard.isold::after{content:attr(data-from);position:absolute;top:-10px;right:-6px;background:var(--green);color:#fff;font-size:11px;padding:1px 6px;border-radius:99px;white-space:nowrap}
+.vw.isold[data-from]::after{content:attr(data-from);font-size:11px;color:#fff;background:var(--green);border-radius:99px;padding:0 5px;margin-left:3px;vertical-align:middle}
+/* ── 카드 테두리 — ★때 말 점선(열 장 전부 · Lv4 #30 .dt430 판형) ── */
+.wcard.dt525,.fcard.dt525,.vw.dt525,.pcol.dt525{border-style:dashed}
+/* 뒷면 — 때 말만 점선 테로 세 번 반짝(-ed 형광 0) */
+.fcard.open .back .sline .swt{background:transparent;color:inherit;outline:2px dashed #FF8A3D;outline-offset:1px;animation:tw525 .45s ease-in-out 3}
+@keyframes tw525{50%{background:#FFE066}}
+/* 세로 넘침 — 긴 슬은 위에서부터(Lv4 #41 · #44 · #45 · 12-08 공용 틀) */
+.slide{justify-content:safe center}
+@media (prefers-reduced-motion:reduce){.ps525r .pc525,.vs .fr525,.vs .ck525::after,.fcard.open .back .sline .swt{animation:none!important}}
+/*TIM525CSS-END*/
+.wcards{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.wcard{background:#fff;border:3px solid var(--primary);color:var(--primary);border-radius:16px;
+       padding:6px 10px;font-size:22px;cursor:pointer;box-shadow:0 4px 0 rgba(255,138,61,.25);
+       transition:transform .1s;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:76px}
+.wcard .fe{display:flex;align-items:center}
+.wcard .ko{display:block;font-size:12px;color:var(--subtext)}
+.wcard:active{transform:scale(.94)}
+.sline{font-size:22px;letter-spacing:.3px;margin:4px 0;color:var(--text);line-height:1.3}
+.sline .swt{background:var(--yellow-light);color:#C77700;border-radius:6px;padding:0 4px}
+/* ★「때 말 띠에 붙이기」 손활동 — 카드 한 장(문장)을 세 칸(지난 일 · 날마다 · 오늘 밤) 중 하나에 붙인다(네 장)
+   · 맞는 칸 = 카드가 칸 안으로 · 문장 낭독 · 때 말 칩만 점선 테로 반짝 · 틀린 칸 = 튕김 + 소리 0 · 진단 미적립
+   · 넷째 = 반전 — 오늘 밤 칸에 한낮의 Sam 이 잠옷 차림으로 달을 찾는다(그림만 · 판정 0) */
+.casttag{font-size:15px;color:var(--subtext)}
+.tcard525{display:inline-block;max-width:340px;background:#fff;border:3px solid var(--primary);border-radius:16px;padding:2px 12px;margin:4px auto}
+.tcard525 .sline{font-size:20px}
+.tcard525.heard{border-color:var(--green);background:var(--green-light)}
+.tcard525 .swt{background:transparent;color:inherit;outline:2px dashed #FF8A3D;outline-offset:1px}
+.tcard525.heard .swt{animation:tw525 .45s ease-in-out 3}
+.bins525{display:flex;gap:5px;max-width:360px;margin:6px auto;align-items:stretch}
+.bin525{flex:1;min-width:0;min-height:104px;display:flex;flex-direction:column;align-items:center;gap:3px;border:3px dashed var(--border);border-radius:14px;background:#fff;padding:5px 3px;cursor:pointer;box-sizing:border-box;position:relative}
+.bin525 .bn{font-family:'Jua',sans-serif;font-size:16px;color:var(--primary);line-height:1.2}
+.bin525 .bp{display:flex;align-items:center;justify-content:center;min-height:40px;width:100%;line-height:0}
+.bin525 .bp .ph5f{min-width:44px;min-height:32px}
+.bin525 .bp .dy5.sm{width:100%}
+.bin525 .bp .nb525{display:inline-flex;align-items:center;justify-content:center;width:56px;height:36px;border-radius:8px;background:#1C2A5A;font-size:20px;line-height:1}
+.bin525 .bc{display:flex;flex-direction:column;gap:2px;width:100%}
+.bin525 .bc .cc{font-size:11px;line-height:1.25;background:var(--green-light);border:1.5px solid var(--green);border-radius:6px;padding:1px 3px;color:#2B8A3E}
+.bin525.bad{border-color:var(--red);animation:shake .4s}
+.bin525.ok{border-style:solid;border-color:var(--green)}
+.bin525 .gag525{display:none;position:absolute;right:2px;top:2px;line-height:0}
+.bin525.gag .gag525{display:block}
+.gag525 .gs{display:inline-block;font-size:18px;line-height:1}
+.gag525 .gj{display:block;width:16px;height:7px;margin:0 auto;background:repeating-linear-gradient(90deg,#74C0FC 0 3px,#fff 3px 6px);border-radius:2px}
+.twist525{display:none;font-size:16px;color:#7048E8;margin:2px 0}
+.twist525.on{display:block}
+.qpic{margin:8px 0;height:96px;display:flex;align-items:center;justify-content:center}
+.choice-btn.pic-btn{padding:6px 8px;line-height:1}
+.sblank{display:inline-block;min-width:84px;border-bottom:3px dashed var(--primary);color:var(--primary)}
+</style>
+  <script src="/kedu_gate.js"></script>
+<script src="/kedu_boxbar.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="../index.html">🪜</a>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="page-info" id="pageInfo">1 / 10</span>
+  </div>
+  <div class="score-badge">⭐ <span id="scoreVal">0</span></div>
+  <div class="kedu-logo"><div class="logo-circle">K</div>영어</div>
+</div>
+<div class="combo-toast" id="comboToast"></div>
+
+<div class="slides" id="slidesContainer">
+  <!-- ━━━ S0 표지 ━━━ -->
+  <div class="slide active" data-steps>
+    <div class="card">
+      <div class="badge step">영어 Lv5 · 이야기 단어 2 때 말 25-3</div>
+      <div class="today-label step">숙달 🏁</div>
+      <div class="today-en step">때 말 띠에 붙이고<br>섞어서 골라요</div>
+      <div class="today-ko step">때 말 열 단어가 <span class="today-blank">내 말</span>이 됐는지 확인해요</div>
+    </div>
+  </div>
+
+  <!-- ━━━ S1 소환 — 10장 마지막 확인 ━━━ -->
+  <div class="slide" data-steps>
+    <div class="card">
+      <div class="slide-title step">🔊 마지막으로 한 바퀴 — 눌러서 들어 봐</div>
+      <div class="wcards step" id="recall"></div>
+      <div class="kay-says step">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text">먼저 <b>때 말 띠에 붙이기</b>, 그다음 <b>섞어서</b> 여섯 문제!<br>뒤의 문제는 <span class="hl">소리 없이</span> 그림만 보고 골라요.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━ S2 손활동 — 때 말 띠에 붙이기: 카드 → 세 칸(지난 일 · 날마다 · 오늘 밤) · 낭독 (진단 미적립) ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="slide-title">⏳ 때 말 띠에 붙이기 — 카드를 읽고 <b>맞는 칸</b>을 눌러요!</div>
+      <div class="casttag" id="tTag">1 / 4</div>
+      <div id="tCard"></div>
+      <div class="bins525" id="tBins"></div>
+      <div class="twist525" id="tTwist"></div>
+      <div class="feedback" id="fb2"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S3~S5 섞어 듣고 그림 ①~③ (게이트) ━━━ -->
+  <div class="slide" data-correct="0" data-score="10" data-concept="vocab.meaning" data-gate="1">
+    <div class="card">
+      <div class="question-label">문제 1 <span class="stars">⭐</span></div>
+      <div class="question-text">듣고 맞는 그림을 골라요!</div>
+      <button class="listen-btn big" id="lb3">🔊 다시 듣기</button>
+      <div class="choices" id="ch3"></div>
+      <div class="feedback" id="fb3"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="2" data-score="10" data-concept="vocab.meaning" data-gate="1">
+    <div class="card">
+      <div class="question-label">문제 2 <span class="stars">⭐</span></div>
+      <div class="question-text">듣고 맞는 그림을 골라요!</div>
+      <button class="listen-btn big" id="lb4">🔊 다시 듣기</button>
+      <div class="choices" id="ch4"></div>
+      <div class="feedback" id="fb4"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="3" data-score="10" data-concept="vocab.meaning" data-gate="1">
+    <div class="card">
+      <div class="question-label">문제 3 <span class="stars">⭐</span></div>
+      <div class="question-text">듣고 맞는 그림을 골라요!</div>
+      <button class="listen-btn big" id="lb5">🔊 다시 듣기</button>
+      <div class="choices" id="ch5"></div>
+      <div class="feedback" id="fb5"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S6~S7 소리 없이 그림 → 단어 ④~⑤ (게이트) ━━━ -->
+  <div class="slide" data-correct="1" data-score="10" data-concept="vocab.meaning" data-gate="1" data-kind="pic">
+    <div class="card">
+      <div class="question-label">문제 4 <span class="stars">⭐</span></div>
+      <div class="question-text">🔇 소리 없이 — 이 그림에 맞는 단어는?</div>
+      <div class="qpic" id="q6pic"></div>
+      <div class="choices" id="ch6"></div>
+      <div class="feedback" id="fb6"></div>
+    </div>
+  </div>
+  <div class="slide" data-correct="2" data-score="10" data-concept="vocab.meaning" data-gate="1" data-kind="pic">
+    <div class="card">
+      <div class="question-label">문제 5 <span class="stars">⭐</span></div>
+      <div class="question-text">🔇 소리 없이 — 이 그림에 맞는 단어는?</div>
+      <div class="qpic" id="q7pic"></div>
+      <div class="choices" id="ch7"></div>
+      <div class="feedback" id="fb7"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S8 ★지난 일 — Yesterday, I ___ the zoo. (grammar.past · 그림 = 요일 띠만 · 낱말 yesterday 가 시간 단서 · 게이트) ━━━ -->
+  <div class="slide" data-correct="0" data-score="10" data-concept="grammar.past" data-gate="1" data-kind="past">
+    <div class="card">
+      <div class="question-label">문제 6 <span class="stars">⭐</span></div>
+      <div class="question-text">🔇 첫 낱말을 보고 — 빈칸에 맞는 것은?</div>
+      <div class="qpic" id="q8pic"></div>
+      <div class="sline" id="pastQ">Yesterday, I <span class="sblank" id="pastBlank">___</span> the zoo.</div>
+      <div class="choices">
+        <button class="choice-btn" onclick="answer(this,0)">visited</button>
+        <button class="choice-btn" onclick="answer(this,1)">visit</button>
+      </div>
+      <div class="feedback" id="fb8"></div>
+    </div>
+  </div>
+
+  <!-- ━━━ S9 결과 — 게이트② ━━━ -->
+  <div class="slide">
+    <div class="card">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <div style="font-size:26px" id="resultTitle">여섯 문제 끝!</div>
+      <div class="result-score">⭐ <span id="finalScore">0</span>점</div>
+      <div class="result-stars" id="resultStars">⭐⭐⭐</div>
+      <div class="kay-says">
+        <div class="kay-icon">💡</div>
+        <div class="kay-text" id="gateText">채점 중…</div>
+      </div>
+      <button class="nav-btn" id="wsBtn" style="margin-top:10px;display:none" onclick="location.href='../worksheets/timewords.html'">🖨 활동지 출력</button>
+      <button class="nav-btn" id="gateBtn" style="margin-top:10px">▶ 다음</button>
+      <button class="nav-btn" style="margin-top:10px;background:var(--secondary)" onclick="location.href='../index.html'">🪜 사다리로</button>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="prevSlide()" disabled>◀ 이전</button>
+  <button class="nav-btn" id="nextBtn" onclick="nextSlide()">다음 ▶</button>
+</div>
+
+<script src="../engine/k-tts.js"></script>
+<script src="../engine/k-progress.js"></script>
+<script src="../engine/k-collection.js"></script>
+<script src="../engine/k-diagnosis.js"></script>
+<script>
+let currentSlide=0,score=0,combo=0,answered={},unlocked=false,justUnlocked=false;
+const TOTAL=10;
+let audioCtx=null;
+function getCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(f,t,d,g=.3){getCtx();audioCtx.resume().then(()=>{const o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.connect(gn);gn.connect(audioCtx.destination);o.type=t;o.frequency.value=f;gn.gain.setValueAtTime(g,audioCtx.currentTime);gn.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.start();o.stop(audioCtx.currentTime+d);});}
+function playCorrect(){[523,659,784].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',.25),i*80));}
+function playWrong(){window.__wrongAt=Date.now();clearTimeout(window.__clk);/* 오답에는 소리를 내지 않는다 — 같은 손짓의 탭 소리도 끈다 · 흔들림과 피드백 글만(2026-12-08) */}
+function playClick(){clearTimeout(window.__clk);window.__clk=setTimeout(()=>{if(Date.now()-(window.__wrongAt||0)>60)playTone(880,'sine',.08,.2);},0);}
+document.body.addEventListener('pointerdown',()=>{if(!unlocked){KTTS.unlock();unlocked=true;justUnlocked=true;setTimeout(()=>justUnlocked=false,350);
+  const cur=document.querySelectorAll('.slide')[currentSlide];
+  const last=cur&&cur.querySelectorAll('.step.in');
+  if(last&&last.length){speakStep(last[last.length-1]);}
+}},{once:true});
+
+/* ── 탭 기반 단계 등장 (자동 흐름 ❌) ── */
+let stepState={};
+function setupSlide(slide,idx){
+  slide.classList.add('lit');
+  const steps=slide.querySelectorAll('.step');
+  if(!steps.length)return;
+  if(stepState[idx]===undefined){
+    steps.forEach(s=>s.classList.remove('in'));
+    steps[0].classList.add('in');stepState[idx]=1;
+    speakStep(steps[0]);
+  }else{
+    steps.forEach(s=>s.classList.add('in'));stepState[idx]=steps.length;
+  }
+}
+function speakStep(el){
+  if(!unlocked||!el)return;
+  if(el.dataset.sound)KTTS.sound(el.dataset.sound);
+  else if(el.dataset.speakWord)KTTS.word(el.dataset.speakWord);
+  else if(el.dataset.speak)KTTS.sentence(el.dataset.speak);
+}
+function advanceStep(slide,idx){
+  const steps=[...slide.querySelectorAll('.step')];
+  if(stepState[idx]<steps.length){
+    const el=steps[stepState[idx]];
+    el.classList.add('in');playClick();speakStep(el);
+    stepState[idx]++;
+    return true;
+  }
+  return false;
+}
+function goSlide(n){
+  const sl=document.querySelectorAll('.slide');KTTS.stop();
+  sl[currentSlide].classList.remove('active');sl[currentSlide].classList.add('out');
+  setTimeout(()=>sl.forEach(s=>s.classList.remove('out')),400);
+  currentSlide=n;sl[n].classList.add('active');updateUI();
+  setupSlide(sl[n],n);
+}
+function nextSlide(){
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  if(slide.hasAttribute('data-steps')&&advanceStep(slide,currentSlide))return;
+  if(currentSlide<TOTAL-1)goSlide(currentSlide+1);
+}
+function prevSlide(){if(currentSlide>0)goSlide(currentSlide-1);}
+function updateUI(){
+  document.getElementById('progressFill').style.width=(currentSlide/(TOTAL-1)*100)+'%';
+  document.getElementById('pageInfo').textContent=(currentSlide+1)+' / '+TOTAL;
+  document.getElementById('prevBtn').disabled=currentSlide===0;
+  document.getElementById('nextBtn').disabled=currentSlide===TOTAL-1;
+  document.getElementById('scoreVal').textContent=score;
+  if(currentSlide===TOTAL-1)finish();
+}
+function addScore(p){
+  const bonus=combo>=3?Math.floor(p*.5):0;
+  score+=p+bonus;combo++;
+  document.getElementById('scoreVal').textContent=score;
+  if(combo>=2){const t=document.getElementById('comboToast');t.textContent='🔥 '+combo+' 콤보!';t.classList.add('show');clearTimeout(addScore._t);addScore._t=setTimeout(()=>t.classList.remove('show'),1400);}
+}
+function setFB(id,msg,ok){const el=document.getElementById(id);if(el){el.innerHTML=msg;el.className='feedback '+(ok?'ok':'err');}}
+
+const OK_MSGS=['✅ 정답! +{p}점','🎯 바로 그거야! +{p}점','✨ 소리 박사인데? +{p}점'];
+const SAM_MSGS=['🙋 Sam: "나도 그거 골랐는데…" 다시 들어 봐!','🙋 Sam: "내가 맞다니까!" …아니래. 한 번 더!','🤔 Sam이 또 헷갈리게 했구나 — 소리를 잘 듣고 다시!'];
+function okMsg(p){return OK_MSGS[Math.floor(Math.random()*OK_MSGS.length)].replace('{p}',p);}
+function samMsg(){return SAM_MSGS[Math.floor(Math.random()*SAM_MSGS.length)];}
+/*ACTJS-BEGIN — #7 동작 도형 마크업. 07_1 실물과 같은 두 줄(하네스 A6b) — swim 회수·jump 오답 조각 */
+const PARTS='<b class="hd"></b><b class="bd"></b><b class="aL"></b><b class="aR"></b><b class="lL"></b><b class="lR"></b><b class="ob"></b><b class="sh"></b><b class="wv"></b><b class="sp"></b>';
+const ACT=w=>'<span class="aw"><span class="act a-'+w+'">'+PARTS+'</span></span>';
+/*ACTJS-END*/
+/*PH5-BEGIN — ★Lv5 빛바랜 사진 틀 = 「지난 일」 표지(Lv5 규약 §4-9 · §9 ⑧ — Lv4 #44 PSG444 PHOTO 판형 · 이름만 5). Lv5 공통(blocks/PH5.js → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre H).
+  PHOTO5(h) = 장면(.vs) 안 — Lv4 #44 끝 사진 자리 · 크기 그대로(CSS .vs .ph5) · PHOTO5F(h) = 흐름 안(덱 카드 · 말풍선 옆 · 보기 칸 — CSS .ph5f).
+  ★-ed 낱말 그림이 아니다 — 같은 사람의 「날마다」 짝은 DAY5 요일 띠(같은 그림 일곱 칸) · 「지금」 은 움직이는 장면 그대로(#4 세 칸 판). 근거 그림 · 정답 단서로 쓰는 문항은 V 숙달 grammar.past 1문항(시간 단서 — 규약 §6)뿐. */
+const PHOTO5=h=>'<b class="ph5">'+h+'</b>';
+const PHOTO5F=h=>'<b class="ph5f">'+h+'</b>';
+/*PH5-END*/
+/*DAY5-BEGIN — ★Lv5 요일 띠 일곱 칸 = 「날마다」 표지(같은 그림이 월~일 일곱 칸에 · Lv5 규약 §4-4b · §4-9 · §9 ⑧). Lv5 공통(blocks/DAY5.js → sync_blocks.py, 하네스 smoke_en_v3_lv5_pre W).
+  ★원 칸 = Lv3 #20 요일 띠(월요일 시작 · 한글 첫 글자 · 토 파랑 · 일 빨강 — DAY320 · DAY320CSS 값) + Lv4 #37 큰 빈도 띠(.bw437 머리 줄 월~일 판형). 📅 0(date · day 이중 주인).
+  day5(h[, opts]) = 일곱 칸 띠 한 줄 — 칸마다 한글 첫 글자 + 같은 그림 h(움직임 0) · opts.sm = 작은 띠(덱 카드 · 보기 칸) · opts.on = 켤 칸 번호 배열(1~7 — 「이 날에도」 짚기 · 기본 0).
+  ★쓰는 곳: #4 덱 「날마다」 카드(예열 줄 여섯의 짝 — I call Grandma.) · 분류 상자 「요일 띠」 · #4 세 칸 판 「날마다」 칸 · V 뒷면에서 빈도 말·every 와 함께 서는 장면. */
+const DAYS5=['월','화','수','목','금','토','일'];
+function day5(h,opts){
+  opts=opts||{};
+  const on=opts.on||[];
+  return '<b class="dy5'+(opts.sm?' sm':'')+'">'+DAYS5.map((d,i)=>'<i class="d c'+(i+1)+(on.indexOf(i+1)>=0?' on':'')+'"><b class="k d'+(i+1)+'">'+d+'</b><b class="p">'+h+'</b></i>').join('')+'</b>';
+}
+/*DAY5-END*/
+/*TIM525-BEGIN — Lv5 #25 이야기어휘② 때 말 재료(펼침 lv5/25_storywords2_time.md) · 4파일 + 활동지 문자 단위 동일(blocks/TIM525.js → sync_blocks.py 주입, 하네스 smoke_en_v3_lv5_25 A·B).
+  ★좌표 = 이야기의 「때」 를 여는 말 잠금 → #27 옛이야기②(Once upon a time, · One day, 첫 글 · suddenly · later 지문 신출)·#29 생활 이야기(Yesterday, 첫 줄)·#41·#45 먼 소환(yesterday · ago · once · later)·#51(then · suddenly) 의 연료.
+  ★원리 = 「언제? 를 말하면 이야기가 시작돼요 — yesterday 를 보면 지난 꼴.」 두 판(펼침 차례):
+      언제 판 yesterday · ago · once · tonight · sunset(「그게 언제야?」) / 그다음 판 then · after · before · later · suddenly(「그다음엔?」).
+    두 판 짚기 = 짚는 차례 고정(언제 판 다섯 → 그다음 판 다섯).
+  ★배지 = 실물 대조(Lv1~Lv4 실물 html — yesterday · ago · suddenly · later · tonight · sunset 화면 글자 0 · once 적중 = JS {once:true} 뿐 = 오늘 처음):
+    · ★sunset 노랑 「sun + set」(sun = Lv1 #12 u-CVC · Lv5 #2 upset 「up + set」 두 조각 판형 — 글자는 data-rule 배지 안에만)
+    · once 🚫 규칙(nor — o 가 /w/ 소리 · 「one 의 소리로 시작」 한 줄 · Lv3 #1 come · give 🚫 서랍 판형)
+    · yesterday 회색 + 「day 가 들어 있어요」(Lv2 #20 day 실물) · tonight 회색 + 「to + night」(Lv3 #32 night 실물) · later 회색 + 「late 에서 온 말」(Lv2 #18 late ⏰ 실물) · ago · suddenly 회색 통째로
+    · 소환 셋 = Lv4 #30 실물 색 그대로 — then 초록 「Lv4 #30」(실물 b:'rule' th · e · n) · after 하늘 「Lv4 #30」(실물 b:'met') · before 회색 「Lv4 #30」(실물 b:'whole').
+  ★그림 = .vs 상자(Lv3 #1 VB301CSS) 안 140×64 그림 틀(.pg525 — 뒷면 장면에서 틀째 줄여 옮긴다)
+    · ★요일 띠 셋 = 작은 일곱 칸 띠(.wk525 — DAY5CSS · Lv3 #20 색 값 · 오늘 = 넷째 칸 주황 테 + ▼) — yesterday = 오늘 앞 칸이 빛바랜 사진(PH5 PHOTO5F) · ago = 오늘에서 두 칸 뒤로 걷는 화살 + 숫자 칩 2 · tonight = 오늘 칸 안이 밤(🌕 Lv4 #6 moon 소품) · 📅 0(date · day 이중 주인)
+    · suddenly = CSS 상자에서 퐁 튀어나오는 🐸(frog 소품) + 「!」 말풍선(⚡ = UI 0) · later = CSS 두 칸 만화(앞 칸 흐림 · 시곗바늘 한 바퀴 · 뒤 칸 밝음 — ⏰ = late 주인 0)
+    · once = CSS 손가락 하나 + 빛바랜 사진 한 장(PHOTO5 — 쿠키 앞 Max) · sunset = CSS 지평선에 반쯤 걸린 해 + 붉은 하늘(🌅 = wake 주인 0 · ☀️ 0)
+    · then · after · before = Lv4 #30 실물 문자 그대로(strip430 · ba430 · CELL430 · ME430 · SS430 줄 + 타일 .dyp — 블록째 주입 0 · 값 · 문자열만).
+    · ★yesterday ↔ tonight = 오늘 앞 칸 사진 / 오늘 칸 안 밤 · ★ago ↔ before = 오늘에서 거꾸로 두 칸 / 🍱 앞 칸 · suddenly ↔ later = 퐁! / 시곗바늘 한 바퀴 · once ↔ then = 손가락 하나 + 사진 / 순서 띠 셋째 칸 · sunset ↔ after = 붉은 지평선 / 🍱 뒤 칸.
+  ★뒷면 문장 = 펼침 그대로 — ★때 말 = 시간 단서라 지난 꼴 여섯(yesterday · ago · suddenly · later · once · then — 뒷면 장면 = 빛바랜 사진 PHOTO5) · 지금 꼴 넷(tonight · sunset · after · before — 움직이는 장면).
+    · ★인물 개그(뒷면 장면에만 · 근거 0): Max = 쿠키 열 개(글이 말함) · Ben = 개구리 장면 구석에서 벤치 위로 펄쩍 · Amy = 두 팔을 끝까지 벌림(사진 속 고래는 보통 크기) · Sam = 한낮에 잠옷을 입고 진지하게 달을 찾음(tonight = 「지금」 으로 틀림).
+  ★덩어리 카드 둘 = 작은 말 판형(10단어 밖 · SM-2 0 · 문항 0 · 진단 0 · 낭독만 — 25-1 원리 2슬 · 25-B 다시) · Once upon a time, · One day, = 문장 첫 자리 + 쉼표 · upon 홀로 0.
+  ★every 넓히기 셋(every morning · every night · every week — morning · night Lv3 #32 · week Lv2 #22 실물) = 원리 2슬 띠 · 새 낱말 0 · 지금 꼴(3인칭 -s · Lv4 every day 판형).
+  ★Now, · tomorrow · finally · soon · long ago = 0. 여럿 꼴 · 다른 지난 꼴 0. */
+const VA=[
+  {w:'yesterday', ko:'어제',               k:'wn', b:'whole', j:'day 가 들어 있어요',   s:'Yesterday, I visited Grandma.', ps:1},
+  {w:'ago',       ko:'~ 전에',             k:'wn', b:'whole',                          s:'I saw a whale two days ago.', ps:1},
+  {w:'suddenly',  ko:'갑자기',             k:'nx', b:'whole',                          s:'Suddenly, a frog jumped!', ps:1},
+  {w:'later',     ko:'나중에',             k:'nx', b:'whole', j:'late 에서 온 말',      s:'Later, we ate cake.', ps:1},
+  {w:'once',      ko:'한 번 · 예전에 한 번', k:'wn', b:'nor',   j:'one 의 소리로 시작',   s:'Max ate ten cookies once!', ps:1},
+  {w:'tonight',   ko:'오늘 밤',            k:'wn', b:'whole', j:'to + night',           s:'The moon is big tonight.'},
+  {w:'sunset',    ko:'해 질 녘',           k:'wn', b:'rule',  r:'sun + set',            s:'The sky is red at sunset.'},
+  {w:'then',      ko:'그러고 나서',        k:'nx', b:'old',   f:'Lv4 #30',              s:'Then we played ball.', ps:1},
+  {w:'after',     ko:'~ 뒤에',             k:'nx', b:'met',   f:'Lv4 #30',              s:'We play after school.'},
+  {w:'before',    ko:'~ 전에',             k:'nx', b:'wold',  f:'Lv4 #30',              s:'I wash my hands before lunch.'}
+];
+const VB=w=>VA.find(x=>x.w===w);
+const VWS=VA.map(x=>x.w);
+const OLD3=['then','after','before'];                              /* 소환 셋(Lv4 #30) — 도입 SM-2 는 오늘 처음 일곱만 */
+const NEW7=VWS.filter(w=>OLD3.indexOf(w)<0);
+const WNW=['yesterday','ago','once','tonight','sunset'];           /* 언제 판 */
+const NXW=['then','after','before','later','suddenly'];            /* 그다음 판 */
+const BOARDS=[{k:'wn',n:'언제 판',q:'그게 언제야?',ws:WNW},{k:'nx',n:'그다음 판',q:'그다음엔?',ws:NXW}];
+const KNAME={wn:'언제 판',nx:'그다음 판'};
+const MATCH1=WNW.slice(), MATCH2=NXW.slice();                      /* 뒤집기 · 잇기 ① 언제 판 ② 그다음 판 */
+const FORD=MATCH1.concat(MATCH2);                                  /* 두 판 짚는 차례 */
+const PASTW=VWS.filter(w=>VB(w).ps);                               /* 뒷면 지난 꼴 여섯 */
+const CONFUSE={yesterday:'tonight',tonight:'yesterday',ago:'before',before:'ago',suddenly:'later',later:'suddenly',once:'then',then:'once',sunset:'after',after:'sunset'};
+/* 짝을 가르는 한 줄 — 오답 피드백 · 보충 대조 공통(소리 0 · 글자만) */
+const TIP={
+  yesterday:'<b>오늘 바로 앞 칸</b>이 빛바랜 사진 — 어제 yesterday!',
+  ago:'<b>오늘에서 거꾸로</b> 두 칸 걸어가요 — ~ 전에 ago!',
+  suddenly:'상자에서 <b>퐁!</b> 튀어나와요 — 갑자기 suddenly!',
+  later:'<b>시곗바늘이 한 바퀴</b> 돈 뒤 — 나중에 later!',
+  once:'손가락 <b>하나</b> · 사진 <b>한 장</b> — 한 번 once!',
+  tonight:'<b>오늘 칸 안</b>이 밤이 됐어요 — 오늘 밤 tonight!',
+  sunset:'해가 <b>땅에 걸린</b> 붉은 하늘 — 해 질 녘 sunset!',
+  then:'순서 띠 <b>셋째 칸</b>이 켜졌어요 — 그러고 나서 then!',
+  after:'🍱 <b>오른쪽</b> 칸이 켜졌어요 — 점심 뒤에 after!',
+  before:'🍱 <b>왼쪽</b> 칸이 켜졌어요 — 다른 일 앞, ~ 전에 before!'
+};
+/* ★덩어리 카드 둘 — 작은 말 판형(낭독만) · 문장 첫 자리 + 쉼표 */
+const CHUNK=[
+  {c:'Once upon a time,', ko:'옛날 옛적에', s:'Once upon a time, a rabbit met a turtle.', n:'다음 칸 옛이야기에서 만나요'},
+  {c:'One day,',          ko:'어느 날',     s:'One day, Ben saw a big dog.',              n:'이야기 첫 자리에 와요'}
+];
+/* ★every 넓히기 — every day(Lv4 #10 실물 줄 I run every day.) 다음 셋 · 지금 꼴 */
+const EVERY=[
+  {e:'every day',     s:'I run every day.',                 lv4:1},
+  {e:'every morning', s:'I walk to school every morning.'},
+  {e:'every night',   s:'Max eats cookies every night.'},
+  {e:'every week',    s:'We visit Grandma every week.'}
+];
+/* 25-3 「때 말 띠에 붙이기」 — 세 칸(지난 일 · 날마다 · 오늘 밤) · 카드 넷(때 말 = tw · 넷째 = Sam 반전 · 판정은 카드 문장으로) */
+const BINS=[{k:'past',n:'지난 일'},{k:'day',n:'날마다'},{k:'night',n:'오늘 밤'}];
+const TCARDS=[
+  {s:'Yesterday, I played ball.',   bin:'past',  tw:'Yesterday,'},
+  {s:'I play ball every day.',      bin:'day',   tw:'every day.'},
+  {s:'The moon is big tonight.',    bin:'night', tw:'tonight.'},
+  {s:'I saw a whale two days ago.', bin:'past',  tw:'two days ago.'}
+];
+/* ★지난 꼴 문항 — 25-3 grammar.past 1(그림 = 요일 띠만 · 사진 틀 0 · 낱말 yesterday 가 시간 단서인 첫 문항) */
+const PASTQ={q:'Yesterday, I ___ the zoo.', ok:'visited', no:'visit', s:'Yesterday, I visited the zoo.'};
+/* ── 원 칸 줄 — Lv4 #30 SEQ430 strip430 · ba430 · CELL430 · ME430 문자 그대로(차례 띠 · 앞·뒤 판 · 「나」) ── */
+const CELL430=['🧼','🍱','⚽','🛏️'];
+function strip430(k){return '<b class="os430">'+CELL430.map((e,i)=>'<i class="c'+(i===k?' on':'')+'">'+e+'</i>').join('')+'</b>';}
+function ba430(side,mid){return '<b class="ba430"><i class="c l'+(side==='l'?' on':'')+'">🧼</i><i class="c m">'+(mid||'🍱')+'</i><i class="c r'+(side==='r'?' on':'')+'">⚽</i></b>';}
+const ME430='<b class="me430">나</b>';
+/* 그림 — 단일 원천 */
+const NM525=(e,n)=>'<i class="nm525">'+(e?'<i class="dd525">'+e+'</i>':'')+n+'</i>';
+const ME='<b class="me">나</b>';
+/* 작은 일곱 칸 요일 띠 — m = y(어제 칸 사진) · a(두 칸 뒤로 화살 + 2) · n(오늘 칸 밤) · d(오늘만) · o(어느 날 — 한 칸 빛남 · 오늘 표시 0) */
+function wk525(m){
+  let h='<b class="wk525 m-'+m+'">';
+  for(let i=1;i<=7;i++){
+    let c='d c'+i,inner='';
+    if(i===4&&m!=='o')c+=' td';
+    if(m==='y'&&i===3){c+=' py';inner=PHOTO5F('<i class="ms525"></i>');}
+    if(m==='n'&&i===4){c+=' nt';inner='<i class="mo525">🌕</i>';}
+    if(m==='a'&&i===2)c+=' tg';
+    if(m==='o'&&i===3)c+=' gl';
+    h+='<i class="'+c+'">'+inner+'</i>';
+  }
+  if(m==='a')h+='<b class="ab525"></b><i class="an525">2</i>';
+  return h+'</b>';
+}
+const TILE=(w,inner,ss)=>'<span class="dyp '+(ss?'ss430 ':'')+'p-'+w+' rc525">'+inner+'</span>';
+const PIN={
+  yesterday:wk525('y'),
+  ago:      wk525('a'),
+  suddenly: '<b class="bo525"></b><b class="lo525"></b><i class="pr fr525">🐸</i><b class="ex525"></b><b class="ml525 m1"></b><b class="ml525 m2"></b>',
+  later:    '<b class="lp525 l"><b class="sn525"></b></b><b class="ck525"></b><b class="lp525 r"><b class="sn525"></b></b>',
+  once:     '<b class="fi525"></b><b class="po525">'+PHOTO5('<i class="pr mx525">👦</i><i class="pr ck525a">🍪</i><i class="pr ck525b">🍪</i><i class="pr ck525c">🍪</i>')+'</b>',
+  tonight:  wk525('n'),
+  sunset:   '<b class="hz525"></b><b class="ss525"></b><b class="sea525"></b>',
+  then:     TILE('then',strip430(2)),
+  after:    TILE('after',ba430('r')),
+  before:   TILE('before',ba430('l'))
+};
+const VSIN={};VWS.forEach(w=>{VSIN[w]='<span class="pg525 w525-'+w+'">'+PIN[w]+'</span>';});
+const VCL=w=>'v525-'+w;
+function vs(w,still){return '<span class="vs '+VCL(w)+(still?' still':'')+'" data-vs="'+w+'">'+VSIN[w]+'</span>';}
+/* 크기 — 상자째 줄이고 키운다(Lv3 #1 vz 판형) */
+function vz(w,k,still){return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs '+VCL(w)+(still?' still':'')+'" data-vs="'+w+'" style="transform:scale('+k+')">'+VSIN[w]+'</span></span>';}
+/* 뒷면 장면 — 주어가 보인다 · ★지난 꼴 여섯 = 빛바랜 사진(PH5 PHOTO5 — 멈춘 장면) · 지금 꼴 넷 = 움직이는 장면 + 인물 개그(그림만) */
+const SSIN={
+  yesterday:PHOTO5('<i class="pr gm525">👵</i>'+ME),
+  ago:      '<b class="pw525">'+PHOTO5('<i class="pr wh525">🐋</i>')+'</b><span class="fg am525">'+ACT('wide525')+'</span>'+NM525('','Amy'),
+  suddenly: '<b class="pw525">'+PHOTO5('<span class="pg525 in525">'+PIN.suddenly+'</span>')+'</b><b class="bc525"></b><i class="pr bn525">🧒</i>'+NM525('','Ben'),
+  later:    PHOTO5(ME+'<i class="pr ck525k">🎂</i><i class="pr fd525">👧</i>'),
+  once:     PHOTO5('<i class="pr mx525">👦</i><i class="pr ck525a">🍪</i><i class="pr ck525b">🍪</i><i class="pr ck525c">🍪</i>')+NM525('','Max'),
+  tonight:  '<b class="ns525"></b><i class="pr mb525">🌕</i><b class="dl525"><b class="sn525"></b></b><i class="pr sm525">🙋</i><b class="pj525"></b>'+NM525('','Sam'),
+  sunset:   PIN.sunset,
+  then:     PHOTO5(ME+'<i class="pr ba525">⚽</i><i class="pr fd525">👧</i>'),
+  after:    TILE('after',ba430('r','🏫')+ME430,1),
+  before:   TILE('before',ba430('l')+ME430,1)
+};
+function sz(w,k,still){return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs ss525 '+VCL(w)+(VB(w).ps?' ps525':'')+(still?' still':'')+'" data-ss="'+w+'" style="transform:scale('+k+')">'+SSIN[w]+'</span></span>';}
+/* 덩어리 카드 앞면 그림 — 숲 실루엣(Once upon a time, · 성 0) · 요일 띠 칸 하나가 빛남(One day,) / 뒷면 장면 — 숲 + 🐰 🐢(#27 예고) · Ben + 큰 🐶 */
+const CHF=[
+  '<b class="fo525 f1"></b><b class="fo525 f2"></b><b class="fo525 f3"></b>',
+  wk525('o')
+];
+const CHS=[
+  '<b class="fo525 f1"></b><b class="fo525 f2"></b><b class="fo525 f3"></b><i class="pr rb525">🐰</i><i class="pr tt525">🐢</i>',
+  '<i class="pr bn525b">🧒</i><i class="pr dg525">🐶</i>'+NM525('','Ben')
+];
+function cz(i,k,front){return '<span class="vz" style="width:'+Math.round(140*k)+'px;height:'+Math.round(64*k)+'px"><span class="vs ch525 c'+i+(front?' cf525':'')+'" data-ch="'+i+'" style="transform:scale('+k+')">'+(front?CHF:CHS)[i]+'</span></span>';}
+/* 요일 띠 큰 판(원리 1슬 · 숙달 지난 꼴 문항 · 활동지) — .dy5(DAY5CSS) 마크업 · 오늘 = 넷째 칸 · ph = 어제 칸이 빛바랜 사진 */
+const DAYK=['월','화','수','목','금','토','일'];
+function bigWk525(ph){
+  return '<span class="bw525"><b class="dy5">'+DAYK.map((d,i)=>'<i class="d c'+(i+1)+(i===3?' on':'')+(i===2&&ph?' py':'')+'"><b class="k d'+(i+1)+'">'+d+'</b><b class="p">'+(i===2&&ph?PHOTO5F('<i class="ms525"></i>'):'')+'</b></i>').join('')+'</b><b class="tl525">오늘</b></span>';
+}
+/* every 띠 — 같은 그림 일곱 칸(DAY5 day5) · every week = 두 주 띠 · 토요일 칸에만 👵 */
+const EVPIC={'every day':'<b class="rn525"></b>','every morning':'<b class="mr525"></b>','every night':'🌕'};
+function weeks525(){return '<span class="wks525">'+[0,1].map(()=>'<b class="dy5 sm">'+DAYK.map((d,i)=>'<i class="d c'+(i+1)+(i===5?' on':'')+'"><b class="k d'+(i+1)+'">'+d+'</b><b class="p">'+(i===5?'👵':'')+'</b></i>').join('')+'</b>').join('')+'</span>';}
+/* 철자 — 맨글자(새 표기 0) */
+const SPELL={};VWS.forEach(w=>{SPELL[w]='<span class="tw">'+w+'</span>';});
+/* 배지 카드 속성 — class + data */
+function bdg(w){
+  const x=VB(w);
+  if(x.b==='rule')return 'isrule" data-rule="'+x.r;
+  if(x.b==='met')return 'ismet" data-from="'+x.f;
+  if(x.b==='old')return 'isold" data-from="'+x.f;
+  if(x.b==='wold')return 'iswold" data-from="'+x.f;
+  if(x.b==='nor')return 'nor';
+  return 'iswhole';
+}
+/* 카드 테두리 — ★때 말 점선(열 장 전부 · Lv4 #10 · #22 · #30 · #37 판형) */
+function shp(w){return 'dt525';}
+/* 문장 한 줄 — w = 오늘 단어(점선 테 반짝) · -ed 형광 0 */
+function sline(w,txt){
+  return '<span class="sline">'+(txt||VB(w).s).replace(/[A-Za-z]+/g,t=>(w&&t.toLowerCase()===w)?'<b class="swt">'+t+'</b>':t)+'</span>';
+}
+function tline(s){return sline('',s);}
+/* 두 판 — 언제 판 · 그다음 판(위아래 두 띠 · 390px = 다섯 칸 3 + 2 · 칩 64×48↑ · 판 360px 안 · 360 = 한 줄).
+   mode='map' = 원리 1슬(띠를 누르면 그 띠 그림이 무대로 걸어 들어오며 낭독) · 'find' = 두 판 차례 짚기 · 'ws' = 활동지(번호 칸) */
+function board525(mode){
+  return '<div class="sb525 m-'+mode+'">'+BOARDS.map(z=>'<div class="sr525 k-'+z.k+'" data-k="'+z.k+'"><span class="sn525n">'+z.n+'</span>'+z.ws.map(w=>{
+    const inner='<span class="sp-pic">'+vz(w,.42,mode==='ws')+'</span>';
+    if(mode==='ws')return '<span class="spot '+shp(w)+' t-'+w+'">'+inner+'<span class="nb"></span></span>';
+    return '<span class="spot '+shp(w)+' t-'+w+'" data-w="'+w+'">'+inner+'<span class="tag"></span></span>';
+  }).join('')+'</div>').join('')+'</div>';
+}
+/*TIM525-END*/
+/* ── Lv5 25-3 숙달 (펼침 25_3) ──
+   ★S2 「때 말 띠에 붙이기」 = 손활동(진단 미적립 · 채널④). 카드 한 장(문장)을 읽고 세 칸 — 지난 일(빛바랜 사진 PH5) · 날마다(요일 띠 DAY5) · 오늘 밤(밤 칸 🌕) — 중 하나를 누른다(네 장).
+     맞는 칸 = 카드 문장이 칸 안에 붙고 낭독 · 때 말 칩만 점선 테로 반짝 · 틀린 칸 = 튕김 + 소리 0(낭독 0).
+     ★판정(정정): 펼침 칸 이름 「어제」 → 「지난 일」 — 넷째 카드 two days ago 도 같은 칸(어제만이 아님 · 사진 틀 = 지난 일 표지 PH5 그대로).
+     ★넷째 = 반전(채널③): I saw a whale two days ago. — 오늘 밤 칸 구석에 한낮의 Sam 이 잠옷 차림으로 달을 찾는다(tonight = 「지금」 으로 틀림 · 그림만) · 오늘 밤 칸 = 튕김.
+   ★섞어 6 = 듣고 그림 3(4지) + 소리 없이 그림→단어 2(3지) · vocab.meaning 5 + ★grammar.past 1(Yesterday, I ___ the zoo. — visited / visit · 그림 = 요일 띠만(사진 틀 0) · ★낱말 yesterday 가 시간 단서인 첫 문항 — visit 은 「지난 일」 과 맞지 않는 꼴).
+     yesterday 를 뺀 아홉 중 겹치지 않게 다섯 · 오답 첫 자리에 혼동 짝. 게이트② = 이 6문항 첫 시도 4↑(6중 4 · 규약 §2) → KProgress.light('lv5-25').
+   ★소리 = KTTS.word 뿐(정답 단어) + KTTS.sentence(카드 문장 · past 정답 문장) · 오답 때 소리 0 · 낱소리·조각 0. 타이머 없음(계약 §8).
+   ★결과 슬라이드 = @GATE(빌더가 결과 진입 때 finish() 를 부르게 넣는다). */
+const WRONG_AT={};
+let firstTryOK=0;
+document.getElementById('recall').innerHTML=VWS.map(w=>'<div class="wcard '+shp(w)+'" data-word="'+w+'"><span class="fe">'+vz(w,.5)+'</span>'+w+'<span class="ko">'+VB(w).ko+'</span></div>').join('');
+/* 혼동 짝을 오답 첫 자리에 — 나머지는 무작위 */
+function distractOf(word,n,pool){
+  const rest=(pool||VWS).filter(w=>w!==word&&w!==CONFUSE[word]).sort(()=>Math.random()-.5);
+  return [CONFUSE[word]].concat(rest.slice(0,n-1)).sort(()=>Math.random()-.5);
+}
+
+/* S2 때 말 띠에 붙이기 — 카드 넷 · 넷째 = 반전(오늘 밤 칸의 Sam) */
+(function(){
+  const tag=document.getElementById('tTag'),card=document.getElementById('tCard');
+  const bins=document.getElementById('tBins'),tw=document.getElementById('tTwist');
+  const BPIC={past:PHOTO5F('<i class="ms525"></i>'),day:day5('',{sm:true}),night:'<i class="nb525">🌕</i>'};
+  bins.innerHTML=BINS.map(b=>'<div class="bin525" data-b="'+b.k+'"><span class="bn">'+b.n+'</span><span class="bp">'+BPIC[b.k]+'</span><span class="bc"></span>'+(b.k==='night'?'<span class="gag525"><i class="gs">🙋</i><i class="gj"></i></span>':'')+'</div>').join('');
+  let t=0,busy=false;
+  function tl(x){return '<span class="sline">'+x.s.replace(x.tw,'<b class="swt">'+x.tw+'</b>')+'</span>';}
+  function paint(){
+    const x=TCARDS[t];
+    tag.textContent=(t+1)+' / 4'+(t===3?' · 오늘 밤 칸을 잘 봐요!':'');
+    card.innerHTML='<div class="tcard525">'+tl(x)+'</div>';
+    bins.querySelectorAll('.bin525').forEach(b=>b.classList.remove('ok'));
+    const night=bins.querySelector('.bin525[data-b="night"]');
+    if(t===3){night.classList.add('gag');tw.innerHTML='어? 한낮인데 Sam 이 잠옷을 입고 달을 찾아요!';tw.classList.add('on');}
+  }
+  bins.querySelectorAll('.bin525').forEach(b=>b.addEventListener('click',()=>{
+    if(t>=4||busy)return;
+    const x=TCARDS[t];
+    if(b.dataset.b!==x.bin){
+      b.classList.add('bad');playWrong();
+      setFB('fb2',samMsg()+' '+(t===3&&b.dataset.b==='night'?'Sam 처럼 서두르지 마요 — <b>two days ago</b> 는 오늘 밤이 아니에요!':'카드의 때 말 <b>'+x.tw+'</b> 을 다시 봐요!'),false);
+      setTimeout(()=>b.classList.remove('bad'),420);return;
+    }
+    busy=true;playCorrect();
+    b.classList.add('ok');
+    b.querySelector('.bc').insertAdjacentHTML('beforeend','<span class="cc">'+x.s+'</span>');
+    card.querySelector('.tcard525').classList.add('heard');
+    setFB('fb2','✅ <b>'+x.s+'</b> — '+BINS.find(z=>z.k===x.bin).n,true);
+    KTTS.sentence(x.s).then(()=>{
+      t++;busy=false;
+      if(t<4){setTimeout(paint,500);return;}
+      tag.textContent='네 장 다 붙였어요!';
+      if(!answered[2]){answered[2]=true;addScore(10);}
+      setFB('fb2','🎉 때 말 띠 — 네 장을 다 붙였어요! +10점',true);
+    });
+  }));
+  paint();
+})();
+
+/* ── 출제 — yesterday 를 뺀 아홉 중 그림→단어 둘을 먼저 뽑고, 남은 일곱 중 셋을 듣기로 ── */
+const POOL=VWS.filter(w=>w!=='yesterday');
+const QP=POOL.slice().sort(()=>Math.random()-.5).slice(0,2);
+const QL=POOL.filter(w=>QP.indexOf(w)<0).sort(()=>Math.random()-.5).slice(0,3);
+function buildL(slideIdx,word){
+  const slide=document.querySelectorAll('.slide')[slideIdx];
+  const correct=+slide.dataset.correct;
+  const arr=distractOf(word,3);arr.splice(correct,0,word);
+  document.getElementById('ch'+slideIdx).innerHTML=
+    arr.map((w,i)=>'<button class="choice-btn pic-btn" onclick="answer(this,'+i+')">'+vz(w,.8)+'</button>').join('');
+  document.getElementById('lb'+slideIdx).onclick=()=>{playClick();KTTS.word(word,{natural:true});};
+  slide.dataset.word=word;
+}
+function buildP(slideIdx,word){
+  const slide=document.querySelectorAll('.slide')[slideIdx];
+  const correct=+slide.dataset.correct;
+  const arr=distractOf(word,2);arr.splice(correct,0,word);
+  document.getElementById('q'+slideIdx+'pic').innerHTML=vz(word,1.4);
+  document.getElementById('ch'+slideIdx).innerHTML=
+    arr.map((w,i)=>'<button class="choice-btn" onclick="answer(this,'+i+')">'+w+'</button>').join('');
+  slide.dataset.word=word;
+}
+for(let i=0;i<3;i++)buildL(3+i,QL[i]);
+for(let i=0;i<2;i++)buildP(6+i,QP[i]);
+/* ★past — 그림 = 요일 띠 큰 판(오늘 칸만 · 사진 틀 0) · 시간 단서 = 첫 낱말 Yesterday, */
+document.getElementById('q8pic').innerHTML=bigWk525(false);
+document.querySelectorAll('.slide')[8].dataset.word='yesterday';
+
+function answer(btn,idx){
+  if(answered[currentSlide])return;
+  try{if(window.KDiagnosis){var _dg=window.__diagDone||(window.__diagDone={});var _ds=document.querySelectorAll('.slide')[currentSlide];if(_ds&&_ds.dataset.concept&&!_dg[currentSlide]){_dg[currentSlide]=1;KDiagnosis.record(_ds.dataset.concept,idx===+_ds.dataset.correct);}}}catch(e){}
+  const slide=document.querySelectorAll('.slide')[currentSlide];
+  const correct=+slide.dataset.correct,pts=+slide.dataset.score||10;
+  const gated=slide.dataset.gate==='1';
+  const past=slide.dataset.kind==='past';
+  const w=slide.dataset.word;
+  playClick();
+  if(idx===correct){
+    btn.classList.add('correct');playCorrect();addScore(pts);
+    if(gated&&!WRONG_AT[currentSlide])firstTryOK++;
+    if(past){
+      document.getElementById('pastBlank').textContent=PASTQ.ok;
+      KTTS.sentence(PASTQ.s);
+      setFB('fb'+currentSlide,okMsg(pts)+' — <b>'+PASTQ.s+'</b>',true);
+    }else{
+      KTTS.word(w);
+      setFB('fb'+currentSlide,okMsg(pts)+' — <b>'+w+'</b> '+VB(w).ko,true);
+    }
+    answered[currentSlide]=true;
+  }else{
+    btn.classList.add('wrong');playWrong();combo=0;
+    WRONG_AT[currentSlide]=(WRONG_AT[currentSlide]||0)+1;
+    if(past){
+      setFB('fb'+currentSlide,samMsg()+' 첫 낱말이 <b>Yesterday</b> — 지난 일!',false);
+    }else if(WRONG_AT[currentSlide]>=3){
+      setFB('fb'+currentSlide,'정답은 <b>'+w+'</b> ('+VB(w).ko+') — 다시 한 번 담아요!',false);
+    }else if(WRONG_AT[currentSlide]===2){
+      setFB('fb'+currentSlide,'힌트 💡 짝이 숨어 있어요 — yesterday · tonight(오늘 앞 칸 사진 · 오늘 칸 밤) · ago · before(오늘에서 거꾸로 · 🍱 앞) · suddenly · later(퐁 · 시곗바늘) · once · then(손가락 하나 · 셋째 칸) · sunset · after(붉은 지평선 · 🍱 뒤)!',false);
+    }else{
+      setFB('fb'+currentSlide,samMsg(),false);
+    }
+    setTimeout(()=>btn.classList.remove('wrong'),500);
+  }
+}
+
+/* ── 게이트② — 6문항 중 첫 시도 4↑ 통과 = lv5-25 점등. 미통과 = 25-2 되돌림 ── */
+function finish(){
+  document.getElementById('finalScore').textContent=score;
+  const pass=firstTryOK>=4;
+  document.getElementById('resultStars').textContent=firstTryOK>=6?'⭐⭐⭐⭐⭐':firstTryOK>=4?'⭐⭐⭐⭐':'⭐⭐⭐';
+  const t=document.getElementById('gateText'),b=document.getElementById('gateBtn');
+  if(pass){
+    document.getElementById('resultEmoji').textContent='🏆';
+    document.getElementById('resultTitle').textContent='통과! 이야기의 「언제」 를 영어로 말해요!';
+    document.getElementById('wsBtn').style.display='inline-block';
+    try{ if(window.KProgress) KProgress.light('lv5-25'); }catch(e){}
+    try{ if(window.KCollection) KCollection.add(VWS.slice()); }catch(e){}
+    t.innerHTML='오늘 손에 넣은 것 🏆<br>① <span class="hl">yesterday · ago · suddenly · later · once · tonight · sunset · then · after · before</span><br>② 이야기 첫 자리 — <b>Once upon a time,</b> · <b>One day,</b> 🎉<br>③ 때 말 띠 — 지난 일 · 날마다 · 오늘 밤<br>④ 첫 낱말이 yesterday 면 지난 일 — <b>'+PASTQ.s+'</b><br>다음은 <b>#26</b> — 곳 단어 4 — 놀이터!';
+    b.textContent='▶ 사다리에서 다음 칸';
+    b.onclick=()=>location.href='../index.html';
+  }else{
+    document.getElementById('resultEmoji').textContent='💪';
+    document.getElementById('resultTitle').textContent='조금만 더!';
+    t.innerHTML='한 번에 맞힌 게 <b>'+firstTryOK+' / 6</b>이에요.<br>연습을 한 번 더 하고 오면 <span class="hl">훨씬 쉬워져요</span>!';
+    b.textContent='↩ 연습 한 번 더';
+    b.onclick=()=>location.href='25_2_timewords_practice.html';
+  }
+}
+
+/* 통단어 카드 탭 = KTTS.word (V트랙 관용) */
+document.getElementById('slidesContainer').addEventListener('click',e=>{
+  if(justUnlocked)return;
+  const w=e.target.closest('[data-word]');
+  if(!w||w.classList.contains('slide'))return;
+  const host=w.classList.contains('step')?w:w.closest('.step');
+  if(host&&host.classList.contains('in')&&w.dataset.word)KTTS.word(w.dataset.word);
+});
+
+let tx=0,ty=0;
+const sc=document.getElementById('slidesContainer');
+sc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;});
+sc.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){d_swipe(dx);return;}
+});
+function d_swipe(dx){dx>0?prevSlide():nextSlide();}
+sc.addEventListener('click',e=>{
+  if(justUnlocked)return;
+  const w=e.target.closest('[data-sound]');
+  if(!w)return;
+  const host=w.classList.contains('step')?w:w.closest('.step');
+  if(!host||host.classList.contains('in'))KTTS.sound(w.dataset.sound);
+});
+updateUI();
+setupSlide(document.querySelectorAll('.slide')[0],0);
+</script>
+<script src="/kedu_back.js"></script>
+</body>
+</html>
