@@ -77,7 +77,7 @@ export function settle(state0, lesson, result, today, o = {}) {
   if (firstDone) { const cells = o.cells || puzzleBoard((o.stage && o.stage.lessons.length) || 10).cells, S = st.stages[sid] || { pieces: 0, cleared: null }; S.pieces = Math.min(cells, (S.pieces || 0) + 1); st.stages[sid] = S; show.push({ t: 'piece' }); }
   // 카드: 처음 통과했을 때만. 같은 id 는 한 번만
   if (passed && !L.carded) { const ids = (lesson.cards || []).map((c) => c.id).filter((cid) => !st.cards.includes(cid)); st.cards.push(...ids); L.carded = true; if (ids.length) show.push({ t: 'cards', ids }); }
-  st.lessons[id] = L;
+  st.lessons[id] = L; st.recent = id;
   // 꽃: 그날 첫 차시를 끝까지 마치면 하나
   const f = flower(st, today);
   if (f.bloom) { st.garden.push({ day: today, subject: lesson.subject, kind: f.kind, shape: f.shape }); st.streak = { days: f.days, last: today }; show.push({ t: 'flower', kind: f.kind, shape: f.shape, subject: lesson.subject }); }

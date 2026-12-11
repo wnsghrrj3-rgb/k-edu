@@ -58,3 +58,4 @@ const cache = {};
 export const sceneUrl = (name) => cache[name] || (cache[name] = url(svg(scene(name), 1600, 900, { defs: true, style: '.k-cloud{animation:d 70s linear infinite}.c2{animation-duration:96s;animation-delay:-40s}@keyframes d{from{transform:translateX(-14%)}to{transform:translateX(110%)}}.k-flow{animation:f 6s ease-in-out infinite}.f2{animation-delay:-3s}@keyframes f{0%,100%{transform:translateX(0);opacity:.5}50%{transform:translateX(26px);opacity:.85}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}' })));
 // 장면의 하늘 · 땅 색(무대가 16:9 보다 길쭉하거나 납작할 때 남는 자리를 채운다)
 export const EDGE = { brook: ['#9ED6FF', '#62BDE2'], bridge: ['#9ED6FF', '#CF8F52'] };
+export { cloud, sun, tree, bush, bloom, pebble };

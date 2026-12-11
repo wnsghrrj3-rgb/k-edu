@@ -2,7 +2,7 @@
 // 그림 하나하나가 ① 색 번짐(그라디언트) ② 아래 그늘 ③ 흰 반짝임 ④ 바닥 그림자를 갖는가, ⑤ 검정 · 그림 기호(이모지)가 없는가
 import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), A = (n) => import(pathToFileURL(path.join(root, 'kids/art', n)).href);
-const D = await A('defs.js'), B = await A('buddy.js'), T = await A('things.js'), U = await A('ui.js'), S = await A('scenes.js'), P = await A('puzzles.js');
+const PL = await A('places.js'), C = await A('things.js'); const D = await A('defs.js'), B = await A('buddy.js'), T = await A('things.js'), U = await A('ui.js'), S = await A('scenes.js'), P = await A('puzzles.js');
 const items = [];
 for (const k of D.KINDS) { items.push([`단짝 ${k} 알`, B.buddy(k, 'egg')], [`단짝 ${k} 아기`, B.buddy(k, 'baby')]); for (const f of B.FACE_NAMES) items.push([`단짝 ${k} ${f}`, B.buddy(k, 'grown', { face: f })]); items.push([`단짝 ${k} 꾸밈`, B.buddy(k, 'grown', { wear: { head: 1, neck: 1, back: 1 } })]); }
 for (const n of Object.keys(T.THINGS)) items.push(['재료 ' + n, T.thing(n)]);
@@ -13,7 +13,10 @@ for (let s = 0; s < 5; s++) items.push(['꽃 ' + (s + 1), U.flower(s, 'coral')])
 for (const s of ['korean', 'math', 'english']) items.push(['섬 ' + s, U.island(s)]);
 for (const b of Object.keys(U.BUTTON)) items.push(['단추 ' + b, U.button(b)]);
 for (const w of Object.keys(U.WEAR)) items.push(['꾸밈 ' + w, U.WEAR[w]()]);
-const big = [['장면 냇가', S.scene('brook')], ['장면 모음 다리', S.scene('bridge')], ['퍼즐 수 1단계', P.puzzle('math-1', 'tori')], ['퍼즐 한글 1단계', P.puzzle('korean-1', 'mong')]];
+for (const n of ['토리', '몽글', '새싹', '콩이', '별이', '구름', '보리', '달이']) items.push(['이름 풍선 ' + n, PL.balloon(n)]);
+for (const k of ['done', 'today', 'locked', 'sprout', 'boss', 'bosslocked']) items.push(['차시 자리 ' + k, PL.slot(k)]);
+for (const c of [{ id: 'n3', kind: 'number', n: 3 }, { id: 'w', kind: 'word', art: 'shell' }]) items.push(['도감 카드 ' + c.kind, C.cardArt(c)]);
+const big = [['장면 냇가', S.scene('brook')], ['장면 모음 다리', S.scene('bridge')], ['퍼즐 수 1단계', P.puzzle('math-1', 'tori')], ['퍼즐 한글 1단계', P.puzzle('korean-1', 'mong')], ['바탕 내 마당', PL.yard()], ['바탕 풀밭', PL.meadow()], ['섬 지도 냇가', PL.islandMap('brook')], ['섬 지도 모음 다리', PL.islandMap('bridge')]];
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, BLACK = /#000\b|#000000|"black"|rgb\(0, ?0, ?0\)/i;
 let bad = 0; const out = [];
 for (const [name, s] of items) {

@@ -1,0 +1,86 @@
+// /kids/island/?subject=math | ?s=math-1&from=M01 — 섬 하나의 한 구간(한 단계). 길 위에 차시 자리 열 개와 끝의 큰 놀이 자리.
+//   마친 차시: 금빛 + 받은 별 · 오늘 차시: 산호색이 숨 쉬고 단짝이 서 있다 · 아직: 연보라(누르면 까딱, 단짝이 오늘 쪽을 본다)
+//   새싹 자리: 옆 판도 못 한 차시 · 차시 자료가 아직 없는 자리(M04~ · K03~)도 연보라(「곧 만나요」)
+// 번호를 쓰지 않는다. 자리마다 그 차시의 재료 그림이 작게 놓인다. 왼쪽 위 집 = 내 마당, 오른쪽 위 퍼즐(누르면 크게).
+import { installDefs, svg } from '../art/defs.js';
+import { buddySvg, setFace, hop, tilt } from '../art/buddy.js';
+import { thingSvg, letterGlyph } from '../art/things.js';
+import { button, star, sprout, piece, rotate, hand } from '../art/ui.js';
+import { placeUrl, slot, SLOTS } from '../art/places.js';
+import { boardSvg } from '../art/puzzles.js';
+import { TIMES, el, sleep, q, onTap, wiggle, fx, audioUnlock, loadData, go, noMenus, rotateGuard } from './kit.js';
+import * as voice from './voice_pick.js';
+import { LINES } from './lines.js';
+import { open, puzzleBoard, growth } from './reward.js';
+import { applySettings } from './settings.js';
+import { load } from './state.js';
+import { span } from '../engine/voice.js';
+
+installDefs(); noMenus(); rotateGuard(svg(rotate(), 120, 120));
+const D = await loadData(); await voice.init();
+const state = load(); if (!state.buddy) go('../');
+applySettings(state);
+const subject = q.get('subject') || (q.get('s') || 'math-1').split('-')[0];
+const stage = D.stage(q.get('s')) || D.stages.find((s) => s.subject === subject && s.n === 1) || D.stages[0];
+const from = q.get('from');
+const stageEl = el('div', { cls: 'k-stage' }); document.body.append(stageEl); document.body.classList.add('island');
+stageEl.append(el('img', { cls: 'k-bg', src: placeUrl(stage.scene), alt: '' }));
+const disc = (name, label, cls = '') => el('button', { type: 'button', cls: 'k-btn k-' + name + ' ' + cls, ariaLabel: label, html: svg(button(name), 100, 100) });
+let opened = !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
+document.addEventListener('pointerdown', () => { if (!opened) { opened = true; voice.unlock(); audioUnlock(); } }, { capture: true });
+const say = (t) => { if (!opened) return 600; const ok = voice.say(t); return ok ? span(t, TIMES.rate) : 600; };
+
+// ── 자리
+const playable = (id) => !!D.lesson(id);
+const o = open(state, stage.lessons), opened_ = new Set(o.open);
+const todayId = stage.lessons.find((id) => playable(id) && opened_.has(id) && !((state.lessons[id] || {}).stars > 0) && !(state.lessons[id] || {}).forced)
+  || null;
+// 단짝이 서는 자리: 오늘 차시. 없으면(할 수 있는 것을 다 마침) 마지막으로 마친 자리
+const lastDone = [...stage.lessons].reverse().find((id) => state.lessons[id] && state.lessons[id].done);
+const standId = todayId || lastDone || stage.lessons[0];
+const iconOf = (id) => { const L = D.lesson(id); const ic = (L && L.icon) || (stage.icons || {})[id]; return ic || (stage.subject === 'math' ? 'fish' : 'letter:ㅏ'); };
+const iconSvg = (ic) => ic.startsWith('letter:') ? svg(`<g transform="translate(15 0) scale(1)">${letterGlyph(ic.slice(7), 'coral', 15)}</g>`, 120, 120) : thingSvg(ic);
+const slots = {};
+stage.lessons.forEach((id, i) => {
+  const L = state.lessons[id] || {}, boss = id === stage.boss, can = playable(id), isOpen = can && opened_.has(id);
+  const kind = boss ? (isOpen ? 'boss' : 'bosslocked') : !can || !isOpen ? 'locked' : L.stars > 0 ? 'done' : L.sprout ? 'sprout' : id === todayId ? 'today' : 'done';
+  const [x, y] = boss ? SLOTS[10] : SLOTS[i], w = boss ? 11 : 8.4;
+  const b = el('button', { type: 'button', cls: `k-slot s-${kind}`, ariaLabel: can ? (L.stars > 0 ? '마친 놀이' : '놀이') : '곧 만나요' });
+  b.innerHTML = svg(slot(kind), 120, 120) + `<span class="k-ic">${boss ? svg(piece('url(#k-white)'), 120, 120) : iconSvg(iconOf(id))}</span>`
+    + (L.stars > 0 ? `<span class="k-st">${Array.from({ length: L.stars }, () => svg(star(), 120, 120)).join('')}</span>` : '')
+    + (kind === 'sprout' ? `<span class="k-sp">${svg(sprout(), 120, 120)}</span>` : '');
+  b.style.left = (x - w / 2) + '%'; b.style.top = (y - w * 16 / 9 / 2 * 0.9) + '%'; b.style.width = w + '%'; b.dataset.id = id; stageEl.append(b); slots[id] = b;
+  onTap(b, () => {
+    if (can && isOpen) { fx('tap'); b.classList.add('go'); setTimeout(() => go(`../play/?id=${id}`), TIMES.tapGo); return; }
+    wiggle(b); fx('pop'); const t = slots[standId]; if (t) { const r1 = b.getBoundingClientRect(), r2 = t.getBoundingClientRect(); bd.classList.toggle('look-l', r1.left < r2.left); }
+    setFace(B, 'curious'); tilt(B); if (!can) say(LINES.soon);
+  });
+});
+// ── 단짝: 오늘 자리 위에 서 있다. 차시를 마치고 돌아오면 다음 자리로 걸어간다(1.2초) → 그 자리가 산호색으로
+const bd = el('div', { cls: 'k-ibuddy', ariaHidden: 'true', html: buddySvg(state.buddy.kind, growth(state), { all: true, wear: state.buddy.wear }) }); stageEl.append(bd);
+const B = bd.firstChild;
+const placeBuddy = (id) => { const s = slots[id]; if (!s) return; bd.style.left = (parseFloat(s.style.left) + parseFloat(s.style.width) / 2 - 3.6) + '%'; bd.style.top = (parseFloat(s.style.top) - 9.5) + '%'; };
+if (from && slots[from] && from !== standId) {
+  placeBuddy(from); const t = slots[standId]; if (t && t.classList.contains('s-today')) { t.classList.remove('s-today'); t.classList.add('s-wait'); }
+  setTimeout(() => { bd.classList.add('walk'); placeBuddy(standId); fx('pop'); setTimeout(() => { bd.classList.remove('walk'); hop(B); if (t) { t.classList.remove('s-wait'); t.classList.add('s-today'); t.querySelector('svg').outerHTML; } }, TIMES.walk); }, TIMES.walkDelay);
+} else placeBuddy(standId);
+onTap(bd, () => hop(B));
+
+// ── 왼쪽 위 집 · 오른쪽 위 퍼즐(누르면 크게) · 아래 구간 구슬(단계 수만큼. 지금 구간만 있고 나머지는 「곧 만나요」)
+const home = disc('home', '내 마당'); document.body.append(home); onTap(home, () => go('../'));
+const pb = puzzleBoard(stage.lessons.length, stage.hero), have = (state.stages[stage.id] || {}).pieces || 0;
+const pz = el('button', { type: 'button', cls: 'k-pz k-pzbtn', ariaLabel: '퍼즐 그림', html: boardSvg(stage.id, state.buddy.kind, { cols: pb.cols, rows: pb.rows, have, order: pb.order }) }); document.body.append(pz);
+onTap(pz, () => {
+  const big = el('div', { cls: 'k-big' }, [el('div', { cls: 'k-bigpz', html: boardSvg(stage.id, state.buddy.kind, { cols: pb.cols, rows: pb.rows, have, order: pb.order }) })]);
+  const x = disc('ok', '닫기'); big.append(x); document.body.append(big); fx('pop'); onTap(big, () => big.remove());
+});
+// 구간 구슬(옆 구간으로 가기)은 구간이 둘 이상 생길 때 놓는다. 지금은 단계마다 한 구간뿐이라 누를 곳이 없는 구슬 일곱이 되므로 뺐다(다섯 숨 문장에 없는 것)
+if (D.stages.filter((s) => s.subject === stage.subject && !s.soon).length > 1) {
+  const secs = el('div', { cls: 'k-secs', ariaHidden: 'true' }); for (let i = 1; i <= D.subjects[stage.subject].stages; i++) { const s = el('button', { type: 'button', cls: 'k-sec' + (i === stage.n ? ' on' : ''), tabIndex: -1 }); secs.append(s); if (i !== stage.n) onTap(s, () => { wiggle(s); say(LINES.soon); }); }
+  document.body.append(secs);
+}
+// 12초 동안 아무것도 안 하면 손 그림이 오늘 자리를 가리킨다
+const handEl = el('div', { cls: 'k-hand', ariaHidden: 'true', html: svg(hand(state.buddy.kind), 200, 200) });
+let idle = 0; document.addEventListener('pointerdown', () => { idle = 0; handEl.classList.remove('on'); });
+setInterval(() => { idle += 1000; if (idle === TIMES.idleHint && todayId && slots[todayId]) { const s = slots[todayId]; handEl.style.left = (parseFloat(s.style.left) + 3) + '%'; handEl.style.top = (parseFloat(s.style.top) + 4) + '%'; stageEl.append(handEl); handEl.classList.add('on'); } }, 1000);
+window.__i = { todayId, standId, open: o.open, slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.className])) };

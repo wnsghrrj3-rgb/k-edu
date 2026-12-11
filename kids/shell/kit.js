@@ -15,8 +15,31 @@ export const TIMES = {
   walk: 1200,          // 섬 지도에서 단짝이 다음 자리로 걷는 시간
   quirkEvery: 5000,    // 단짝의 버릇(art.css 의 5초와 같다)
   sayGapPad: 200,      // 말과 말 사이 여유
+  talkMin: 600,        // 단짝이 제 말을 하는 동안 진행기를 세우는 가장 짧은 시간(음성이 없을 때도 이만큼)
+  sideGap: 1300,       // 통과 못 함 → 옆 판이 열리기까지(단짝이 갸웃하고 뛰는 사이)
+  veilIn: 600,         // 끝: 무대가 어두워지고 바구니가 가운데로 오는 사이
+  sproutHold: 900,     // 끝: 새싹 그림을 보여 주는 사이
+  pieceOut: 260,       // 끝: 조각이 바구니에서 튀어나와 날기 전까지
+  pieceAfter: 500,     // 끝: 조각이 판에 들어간 뒤
+  bookIn: 250,         // 끝: 책이 나타나고 카드가 날기 전까지
+  cardFly: 300,        // 끝: 카드 한 장이 책으로 날아가는 시간(cardGap 에 더한다)
+  pairMin: 200, pairMax: 700,      // 끝: 마지막 것과 단추 둘 사이(endTotal 안에 들도록 그 사이에서 정한다)
+  cheerEvery: 3,       // 깨끗한 문제의 추임새는 세 번에 한 번
+  faceBack: 900,       // 기쁜 표정이 제 표정으로 돌아오기까지
+  tapGo: 240,          // 섬 · 자리를 누르고 다음 화면으로 넘어가기까지(눌린 것이 커지는 것을 보여 준다)
+  eggPoint: 900, eggPointHide: 2600,      // 알 고르기: 손 그림이 가운데 알을 눌러 보이는 때 · 사라지는 때
+  hello: 500,          // 내 마당: 들어와서 인사하기까지
+  firstPoint: 1600,    // 내 마당(알인 날): 손 그림이 오늘 할 섬을 가리키기까지
+  walkDelay: 700,      // 섬 지도: 돌아와서 단짝이 걷기 시작하기까지
+  dotGap: 160,         // 도감: 수 카드의 점이 하나씩 뜨는 사이
+  swipe: 60,           // 도감: 이만큼(px) 밀면 쪽을 넘긴다
 };
+// 한 판만 문제 수를 바꿀 때(진행기의 plan): 옆 판은 보기 · 되살리기 없이 같이 3 · 혼자 5, 새싹 자리를 다시 열면 같이 5(되살리기는 한 계단 아래 차시에서 둘)
+export const COUNTS = { side: { review: 0, demo: 0, together: 3, alone: 5 }, sprout: { together: 5 } };
+export const PER_PAGE = 8;      // 도감 한 쪽의 카드
 export const SIZE = { tapMin: 72, gapMin: 16, dragMin: 96 };      // 1024×768 에서 누를 것의 한 변 · 사이 · 끌 것
+// 화면의 크기는 shell.css 에 있다(px 와 vh 중 큰 것): 둥근 단추 max(76px, 11vh) · 끝의 단추 둘 max(96px, 16vh) · 어른 단추 max(72px, 9vh)
+//   단짝 max(110px, 19vh) · 작은 퍼즐 판 max(132px, 20vh) · 시작 단추 max(120px, 20vh) · 별 17vh · 무대 16:9(min(100vw, 177.78vh))
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const el = (tag, props = {}, kids = []) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'html') e.innerHTML = v; else if (k === 'cls') e.className = v; else if (k.startsWith('aria') || k === 'role' || k.startsWith('data-')) e.setAttribute(k.replace(/^aria([A-Z])/, (m, c) => 'aria-' + c.toLowerCase()), v); else e[k] = v; } for (const c of [].concat(kids)) if (c != null) e.append(c); return e; };
@@ -80,3 +103,4 @@ export function today() {
   return dayKey(new Date());
 }
 export const go = (path) => { location.href = new URL(path, location.href).href; };
+

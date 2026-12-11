@@ -10,15 +10,17 @@ import { thingUrl, letterGlyphUrl, cardUrl } from '../art/things.js';
 import { sceneUrl, EDGE } from '../art/scenes.js';
 import { handUrl, basketUrl, basketFrontUrl, HAND_TIP, button, star, piece, sprout, flower as flowerArt, book, rotate } from '../art/ui.js';
 import { boardSvg } from '../art/puzzles.js';
-import { TIMES, el, sleep, q, onTap, fx, audioUnlock, loadData, today, go, noMenus, rotateGuard } from './kit.js';
+import { TIMES, COUNTS, el, sleep, q, onTap, fx, audioUnlock, loadData, today, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
 import { LINES, line } from './lines.js';
 import { settle, puzzleBoard, growth } from './reward.js';
+import { applySettings } from './settings.js';
 import { load, save } from './state.js';
 
 installDefs(); noMenus(); rotateGuard(svg(rotate(), 120, 120));
 const D = await loadData();
 let state = load();
+applySettings(state);
 const id = (q.get('id') || 'M01').toUpperCase(), lesson = D.lesson(id), stage = lesson && D.stageOf(lesson);
 if (!state.buddy) go('../');                     // 단짝이 없으면 알 고르기부터
 else if (!lesson || !stage) go('../island/');
@@ -55,7 +57,7 @@ const hold = (why, v) => { if (v) holds.add(why); else holds.delete(why); if (ap
 let own = false;
 function talk(text) { if (!text) return 0; const ok = voice.say(text); nod(B); return ok ? span(text, TIMES.rate) : 0; }
 async function buddySays(text, react = 'joy') {
-  own = true; hold('talk', true); face(react); const ms = talk(text); await sleep(Math.max(600, ms + TIMES.sayGapPad)); own = false; hold('talk', false);
+  own = true; hold('talk', true); face(react); const ms = talk(text); await sleep(Math.max(TIMES.talkMin, ms + TIMES.sayGapPad)); own = false; hold('talk', false);
 }
 const skin = {
   art: (name) => thingUrl(name), bg: sceneUrl(stage.scene), basket: basketUrl(kind), basketFront: basketFrontUrl(kind), hand: handUrl(kind), handTip: HAND_TIP,
@@ -70,8 +72,8 @@ const log = (t, d) => { window.__k.events.push([t, d]); if (window.__k.events.le
 let obs = null;
 function lessonFor(mode) {
   const L = state.lessons[lesson.id] || {};
-  if (mode === 'side') return { L: { ...lesson, material: lesson.side_material || lesson.material, review_from: [], voice: { ...lesson.voice, intro: (lesson.voice && lesson.voice.side) || LINES.side } }, plan: { review: 0, demo: 0, together: 3, alone: 5 } };
-  if (L.sprout && !(L.stars > 0)) return { L: { ...lesson, review_from: (lesson.review_from || []).slice(0, 1) }, plan: { together: 5 } };
+  if (mode === 'side') return { L: { ...lesson, material: lesson.side_material || lesson.material, review_from: [], voice: { ...lesson.voice, intro: (lesson.voice && lesson.voice.side) || LINES.side } }, plan: COUNTS.side };
+  if (L.sprout && !(L.stars > 0)) return { L: { ...lesson, review_from: (lesson.review_from || []).slice(0, 1) }, plan: COUNTS.sprout };
   return { L: lesson, plan: null };
 }
 function begin(mode) {
@@ -97,7 +99,7 @@ function signal(type, d) {
   if (type === 'help') face(d.level >= 2 ? 'cheer' : d.level === 1 ? 'curious' : 'base');
   if (type === 'bead') {
     const li = api.root.querySelectorAll('.kl-beads li')[d.done - 1], clean = li && !li.classList.contains('kl-pale');
-    if (clean) { face('joy'); hop(B); S.cleanN++; if (S.cleanN % 3 === 0) talk(LINES.cheers[(S.cleanN / 3 - 1) % LINES.cheers.length]); setTimeout(() => face('base'), 900); }
+    if (clean) { face('joy'); hop(B); S.cleanN++; if (S.cleanN % TIMES.cheerEvery === 0) talk(LINES.cheers[(S.cleanN / TIMES.cheerEvery - 1) % LINES.cheers.length]); setTimeout(() => face('base'), TIMES.faceBack); }
     else { face('base'); nod(B); }
   }
   if (type === 'done') finish(d);
@@ -107,7 +109,7 @@ function signal(type, d) {
 async function finish(result) {
   S.ended = true; const side = S.mode === 'side';
   const r = settle(state, lesson, result, today(), { side, stage, cells: board.cells });
-  if (r.next === 'side') { face('curious'); hop(B); await sleep(1300); begin('side'); return; }      // 벌 없이 바로 옆 판(단짝의 말은 옆 판의 첫 말로)
+  if (r.next === 'side') { face('curious'); hop(B); await sleep(TIMES.sideGap); begin('side'); return; }      // 벌 없이 바로 옆 판(단짝의 말은 옆 판의 첫 말로)
   state = save(r.state); S.show = r.show; S.pending = r.show.filter((x) => ['flower', 'hatch', 'grow'].includes(x.t));
   document.body.classList.add('ended'); B.classList.remove('back');
   await gather(r.show.filter((x) => !['flower', 'hatch', 'grow'].includes(x.t)));
@@ -115,29 +117,29 @@ async function finish(result) {
 const center = () => { const r = document.getElementById('host').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.42]; };
 const art = (inner, w, h, cls) => el('div', { cls, html: svg(inner, w, h) });
 async function gather(show) {
-  const t0 = performance.now(); veil.classList.add('on'); face('joy'); hop(B); await sleep(600);
+  const t0 = performance.now(); veil.classList.add('on'); face('joy'); hop(B); await sleep(TIMES.veilIn);
   for (const s of show) {
     if (s.t === 'stars') {
       const row = el('div', { cls: 'k-stars' }); endL.append(row);
       for (let i = 0; i < s.n; i++) { row.append(art(star(), 120, 120, 'k-star')); fx('star'); await sleep(TIMES.starGap); }
     }
-    if (s.t === 'sprout') { endL.append(art(sprout(), 120, 120, 'k-sprout')); face('joy'); talk(LINES.sprout); await sleep(900); }
+    if (s.t === 'sprout') { endL.append(art(sprout(), 120, 120, 'k-sprout')); face('joy'); talk(LINES.sprout); await sleep(TIMES.sproutHold); }
     if (s.t === 'piece') {
       const p = art(piece(), 120, 120, 'k-flypiece'), [cx, cy] = center(); p.style.left = cx + 'px'; p.style.top = cy + 'px'; endL.append(p); fx('pop');
-      await sleep(260); const t = pz.getBoundingClientRect(); p.style.left = (t.left + t.width / 2) + 'px'; p.style.top = (t.top + t.height / 2) + 'px'; p.classList.add('go');
-      await sleep(TIMES.pieceFly); p.remove(); drawPz(pieces()); pz.classList.remove('got'); void pz.offsetWidth; pz.classList.add('got'); fx('piece'); talk(LINES.piece); await sleep(500);
+      await sleep(TIMES.pieceOut); const t = pz.getBoundingClientRect(); p.style.left = (t.left + t.width / 2) + 'px'; p.style.top = (t.top + t.height / 2) + 'px'; p.classList.add('go');
+      await sleep(TIMES.pieceFly); p.remove(); drawPz(pieces()); pz.classList.remove('got'); void pz.offsetWidth; pz.classList.add('got'); fx('piece'); talk(LINES.piece); await sleep(TIMES.pieceAfter);
     }
     if (s.t === 'cards') {
-      const bk = art(book(), 120, 120, 'k-book'); endL.append(bk); await sleep(250);
+      const bk = art(book(), 120, 120, 'k-book'); endL.append(bk); await sleep(TIMES.bookIn);
       for (const cid of s.ids) {
         const c = (lesson.cards || []).find((x) => x.id === cid); if (!c) continue;
         const im = el('img', { cls: 'k-flycard', src: cardUrl(c), alt: '', draggable: false }), [cx, cy] = center(); im.style.left = cx + 'px'; im.style.top = cy + 'px'; endL.append(im);
         await sleep(60); const b = bk.getBoundingClientRect(); im.style.left = (b.left + b.width / 2) + 'px'; im.style.top = (b.top + b.height / 2) + 'px'; im.classList.add('go');
-        await sleep(TIMES.cardGap + 300); im.remove(); bounceEl(bk); fx('tap');
+        await sleep(TIMES.cardGap + TIMES.cardFly); im.remove(); bounceEl(bk); fx('tap');
       }
     }
   }
-  const left = TIMES.endTotal - (performance.now() - t0) - 1600; await sleep(Math.max(200, Math.min(700, left)));
+  const left = TIMES.endTotal - (performance.now() - t0) - 1600; await sleep(Math.max(TIMES.pairMin, Math.min(TIMES.pairMax, left)));
   const again = disc('again', '한 번 더'), home = disc('home', '그만하기'); const pair = el('div', { cls: 'k-pair' }, [again, home]); endL.append(pair);
   onTap(again, () => { clearInterval(idleT); begin('main'); });
   onTap(home, () => { clearInterval(idleT); leave(true); });
