@@ -29,7 +29,7 @@ const SAY = { gloves: '장갑을 껴요', trowel: '모종삽을 들어요', dig:
 export function createFlow(s, opt = {}) {
   const { B, V, X, kid, friend, props, plants, fruits, weeds, HIT, H } = s;
   const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-  const F = { day: 1, steps: [], step: 0, sub: 0, busy: false, idle: 0, done: false, level: 0, waitSec: opt.wait || 6, night: 0, look: false };
+  const F = { day: 1, steps: [], step: 0, sub: 0, busy: false, idle: 0, done: false, level: 0, stuck: false, waitSec: opt.wait || 6, night: 0, look: false };
   const listeners = [];
   const emit = (ev, a) => listeners.forEach((f) => f(ev, a));
   // 화단의 지금 모습(다시 그릴 때 · 작은 그림을 찍고 되돌릴 때 이것대로 놓는다)
@@ -66,7 +66,7 @@ export function createFlow(s, opt = {}) {
   // 걸어가기: 서 있다가(쪼그렸으면 일어나서) 걸어가 돌아선다
   function go(x, y, yaw, viewName) {
     let st = 0; const far = () => Math.hypot(kid.x - x, kid.y - y) >= 0.05;
-    then(() => { if (viewName) s.camTo(viewName); });
+    then(() => { if (viewName) camTo(viewName); });
     until(() => { if (!far() || G.crouch <= 0.01) return false; G.crouch = Math.max(0, G.crouch - 0.07); return true; });
     then(() => { if (!far()) { kid.want = yaw; st = 2; return; } st = 1; s.walk(kid, [[x, y]], yaw, () => { st = 2; }); });
     until(() => st !== 2); then(() => { if (st === 2) st = 3; });
@@ -122,13 +122,13 @@ export function createFlow(s, opt = {}) {
       unreach('R', 0.3); unreach('L', 0.2); } }),
     look: () => ({ t: 'bed', say: 'look', at: [-0.62, -0.06], view: 'bed', do() { const p = [-0.62, -0.06]; go(p[0], p[1], yawAt(p[0], p[1], 0, 0.6), 'bed'); crouch(0.8, 0.5);
       then(() => { F.look = true; s.camTo(lookView()); emit('look', true); }); tw(0.5, (k) => { G.lean = 0.12 * k; }); wait(2.6);
-      then(() => { F.look = false; s.camTo('bed'); emit('look', false); }); tw(0.4, (k) => { G.lean = 0.12 * (1 - k); G.crouch = 0.8 * (1 - k); }); } }),
+      then(() => { F.look = false; camTo('bed'); emit('look', false); }); tw(0.4, (k) => { G.lean = 0.12 * (1 - k); G.crouch = 0.8 * (1 - k); }); } }),
     weed: (k) => ({ t: 'weed' + k, say: 'weed', at: [X.weeds[k][0] - 0.28, -0.05], view: 'bed', do() { const w = weeds[k], p = [X.weeds[k][0] - 0.28, -0.05]; go(p[0], p[1], yawAt(p[0], p[1], X.weeds[k][0], X.weeds[k][1]), 'bed'); crouch(1);
       reach('R', HIT['weed' + k].position, 0.4); then(() => fx('dig')); tw(0.5, (t) => { w.position.y = X.soil_z + 0.1 * t; w.rotation.z = 0.3 * t; G.T.copy(HIT['weed' + k].position).add(V(0, 0.1 * t, 0)); });
       tw(0.3, (t) => { w.scale.setScalar(1 - t); G.reach = 1 - t; }, () => { GS.weeds[k] = false; w.visible = false; }); } }),
     // 물 안 주는 날: 흙을 만져 보고(이미 젖어 있다), 물뿌리개를 들지 않고 돌아선다
     nowater: () => ({ t: 'bed', say: 'nowater', at: bedAt(1), view: 'bed', do() { toBed(1); crouch(1); reach('R', soilAt(1, 0.02), 0.5); then(() => { pulse('bed'); say('wet'); s.camTo(lookView()); }); wait(1.6);
-      unreach('R', 0.35); then(() => s.camTo('bed')); crouch(0, 0.4); for (let n = 0; n < 2; n++) { tw(0.25, (k) => { G.nod = k * 0.8; }); tw(0.25, (k) => { G.nod = (1 - k) * 0.8; }); } } }),
+      unreach('R', 0.35); then(() => camTo('bed')); crouch(0, 0.4); for (let n = 0; n < 2; n++) { tw(0.25, (k) => { G.nod = k * 0.8; }); tw(0.25, (k) => { G.nod = (1 - k) * 0.8; }); } } }),
     pick: (k) => ({ t: 'fruit' + k, say: 'pick', at: bedAt(fruits[k].plant), view: 'bed', do() { const f = fruits[k], i = f.plant;
       if (inHand.L !== 'basket') { const b = [X.basket[0] - 0.3, X.basket[1] - 0.12]; go(b[0], b[1], yawAt(b[0], b[1], X.basket[0], X.basket[1]), 'bed'); crouch(0.7, 0.3); reach('L', HIT.basket.position, 0.35);
         then(() => { s.take('basket', 'L'); inHand.L = 'basket'; }); tw(0.3, (t) => { G.reachL = 1 - t; G.carryL = 0.6 * t; G.crouch = 0.7 * (1 - t); }); }
@@ -137,7 +137,7 @@ export function createFlow(s, opt = {}) {
       tw(0.5, (t) => { G.T.copy(f.home).lerp(basketTop(), t); G.lean = 0.25 * (1 - t); });
       then(() => { f.at = 'basket'; props.basket.o.attach(f.o); const n = GS.picked.length; f.o.position.set(-0.035 + 0.07 * (n % 2), 0.05 + 0.012 * (n > 1), -0.03 + 0.06 * (n > 1 ? 1 : 0)); f.o.rotation.set(0.4 * n, n, 0.3); GS.picked.push(k); fx('tap'); });
       unreach('R', 0.3);
-      if (GS.picked.length + 1 >= s.RED.length) { then(() => { s.camTo(basketView()); }); tw(0.5, (t) => { G.carryL = 0.6 + 0.4 * t; }); wait(1.6); then(() => s.camTo('bed')); tw(0.3, (t) => { G.carryL = 1 - 0.4 * t; }); } } }),
+      if (GS.picked.length + 1 >= s.RED.length) { then(() => { s.camTo(basketView()); }); tw(0.5, (t) => { G.carryL = 0.6 + 0.4 * t; }); wait(1.6); then(() => camTo('bed')); tw(0.3, (t) => { G.carryL = 1 - 0.4 * t; }); } } }),
     // 열매 씻기: 바구니째 물에 대었다가 수돗가 옆에 내려놓는다
     rinsef: () => ({ t: 'tap', say: 'rinsef', at: SINK, view: 'sink', do() { toSink(); reach('R', HIT.tap.position, 0.4); then(() => { s.tap.want = 1; fx('water'); }); unreach('R', 0.3);
       const under = B(X.tap[0], X.tap[1] - 0.02, X.basin_z + 0.3);
@@ -149,6 +149,18 @@ export function createFlow(s, opt = {}) {
   const toSink = () => go(SINK[0], SINK[1], yawAt(SINK[0], SINK[1], X.tap[0], X.tap[1] + 0.1), 'sink');
   const underTap = (d, mid) => { const p = B(X.tap[0], X.tap[1] - 0.02, X.basin_z + 0.14); tw(0.35, (k) => { G.reach = k; G.reachL = k; G.T.copy(p).add(V(0.04, 0, 0)); G.TL.copy(p).add(V(-0.04, 0, 0)); }); wait(d * 0.5); if (mid) then(mid); wait(d * 0.5); tw(0.3, (k) => { G.reach = 1 - k; G.reachL = 1 - k; }); };
   const basketTop = () => props.basket.o.position.clone().add(V(0, 0.2, 0));
+  // ── 잘 보이는 화면(?view=clear): 파기 · 씨 넣기 · 덮기 · 잡초 · 따기에서는 화단 위에서 비스듬히 가까이 본다. 겨냥할 것이 가운데에 크게, 아이는 왼쪽에
+  const CLOSE = { dig: 1, seed: 1, cover: 1, weed: 1, pick: 1 }, CLEAR = opt.view === 'clear';
+  let closeV = null;
+  const aimOf = (sub) => { if (!sub || !HIT[sub.t]) return null; const p = HIT[sub.t].position, f = /^fruit/.test(sub.t), w = /^weed/.test(sub.t), r = /^(trowel|can|gloves)$/.test(sub.t);
+    return { name: sub.t, say: sub.say, c: [p.x, -p.z, f ? p.y - 0.02 : w ? p.y + 0.03 : r ? p.y : p.y - 0.04], s: f ? [0.14, 0.14, 0.14] : w ? [0.16, 0.16, 0.16] : r ? [0.22, 0.1, 0.32] : [0.24, 0.24, 0.14] }; };
+  const closeOf = (sub) => { if (!CLEAR || !sub || !CLOSE[sub.say]) return null; const a = aimOf(sub); if (!a) return null; const [x, y, z] = a.c, f = /^fruit/.test(sub.t);
+    // 아이가 화단 앞줄(y ≈ 0)을 걸어 다니므로 카메라는 그 줄보다 앞 · 위에 두고, 좁은 화각으로 당긴다
+    return f ? [x + 0.5, y - 1.3, z + 0.62, x - 0.1, y, z - 0.04, 0.62] : [x + 0.55, y - 1.3, z + 1.0, x - 0.12, y, z, 0.9]; };
+  // 도구 걸이: 같은 자리에서, 집을 도구 쪽으로 반쯤 돌려 본다(좁은 화면에서도 도구가 가운데 가까이 오게)
+  const rackOf = (sub) => { if (!CLEAR || !sub || sub.view !== 'rack') return null; const a = aimOf(sub), R = s.VIEWS.rack; return a ? [R[0], R[1], R[2], (R[3] + a.c[0]) / 2, (R[4] + a.c[1]) / 2, (R[5] + a.c[2]) / 2, 1] : null; };
+  let rackV = null;
+  const camTo = (v) => s.camTo(v === 'bed' && closeV ? closeV : v === 'rack' && rackV ? rackV : v);
   const lookView = () => [0.35, -0.75, 0.86, -0.05, 0.6, 0.24, 0.9];
   const basketView = () => { const p = props.basket.o.position; return [p.x + 0.35, -p.z - 0.75, p.y + 0.6, p.x, -p.z, p.y + 0.08, 0.8]; };
   let foamK = 0; const foam = (k) => { foamK = k; emit('foam', k); };
@@ -187,17 +199,17 @@ export function createFlow(s, opt = {}) {
   }
   // 다음 일이 있는 곳으로 스스로 걸어간다. 도구 걸이에서는 도구를 가리지 않는 옆자리에 선다
   function approach() {
-    const nx = nextSub(); if (!nx) return;
+    const nx = nextSub(); closeV = closeOf(nx); rackV = rackOf(nx); if (!nx) return;
     if (nx.view === 'rack') go(RACK_IDLE[0], RACK_IDLE[1], yawAt(RACK_IDLE[0], RACK_IDLE[1], X.rack[0] + 0.3, X.rack[1]), 'rack');
     else if (nx.view === 'sink') toSink();
     else if (where() !== 'bed') go(-1.0, -0.06, yawAt(-1.0, -0.06, 0, 0.6), 'bed');
-    else then(() => s.camTo('bed'));
+    else then(() => camTo('bed'));
     F.busy = true;
   }
   // 한 번 나아간다(쉬운 누르기 · 맞는 곳을 눌렀을 때 · 자동 확인)
   function act(sub = nextSub()) {
     if (F.busy || F.done || F.night || !sub) return false;
-    clearHelp(); emit('sub', { step: F.step, sub: F.sub, level: F.level });
+    clearHelp(); emit('sub', { step: F.step, sub: F.sub, level: F.level }); closeV = closeOf(sub); rackV = rackOf(sub);
     sub.do(); then(() => { F.sub++; F.idle = 0; F.level = 0; if (F.sub >= subs.length) { carryFix(); setStep(F.step + 1); } else approach(); });
     F.busy = true; return true;
   }
@@ -221,8 +233,9 @@ export function createFlow(s, opt = {}) {
   const demo = { on: false, t: 0 };
   function clearHelp() { H.want = 0; s.FT.want = 0; if (demo.on) { demo.on = false; s.setGhost(0); friend.G.reach = 0; friend.G.crouch = 0; } }
   function helpTick(dt) {
-    const sub = nextSub(); if (!sub || F.busy || F.done || F.night || cur() === 'bug') { return; }
-    F.idle += dt; const W = F.waitSec, lv = F.idle > W * 3 ? 3 : F.idle > W * 2 ? 2 : F.idle > W ? 1 : 0;
+    const sub = nextSub(); if (!sub || F.busy || F.done || F.night || cur() === 'bug') { F.stuck = false; return; }
+    // 물어보기 단추가 있는 단계에서는 기다림이 끝나면 단추가 먼저 뜨고, 도움은 한 박자(hold 초) 늦게 오른다
+    F.idle += dt; const W = F.waitSec, hold = opt.hold ? opt.hold() : 0, t = F.idle - hold, lv = t > W * 3 ? 3 : t > W * 2 ? 2 : t > W ? 1 : 0; F.stuck = F.idle > W;
     if (lv > F.level) { F.level = lv; emit('help', lv);
       if (lv >= 1) { const m = HIT[sub.t]; H.at.copy(m.position); H.size = sizeOf(sub.t); H.want = 1; }
       if (lv === 2) { s.footsTo(sub.at[0], sub.at[1]); say(sub.say); }
@@ -233,7 +246,7 @@ export function createFlow(s, opt = {}) {
       if (demo.t <= 0) s.setGhost(Math.min(1, friend.opacity + dt * 1.5));
       else { demo.t += dt; const k = Math.min(1, demo.t / 0.6), out = Math.max(0, (demo.t - 2.4) / 0.8);
         g.crouch = low ? k * (1 - out) : 0; g.reach = k * (1 - out); g.T.copy(HIT[sub.t].position); s.setGhost(1 - out);
-        if (out >= 1) { demo.on = false; s.setGhost(0); g.reach = 0; g.crouch = 0; F.idle = W * 2.2; F.level = 2; } }
+        if (out >= 1) { demo.on = false; s.setGhost(0); g.reach = 0; g.crouch = 0; F.idle = W * 2.2 + hold; F.level = 2; } }
     }
   }
 
@@ -267,7 +280,7 @@ export function createFlow(s, opt = {}) {
 
   // 날을 연다. from = 'fresh'(그날 아침) · 'night'(어제 끝에서 밤을 지나) · 'done'(오늘 할 일을 마친 뒤)
   function startDay(day, from = 'fresh') {
-    q.length = 0; clearHelp(); F.day = day; F.steps = daySteps(day, opt); F.done = false; F.busy = false; F.look = false;
+    q.length = 0; clearHelp(); closeV = rackV = null; F.day = day; F.steps = daySteps(day, opt); F.done = false; F.busy = false; F.look = false;
     for (const n of ['trowel', 'can']) s.putHome(n); s.wear(false); props.packet.at = 'home'; s.putHome('packet'); props.packet.o.visible = day === 1; inHand.R = inHand.L = null; Object.assign(G, { reach: 0, reachL: 0, crouch: 0, lean: 0, carry: 0, carryL: 0, nod: 0, rub: 0 });
     resetBasket();
     s.tap.want = 0; foam(0); s.pour.on = 0;
@@ -286,7 +299,7 @@ export function createFlow(s, opt = {}) {
     GS.wet = [1, 1, 1]; GS.weeds = [false, false]; GS.bug = false; GS.tomorrow = F.day < 6; if (F.day === 6) GS.picked = [...s.RED]; if (F.day === 6) { const p = props.basket; if (p.at !== 'home') { p.at = 'free'; p.o.quaternion.identity(); p.o.position.copy(B(X.packet[0], X.packet[1], X.packet[2] - 0.004)); } }
   }
   function finishDay() {
-    F.done = true; doneState(); apply();
+    closeV = rackV = null; F.done = true; doneState(); apply();
     // 끝낼 때: 카메라가 화단으로 돌아가 멈춘다. 물뿌리개는 걸려 있고, 화단에 「내일」 팻말이 선다
     go(HOME[0], HOME[1], HOME[2], 'bed'); then(() => { emit('end', { again: false }); });
     F.busy = true;
@@ -326,5 +339,5 @@ export function createFlow(s, opt = {}) {
   }
   const bedShot = (w = 240, h = 180) => { const kv = kid.holder.visible; kid.holder.visible = false; const c = s.snapshot([0.55, -1.25, 1.0, 0, 0.6, 0.3], w, h, 44); kid.holder.visible = kv; return c.toDataURL('image/jpeg', 0.85); };
 
-  return { state: F, GS, on: (fn) => { listeners.push(fn); }, startDay, tap, act, tick, thumb, bedShot, lookAgain, night, apply, cur, nextSub, get subs() { return subs; }, get foam() { return foamK; }, help: { get level() { return F.level; } }, inHand };
+  return { state: F, GS, on: (fn) => { listeners.push(fn); }, startDay, tap, act, tick, thumb, bedShot, lookAgain, night, apply, cur, nextSub, pulse, aim: () => aimOf(nextSub()), point(t) { const m = HIT[t]; if (!m) return; H.at.copy(m.position); H.size = sizeOf(t); H.pulse = 1; }, get subs() { return subs; }, get foam() { return foamK; }, help: { get level() { return F.level; } }, inHand };
 }

@@ -1,9 +1,11 @@
 // 텃밭 가꾸기: 화면 위에 얹는 것(순서 띠 · 쉬기 · 끝 화면 · 어른 손잡이 · 설명)과 기록. 장면은 scene.js, 날과 단계는 flow.js
-import { createScene } from './scene.js?v=2';
-import { createFlow, STEP_NAME, DAY_NAME } from './flow.js?v=1';
+import { createScene } from './scene.js?v=3';
+import { createFlow, STEP_NAME, DAY_NAME } from './flow.js?v=2';
 import { sense } from '../../js/sense.js';
-import { sound } from '../../js/sound.js';
-import { demo } from '../../js/demo.js?v=3';
+import { sound } from '../../js/sound.js?v=2';
+import { demo } from '../../js/demo.js?v=4';
+import { createGuide } from '../../js/guide.js?v=2';
+import { guideOf, keyOf } from './guide_data.js?v=1';
 
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
@@ -23,9 +25,34 @@ window.addEventListener('resize', () => s.setSize(...size()));
 // 수준 층: 1 쉬운 누르기(기본) · 2 곳을 찾아 누르기 · 3 살펴보고 정하기
 const level = Math.max(1, Math.min(3, +q.get('level') || (q.get('ease') === 'find' ? 2 : 1)));
 const easy = q.get('ease') === 'one' || (level === 1 && q.get('ease') !== 'find'); document.body.classList.toggle('easy', easy);
-const flow = createFlow(s, { weed: q.get('weed') !== '0', bug: q.get('bug') !== '0', wait: +q.get('wait') || (level === 1 ? 5 : 6), level,
-  fx: (n) => { if (!muted() && sense.get().sound >= 1) sound.fx(n === 'done' ? 'done' : 'tap'); }, say: (t) => { if (!muted() && sense.get().sound >= 2) sound.say(t); } });
+// 할 일 카드 · 글씨 · 말소리 · 물어보기(js/guide.js). 수준 층 3 은 카드 없이 · 눈높이 화면으로 연다. 화면만 찍을 때는 주소에 적은 것만 얹는다
+const first = shot ? { card: 'off', text: '0', ask: 'off', voice: '0' } : level === 3 ? { card: 'off' } : {};
+const view = q.get('view') === 'eye' || (level === 3 && q.get('view') !== 'clear') ? 'eye' : 'clear';
+let holdSec = 0, guide = null;
+const flow = createFlow(s, { weed: q.get('weed') !== '0', bug: q.get('bug') !== '0', wait: +q.get('wait') || (level === 1 ? 5 : 6), level, view, hold: () => holdSec,
+  fx: (n) => { if (!muted() && sense.get().sound >= 1) sound.fx(n === 'done' ? 'done' : 'tap'); }, say: (t) => { if (guide) guide.talk(t, 'guide'); } });
 const F = flow.state;
+let DATA = guideOf(F.steps), goalDue = false, asking = [];
+guide = createGuide({ q, demo, data: DATA, muted, first, hasPeg: true,
+  stepImg: () => (imgs[F.step] ? imgs[F.step].src : ''),
+  under: () => (cap.classList.contains('on') && !cap.hidden ? cap.offsetHeight + 28 : 0),
+  // 물어보기: 아이가 묻고(머리 위 말풍선), 화면 밖 선생님이 대답한다(가장자리 말풍선). 가리킨 곳이 한 번 밝아진다
+  onAsk(a, n) {
+    if (asking.length) return; const r = REC[F.step]; if (r) { r.asked = true; r.q = a.q; } else if (a.tell) demo.patchRun({ told: a.q });
+    const head = () => s.screenOf(s.kid.holder.position.clone().add(s.V(0, 1.22, 0)));
+    asking = [[0, () => guide.bubble({ text: a.q, who: 'kid', at: head, mark: '?' })], [guide.span(a.q) + 0.5, () => { guide.bubble({ text: a.a, who: n > 1 ? 'slow' : 'adult', edge: 'right', mark: '!' }); point(a.point); }], [guide.span(a.a) * (n > 1 ? 1.25 : 1) + 0.6, () => point(a.point)], [1.2, () => {}]];
+  } });
+{ const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); guide.switches(host, true); } }      // 소개 판에도 같은 스위치를 작게
+// 가리킨 곳을 밝힌다: 따는 날의 「빨간 것」은 아직 남은 빨간 열매 가운데 하나
+const point = (t) => { if (!t) return; if (t === 'fruit') { const nx = flow.nextSub(); t = nx && /^fruit/.test(nx.t) ? nx.t : 'bed'; } flow.point(t); };
+const showGoal = () => { goalDue = false; if (F.done || F.night) return; guide.goal({ big: true, img: flow.thumb(DATA.goal.thumb, 480, 360) }); };
+const guideKey = () => (F.night ? null : F.done ? 'end' : F.steps[F.step] === 'bug' ? 'bug' : flow.nextSub() ? keyOf(flow.nextSub().say) : null);
+const guideTick = (dt) => {
+  if (asking.length) { F.idle = 0; asking[0][0] -= dt; while (asking.length && asking[0][0] <= 0) { const [, fn] = asking.shift(); fn(); } }
+  if (goalDue && !intro && !F.night && (imgs.length || F.done)) showGoal();
+  if (!intro && !goalDue) guide.step(guideKey());
+  holdSec = guide.tick(dt, { stuck: F.stuck && !intro, busy: (F.busy && !F.done) || intro || !!F.night || choosing || asking.length > 0 || guide.cardOpen });
+};
 
 // 텃밭의 날(시연 기억). 창을 닫으면 사라진다
 const mem = () => ({ day: 1, doneToday: false, arrived: true, crop: 'tomato', log: [], ...(demo.get().garden || {}) });
@@ -35,7 +62,7 @@ const keep = (patch) => { if (!shot || q.has('keep')) demo.setGarden({ ...mem(),
 let REC = [], saved = false, rests = 0, intro = false, resting = false, shelf = false, mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '';
 const recTick = (dt) => { const r = REC[F.step]; if (!r || intro || F.done || F.night) return; r.ms += dt * 1000; r.help = Math.max(r.help, F.level || 0); if (!F.busy && F.idle > 0.5) r.idle += dt * 1000; };
 const saveRun = () => { if (saved || shot) return; saved = true;
-  demo.addRun({ scene: 'garden', where: q.get('with') === 'family' ? 'home' : 'school', day: F.day, name: DAY_NAME[F.day], stage: flow.GS.stage, steps: REC.map((r, i) => ({ n: i + 1, id: r.id, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle) })), rest: rests });
+  demo.addRun({ scene: 'garden', where: q.get('with') === 'family' ? 'home' : 'school', day: F.day, name: DAY_NAME[F.day], stage: flow.GS.stage, steps: REC.map((r, i) => ({ n: i + 1, id: r.id, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests, guide: guide.label(), card: guide.state.card });
   const m = mem(); keep({ day: F.day, doneToday: true, arrived: true, log: [...m.log.filter((l) => l.day !== F.day), { day: F.day, at: new Date().toISOString() }] }); };
 
 // ── 순서 띠: 그날의 단계를 작게 찍은 그림. 지금 단계만 밝고, 끝낸 단계는 채워진다
@@ -120,9 +147,9 @@ function askChoose(id) {
   choose.classList.add('on');
 }
 flow.on((ev, a) => {
-  if (ev === 'day') { REC = F.steps.map((id) => ({ id, help: 0, ms: 0, idle: 0 })); $('shelf-day').textContent = `${F.day}일째 · ${DAY_NAME[F.day]}`; }
+  if (ev === 'day') { DATA = guideOf(F.steps); guide.setData(DATA); guide.step(null); goalDue = true; REC = F.steps.map((id) => ({ id, help: 0, ms: 0, idle: 0 })); $('shelf-day').textContent = `${F.day}일째 · ${DAY_NAME[F.day]}`; }
   if (ev === 'step') { if (a === 0 || !imgs.length) buildStrip(); markStrip(); caption(F.steps[a]); askChoose(F.steps[a]); }
-  if (ev === 'night') { document.body.classList.toggle('night', a); if (a) caption('night'); }
+  if (ev === 'night') { document.body.classList.toggle('night', a); guide.hide(!!a); if (a) caption('night'); }
   if (ev === 'look') document.body.classList.toggle('looking', a);
   if (ev === 'end') { if (!imgs.length) buildStrip(); markStrip(); if (!a.again) saveRun(); showEnd(); }
 });
@@ -134,7 +161,7 @@ flow.on((ev, a) => {
 
 // ── 어른 손잡이: 꾹 0.6초 → 선반(다음 날로 · 처음 날로 · 나가기). 짧게 누르면 쪽지만 뜬다
 { const peg = $('peg'), tip = $('tip'), sh = $('shelf'); let t0 = 0, raf = 0, tipT = 0;
-  const open = (on) => { shelf = on; sh.classList.toggle('on', on); peg.style.setProperty('--p', 0); if (on) { sh.querySelector('[data-a="next"]').disabled = !!F.night; sh.querySelector('[data-a="first"]').disabled = !!F.night; sh.querySelector('[data-a="next"]').textContent = F.day >= 6 ? '새로 심기(첫날로)' : '다음 날로'; } };
+  const open = (on) => { shelf = on; guide.openPanel(on); sh.classList.toggle('on', on); peg.style.setProperty('--p', 0); if (on) { sh.querySelector('[data-a="next"]').disabled = !!F.night; sh.querySelector('[data-a="first"]').disabled = !!F.night; sh.querySelector('[data-a="next"]').textContent = F.day >= 6 ? '새로 심기(첫날로)' : '다음 날로'; } };
   const step = () => { const p = Math.min(1, (performance.now() - t0) / 620); peg.style.setProperty('--p', p); if (p >= 1) { t0 = 0; open(true); return; } raf = requestAnimationFrame(step); };
   peg.addEventListener('pointerdown', (e) => { e.preventDefault(); if (shelf) { open(false); return; } t0 = performance.now(); raf = requestAnimationFrame(step); });
   const up = () => { if (!t0) return; cancelAnimationFrame(raf); t0 = 0; peg.style.setProperty('--p', 0); tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), 2000); };
@@ -151,7 +178,7 @@ flow.on((ev, a) => {
   else if (!shot || q.has('intro')) { intro = true; panel.hidden = false; panel.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => pick(b.dataset.m); }); panel.querySelector('[data-m="explain"]').focus({ preventScroll: true }); } }
 
 // ── 누르기. 쉬운 누르기면 화면 어디를 눌러도 지금 일이 한 번 나아간다
-const tapAt = (x, y) => { if (intro || resting || shelf || choosing) return false; const r = canvas.getBoundingClientRect(); return flow.tap(easy ? [] : s.pick(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), easy); };
+const tapAt = (x, y) => { if (intro || resting || shelf || choosing || guide.blocking()) return false; const r = canvas.getBoundingClientRect(); return flow.tap(easy ? [] : s.pick(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), easy); };
 canvas.addEventListener('pointerup', (e) => tapAt(e.clientX, e.clientY));
 
 // ── 그날을 연다
@@ -161,17 +188,17 @@ document.body.classList.add('on', 'blank');
 { const from = P.done ? 'done' : P.night ? 'night' : 'fresh';
   if (from === 'night' && sense.get().motion === 0) openDay(P.day, 'night'); else { flow.startDay(P.day, from); document.body.classList.add('live'); } }
 if (mode) caption(F.done ? (F.day === 6 ? 'end6' : 'end') : F.night ? 'night' : F.steps[F.step]);
-const hold = () => { if (intro || choosing) F.idle = 0; };
+const hold = () => { if (intro || choosing || guide.cardOpen) F.idle = 0; };
 window.__gd = () => ({ day: F.day, step: F.step, id: F.steps[F.step] || 'end', sub: F.sub, busy: F.busy, done: F.done, night: !!F.night, level: F.level, steps: F.steps.length, live: document.body.classList.contains('live') });
 
 if (shot) {
-  window.__s = { scene: s, flow, rec: () => REC, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); flow.tick(step); s.tick(step); recTick(step); } s.render(); }, sense, tapAt };
+  window.__s = { scene: s, flow, rec: () => REC, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); flow.tick(step); s.tick(step); recTick(step); guideTick(step); } s.render(); }, sense, tapAt, guide };
   window.__s.run(0.1);
 } else {
   let last = performance.now(), slow = 0, frames = 0, acc = 0;
   (function loop(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (!resting) { hold(); flow.tick(dt); s.tick(dt); recTick(dt); } s.render();
+    if (!resting) { hold(); flow.tick(dt); s.tick(dt); recTick(dt); guideTick(dt); } s.render();
     frames++; acc += dt; if (acc > 2.5) { const fps = frames / acc; frames = 0; acc = 0; slow = fps < 26 ? slow + 1 : 0; if (slow >= 2) { s.lower(); slow = 0; } }
     requestAnimationFrame(loop);
   })(last);

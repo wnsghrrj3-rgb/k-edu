@@ -482,9 +482,23 @@ export async function createScene(canvas, opt = {}) {
     const w = W, h = Hh; W = 0; resize(opt.width || w, opt.height || h, opt.dpr || 1); return true;
   }
   const ray = new THREE.Raycaster();
+  // 화면 자리(0~1이 아니라 화면 점). 말풍선을 아이 머리 위에 놓을 때 쓴다
+  const screenOf = (v) => { const p = v.clone().project(camera); return p.z > 1 ? null : [(p.x / 2 + 0.5) * W, (0.5 - p.y / 2) * Hh]; };
+  // 잘 보이는 화면 검사: 겨냥할 것(상자, 블렌더 좌표)이 화면 가운데에서 얼마나 떨어졌는지 · 얼마나 큰지 · 가리는 것이 있는지
+  function sight(box) {
+    camera.updateMatrixWorld(true); const [cx, cy, cz] = box.c, [sx, sy, sz] = box.s, P = [];
+    for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const dz of [-1, 1]) P.push(B(cx + dx * sx / 2, cy + dy * sy / 2, cz + dz * sz / 2).project(camera));
+    const xs = P.map((p) => p.x), ys = P.map((p) => p.y), c = B(cx, cy, cz).project(camera);
+    const solid = []; scene.traverse((o) => { if (!o.isMesh || hits.includes(o) || !o.material || o.material.visible === false || o.material.opacity < 0.2) return; let a = o, ok = true; while (a) { if (!a.visible) { ok = false; break; } a = a.parent; } if (ok) solid.push(o); });
+    const blocked = [], from = camera.position.clone(), R = Math.max(sx, sy, sz) * 0.75;
+    for (const t of [[0, 0, 0], [-1, 0, 0], [1, 0, 0], [0, 0, 1], [0, 0, -1]]) { const to = B(cx + t[0] * sx * 0.4, cy, cz + t[2] * sz * 0.4), d = to.clone().sub(from), L = d.length(); ray.set(from, d.normalize()); ray.far = Math.max(0.05, L - R);
+      const h = ray.intersectObjects(solid, false)[0]; if (h) blocked.push(h.object.name || h.object.parent.name || '?'); }
+    ray.far = Infinity; const k = kid.holder.position.clone().add(V(0, 0.7, 0)).project(camera);
+    return { off: Math.abs(c.x) / 2, offY: Math.abs(c.y) / 2, h: (Math.max(...ys) - Math.min(...ys)) / 2, w: (Math.max(...xs) - Math.min(...xs)) / 2, blocked, kid: [+(k.x / 2 + 0.5).toFixed(2), +(0.5 - k.y / 2).toFixed(2)] };
+  }
   const pick = (nx, ny) => { ray.setFromCamera(new THREE.Vector2(nx, ny), camera); return ray.intersectObjects(hits, false).map((h) => h.object.name); };
   return {
-    THREE, B, V, scene, camera, renderer, tick, render, resize, applySense, lower, snapshot, pick, X, S, st, cam, camTo, VIEWS, setTime,
+    THREE, B, V, scene, camera, renderer, tick, render, resize, applySense, lower, snapshot, pick, sight, screenOf, X, S, st, cam, camTo, VIEWS, setTime,
     plants, fruits, weeds, bug, bugS, tomorrow, setStage, setGarden, setSoil, setRipe, wet: wetU, RED,
     kid, friend, play, place, walk, turn, yawTo, fwdOf, hand, setGhost, props, take, putHome, wear, gloveHands, pour, spout, tap, HIT, H, FT, footsTo, O, M, POSE,
     get quality() { return qName; }, look: L2 ? 2 : 1,

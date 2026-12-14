@@ -1,9 +1,9 @@
 // 편의점의 표: 할 일 카드 · 단계마다 낱말과 문장 · 물어보기와 대답. 띄우고 읽어 주는 일은 special/js/guide.js 가 한다.
 // 살 것(우유 · 물 · 과자)에 따라 글이 바뀐다. 「를 / 을」은 낱말마다 적어 둔다.
 export const ITEMS = {
-  milk: { w: '우유', o: '우유를', place: '냉장고', where: '저기 냉장고에 있어요' },
-  water: { w: '물', o: '물을', place: '냉장고', where: '저기 냉장고에 있어요' },
-  snack: { w: '과자', o: '과자를', place: '진열대', where: '가운데 진열대에 있어요' },
+  milk: { w: '우유', o: '우유를', place: '냉장고', where: '저기 냉장고에 있어요', proto: 'milk_white', hand: 1.3, size: [0.075, 0.075, 0.17] },
+  water: { w: '물', o: '물을', place: '냉장고', where: '저기 냉장고에 있어요', proto: 'pet_water', hand: 1.15, size: [0.075, 0.075, 0.21] },
+  snack: { w: '과자', o: '과자를', place: '진열대', where: '가운데 진열대에 있어요', proto: 'box_cookie', hand: 1.1, size: [0.08, 0.16, 0.19] },
 };
 export function guideOf(item = 'milk') {
   const it = ITEMS[item] || ITEMS.milk;

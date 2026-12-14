@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=8';
+import { createFlow, itemSpot } from './flow.js?v=9';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -296,8 +296,9 @@ export async function createScene(canvas, opt = {}) {
     return { nearest, path, los, clear, free, dump };
   })();
   // 정한 곳: 누르는 덩어리(안 보임)와 서는 자리, 보는 쪽
+  const IT0 = itemSpot(data, SP, opt.item || 'milk', opt.view !== 'eye');
   const SPOTS = [
-    { name: 'milk', x: SP.milk_stand[0], y: SP.milk_stand[1], face: Math.PI + 0.24, box: [-2.705, 8.3, 1.15, 0.91, 0.5, 1.9] },
+    opt.item && opt.item !== 'milk' ? { name: 'milk', x: IT0.stand[0], y: IT0.stand[1], face: IT0.face, box: IT0.box } : { name: 'milk', x: SP.milk_stand[0], y: SP.milk_stand[1], face: Math.PI + 0.24, box: [-2.705, 8.3, 1.15, 0.91, 0.5, 1.9] },
     { name: 'counter', x: 1.85, y: 2.55, face: Math.PI / 2, box: [2.75, 2.6, 0.75, 1.0, 1.7, 1.5] },
     { name: 'line2', x: 1.85, y: 3.65, face: 0, box: [1.85, 3.65, 0.03, 0.6, 0.6, 0.06] },
     { name: 'line3', x: 1.85, y: 4.75, face: 0, box: [1.85, 4.75, 0.03, 0.6, 0.6, 0.06] },
@@ -374,7 +375,7 @@ export async function createScene(canvas, opt = {}) {
     return { off: Math.abs((x0 + x1) / 2) / 2, offY: Math.abs((y0 + y1) / 2) / 2, h: (y1 - y0) / 2, w: (x1 - x0) / 2, blocked, kid: [+(kp.x / 2 + 0.5).toFixed(2), +(0.5 - kp.y / 2).toFixed(2)] };
   }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
-  const flow = createFlow({ sees, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
+  const flow = createFlow({ sees, item: opt.item || 'milk', guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
   function tick(dt) {
     st.t += dt;
     for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));

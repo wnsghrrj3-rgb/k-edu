@@ -1,11 +1,11 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=8';
+import { createScene } from './scene.js?v=9';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=2';
-import { demo } from '../../js/demo.js?v=2';
-import { createGuide } from '../../js/guide.js?v=1';
-import { guideOf } from './guide_data.js?v=1';
+import { demo } from '../../js/demo.js?v=4';
+import { createGuide } from '../../js/guide.js?v=2';
+import { guideOf, ITEMS } from './guide_data.js?v=2';
 
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
@@ -19,20 +19,27 @@ const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devic
 // 수준 층 3(?level=3)은 기억해서 하기: 할 일 카드 없이, 진짜 가게 같은 눈높이 화면으로 연다
 const level3 = q.get('level') === '3', muted = () => q.has('mute') || shot;
 const view = q.get('view') === 'eye' || (level3 && q.get('view') !== 'clear') ? 'eye' : 'clear';
-let DATA = guideOf('milk'), s = null, holdSec = 0; const faces = {};
+// 살 것: 주소 ?item=milk|water|snack → 창이 기억한 것 → 우유. 판에서 바꾸면 그 살 것으로 처음부터 다시 연다(가게에 놓인 것이 달라지므로)
+const memItem = (demo.get().guide || {}).item, item = ITEMS[q.get('item')] ? q.get('item') : ITEMS[memItem] ? memItem : 'milk';
+const setItem = (v) => { if (!ITEMS[v] || v === item) return; demo.setGuide({ item: v }); const u = new URL(location.href); u.searchParams.set('item', v); if (mode) u.searchParams.set('mode', mode); location.replace(u.href); };
+let DATA = guideOf(item), s = null, holdSec = 0; const faces = {};
 const toScreen = (v) => { if (!v || !s) return null; const p = v.clone().project(s.camera); if (p.z > 1) return null; const r = canvas.getBoundingClientRect(); return [r.left + (p.x / 2 + 0.5) * r.width, r.top + (0.5 - p.y / 2) * r.height]; };
 const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 'off' } : {},
+  extra: [{ k: 'item', name: '살 것', v: Object.keys(ITEMS).map((k) => [k, ITEMS[k].w]), get: () => item, set: setItem }],
   stepImg: (k) => { const im = document.querySelectorAll('#strip img')[k - 1]; return im ? im.src : ''; },
   face: (who) => faces[who] || '',
   under: () => { let u = 0; for (const id of ['cap', 'fam']) { const e = document.getElementById(id); if (e && !e.hidden && e.classList.contains('on') && !e.classList.contains('end')) u = Math.max(u, window.innerHeight - e.getBoundingClientRect().top + 8); } return u; },
   askUp: () => !document.body.classList.contains('easy'),
-  onAsk: (a, n) => { if (s.flow.ask(a, n)) { const r = REC[s.flow.state.step - 1]; if (r) r.asked = true; } },
+  onAsk: (a, n) => { if (s.flow.ask(a, n)) { const r = REC[s.flow.state.step - 1]; if (r) { r.asked = true; r.q = a.q; } } },
   onChange: (st, k) => { if (k === 'text' && s) s.flow.redrawNote(); },
 });
+// 소개 판에도 같은 스위치를 작게 둔다(들어가기 전에 고를 수 있게)
+{ const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); guide.switches(host, true); } }
+document.querySelectorAll('#intro .do li').forEach((li) => { li.textContent = li.textContent.replace('우유를', ITEMS[item].o); });
 const layer = { noteName: () => guide.words({ w: DATA.goal.w }), card: () => guide.state.card, span: (t) => guide.span(t), hold: () => holdSec,
   goal(phase, url) { if (phase !== 'dock') guide.goal({ big: false, img: url }); if (phase !== 'show') guide.dock(); },
   bubble: (who, text, at, x = {}) => guide.bubble({ who, text, img: x.img, mark: x.mark, at: () => toScreen(at()) }) };
-s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), view, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
+s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
 // 물어보기 단추에 넣을 얼굴: 점원과 앞사람을 작게 찍은 것
 { const fc = (x, y, yaw, h) => s.snapshot([x + Math.sin(yaw) * 0.8, y - Math.cos(yaw) * 0.8, h, x, y, h - 0.02], 96, 96, 26);
   faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); faces.customer = fc(s.spots.customer[0], s.spots.customer[1], s.spots.customer[2], 1.6); }
@@ -47,7 +54,7 @@ const REC = Array.from({ length: 8 }, (_, i) => ({ n: i + 1, help: 0, ms: 0, idl
 const recTick = (dt) => { const F = s.flow.state, r = REC[F.step - 1]; if (!r || intro) return; r.ms += dt * 1000; r.help = Math.max(r.help, s.flow.help.level || 0); if (F.idle > 0.5) r.idle += dt * 1000; };
 let rests = 0;
 // asked: 그 단계에서 물어봤다(도움과 따로 남긴다. 물어봐서 한 것은 스스로 한 것이다). guide: 글씨 · 말소리를 무엇으로 했는지
-const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: DATA.item, guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true } : {}) })), rest: rests }); };
+const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: DATA.item, guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
 // 쉬기: 장면이 멈추고 흐려지며 쉬는 자리 카드가 뜬다. 쉬는 동안은 시간이 흐르지 않고(도움도 오르지 않는다), 기록의 걸린 시간에도 들어가지 않는다
 let resting = false;
 { const btn = document.getElementById('rest'), card = document.getElementById('restcard');

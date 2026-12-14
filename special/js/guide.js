@@ -46,11 +46,16 @@ const CSS = `
 #g-tip.on { opacity: 1; }
 #g-panel { position: fixed; z-index: 8; right: max(10px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 52px); width: min(380px, calc(100vw - 20px)); max-height: calc(100vh - 80px); overflow: auto; padding: 14px 16px 16px; box-sizing: border-box; border-radius: 18px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 12px 40px rgba(31, 42, 48, 0.3); opacity: 0; pointer-events: none; transform: translateY(-8px); transition: opacity 0.3s ease, transform 0.3s ease; user-select: none; }
 #g-panel.on { opacity: 1; pointer-events: auto; transform: none; }
+#g-panel.side { right: calc(max(12px, env(safe-area-inset-right)) + 232px); top: calc(max(10px, env(safe-area-inset-top)) + max(7vh, 44px) + 10px); width: min(380px, calc(100vw - 256px)); }
 .g-sw h3 { margin: 0 0 8px; font-size: 16px; }
 .g-sw .row { display: grid; grid-template-columns: 5.2em 1fr; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; }
 .g-sw .seg { display: flex; border-radius: 10px; overflow: hidden; border: 1px solid rgba(31, 42, 48, 0.22); }
 .g-sw .seg button { flex: 1 1 0; min-height: 40px; padding: 4px 2px; border: 0; border-left: 1px solid rgba(31, 42, 48, 0.14); background: #fff; color: #1f2a30; font: 600 13.5px system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; word-break: keep-all; }
 .g-sw .seg button:first-child { border-left: 0; }
+.g-sw.small { margin: 12px 0 2px; text-align: left; }
+.g-sw.small h3 { font-size: 13px; margin-bottom: 2px; opacity: 0.75; }
+.g-sw.small .row { margin-top: 5px; font-size: 13px; }
+.g-sw.small .seg button { min-height: 34px; font-size: 12.5px; }
 .g-sw .seg button[aria-pressed="true"] { background: #1f2a30; color: #fff; }
 .g-sw .seg button:focus-visible { outline: 3px solid #f2c14e; outline-offset: -3px; }
 .resting #g-now, .resting #g-ask, .resting #g-mini, .resting .g-bub { opacity: 0 !important; pointer-events: none; }
@@ -164,8 +169,11 @@ export function createGuide(o) {
   }
   function paint() { for (const box of boxes) box.querySelectorAll('button[data-k]').forEach((b) => { const sw = extra.find((x) => x.k === b.dataset.k); b.setAttribute('aria-pressed', String((sw ? sw.get() : st[b.dataset.k]) === b.dataset.v)); }); }
   // 어른 손잡이(오른쪽 위, 꾹 0.6초). 장면에 이미 손잡이가 있으면(hasPeg) 그 선반에 판을 넣는다
-  let panelOpen = false, closedAt = -1e9;
-  if (!o.hasPeg) {
+  let panelOpen = false, closedAt = -1e9, openPanel = () => {};
+  if (o.hasPeg) {       // 장면의 손잡이가 선반을 열 때 이 판도 같이 연다
+    const panel = el('div', 'g-panel', 'side'); switches(panel);
+    openPanel = (on) => { panelOpen = on; if (!on) closedAt = performance.now(); panel.classList.toggle('on', on); };
+  } else {
     const peg = el('button', 'g-peg'); peg.type = 'button'; peg.setAttribute('aria-label', '어른 손잡이. 꾹 누르면 보이는 것을 고릅니다');
     const tip = el('div', 'g-tip'); tip.textContent = '어른이 꾹 눌러요'; const panel = el('div', 'g-panel'); switches(panel);
     let t0 = 0, raf = 0, tipT = 0;
@@ -179,7 +187,7 @@ export function createGuide(o) {
   }
 
   return {
-    state: st, set, switches, paint,
+    state: st, set, switches, paint, openPanel: (on) => openPanel(on),
     get panelOpen() { return panelOpen; }, blocking: () => panelOpen || card.classList.contains('on') || performance.now() - closedAt < 450, get askOn() { return askOn; }, get cardOpen() { return card.classList.contains('on'); },
     words, sentence: (x) => (x ? x.s || x.w || '' : ''), span: (t) => sound.span(t), talk,
     setData(d) { data = d; drawNow(false); drawAsk(); if (goalOn) { goalImg = (d.goal && d.goal.img) || goalImg; miniImg.src = goalImg; } },
