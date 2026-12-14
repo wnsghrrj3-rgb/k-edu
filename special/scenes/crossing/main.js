@@ -29,7 +29,7 @@ s.applySense(sense.get()); sense.on((v) => s.applySense(v));
 window.addEventListener('resize', () => s.setSize(...size()));
 const flow = s.flow, F = flow.state, V3 = s.THREE.Vector3;
 
-let warm = 0, REC = [], saved = false, rests = 0, scared = false, intro = false, resting = false, goalDue = true, asking = [];
+let warm = 0, early = 0, REC = [], saved = false, rests = 0, scared = false, intro = false, resting = false, goalDue = true, asking = [];
 let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '';
 for (let n = 1; n <= 8; n++) REC[n] = { id: STEP_ID[n], help: 0, ms: 0, idle: 0 };
 
@@ -143,7 +143,7 @@ flow.on((ev) => {
   else if (!shot || q.has('intro')) open(); }
 
 // ── 누르기와 확대. 짧게 누르면 누르기이고(쉬운 누르기면 화면 어디든 지금 일이 나아간다), 확대한 채 끌면 보는 곳이 옮겨진다
-const tapAt = (x, y) => { if (intro || resting || F.choose === 'ask' || asking.length || guide.blocking()) return false; sfx.unlock(); const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1, easy); };
+const tapAt = (x, y) => { if (intro || resting || (!shot && goalDue) || F.choose === 'ask' || asking.length || guide.blocking()) return false; sfx.unlock(); const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1, easy); };
 {
   const pts = new Map(); let moved = 0, pinch = 0;
   const rel = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
@@ -166,7 +166,7 @@ const tapAt = (x, y) => { if (intro || resting || F.choose === 'ask' || asking.l
 // ── 틀마다
 const guideTick = (dt) => {
   if (asking.length) { F.idle = 0; asking[0][0] -= dt; while (asking.length && asking[0][0] <= 0) { const [, fn] = asking.shift(); fn(); if (asking.length && asking[0][0] <= 0) break; } }
-  if (goalDue && !intro && (shot || warm > 2)) { goalDue = false;      // 3D 의 첫 그림이 나온 뒤에 띄운다(그리기 준비가 길면 카드가 그 사이에 지나가 버린다)
+  if (goalDue && !intro) { goalDue = false;
     guide.goal({ big: true }); }
   if (!intro) guide.step(F.done ? null : F.choose === 'ask' ? 'choose' : F.step);
   holdSec = guide.tick(dt, { stuck: (F.stuck || (F.step === 3 && REC[3].ms > 2500)) && !intro,      // 기다리는 단계에서는 조금 있으면 물어보기가 뜬다
@@ -178,7 +178,8 @@ const guideTick = (dt) => {
   sfx.hum(!muted() && !resting && s.S.sound >= 1 && s.S.motion >= 1 ? flow.carNoise() : 0);
 };
 const hold = () => { if (guide.cardOpen || asking.length) F.idle = 0; };
-const step = (dt) => { if (intro || (!shot && warm < 1)) return; hold(); s.tick(dt); recTick(dt); guideTick(dt); };
+// 그리기가 고르게 돌기 시작한 뒤에(틀 셋이 잇달아 제때 나온 뒤, 늦어도 열두 틀 뒤) 시작한다: 준비가 긴 기기에서 할 일 카드가 그 사이에 지나가 버리거나, 카드가 뜨기 전에 누른 것이 먹지 않게
+const step = (dt) => { if (intro || (!shot && warm < 3)) return; hold(); s.tick(dt); recTick(dt); guideTick(dt); };
 // 확인용: 지금 어디인가
 window.__cx = () => ({ step: F.step, busy: F.busy, ped: F.ped, left: +F.left.toFixed(2), phase: F.phase, level: F.level, done: F.done, choose: F.choose, chose: F.chose, red: F.pressedOnRed, grip: +F.grip.toFixed(2), t: +F.t.toFixed(1),
   kid: [+flow.kid.x.toFixed(2), +flow.kid.y.toFixed(2)], ad: [+flow.ad.x.toFixed(2), +flow.ad.y.toFixed(2)], car: +flow.nearestCar().toFixed(1), nearLane: +flow.nearLaneCar().toFixed(1), live: document.body.classList.contains('live'), view: F.view, asking: asking.length,
@@ -191,8 +192,8 @@ if (shot) {
 } else {
   let last = performance.now(), slow = 0, frames = 0, acc = 0, first = true;
   (function loop(now) {
-    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;      // 오래 멈췄다 온 첫 틀은 시각이 거꾸로일 수 있다: 시간을 뒤로 돌리지 않는다
-    if (!resting) step(dt); s.render(); warm++;
+    const raw = (now - last) / 1000, dt = Math.max(0, Math.min(0.1, raw)); last = now;      // 오래 멈췄다 온 첫 틀은 시각이 거꾸로일 수 있다: 시간을 뒤로 돌리지 않는다
+    if (!resting) step(dt); s.render(); if (warm < 3) { warm = raw >= 0 && raw < 0.12 ? warm + 1 : 0; if (++early >= 12) warm = 3; }
     if (first) { first = false; document.body.classList.add('live'); }
     // 끊기면 그리는 수준을 한 단계 내린다(형태 · 재질 · 빛은 그대로)
     frames++; acc += dt; if (acc > 2.5) { const fps = frames / acc; frames = 0; acc = 0; slow = fps < 26 ? slow + 1 : 0; if (slow >= 2) { s.lower(); slow = 0; } }

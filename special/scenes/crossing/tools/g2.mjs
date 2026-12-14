@@ -34,7 +34,7 @@ const bubs = (page) => page.evaluate(() => [...document.querySelectorAll('.g-bub
   const got = async (...want) => { let b = []; for (let i = 0; i < 40; i++) { b = await bubs(page); if (want.every((x) => b.includes(x))) break; await sleep(200); } return b; };
   const quiet = async () => { for (let i = 0; i < 60 && (await cx()).asking; i++) await sleep(200); await sleep(300); };
   // 할 일 카드: 처음에 크게 → 3초 뒤 구석으로
-  await sleep(500); const big = await on(page, '#g-card'); await snap('a1_card'); await mid(); await sleep(200); const held = (await cx()).step === 1 && !(await cx()).busy;
+  for (let i = 0; i < 40 && !(await on(page, '#g-card')); i++) await sleep(200); await sleep(300); const big = await on(page, '#g-card'); await snap('a1_card'); await mid(); await sleep(200); const held = (await cx()).step === 1 && !(await cx()).busy;
   await sleep(3400); say(big && held && await on(page, '#g-mini') && !(await on(page, '#g-card')), `할 일 카드가 처음에 크게 뜨고(그동안 누르기는 먹지 않음) 구석으로 간다 「${await txt(page, '#g-card b')}」`);
   // 도움 사다리: 가만히 있으면 5초마다 한 단계씩
   const t0 = Date.now(), at = {}; let c;
