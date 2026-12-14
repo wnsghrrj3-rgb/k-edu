@@ -233,12 +233,13 @@ export async function createScene(canvas, opt = {}) {
     hitBox('slip', SP.slip[0], SP.slip[1], SP.slip[2] + 0.1, 0.2, 0.1, 0.26);
     hitBox('shelf', (sh[0] + sh[1]) / 2, (sh[2] + sh[3]) / 2, sh[4] / 2, sh[1] - sh[0] + 0.1, sh[3] - sh[2], sh[4]);
     hitBox('board', bd[0], bd[1] - 0.05, bd[2], bd[3], 0.1, bd[4]); }
-  const halo = spotOf(0xffe9a8, 1); const hint = { name: null, k: 0, want: 0 };
+  const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 60, 128, 128, 126); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.5, 'rgba(255,255,255,0.35)'); r.addColorStop(0.72, 'rgba(255,255,255,1)'); r.addColorStop(0.9, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, color: 0xff9a00, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false })); halo.renderOrder = 6; scene.add(halo); const hint = { name: null, k: 0, want: 0 };
   function setHint(name) { if (name && HIT[name]) { hint.name = name; hint.want = 1; } else hint.want = 0; }
   // 바닥의 발자국: 아이에서 설 자리까지
   const feet = []; { const c = document.createElement('canvas'); c.width = 64; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(32, 58, 17, 30, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(32, 16, 14, 11, 0, 0, 7); g.fill(); const t = new THREE.CanvasTexture(c);
-    const fm = new THREE.MeshBasicMaterial({ map: t, color: 0xffe2a0, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-    for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.15), fm); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 3; scene.add(m); feet.push(m); } feet.mat = fm; feet.want = 0; }
+    const fm = new THREE.MeshBasicMaterial({ map: t, color: 0xd9861a, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+    for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.25), fm); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 3; scene.add(m); feet.push(m); } feet.mat = fm; feet.want = 0; }
   function setFeet(pts) {      // pts: [[x, y], …] 걸어갈 길(없으면 지운다)
     if (!pts || pts.length < 2) { feet.want = 0; return; } let len = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); len += l; }
     const n = Math.min(feet.length, Math.max(2, Math.round(len / 0.34)));
@@ -334,9 +335,9 @@ export async function createScene(canvas, opt = {}) {
     // 차례 판
     { const k0 = board.k, g0 = board.glow; board.k += Math.sign(board.want - board.k) * Math.min(Math.abs(board.want - board.k), dt * 0.5 * S.pace); board.glow += (board.glowWant - board.glow) * Math.min(1, dt * 3); if (board.dirty || k0 !== board.k || Math.abs(g0 - board.glow) > 0.004) { board.dirty = false; drawBoard(); } }
     // 밝힘 · 발자국
-    hint.k += (hint.want - hint.k) * Math.min(1, dt * 1.6); halo.material.opacity = 0.5 * hint.k; halo.visible = hint.k > 0.01;
+    hint.k += (hint.want - hint.k) * Math.min(1, dt * 1.6); halo.material.opacity = (0.86 + 0.14 * Math.sin(performance.now() / 420)) * hint.k; halo.visible = hint.k > 0.01;
     if (hint.name && HIT[hint.name]) { const m = HIT[hint.name], sz = m.userData.size; halo.position.copy(m.position); halo.scale.set(Math.max(sz[0], sz[1]) * 2.0 + 0.3, sz[2] * 1.5 + 0.3, 1); }
-    feet.mat.opacity += (feet.want * 0.75 - feet.mat.opacity) * Math.min(1, dt * 2);
+    feet.mat.opacity += (feet.want * 0.95 - feet.mat.opacity) * Math.min(1, dt * 2);
     // 카메라
     const cr = cam.first ? 1 : S.cut ? 1 : Math.min(1, dt * 1.7 * S.pace); cam.pos.lerp(cam.tp, cr); cam.look.lerp(cam.tl, cr);
     if (Math.abs(cam.fovK - cam.tf) > 0.0005) { cam.fovK += (cam.tf - cam.fovK) * cr; camera.fov = baseFov() * cam.fovK; camera.updateProjectionMatrix(); }

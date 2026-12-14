@@ -19,7 +19,7 @@ export function spotsOf(SP, moved = {}) {
   const d = SP.door_entry, dc = d.hinge[0] + d.w / 2, [dx0, dx1, dy0] = SP.desk, dm = (dx0 + dx1) / 2, ch = SP.chairs, ex = SP.door_exam, em = (ex.y0 + ex.y1) / 2, st = SP.stool, mv = (n) => moved[n] || [0, 0];
   const gc = [SP.guard_chair[0] + mv('guard_chair')[0], SP.guard_chair[1] + mv('guard_chair')[1]], gy = mv('guard_chair')[2] || 0;
   return {
-    out_k: [dc - 0.18, -1.0], out_g: [dc + 0.3, -1.35], in_k: [dc + 0.05, 1.15], in_g: [dc - 0.55, 0.9],
+    out_k: [dc - 0.18, -1.0], out_g: [dc + 0.3, -1.35], in_k: [dc + 0.05, 1.9], in_g: [dc - 0.55, 1.6],
     desk_k: [dm + 0.2, dy0 - 0.4], desk_g: [dm + 0.8, dy0 - 0.5],
     seat_k: [ch[3][0], ch[3][1] - 0.5], seat_g: [ch[4][0], ch[4][1] - 0.5], seat_p: [ch[1][0], ch[1][1] - 0.5],
     call_k: [ex.x - 0.6, em], call_g: [ex.x - 1.0, em + 0.55], in_exam: [ex.x + 0.6, em], in_exam_g: [ex.x + 0.5, em + 0.6],

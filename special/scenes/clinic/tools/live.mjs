@@ -15,11 +15,12 @@ if (base.startsWith('http://sp.test/')) { const { readFile } = await import('nod
 const errs = []; page.on('pageerror', (e) => errs.push(e.message.slice(0, 200))); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text().slice(0, 200)); });
 const bad404 = []; page.on('response', (r) => { if (r.status() >= 400) bad404.push(r.url().replace(/^https?:\/\/[^/]+/, '') + ' ' + r.status()); });
 const t0 = Date.now(); await page.goto(base + (query ? '?' + query : ''), { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => { const p = document.getElementById('poster'); return p && p.complete && p.naturalWidth > 0; }, null, { timeout: 60000 }); const posterAt = ((Date.now() - t0) / 1000).toFixed(1);
 await page.waitForFunction(() => window.__cl && window.__cl().live, null, { timeout: 120000 });
 const ready = ((Date.now() - t0) / 1000).toFixed(1); let n = 0; const log = [], shots = [];
 const snap = async (tag) => { const f = `${name}_${String(++n).padStart(2, '0')}_${tag}.jpg`; await page.screenshot({ path: path.join(out, f), type: 'jpeg', quality: 80 }); shots.push(f); };
 await snap('start');
-let last = '', clicks = 0, stopped = false, rested = false, seen = new Set(), st;
+let last = '', clicks = 0, stopped = false, rested = false, pegged = false, seen = new Set(), st;
 while ((Date.now() - t0) / 1000 < MAX) {
   st = await page.evaluate(() => window.__cl());
   if (!(st.gate >= 2)) { await page.mouse.click(W / 2, H / 2); await page.waitForTimeout(1500); await snap("still"); break; }
@@ -30,6 +31,7 @@ while ((Date.now() - t0) / 1000 < MAX) {
   if (st.card) { await page.waitForTimeout(900); await snap('card'); await page.click('.g-card button'); clicks++; await page.waitForTimeout(700); continue; }
   if (st.choosing) { await snap('choose'); await page.click('#choose button'); clicks++; await page.waitForTimeout(700); continue; }
   if (process.env.REST && !rested && st.id === 'wait') { rested = true; await page.click('#rest'); await page.waitForTimeout(800); await snap('rest'); await page.mouse.click(W / 2, H / 2); clicks += 2; await page.waitForTimeout(700); continue; }
+  if (process.env.PEG && !pegged && st.id === 'sit' && st.wait) { pegged = true; const b = await page.locator('#peg').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up(); await page.waitForTimeout(700); const o = await page.evaluate(() => window.__cl().shelf); log.push(`어른 손잡이 꾹 → 선반 ${o}`); await snap('peg'); await page.click('#shelf [data-a="close"]').catch(async () => { await page.mouse.down(); await page.mouse.up(); }); clicks += 2; await page.waitForTimeout(600); continue; }
   if (st.bandOn && !seen.has(key)) { seen.add(key); await page.waitForTimeout(900); await snap('band_' + st.id);
     if (process.env.STOP === st.id && !stopped && st.stopOn) { stopped = true; await page.click('#stop'); clicks++; await page.waitForTimeout(1800); const p = await page.evaluate(() => window.__cl()); log.push(`잠깐만요 → 멈춤 ${p.paused} 띠 ${p.band}`); await page.waitForTimeout(1500); const p2 = await page.evaluate(() => window.__cl()); log.push(`멈춘 동안 띠 ${p2.band}`); await snap('paused'); await page.click('#stop'); clicks++; } continue; }
   if (st.wait && !st.busy) {
@@ -40,7 +42,7 @@ while ((Date.now() - t0) / 1000 < MAX) {
   await page.waitForTimeout(350);
 }
 st = await page.evaluate(() => window.__cl());
-console.log(`[${name}] ${W}x${H} 화면까지 ${ready}초 · 누름 ${clicks} · 끝 ${st.done} · 끝 화면 ${st.end} · 단계 ${st.id} · 관문 ${st.gate} · 걸린 ${((Date.now() - t0) / 1000).toFixed(0)}초`);
+console.log(`[${name}] ${W}x${H} 먼저 까는 그림 ${posterAt}초 · 움직이는 화면 ${ready}초 · 누름 ${clicks} · 끝 ${st.done} · 끝 화면 ${st.end} · 단계 ${st.id} · 관문 ${st.gate} · 걸린 ${((Date.now() - t0) / 1000).toFixed(0)}초`);
 for (const l of log) console.log('   ', l);
 if (errs.length) console.log('    오류:', [...new Set(errs)].join(' | '));
 if (bad404.length) console.log('    못 받은 것:', [...new Set(bad404)].join(' | '));

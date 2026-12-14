@@ -40,7 +40,7 @@ export function createFlow(s, opt = {}) {
   { const d = SP.door_entry, dc = d.hinge[0] + d.w / 2, dm = (SP.desk[0] + SP.desk[1]) / 2, ex = SP.door_exam, em = (ex.y0 + ex.y1) / 2, Vw = s.VIEWS;
     Object.assign(Vw, {
       door: [dc + 1.25, 3.1, 1.5, dc - 0.05, 0.0, 1.08],
-      desk: [dc + 0.75, 0.42, 1.55, dm - 0.1, SP.clerk[1], 1.08],
+      desk: [dc + 1.7, 0.3, 1.95, dm + 0.1, SP.desk[2] - 0.5, 0.8],
       desk_talk: [dm + 1.5, 2.6, 1.45, dm - 0.1, SP.desk[2] + 0.2, 1.0],
       wait: [ch[3][0] - 0.55, 2.2, 1.55, ch[3][0] - 0.15, ch[3][1] + 0.3, 1.02],
       sitting: [ch[3][0] - 0.5, 2.9, 1.45, ch[3][0] - 0.25, ch[3][1] + 0.4, 1.12],
@@ -80,15 +80,19 @@ export function createFlow(s, opt = {}) {
   // ── 도움 네 단계
   const ghost = { on: false, t: 0, phase: 0 };
   function clearHelp() { s.setHint(null); s.setFeet(null); emit('okglow', false); if (ghost.on) { ghost.on = false; s.setOpacity(pal, 0); s.setShown(pal, false); s.reach(pal, 'R', null); } }
+  const point = { on: false, t: 0 };      // 앞 친구가 바쁠 때(접수 · 기다리기)는 보호자가 손으로 가리켜 보인다
+  const pointOff = () => { if (!point.on) return; point.on = false; s.reach(guard, 'R', null); s.lookAt(guard, null); };
   function helpTick(dt) {
-    if (!F.wait || F.busy || F.choosing) return; const w = F.wait, hold = opt.hold ? opt.hold() : 0, W = F.waitSec;
+    if (!F.wait || F.busy || F.choosing) { pointOff(); return; } const w = F.wait, hold = opt.hold ? opt.hold() : 0, W = F.waitSec;
     F.idle += dt; F.stuck = F.idle > W * 0.7;
     const lv = ghost.on ? 3 : F.idle > W * 3.3 + hold ? 3 : F.idle > W * 2 + hold ? 2 : F.idle > W + hold ? 1 : 0;
     if (lv > F.level) { F.level = lv; emit('help', lv);
       if (lv >= 1) { if (w.target === 'ok') emit('okglow', true); else s.setHint(w.target); }
       if (lv === 2) { if (w.stand) s.setFeet([[kid.x, kid.y], ...route([kid.x, kid.y], w.stand)]); if (opt.say && NUDGE[w.target]) opt.say(NUDGE[w.target]); }
+      if (lv === 3 && F.palBusy) { point.on = true; point.t = 0; const h = s.HIT[w.target], p = h ? h.position : kid.head, c = guard.chest.clone(); s.lookAt(guard, p); s.reach(guard, 'R', c.add(p.clone().sub(c).setLength(0.48)), 0.4); }
       if (lv === 3 && !F.palBusy) { ghost.on = true; ghost.t = 0; ghost.phase = 0; const f = s.fwdOf(kid), r = s.rightOf(kid); s.place(pal, kid.x - r.x * 0.5 - 0 * f.x, kid.y + r.z * 0.5, kid.yaw); s.setShown(pal, true); s.setOpacity(pal, 0.02);
         if (w.stand) go(pal, [w.stand[0] + 0.12, w.stand[1] - 0.1], w.face ?? null, () => { ghost.phase = 1; ghost.t = 0; }); else { ghost.phase = 1; } } }
+    if (point.on) { point.t += dt; if (point.t > 2.8) { pointOff(); F.idle = W * 2.2 + hold; F.level = 2; } }
     if (ghost.on) { ghost.t += dt; if (ghost.phase === 0) s.setOpacity(pal, Math.min(0.6, pal.opacity + dt * 1.2));
       else { if (ghost.t < 1.8) { s.setOpacity(pal, Math.min(0.6, pal.opacity + dt * 1.2)); const h = pal.head.clone().add(s.fwdOf(pal).multiplyScalar(0.3)).add(V(0, -0.15, 0)); s.reach(pal, 'R', h, 0.3); }
         else { s.reach(pal, 'R', null); s.setOpacity(pal, Math.max(0, pal.opacity - dt * 1.2)); if (pal.opacity <= 0.01) { ghost.on = false; s.setShown(pal, false); F.idle = W * 2.2 + hold; F.level = 2; } } } }
