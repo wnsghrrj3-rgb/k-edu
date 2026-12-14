@@ -3,7 +3,7 @@
 // 아이는 예시 「별이」 하나로 못 박는다. 실제 아이의 것을 담는 그릇이 아니다.
 const KEY = 'kedu-sp:demo:v1';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const blank = () => ({ v: 1, child: 'byeol', day: today(), board: null, runs: [], word: '', sent: null, visit: null, plan: null, garden: null });
+const blank = () => ({ v: 1, child: 'byeol', day: today(), board: null, runs: [], word: '', sent: null, visit: null, plan: null, garden: null, guide: null });
 let mem = null;   // 저장 자리를 못 쓰는 곳(막아 둔 브라우저)에서는 이 화면 안에서만 기억한다
 function read() {
   try { const o = JSON.parse(sessionStorage.getItem(KEY)); if (o && o.v === 1 && o.day === today()) return { ...blank(), ...o }; } catch (_) { if (mem) return mem; }
@@ -25,6 +25,8 @@ export const demo = {
   setWord(word) { const o = read(); o.word = String(word || '').slice(0, 120); return write(o); },
   setPlan(plan) { const o = read(); o.plan = plan; return write(o); },
   // 텃밭의 날: { day 1~6, doneToday, arrived, crop: 'tomato', log: [{ day, at }] }. 창을 닫으면 처음으로 돌아간다
+  // 보이는 것(할 일 카드 · 글씨 · 말소리 · 물어보기)과 살 것: { card, text, voice, ask, item }. 어른이 고른 것을 창이 열려 있는 동안 기억한다
+  setGuide(g) { const o = read(); o.guide = { ...(o.guide || {}), ...g }; return write(o); },
   setGarden(g) { const o = read(); o.garden = g; return write(o); },
   // 가장 최근 기록 한 줄에 덧적는다(따는 날에 「급식실로 · 집에」 고른 것)
   patchRun(patch) { const o = read(); if (!o.runs.length) return o; o.runs = [...o.runs.slice(0, -1), { ...o.runs[o.runs.length - 1], ...patch }]; return write(o); },

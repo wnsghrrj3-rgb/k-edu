@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=7';
+import { createFlow } from './flow.js?v=8';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -206,14 +206,16 @@ export async function createScene(canvas, opt = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 
   // ── 카메라: 아이의 어깨 뒤, 조금 위
-  const cam = { pos: B(...SP.cam), look: B(...SP.cam_look) };
-  let W = 0, Hh = 0;
+  const cam = { pos: B(...SP.cam), look: B(...SP.cam_look), zoom: 1, zoomTo: 1 };
+  let W = 0, Hh = 0, baseFov = 50;
+  // 가까이 당겨 보기(잘 보이는 화면): 자리는 그대로 두고 화각만 좁힌다
+  const setFov = () => { camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov) / 2) / cam.zoom)); camera.updateProjectionMatrix(); };
   function resize(w, h, dpr = 1) {
     const px = Math.min(dpr, Q.px) * (Q.px < 1 ? Q.px : 1);
     const pw = Math.max(2, Math.round(w * px)), ph = Math.max(2, Math.round(h * px));
     if (pw === W && ph === Hh) return; W = pw; Hh = ph;
     renderer.setPixelRatio(1); renderer.setSize(W, Hh, false); composer.setSize(W, Hh); gtao.setSize(W, Hh);
-    camera.aspect = W / Hh; camera.fov = camera.aspect >= 1.5 ? 50 : camera.aspect >= 1 ? 58 : 72; camera.updateProjectionMatrix();
+    camera.aspect = W / Hh; baseFov = camera.aspect >= 1.5 ? 50 : camera.aspect >= 1 ? 58 : 72; setFov();
     dof.uniforms.px.value.set(1 / W, 1 / Hh); dof.uniforms.near.value = camera.near; dof.uniforms.far.value = camera.far;
     gtao.enabled = Q.ao; bloom.enabled = Q.bloom; dof.enabled = Q.dof; smaa.enabled = Q.smaa;
   }
@@ -334,12 +336,45 @@ export async function createScene(canvas, opt = {}) {
     let far = 0.3; for (let t = 0.3; t <= BL + 0.25; t += 0.05) { if (!nav.clear(kid.x + bx / BL * t, kid.y + by / BL * t)) break; far = t; }
     if (far < 1.5) { let f2 = 0.3; for (let t = 0.3; t <= 2.25; t += 0.05) { if (!nav.clear(kid.x - hx * t, kid.y - hy * t)) break; f2 = t; } if (f2 > far + 0.2) { bx = -hx * 2.0; by = -hy * 2.0; BL = 2.0; far = f2; } }   // 옆으로 비킨 자리가 막히면 바로 뒤로
     const dist = Math.max(0.55, Math.min(BL, far - 0.22)), k = 1 - Math.exp(-dt * 2.6 * S.pace);
+    cam.zoomTo = (kid.camFix && kid.camFix.zoom) || 1; sightWant = kid.camFix && kid.camFix.open ? kid.camFix : null;
     if (kid.camFix) { cam.pos.lerp(B(...kid.camFix.pos), k); cam.look.lerp(B(...kid.camFix.look), k); return; }   // 단계가 정한 자리(예: 냉장고 앞 옆모습)
     cam.pos.lerp(B(kid.x + bx / BL * dist, kid.y + by / BL * dist, 1.62 + (BL - dist) * 0.14), k);
     cam.look.lerp(B(kid.x + hx * (2.6 - sd) , kid.y + hy * (2.6 - sd), 0.92), k);
   }
+  // ── 가리는 것을 옅게: 높이 올라 가게 안을 내려다볼 때, 카메라와 볼 것 사이에 있는 천장 · 벽 · 진열대는 없애지 않고 비쳐 보이게 한다
+  let sightWant = null; const faded = new Set(), sray = new THREE.Raycaster();
+  function sightTick(dt) {
+    if (sightWant && !sightWant._occ) { const from = B(...sightWant.pos), occ = new Set();
+      for (const t of sightWant.open) { const to = B(...t), d = to.clone().sub(from), L = d.length(); sray.set(from, d.normalize()); sray.far = L - 0.1;
+        for (const h of sray.intersectObjects(solid, false)) if (!/^glass/.test(h.object.material.name || '') && h.object.material.isMeshStandardMaterial) occ.add(h.object); }
+      // 지붕 쪽(천장 · 조명 판 · 매단 것의 윗부분)은 통째로
+      if (sightWant.roof) for (const o of solid) { if (o.userData.lowY == null) { o.geometry.computeBoundingBox(); o.userData.lowY = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).min.y; } if (o.userData.lowY > 2.25 && o.material.isMeshStandardMaterial) { occ.add(o); o.userData.roof = true; } }
+      sightWant._occ = occ; }
+    const occ = sightWant ? sightWant._occ : null; if (occ) for (const o of occ) faded.add(o);
+    for (const o of faded) { const to = occ && occ.has(o) ? 1 : 0, u = o.userData; u.fade = (u.fade || 0) + Math.sign(to - (u.fade || 0)) * Math.min(Math.abs(to - (u.fade || 0)), dt * 1.1 * S.pace);
+      if (u.fade > 0.004) { if (!u.m1) { u.m0 = o.material; u.m1 = o.material.clone(); u.m1.transparent = true; u.m1.depthWrite = false; } o.material = u.m1; u.m1.opacity = 1 - (u.roof ? 1 : 0.86) * ease(u.fade); o.visible = u.m1.opacity > 0.01; o.renderOrder = 2; }
+      else { if (u.m0) o.material = u.m0; o.renderOrder = 0; o.visible = true; if (!to) faded.delete(o); } }
+  }
+  // 겨냥할 것이 화면에서 어디에 얼마나 크게 보이고, 가리는 것이 있는지 잰다(설계 5.3). box: { c: [x, y, z], s: [sx, sy, sz] } 블렌더 좌표
+  // 한 자리에서 다른 자리가 막힘 없이 보이는가(블렌더 좌표). 물어보기에서 대답하는 사람을 비출 자리를 고를 때 쓴다
+  function sees(a, b) { const o = B(a[0], a[1], a[2]), t = B(b[0], b[1], b[2]), d = t.clone().sub(o), L = d.length(); sray.set(o, d.normalize()); sray.far = L - 0.25; const h = sray.intersectObjects(solid, false); sray.far = Infinity; return !h.some((x) => !/^glass/.test(x.object.material.name || '')); }
+  function sight(box) {
+    scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+    const [cx, cy, cz] = box.c, [sx, sy, sz] = box.s, P = [];
+    for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) P.push(B(cx + i * sx / 2, cy + j * sy / 2, cz + k * sz / 2).project(camera));
+    const xs = P.map((p) => p.x), ys = P.map((p) => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const C = B(cx, cy, cz), right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const hw = Math.max(sx, sy) * 0.4, hh = sz * 0.4, pts = [C, ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => C.clone().addScaledVector(right, i * hw).addScaledVector(up, j * hh))];
+    const blocked = [], r = Math.hypot(sx, sy, sz) / 2 + 0.06;
+    for (const p of pts) { const d = p.clone().sub(camera.position), L = d.length(); sray.set(camera.position, d.normalize()); sray.far = L - r;
+      for (const h of sray.intersectObjects(scene.children, true)) { const o = h.object, m = o.material; if (!o.visible || !m || m.visible === false || o === sky) continue; let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) vis = false; if (!vis) continue;
+        if (m.transparent && !(m.isShaderMaterial) && (m.opacity ?? 1) < 0.5) continue; if (m.isMeshBasicMaterial && m.transparent) continue;
+        blocked.push(o.name || (o.parent && o.parent.name) || m.name || o.type); break; } }
+    const kp = B(kid.x, kid.y, 0.8).project(camera);
+    return { off: Math.abs((x0 + x1) / 2) / 2, offY: Math.abs((y0 + y1) / 2) / 2, h: (y1 - y0) / 2, w: (x1 - x0) / 2, blocked, kid: [+(kp.x / 2 + 0.5).toFixed(2), +(0.5 - kp.y / 2).toFixed(2)] };
+  }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
-  const flow = createFlow({ say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
+  const flow = createFlow({ sees, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
   function tick(dt) {
     st.t += dt;
     for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));
@@ -354,8 +389,9 @@ export async function createScene(canvas, opt = {}) {
       const dur = A.distanceTo(Z) / (0.82 * S.pace); st.walk = Math.min(1, st.walk + dt / dur);
       if (st.walk >= 1) { st.phase = 'inside'; play(actors.kid, 'idle', 0.4); st.doorTo = 0; }
     }
-    if (st.phase === 'inside') roam(dt);
-    else if (st.phase !== 'out') {
+    if (st.phase === 'inside') roam(dt); else { cam.zoomTo = 1; sightWant = null; }
+    sightTick(dt); if (Math.abs(cam.zoomTo - cam.zoom) > 1e-4) { const d = cam.zoomTo - cam.zoom; cam.zoom = Math.abs(d) < 0.002 ? cam.zoomTo : cam.zoom + d * (1 - Math.exp(-dt * 2.6 * S.pace)); setFov(); }
+    if (st.phase !== 'inside' && st.phase !== 'out') {
       if (actors.kid) actors.kid.holder.position.lerpVectors(A, Z, st.walk);
       const k = ease(Math.max(0, (st.walk - 0.12) / 0.88));
       // 카메라는 문 가운데를 지나는 굽은 길로 들어간다(문설주를 스치지 않게)
@@ -372,7 +408,7 @@ export async function createScene(canvas, opt = {}) {
   function render() { composer.render(); }
   // 장면을 작게 찍은 그림(순서 띠와 쉬기 버튼에 쓴다). 선 그림 대신 같은 3D 그림을 쓴다
   function snapshot(v, w = 160, h = 120, fov = 52) {
-    const keep = [camera.position.clone(), camera.quaternion.clone(), camera.aspect, camera.fov, rim.visible];
+    const keep = [camera.position.clone(), camera.quaternion.clone(), camera.aspect, camera.fov, rim.visible]; for (const o of faded) if (o.userData.m0) o.material = o.userData.m0;
     camera.position.copy(B(v[0], v[1], v[2])); camera.lookAt(B(v[3], v[4], v[5])); camera.fov = fov; rim.visible = false; camera.updateProjectionMatrix();
     composer.render();
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
@@ -410,7 +446,7 @@ export async function createScene(canvas, opt = {}) {
   }
   return {
     scene, camera, renderer, tick, render, resize, pick, tap, walkTo, nav, kid, move: MOVE, enter, applySense, lower, actors, spots: SP, snapshot,
-    hint, flow, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam,
+    hint, flow, sight, B, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam,
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };
 }

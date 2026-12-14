@@ -58,6 +58,34 @@ export const sound = {
     return true;
   },
   hush() {
+    line.length = 0;
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   },
+  // 줄 세워 말하기(장면의 안내 · 물어보기). 앞 말을 끊지 않고 뒤에 세운다. 둘 넘게 밀리면 가운데 것을 버린다.
+  // who: 'guide' 안내 · 'kid' 아이(조금 높고 또렷) · 'adult' 대답하는 어른(조금 낮고 느리게). 말이 끝나면 풀리는 약속을 돌려준다
+  talk(text, who = 'guide') {
+    const d = sense.derived();
+    if (!d.voice || !text || !('speechSynthesis' in window)) return Promise.resolve(false);
+    return new Promise((res) => {
+      line.push({ text: String(text), who, res });
+      while (line.length > 2) line.splice(1, 1)[0].res(false);
+      pump();
+    });
+  },
+  // 그 말을 읽는 데 걸릴 시간(초). 소리가 꺼져 있어도 글이 읽힐 만큼 머물게 하는 데 쓴다
+  span(text) { return 0.7 + String(text || '').length * 0.2 / sense.derived().speechRate; },
 };
+const VOICE = { guide: [1, 1], kid: [1.35, 1.03], adult: [0.78, 0.9], slow: [0.78, 0.74] };
+const line = []; let talking = false;
+function pump() {
+  if (talking || !line.length) return;
+  const it = line.shift(), [pitch, rate] = VOICE[it.who] || VOICE.guide; talking = true;
+  let done = false; const fin = (ok) => { if (done) return; done = true; talking = false; it.res(ok); pump(); };
+  try {
+    const u = new SpeechSynthesisUtterance(it.text);
+    u.lang = 'ko-KR'; u.pitch = pitch; u.rate = sense.derived().speechRate * rate; u.volume = 0.8;
+    u.onend = () => fin(true); u.onerror = () => fin(false);
+    setTimeout(() => fin(true), (sound.span(it.text) + 3) * 1000);      // 끝났다는 알림이 안 오는 기기에서도 줄이 멈추지 않게
+    window.speechSynthesis.speak(u);
+  } catch (e) { fin(false); }
+}

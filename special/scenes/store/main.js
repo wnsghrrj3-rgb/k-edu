@@ -1,9 +1,11 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=7';
+import { createScene } from './scene.js?v=8';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
-import { sound } from '../../js/sound.js';
-import { demo } from '../../js/demo.js?v=1';
+import { sound } from '../../js/sound.js?v=2';
+import { demo } from '../../js/demo.js?v=2';
+import { createGuide } from '../../js/guide.js?v=1';
+import { guideOf } from './guide_data.js?v=1';
 
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
@@ -13,7 +15,27 @@ const canvas = document.getElementById('view');
 if (q.get('sense') === 'high') sense.set(sense.HIGH); else if (q.get('sense') === 'mid') sense.set({ sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 0 }); else sense.set(sense.LOW);
 
 const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2)];
-const s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), say: (t) => (q.has('mute') || shot ? false : sound.say(t)), width: size()[0], height: size()[1], dpr: size()[2] });
+// ── 얹는 층: 할 일 카드 · 지금 할 일 줄 · 말소리 · 물어보기 · 「보이는 것」 판(special/js/guide.js). 넷을 모두 끄면 지금까지와 같다
+// 수준 층 3(?level=3)은 기억해서 하기: 할 일 카드 없이, 진짜 가게 같은 눈높이 화면으로 연다
+const level3 = q.get('level') === '3', muted = () => q.has('mute') || shot;
+const view = q.get('view') === 'eye' || (level3 && q.get('view') !== 'clear') ? 'eye' : 'clear';
+let DATA = guideOf('milk'), s = null, holdSec = 0; const faces = {};
+const toScreen = (v) => { if (!v || !s) return null; const p = v.clone().project(s.camera); if (p.z > 1) return null; const r = canvas.getBoundingClientRect(); return [r.left + (p.x / 2 + 0.5) * r.width, r.top + (0.5 - p.y / 2) * r.height]; };
+const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 'off' } : {},
+  stepImg: (k) => { const im = document.querySelectorAll('#strip img')[k - 1]; return im ? im.src : ''; },
+  face: (who) => faces[who] || '',
+  under: () => { let u = 0; for (const id of ['cap', 'fam']) { const e = document.getElementById(id); if (e && !e.hidden && e.classList.contains('on') && !e.classList.contains('end')) u = Math.max(u, window.innerHeight - e.getBoundingClientRect().top + 8); } return u; },
+  askUp: () => !document.body.classList.contains('easy'),
+  onAsk: (a, n) => { if (s.flow.ask(a, n)) { const r = REC[s.flow.state.step - 1]; if (r) r.asked = true; } },
+  onChange: (st, k) => { if (k === 'text' && s) s.flow.redrawNote(); },
+});
+const layer = { noteName: () => guide.words({ w: DATA.goal.w }), card: () => guide.state.card, span: (t) => guide.span(t), hold: () => holdSec,
+  goal(phase, url) { if (phase !== 'dock') guide.goal({ big: false, img: url }); if (phase !== 'show') guide.dock(); },
+  bubble: (who, text, at, x = {}) => guide.bubble({ who, text, img: x.img, mark: x.mark, at: () => toScreen(at()) }) };
+s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), view, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
+// 물어보기 단추에 넣을 얼굴: 점원과 앞사람을 작게 찍은 것
+{ const fc = (x, y, yaw, h) => s.snapshot([x + Math.sin(yaw) * 0.8, y - Math.cos(yaw) * 0.8, h, x, y, h - 0.02], 96, 96, 26);
+  faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); faces.customer = fc(s.spots.customer[0], s.spots.customer[1], s.spots.customer[2], 1.6); }
 s.applySense(sense.get());
 sense.on((v) => s.applySense(v));
 window.addEventListener('resize', () => s.setSize(...size()));
@@ -24,7 +46,8 @@ const family = q.get('with') === 'family';
 const REC = Array.from({ length: 8 }, (_, i) => ({ n: i + 1, help: 0, ms: 0, idle: 0 })); let saved = false;
 const recTick = (dt) => { const F = s.flow.state, r = REC[F.step - 1]; if (!r || intro) return; r.ms += dt * 1000; r.help = Math.max(r.help, s.flow.help.level || 0); if (F.idle > 0.5) r.idle += dt * 1000; };
 let rests = 0;
-const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle) })), rest: rests }); };
+// asked: 그 단계에서 물어봤다(도움과 따로 남긴다. 물어봐서 한 것은 스스로 한 것이다). guide: 글씨 · 말소리를 무엇으로 했는지
+const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: DATA.item, guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true } : {}) })), rest: rests }); };
 // 쉬기: 장면이 멈추고 흐려지며 쉬는 자리 카드가 뜬다. 쉬는 동안은 시간이 흐르지 않고(도움도 오르지 않는다), 기록의 걸린 시간에도 들어가지 않는다
 let resting = false;
 { const btn = document.getElementById('rest'), card = document.getElementById('restcard');
@@ -42,8 +65,9 @@ let resting = false;
   s.flow.on((n) => {
     imgs.forEach((im, i) => { im.className = i + 1 === n ? 'now' : i + 1 < n ? 'done' : ''; });
     strip.setAttribute('aria-label', n > 8 ? '순서: 여덟 단계를 모두 마침' : `순서: 여덟 단계 가운데 ${n}째 단계`);
+    if (!intro) guide.step(n > 8 ? null : n);
     if (n > 8) {
-      saveRun();
+      saveRun(); guide.hide(true);
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
       again.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.thumbs[0], 240, 180), alt: '' })); back.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.rest_view, 240, 180), alt: '' }));
       again.onclick = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }; back.onclick = () => {
@@ -78,11 +102,12 @@ let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '', in
     const put = () => { cap.classList.toggle('end', n === 9); line.do.textContent = CAPS[n][0]; line.why.textContent = CAPS[n][1]; cap.classList.remove('swap'); cap.classList.add('on'); };
     clearTimeout(timer); if (shown) { cap.classList.add('swap'); timer = setTimeout(put, 260); } else { cap.hidden = false; requestAnimationFrame(put); } shown = n;
   };
-  const pick = (m) => { mode = m; intro = false; document.body.classList.toggle('child', m === 'child'); document.body.classList.toggle('explain', m === 'explain'); panel.classList.add('off'); setTimeout(() => { panel.hidden = true; }, 900); caption(s.flow.state.step); };
+  const pick = (m) => { mode = m; intro = false; document.body.classList.toggle('child', m === 'child'); document.body.classList.toggle('explain', m === 'explain'); panel.classList.add('off'); setTimeout(() => { panel.hidden = true; }, 900); caption(s.flow.state.step); guide.step(s.flow.state.step); };
   s.flow.on((n) => caption(n));
   if (mode) pick(mode);
   else if (!shot || q.has('intro')) { intro = true; panel.hidden = false; panel.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => pick(b.dataset.m); }); panel.querySelector('[data-m="explain"]').focus({ preventScroll: true }); }
 }
+if (!intro && !mode) guide.step(s.flow.state.step);
 // 집에서 같이 하기(?with=family): 아래 가운데에 보호자를 위한 작은 한 줄. 아이의 화면을 가리지 않고, 누를 수 없다.
 // 학교와 집에서 어른이 같은 방식으로 돕게 하려는 줄이다. 재촉하지 않기, 대신해 주지 않기, 한 것을 그대로 말해 주기.
 const famTick = (() => {
@@ -101,6 +126,7 @@ const famTick = (() => {
   return (dt) => { acc += dt; if (acc < 0.4) return; acc = 0; const t = pick(); if (t === cur) return; cur = t; el.classList.toggle('end', s.flow.state.step > 8); el.classList.remove('on'); setTimeout(() => { if (cur !== t) return; el.textContent = t; el.classList.toggle('on', !!t); }, 280); };
 })();
 
+const guideTick = (dt) => { const F = s.flow.state; holdSec = guide.tick(dt, { stuck: F.stuck && !intro, busy: F.busy || !!s.kid.path || intro || F.done }); };
 // 소개 판이 떠 있는 동안에는 장면이 기다린다(도움이 먼저 나오지 않게)
 const hold = () => { if (intro) s.flow.state.idle = 0; };
 
@@ -109,20 +135,20 @@ const hold = () => { if (intro) s.flow.state.idle = 0; };
 // 가만히 있으면 도움은 지금처럼 차례로 오른다(그래서 기다렸다 누르면 그 도움으로 해낸 것으로 남는다).
 const easy = q.get('ease') === 'one'; document.body.classList.toggle('easy', easy);
 const easeTap = () => { const F = s.flow.state; if (F.done || F.busy || s.kid.path) return 'busy'; if (F.step === 6) { F.poke = 3; return 'wait'; } return s.flow.act() ? 'act' : null; };
-const tapAt = (x, y) => { if (intro || resting) return false; if (easy) return easeTap(); const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); };
+const tapAt = (x, y) => { if (intro || resting || guide.blocking()) return false; if (easy) return easeTap(); const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); };
 canvas.addEventListener('pointerup', (e) => tapAt(e.clientX, e.clientY));
 const motion = createMotion({ button: document.getElementById('hand'), box: document.getElementById('handbox'), cursor: document.getElementById('cursor'), tapAt, calm: () => sense.get().motion === 0 });
 if (q.has('hand')) motion.start();
 
 if (shot) {
   // 확인용: 시간을 손으로 돌린다
-  window.__s = { scene: s, motion, rec: REC, easeTap, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); s.tick(step); recTick(step); famTick(step); } s.render(); }, sense };
+  window.__s = { scene: s, motion, rec: REC, easeTap, guide, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); s.tick(step); recTick(step); famTick(step); guideTick(step); } s.render(); }, sense };
   window.__s.run(0.1);
 } else {
   let last = performance.now(), slow = 0, frames = 0, acc = 0;
   (function loop(now) {
     const dt = Math.min(0.25, (now - last) / 1000); last = now;
-    if (!resting) { hold(); s.tick(dt); recTick(dt); famTick(dt); } s.render();
+    if (!resting) { hold(); s.tick(dt); recTick(dt); famTick(dt); guideTick(dt); } s.render();
     // 끊기면 그리는 수준을 한 단계 내린다(형태 · 재질 · 빛은 그대로)
     frames++; acc += dt; if (acc > 2.5) { const fps = frames / acc; frames = 0; acc = 0; slow = fps < 26 ? slow + 1 : 0; if (slow >= 2) { s.lower(); slow = 0; } }
     requestAnimationFrame(loop);
