@@ -6,72 +6,134 @@
 <meta name="robots" content="noindex">
 <title>미용실에서 머리 자르기</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #e6e1d8; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
-  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  #veil { position: fixed; inset: 0; background: #e6e1d8; transition: opacity 1.2s ease; pointer-events: none; z-index: 9; }
-  #veil.off { opacity: 0; }
-  .glass { background: rgba(255, 255, 255, 0.78); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px; box-shadow: 0 8px 24px rgba(31, 42, 48, 0.16); }
-  /* 보는 사람(어른)용 설명: 처음의 설명 판, 왼쪽 위의 「설명」 단추, 「설명과 함께 보기」에서만 나오는 아래 두 줄. 「아이처럼 해 보기」에서는 장면 위에 글이 없다 */
-  #intro { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(31, 42, 48, 0.2); transition: opacity 0.6s ease; user-select: text; -webkit-user-select: text; }
+  html, body { margin: 0; height: 100%; background: #cfd6d2; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
+  [hidden] { display: none !important; }
+  /* 먼저 까는 그림: 3D 가 뜨기 전에 가게 앞이 바로 보인다. 3D 와 같은 자리 · 같은 화각이라 겹쳐 바뀐다 */
+  .poster { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.9s ease, filter 1.3s ease; }
+  .live canvas#view { opacity: 1; }
+  .glass { background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px; box-shadow: 0 8px 24px rgba(31, 42, 48, 0.16); }
+  /* 위 가운데의 순서 띠: 단계를 작게 찍은 그림 */
+  #strip { position: fixed; z-index: 3; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 8px; height: 8vh; min-height: 44px; max-height: 76px; box-sizing: border-box; max-width: calc(100vw - 2 * (max(10vh, 60px) + 28px)); }
+  #strip img { height: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; opacity: 0.42; min-width: 0; flex: 0 1 auto; transition: opacity 0.6s ease; }
+  #strip img.done { opacity: 0.9; }
+  #strip img.now { opacity: 1; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95); }
+  #rest { position: fixed; z-index: 7; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); height: 11vh; min-height: 56px; aspect-ratio: 4 / 3; padding: 6px; box-sizing: border-box; cursor: pointer; font: inherit; transition: opacity 1.2s ease, box-shadow 0.5s ease, transform 0.5s ease; }
+  #rest img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; display: block; }
+  #rest[aria-pressed="true"] { transform: scale(1.06); box-shadow: 0 0 0 4px rgba(255, 241, 196, 0.95), 0 0 26px 8px rgba(255, 236, 170, 0.7); }
+  #strip, #rest, #peg { transition: opacity 1.2s ease; opacity: 0; }
+  .on #strip, .on #rest, .on #peg { opacity: 1; }
+  /* 쉬기: 장면이 멈추고 흐려지며 쉬는 자리 카드가 크게 뜬다. 아무 곳이나 누르면 돌아온다 */
+  .resting canvas#view { filter: blur(22px) brightness(1.06) saturate(0.8); }
+  .resting #strip, .resting #end, .resting #cap, .resting #peg, .resting #choose, .resting #band, .resting #pause, .resting .look, .resting #wig { opacity: 0 !important; pointer-events: none; }
+  #restveil { position: fixed; inset: 0; z-index: 5; display: none; cursor: pointer; background: transparent; border: 0; padding: 0; }
+  .resting #restveil { display: block; }
+  #restcard { position: fixed; z-index: 6; left: 50%; top: 47%; width: min(58vw, 96vh); aspect-ratio: 4 / 3; padding: 1.1vmin; box-sizing: border-box; border-radius: 2.2vmin; background: #fdfcf8; box-shadow: 0 2px 0 #e9e3d6, 0 5px 0 #ddd6c7, 0 26px 60px rgba(60, 50, 30, 0.3); transform: translate(-50%, -46%) scale(0.94); opacity: 0; pointer-events: none; transition: opacity 1.3s ease, transform 1.3s ease; }
+  #restcard img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 1.4vmin; }
+  .resting #restcard { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  /* 자르는 띠: 가만히 있는 동안 찬다. 숫자는 없고, 도구 그림이 띠를 따라 간다 */
+  #band { position: fixed; z-index: 3; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + min(max(8vh, 44px), 76px) + 2.2vh); transform: translateX(-50%); width: min(46vw, 560px); height: max(3.4vh, 22px); border-radius: 999px; background: rgba(255, 255, 255, 0.72); box-shadow: 0 4px 14px rgba(31, 42, 48, 0.2), inset 0 0 0 2px rgba(255, 255, 255, 0.9); opacity: 0; transition: opacity 0.7s ease, box-shadow 0.6s ease; pointer-events: none; }
+  #band.on { opacity: 1; }
+  #band.glow { box-shadow: 0 0 0 5px rgba(255, 241, 196, 0.95), 0 0 30px 10px rgba(255, 236, 170, 0.8); }
+  #band i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--k, 0) * 100%); min-width: max(3.4vh, 22px); border-radius: 999px; background: #5fa9a0; transition: background 0.5s ease; }
+  #band.held i { background: #b9c3c1; }
+  #band b { position: absolute; top: 50%; left: calc(var(--k, 0) * 100%); width: max(7vh, 44px); height: max(7vh, 44px); margin: calc(max(7vh, 44px) / -2) 0 0 calc(max(7vh, 44px) / -2); border-radius: 50%; background: #fff center / 66% no-repeat; box-shadow: 0 3px 10px rgba(31, 42, 48, 0.28); }
+  #band .goal { position: absolute; right: calc(max(3.4vh, 22px) * -0.2); top: 50%; width: max(2.2vh, 14px); height: max(2.2vh, 14px); margin-top: calc(max(2.2vh, 14px) / -2); border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #5fa9a0; }
+  /* 「잠깐만요」: 가만히 있는 단계에서 늘 오른쪽 아래에 있다. 누르면 미용사가 손을 멈춘다 */
+  #pause { position: fixed; z-index: 6; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 1.4vh; min-height: max(11vh, 56px); padding: 1vh 2.6vh 1vh 1vh; border: 0; border-radius: 4vh; background: rgba(255, 255, 255, 0.96); box-shadow: 0 8px 24px rgba(31, 42, 48, 0.25); cursor: pointer; opacity: 0; pointer-events: none; transform: translateY(1.5vh); transition: opacity 0.6s ease, transform 0.6s ease, box-shadow 0.4s ease; font: 800 max(3.6vh, 18px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
+  #pause.on { opacity: 1; pointer-events: auto; transform: none; }
+  #pause[aria-pressed="true"] { box-shadow: 0 0 0 5px rgba(255, 241, 196, 0.95), 0 0 30px 10px rgba(255, 236, 170, 0.8); }
+  #pause .hand { flex: 0 0 auto; width: max(9vh, 46px); aspect-ratio: 1; border-radius: 50%; background: #f6e3c4 center / 62% no-repeat; }
+  #pause.pic { padding-right: 1vh; }
+  /* 소리 대신 보이는 떨리는 선(소리 끔일 때) */
+  #wig { position: fixed; z-index: 3; left: 0; top: 0; width: max(12vh, 70px); height: max(12vh, 70px); margin: calc(max(12vh, 70px) / -2) 0 0 calc(max(12vh, 70px) / -2); pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
+  #wig.on { opacity: 1; }
+  #wig svg { width: 100%; height: 100%; overflow: visible; }
+  #wig path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 1px 3px rgba(31, 42, 48, 0.5)); }
+  #wig.on path { animation: wig 1.6s ease-in-out infinite; }
+  #wig path:nth-child(2) { animation-delay: 0.2s; } #wig path:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes wig { 0%, 100% { transform: translateX(0); opacity: 0.55; } 50% { transform: translateX(6px); opacity: 1; } }
+  html[data-motion="0"] #wig.on path { animation: none; }
+  /* 끝: 그림 단추 둘(한 번 더 · 돌아가기) */
+  #end { position: fixed; z-index: 4; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; opacity: 0; transition: opacity 1.2s ease; max-width: calc(100vw - 2 * (max(11vh, 56px) * 4 / 3 + 30px)); }
+  #end.on { opacity: 1; }
+  #end button { flex: 0 1 auto; width: min(22vw, 210px); min-width: 0; padding: 8px 8px 10px; cursor: pointer; font: 600 clamp(13px, 2.1vh, 17px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; display: flex; flex-direction: column; gap: 6px; align-items: center; word-break: keep-all; }
+  #end img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
+  .child #end button { font-size: 0; gap: 0; padding-bottom: 8px; }
+  #end p { flex: 1 1 100%; margin: 0; text-align: center; font-size: clamp(12px, 1.8vh, 15px); color: #fff; text-shadow: 0 1px 4px rgba(31, 42, 48, 0.7); }
+  #end p a { color: inherit; font-weight: 700; }
+  /* 어른 손잡이: 오른쪽 위의 작은 빗 손잡이. 꾹 0.6초 누르면 선반이 열린다(보이는 것 · 오늘 하는 것 · 처음부터 · 나가기) */
+  #peg { position: fixed; z-index: 7; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: max(7vh, 44px); height: max(7vh, 44px); border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: radial-gradient(circle at 38% 34%, #8fc7c0, #4f9a92 62%, #2f6f6c); box-shadow: inset 0 -2px 4px rgba(20, 50, 50, 0.35), 0 3px 10px rgba(31, 42, 48, 0.25); touch-action: none; }
+  #peg::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(255, 241, 196, 0.95) calc(var(--p, 0) * 360deg), transparent 0); -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%); mask: radial-gradient(circle, transparent 54%, #000 56%); }
+  #tip { position: fixed; z-index: 8; right: calc(max(12px, env(safe-area-inset-right)) + max(7vh, 44px) + 8px); top: calc(max(10px, env(safe-area-inset-top)) + 4px); padding: 8px 12px; border-radius: 12px; background: rgba(31, 42, 48, 0.86); color: #fff; font-size: 14px; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
+  #tip.on { opacity: 1; }
+  #shelf { position: fixed; z-index: 8; right: max(12px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + max(7vh, 44px) + 10px); display: flex; flex-direction: column; gap: 8px; padding: 12px; background: rgba(255, 255, 255, 0.86); opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity 0.35s ease, transform 0.35s ease; }
+  #shelf.on { opacity: 1; transform: none; pointer-events: auto; }
+  #shelf b { font-size: 13px; color: #4d5f68; padding: 0 2px 2px; }
+  #shelf button { min-height: 48px; min-width: 168px; padding: 8px 16px; border-radius: 14px; border: 1px solid rgba(31, 42, 48, 0.18); background: #fff; color: #1f2a30; font: 700 16px system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; text-align: left; }
+  #shelf button[data-a="exit"] { background: #1f2a30; color: #fff; }
+  /* 곳을 찾아 누르기에서 걸어 다닐 때: 제자리에서 도는 단추 */
+  .look { position: fixed; z-index: 4; bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 12px); min-height: 56px; min-width: 56px; padding: 0 14px; font: 700 20px system-ui, sans-serif; color: #1f2a30; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
+  #lookL { left: max(16px, env(safe-area-inset-left)); } #lookR { right: max(16px, env(safe-area-inset-right)); }
+  .roam .look { opacity: 1; pointer-events: auto; }
+  /* 보는 사람용 설명: 처음의 소개 판과 아래 두 줄 자막. 「아이처럼 해 보기」에서는 글이 하나도 없다 */
+  #intro { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(31, 42, 48, 0.18); transition: opacity 0.8s ease; user-select: text; -webkit-user-select: text; }
   #intro.off { opacity: 0; pointer-events: none; }
-  #intro .panel { width: min(640px, 100%); max-height: 100%; overflow: auto; padding: clamp(16px, 3vh, 30px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.9); }
-  #intro .eye { margin: 0 0 6px; font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; font-weight: 700; }
-  #intro h1 { margin: 0 0 clamp(6px, 1.2vh, 10px); font-size: clamp(20px, 3.2vh, 27px); line-height: 1.25; word-break: keep-all; }
-  #intro h2 { margin: clamp(10px, 1.8vh, 16px) 0 4px; font-size: clamp(13px, 1.9vh, 15px); color: #2f7f86; font-weight: 700; }
-  #intro p, #intro li { font-size: clamp(14px, 2vh, 16.5px); line-height: 1.6; word-break: keep-all; }
-  #intro p { margin: 0; }
-  #intro ol { margin: 0; padding: 0 0 0 1.4em; }
-  #intro li b { font-weight: 700; }
-  #intro .note { margin-top: 6px; color: #3b4a52; }
-  #intro .go { display: flex; gap: 12px; margin-top: clamp(14px, 2.6vh, 24px); flex-wrap: wrap; }
+  #intro .panel { width: min(580px, 100%); max-height: 100%; overflow: auto; padding: clamp(18px, 3.4vh, 32px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.84); }
+  #intro h1 { margin: 0 0 clamp(8px, 1.4vh, 12px); font-size: clamp(20px, 3.2vh, 27px); word-break: keep-all; line-height: 1.25; }
+  #intro h2 { margin: clamp(10px, 2vh, 16px) 0 4px; font-size: clamp(13px, 1.9vh, 15px); color: #4d5f68; font-weight: 700; }
+  #intro p { margin: 0; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.55; word-break: keep-all; }
+  #intro .eye { font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; font-weight: 700; margin-bottom: 6px; }
+  #intro .do { margin: 0; padding: 0 0 0 1.3em; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.7; word-break: keep-all; }
+  #intro .go { display: flex; gap: 12px; margin-top: clamp(16px, 3vh, 26px); flex-wrap: wrap; }
   #intro .go button { flex: 1 1 200px; min-height: 56px; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; color: #1f2a30; font: 700 clamp(16px, 2.3vh, 19px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
   #intro .go button[data-m="explain"] { background: #1f2a30; color: #fff; border-color: #1f2a30; }
-  #intro button:focus-visible, #help:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
-  #intro small { display: block; margin-top: clamp(10px, 1.8vh, 16px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; }
-  #help { position: fixed; z-index: 4; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); min-height: 48px; min-width: 48px; padding: 0 16px; font: 700 16px system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; cursor: pointer; opacity: 0; transition: opacity 0.8s ease; }
-  .on #help { opacity: 1; }
-  .look { position: fixed; z-index: 4; bottom: max(16px, env(safe-area-inset-bottom)); min-height: 56px; min-width: 56px; padding: 0 14px; font: 700 15px system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
-  #lookL { left: max(16px, env(safe-area-inset-left)); } #lookR { right: max(16px, env(safe-area-inset-right)); }
-  .walk .look { opacity: 1; pointer-events: auto; }
-  .look:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
-  .child #help { padding: 0; font-size: 20px; background: rgba(255, 255, 255, 0.5); }
-  #cap { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(820px, calc(100vw - 32px)); padding: 12px 18px; box-sizing: border-box; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
+  #intro .go button:focus-visible, #shelf button:focus-visible, #end button:focus-visible, #pause:focus-visible, .look:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  #intro small { display: block; margin-top: clamp(12px, 2vh, 18px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; line-height: 1.5; }
+  #cap { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(800px, calc(100vw - 2 * (max(11vh, 56px) * 4 / 3 + 34px))); padding: 12px 18px; box-sizing: border-box; background: rgba(255, 255, 255, 0.86); pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
   #cap.on { opacity: 1; }
-  #cap.swap { opacity: 0; transition-duration: 0.2s; }
+  #cap.swap { opacity: 0; transition-duration: 0.25s; }
+  #cap.end { bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + min(max(8vh, 44px), 76px) + 10px); }
   #cap p { margin: 0; display: flex; gap: 12px; align-items: baseline; font-size: clamp(14px, 2.1vh, 17px); line-height: 1.5; word-break: keep-all; }
   #cap p + p { margin-top: 4px; color: #3b4a52; }
-  #cap b { flex: 0 0 auto; width: 8.4em; white-space: nowrap; font-size: 0.82em; color: #2f7f86; }
-  @media (max-width: 760px) { #cap { padding: 10px 12px; } #cap p { display: block; } #cap b { display: block; width: auto; } }
-  @media (max-width: 1100px) { #cap { width: min(820px, calc(100vw - 260px)); } }
-  @media (max-width: 760px) { #cap { width: calc(100vw - 32px); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 66px); } }
+  #cap b { flex: 0 0 auto; width: 8.4em; white-space: nowrap; font-size: 0.82em; color: #4d5f68; }
+  @media (max-width: 760px) { #cap { width: calc(100vw - 24px); } #cap:not(.end) { bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 10px); padding: 10px 12px; } #cap p { display: block; } #cap b { display: block; width: auto; } }
+  /* 살펴보고 정하기(수준 층 3): 그림 둘 */
+  #choose { position: fixed; z-index: 4; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 16px; opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
+  #choose.on { opacity: 1; pointer-events: auto; }
+  #choose button { width: min(22vw, 210px); padding: 8px; cursor: pointer; font-size: 0; }
+  #choose img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
 </head>
 <body>
-<canvas id="view" aria-label="미용실. 바닥을 누르면 아이가 그곳으로 걸어갑니다. 미용 의자를 누르면 가서 앉고, 거울 속에 아이와 미용사가 비칩니다."></canvas>
-<button id="lookL" class="glass look" type="button" aria-label="왼쪽으로 돌기">◀ 왼쪽</button>
-<button id="lookR" class="glass look" type="button" aria-label="오른쪽으로 돌기">오른쪽 ▶</button>
-<button id="help" class="glass" type="button" aria-label="설명 다시 보기">설명</button>
-<div id="cap" class="glass" hidden aria-live="polite"><p><b>지금</b><span data-k="now"></span></p><p><b>이렇게 해 보세요</b><span data-k="do"></span></p></div>
-<div id="intro" class="off" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
+<img id="poster" class="poster" alt="" src="img/poster.jpg">
+<canvas id="view" aria-label="동네 미용실. 아이가 보호자와 함께 들어가 머리를 자르는 차례를 미리 겪어 봅니다."></canvas>
+<div id="strip" class="glass" role="img" aria-label="순서"></div>
+<div id="band" role="img" aria-label="자르는 띠"><i></i><span class="goal"></span><b></b></div>
+<div id="wig" aria-hidden="true"><svg viewBox="0 0 60 60"><path d="M14 12c6 6-6 12 0 18s-6 12 0 18"/><path d="M30 8c6 7-6 14 0 22s-6 15 0 22"/><path d="M46 12c6 6-6 12 0 18s-6 12 0 18"/></svg></div>
+<button id="lookL" class="glass look" type="button" aria-label="왼쪽으로 돌기">◀</button>
+<button id="lookR" class="glass look" type="button" aria-label="오른쪽으로 돌기">▶</button>
+<button id="rest" class="glass" type="button" aria-label="쉬기" aria-pressed="false"><img src="../../cards/img/rest.jpg" alt=""></button>
+<button id="restveil" type="button" aria-label="쉬는 자리. 아무 곳이나 누르면 미용실로 돌아갑니다" tabindex="-1"></button>
+<div id="restcard"><img src="../../cards/img/rest.jpg" alt=""></div>
+<button id="pause" type="button" aria-label="잠깐만요" aria-pressed="false"><span class="hand"></span><span class="t">잠깐만요</span></button>
+<button id="peg" type="button" aria-label="어른 손잡이. 꾹 누르면 열립니다"></button>
+<div id="tip" role="status">어른용 · 꾹 눌러요</div>
+<div id="shelf" class="glass" role="group" aria-label="어른 손잡이"><b>미용실에서 머리 자르기</b><button type="button" data-a="again">처음부터</button><button type="button" data-a="exit">나가기</button><button type="button" data-a="close">닫기</button></div>
+<div id="end" hidden></div>
+<div id="choose"></div>
+<div id="cap" class="glass" hidden aria-live="polite"><p><b>지금 하는 일</b><span data-k="do"></span></p><p><b>이렇게 만든 이유</b><span data-k="why"></span></p></div>
+<div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
   <p class="eye">장면 · 지역사회</p>
   <h1 id="intro-t">미용실에서 머리 자르기</h1>
   <h2>무엇인가</h2>
-  <p>미용실에서 머리를 자르는 차례를 3D 장면으로 미리 겪어 봅니다. 지금은 가게의 그림과 걸어 다니기, 의자에 앉기까지 만들어져 있습니다.</p>
-  <h2>움직이는 법</h2>
-  <ol>
-    <li><b>바닥을 한 번 누릅니다.</b> 아이가 그곳으로 걸어갑니다. 누른 자리에 밝은 점이 생기고, 도착하면 사라집니다.</li>
-    <li><b>바닥의 밝은 고리 넷은 가 볼 곳입니다.</b> 미용 의자, 도구 선반, 기다리는 의자, 문 앞에 하나씩 있습니다. 고리나 그 물건을 누르면 아이가 그 앞으로 가서 그쪽을 봅니다.</li>
-    <li><b>미용 의자(오른쪽 의자)를 누릅니다.</b> 아이가 걸어가서 앉습니다. 가운이 놓이고, 화면이 의자 뒤에서 거울을 보는 자리로 천천히 옮겨 갑니다. 거울 속에 아이와 미용사가 비칩니다.</li>
-    <li><b>앉아 있을 때 화면 아무 곳이나 누릅니다.</b> 아이가 일어나고, 다시 걸어 다닐 수 있습니다.</li>
-    <li><b>화면 아래 양쪽 끝의 「◀ 왼쪽」「오른쪽 ▶」 단추를 누릅니다.</b> 아이가 제자리에서 그쪽으로 조금 돌고, 화면도 같이 돕니다. 가고 싶은 곳이 화면에 안 보일 때 씁니다. 여러 번 누르면 한 바퀴를 돌 수 있습니다.</li>
-      <li><b>아이를 누릅니다.</b> 아이가 뒤로 돌고, 화면도 반대쪽을 봅니다. 문 쪽을 보고 싶을 때 씁니다.</li>
-  </ol>
-  <p class="note">쓰는 손짓은 「한 번 누르기」 하나뿐입니다. 끌기와 길게 누르기는 없습니다. 선반이나 벽처럼 갈 수 없는 곳을 누르면 가장 가까운 자리까지 갑니다. 잘못 누른 것은 없습니다. 컴퓨터에서는 마우스로 누릅니다.</p>
+  <p>낯설어서 겁나는 곳을 가기 전에 한 번 보는 장면입니다. 가위 소리, 기계의 떨림, 목에 두르는 가운, 모르는 사람이 머리를 만지는 일을 차례대로 미리 겪습니다. 보호자가 같이 들어가 기다리는 의자에 앉아 있습니다.</p>
+  <h2>아이가 하는 일</h2>
+  <ol class="do"><li>들어가서 인사하고, 차례를 기다렸다가 큰 의자에 앉습니다.</li><li>분무기 · 가위 · 이발기를 머리에 대기 전에 먼저 보고 소리를 듣습니다. 아이가 누르기 전에는 도구가 머리로 가지 않습니다.</li><li>자르는 동안 가만히 있으면 띠가 찹니다. 「잠깐만요」를 누르면 미용사가 바로 멈춥니다.</li></ol>
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
-  <small>「설명과 함께 보기」는 화면 아래에 지금 할 수 있는 일을 두 줄로 알려 줍니다. 「아이처럼 해 보기」는 글 없이 장면만 보입니다. 이 설명은 왼쪽 위 단추로 언제든 다시 볼 수 있습니다.</small>
+  <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.<br>화면 어디를 눌러도 지금 할 일이 한 번 나아갑니다. 오른쪽 위 둥근 손잡이를 꾹 누르면 보이는 것과 오늘 하는 것(가위만 · 가위와 기계)을 고를 수 있습니다.<br><a href="real/" style="color:inherit;font-weight:700">진짜 미용실에 갈 때 꺼내 보는 한 장 ›</a></small>
 </div></div>
-<div id="veil"></div>
-<script type="module" src="main.js?v=4"></script>
+<script type="module" src="main.js?v=5"></script>
 </body>
 </html>
