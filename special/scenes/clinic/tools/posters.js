@@ -3,7 +3,7 @@
 const f = S.flow, F = f.state, s = S.scene, cv = document.getElementById('view'), files = {};
 const crop = (name, w = 480, h = 360, zx = 1, cx = 0.5, cy = 0.5) => { S.run(0.01); const c = document.createElement('canvas'); c.width = w; c.height = h; const sh = cv.height / zx, sw = sh * w / h; c.getContext('2d').drawImage(cv, Math.max(0, Math.min(cv.width - sw, cv.width * cx - sw / 2)), Math.max(0, Math.min(cv.height - sh, cv.height * cy - sh / 2)), sw, sh, 0, 0, w, h); files[name + '.jpg'] = c.toDataURL('image/jpeg', 0.86); };
 let W = ''; const until = (fn, max = 200) => { let g = 0; while (!fn() && g < max * 10 && !F.done) { S.run(0.1, 1 / 30, false); g++; if (f.target() && f.target() !== W) f.tap([], true); } };
-S.run(0.5); files['poster.jpg'] = cv.toDataURL('image/jpeg', 0.9);
+S.run(0.5); crop('poster', 1280, 720);
 for (const n of ['steth', 'penlight', 'thermo']) { const p = s.tools[n].pos; files['tool_' + (n === 'penlight' ? 'light' : n) + '.jpg'] = s.snapshot([p.x - 0.3, -p.z - 0.34, p.y + 0.36, p.x + (n === 'steth' ? 0.06 : 0.0), -p.z, p.y], 320, 240, 30); }
 await S.rest();
 W = 'clerk'; until(() => f.target() === 'clerk'); S.run(1.5); crop('step_checkin'); f.tap([], true);
