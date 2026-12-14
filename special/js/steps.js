@@ -12,3 +12,6 @@ export const CLINIC_HELP = ['혼자', '누를 곳을 밝혀 줌', '발자국과 
 // 횡단보도 건너기: 단계의 이름. 그림은 scenes/crossing/img/step_1~8.jpg
 export const CROSSING_STEP = { stop: '멈추기', signal: '신호등 보기', wait: '기다리기', green: '초록 불 보기', left: '왼쪽 보기', right: '오른쪽 보기', cross: '건너기', arrive: '인도로 올라서기' };
 export const CROSSING_HELP = ['혼자', '할 곳을 밝혀 줌', '발자국과 짧은 말', '친구가 먼저 보여 줌'];
+// 미용실에서 머리 자르기: 단계의 이름. 그림은 scenes/haircut/img/step_<id>.jpg
+export const HAIRCUT_STEP = { greet: '들어가서 인사', wait: '기다리기', sit: '의자에 앉기', cape: '가운 두르기', spray: '머리 적시기', cut: '가위로 자르기', clip: '기계로 다듬기', bye: '털고 인사하기' };
+export const HAIRCUT_HELP = ['혼자', '누를 곳을 밝혀 줌', '발자국과 짧은 말', '본보기를 보여 줌'];

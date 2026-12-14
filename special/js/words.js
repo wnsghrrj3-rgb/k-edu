@@ -1,7 +1,7 @@
 // 규칙으로 만드는 문장. 바깥 서비스를 부르지 않는다. 같은 기록이면 늘 같은 글이 나온다.
 // 들어오는 것: 가장 최근 한 판의 여덟 줄(run.steps)과, 있으면 그 앞 한 판. 내놓는 것: 선생님이 보는 요약 · 한마디, 가정으로 가는 한 줄 · 집에서 해 볼 것.
 // 가정으로 가는 글에는 못한 것 · 오래 걸린 것 · 도움의 이름을 넣지 않는다.
-import { GARDEN_STEP, STEPS, CLINIC_STEP, CROSSING_STEP } from './steps.js?v=3';
+import { GARDEN_STEP, STEPS, CLINIC_STEP, CROSSING_STEP, HAIRCUT_STEP } from './steps.js?v=4';
 
 let NAME = '우유';                                              // 지금 글을 짓는 판의 살 것(단계 이름의 「우유」를 이것으로 바꿔 읽는다)
 const q = (n) => `「${STEPS[n - 1].replace('우유', NAME)}」`;
@@ -163,3 +163,21 @@ export function crossingCompare(run, prev) {
 export function crossingWord(run) { const h = gardenHardest(run); return h ? `내일은 「${xq(h.id)}」에서 조금 기다려 주세요. 가만히 있으면 화면이 먼저 도와줘요.` : '내일은 옆에서 지켜보기만 해 주세요.'; }
 export function crossingLine() { return '오늘 횡단보도 건너기를 연습했어요. 초록 불을 기다렸다가 건넜어요.'; }
 export function crossingTry() { return '길을 건널 때 『초록 불이야. 차가 섰나 볼까?』 하고 같이 말해 주세요.'; }
+
+// ── 미용실에서 머리 자르기: 점수 · 등수 없이, 만나 본 도구와 스스로 한 것만 적는다
+const hq = (id) => HAIRCUT_STEP[id] || id, hTools = (run) => (run.machine ? ['가위', '이발기'] : ['가위']), hToolSteps = (run) => steps(run).filter((x) => ['spray', 'cut', 'clip'].includes(x.id));
+const H_TIMES = ['', '한 번', '두 번', '세 번', '네 번', '다섯 번'], hTimes = (n) => H_TIMES[n] || '여러 번';
+// 선생님 화면의 한 줄: 「머리 자르기: 가위 소리를 듣고 「이제 해도 돼요」를 스스로 눌렀어요. 「잠깐만요」를 두 번 했어요.」
+export function haircutSummary(run) {
+  const self = hToolSteps(run).every((x) => x.help === 0);
+  return `머리 자르기: ${join(hTools(run))} 소리를 듣고 「이제 해도 돼요」를 ${self ? '스스로 눌렀어요' : '도움을 받아 눌렀어요'}. ${run.pauses ? `「잠깐만요」를 ${hTimes(run.pauses)} 했어요.` : '끝까지 가만히 앉아 있었어요.'}`;
+}
+export function haircutCompare(run, prev) {
+  if (!prev) return null; const was = Object.fromEntries(steps(prev).map((x) => [x.id, x.help]));
+  const up = steps(run).filter((x) => x.id in was && x.help < was[x.id]).map((x) => hq(x.id));
+  return up.length ? `지난번보다 ${eul(join(up.slice(0, 2)))} 더 스스로 했어요.` : null;
+}
+export function haircutWord(run) { let h = null; for (const x of steps(run)) if (x.help > 0 && (!h || x.help > h.help)) h = x; return h ? `다음에는 「${hq(h.id)}」에서 조금 기다려 주세요. 가만히 있으면 화면이 먼저 도와줘요.` : '다음에는 옆에서 지켜보기만 해 주세요.'; }
+// 가정으로 가는 한 줄과 집에서 해 볼 것
+export function haircutLine(run) { return `오늘 미용실에서 머리 자르기를 연습했어요. ${eul(join(hTools(run)))} 먼저 만나 봤어요.`; }
+export function haircutTry() { return '미용실에 가기 전에 가위와 빗을 보여 주고 「싹둑싹둑」 소리를 같이 내 보세요.'; }

@@ -84,7 +84,7 @@ const d = new Date(); $('date').textContent = `${d.getMonth() + 1}월 ${d.getDat
 const framed = window.top !== window;   // 따라 해 보기의 틀 안
 function draw() {
   const sent = demo.get().sent;
-  { const learn = !!sent && sent.pic === 'learn', gd = !!sent && sent.pic === 'garden', cl = !!sent && sent.pic === 'clinic', cr = !!sent && sent.pic === 'crossing', g = demo.get().garden, pic = $('pic'); pic.src = cr ? '../scenes/crossing/img/goal.jpg' : cl ? '../scenes/clinic/img/goal.jpg' : gd ? `../scenes/garden/img/poster_s${Math.max(0, Math.min(5, ((g && g.day) || 1) - 1))}.jpg` : learn ? '../img/door_learn.jpg' : '../img/family_today.jpg'; pic.alt = cr ? '횡단보도 앞에 어른과 손을 잡고 선 아이' : cl ? '진찰실에서 의사 선생님이 청진기를 보여 주고 있다' : gd ? '학교 텃밭의 나무 틀 화단' : learn ? '책상 위의 바구니와 우유 팩 셋' : '가게 계산대 앞에 줄을 서 있는 별이'; }
+  { const learn = !!sent && sent.pic === 'learn', gd = !!sent && sent.pic === 'garden', cl = !!sent && sent.pic === 'clinic', cr = !!sent && sent.pic === 'crossing', hc = !!sent && sent.pic === 'haircut', g = demo.get().garden, pic = $('pic'); pic.src = hc ? '../scenes/haircut/img/goal.jpg' : cr ? '../scenes/crossing/img/goal.jpg' : cl ? '../scenes/clinic/img/goal.jpg' : gd ? `../scenes/garden/img/poster_s${Math.max(0, Math.min(5, ((g && g.day) || 1) - 1))}.jpg` : learn ? '../img/door_learn.jpg' : '../img/family_today.jpg'; pic.alt = hc ? '미용실 거울 앞 의자에 앉은 아이와 미용사' : cr ? '횡단보도 앞에 어른과 손을 잡고 선 아이' : cl ? '진찰실에서 의사 선생님이 청진기를 보여 주고 있다' : gd ? '학교 텃밭의 나무 틀 화단' : learn ? '책상 위의 바구니와 우유 팩 셋' : '가게 계산대 앞에 줄을 서 있는 별이'; }
   $('line').textContent = sent ? sent.line : NEWS.line; $('try').textContent = sent && sent.tryit ? sent.tryit : NEWS.tryit;
   $('new').hidden = !sent; $('hint').hidden = !!sent || !framed;
 }
