@@ -102,7 +102,7 @@ export async function createScene(canvas, opt = {}) {
     const src = SRC[o.from || name] || (SRC[o.from || name] = people.scene.getObjectByName(o.from || name)), obj = o.clone ? SkeletonUtils.clone(src) : src;
     const holder = new THREE.Group(); holder.add(obj); obj.position.set(0, 0, 0); scene.add(holder);
     obj.traverse((c) => { if (!c.isMesh) return; c.castShadow = !o.ghost; c.receiveShadow = !o.ghost; c.frustumCulled = false;
-      if (o.ghost || o.tint) { const one = (m) => { const g = m.clone(); g.name = m.name; if (o.ghost) { g.transparent = true; g.opacity = 0; g.depthWrite = false; } const t = o.tint && o.tint[m.name.replace(/^[a-z]+_/, '')]; if (t) g.color.set(t); return g; }; c.material = Array.isArray(c.material) ? c.material.map(one) : one(c.material); if (o.ghost) c.renderOrder = 4; }
+      if (o.ghost || o.tint) { const one = (m) => { const g = m.clone(); g.name = m.name; if (o.ghost) { g.transparent = true; g.opacity = 0; g.depthWrite = false; } const t = o.tint && o.tint[m.name.replace(/^[a-z]+_/, '')]; if (t) g.color.set(t); return g; }; c.material = Array.isArray(c.material) ? c.material.map(one) : one(c.material); if (o.ghost) c.renderOrder = /hair/.test(Array.isArray(c.material) ? c.material.map((m) => m.name).join(' ') : c.material.name) ? 5 : 4; }      // 비쳐 보이는 친구: 머리카락을 머리보다 나중에 그린다
       if (o.hide && o.hide.test(c.material.name)) c.visible = false; });
     const mixer = new THREE.AnimationMixer(obj), clips = {}, kind = o.from || name; let sfx = ''; obj.traverse((c) => { if (c.isBone && /^hips/.test(c.name)) sfx = c.name.slice(4); });
     for (const c of people.animations) { const [who, what] = c.name.split('_'); if (who === kind) clips[what] = mixer.clipAction(c); }
@@ -369,6 +369,7 @@ export async function createScene(canvas, opt = {}) {
     room: [2.2, 0.75, 1.95, -0.45, 3.3, 0.7, 1.12],
     end: [-0.4, -5.8, 1.7, 1.45, -0.5, 0.5, 0.9],
     thanks: [2.4, 2.0, 1.6, 0.8, 3.45, 0.95, 1.0],
+    waiting: [2.2, 0.75, 1.95, -0.8, 2.6, 0.75, 1.25],
     hello: [1.9, 0.9, 1.8, 0.3, 4.25, 0.95, 0.95],
     sofa: [1.6, 3.0, 1.7, -1.2, 0.75, 0.6, 1.0],
     cape: [1.75, 3.05, 1.62, 0.56, 4.5, 1.1, 0.9],

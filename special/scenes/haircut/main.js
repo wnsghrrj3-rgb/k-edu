@@ -1,6 +1,6 @@
 // 미용실에서 머리 자르기: 화면 위에 얹는 것(순서 띠 · 자르는 띠 · 「잠깐만요」 · 쉬기 · 끝 화면 · 어른 손잡이 · 설명)과 기록. 장면은 scene.js, 여덟 단계는 flow.js
-import { createScene } from './scene.js?v=5';
-import { createFlow, STEP_NAME, TOOL_NAME } from './flow.js?v=5';
+import { createScene } from './scene.js?v=6';
+import { createFlow, STEP_NAME, TOOL_NAME } from './flow.js?v=6';
 import { toolSound } from './tool_sound.js?v=1';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';

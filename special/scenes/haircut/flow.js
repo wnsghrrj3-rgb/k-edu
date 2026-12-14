@@ -122,7 +122,7 @@ export function createFlow(s, opt = {}) {
       { t: 'sofa', say: 'sofa', at: SPOT.sofa_kid, view: 'sofa', walk: true, do() {
         then(() => s.camTo('room')); go(kid, ...SPOT.sofa_kid, Math.PI); sitDown(kid, sofaSeat(SOFA.kid));
         // 기다리기: 누르지 않는다. 앞 손님이 끝나면 넘어간다
-        then(() => { F.waiting = true; emit('waiting', true); }); wait(opt.waitTurn ?? 5);
+        then(() => { F.waiting = true; emit('waiting', true); s.camTo('waiting'); }); wait(opt.waitTurn ?? 5);
         then(() => { work.want = 0; say('다 됐어요', 'adult'); }); wait(0.8); val(chair, 'rot', 1, 1.3); standUp(cust);
         then(() => { s.walkTo(cust, ...SPOT.door_in, null, () => s.walkTo(cust, ...SPOT.door_out, null, () => s.walkTo(cust, ...SPOT.out_far, null, () => { cust.holder.visible = false; }))); });
         wait(1.6); then(() => { sty.want = faceKid(sty); s.putHome('comb'); }); G(sty, 'wave', 1, 0.3); then(() => say('이제 와요', 'adult')); wait(1.0); G(sty, 'wave', 0, 0.3);
@@ -137,7 +137,7 @@ export function createFlow(s, opt = {}) {
     ],
     cape: () => [
       { t: 'cape', say: 'cape', view: 'cape',
-        pre() { then(() => { sty.G.TR.copy(headAt(-0.24, -0.36, -0.04)); sty.G.TL.copy(headAt(-0.46, -0.14, -0.04)); cape.up = 1; }); G(sty, 'R', 1, 0.5); then(() => { sty.G.L = 1; }); val(cape, 'on', 1, 0.7); then(() => say('가운이에요', 'adult')); },      // 두르기 전에 펼쳐 보인다
+        pre() { then(() => { sty.G.TR.copy(headAt(-0.24, -0.36, -0.2)); sty.G.TL.copy(headAt(-0.46, -0.14, -0.2)); cape.up = 1; }); G(sty, 'R', 1, 0.5); then(() => { sty.G.L = 1; }); val(cape, 'on', 1, 0.7); then(() => say('가운이에요', 'adult')); },      // 두르기 전에 펼쳐 보인다
         do() { then(() => s.camTo('mirror')); val(cape, 'up', 0, 1.1); then(() => fx('tap')); G(sty, 'R', 0, 0.4); then(() => { sty.G.L = 0; }); wait(0.4); } },
     ],
     spray: () => [
