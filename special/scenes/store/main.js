@@ -2,9 +2,9 @@
 import { createScene } from './scene.js?v=9';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
-import { sound } from '../../js/sound.js?v=2';
+import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=4';
-import { createGuide } from '../../js/guide.js?v=2';
+import { createGuide } from '../../js/guide.js?v=3';
 import { guideOf, ITEMS } from './guide_data.js?v=2';
 
 const q = new URLSearchParams(location.search);

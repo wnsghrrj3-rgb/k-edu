@@ -5,6 +5,14 @@ export const ITEMS = {
   water: { w: '물', o: '물을', place: '냉장고', where: '저기 냉장고에 있어요', proto: 'pet_water', hand: 1.15, size: [0.075, 0.075, 0.21] },
   snack: { w: '과자', o: '과자를', place: '진열대', where: '가운데 진열대에 있어요', proto: 'box_cookie', hand: 1.1, size: [0.08, 0.16, 0.19] },
 };
+// 말소리 파일로 만들 문장 모두(special/voice/tools/collect_lines.mjs 가 읽는다). role: guide 안내 · child 아이 · adult 대답하는 어른
+// 도움이 「길을 알려 줄」 때 하는 말(flow.js 의 say)은 그 파일에서 따로 읽는다
+export function voiceLines() {
+  const out = [];
+  for (const k of Object.keys(ITEMS)) { const g = guideOf(k); out.push([g.goal.s, 'guide']); for (const e of Object.values(g.steps)) { out.push([e.s, 'guide']); if (e.ask) out.push([e.ask.q, 'child'], [e.ask.a, 'adult']); } }
+  out.push(['감사합니다', 'child'], ['안녕히 계세요', 'child']);
+  return out;
+}
 export function guideOf(item = 'milk') {
   const it = ITEMS[item] || ITEMS.milk;
   return {

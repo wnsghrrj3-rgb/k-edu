@@ -33,6 +33,27 @@ blender -b --python special/scenes/store/tools/make_people.py -- special/scenes/
 - `scenes/store/?q=low|mid|high` 그림 품질을 고정한다. 붙이지 않으면 기기에 맞춰 스스로 낮춘다.
 - 기기에 저장되는 것: `kedu-sp:profiles:v1` · `kedu-sp:log:v1:<아이 id>`. 밖으로 보내지 않는다.
 
+## 말소리 파일 (`voice/`)
+
+말은 미리 만든 소리 파일로 튼다. 파일이 없는 문장은 기기의 읽기 목소리로 읽는다(`js/sound.js`). 부르는 쪽(`say` · `talk`)은 그대로다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `voice/lines.json` | 말할 문장 모두 `{ id, text, role, where }`. role = guide(안내) · child(아이) · adult(대답하는 어른). 손으로 고치지 않는다 |
+| `voice/tools/collect_lines.mjs` | 장면 · 학습 · 몸과 조절의 표에서 문장을 모아 `lines.json` 을 만든다 |
+| `voice/voices.json` | 역할마다 쓰는 목소리 · 높낮이 · 빠르기 |
+| `voice/tools/make_voice.py` | `lines.json` + `voices.json` → `audio/<role>/<id>.mp3` + `manifest.json`(바뀐 문장만 다시 만든다). `--samples` 는 고르는 화면의 후보 소리 |
+| `voice/index.html` | 들어 보고 고르는 화면(만드는 사람용. 다른 화면에서 이리로 오는 길은 없다) |
+
+```
+node special/voice/tools/collect_lines.mjs
+python special/voice/tools/make_voice.py            # pip install edge-tts imageio-ffmpeg truststore
+python special/voice/tools/make_voice.py --samples
+```
+
+- **지금은 `edge-tts`(엣지 브라우저의 읽기 기능을 빌려 쓰는 비공식 방법)로 만들었다. 교육청 등 바깥에 내놓기 전에는 사용 조건이 분명한 서비스로 다시 뽑는다.** `make_voice.py` 의 `speak()` 하나만 바꾸고 `--all` 로 다시 돌리면 된다.
+- 빠진 문장 찾기: 아무 화면 주소에 `?voicecheck` 를 붙이면 기기 목소리로 읽은 문장이 왼쪽 아래에 모인다.
+
 ## 홈 (`/special/`)
 
 `index.html` 하나. 3D 첫 장면은 뺐다(2026-12-09). 이름 + 한 줄 + 「하루 따라 해 보기」, 그 아래 문 카드 다섯이 한 줄. 문 그림: `img/door_scenes4.jpg`(네 장면 2×2, `piece_*.jpg` 넷을 모음) · `piece_schedule.jpg` · `door_move.jpg` · `door_teacher.jpg` · `door_family.jpg`(그림 카드의 「공부」「집에 가기」를 `CARD_SIZE=1200x900` 으로 크게 찍음).

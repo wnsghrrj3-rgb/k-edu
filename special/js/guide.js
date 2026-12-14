@@ -4,7 +4,7 @@
 //   글씨는 연출 설정의 「표현」, 말소리는 「소리」(말 안내까지 이상)와 같은 값이다. 할 일 카드와 물어보기만 새 값이다.
 //   주소: ?card=on|first|off · ?text=0|word|sentence · ?voice=0|1 · ?ask=always|stuck|off
 import { sense } from './sense.js';
-import { sound } from './sound.js?v=2';
+import { sound } from './sound.js?v=3';
 
 const CSS = `
 .g-any { font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; -webkit-tap-highlight-color: transparent; }

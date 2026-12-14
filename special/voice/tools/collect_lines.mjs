@@ -1,0 +1,51 @@
+// 말소리가 나는 곳의 표에서 문장을 모아 special/voice/lines.json 을 만든다. 문장을 손으로 옮겨 적지 않는다: 표가 바뀌면 이것을 다시 돌린다.
+//   node special/voice/tools/collect_lines.mjs
+// 모으는 곳(where = 그 문장을 미리 받아 둘 화면)
+//   scenes/store   편의점의 표(guide_data.js voiceLines) + 길을 알려 줄 때의 말(flow.js 의 say: …, 살 것 셋으로 채움)
+//   scenes/garden  텃밭의 표(guide_data.js voiceLines) + 도움 2단계의 말(flow.js 의 SAY)
+//   learn/play     학습 차시(kids/data 의 special_name 이 있는 차시): 차시의 말(voice + special_voice) · 세는 말 · 글자 소리
+//   move/listen    듣고 움직여요의 몸짓 말(WORD)
+//   move/copy      따라 하기 놀이의 말 판(WORDS 의 s)
+import { readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const SP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), ROOT = path.resolve(SP, '..');
+const load = (p) => import(pathToFileURL(path.join(SP, p)).href);
+const src = (p) => readFile(path.join(SP, p), 'utf8');
+const all = new Map();      // role|text → { text, role, where:Set }
+const add = (text, role, where) => { text = String(text || '').trim(); if (!text) return; const k = role + '|' + text; if (!all.has(k)) all.set(k, { text, role, where: new Set() }); all.get(k).where.add(where); };
+// 작은따옴표 · 뒤따옴표 글을 그대로 꺼낸다(${…} 는 vars 로 채운다)
+const str = (s, vars = {}) => s.replace(/\$\{([\w.]+)\}/g, (_, k) => k.split('.').reduce((o, x) => (o == null ? o : o[x]), vars) ?? '');
+
+// ── 편의점
+{ const G = await load('scenes/store/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/store');
+  const flow = await src('scenes/store/flow.js');
+  for (const it of Object.values(G.ITEMS)) for (const m of flow.matchAll(/say: (?:'([^']+)'|`([^`]+)`)/g)) add(m[1] || str(m[2], { WORD: it }), 'guide', 'scenes/store'); }
+// ── 텃밭
+{ const G = await load('scenes/garden/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/garden');
+  const flow = await src('scenes/garden/flow.js'), say = flow.match(/const SAY = \{([\s\S]*?)\};/)[1];
+  for (const m of say.matchAll(/\w+: '([^']+)'/g)) add(m[1], 'guide', 'scenes/garden'); }
+// ── 학습
+{ const V = await import(pathToFileURL(path.join(ROOT, 'kids/engine/voice.js')).href);
+  for (const n of ['math', 'korean']) {
+    const d = JSON.parse(await readFile(path.join(ROOT, 'kids/data', n + '.json'), 'utf8'));
+    for (const L of d.lessons.filter((l) => l.special_name)) {
+      const lines = V.lines(L, 'special'), [lo, hi] = L.range || [1, 9];
+      for (const v of Object.values(lines)) { if (typeof v !== 'string') continue; if (v.includes('{n}')) for (let i = lo; i <= hi; i++) add(V.fill(v, { n: i }), 'guide', 'learn/play'); else add(v, 'guide', 'learn/play'); }
+      if (L.range) for (let i = 1; i <= hi; i++) { add(V.COUNT[i], 'guide', 'learn/play'); add(V.COUNT[i] + '!', 'guide', 'learn/play'); }
+      for (const v of Object.values(L.sounds || {})) add(v, 'guide', 'learn/play');
+      for (const w of L.words || []) add(w.text, 'guide', 'learn/play');      // 그림 낱말(「아기」)은 낱말을 읽는다
+      if (L.boss_tell) for (let i = lo; i <= hi; i++) add(V.fill(L.boss_tell, { n: i }), 'guide', 'learn/play');
+    }
+  } }
+// ── 몸과 조절
+{ const m = (await src('move/listen/main.js')).match(/const WORD = \{([^}]*)\}/)[1]; for (const x of m.matchAll(/\w+: '([^']+)'/g)) add(x[1], 'guide', 'move/listen'); }
+{ const m = (await src('move/copy/main.js')).match(/const WORDS = \[([\s\S]*?)\n\];/)[1]; for (const x of m.matchAll(/\bs: '([^']+)'/g)) add(x[1], 'child', 'move/copy'); }
+
+const id = (t) => createHash('sha1').update(t).digest('hex').slice(0, 10);
+const out = [...all.values()].map((x) => ({ id: id(x.text), text: x.text, role: x.role, where: [...x.where].sort() }));
+await writeFile(path.join(SP, 'voice/lines.json'), JSON.stringify(out, null, 1) + '\n');
+const by = {}; for (const x of out) for (const w of x.where) by[w] = (by[w] || 0) + 1;
+console.log(`문장 ${out.length}개`, JSON.stringify(by));

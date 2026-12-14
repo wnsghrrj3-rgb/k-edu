@@ -34,6 +34,13 @@ export function guideOf(steps) {
   out.steps.end = { w: '', s: '', ask: { q: '다 했어요', a: steps.includes('home') ? '잘 걸어 두었네요' : '잘 살펴봤네요', who: 'teacher', always: true, tell: true } };
   return out;
 }
+// 말소리 파일로 만들 문장 모두(special/voice/tools/collect_lines.mjs 가 읽는다). role: guide 안내 · child 아이 · adult 대답하는 어른(화면 밖 선생님)
+export function voiceLines() {
+  const out = []; for (const d in GOAL) out.push([GOAL[d].s, 'guide']); for (const k in LINE) out.push([LINE[k][1], 'guide']);
+  for (const k in ASK) out.push([ASK[k].q, 'child'], [ASK[k].a, 'adult']);
+  out.push(['다 했어요', 'child'], ['잘 걸어 두었네요', 'adult'], ['잘 살펴봤네요', 'adult']);
+  return out;
+}
 // 말소리 문장 목록(STATUS 에 적을 것)
 export function lines() {
   const L = []; for (const d in GOAL) L.push(`${d}일째 카드: ${GOAL[d].w} · ${GOAL[d].s}`);
