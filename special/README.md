@@ -41,17 +41,19 @@ blender -b --python special/scenes/store/tools/make_people.py -- special/scenes/
 |---|---|
 | `voice/lines.json` | 말할 문장 모두 `{ id, text, role, where }`. role = guide(안내) · child(아이) · adult(대답하는 어른). 손으로 고치지 않는다 |
 | `voice/tools/collect_lines.mjs` | 장면 · 학습 · 몸과 조절의 표에서 문장을 모아 `lines.json` 을 만든다 |
-| `voice/voices.json` | 역할마다 쓰는 목소리 · 높낮이 · 빠르기 |
-| `voice/tools/make_voice.py` | `lines.json` + `voices.json` → `audio/<role>/<id>.mp3` + `manifest.json`(바뀐 문장만 다시 만든다). `--samples` 는 고르는 화면의 후보 소리 |
+| `voice/voices.json` | 역할마다 쓰는 목소리 · 엔진(`google` · `edge`) · 빠르기 |
+| `/voice/tools/make_voice.py`(저장소 맨 위, 어린이와 함께 쓴다) | `lines.json` + `voices.json` → `audio/<role>/<id>.mp3` + `manifest.json`(바뀐 문장만 다시 만든다). `--samples` 는 고르는 화면의 후보 소리 |
 | `voice/index.html` | 들어 보고 고르는 화면(만드는 사람용. 다른 화면에서 이리로 오는 길은 없다) |
+| `voice/audio_edge/` | 예전(edge-tts) 소리. 고르는 화면에서 견줄 때만 쓴다 |
 
 ```
 node special/voice/tools/collect_lines.mjs
-python special/voice/tools/make_voice.py            # pip install edge-tts imageio-ffmpeg truststore
-python special/voice/tools/make_voice.py --samples
+python voice/tools/make_voice.py --root special/voice            # pip install imageio-ffmpeg truststore
+python voice/tools/make_voice.py --root special/voice --samples
 ```
 
-- **지금은 `edge-tts`(엣지 브라우저의 읽기 기능을 빌려 쓰는 비공식 방법)로 만들었다. 교육청 등 바깥에 내놓기 전에는 사용 조건이 분명한 서비스로 다시 뽑는다.** `make_voice.py` 의 `speak()` 하나만 바꾸고 `--all` 로 다시 돌리면 된다.
+- **구글 클라우드 음성(Chirp 3 HD)으로 만든다.** 키는 환경 변수 `GOOGLE_TTS_KEY`(헤더로 붙인다) 또는 프록시가 붙여 준다. 키를 파일 · 커밋 · 로그 어디에도 쓰지 않는다. 쓴 글자 수는 `/voice/tools/usage.log`.
+- 한 음절 소리(「아」)는 구글 음성이 가끔 빈 소리를 돌려준다 — 도구가 알아채고 다시 부른다.
 - 빠진 문장 찾기: 아무 화면 주소에 `?voicecheck` 를 붙이면 기기 목소리로 읽은 문장이 왼쪽 아래에 모인다.
 
 ## 홈 (`/special/`)
