@@ -14,6 +14,7 @@ import { createCopy } from './place.js?v=1';
 import { createBody, puppet } from './body.js?v=1';
 import { createPlay } from './play.js?v=1';
 import { createSound } from './sound.js?v=1';
+import { sound as voice } from '../../js/sound.js';
 
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
@@ -101,7 +102,8 @@ const WORDS = [
 $('aac').append(img(PIC.w.help));
 const said = $('said'), board = $('board'); let sentence = [];
 $('boardx').append(img(PIC.follow));
-function speak(text) { const s = sense.get(); if (s.sound < 2 || !('speechSynthesis' in window)) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = s.speed === 0 ? 0.8 : 0.95; u.volume = 0.8; speechSynthesis.speak(u); } catch (_) { /* 읽어 주지 못해도 판은 그대로 쓴다 */ } }
+// 말 판의 말: 공용 소리(js/sound.js)가 소리 파일이 있으면 그것을, 없으면 기기 목소리로 읽는다
+function speak(text) { if (sense.get().sound < 2) return; try { voice.say(text); } catch (_) { /* 읽어 주지 못해도 판은 그대로 쓴다 */ } }
 function drawSaid() { said.replaceChildren(...sentence.map((c) => img(c.src))); const sp = document.createElement('span'); sp.className = 'word'; sp.textContent = sentence.map((c) => c.w).join(' '); said.append(sp); }
 for (const c of WORDS) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', c.w); const w = document.createElement('span'); w.className = 'word'; w.textContent = c.w; b.append(img(c.src), w);
   b.addEventListener('click', () => { sentence = [...sentence.slice(-2), c]; drawSaid(); stats.said.push(c.k); speak(c.s); react(c.k); }); $('grid').append(b); }
