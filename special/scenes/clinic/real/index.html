@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>진짜 병원으로</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--key); outline-offset: 2px; }
+  .wrap { width: min(100%, 880px); margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 18px 28px; }
+  .top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; }
+  .top a { padding: 8px 2px; text-decoration: none; }
+  .top .ex { color: var(--key); }
+  h1 { margin: 6px 0 4px; font-size: clamp(24px, 4vw, 32px); letter-spacing: -0.02em; }
+  .lead { margin: 0 0 6px; font-size: 16px; line-height: 1.6; color: rgba(31, 42, 48, 0.78); word-break: keep-all; }
+  .note { margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: #fff; border: 1px solid rgba(31, 42, 48, 0.12); font-size: 15.5px; font-weight: 700; word-break: keep-all; line-height: 1.55; }
+  .note small { font-weight: 800; color: var(--key); margin-right: 8px; font-size: 13px; }
+  .days { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .days button { min-height: 44px; padding: 6px 14px; border-radius: 999px; font-size: 14.5px; font-weight: 800; background: #fff; border: 1px solid rgba(31, 42, 48, 0.16); }
+  .days button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 12px; }
+  .tabs button { flex: 1 1 0; min-height: 48px; border-radius: 999px; font-size: 16px; font-weight: 800; background: #fff; border: 1px solid rgba(31, 42, 48, 0.16); word-break: keep-all; }
+  .tabs button[aria-selected="true"] { background: var(--key); border-color: var(--key); color: #fff; }
+  .pane { display: none; } .pane.on { display: block; }
+  .shot { position: relative; border-radius: 20px; overflow: hidden; background: #DAD5C9; box-shadow: 0 6px 18px rgba(31, 42, 48, 0.12); aspect-ratio: 4 / 3; }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .big { margin: 12px 0; font-size: clamp(22px, 4.4vw, 30px); font-weight: 800; letter-spacing: -0.02em; text-align: center; word-break: keep-all; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 58px; padding: 10px 16px; border-radius: 16px; font-size: 17px; font-weight: 800; background: var(--key); color: #fff; word-break: keep-all; }
+  .btn.soft { background: #fff; color: var(--ink); border: 1px solid rgba(31, 42, 48, 0.2); }
+  .btn[disabled] { opacity: 0.32; cursor: default; }
+  .row { display: flex; gap: 10px; margin-top: 4px; } .row .btn { flex: 1 1 0; }
+  .one { width: min(100%, 560px); margin: 0 auto; }
+  .bar { display: flex; gap: 5px; margin: 12px 2px 0; }
+  .bar i { flex: 1 1 0; height: 5px; border-radius: 3px; background: rgba(31, 42, 48, 0.14); }
+  .bar i.on { background: var(--key); }
+  /* 병원에서: 「지금」과 「다음」 두 장 */
+  .two { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; align-items: end; }
+  .two figure { margin: 0; }
+  .two figcaption { margin-top: 8px; text-align: center; font-weight: 800; font-size: clamp(17px, 3.4vw, 24px); word-break: keep-all; }
+  .two .tag { display: inline-block; margin-bottom: 6px; padding: 3px 12px; border-radius: 999px; font-size: 14px; font-weight: 800; background: var(--ink); color: #fff; }
+  .two .next .tag { background: #fff; color: var(--ink); border: 1px solid rgba(31, 42, 48, 0.2); }
+  .two .next .shot { opacity: 0.72; }
+  .done { text-align: center; padding: 28px 10px; font-size: clamp(24px, 5vw, 34px); font-weight: 800; }
+  /* 다녀와서: 한 것을 그림으로 고른다. 점수 없음 */
+  .did { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .did button { border-radius: 18px; background: #fff; border: 2px solid rgba(31, 42, 48, 0.14); padding: 8px 8px 10px; font-weight: 800; font-size: 16px; }
+  .did button .shot { margin-bottom: 8px; border-radius: 12px; box-shadow: none; }
+  .did button[aria-pressed="true"] { border-color: var(--key); background: #EAF4F4; }
+  .did button[aria-pressed="true"]::after { content: ' ✓'; color: var(--key); }
+  .line { margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid rgba(31, 42, 48, 0.12); font-size: 17px; font-weight: 700; line-height: 1.6; word-break: keep-all; }
+  .foot { margin-top: 18px; font-size: 13.5px; color: rgba(31, 42, 48, 0.66); line-height: 1.6; word-break: keep-all; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../">‹ 화면으로 연습하기</a><span class="ex">예시</span></div>
+  <h1>진짜 병원으로</h1>
+  <p class="lead">화면으로 연습한 뒤, 진짜 병원에 갈 때 어른이 들고 쓰는 화면입니다. 아이와 같이 봅니다.</p>
+  <p class="note"><small>먼저</small>진찰하는 차례는 병원마다 다릅니다. 가는 병원에 미리 물어보면 좋습니다.</p>
+  <div class="days" id="today" role="group" aria-label="오늘 하는 것"></div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-t="before" aria-selected="true">가기 전</button>
+    <button type="button" role="tab" data-t="there" aria-selected="false">병원에서</button>
+    <button type="button" role="tab" data-t="after" aria-selected="false">다녀와서</button>
+  </div>
+
+  <section class="pane on" id="before" role="tabpanel" aria-label="가기 전">
+    <p class="note"><small>가져갈 것</small>좋아하는 작은 물건 하나 · 기다릴 때 볼 그림책</p>
+    <div class="one">
+      <div class="shot"><img id="b-img" alt=""></div>
+      <div class="bar" id="b-bar"></div>
+      <p class="big" id="b-word"></p>
+      <div class="row"><button type="button" class="btn soft" id="b-prev">‹ 앞</button><button type="button" class="btn" id="b-next">다음 ›</button></div>
+    </div>
+  </section>
+
+  <section class="pane" id="there" role="tabpanel" aria-label="병원에서">
+    <div id="t-two" class="two">
+      <figure class="now"><span class="tag">지금</span><div class="shot"><img id="t-now" alt=""></div><figcaption id="t-now-w"></figcaption></figure>
+      <figure class="next"><span class="tag">다음</span><div class="shot"><img id="t-next" alt=""></div><figcaption id="t-next-w"></figcaption></figure>
+    </div>
+    <p class="done" id="t-done" hidden>다 했어요. 집에 가요.</p>
+    <div class="row" style="margin-top:14px"><button type="button" class="btn soft" id="t-prev">‹ 앞</button><button type="button" class="btn" id="t-go">했어요 ›</button></div>
+    <p class="foot">아이가 「잠깐만요」 하면 멈추고 기다려 주세요. 다시 해도 되는지는 아이에게 물어봅니다.</p>
+  </section>
+
+  <section class="pane" id="after" role="tabpanel" aria-label="다녀와서">
+    <p class="lead">오늘 병원에서 한 것을 아이와 같이 골라 보세요.</p>
+    <div class="did" id="a-did"></div>
+    <p class="line" id="a-line"></p>
+    <p class="foot">고른 것은 이 화면에만 보이고, 저장하거나 보내지 않습니다.</p>
+  </section>
+</div>
+<script type="module">
+import { CLINIC_STEP } from '../../../js/steps.js?v=2';
+const $ = (id) => document.getElementById(id);
+const TODAY = { steth: ['steth'], two: ['steth', 'light'], all: ['steth', 'light', 'thermo'] }, TODAY_NAME = { steth: '숨소리만', two: '숨소리와 입', all: '셋 다' };
+const SAY = { checkin: '이름을 말해요', wait: '내 차례를 기다려요', enter: '이름이 불리면 들어가요', sit: '의자에 앉아 인사해요', steth: '숨소리를 들어요. 조금 차가워요', light: '「아」 하고 입을 벌려요', thermo: '귀에 대고 「삑」을 기다려요', bye: '「감사합니다」 하고 나와요' };
+const TOOL = { steth: '청진기', light: '불빛', thermo: '체온계' };
+const q = new URLSearchParams(location.search); let key = TODAY[q.get('do')] ? q.get('do') : 'all', bi = 0, ti = 0; const did = new Set();
+const steps = () => ['checkin', 'wait', 'enter', 'sit', ...TODAY[key], 'bye'], pic = (id) => `../img/step_${id}.jpg`;
+function drawToday() { const box = $('today'); box.textContent = ''; for (const k of Object.keys(TODAY)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = TODAY_NAME[k]; b.setAttribute('aria-pressed', String(k === key)); b.onclick = () => { key = k; bi = 0; ti = 0; did.clear(); drawToday(); draw(); }; box.append(b); } }
+function draw() {
+  const s = steps();
+  // 가기 전
+  $('b-img').src = pic(s[bi]); $('b-word').textContent = `${bi + 1}. ${CLINIC_STEP[s[bi]]} — ${SAY[s[bi]]}`; $('b-prev').disabled = bi === 0; $('b-next').disabled = bi === s.length - 1;
+  const bar = $('b-bar'); bar.textContent = ''; s.forEach((_, i) => { const e = document.createElement('i'); if (i <= bi) e.className = 'on'; bar.append(e); });
+  // 병원에서
+  const end = ti >= s.length; $('t-two').hidden = end; $('t-done').hidden = !end; $('t-prev').disabled = ti === 0; $('t-go').disabled = end;
+  if (!end) { $('t-now').src = pic(s[ti]); $('t-now-w').textContent = CLINIC_STEP[s[ti]]; const n = s[ti + 1]; document.querySelector('.two .next').style.visibility = n ? '' : 'hidden'; if (n) { $('t-next').src = pic(n); $('t-next-w').textContent = CLINIC_STEP[n]; } }
+  // 다녀와서
+  const box = $('a-did'); box.textContent = '';
+  for (const id of ['wait', ...TODAY[key]]) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(did.has(id))); const sh = document.createElement('div'); sh.className = 'shot'; const im = new Image(); im.src = pic(id); im.alt = ''; sh.append(im); b.append(sh, id === 'wait' ? '기다리기' : TOOL[id]); b.onclick = () => { did.has(id) ? did.delete(id) : did.add(id); draw(); }; box.append(b); }
+  const names = [...did].map((id) => (id === 'wait' ? '기다리기' : TOOL[id]));
+  $('a-line').textContent = names.length ? `오늘 병원에서 ${names.join(' · ')}, 했어요.` : '한 것을 눌러 보세요.';
+}
+$('b-prev').onclick = () => { bi = Math.max(0, bi - 1); draw(); }; $('b-next').onclick = () => { bi = Math.min(steps().length - 1, bi + 1); draw(); };
+$('t-prev').onclick = () => { ti = Math.max(0, ti - 1); draw(); }; $('t-go').onclick = () => { ti = Math.min(steps().length, ti + 1); draw(); };
+document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b))); document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === b.dataset.t)); }; });
+drawToday(); draw();
+</script>
+</body>
+</html>

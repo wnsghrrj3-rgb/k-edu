@@ -6,3 +6,6 @@ export const HELP = ['혼자', '살짝 알려 줌', '길을 알려 줌', '친구
 export const GARDEN_DAY = [null, '심는 날', '살피는 날', '잡초 뽑는 날', '물 안 주는 날', '벌레 보는 날', '따는 날'];
 export const GARDEN_STEP = { tools: '도구 들기', dig: '흙 파기', seed: '씨 넣기', cover: '흙 덮기', water: '물 주기', home: '도구 제자리', wash: '손 씻기', look: '살펴보기', weed: '잡초 뽑기', nowater: '물 주지 않기', bug: '벌레 보기', pick: '열매 따기', rinse: '열매 씻기' };
 export const GARDEN_HELP = ['혼자', '할 곳을 밝혀 줌', '발자국과 짧은 말', '친구가 먼저 보여 줌'];
+// 병원에서 진찰 받기: 단계의 이름. 그림은 scenes/clinic/img/step_<id>.jpg
+export const CLINIC_STEP = { checkin: '접수하기', wait: '기다리기', enter: '들어가기', sit: '앉아서 인사', steth: '숨소리 듣기', light: '입 벌리기', thermo: '열 재기', bye: '인사하고 나오기' };
+export const CLINIC_HELP = ['혼자', '누를 곳을 밝혀 줌', '발자국과 짧은 말', '본보기를 보여 줌'];

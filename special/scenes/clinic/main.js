@@ -1,15 +1,15 @@
 // 병원에서 진찰 받기: 화면 위에 얹는 것(순서 띠 · 쉬기 · 어른 손잡이 · 「이제 해도 돼요」 · 「잠깐만요」 · 띠 · 끝 화면 · 설명)과 기록.
 // 장면은 scene.js, 차례는 flow.js, 말과 글의 표는 guide_data.js
-import { createScene } from './scene.js?v=3';
-import { createFlow, STEP_NAME, TODAY, TODAY_NAME } from './flow.js?v=3';
-import { MOVED } from './route.js?v=3';
+import { createScene } from './scene.js?v=5';
+import { createFlow, STEP_NAME, TODAY, TODAY_NAME } from './flow.js?v=5';
+import { MOVED } from './route.js?v=5';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=4';
 import { createGuide } from '../../js/guide.js?v=3';
 import { guideOf, CHOOSE } from './guide_data.js?v=1';
 
-const GATE0 = 4;      // 올린 관문. 1 진찰실 한 장 · 2 화면 넷과 걷기 · 3 여덟 단계와 얹는 것 · 4 도구 만나 보기 · 5 말과 글 · 잇기
+const GATE0 = 5;      // 올린 관문. 1 진찰실 한 장 · 2 화면 넷과 걷기 · 3 여덟 단계와 얹는 것 · 4 도구 만나 보기 · 5 말과 글 · 잇기
 const q = new URLSearchParams(location.search), shot = q.has('shot'), GATE = shot && q.get('gate') ? +q.get('gate') : GATE0, canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
 if (shot) canvas.style.transition = 'none';
 // 연출 설정: 따로 정하지 않으면 「느린 이동」으로 연다. ?sense=low 면 정지 화면 넘김

@@ -3,6 +3,7 @@
 // 모으는 곳(where = 그 문장을 미리 받아 둘 화면)
 //   scenes/store   편의점의 표(guide_data.js voiceLines) + 길을 알려 줄 때의 말(flow.js 의 say: …, 살 것 셋으로 채움)
 //   scenes/garden  텃밭의 표(guide_data.js voiceLines) + 도움 2단계의 말(flow.js 의 SAY)
+//   scenes/clinic  병원의 표(guide_data.js voiceLines: 할 일 · 물어보기 · 사람들의 말 · 길 알려 주는 말)
 //   learn/play     학습 차시(kids/data 의 special_name 이 있는 차시): 차시의 말(voice + special_voice) · 세는 말 · 글자 소리
 //   move/listen    듣고 움직여요의 몸짓 말(WORD)
 //   move/copy      따라 하기 놀이의 말 판(WORDS 의 s)
@@ -27,6 +28,8 @@ const str = (s, vars = {}) => s.replace(/\$\{([\w.]+)\}/g, (_, k) => k.split('.'
 { const G = await load('scenes/garden/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/garden');
   const flow = await src('scenes/garden/flow.js'), say = flow.match(/const SAY = \{([\s\S]*?)\};/)[1];
   for (const m of say.matchAll(/\w+: '([^']+)'/g)) add(m[1], 'guide', 'scenes/garden'); }
+// ── 병원
+{ const G = await load('scenes/clinic/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/clinic'); }
 // ── 학습
 { const V = await import(pathToFileURL(path.join(ROOT, 'kids/engine/voice.js')).href);
   for (const n of ['math', 'korean']) {
