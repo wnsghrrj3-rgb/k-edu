@@ -44,6 +44,7 @@ export function mount(ctx, problem) {
     if (r.ok) {
       over = true; if (by === 'child') ctx.progress(); ctx.fx('star'); num.classList.add('kl-pop');
       await ctx.sleep(ctx.say(fill(ctx.lines.all || '모두 {n}!', { n })) + T.afterAll);
+      if (ctx.carryOff) { await ctx.carryOff(bin, got, problem.material); finish(); return; }      // 어린이 차림: 문제 바구니가 들고 나간다
       for (const it of got) { ctx.keep(it, problem.material); await ctx.sleep(T.carry); }
       await ctx.sleep(T.settle); finish(); return;
     }

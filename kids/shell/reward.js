@@ -12,7 +12,7 @@ export function blank() { return { v: 1, buddy: null, lessons: {}, stages: {}, g
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const lessonOf = (st, id) => ({ stars: 0, tries: 0, side: false, first: null, last: null, sprout: false, done: false, forced: false, carded: false, ...(st.lessons[id] || {}) });
 
-// ── 별: 깨끗한 다섯 ★★★ · 넷(통과) ★★ · 옆 판을 거쳐 통과 ★ · 옆 판도 못 함 0. 판정이 없는 차시는 끝까지 하면 ★★
+// ── 별: 혼자 하기 셋이 다 깨끗 ★★★ · 둘(통과) ★★ · 옆 판을 거쳐 통과 ★ · 옆 판도 못 함 0. 판정이 없는 차시는 끝까지 하면 ★★
 export function stars(result, viaSide = false) {
   if (!result) return 0;
   if (result.judged === false) return 2;

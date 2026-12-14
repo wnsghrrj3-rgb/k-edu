@@ -248,3 +248,9 @@ body.book { --edge-top: #FFE9D6; --edge-bottom: #FFE9D6; }
 
 /* 어른에게 한 줄(영어 음성 없음): 위쪽에 작게 */
 .k-band.k-note { bottom: auto; top: max(8px, env(safe-area-inset-top)); font-size: 14px; opacity: 0.92; }
+
+/* 셋째 묶음 — 보기: 단짝이 무대 가운데로 나와 「잘 봐!」(k-front) → 옆으로 비켜서서 지켜본다(k-watching) → 「이제 네 차례!」 하고 제자리로 */
+.k-buddy { transition: left 0.55s cubic-bezier(0.3, 1.2, 0.5, 1), bottom 0.55s cubic-bezier(0.3, 1.2, 0.5, 1), width 0.55s ease; }
+.k-buddy.k-front { z-index: 26; left: calc(50vw - max(100px, 17vh)); bottom: 22vh; width: max(200px, 34vh); }
+.k-buddy.k-watching { left: max(10px, 2vw); bottom: max(10px, 7vh); width: max(130px, 23vh); }
+.k-calm .k-buddy { transition: none; }

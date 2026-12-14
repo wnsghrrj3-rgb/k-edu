@@ -10,9 +10,9 @@ const fake = (stage) => stage.lessons.map((id) => [...math, ...korean].find((l) 
 let fails = 0; const errs = [];
 const ok = (cond, msg) => { if (!cond) { fails++; if (errs.length < 20) errs.push(msg); } };
 
-// result 를 만든다: kind = 'clean' 깨끗한 다섯 · 'pass' 넷 · 'fail' 셋 이하
+// result 를 만든다(혼자 하기 셋): kind = 'clean' 깨끗한 셋 · 'pass' 둘 · 'fail' 하나 이하
 function result(kind) {
-  const steps = Array.from({ length: 5 }, (_, i) => ({ n: i + 1, help: 0, ms: 3000, slips: 0 }));
+  const steps = Array.from({ length: 3 }, (_, i) => ({ n: i + 1, help: 0, ms: 3000, slips: 0 }));
   const bad = kind === 'clean' ? 0 : kind === 'pass' ? 1 : 2 + (kind === 'fail3' ? 1 : 0);
   for (let i = 0; i < bad; i++) steps[i].help = 2;
   return { steps, passed: bad <= 1, judged: true };

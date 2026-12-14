@@ -41,7 +41,7 @@ const BASKET_X = 64, ITEM_W = 15.53, ITEM_H = 27.6;      // 무대의 %(가로 1
 const SLOTS = [[-4.6, 0], [0.6, 0.6], [5.2, 0.2], [-2.2, 2.4], [3.0, 2.8], [-6.4, 2.2], [7.0, 2.6]];
 
 export function createLesson(o) {
-  const T = TIMES, { host, lesson, lessons, mode = 'kids', skin } = o, on = o.on || (() => {});
+  const T = { ...TIMES }, { host, lesson, lessons, mode = 'kids', skin } = o, on = o.on || (() => {});      // T 는 이 판의 것(보기 동안 느리게 바꾼다)
   const plan = build(lesson, lessons, mode, o.seed || 1, o.visit || 0, o.plan || null);      // o.plan: 한 판만 문제 수를 바꾼다(없으면 PLAN 그대로)
   const el = (tag, cls, kids = []) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
   const pic = (src, cls) => { const im = new Image(); im.src = src; im.alt = ''; im.draggable = false; if (cls) im.className = cls; return im; };
@@ -49,7 +49,7 @@ export function createLesson(o) {
   // ── 화면: 벽 · 선반 · 책상(그림 한 장) 위에 바구니, 가운데 할 일, 위에 구슬
   const field = el('div', 'kl-field'), kept = el('div', 'kl-kept'), shelf = el('div', 'kl-kept'), hand = pic(skin.hand, 'kl-hand');
   const stage = el('div', 'kl-stage', [pic(skin.bg, 'kl-bg'), shelf, pic(skin.basket, 'kl-basket'), kept, pic(skin.basketFront, 'kl-basket'), field, hand]);
-  const total = plan.phases.filter((p) => p.name !== 'demo').reduce((n, p) => n + p.problems.length, 0);
+  const total = plan.phases.filter((p) => p.name !== 'demo').reduce((n, p) => n + p.problems.filter((x) => !x.watch).length, 0);      // 짧은 보기(watch)는 문제 수에 들지 않는다
   const beads = el('ol', 'kl-beads', Array.from({ length: total }, () => el('li'))); beads.setAttribute('aria-label', '남은 문제');
   const root = el('div', 'kl', [stage, beads]); root.dataset.mode = mode; root.dataset.action = [].concat(lesson.action)[0]; if ([].concat(lesson.action).every((x) => SHELF.includes(x)) || (lesson.mix && lesson.subject === 'korean')) root.dataset.shelf = '1'; if (lesson.subject === 'english') root.dataset.bare = '1'; host.append(root);      // 영어: 바구니도 선반도 쓰지 않는다
   const fit = () => root.style.setProperty('--kl-u', (stage.getBoundingClientRect().height / 100 || 8) + 'px'); fit(); window.addEventListener('resize', fit);
@@ -103,6 +103,18 @@ export function createLesson(o) {
     sleep(540).then(() => { if (inSlot[i]) inSlot[i].remove(); fly.remove(); const k = pic(skin.art(kind), 'kl-in-basket'); place(k, { ...to, t: to.t - 12 }); kept.append(k); inSlot[i] = k; requestAnimationFrame(() => requestAnimationFrame(() => place(k, to))); }).catch(() => {});   // 안으로 내려앉는다
   }
 
+  // 끌어 담는 문제(어린이 차림): 바구니는 문제 바구니 하나만 보인다. 끝나면 문제 바구니가 담긴 것을 화면 밖으로 들고 나가고, 담긴 것은 (가려져 있는) 단짝의 바구니에 조용히 남는다
+  const ONE_BASKET = ['drag_count', 'put_n', 'pick_numeral'];
+  function keepQuiet(kind) { const i = nItem++ % T.kept, s = SLOTS[i], k = pic(skin.art(kind), 'kl-in-basket'); if (inSlot[i]) inSlot[i].remove(); place(k, { l: BASKET_X + s[0] - ITEM_W / 2, t: -2 + s[1], w: ITEM_W, h: ITEM_H }); kept.append(k); inSlot[i] = k; }
+  async function carryOff(bin, items, kind, extra = []) { for (const e of [bin, ...items, ...extra]) if (e) e.classList.add('kl-carryoff'); await sleep(820); for (let i = 0; i < items.length; i++) keepQuiet(kind); }
+  // 누를 것 · 끌 것이 처음 1초 동안 통통 튄다(한 번). 할 일을 목소리로만 알리지 않는다
+  const CUE = '.kl-item:not(.kl-in):not(.kl-counted), .kl-card:not(.kl-flyer), .kl-shape, .kl-cbtn, .kl-ctl, .kl-speak, .kl-tapme';
+  function cue() {
+    if (mode !== 'kids' || document.documentElement.classList.contains('k-calm')) return;
+    const list = [...field.querySelectorAll(CUE)].filter((e) => e.getBoundingClientRect().width > 2); root.dataset.cued = String(list.length);
+    list.forEach((e, i) => { try { e.animate([{ translate: '0 0' }, { translate: '0 -16%', offset: 0.28 }, { translate: '0 0', offset: 0.55 }, { translate: '0 -7%', offset: 0.75 }, { translate: '0 0' }], { duration: 900, delay: Math.min(i, 5) * 40, easing: 'ease-out' }); } catch (_) { /* 없음 */ } });
+  }
+
   // 누를 수 없는 곳을 눌러도 작은 반응이 있다
   root.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.kl-item, .kl-card:not(.kl-flyer), .kl-zone, .kl-bell, .kl-speak, .kl-shape, .kl-ctl, .kl-cbtn, .kl-ear')) return; const r = root.getBoundingClientRect(), d = el('i', 'kl-ripple'); d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; root.append(d); setTimeout(() => d.remove(), 600);
@@ -110,17 +122,23 @@ export function createLesson(o) {
 
   // ── 한 문제
   let cur = null, slips = 0, floor = 0, count = 0, early = false;      // early: 도움 사다리가 서기 전에 이미 끝까지 누른 문제(빠른 아이) — 사다리를 꺼 둔 채로 연다
-  const ctx = { field, stage, T, mode, lines: {}, art: skin.art, say, sleep, hand: H, keep, fx: (n) => skin.fx && skin.fx(n),
+  const ctx = { field, stage, T, mode, lines: {}, art: skin.art, say, sleep, hand: H, keep, carryOff: null, fx: (n) => skin.fx && skin.fx(n),
     progress: calm, slip(kind) { slips++; if (kind === 'other') floor = Math.max(floor, 1); if (lad) lad.idle = 0; }, busy(v) { early = !!v; if (lad) lad.off = !!v; if (v) { H.hide(); if (cur) cur.hint(false); } } };
-  async function one(phase, p, k) {
+  async function one(phase, p, k, lead) {
     const src = lessons.find((l) => l.id === (p.from || p.lesson)) || lesson; ctx.lines = linesOf(src, mode); slips = 0; floor = 0; lad = null; early = false;
     if (p.from) ctx.lines = { ...ctx.lines, intro: linesOf(lesson, mode).intro || ctx.lines.intro };      // 고비 판: 첫 말은 고비 판의 것, 나머지 말은 문제가 온 차시의 것
+    const oneB = mode === 'kids' && ONE_BASKET.includes(p.action); root.toggleAttribute('data-onebasket', oneB); ctx.carryOff = oneB ? carryOff : null;
     root.dataset.action = p.action; const act = ACTIONS[p.action].mount(ctx, p); cur = act; on('problem', { phase, index: k, problem: p, lesson: src });
     await sleep(T.appearAll + (p.n || 2) * T.appear);
     const t0 = clock;
-    if (phase === 'demo') await act.demo();
-    else {
-      let w = 0; if (phase === 'together' && k === 0 && act.intro()) w = say(act.intro());      // 첫 말은 같이 하기의 첫 문제에만
+    if (phase === 'demo' || p.watch) {      // 보기: 손 그림이 한 문제를 처음부터 끝까지 해 보인다. 어린이 차림의 첫 보기는 천천히
+      if (p.watch) on('watch', { phase, index: k, problem: p });
+      const slow = phase === 'demo' && mode === 'kids' ? (skin.demoSlow || 1.5) : 1, keepT = [T.demoGap, T.handMove, T.handPress];
+      T.demoGap *= slow; T.handMove *= slow; T.handPress *= slow;
+      try { await act.demo(); } finally { [T.demoGap, T.handMove, T.handPress] = keepT; }
+    } else {
+      cue();
+      let w = 0; if ((phase === 'together' ? k === 0 : phase === 'review' && mode === 'kids' && lead) && act.intro()) w = say(act.intro());      // 첫 말은 같이 하기의 첫 문제에(어린이 차림은 끝의 되살리기 앞에도 — 그 문제가 온 차시의 말)
       if (p.tell) { await sleep(w ? w + 200 : 0); w = say(fill(p.tell, { n: p.n, ...(p.tellVars || {}) })); }      // 고비 판: 문제마다 이야기 한 줄
       if (act.ask) { await sleep(w ? w + 200 : 0); say(act.ask()); }
       lad = { act, idle: 0, level: 0, max: 0, busy: false, off: early, wait: (skin.wait || 6) * 1000 * (phase === 'alone' ? T.aloneLate : 1) };
@@ -134,16 +152,17 @@ export function createLesson(o) {
   async function run() {
     await sleep(T.open);
     for (const ph of plan.phases) {
+      if (!ph.problems.length) continue;      // 빈 걸음(고비 판의 보기)은 알리지 않고 건너뛴다
       on('phase', { name: ph.name });
       for (let k = 0; k < ph.problems.length; k++) {
-        const r = await one(ph.name, ph.problems[k], k);
+        const r = await one(ph.name, ph.problems[k], k, k === ph.problems.findIndex((x) => !x.watch));
         if (r) { all.push(r); const b = beads.children[count++]; if (b) { b.classList.add('kl-full'); if (mode === 'kids' && (r.help || r.slips)) b.classList.add('kl-pale'); } on('bead', { done: count, total }); }
         field.replaceChildren(); await sleep(T.between);
       }
     }
     const alone = all.filter((r) => r.phase === 'alone');
     const result = { lesson: lesson.id, mode, material: plan.material, seed: plan.seed, visit: plan.visit, steps: alone.map((r, i) => ({ n: i + 1, help: r.help, ms: r.ms, slips: r.slips })), all, ...judge(mode, alone, lesson) };
-    root.classList.add('kl-end'); api.result = result; on('done', result); return result;      // 끝: 선반의 바구니가 가까이 보인다
+    root.removeAttribute('data-onebasket'); root.classList.add('kl-end'); api.result = result; on('done', result); return result;      // 끝: 선반의 바구니가 가까이 보인다
   }
   const api = {
     plan, root, result: null, get help() { return lad ? lad.level : 0; }, get state() { return { done: count, total, phase: all.length ? all[all.length - 1].phase : '', help: lad ? lad.level : 0, paused, ended: !!api.result, clock: Math.round(clock) }; },

@@ -55,6 +55,7 @@ export function mount(ctx, problem) {
     const f = field.getBoundingClientRect(), b = bin.getBoundingClientRect();      // 숫자가 바구니 위로 날아가 붙는다
     card.classList.add('kl-fly'); card.style.left = (((b.left - f.left) + b.width / 2) / f.width * 100 - cw / 2) + '%'; card.style.top = '-6%';
     await ctx.sleep(ctx.say(COUNT[n] + '!') + T.afterAll);
+    if (ctx.carryOff) { await ctx.carryOff(bin, items, problem.material, [card]); finish(); return; }      // 어린이 차림: 문제 바구니가 숫자를 단 채 들고 나간다
     for (const it of items) { ctx.keep(it, problem.material); await ctx.sleep(T.carry); }
     card.classList.add('kl-away'); await ctx.sleep(T.settle); finish();
   }

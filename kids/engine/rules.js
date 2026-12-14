@@ -1,12 +1,14 @@
 // 문제 내는 규칙 · 계단 검사 · 조작의 판정. 화면이 없는 순수 함수만 둔다(차림 kids · special 이 같은 답을 낸다).
 // 차림이 바꾸는 것은 PLAN 의 문제 수와 재료 그림의 이름뿐이다.
 export const PLAN = {
-  kids: { review: 2, demo: 1, together: 3, alone: 5 },      // 되살리기 2 · 보기 1 · 같이 3 · 혼자 5
+  kids: { demo: 1, together: 2, alone: 3, review: 1 },      // 보기 1 · 같이 2 · 혼자 3 · 되살리기 1 (셋째 묶음: 한 차시가 길다 → 줄임)
   special: { review: 1, demo: 1, together: 2, alone: 3 },   // 되살리기 1 · 보기 1 · 같이 2 · 혼자 3
 };
-// 고비 판(차시 자료에 mix 가 있는 차시): 보기 없이 같이 2 · 혼자 8(그 단계의 차시들에서 고르게)
+// 걸음의 차례. 어린이 차림: 보기 → 같이 하기 → 혼자 하기 → 되살리기(끝에서 「아까 했던 것도 해 볼까?」). 특별한 수업은 예전 그대로
+export const ORDER = { kids: ['demo', 'together', 'alone', 'review'], special: ['review', 'demo', 'together', 'alone'] };
+// 고비 판(차시 자료에 mix 가 있는 차시): 보기 없이 같이 1 · 혼자 6(그 단계의 차시들에서 고르게)
 export const BOSS_PLAN = {
-  kids: { review: 0, demo: 0, together: 2, alone: 8 },
+  kids: { review: 0, demo: 0, together: 1, alone: 6 },
   special: { review: 0, demo: 0, together: 1, alone: 4 },
 };
 export const NEW_KINDS = ['조작', '재료', '범위', '배치', '표현'];
@@ -83,7 +85,7 @@ function numbersFor(lesson, phase, count, rand) {
   const [lo, hi] = lesson.range;
   if (phase === 'demo') return Array(count).fill(Math.min(hi, Math.max(lo, lesson.action === 'tap_count' || lesson.action === 'drag_count' ? 2 : 3)));
   if (phase === 'together') return rising(lo, hi, count);
-  if (phase === 'review') return counts(Math.max(lo, Math.min(hi, 2)), hi, count, rand);
+  if (phase === 'review') { const a = Math.max(lo, Math.min(hi, 2)); return lesson.vary1 && count === 1 ? [a + Math.floor(rand() * (hi - a + 1))] : counts(a, hi, count, rand); }      // vary1(어린이 차림): 한 문제만 낼 때 늘 가장 큰 수가 나오지 않게
   return counts(lo, hi, count, rand);
 }
 const actionAt = (lesson, phase, k, count) => {      // 조작이 둘인 차시: 혼자 하기의 앞 셋은 첫 조작, 뒤 둘은 둘째 조작(같이 하기는 앞 반 · 뒤 반)
@@ -154,17 +156,24 @@ export function problems(lesson, phase, count, rand) {
 // counts: 차림이 한 판만 문제 수를 바꿀 때(어린이 차림의 옆 판 · 다시 여는 새싹 차시). 없으면 PLAN 그대로
 export function build(lesson, lessons, mode = 'kids', seed = 1, visit = 0, counts = null) {
   if (lesson.mix) return buildBoss(lesson, lessons, mode, seed, visit, counts);
-  const plan = counts ? { ...PLAN[mode], ...counts } : PLAN[mode], rand = rng(seed), phases = [];
+  const plan = counts ? { ...PLAN[mode], ...counts } : PLAN[mode], rand = rng(seed), made = {};
   const from = (lesson.review_from || []).map((id) => lessons.find((l) => l.id === id)).filter(Boolean);
-  if (from.length && plan.review) { const list = []; for (let i = 0; i < plan.review; i++) { const src = from[i % from.length]; list.push({ ...problems(src, 'review', 1, rand)[0], material: material(src, mode, visit) }); } phases.push({ name: 'review', problems: list }); }
+  if (from.length && plan.review) { const list = []; for (let i = 0; i < plan.review; i++) { const src = from[i % from.length]; list.push({ ...problems(mode === 'kids' ? { ...src, vary1: true } : src, 'review', 1, rand)[0], material: material(src, mode, visit) }); } made.review = { name: 'review', problems: list }; }
   // 만나는 걸음(50번 K-1 · 60번 4절): 듣고 누르기 차시의 보기와 같이 하기 첫 문제는 글자를 만나는 걸음. 어린이 차림에서만(특별한 수업의 다섯 차시는 예전 그대로)
   const meets = mode === 'kids' && (lesson.action === 'listen_tap' || lesson.action === 'en_tap') && lesson.meet !== false;      // 만나는 걸음: 한글 K01~K03 · 영어 듣고 누르기(50번 E-1: 낱말마다 세 번)
   for (const name of ['demo', 'together', 'alone']) {
     const m = meets && name !== 'alone' && plan[name] > 0, ps = problems(lesson, name, plan[name] - (m ? 1 : 0), rand).map((p) => ({ ...p, material: material(lesson, mode, visit) }));
     const meet = !m ? null : lesson.action === 'en_tap' ? { action: 'en_tap', mode: 'meet', lesson: lesson.id, phase: name, letters: [...lesson.targets], words: [...lesson.targets], sounds: Object.fromEntries(lesson.targets.map((w) => [w, { en: w }])), taps: 3, material: lesson.material || 'cart' }
       : { action: 'listen_tap', mode: 'meet', lesson: lesson.id, phase: name, letters: [...lesson.letters], sounds: { ...lesson.sounds }, taps: 3, material: null };
-    phases.push({ name, problems: m ? [meet, ...ps] : ps });
+    made[name] = { name, problems: m ? [meet, ...ps] : ps };
   }
+  // 짧은 보기(어린이 차림): 다른 조작이 처음 나오는 걸음 앞에 손 그림이 한 문제를 해 보인다 — 둘째 조작의 첫 문제 · 오늘 차시와 조작이 다른 되살리기
+  if (mode === 'kids') {
+    const acts = [].concat(lesson.action), show = (src, action, phase, mat) => ({ ...problems({ ...src, action }, 'demo', 1, rand)[0], phase, watch: true, material: mat });
+    if (acts.length > 1 && made.together) { const ps = made.together.problems, i = ps.findIndex((p) => p.action === acts[1]); if (i >= 0) ps.splice(i, 0, show(lesson, acts[1], 'together', material(lesson, mode, visit))); }
+    if (made.review) { const out = [], seen = new Set(); for (const p of made.review.problems) { if (!acts.includes(p.action) && !seen.has(p.action)) { seen.add(p.action); const src = lessons.find((l) => l.id === p.lesson); if (src) out.push(show(src, p.action, 'review', p.material)); } out.push(p); } made.review.problems = out; }
+  }
+  const phases = ORDER[mode].map((n) => made[n]).filter(Boolean);
   return { id: lesson.id, mode, seed, visit, material: material(lesson, mode, visit), phases };
 }
 
@@ -173,8 +182,11 @@ export function buildBoss(lesson, lessons, mode = 'kids', seed = 1, visit = 0, c
   const plan = counts ? { ...BOSS_PLAN[mode], ...counts } : BOSS_PLAN[mode], rand = rng(seed), phases = [];
   const from = lesson.mix.map((id) => lessons.find((l) => l.id === id)).filter(Boolean); if (!from.length) throw new Error('고비 판의 mix 가 비었다: ' + lesson.id);
   let turn = 0; const order = () => { const cyc = Math.floor(turn / from.length), list = shuffle(rng(seed * 31 + cyc), from); return list[turn++ % from.length]; };
+  // 어린이 차림: 차시마다 그 걸음에 나올 문제를 한꺼번에 내서 차례로 꺼낸다(하나씩 따로 내면 수가 늘 가장 큰 수만 나온다). 특별한 수업은 예전 그대로
+  const seq = {}; for (const name of ['demo', 'together', 'alone']) { seq[name] = []; for (let i = 0; i < (plan[name] || 0); i++) seq[name].push(order()); }
+  const bank = new Map(), take = (src, name, kind) => { if (mode !== 'kids') return problems(src, kind, 1, rand)[0]; const key = src.id + '|' + name; if (!bank.has(key)) bank.set(key, problems(src, kind, seq[name].filter((x) => x === src).length, rand)); return bank.get(key).shift(); };
   for (const name of ['demo', 'together', 'alone']) {
-    const list = []; for (let i = 0; i < (plan[name] || 0); i++) { const src = order(); const p = problems(src, name === 'together' ? 'together' : 'alone', 1, rand)[0]; const bm = mode === 'special' ? null : (lesson.boss_material || {})[src.action]; list.push({ ...p, lesson: lesson.id, from: src.id, material: bm || material(src, mode, visit), tell: (lesson.boss_tell || {})[src.action] || null }); }      // 재료는 이야기에 맞춰 바꿀 수 있다(아는 재료만)
+    const list = []; for (let i = 0; i < (plan[name] || 0); i++) { const src = seq[name][i]; const p = take(src, name, name === 'together' ? 'together' : 'alone'); const bm = mode === 'special' ? null : (lesson.boss_material || {})[src.action]; list.push({ ...p, lesson: lesson.id, from: src.id, material: bm || material(src, mode, visit), tell: (lesson.boss_tell || {})[src.action] || null }); }      // 재료는 이야기에 맞춰 바꿀 수 있다(아는 재료만)
     phases.push({ name, problems: list });
   }
   return { id: lesson.id, mode, seed, visit, material: null, boss: true, phases };
@@ -210,13 +222,13 @@ export function putN(n, inBasket) { return { ok: inBasket === n, short: inBasket
 
 // 깨끗한 문제: 도움이 나오기 전에, 헛누름 없이 끝낸 문제
 export const clean = (r) => r.help === 0 && !r.slips;
-// 통과(kids 차림만): 혼자 하기 다섯 중 넷이 깨끗하다. special 차림에는 통과 · 탈락이 없다
+// 통과(kids 차림만): 혼자 하기 셋 가운데 깨끗한 둘 이상(고비 판은 여섯 가운데 다섯 이상) — 하나까지는 봐준다. special 차림에는 통과 · 탈락이 없다
 export function judge(mode, alone, lesson = null) {
   alone = alone.filter((r) => r.action !== 'say_after');      // 따라 말하기는 늘 깨끗하다 — 통과는 다른 조작의 문제로 정한다(50번 K-3)
   const alone0 = alone.filter((r) => r.help === 0).length;
   if (lesson && lesson.judged === false) return { passed: mode === 'special' ? null : true, judged: false, alone: alone0, of: alone.length };      // 판정이 없는 차시(만나기만): 끝까지 하면 통과
   if (mode === 'special') return { passed: null, alone: alone0, of: alone.length };
-  return { passed: alone.filter(clean).length >= Math.ceil(alone.length * 0.8), alone: alone0, of: alone.length };
+  return { passed: alone.filter(clean).length >= (alone.length ? Math.max(1, alone.length - 1) : 0), alone: alone0, of: alone.length };
 }
 
 // ── 계단 검사: 차시마다 새로 나오는 것은 하나만

@@ -16,7 +16,8 @@ for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons
     const b = R.build(lesson, lessons, mode, seed, seed % 3);
     const plan = lesson.mix ? R.BOSS_PLAN[mode] : R.PLAN[mode];
     for (const ph of b.phases) {
-      const want = plan[ph.name] || 0; if (ph.name !== 'review' && ph.problems.length !== want) bad(`${lesson.id} ${mode} ${ph.name}: 문제 수 ${ph.problems.length} ≠ ${want}`);
+      if (ph.problems.some((p, i) => p.watch && (mode !== 'kids' || !ph.problems[i + 1] || ph.problems[i + 1].action !== p.action))) bad(`${lesson.id} ${mode} ${ph.name}: 짧은 보기가 제자리에 없다`);      // 짧은 보기(watch): 어린이 차림만 · 같은 조작의 문제 바로 앞
+      const want = plan[ph.name] || 0; if (ph.name !== 'review' && ph.problems.filter((p) => !p.watch).length !== want) bad(`${lesson.id} ${mode} ${ph.name}: 문제 수 ${ph.problems.length} ≠ ${want}`);
       for (const p of ph.problems) {
         count[p.action] = (count[p.action] || 0) + 1;
         const src = lessons.find((l) => l.id === (p.from || p.lesson)) || lesson;

@@ -15,6 +15,7 @@ export const TIMES = {
   walk: 1200,          // 섬 지도에서 단짝이 다음 자리로 걷는 시간
   quirkEvery: 5000,    // 단짝의 버릇(art.css 의 5초와 같다)
   sayGapPad: 200,      // 말과 말 사이 여유
+  frontIn: 650, frontOut: 520,      // 보기: 단짝이 무대 가운데로 나오는 사이 · 비켜서는(돌아가는) 사이
   talkMin: 600,        // 단짝이 제 말을 하는 동안 진행기를 세우는 가장 짧은 시간(음성이 없을 때도 이만큼)
   sideGap: 1300,       // 통과 못 함 → 옆 판이 열리기까지(단짝이 갸웃하고 뛰는 사이)
   veilIn: 600,         // 끝: 무대가 어두워지고 바구니가 가운데로 오는 사이
@@ -35,8 +36,8 @@ export const TIMES = {
   isleHintTimes: 3,    // 내 마당: 「섬을 눌러 봐!」와 손 그림은 처음 세 번만(그 뒤로는 인사만)
   hintAfter: 900,      // 섬 지도 · 도감: 들어와서 한 마디 · 손 그림까지(단짝이 걸어 들어오는 때는 걸음 뒤)
 };
-// 한 판만 문제 수를 바꿀 때(진행기의 plan): 옆 판은 보기 · 되살리기 없이 같이 3 · 혼자 5, 새싹 자리를 다시 열면 같이 5(되살리기는 한 계단 아래 차시에서 둘)
-export const COUNTS = { side: { review: 0, demo: 0, together: 3, alone: 5 }, sprout: { together: 5 } };
+// 한 판만 문제 수를 바꿀 때(진행기의 plan): 옆 판은 보기 · 되살리기 없이 같이 2 · 혼자 3, 새싹 자리를 다시 열면 같이 3(되살리기는 한 계단 아래 차시에서 하나). boss: 고비 판의 혼자 하기 수(모음 다리의 널빤지)
+export const COUNTS = { side: { review: 0, demo: 0, together: 2, alone: 3 }, sprout: { together: 3 }, boss: { alone: 6 } };
 export const PER_PAGE = 8;      // 도감 한 쪽의 카드
 export const SIZE = { tapMin: 72, gapMin: 16, dragMin: 96 };      // 1024×768 에서 누를 것의 한 변 · 사이 · 끌 것
 // 화면의 크기는 shell.css 에 있다(px 와 vh 중 큰 것): 둥근 단추 max(76px, 11vh) · 끝의 단추 둘 max(96px, 16vh) · 어른 단추 max(72px, 9vh)

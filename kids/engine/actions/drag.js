@@ -33,8 +33,11 @@ export function dragger(ctx, { field, accept, onDrop, onPick = () => {}, canPick
     return settleInto(el, z, by);
   }
   const onDown = (e) => {
-    if (!enabled) return; const el = e.target.closest('.kl-drag-it'); const z = e.target.closest('.kl-zone');
-    if (z && field.contains(z) && held && !el) { e.preventDefault(); const h = held; unhold(); carry(h, z, 'child'); return; }      // 들고 있는 것을 자리로
+    if (!enabled) return; const el = e.target.closest('.kl-drag-it'); let z = e.target.closest('.kl-zone');
+    // 들고 있는 채로 바구니 속에 쌓인 것 위를 눌러도 바구니를 누른 것으로 친다(쌓인 것이 바구니를 가려 담기지 않던 것)
+    const piled = !!(held && el && el !== held && el.classList.contains('kl-in'));
+    if (!z && piled) z = [...zones].find((zz) => { const r = zz.getBoundingClientRect(); return !zz.classList.contains('kl-closed') && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && accept(held, zz) === 'in'; }) || null;
+    if (z && field.contains(z) && held && (!el || piled)) { e.preventDefault(); const h = held; unhold(); carry(h, z, 'child'); return; }      // 들고 있는 것을 자리로
     if (!el || !field.contains(el) || el.classList.contains('kl-carry') || !canPick(el)) return;      // 날아가는 중인 것은 집지 않는다
     e.preventDefault(); ctx.progress(); try { el.setPointerCapture(e.pointerId); } catch (_) { /* 없음 */ }
     const r = el.getBoundingClientRect(); drag = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, dx: r.width / 2, dy: r.height * 0.86 };

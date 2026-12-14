@@ -2,7 +2,7 @@
 //   왼쪽 위 돌아가기(「그만할까?」) · 오른쪽 위 작은 퍼즐 판 · 왼쪽 아래 단짝 · 오른쪽 아래 다시 듣기 · 끝의 차례(별 → 조각 → 카드 → 단추 둘) · 옆 판
 // 아이 화면에는 글 · 숫자 · ✗ 가 없다. 단짝은 답을 말하지 않는다.
 //   ?id=M01 · ?seed= · ?wait=(초, 확인용) · ?day=(확인용)
-import { createLesson } from '../engine/lesson.js?v=8';
+import { createLesson } from '../engine/lesson.js?v=9';
 import { span } from '../engine/voice.js';
 import { installDefs, KIND, svg } from '../art/defs.js';
 import { buddySvg, setFace, hop, tilt, nod } from '../art/buddy.js';
@@ -101,7 +101,7 @@ function lessonFor(mode) {
 function begin(mode) {
   if (api) { api.destroy(); api = null; } if (obs) obs.disconnect();
   S.mode = mode; S.ended = false; S.cleanN = 0; document.body.classList.toggle('tone-mint', mode === 'side' && !!(lesson.side && lesson.side.tone === 'mint'));
-  document.body.classList.remove('ended'); endL.replaceChildren(); veil.classList.remove('on'); B.classList.remove('back'); face('base');
+  document.body.classList.remove('ended'); endL.replaceChildren(); veil.classList.remove('on'); B.classList.remove('back'); bd.classList.remove('k-front', 'k-watching'); demoing = false; holds.clear(); face('base');
   const { L, plan } = lessonFor(mode), seed = (q.has('seed') ? +q.get('seed') : (Date.now() % 100000) + 1) + S.round * 7 + (mode === 'side' ? 101 : 0);
   api = createLesson({ host: document.getElementById('host'), lesson: L, lessons: D.bySubject[lesson.subject], mode: 'kids', skin, seed, visit: S.round, plan, on: signal });
   if (boss && lesson.subject === 'math') { const mat = el('img', { cls: 'k-picnic', src: picnicUrl(), alt: '', draggable: false }); const st = api.root.querySelector('.kl-stage'); st.insertBefore(mat, st.querySelector('.kl-field')); }      // 고비 판(소풍 바구니): 냇가에 돗자리
@@ -132,10 +132,13 @@ function signal(type, d) {
   if (bridge) { if (type === 'phase') bridge.phase = d.name; if (type === 'problem') bridge.target = d.problem && d.problem.target; if (type === 'bead') stepBridge(); }
   if (type === 'phase') {
     caption(d.name);
-    if (d.name === 'demo') buddySays((lesson.voice && lesson.voice.demo) || LINES.demo, 'curious');
+    if (d.name === 'demo') showDemo();      // 단짝이 무대 가운데로 나와 「잘 봐!」 → 옆으로 비켜서서 지켜본다
+    else if (d.name === 'together') { if (demoing) yourTurn(); else face('base'); }      // 보기가 끝났다: 「이제 네 차례!」 하고 제자리로
     else if (d.name === 'alone') { B.classList.add('back'); buddySays(LINES.alone, 'base'); }
+    else if (d.name === 'review') { B.classList.remove('back'); buddySays(LINES.review, 'joy'); }      // 끝에서 되살리기: 「아까 했던 것도 해 볼까?」
     else face('base');
   }
+  if (type === 'watch') buddySays(LINES.demo, 'curious');      // 다른 조작이 처음 나오는 걸음 앞의 짧은 보기
   if (type === 'problem') { S.slipShown = false; replay.classList.toggle('off', d.phase === 'demo'); if (d.phase === 'together' && d.index === 0) { face('joy'); nod(B); } }
   if (type === 'help') face(d.level >= 2 ? 'cheer' : d.level === 1 ? 'curious' : 'base');
   if (type === 'bead') {
@@ -144,6 +147,18 @@ function signal(type, d) {
     else { face('base'); nod(B); }
   }
   if (type === 'done') finish(d);
+}
+
+// ── 보기의 앞뒤: 단짝이 가운데로 나왔다가(k-front) 옆에서 지켜보고(k-watching) 「이제 네 차례!」 하고 제자리로
+let demoing = false;
+async function showDemo() {
+  demoing = true; hold('demo', true); bd.classList.add('k-front'); await sleep(TIMES.frontIn);
+  await buddySays((lesson.voice && lesson.voice.demo) || LINES.demo, 'curious');
+  bd.classList.remove('k-front'); bd.classList.add('k-watching'); await sleep(TIMES.frontOut); hold('demo', false);
+}
+async function yourTurn() {
+  demoing = false; hold('turn', true); await buddySays(LINES.yourTurn, 'joy'); hop(B);
+  bd.classList.remove('k-front', 'k-watching'); await sleep(TIMES.frontOut); hold('turn', false);
 }
 
 // ── 끝

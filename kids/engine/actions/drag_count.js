@@ -32,6 +32,7 @@ export function mount(ctx, problem, o = {}) {
       await ctx.sleep(ctx.say(COUNT[n] + '!') + T.afterAll);
     }
     if (o.after) { await o.after({ items, bin }); }
+    else if (ctx.carryOff) await ctx.carryOff(bin, items, problem.material, [...field.querySelectorAll('.kl-numeral')]);      // 어린이 차림: 문제 바구니가 담은 것을 들고 화면 밖으로 나간다
     else { for (const it of items) { ctx.keep(it, problem.material); await ctx.sleep(T.carry); } await ctx.sleep(T.settle); }      // 담은 것은 단짝의 바구니로 들어가 남는다
     finish();
   }
