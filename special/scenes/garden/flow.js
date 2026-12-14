@@ -3,6 +3,8 @@
 //   2 살피는 날 · 3 잡초 뽑는 날 · 4 물 안 주는 날 · 5 벌레 보는 날 · 6 따는 날. 날마다 끝은 같다: 도구를 제자리에 → 손 씻기 → 끝
 // 틀림은 없다. 다른 곳을 누르면 눌러야 할 곳이 은은하게 밝아질 뿐이다. 채소는 죽지 않는다.
 
+import { makeRouter } from './route.js';
+
 // 몸으로 하기(나중): 누르기로 다 된 뒤에 얹는다. 지금은 단계마다 어떤 몸짓이 될지만 적어 둔다.
 // 인식은 케이모션(modelBase: '/kmotion/vendor/models/'), 방식은 따라 하기 놀이의 팔 잇기를 본보기로.
 export const GESTURES = {
@@ -58,6 +60,9 @@ export function createFlow(s, opt = {}) {
 
   // ── 자리
   const yawAt = (x, y, tx, ty) => Math.atan2(tx - x, -(ty - y));
+  // 걷는 길: 화단 · 의자 · 바구니 · 걸이 · 수돗가를 뚫고 가지 않고 돌아간다(바구니는 제자리에 있을 때만 막는다)
+  const route = makeRouter(X, (n) => n === 'basket' && !!(s.props && s.props.basket) && s.props.basket.at !== 'home');
+  const pathTo = (a, x, y) => route([a.x, a.y], [x, y]);
   const RACK_IDLE = [X.rack[0] - 0.72, 0.62], SINK = [X.stand_sink[0], X.stand_sink[1]], HOME = X.stand_home;
   const bedAt = (i) => [X.plants[i][0] - 0.3, -0.05];
   const rackAt = (n) => [X.hooks[n][0] + (n === 'can' ? -0.02 : 0.02), 0.86];
@@ -68,7 +73,7 @@ export function createFlow(s, opt = {}) {
     let st = 0; const far = () => Math.hypot(kid.x - x, kid.y - y) >= 0.05;
     then(() => { if (viewName) camTo(viewName); });
     until(() => { if (!far() || G.crouch <= 0.01) return false; G.crouch = Math.max(0, G.crouch - 0.07); return true; });
-    then(() => { if (!far()) { kid.want = yaw; st = 2; return; } st = 1; s.walk(kid, [[x, y]], yaw, () => { st = 2; }); });
+    then(() => { if (!far()) { kid.want = yaw; st = 2; return; } st = 1; s.walk(kid, pathTo(kid, x, y), yaw, () => { st = 2; }); });
     until(() => st !== 2); then(() => { if (st === 2) st = 3; });
   }
   const reach = (side, pos, d = 0.45) => tw(d, (k) => { if (side === 'L') { G.reachL = Math.max(G.reachL, k); G.TL.copy(pos); } else { G.reach = Math.max(G.reach, k); G.T.copy(pos); } });
@@ -239,7 +244,7 @@ export function createFlow(s, opt = {}) {
     if (lv > F.level) { F.level = lv; emit('help', lv);
       if (lv >= 1) { const m = HIT[sub.t]; H.at.copy(m.position); H.size = sizeOf(sub.t); H.want = 1; }
       if (lv === 2) { s.footsTo(sub.at[0], sub.at[1]); say(sub.say); }
-      if (lv === 3) { demo.on = true; demo.t = 0; s.place(friend, kid.x - 0.45, kid.y - 0.35, kid.yaw); s.play(friend, 'idle', 0); s.walk(friend, [[sub.at[0] - 0.12, sub.at[1] - 0.06]], yawAt(sub.at[0], sub.at[1], HIT[sub.t].position.x, -HIT[sub.t].position.z), () => { demo.t = 0.001; }); }
+      if (lv === 3) { demo.on = true; demo.t = 0; s.place(friend, kid.x - 0.45, kid.y - 0.35, kid.yaw); s.play(friend, 'idle', 0); s.walk(friend, pathTo(friend, sub.at[0] - 0.12, sub.at[1] - 0.06), yawAt(sub.at[0], sub.at[1], HIT[sub.t].position.x, -HIT[sub.t].position.z), () => { demo.t = 0.001; }); }
     }
     if (demo.on) {     // 본보기 친구: 그 자리로 걸어가 손을 뻗어 보이고 사라진다. 그리고 아이에게 다시 기회를 준다
       const g = friend.G, low = HIT[sub.t].position.y < 0.45;
@@ -276,7 +281,7 @@ export function createFlow(s, opt = {}) {
     }, () => { s.setTime(0); F.night = 0; apply(); emit('night', false); end && end(); });
   }
   // 아이가 걸어 들어온다
-  function walkIn() { kid.holder.visible = true; s.place(kid, -2.3, -0.55, Math.PI / 2); s.play(kid, 'idle', 0); let ok = false; then(() => s.walk(kid, [[HOME[0], HOME[1]]], HOME[2], () => { ok = true; })); until(() => !ok); }
+  function walkIn() { kid.holder.visible = true; s.place(kid, -2.3, -0.55, Math.PI / 2); s.play(kid, 'idle', 0); let ok = false; then(() => s.walk(kid, pathTo(kid, HOME[0], HOME[1]), HOME[2], () => { ok = true; })); until(() => !ok); }
 
   // 날을 연다. from = 'fresh'(그날 아침) · 'night'(어제 끝에서 밤을 지나) · 'done'(오늘 할 일을 마친 뒤)
   function startDay(day, from = 'fresh') {
