@@ -18,6 +18,7 @@ const same = (a, b) => a && b && a.voice === b.voice && String(a.rate) === Strin
 export async function picker({ names, order }) {
   const [S, M] = await Promise.all([fetch('samples.json').then((r) => r.json()), fetch('manifest.json').then((r) => r.json()).catch(() => ({ voices: {} }))]);
   const chosen = {};
+  const ALL = [...new Set(order.flatMap((r) => (S.roles[r] || []).filter((c) => c.engine === 'google').map((c) => short(c))))].sort();      // 이름표의 글자는 목소리마다 하나 — 역할이 달라도 같은 목소리는 같은 글자
   const bar = () => {
     const done = order.filter((r) => chosen[r]);
     $('pick').textContent = done.length ? order.map((r) => `${names[r]} ${chosen[r] ? chosen[r].label : '?'}`).join(' · ') : order.map((r) => names[r]).join(' · ') + '를 하나씩 골라 주세요';
@@ -37,8 +38,8 @@ export async function picker({ names, order }) {
     };
     voices.forEach((name, vi) => {
       const mine = goog.filter((c) => c.voice === name), row = el('div', 'v');
-      row.append(el('div', 'lb', `<b>${VL[vi]}</b><small>${mine[0].gender === 'FEMALE' ? '여' : '남'} · ${short(mine[0])}</small>`));
-      RATE.forEach(([rate, word], ri) => { const c = mine.find((x) => +x.rate === rate); if (c) { c.label = VL[vi] + (ri + 1); row.append(cell(c, word)); } else row.append(el('div', 'c')); });
+      const L = VL[ALL.indexOf(short(mine[0]))]; row.append(el('div', 'lb', `<b>${L}</b><small>${mine[0].gender === 'FEMALE' ? '여' : '남'} · ${short(mine[0])}</small>`));
+      RATE.forEach(([rate, word], ri) => { const c = mine.find((x) => +x.rate === rate); if (c) { c.label = L + (ri + 1); row.append(cell(c, word)); } else row.append(el('div', 'c')); });
       rows.append(row);
     });
     for (const c of old) { c.label = '예전'; const row = el('div', 'v wide'); row.append(el('div', 'lb', `<b>예전</b><small>${short(c)}</small>`), cell(c, '지금까지 쓰던 목소리')); rows.append(row); }

@@ -138,7 +138,7 @@ async def make(x, v, out, tries=6, pad=0.0):
             raise
         except Quiet as e:
             err = e; quiet += 1
-            if quiet < 14:
+            if quiet < 40:
                 k -= 1
         except Busy as e:
             err = e

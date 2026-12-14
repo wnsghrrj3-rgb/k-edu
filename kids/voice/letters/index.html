@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>케이에듀 어린이 · 글자 소리 확인판</title>
-<link rel="stylesheet" href="../../../voice/pick.css?v=1">
+<link rel="stylesheet" href="../../../voice/pick.css?v=2">
 </head>
 <body>
 <main>
@@ -17,7 +17,7 @@
 </main>
 <div class="bar" aria-live="polite"><div><b id="pick"></b><span id="pick-how"></span></div></div>
 <script type="module">
-import { play } from '../../../voice/pick.js?v=1';
+import { play } from '../../../voice/pick.js?v=2';
 const $ = (id) => document.getElementById(id), el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const PLAY = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg>';
 const [S, NOW] = await Promise.all([fetch('../letters_samples.json').then((r) => r.json()), fetch('../letters.json').then((r) => r.json()).catch(() => ({}))]);
@@ -29,7 +29,7 @@ for (const kind of ['모음', '자음', '받침']) {
     const row = el('div', 'lt'), now = NOW[r.text] || 1; row.append(el('div', 'lb', `<b>${r.text}</b><small>${r.key}${kind === '받침' ? ' 받침' : ''}</small>`));
     const mark = () => { row.querySelectorAll('.c').forEach((x, i) => { x.classList.toggle('on', chosen[r.text] === i + 1); x.querySelector('.pick').setAttribute('aria-pressed', String(chosen[r.text] === i + 1)); }); row.classList.toggle('none', chosen[r.text] === 0); bar(); };
     r.ways.forEach((w, i) => {
-      const d = el('div', 'c'); d.append(el('span', 'tag' + (now === i + 1 ? ' now' : ''), now === i + 1 ? '지금 쓰는 것' : w.how));
+      const d = el('div', 'c'); d.append(el('span', 'tag' + (now === i + 1 ? ' now' : ''), now === i + 1 ? '지금' : w.how));
       const p = el('button', 'play', PLAY + (i + 1)); p.type = 'button'; p.setAttribute('aria-label', `${r.text} ${w.how} 듣기`); p.disabled = !w.file; if (w.file) p.onclick = () => play('../' + w.file, p);
       const k = el('button', 'pick', '이것으로'); k.type = 'button'; k.setAttribute('aria-pressed', 'false'); k.onclick = () => { chosen[r.text] = i + 1; mark(); };
       d.append(p, k); row.append(d);

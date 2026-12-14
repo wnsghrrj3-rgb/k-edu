@@ -38,3 +38,13 @@ button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
 .lt .bad { min-height: 34px; align-self: end; border: 1px solid #d9b9b0; border-radius: 9px; background: #fff; color: #8a3b2a; font: 600 13px system-ui, sans-serif; cursor: pointer; }
 .lt.none .bad { background: #8a3b2a; border-color: #8a3b2a; color: #fff; }
 @media (max-width: 420px) { .rows { grid-template-columns: 1fr; } }
+.lt .lb { display: flex; flex-direction: column; justify-content: center; line-height: 1.15; }
+.lt .lb small { font-size: 12px; color: var(--soft); }
+.c .tag, .pick, .lt .bad { white-space: nowrap; }
+@media (max-width: 480px) {
+  .lt { grid-template-columns: 52px repeat(3, 1fr); }
+  .lt .bad { grid-column: 1 / -1; min-height: 38px; }
+  .v { grid-template-columns: 60px repeat(3, 1fr); }
+  .v .lb b { font-size: 22px; } .v .lb small { font-size: 10.5px; word-break: break-all; }
+  .pick { font-size: 12px; }
+}
