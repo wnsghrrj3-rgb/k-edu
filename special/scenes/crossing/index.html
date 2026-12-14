@@ -6,101 +6,106 @@
 <meta name="robots" content="noindex">
 <title>횡단보도 건너기</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #dfe7ea; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  #veil { position: fixed; inset: 0; background: #dfe7ea; transition: opacity 1.2s ease; pointer-events: none; }
-  #veil.off { opacity: 0; }
+  html, body { margin: 0; height: 100%; background: #c9d3d6; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
+  [hidden] { display: none !important; }
+  /* 먼저 까는 그림: 3D 가 뜨기 전에 같은 자리에서 찍어 둔 길이 바로 보인다 */
+  #poster { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.9s ease, filter 1.3s ease; }
+  .live canvas#view { opacity: 1; }
   .glass { background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px; box-shadow: 0 8px 24px rgba(31, 42, 48, 0.16); }
-  /* 안내 판과 단계별 설명(편의점과 같은 짜임) */
-  #intro { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(31, 42, 48, 0.18); transition: opacity 0.8s ease; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; user-select: text; -webkit-user-select: text; }
+  /* 쉬기: 왼쪽 아래 방석 그림. 쉬는 화면은 아무 곳이나 눌러도 돌아온다 */
+  #rest { position: fixed; z-index: 7; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); height: 11vh; min-height: 56px; aspect-ratio: 4 / 3; padding: 6px; box-sizing: border-box; cursor: pointer; font: inherit; opacity: 0; transition: opacity 1.2s ease, box-shadow 0.5s ease, transform 0.5s ease; }
+  .on #rest { opacity: 1; }
+  #rest img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; display: block; pointer-events: none; }
+  #rest[aria-pressed="true"] { transform: scale(1.06); box-shadow: 0 0 0 4px rgba(255, 241, 196, 0.95), 0 0 26px 8px rgba(255, 236, 170, 0.7); }
+  .resting canvas#view { filter: blur(22px) brightness(1.06) saturate(0.8); }
+  .resting #end, .resting #cap, .resting #zoom, .resting #choose, .resting #scared, .resting #g-peg, .resting #realline { opacity: 0 !important; pointer-events: none; }
+  #restveil { position: fixed; inset: 0; z-index: 5; display: none; cursor: pointer; background: transparent; border: 0; padding: 0; }
+  .resting #restveil { display: block; }
+  #restcard { position: fixed; z-index: 6; left: 50%; top: 47%; width: min(58vw, 96vh); aspect-ratio: 4 / 3; padding: 1.1vmin; box-sizing: border-box; border-radius: 2.2vmin; background: #fdfcf8; box-shadow: 0 2px 0 #e9e3d6, 0 5px 0 #ddd6c7, 0 26px 60px rgba(60, 50, 30, 0.3); transform: translate(-50%, -46%) scale(0.94); opacity: 0; pointer-events: none; transition: opacity 1.3s ease, transform 1.3s ease; }
+  #restcard img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 1.4vmin; }
+  .resting #restcard { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  /* 끝: 그림 단추 둘(한 번 더 · 돌아가기)과 「진짜 길은 다릅니다」 한 줄 */
+  #end { position: fixed; z-index: 4; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 16px; opacity: 0; transition: opacity 1.2s ease; max-width: calc(100vw - 2 * (max(11vh, 56px) * 4 / 3 + 30px)); }
+  #end.on { opacity: 1; }
+  #end button { flex: 1 1 0; width: min(22vw, 210px); min-width: 0; padding: 8px 8px 10px; cursor: pointer; font: 600 clamp(13px, 2.1vh, 17px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; display: flex; flex-direction: column; gap: 6px; align-items: center; word-break: keep-all; background: rgba(255, 255, 255, 0.82); }
+  #end img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; pointer-events: none; }
+  .child #end button { font-size: 0; gap: 0; padding-bottom: 8px; }
+  #end button:focus-visible, #choose button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  #realline { position: fixed; z-index: 4; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100vw - 2 * (max(10vh, 60px) + 30px)); box-sizing: border-box; padding: 10px 18px; border-radius: 16px; background: rgba(255, 255, 255, 0.9); box-shadow: 0 6px 20px rgba(31, 42, 48, 0.18); font-size: clamp(14px, 2.2vh, 18px); line-height: 1.45; text-align: center; word-break: keep-all; opacity: 0; pointer-events: none; transition: opacity 1.2s ease; }
+  #realline.on { opacity: 1; pointer-events: auto; }
+  #realline a { color: inherit; font-weight: 700; white-space: nowrap; }
+  /* 살펴보고 정하기(수준 층 3): 초록 불이 깜빡일 때 그림 둘 */
+  #choose { position: fixed; z-index: 4; left: 50%; bottom: calc(max(24px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 14px); transform: translateX(-50%); display: flex; gap: 16px; opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
+  #choose.on { opacity: 1; pointer-events: auto; }
+  #choose button { width: min(22vw, 210px); padding: 8px 8px 10px; cursor: pointer; font: 700 clamp(14px, 2.4vh, 20px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; display: flex; flex-direction: column; gap: 6px; align-items: center; background: rgba(255, 255, 255, 0.86); transition: box-shadow 0.6s ease; }
+  #choose button.glow { box-shadow: 0 0 0 4px rgba(255, 241, 196, 0.95), 0 0 26px 8px rgba(255, 236, 170, 0.75); }
+  #choose img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; pointer-events: none; }
+  .notext #choose button { font-size: 0; gap: 0; padding-bottom: 8px; }
+  /* 「무서워요」: 물어보기 단추 위의 둘째 말. 글씨가 꺼져 있으면 얼굴 그림만 */
+  #scared { position: fixed; z-index: 5; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 12px); display: flex; align-items: center; gap: 1.2vh; min-height: max(9vh, 48px); padding: 0.8vh 2vh 0.8vh 0.8vh; border: 0; border-radius: 4vh 4vh 0.8vh 4vh; background: rgba(255, 255, 255, 0.94); box-shadow: 0 8px 24px rgba(31, 42, 48, 0.22); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.9s ease; font: 800 max(3.2vh, 17px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
+  @media (max-aspect-ratio: 3/2) { #scared { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 2 * (max(11vh, 56px) + 12px)); } }
+  #scared.on { opacity: 1; pointer-events: auto; }
+  #scared svg { width: max(7.4vh, 40px); height: max(7.4vh, 40px); display: block; flex: 0 0 auto; }
+  .notext #scared { padding-right: 0.8vh; } .notext #scared span { display: none; }
+  /* 보는 사람용: 처음의 소개 판과 아래 두 줄 자막. 「아이처럼 해 보기」에서는 설명 글이 없다 */
+  #intro { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(31, 42, 48, 0.18); transition: opacity 0.8s ease; user-select: text; -webkit-user-select: text; }
   #intro.off { opacity: 0; pointer-events: none; }
-  #intro .panel { width: min(640px, 100%); max-height: 100%; overflow: auto; padding: clamp(16px, 3vh, 30px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.82); }
-  #intro h1 { margin: 0 0 clamp(6px, 1.2vh, 10px); font-size: clamp(20px, 3.2vh, 27px); word-break: keep-all; line-height: 1.25; }
-  #intro h2 { margin: clamp(10px, 1.8vh, 14px) 0 4px; font-size: clamp(13px, 1.9vh, 15px); color: #4d5f68; font-weight: 700; }
+  #intro .panel { width: min(580px, 100%); max-height: 100%; overflow: auto; padding: clamp(18px, 3.4vh, 32px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.84); }
+  #intro h1 { margin: 0 0 clamp(8px, 1.4vh, 12px); font-size: clamp(20px, 3.2vh, 27px); word-break: keep-all; line-height: 1.25; }
+  #intro h2 { margin: clamp(10px, 2vh, 16px) 0 4px; font-size: clamp(13px, 1.9vh, 15px); color: #4d5f68; font-weight: 700; }
   #intro p { margin: 0; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.55; word-break: keep-all; }
   #intro .eye { font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; font-weight: 700; margin-bottom: 6px; }
-  #intro .do { margin: 0; padding: 0 0 0 1.4em; font-size: clamp(13.5px, 1.9vh, 16px); line-height: 1.6; word-break: keep-all; }
-  #intro .do b { font-weight: 700; }
-  #intro .go { display: flex; gap: 12px; margin-top: clamp(14px, 2.6vh, 22px); flex-wrap: wrap; }
+  #intro .do { margin: 0; padding: 0 0 0 1.3em; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.7; word-break: keep-all; }
+  #intro .go { display: flex; gap: 12px; margin-top: clamp(16px, 3vh, 26px); flex-wrap: wrap; }
   #intro .go button { flex: 1 1 200px; min-height: 56px; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; color: #1f2a30; font: 700 clamp(16px, 2.3vh, 19px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
   #intro .go button[data-m="explain"] { background: #1f2a30; color: #fff; border-color: #1f2a30; }
   #intro .go button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
-  #intro small { display: block; margin-top: clamp(10px, 1.8vh, 16px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; line-height: 1.5; word-break: keep-all; }
-  #cap { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(860px, calc(100vw - 24px)); padding: 12px 18px; box-sizing: border-box; background: rgba(255, 255, 255, 0.84); font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+  #intro small { display: block; margin-top: clamp(12px, 2vh, 18px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; line-height: 1.5; word-break: keep-all; }
+  #cap { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(820px, calc(100vw - 2 * (max(11vh, 56px) * 4 / 3 + 34px))); padding: 12px 18px; box-sizing: border-box; background: rgba(255, 255, 255, 0.86); pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
   #cap.on { opacity: 1; }
   #cap.swap { opacity: 0; transition-duration: 0.25s; }
-  #cap.end { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
-  #cap .n { margin: 0 0 4px; font-size: clamp(12px, 1.8vh, 14px); font-weight: 700; color: #2f7f86; }
+  #cap.end { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 76px); }
   #cap p { margin: 0; display: flex; gap: 12px; align-items: baseline; font-size: clamp(14px, 2.1vh, 17px); line-height: 1.5; word-break: keep-all; }
   #cap p + p { margin-top: 4px; color: #3b4a52; }
-  #cap b { flex: 0 0 auto; width: 9em; white-space: nowrap; font-size: 0.82em; color: #4d5f68; }
-  @media (max-width: 760px) { #cap { padding: 10px 12px; } #cap p { display: block; } #cap b { display: block; width: auto; } }
-  #end { position: fixed; z-index: 5; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 16px; opacity: 0; transition: opacity 1.2s ease; }
-  #end.on { opacity: 1; }
-  #end button { min-width: min(34vw, 200px); min-height: 60px; padding: 12px 20px; cursor: pointer; font: 700 clamp(16px, 2.4vh, 20px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; background: rgba(255, 255, 255, 0.82); }
-  /* 확대 단추와 도움말: 오른쪽 위에 작게 */
-  #zoom { position: fixed; z-index: 6; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 6px; align-items: center; padding: 6px; opacity: 0; transition: opacity 1.2s ease; font-family: system-ui, 'Malgun Gothic', sans-serif; }
-  .on #zoom { opacity: 1; }
-  #zoom button { min-width: 48px; height: 48px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(31, 42, 48, 0.18); background: rgba(255, 255, 255, 0.86); color: #1f2a30; font: 700 18px system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  #cap b { flex: 0 0 auto; width: 8.4em; white-space: nowrap; font-size: 0.82em; color: #4d5f68; }
+  #cap .n { display: inline-block; margin-right: 8px; padding: 1px 9px; border-radius: 999px; background: #1f2a30; color: #fff; font-size: 0.82em; font-weight: 700; white-space: nowrap; }
+  #cap.min p + p { display: none; }
+  @media (max-width: 760px) { #cap { width: calc(100vw - 24px); } #cap:not(.end) { bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 10px); padding: 10px 12px; } #cap p { display: block; } #cap b { display: block; width: auto; } }
+  /* 확대 단추 줄: 「설명과 함께 보기」에서만 화면에 보인다. 아이 방식에서는 어른 손잡이 안에 있다 */
+  #zoom { position: fixed; z-index: 6; right: calc(max(10px, env(safe-area-inset-right)) + 54px); top: max(8px, env(safe-area-inset-top)); display: none; gap: 6px; align-items: center; padding: 5px; font-family: system-ui, 'Malgun Gothic', sans-serif; }
+  .explain.on #zoom { display: flex; }
+  #zoom button { min-width: 44px; height: 44px; padding: 0 10px; border-radius: 13px; border: 1px solid rgba(31, 42, 48, 0.18); background: rgba(255, 255, 255, 0.86); color: #1f2a30; font: 700 17px system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
   #zoom button:disabled { opacity: 0.45; cursor: default; }
   #zoom button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
   #zoom #z0, #zoom #help, #zoom #capt { font-size: 14px; }
-  body:not(.explain) #capt { display: none; }
-  #cap.min p + p { display: none; }
-  @media (max-width: 760px) { #zoom button { min-width: 42px; height: 42px; padding: 0 8px; } #zv { min-width: 2.6em; } }
-  #zv { min-width: 3.2em; text-align: center; font-size: 14px; font-weight: 700; color: #1f2a30; }
-  .child #zoom #zv { display: none; }
-  #cap.end ~ #zoom { }
-  #cap.end { top: calc(max(12px, env(safe-area-inset-top)) + 72px); }
-  #intro table { border-collapse: collapse; width: 100%; margin-top: 2px; font-size: clamp(13px, 1.85vh, 15.5px); line-height: 1.5; }
-  #intro th, #intro td { text-align: left; vertical-align: top; padding: 5px 8px 5px 0; border-top: 1px solid rgba(31, 42, 48, 0.1); word-break: keep-all; }
-  #intro th { white-space: nowrap; font-weight: 700; color: #2f7f86; padding-right: 12px; }
-  #intro ul { margin: 0; padding-left: 1.3em; font-size: clamp(13.5px, 1.9vh, 16px); line-height: 1.6; word-break: keep-all; }
-  #intro .panel { width: min(760px, 100%); }
+  #zv { min-width: 3em; text-align: center; font-size: 14px; font-weight: 700; }
+  @media (max-width: 760px) { #zoom button { min-width: 40px; height: 40px; padding: 0 7px; } #zv { display: none; } }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
 </head>
 <body>
-<canvas id="view" aria-label="횡단보도가 있는 동네 길. 장면 속 물체를 눌러 차례로 건넙니다."></canvas>
-<div id="veil"></div>
-<div id="zoom" class="glass"><button id="zo" type="button" aria-label="작게 보기">－</button><span id="zv" aria-live="polite">1배</span><button id="zi" type="button" aria-label="크게 보기">＋</button><button id="z0" type="button" aria-label="원래 크기로">원래</button><button id="capt" type="button" aria-pressed="false" aria-label="설명을 한 줄로 줄이기">설명 줄이기</button><button id="help" type="button" aria-label="하는 방법 다시 보기">도움말</button></div>
-<div id="end" hidden><button class="glass" type="button" data-a="again">한 번 더</button><button class="glass" type="button" data-a="back">돌아가기</button></div>
-<div id="cap" class="glass" hidden aria-live="polite"><div class="n" data-k="n"></div><p><b>지금 할 일</b><span data-k="do"></span></p><p><b>화면의 움직임</b><span data-k="mv"></span></p><p><b>이렇게 만든 까닭</b><span data-k="why"></span></p></div>
+<img id="poster" alt="" src="img/poster.jpg">
+<canvas id="view" aria-label="횡단보도가 있는 동네 길. 어른과 함께 차례로 건넙니다."></canvas>
+<button id="rest" class="glass" type="button" aria-label="쉬기" aria-pressed="false"><img src="../../cards/img/rest.jpg" alt=""></button>
+<button id="restveil" type="button" aria-label="쉬는 자리. 아무 곳이나 누르면 길로 돌아갑니다" tabindex="-1"></button>
+<div id="restcard"><img src="../../cards/img/rest.jpg" alt=""></div>
+<div id="zoom" class="glass"><button id="zo" type="button" aria-label="작게 보기">－</button><span id="zv" aria-live="polite">1배</span><button id="zi" type="button" aria-label="크게 보기">＋</button><button id="z0" type="button" aria-label="원래 크기로">원래</button><button id="capt" type="button" aria-pressed="false" aria-label="설명을 한 줄로 줄이기">설명 줄이기</button><button id="help" type="button" aria-label="소개 다시 보기">도움말</button></div>
+<button id="scared" type="button" aria-label="무서워요"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#ffe7a8" stroke="#c9a14a" stroke-width="1.5"/><circle cx="13.5" cy="17" r="2.2" fill="#3b4a52"/><circle cx="26.5" cy="17" r="2.2" fill="#3b4a52"/><path d="M9.5 11.5l6 2M30.5 11.5l-6 2" stroke="#3b4a52" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M13 28q3.5-3 7 0t7 0" stroke="#3b4a52" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span>무서워요</span></button>
+<div id="choose" role="group" aria-label="초록 불이 깜빡여요. 건널까요, 기다릴까요"></div>
+<div id="realline" role="note">진짜 길은 화면과 다릅니다. 반드시 어른이 손을 잡고 같이 건너요.</div>
+<div id="end" hidden></div>
+<div id="cap" class="glass" hidden aria-live="polite"><p><b>지금 하는 일</b><span><span class="n" data-k="n"></span><span data-k="do"></span></span></p><p><b>이렇게 만든 이유</b><span data-k="why"></span></p></div>
 <div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
   <p class="eye">장면 · 지역사회</p>
   <h1 id="intro-t">횡단보도 건너기</h1>
   <h2>무엇인가</h2>
-  <p>신호등이 있는 동네 횡단보도를 건너는 차례를 3D 장면으로 미리 겪어 봅니다. 화면에서는 몇 번이든 안전하게, 똑같은 길에서 연습할 수 있습니다.</p>
-  <h2>누르는 방법</h2>
-  <ul>
-    <li>장면 속의 물체를 손가락이나 마우스로 <b>한 번 짧게</b> 누릅니다. 누르면 아이가 스스로 걸어가거나 화면이 움직입니다.</li>
-    <li>어디를 눌러야 할지 모르면 잠깐 기다리세요. 눌러야 할 곳이 <b>노랗게 밝아진 채로</b> 있습니다. 깜빡이지 않습니다.</li>
-    <li>다른 곳을 눌러도 틀림이 아닙니다. 아무 일도 일어나지 않거나, 서 있을 자리가 밝아질 뿐입니다.</li>
-    <li>움직이는 동안(걷는 중, 화면이 도는 중)에는 누르기가 잠깐 쉬었다가, 멈추면 다시 됩니다.</li>
-  </ul>
-  <h2>크게 보기</h2>
-  <ul>
-    <li><b>크게</b>: 오른쪽 위의 ＋ 단추, 마우스 휠을 위로, 두 손가락을 벌리기, 자판의 + 가운데 하나. 4배까지 커집니다.</li>
-    <li><b>작게</b>: － 단추, 휠을 아래로, 두 손가락을 모으기, 자판의 −.</li>
-    <li><b>보는 곳 옮기기</b>: 크게 한 채로 화면을 끌거나 자판의 화살표를 누릅니다. 휠과 두 손가락은 가리킨 곳을 중심으로 커집니다.</li>
-    <li><b>설명 줄이기</b>: 아래 설명이 장면을 가리면 오른쪽 위의 「설명 줄이기」를 누릅니다. 「지금 할 일」 한 줄만 남고, 다시 누르면 모두 보입니다.</li>
-    <li><b>원래대로</b>: 「원래」 단추나 자판의 0. 크게 본 채로도 물체를 누를 수 있습니다.</li>
-    <li>신호등의 사람 모양, 멈춘 차, 점자 블록을 크게 보고 싶을 때 씁니다.</li>
-  </ul>
-  <h2>차례와 화면의 움직임</h2>
-  <table>
-    <tr><th>1 멈추기</th><td><b>발자국 자리</b>(인도 끝, 노란 블록 뒤)를 누릅니다. 아이가 인도를 걸어와 멈춤선 앞에 서고, 화면이 아이의 어깨 뒤로 옮겨 갑니다.</td></tr>
-    <tr><th>2 신호 찾기</th><td><b>건너편 신호등</b>을 누릅니다. 화면이 신호등으로 다가가 빨간 사람을 크게 보여 주고 돌아옵니다.</td></tr>
-    <tr><th>3 기다리기</th><td><b>누르지 않습니다.</b> 신호등 옆 막대가 위에서부터 꺼지고, 지나가던 차가 멈춤선 앞에 섭니다. 다 꺼지면 초록 사람이 켜집니다. 이때 횡단보도를 눌러도 아이는 길로 나서지 않습니다.</td></tr>
-    <tr><th>4 초록불 알아보기</th><td><b>신호등</b>을 한 번 더 누릅니다. 초록 사람이 더 밝아집니다. 아직 건너지 않습니다.</td></tr>
-    <tr><th>5 왼쪽 보기</th><td><b>횡단보도 왼쪽의 찻길</b>을 누릅니다. 화면이 아이의 고개처럼 왼쪽으로 돌아 멈춘 차를 보여 주고 돌아옵니다.</td></tr>
-    <tr><th>6 오른쪽 보기</th><td><b>횡단보도 오른쪽의 찻길</b>을 누릅니다. 화면이 오른쪽으로 돌았다가 돌아옵니다. 둘 다 봐야 횡단보도가 열립니다.</td></tr>
-    <tr><th>7 건너기</th><td><b>횡단보도의 흰 줄</b>을 누릅니다. 아이가 손을 들고 고른 빠르기로 끝까지 걷고, 화면이 뒤에서 따라갑니다. 건너는 동안에는 누를 것이 없습니다.</td></tr>
-    <tr><th>8 올라서기</th><td><b>건너편 인도</b>를 누릅니다. 아이가 인도로 올라서서 지나온 길을 돌아봅니다. 「끝」.</td></tr>
-  </table>
+  <p>신호등이 있는 동네 횡단보도를 어른과 함께 건너는 차례를 3D 장면으로 미리 겪어 봅니다. 진짜 길에서는 틀리며 배울 수 없는 일이라, 화면에서 몇 번이든 똑같은 길로 연습합니다.</p>
+  <h2>아이가 하는 일</h2>
+  <ol class="do"><li>노란 줄 앞에 멈춰 서서 신호등을 보고, 빨간 불 동안 기다립니다.</li><li>초록 불이 켜지면 왼쪽과 오른쪽을 보고 차가 섰는지 살핍니다.</li><li>손을 들고 흰 줄 위로 건너 건너편 인도에 올라섭니다.</li></ol>
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
-  <small>「설명과 함께 보기」는 단계마다 화면 아래에 지금 누를 곳, 화면의 움직임, 그렇게 만든 까닭을 알려 줍니다. 이 판은 오른쪽 위의 「도움말」로 언제든 다시 볼 수 있습니다. 「아이처럼 해 보기」는 글 없이 장면만 나옵니다. 틀림이나 시간 제한은 없습니다. 화면에서 해냈어도 진짜 길에서는 반드시 어른과 함께 건넙니다.</small>
+  <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.<br>화면 어디를 눌러도 지금 할 일이 한 번 나아갑니다. 빨간 불에는 어떻게 눌러도 건너지 않습니다. 오른쪽 위의 동그란 손잡이를 꾹 누르면 보이는 것 · 크게 보기 · 나가기가 열립니다.</small>
 </div></div>
-<script type="module" src="main.js?v=4"></script>
+<script type="module" src="main.js?v=5"></script>
 </body>
 </html>

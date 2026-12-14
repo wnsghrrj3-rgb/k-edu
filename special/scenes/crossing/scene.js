@@ -11,8 +11,9 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { makeTextures } from '../store/textures.js';
-import { createFlow } from './flow.js?v=3';
+import { createFlow } from './flow.js?v=4';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -113,6 +114,12 @@ export async function createScene(canvas, opt = {}) {
     o.receiveShadow = !/glass|signs|led|sky/.test(n);
     o.castShadow = !/glass|signs|led_panel|cold_led|ceiling/.test(n) && o.parent?.name !== 'ceil' && o.name !== 'ceil';
   });
+
+  // 건너편 신호등 옆 가로수의 잎이 신호등의 빨간 사람을 가린다: 이 장면에서만 그 나무의 잎을 조금 올리고 줄인다(편의점의 모델 파일은 그대로다)
+  { const lv = root.getObjectByName('leaves'), TX = 4.6, TY = -3.4;
+    if (lv) lv.traverse((o) => { if (!o.isMesh) return; const g = o.geometry = o.geometry.clone(), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = -P.getZ(i); if (Math.abs(x - TX) < 2.3 && Math.abs(y - TY) < 2.3) { P.setX(i, TX + 0.35 + (x - TX) * 0.74); P.setZ(i, -(TY + 0.45 + (y - TY) * 0.74)); P.setY(i, P.getY(i) + 0.5); } }
+      P.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere(); }); }
 
   // ── 이 장면의 모델
   const xr = xingG.scene; scene.add(xr);
@@ -245,14 +252,14 @@ export async function createScene(canvas, opt = {}) {
 
   // ── 차와 신호. 움직임은 flow.js 가 맡는다
   const cars = {};
-  for (const name of Object.keys(X.cars)) cars[name] = xr.getObjectByName(name);
+  for (const name of Object.keys(X.cars)) { const o = cars[name] = xr.getObjectByName(name); if (o) { o.userData.wheels = []; o.traverse((c) => { if (/_wheel\d$/.test(c.name)) o.userData.wheels.push(c); }); } }
   const st = { t: 0 }; let pedNow = '', barNow = -1;
   // 걷는 사람 신호: v = 'red' | 'green', left = 남은 시간(0~1), bright = 알아본 순간 더 밝게, nudge = 빨간불에 횡단보도를 눌렀을 때 은은하게
-  function setPed(v, left = 1, bright = 0, nudge = 0) {
+  function setPed(v, left = 1, bright = 0, nudge = 0, dim = 0) {
     const red = v !== 'green', k = Math.sin(Math.min(1, nudge) * Math.PI);
     for (const s of signals) {
-      s.lamps.red.m.material.color.setScalar(red ? 1.5 + 0.5 * k : 0.07); s.lamps.green.m.material.color.setScalar(red ? 0.07 : 1.45 + 0.5 * bright);
-      s.lamps.red.h.material.opacity = red ? 0.5 + 0.4 * k : 0; s.lamps.green.h.material.opacity = red ? 0 : 0.5 + 0.4 * bright;
+      s.lamps.red.m.material.color.setScalar(red ? 1.5 + 0.5 * k : 0.07); s.lamps.green.m.material.color.setScalar(red ? 0.07 : (1.45 + 0.5 * bright) * (1 - 0.8 * dim));
+      s.lamps.red.h.material.opacity = red ? 0.5 + 0.4 * k : 0; s.lamps.green.h.material.opacity = red ? 0 : (0.5 + 0.4 * bright) * (1 - 0.8 * dim);
     }
     const bar = Math.round(left * 10);
     if (v !== pedNow || bar !== barNow) { for (const s of signals) drawBar(s, left, red ? '#ff5a44' : '#3cf0a8'); barNow = bar; }
@@ -289,14 +296,23 @@ export async function createScene(canvas, opt = {}) {
     o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; } });
     const mixer = new THREE.AnimationMixer(o), clips = {};
     for (const c of people.animations) if (c.name.startsWith(name + '_')) clips[c.name.slice(name.length + 1)] = mixer.clipAction(c);
-    actors[name] = { holder, mixer, clips, now: null };
+    actors[name] = { holder, root: o, mixer, clips, now: null };
   }
+  // 본보기 친구: 아이와 같은 모습의 비치는 사람. 도움의 넷째 단계에서만 나타난다
+  if (actors.kid) {
+    const o = SkeletonUtils.clone(actors.kid.root), holder = new THREE.Group(), mats = []; holder.add(o); scene.add(holder); holder.visible = false;
+    o.traverse((c) => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = false; c.frustumCulled = false; c.renderOrder = 4; const one = (m) => { const g = m.clone(); g.transparent = true; g.opacity = 0; g.depthWrite = false; mats.push(g); return g; }; c.material = Array.isArray(c.material) ? c.material.map(one) : one(c.material); } });
+    const mixer = new THREE.AnimationMixer(o), clips = {};
+    for (const c of people.animations) if (c.name.startsWith('kid_')) clips[c.name.slice(4)] = mixer.clipAction(c);
+    actors.friend = { holder, root: o, mixer, clips, now: null, mats, ghost: true };
+  }
+  const setGhost = (k) => { const f = actors.friend; if (!f) return; f.holder.visible = k > 0.01; for (const m of f.mats) m.opacity = k * 0.5; };
   const place = (a, x, y, yaw) => { if (!a) return; a.holder.position.copy(B(x, y, 0)); a.holder.rotation.y = yaw; };
   const play = (a, clip, fade = 0.35) => { if (!a || !a.clips[clip] || a.now === clip) return; const next = a.clips[clip]; next.reset().play(); if (a.now) a.clips[a.now].crossFadeTo(next, fade, false); a.now = clip; };
   play(actors.kid, 'idle', 0);
-  place(actors.customer, ...X.waiting); play(actors.customer, 'idle');
+  play(actors.customer, 'idle');      // 이 어른은 아이 옆에 서서 같이 건넌다(자리는 flow.js 가 정한다)
   place(actors.clerk, SP.clerk[0], SP.clerk[1], SP.clerk[2]); play(actors.clerk, 'idle');
-  if (actors.clerk) actors.clerk.mixer.setTime(1.3); if (actors.customer) actors.customer.mixer.setTime(2.1);
+  if (actors.clerk) actors.clerk.mixer.setTime(1.3); if (actors.friend) play(actors.friend, 'idle', 0);
 
   // ── 덧칠: 먼 곳 흐림, 맞닿는 곳의 그늘, 빛 번짐, 색 (편의점과 같은 차례)
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(4, 4) });
@@ -346,21 +362,38 @@ export async function createScene(canvas, opt = {}) {
   }
 
   // ── 연출 설정: 채도와 움직임만 바뀐다. 형태 · 재질 · 빛은 그대로다
-  const S = { calm: false, people: 1, pace: 1 };
+  const S = { calm: false, people: 1, pace: 1, sound: 0, motion: 0 };
   function applySense(d) {
     grade.uniforms.sat.value = [0.5, 0.8, 1.0][d.color] ?? 1; grade.uniforms.gain.value = [0.96, 1.0, 1.04][d.color] ?? 1;
-    S.calm = d.motion === 0; S.people = [0.35, 0.7, 1][d.motion] ?? 1; S.pace = [0.72, 0.88, 1][d.motion] ?? 1;
+    S.calm = d.motion === 0; S.people = [0.35, 0.7, 1][d.motion] ?? 1; S.pace = [0.72, 0.88, 1][d.motion] ?? 1; S.sound = d.sound; S.motion = d.motion;
   }
 
-  const flow = createFlow({ B, scene, X, cars, actors, play, cam, S, setPed, haloTex });
-  const bone = (re) => { let r = null; if (actors.kid) actors.kid.holder.traverse((o) => { if (!r && re.test(o.name)) r = o; }); return r; };      // 세 사람의 뼈 이름이 같아 뒤에 번호가 붙는다
-  const armR = bone(/^upperarm\.?R/), foreR = bone(/^forearm\.?R/);
+  const flow = createFlow({ B, scene, X, cars, actors, play, cam, S, setPed, haloTex, setGhost }, opt.flow || {});
+  // 팔: 건널 때 아이가 오른손을 들고, 손을 잡을 때는 아이의 왼손과 어른의 오른손이 가운데에서 만난다
+  const boneOf = (a, re) => { let r = null; if (a) a.holder.traverse((o) => { if (!r && re.test(o.name)) r = o; }); return r; };      // 세 사람의 뼈 이름이 같아 뒤에 번호가 붙는다
+  const armR = boneOf(actors.kid, /^upperarm\.?R/), foreR = boneOf(actors.kid, /^forearm\.?R/);
+  const kidUpL = boneOf(actors.kid, /^upperarm\.?L/), kidHandL = boneOf(actors.kid, /^hand\.?L/), adUpR = boneOf(actors.customer, /^upperarm\.?R/), adHandR = boneOf(actors.customer, /^hand\.?R/);
+  const frArmR = boneOf(actors.friend, /^upperarm\.?R/), frForeR = boneOf(actors.friend, /^forearm\.?R/);
   const RAISE = { axis: new THREE.Vector3(1, 0, 0), ang: 2.45, q: new THREE.Quaternion() };
+  const _a = new THREE.Vector3(), _h = new THREE.Vector3(), _d = new THREE.Vector3(), _T = new THREE.Vector3(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _oq = new THREE.Quaternion();
+  // 위팔을 돌려 손이 T 를 가리키게 한다(k = 섞는 정도)
+  function aimArm(up, hand, T, k) {
+    if (!up || !hand || k <= 0.01) return;
+    up.getWorldPosition(_a); hand.getWorldPosition(_h); _h.sub(_a).normalize(); _d.copy(T).sub(_a).normalize();
+    _q.setFromUnitVectors(_h, _d); up.parent.getWorldQuaternion(_pq); up.getWorldQuaternion(_oq);
+    up.quaternion.slerp(_pq.invert().multiply(_q).multiply(_oq), k);
+  }
   function tick(dt) {
     st.t += dt;
     flow.tick(dt);
-    for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));
+    for (const a of Object.values(actors)) a.mixer.update(dt * (a.now === 'walk' ? S.pace : S.people));
     if (armR && flow.state.raise > 0.01) { armR.quaternion.multiply(RAISE.q.setFromAxisAngle(RAISE.axis, RAISE.ang * flow.state.raise)); if (foreR) foreR.quaternion.slerp(RAISE.q.identity(), 0.7 * flow.state.raise); }
+    if (frArmR && flow.state.fraise > 0.01) { frArmR.quaternion.multiply(RAISE.q.setFromAxisAngle(RAISE.axis, RAISE.ang * flow.state.fraise)); if (frForeR) frForeR.quaternion.slerp(RAISE.q.identity(), 0.7 * flow.state.fraise); }
+    if (flow.state.grip > 0.01 && actors.kid && actors.customer) {
+      actors.kid.holder.updateMatrixWorld(true); actors.customer.holder.updateMatrixWorld(true);
+      kidUpL.getWorldPosition(_T); adUpR.getWorldPosition(_a); _T.lerp(_a, 0.5); _T.y = actors.kid.holder.position.y + 0.72;
+      const T = _T.clone(); aimArm(kidUpL, kidHandL, T, flow.state.grip); aimArm(adUpR, adHandR, T, flow.state.grip);
+    }
     // 카메라: 움직임이 가장 낮으면 미끄러지지 않고 정지 화면으로 넘어간다
     const k = S.calm ? (cam.follow ? Math.min(1, dt * 2.2) : 1) : 1 - Math.exp(-dt * 1.7 * S.pace);
     cam.pos.lerp(cam.to.pos, k); cam.look.lerp(cam.to.look, k); cam.zoom += (cam.to.zoom - cam.zoom) * k;
@@ -381,8 +414,33 @@ export async function createScene(canvas, opt = {}) {
   function panBy(dx, dy) { const w = 1 / UZ.z; UZ.cx -= dx * w; UZ.cy -= dy * w; applyZoom(); }
   // 누르기: 그 점 아래에 있는 누르는 곳들을 모아 흐름에 넘긴다
   const ray = new THREE.Raycaster();
-  function tap(nx, ny) { ray.setFromCamera(new THREE.Vector2(nx, ny), camera); return flow.tap(ray.intersectObjects(flow.hits, false).map((h) => h.object.name)); }
+  function tap(nx, ny, easy = false) { ray.setFromCamera(new THREE.Vector2(nx, ny), camera); return flow.tap(ray.intersectObjects(flow.hits, false).map((h) => h.object.name), easy); }
   function render() { composer.render(); }
+  // 장면 속 한 점이 화면의 어디인가(화면 밖 · 카메라 뒤면 null)
+  const screenOf = (v) => { const p = v.clone().project(camera); return p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1 ? null : [(p.x / 2 + 0.5) * window.innerWidth, (0.5 - p.y / 2) * window.innerHeight]; };
+  // 잘 보이는 화면 검사(틀 2장 3번): 겨냥할 것(obj)이 가운데에서 얼마나 떨어졌나(화면 너비의 비율) · 화면 높이의 몇 %인가 · 다른 것이 가리나
+  const solid = []; for (const r of [root, xr]) r.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !/glass/.test(o.material.name || '')) solid.push(o); });
+  const sray = new THREE.Raycaster();
+  function blockedAt(p, skip) { const d = p.clone().sub(camera.position), L = d.length(); sray.set(camera.position, d.normalize()); sray.far = L - 0.06; const out = []; for (const h of sray.intersectObjects(solid, false)) { let o = h.object, mine = false; while (o) { if (o === skip) mine = true; o = o.parent; } if (!mine) out.push(h.object.name); } sray.far = Infinity; return out; }
+  // 걷는 길 검사(틀 2장 4번): 그 자리에 선 사람의 둘레(여덟 방향 · 두 높이)에서 가장 가까운 물건까지의 거리. 0.6 보다 멀면 0.6
+  function clearAt(x, y) {
+    let best = 0.6; const o = new THREE.Vector3(), d = new THREE.Vector3();
+    for (const h of [0.35, 0.9]) for (let i = 0; i < 8; i++) { o.copy(B(x, y, h)); d.set(Math.cos(i * Math.PI / 4), 0, Math.sin(i * Math.PI / 4)); sray.set(o, d); sray.far = 0.6; const hit = sray.intersectObjects(solid, false)[0]; if (hit) best = Math.min(best, hit.distance); }
+    sray.far = Infinity; return +best.toFixed(3);
+  }
+  // 그 점들 가운데 화면 밖이거나 가려진 것의 수
+  const lostOf = (marks) => { camera.updateMatrixWorld(true); return marks.filter((m) => { const v = B(...m), p = v.clone().project(camera); return p.z > 1 || Math.abs(p.x) > 0.98 || Math.abs(p.y) > 0.98 || blockedAt(v, null).length > 0; }).length; };
+  function sight(obj, marks = []) {
+    camera.updateMatrixWorld(true); obj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(obj), C = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (let i = 0; i < 8; i++) { const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), blocked = new Set();
+    for (const p of [C, C.clone().add(new THREE.Vector3(0, sz.y * 0.3, 0)), C.clone().addScaledVector(right, Math.max(sz.x, sz.z) * 0.25), C.clone().addScaledVector(right, -Math.max(sz.x, sz.z) * 0.25)]) blockedAt(p, obj).forEach((n) => blocked.add(n));
+    // 같이 보여야 하는 점들(멈춤선의 두 끝): 화면 안에 있고 가리지 않아야 한다
+    const lost = marks.filter((m) => { const v = B(...m), p = v.clone().project(camera); return p.z > 1 || Math.abs(p.x) > 0.98 || Math.abs(p.y) > 0.98 || blockedAt(v, obj).length > 0; }).length;
+    return { off: +Math.abs((x0 + x1) / 4).toFixed(3), h: +((y1 - y0) / 2).toFixed(3), blocked: [...blocked], lost };
+  }
 
   setPed('red', 1);
   resize(opt.width || 1280, opt.height || 720, opt.dpr || 1);
@@ -394,7 +452,7 @@ export async function createScene(canvas, opt = {}) {
     const w = W, h = Hh; W = 0; resize(opt.width || w, opt.height || h, opt.dpr || 1); return true;
   }
   return {
-    scene, camera, renderer, tick, render, resize, applySense, lower, setPed, tap, flow, RAISE, zoomAt, panBy, get zoom() { return UZ.z; }, actors, spots: X, cam, state: st,
+    THREE, B, scene, camera, renderer, tick, render, resize, applySense, lower, setPed, tap, flow, RAISE, zoomAt, panBy, screenOf, sight, lostOf, clearAt, cars, S, get zoom() { return UZ.z; }, actors, spots: X, cam, state: st,
     get quality() { return qName; },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };
