@@ -27,7 +27,7 @@ for (const job of jobs) {
   const at = job.indexOf('@'), name = job.slice(0, at), code = job.slice(at + 1);
   let r; try { r = await page.evaluate((code) => { const S = window.__s; let v = new Function("S", code)(S); if (v instanceof HTMLCanvasElement) v = v.toDataURL("image/jpeg", 0.86); S.scene.render(); return JSON.stringify(v === undefined ? null : v); }, code); } catch (e) { r = '오류 ' + e.message.slice(0, 400); bad++; }
   if (name.endsWith('.jpg')) { const d = JSON.parse(r); await writeFile(path.join(out, name), Buffer.from(d.split(',')[1], 'base64')); console.log('적음', name); continue; }      // 코드가 dataURL 을 돌려주면 그림 파일로 적는다
-  if (name && name !== '-') await page.screenshot({ path: path.join(out, name + '.jpg'), type: 'jpeg', quality: 86, scale: 'css' });
+  if (name && name !== '-') await page.screenshot({ path: path.join(out, name + '.jpg'), type: 'jpeg', quality: 86, scale: 'css', timeout: +process.env.SHOTWAIT || 30000 });
   console.log(name, r);
 }
 if (miss.size) console.log('없는 것:', [...miss].join(' '));

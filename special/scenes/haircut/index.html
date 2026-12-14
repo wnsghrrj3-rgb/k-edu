@@ -101,6 +101,7 @@
   /* 살펴보고 정하기(수준 층 3): 그림 둘 */
   #choose { position: fixed; z-index: 4; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 16px; opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
   #choose.on { opacity: 1; pointer-events: auto; }
+  .explain #choose { bottom: calc(max(24px, env(safe-area-inset-bottom)) + 13vh); }      /* 설명 글에 가리지 않게 */
   #choose button { width: min(22vw, 210px); padding: 8px; cursor: pointer; font-size: 0; }
   #choose img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
 </style>
@@ -134,6 +135,6 @@
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
   <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.<br>화면 어디를 눌러도 지금 할 일이 한 번 나아갑니다. 오른쪽 위 둥근 손잡이를 꾹 누르면 보이는 것과 오늘 하는 것(가위만 · 가위와 기계)을 고를 수 있습니다.<br><a href="real/" style="color:inherit;font-weight:700">진짜 미용실에 갈 때 꺼내 보는 한 장 ›</a></small>
 </div></div>
-<script type="module" src="main.js?v=6"></script>
+<script type="module" src="main.js?v=7"></script>
 </body>
 </html>
