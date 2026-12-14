@@ -89,8 +89,8 @@ export function createFlow(s, opt = {}) {
     if (lv > F.level) { F.level = lv; emit('help', lv);
       if (lv >= 1) { if (w.target === 'ok') emit('okglow', true); else s.setHint(w.target); }
       if (lv === 2) { if (w.stand) s.setFeet([[kid.x, kid.y], ...route([kid.x, kid.y], w.stand)]); if (opt.say && NUDGE[w.target]) opt.say(NUDGE[w.target]); }
-      if (lv === 3 && F.palBusy) { point.on = true; point.t = 0; const h = s.HIT[w.target], p = h ? h.position : kid.head, c = guard.chest.clone(); s.lookAt(guard, p); s.reach(guard, 'R', c.add(p.clone().sub(c).setLength(0.48)), 0.4); }
-      if (lv === 3 && !F.palBusy) { ghost.on = true; ghost.t = 0; ghost.phase = 0; const f = s.fwdOf(kid), r = s.rightOf(kid); s.place(pal, kid.x - r.x * 0.5 - 0 * f.x, kid.y + r.z * 0.5, kid.yaw); s.setShown(pal, true); s.setOpacity(pal, 0.02);
+      if (lv === 3 && (F.palBusy || w.target === 'ok')) { point.on = true; point.t = 0; const h = s.HIT[w.target], p = h ? h.position : kid.head, c = guard.chest.clone(); s.lookAt(guard, p); s.reach(guard, 'R', c.add(p.clone().sub(c).setLength(0.48)), 0.4); }
+      if (lv === 3 && !F.palBusy && w.target !== 'ok') { ghost.on = true; ghost.t = 0; ghost.phase = 0; const f = s.fwdOf(kid), r = s.rightOf(kid); s.place(pal, kid.x - r.x * 0.5 - 0 * f.x, kid.y + r.z * 0.5, kid.yaw); s.setShown(pal, true); s.setOpacity(pal, 0.02);
         if (w.stand) go(pal, [w.stand[0] + 0.12, w.stand[1] - 0.1], w.face ?? null, () => { ghost.phase = 1; ghost.t = 0; }); else { ghost.phase = 1; } } }
     if (point.on) { point.t += dt; if (point.t > 2.8) { pointOff(); F.idle = W * 2.2 + hold; F.level = 2; } }
     if (ghost.on) { ghost.t += dt; if (ghost.phase === 0) s.setOpacity(pal, Math.min(0.6, pal.opacity + dt * 1.2));

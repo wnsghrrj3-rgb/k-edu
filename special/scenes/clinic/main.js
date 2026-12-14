@@ -1,7 +1,7 @@
 // 병원에서 진찰 받기: 화면 위에 얹는 것(순서 띠 · 쉬기 · 어른 손잡이 · 「이제 해도 돼요」 · 「잠깐만요」 · 띠 · 끝 화면 · 설명)과 기록.
 // 장면은 scene.js, 차례는 flow.js, 말과 글의 표는 guide_data.js
 import { createScene } from './scene.js?v=5';
-import { createFlow, STEP_NAME, TODAY, TODAY_NAME } from './flow.js?v=5';
+import { createFlow, STEP_NAME, TODAY, TODAY_NAME } from './flow.js?v=6';
 import { MOVED } from './route.js?v=5';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
