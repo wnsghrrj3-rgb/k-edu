@@ -1,7 +1,7 @@
 // 규칙으로 만드는 문장. 바깥 서비스를 부르지 않는다. 같은 기록이면 늘 같은 글이 나온다.
 // 들어오는 것: 가장 최근 한 판의 여덟 줄(run.steps)과, 있으면 그 앞 한 판. 내놓는 것: 선생님이 보는 요약 · 한마디, 가정으로 가는 한 줄 · 집에서 해 볼 것.
 // 가정으로 가는 글에는 못한 것 · 오래 걸린 것 · 도움의 이름을 넣지 않는다.
-import { GARDEN_STEP, STEPS, CLINIC_STEP } from './steps.js?v=2';
+import { GARDEN_STEP, STEPS, CLINIC_STEP, CROSSING_STEP } from './steps.js?v=3';
 
 let NAME = '우유';                                              // 지금 글을 짓는 판의 살 것(단계 이름의 「우유」를 이것으로 바꿔 읽는다)
 const q = (n) => `「${STEPS[n - 1].replace('우유', NAME)}」`;
@@ -143,3 +143,23 @@ export function clinicWord(run) { let h = null; for (const x of steps(run)) if (
 export function clinicLine(run) { const t = cTools(run); return `오늘 병원에서 진찰 받기를 연습했어요. ${t.length === 1 ? '청진기를 먼저 만져 봤어요.' : `${eul(join(t))} 먼저 만나 봤어요.`}`; }
 const C_TRY = { steth: '병원에 가기 전날 「내일은 숨소리 듣고 끝이야」 하고 차례를 말해 주세요.', two: '병원에 가기 전날 「내일은 숨소리 듣고, 『아』 하고 끝이야」 하고 차례를 말해 주세요.', all: '병원에 가기 전날 「내일은 숨소리 듣고, 『아』 하고, 귀에 삑 하고 끝이야」 하고 차례를 말해 주세요.' };
 export function clinicTry(run) { return C_TRY[run.today] || C_TRY.all; }
+
+// ── 횡단보도 건너기(scene 'crossing'): 숫자 · 점수 없이, 무엇을 혼자 했는지만 적는다. 가정으로 가는 글에는 도움의 이름도, 잘 안 된 것도 쓰지 않는다
+const xq = (id) => CROSSING_STEP[id] || id;
+const xAlone = (run) => steps(run).filter((x) => x.help === 0 && x.id !== 'wait').map((x) => x.id);
+// 선생님 화면의 한 줄: 「길 건너기: 왼쪽과 오른쪽 보기를 혼자 했어요.」
+export function crossingSummary(run) {
+  const a = xAlone(run), all = steps(run).filter((x) => x.id !== 'wait').length;
+  if (a.length === all) return '길 건너기: 처음부터 끝까지 혼자 했어요.';
+  if (!a.length) return '길 건너기: 도움을 받아 끝까지 했어요.';
+  if (a.includes('left') && a.includes('right')) return '길 건너기: 왼쪽과 오른쪽 보기를 혼자 했어요.';
+  return `길 건너기: ${eul(join(a.slice(0, 3).map(xq)))} 혼자 했어요.`;
+}
+export function crossingCompare(run, prev) {
+  if (!prev) return null; const was = Object.fromEntries(steps(prev).map((x) => [x.id, x.help]));
+  const up = steps(run).filter((x) => x.id in was && x.help < was[x.id]).map((x) => xq(x.id));
+  return up.length ? `지난번보다 ${eul(join(up.slice(0, 2)))} 더 스스로 했어요.` : null;
+}
+export function crossingWord(run) { const h = gardenHardest(run); return h ? `내일은 「${xq(h.id)}」에서 조금 기다려 주세요. 가만히 있으면 화면이 먼저 도와줘요.` : '내일은 옆에서 지켜보기만 해 주세요.'; }
+export function crossingLine() { return '오늘 횡단보도 건너기를 연습했어요. 초록 불을 기다렸다가 건넜어요.'; }
+export function crossingTry() { return '길을 건널 때 『초록 불이야. 차가 섰나 볼까?』 하고 같이 말해 주세요.'; }

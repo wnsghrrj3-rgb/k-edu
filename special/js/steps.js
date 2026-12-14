@@ -9,3 +9,6 @@ export const GARDEN_HELP = ['혼자', '할 곳을 밝혀 줌', '발자국과 짧
 // 병원에서 진찰 받기: 단계의 이름. 그림은 scenes/clinic/img/step_<id>.jpg
 export const CLINIC_STEP = { checkin: '접수하기', wait: '기다리기', enter: '들어가기', sit: '앉아서 인사', steth: '숨소리 듣기', light: '입 벌리기', thermo: '열 재기', bye: '인사하고 나오기' };
 export const CLINIC_HELP = ['혼자', '누를 곳을 밝혀 줌', '발자국과 짧은 말', '본보기를 보여 줌'];
+// 횡단보도 건너기: 단계의 이름. 그림은 scenes/crossing/img/step_1~8.jpg
+export const CROSSING_STEP = { stop: '멈추기', signal: '신호등 보기', wait: '기다리기', green: '초록 불 보기', left: '왼쪽 보기', right: '오른쪽 보기', cross: '건너기', arrive: '인도로 올라서기' };
+export const CROSSING_HELP = ['혼자', '할 곳을 밝혀 줌', '발자국과 짧은 말', '친구가 먼저 보여 줌'];

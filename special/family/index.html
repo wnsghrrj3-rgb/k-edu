@@ -77,14 +77,14 @@
 <script type="module">
 // 예시 아이 「별이」의 소식 한 장. 선생님 화면에서 「가정에 보내기」를 누르면 그 한 줄이 이 자리에 온다(시연 기억: 이 창이 열려 있는 동안만, 서버로 가지 않는다).
 // 보낸 것이 없으면 예시 글이 보인다. 화면에 학교 이름, 아이의 실명, 점수, 단계 번호를 쓰지 않는다. 한 줄은 두 문장을 넘지 않는다.
-import { demo } from '../js/demo.js?v=1';
+import { demo } from '../js/demo.js?v=5';
 const NEWS = { line: '오늘 편의점에서 우유 사기를 연습했어요. 줄 서서 기다리기를 처음으로 혼자 해냈어요.', tryit: '줄을 설 때 「앞사람이 끝나면 우리 차례야」라고 미리 말해 주세요.' };
 const $ = (id) => document.getElementById(id);
 const d = new Date(); $('date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일`;
 const framed = window.top !== window;   // 따라 해 보기의 틀 안
 function draw() {
   const sent = demo.get().sent;
-  { const learn = !!sent && sent.pic === 'learn', gd = !!sent && sent.pic === 'garden', cl = !!sent && sent.pic === 'clinic', g = demo.get().garden, pic = $('pic'); pic.src = cl ? '../scenes/clinic/img/goal.jpg' : gd ? `../scenes/garden/img/poster_s${Math.max(0, Math.min(5, ((g && g.day) || 1) - 1))}.jpg` : learn ? '../img/door_learn.jpg' : '../img/family_today.jpg'; pic.alt = cl ? '진찰실에서 의사 선생님이 청진기를 보여 주고 있다' : gd ? '학교 텃밭의 나무 틀 화단' : learn ? '책상 위의 바구니와 우유 팩 셋' : '가게 계산대 앞에 줄을 서 있는 별이'; }
+  { const learn = !!sent && sent.pic === 'learn', gd = !!sent && sent.pic === 'garden', cl = !!sent && sent.pic === 'clinic', cr = !!sent && sent.pic === 'crossing', g = demo.get().garden, pic = $('pic'); pic.src = cr ? '../scenes/crossing/img/goal.jpg' : cl ? '../scenes/clinic/img/goal.jpg' : gd ? `../scenes/garden/img/poster_s${Math.max(0, Math.min(5, ((g && g.day) || 1) - 1))}.jpg` : learn ? '../img/door_learn.jpg' : '../img/family_today.jpg'; pic.alt = cr ? '횡단보도 앞에 어른과 손을 잡고 선 아이' : cl ? '진찰실에서 의사 선생님이 청진기를 보여 주고 있다' : gd ? '학교 텃밭의 나무 틀 화단' : learn ? '책상 위의 바구니와 우유 팩 셋' : '가게 계산대 앞에 줄을 서 있는 별이'; }
   $('line').textContent = sent ? sent.line : NEWS.line; $('try').textContent = sent && sent.tryit ? sent.tryit : NEWS.tryit;
   $('new').hidden = !sent; $('hint').hidden = !!sent || !framed;
 }

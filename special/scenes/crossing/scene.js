@@ -13,7 +13,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { makeTextures } from '../store/textures.js';
-import { createFlow } from './flow.js?v=4';
+import { createFlow } from './flow.js?v=5';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -336,6 +336,8 @@ export async function createScene(canvas, opt = {}) {
   });
   { const r0 = dof.render.bind(dof); dof.render = (...a) => { dof.uniforms.tDepth.value = sceneBuffer ? sceneBuffer.depthTexture : null; return r0(...a); }; }
   composer.addPass(dof); composer.addPass(gtao);
+  // 그늘 계산은 떠 있는 점(눈길 점)을 네모로 알아 검게 칠한다: 그 계산 동안만 숨긴다
+  { const r0 = gtao.render.bind(gtao); gtao.render = (...a) => { const gl = (flow && flow.noAO) || [], was = gl.map((m) => m.visible); gl.forEach((m) => { m.visible = false; }); r0(...a); gl.forEach((m, i) => { m.visible = was[i]; }); }; }
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.5, 1.1); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({

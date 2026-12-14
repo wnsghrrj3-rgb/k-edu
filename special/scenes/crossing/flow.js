@@ -56,7 +56,8 @@ export function createFlow(c, opt = {}) {
   const [fx, fy] = X.feet, mid = (R.y0 + R.y1) / 2, rw = R.y1 - R.y0;
   const EYE = [fx, R.y0 + 0.15, 1.6];
   const VIEW = {
-    ga: { pos: X.cam_ga, look: X.cam_ga_look }, na: { pos: X.cam_na, look: X.cam_na_look },
+    ga: { pos: [5.2, -15.0, 2.7], look: [1.8, -11.4, 0.6] },      // 처음: 아이와 어른의 뒤 오른쪽 위에서. 노란 줄까지 가는 길(발자국)이 사람에 가리지 않는다
+    na: { pos: X.cam_na, look: X.cam_na_look },
     signal: { pos: X.cam_na, look: [SIG[0] + 0.1, SIG[1], 2.68], zoom: 0.26 },
     left: { pos: EYE, look: [LN.near.stop - 2.0, LN.near.y + 0.3, 0.7] }, right: { pos: EYE, look: [LN.far.stop + 2.2, LN.far.y - 0.3, 0.7] },
     ba: { pos: [3.3, -1.55, 1.7], look: [-0.5, -4.7, 0.88] },      // 끝: 건너편 인도 안쪽에서, 건너온 아이와 어른을 앞에서 본다(뒤로 지나온 길이 보인다)
@@ -80,14 +81,14 @@ export function createFlow(c, opt = {}) {
   let stopShow = 0, pulse = { name: '', k: 0 };
 
   // ── 도움 셋째 단계의 표시: 걷는 단계는 바닥의 발자국, 보는 단계는 눈길을 잇는 점
-  const footTex = (() => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 96; const g = cv.getContext('2d'); g.fillStyle = 'rgba(255,214,110,0.96)'; g.beginPath(); g.ellipse(32, 36, 17, 27, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(32, 78, 12, 13, 0, 0, 7); g.fill(); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const footTex = (() => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 96; const g = cv.getContext('2d'); for (const [c, d] of [['rgba(255,255,255,0.95)', 3.5], ['rgba(255,196,70,1)', 0]]) { g.fillStyle = c; g.beginPath(); g.ellipse(32, 36, 17 + d, 27 + d, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(32, 78, 12 + d, 13 + d, 0, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const dotTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.arc(32, 32, 30, 0, 7); g.fill(); g.fillStyle = 'rgba(255,205,90,1)'; g.beginPath(); g.arc(32, 32, 23, 0, 7); g.fill(); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const feet = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.18), new THREE.MeshBasicMaterial({ map: footTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.visible = false; m.renderOrder = 8; scene.add(m); return m; });
+  const feet = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.3), new THREE.MeshBasicMaterial({ map: footTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.visible = false; m.renderOrder = 8; scene.add(m); return m; });
   const dots = Array.from({ length: 7 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false })); m.visible = false; m.renderOrder = 9; scene.add(m); return m; });
   const MK = { want: 0, k: 0 };
   function footsTo(x0, y0, x1, y1) {
-    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), n = Math.min(feet.length, Math.max(1, Math.floor(L / 0.34))), a = Math.atan2(-dx, dy);
-    feet.forEach((m, i) => { m.visible = i < n; if (i >= n) return; const t = (i + 1) * 0.34, s = i % 2 ? 0.075 : -0.075, x = x0 + dx / L * t + (dy / L) * s, y = y0 + dy / L * t - (dx / L) * s; m.position.copy(B(x, y, zOf(y) + 0.02)); m.rotation.set(-Math.PI / 2, 0, a); });
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), n = Math.min(feet.length, Math.max(1, Math.floor(L / 0.44))), a = Math.atan2(-dx, dy);
+    feet.forEach((m, i) => { m.visible = i < n; if (i >= n) return; const t = (i + 1) * 0.44, s = i % 2 ? 0.11 : -0.11, x = x0 + dx / L * t + (dy / L) * s, y = y0 + dy / L * t - (dx / L) * s; m.position.copy(B(x, y, zOf(y) + 0.02)); m.rotation.set(-Math.PI / 2, 0, a); });
     dots.forEach((m) => { m.visible = false; }); MK.want = 1;
   }
   function dotsTo(p0, p1) {
@@ -226,7 +227,9 @@ export function createFlow(c, opt = {}) {
   }
   stepAlong(kid, actors.kid, 0); moveAdult(0); ad.yaw = kid.yaw;
   view('ga'); cam.pos.copy(cam.to.pos); cam.look.copy(cam.to.look);
-  return { tick, tap, act, choose, hits, kid, ad, fr, fleet, state: F, on: (f) => subs.push(f), roadClear, stoppedCar, carNoise, nearestCar, nearLaneCar, LN, AIM,
+  return { tick, tap, act, choose, hits, kid, ad, fr, fleet, state: F, on: (f) => subs.push(f), roadClear, stoppedCar, carNoise, nearestCar, nearLaneCar, LN, AIM, noAO: dots,
+    // 확인용: 지금 눌러야 할 곳 안의 한 점(왼쪽 · 오른쪽은 처음 화면에 보이는 횡단보도 바로 옆 찻길)
+    tapNow: () => { const t = TARGET[F.step]; return t === 'left' ? [XW.x0 - 1.3, LN.near.y, RZ + 0.05] : t === 'right' ? [XW.x1 + 1.3, LN.far.y, RZ + 0.05] : AIM[t] || null; },
     point(name) { pulse = { name, k: 1 }; }, hold(on = true) { F.gripWant = on; }, view,
     // 물어보기 「차가 와요?」: 그쪽을 본다(그 단계의 일을 한 것이 된다)
     lookNow() { return act(TARGET[F.step]); } };

@@ -34,7 +34,7 @@
   #end button:focus-visible, #choose button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
   #realline { position: fixed; z-index: 4; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100vw - 2 * (max(10vh, 60px) + 30px)); box-sizing: border-box; padding: 10px 18px; border-radius: 16px; background: rgba(255, 255, 255, 0.9); box-shadow: 0 6px 20px rgba(31, 42, 48, 0.18); font-size: clamp(14px, 2.2vh, 18px); line-height: 1.45; text-align: center; word-break: keep-all; opacity: 0; pointer-events: none; transition: opacity 1.2s ease; }
   #realline.on { opacity: 1; pointer-events: auto; }
-  #realline a { color: inherit; font-weight: 700; white-space: nowrap; }
+  #realline a { color: inherit; font-weight: 700; white-space: nowrap; } body.child #realline a { display: none; }
   /* 살펴보고 정하기(수준 층 3): 초록 불이 깜빡일 때 그림 둘 */
   #choose { position: fixed; z-index: 4; left: 50%; bottom: calc(max(24px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 14px); transform: translateX(-50%); display: flex; gap: 16px; opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
   #choose.on { opacity: 1; pointer-events: auto; }
@@ -91,9 +91,9 @@
 <button id="restveil" type="button" aria-label="쉬는 자리. 아무 곳이나 누르면 길로 돌아갑니다" tabindex="-1"></button>
 <div id="restcard"><img src="../../cards/img/rest.jpg" alt=""></div>
 <div id="zoom" class="glass"><button id="zo" type="button" aria-label="작게 보기">－</button><span id="zv" aria-live="polite">1배</span><button id="zi" type="button" aria-label="크게 보기">＋</button><button id="z0" type="button" aria-label="원래 크기로">원래</button><button id="capt" type="button" aria-pressed="false" aria-label="설명을 한 줄로 줄이기">설명 줄이기</button><button id="help" type="button" aria-label="소개 다시 보기">도움말</button></div>
-<button id="scared" type="button" aria-label="무서워요"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#ffe7a8" stroke="#c9a14a" stroke-width="1.5"/><circle cx="13.5" cy="17" r="2.2" fill="#3b4a52"/><circle cx="26.5" cy="17" r="2.2" fill="#3b4a52"/><path d="M9.5 11.5l6 2M30.5 11.5l-6 2" stroke="#3b4a52" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M13 28q3.5-3 7 0t7 0" stroke="#3b4a52" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span>무서워요</span></button>
+<button id="scared" type="button" aria-label="무서워요"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#ffe7a8" stroke="#c9a14a" stroke-width="1.5"/><circle cx="13.5" cy="17" r="2.2" fill="#3b4a52"/><circle cx="26.5" cy="17" r="2.2" fill="#3b4a52"/><path d="M9.5 13.6l6-2.2M30.5 13.6l-6-2.2" stroke="#3b4a52" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M13 28q3.5-3 7 0t7 0" stroke="#3b4a52" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span>무서워요</span></button>
 <div id="choose" role="group" aria-label="초록 불이 깜빡여요. 건널까요, 기다릴까요"></div>
-<div id="realline" role="note">진짜 길은 화면과 다릅니다. 반드시 어른이 손을 잡고 같이 건너요.</div>
+<div id="realline" role="note">진짜 길은 화면과 다릅니다. 반드시 어른이 손을 잡고 같이 건너요. <a href="real/">진짜 길로 ›</a></div>
 <div id="end" hidden></div>
 <div id="cap" class="glass" hidden aria-live="polite"><p><b>지금 하는 일</b><span><span class="n" data-k="n"></span><span data-k="do"></span></span></p><p><b>이렇게 만든 이유</b><span data-k="why"></span></p></div>
 <div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
@@ -104,8 +104,8 @@
   <h2>아이가 하는 일</h2>
   <ol class="do"><li>노란 줄 앞에 멈춰 서서 신호등을 보고, 빨간 불 동안 기다립니다.</li><li>초록 불이 켜지면 왼쪽과 오른쪽을 보고 차가 섰는지 살핍니다.</li><li>손을 들고 흰 줄 위로 건너 건너편 인도에 올라섭니다.</li></ol>
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
-  <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.<br>화면 어디를 눌러도 지금 할 일이 한 번 나아갑니다. 빨간 불에는 어떻게 눌러도 건너지 않습니다. 오른쪽 위의 동그란 손잡이를 꾹 누르면 보이는 것 · 크게 보기 · 나가기가 열립니다.</small>
+  <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.<br>화면 어디를 눌러도 지금 할 일이 한 번 나아갑니다. 빨간 불에는 어떻게 눌러도 건너지 않습니다. 오른쪽 위의 동그란 손잡이를 꾹 누르면 보이는 것 · 크게 보기 · 수준 층 · 나가기가 열립니다. <a href="real/">진짜 길에 나갈 때 보는 한 장 ›</a></small>
 </div></div>
-<script type="module" src="main.js?v=5"></script>
+<script type="module" src="main.js?v=7"></script>
 </body>
 </html>

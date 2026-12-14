@@ -1,6 +1,6 @@
 // 횡단보도 건너기: 화면 위에 얹는 것(쉬기 · 어른 손잡이 · 끝 화면 · 설명 · 살펴보고 정하기)과 기록. 장면은 scene.js, 단계는 flow.js
 // 틀은 handoff special/특별한수업_장면_틀_v1.md, 이 장면만의 것은 특별한수업_장면_횡단보도_마무리_설계_v1.md
-import { createScene } from './scene.js?v=4';
+import { createScene } from './scene.js?v=5';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=4';
@@ -29,7 +29,7 @@ s.applySense(sense.get()); sense.on((v) => s.applySense(v));
 window.addEventListener('resize', () => s.setSize(...size()));
 const flow = s.flow, F = flow.state, V3 = s.THREE.Vector3;
 
-let REC = [], saved = false, rests = 0, scared = false, intro = false, resting = false, goalDue = true, asking = [];
+let warm = 0, REC = [], saved = false, rests = 0, scared = false, intro = false, resting = false, goalDue = true, asking = [];
 let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '';
 for (let n = 1; n <= 8; n++) REC[n] = { id: STEP_ID[n], help: 0, ms: 0, idle: 0 };
 
@@ -109,7 +109,7 @@ function caption() {
 { const b = $('capt'); let min = window.innerHeight < 480; const put = () => { cap.classList.toggle('min', min); b.textContent = min ? '설명 모두' : '설명 줄이기'; b.setAttribute('aria-pressed', String(min)); }; b.onclick = () => { min = !min; put(); }; put(); }
 
 // ── 기록 한 줄: 단계마다 그 단계에서 실제로 나온 가장 높은 도움 · 물어봤는지 · 걸린 시간, 그리고 쉬기
-const SAVE = false;      // 선생님 · 가정 화면이 이 장면의 기록을 읽게 된 뒤(관문 3)에 켠다
+const SAVE = true;       // 선생님 · 가정 화면이 이 장면의 기록(scene 'crossing')을 읽는다
 const recTick = (dt) => { const r = REC[F.step]; if (!r || intro || F.done) return; r.ms += dt * 1000; r.help = Math.max(r.help, F.level || 0); if (!F.busy && F.idle > 0.5) r.idle += dt * 1000; };
 const saveRun = () => { if (saved || shot || !SAVE) return; saved = true;
   demo.addRun({ scene: 'crossing', where: q.get('with') === 'family' ? 'home' : 'school', level, steps: REC.slice(1).map((r, i) => ({ n: i + 1, id: r.id, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests, red: F.pressedOnRed, ...(F.chose ? { chose: F.chose } : {}), ...(scared ? { scared: true } : {}), guide: guide.label(), card: guide.state.card }); };
@@ -166,7 +166,8 @@ const tapAt = (x, y) => { if (intro || resting || F.choose === 'ask' || asking.l
 // ── 틀마다
 const guideTick = (dt) => {
   if (asking.length) { F.idle = 0; asking[0][0] -= dt; while (asking.length && asking[0][0] <= 0) { const [, fn] = asking.shift(); fn(); if (asking.length && asking[0][0] <= 0) break; } }
-  if (goalDue && !intro) { goalDue = false; guide.goal({ big: true }); }
+  if (goalDue && !intro && (shot || warm > 2)) { goalDue = false;      // 3D 의 첫 그림이 나온 뒤에 띄운다(그리기 준비가 길면 카드가 그 사이에 지나가 버린다)
+    guide.goal({ big: true }); }
   if (!intro) guide.step(F.done ? null : F.choose === 'ask' ? 'choose' : F.step);
   holdSec = guide.tick(dt, { stuck: (F.stuck || (F.step === 3 && REC[3].ms > 2500)) && !intro,      // 기다리는 단계에서는 조금 있으면 물어보기가 뜬다
     busy: F.busy || intro || F.done || F.choose === 'ask' || asking.length > 0 || guide.cardOpen });
@@ -177,10 +178,11 @@ const guideTick = (dt) => {
   sfx.hum(!muted() && !resting && s.S.sound >= 1 && s.S.motion >= 1 ? flow.carNoise() : 0);
 };
 const hold = () => { if (guide.cardOpen || asking.length) F.idle = 0; };
-const step = (dt) => { if (intro) return; hold(); s.tick(dt); recTick(dt); guideTick(dt); };
+const step = (dt) => { if (intro || (!shot && warm < 1)) return; hold(); s.tick(dt); recTick(dt); guideTick(dt); };
 // 확인용: 지금 어디인가
 window.__cx = () => ({ step: F.step, busy: F.busy, ped: F.ped, left: +F.left.toFixed(2), phase: F.phase, level: F.level, done: F.done, choose: F.choose, chose: F.chose, red: F.pressedOnRed, grip: +F.grip.toFixed(2), t: +F.t.toFixed(1),
-  kid: [+flow.kid.x.toFixed(2), +flow.kid.y.toFixed(2)], ad: [+flow.ad.x.toFixed(2), +flow.ad.y.toFixed(2)], car: +flow.nearestCar().toFixed(1), nearLane: +flow.nearLaneCar().toFixed(1), live: document.body.classList.contains('live'), view: F.view });
+  kid: [+flow.kid.x.toFixed(2), +flow.kid.y.toFixed(2)], ad: [+flow.ad.x.toFixed(2), +flow.ad.y.toFixed(2)], car: +flow.nearestCar().toFixed(1), nearLane: +flow.nearLaneCar().toFixed(1), live: document.body.classList.contains('live'), view: F.view, asking: asking.length,
+  aim: (() => { const a = flow.tapNow(); if (!a) return null; const p = s.screenOf(s.B(a[0], a[1], a[2])); return p ? [Math.round(p[0]), Math.round(p[1])] : null; })() });
 
 document.body.classList.add('on');
 if (shot) {
@@ -189,8 +191,8 @@ if (shot) {
 } else {
   let last = performance.now(), slow = 0, frames = 0, acc = 0, first = true;
   (function loop(now) {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (!resting) step(dt); s.render();
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;      // 오래 멈췄다 온 첫 틀은 시각이 거꾸로일 수 있다: 시간을 뒤로 돌리지 않는다
+    if (!resting) step(dt); s.render(); warm++;
     if (first) { first = false; document.body.classList.add('live'); }
     // 끊기면 그리는 수준을 한 단계 내린다(형태 · 재질 · 빛은 그대로)
     frames++; acc += dt; if (acc > 2.5) { const fps = frames / acc; frames = 0; acc = 0; slow = fps < 26 ? slow + 1 : 0; if (slow >= 2) { s.lower(); slow = 0; } }
