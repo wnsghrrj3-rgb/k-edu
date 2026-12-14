@@ -25,7 +25,7 @@ const want = (k) => !opt.only || opt.only === k;
 // ── 수준 층 둘째: 곳을 찾아 누른다. 어른은 손을 잡지 않고 한 걸음 뒤에
 if (want('l2')) {
   const page = await tab(), cx = () => page.evaluate(() => window.__cx()), sleep = (ms) => page.waitForTimeout(ms), snap = (n) => page.screenshot({ path: path.join(out, `${tag}_${n}.jpg`), type: 'jpeg', quality: 85 });
-  await page.goto(`${SP}/scenes/crossing/?mode=child&level=2&mute=1&card=off`, { waitUntil: 'commit' }); await live(page); await sleep(800);
+  await page.goto(`${SP}/scenes/crossing/?mode=child&level=2&mute=1&card=off`, { waitUntil: 'commit' }); await live(page); for (let i = 0; i < 60 && !((await cx()).t > 0.3); i++) await sleep(200);      // 그리기가 고르게 돌아 장면이 흐르기 시작한 뒤에
   let c = await cx(); const back = Math.hypot(c.ad[0] - c.kid[0], c.ad[1] - c.kid[1]);
   // 다른 곳(하늘)을 누르면 나아가지 않고 누를 곳이 밝아질 뿐
   await page.mouse.click(w * 0.5, h * 0.06); await sleep(700); c = await cx(); say(c.step === 1 && !c.busy && c.level >= 1, `다른 곳을 누르면 그대로 있고 누를 곳이 밝아진다(단계 ${c.step} · 도움 ${c.level})`); await snap('l2_other');
