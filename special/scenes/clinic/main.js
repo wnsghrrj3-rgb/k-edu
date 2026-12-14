@@ -9,7 +9,7 @@ import { demo } from '../../js/demo.js?v=4';
 import { createGuide } from '../../js/guide.js?v=3';
 import { guideOf, CHOOSE } from './guide_data.js?v=1';
 
-const GATE0 = 1;      // 올린 관문. 1 진찰실 한 장 · 2 화면 넷과 걷기 · 3 여덟 단계와 얹는 것 · 4 도구 만나 보기 · 5 말과 글 · 잇기
+const GATE0 = 2;      // 올린 관문. 1 진찰실 한 장 · 2 화면 넷과 걷기 · 3 여덟 단계와 얹는 것 · 4 도구 만나 보기 · 5 말과 글 · 잇기
 const q = new URLSearchParams(location.search), shot = q.has('shot'), GATE = shot && q.get('gate') ? +q.get('gate') : GATE0, canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
 if (shot) canvas.style.transition = 'none';
 // 연출 설정: 따로 정하지 않으면 「느린 이동」으로 연다. ?sense=low 면 정지 화면 넘김
@@ -34,7 +34,7 @@ const flow = createFlow(s, { level, do: todayKey, moved: MOVED, wait: +q.get('wa
   fx: (n) => { if (!muted() && sense.get().sound >= 1) sound.fx(n); }, say: (t) => { if (guide) guide.talk(t, 'guide'); },
   bubble: (who, text) => (guide ? guide.bubble({ text, who: who === 'kid' ? 'kid' : 'adult', at: headOf(who), mark: who === 'kid' ? '…' : '!' }) : 1.2), asked: (k) => !!guide && guide.asked(k) });
 const F = flow.state;
-window.__cl = () => ({ step: F.step, id: F.id, busy: F.busy, done: F.done, level: F.level, wait: flow.target(), band: +F.band.toFixed(2), bandOn: F.bandOn, paused: F.paused, live: document.body.classList.contains('live'), view: s.cam.name });
+window.__cl = () => ({ step: F.step, id: F.id, busy: F.busy, done: F.done, level: F.level, wait: flow.target(), band: +F.band.toFixed(2), bandOn: F.bandOn, paused: F.paused, live: document.body.classList.contains('live'), view: s.cam.name, at: (() => { const t = flow.target(), h = t && s.HIT[t]; return h ? px(h.position) : null; })(), okOn: okbtn.classList.contains('on'), stopOn: stop.classList.contains('on'), end: end.classList.contains('on'), intro, card: !!(guide && guide.cardOpen), choosing, resting, shelf, gate: GATE });
 
 flow.start(still ? 'exam' : 'run');
 for (let i = 0; i < 3; i++) { flow.tick(0.02); s.tick(0.02); }
@@ -85,7 +85,7 @@ function showEnd() {
   end.textContent = '';
   const btn = (label, src, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'glass'; b.setAttribute('aria-label', label); const im = new Image(); im.src = src; im.alt = ''; b.append(im, label); b.onclick = fn; end.append(b); };
   btn('한 번 더', 'img/step_checkin.jpg', again); btn('돌아가기', '../../cards/img/study.jpg', goBack);
-  end.hidden = false; $('real').hidden = false; requestAnimationFrame(() => { end.classList.add('on'); $('real').classList.add('on'); }); caption('end'); if (guide) guide.hide(true);
+  end.hidden = false; $('real').hidden = GATE < 5; requestAnimationFrame(() => { end.classList.add('on'); $('real').classList.add('on'); }); caption('end'); if (guide) guide.hide(true);
 }
 
 // ── 할 일 카드 · 글씨 · 말소리 · 물어보기(js/guide.js)
@@ -131,13 +131,13 @@ function askChoose() {
 flow.on((ev, a) => {
   if (ev === 'step') { markStrip(); caption(F.done ? 'end' : F.id); }
   if (ev === 'steps') { REC = F.steps.map((id) => REC.find((r) => r.id === id) || { id, help: 0, ms: 0, idle: 0 }); buildStrip(); }
-  if (ev === 'ok') { if (a) { okbtn.querySelector('img').src = `img/tool_${a}.jpg`; paintWords(); } okbtn.classList.toggle('on', !!a && GATE >= 4); okbtn.classList.remove('glow'); }
+  if (ev === 'ok') { if (a) { okbtn.querySelector('img').src = `img/tool_${a}.jpg`; paintWords(); } okbtn.classList.toggle('on', !!a && GATE >= 4); okbtn.classList.remove('glow'); if (a && GATE < 4) setTimeout(() => flow.ok(), 900); }
   if (ev === 'okglow') okbtn.classList.toggle('glow', !!a);
   if (ev === 'band') { if (a) band.querySelector('img').src = `img/tool_${F.bandTool}.jpg`; band.hidden = false; band.classList.toggle('on', !!a && GATE >= 4); stop.classList.toggle('on', !!a && GATE >= 4); paintWords(); }
   if (ev === 'bandpoke') { band.classList.add('poke'); setTimeout(() => band.classList.remove('poke'), 900); }
   if (ev === 'pause') { band.classList.toggle('paused', !!a); paintWords(); }
   if (ev === 'choose' && a) askChoose();
-  if (ev === 'end') { markStrip(); saveRun(); if (GATE >= 3) showEnd(); }
+  if (ev === 'end') { markStrip(); saveRun(); showEnd(); }
 });
 
 if (!still && GATE >= 3) {
