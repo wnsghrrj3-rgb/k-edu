@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>케이에듀 어린이 · 목소리 고르기</title>
+<link rel="stylesheet" href="../../voice/pick.css?v=1">
+</head>
+<body>
+<main>
+  <h1>어린이 목소리 고르기</h1>
+  <p class="lead">만드는 사람이 보는 화면입니다. 역할마다 들어 보고 하나씩 고르면, 아래에 한 줄이 나옵니다. 그 한 줄을 알려 주면 그 목소리로 말 모두를 다시 만듭니다.</p>
+  <p class="links">한글 낱자 소리는 하나씩 따로 통과시킵니다 → <a href="letters/">글자 소리 확인판</a></p>
+  <div id="roles"></div>
+  <p class="note">처음 값으로 말 모두를 이미 만들어 쓰고 있습니다(「지금 쓰는 것」 표시). 안내 = 단짝과 차시의 한국어 말 · 글자 = 한글 낱자 소리 · 영어 = 영어 낱말과 말. 소리는 구글 클라우드 음성(Chirp 3 HD)으로 만듭니다. 이름표는 목소리 글자 + 빠르기 번호(1 느리게 · 2 보통 · 3 빠르게)입니다.</p>
+</main>
+<div class="bar" aria-live="polite"><div><b id="pick"></b><span id="pick-how"></span></div></div>
+<script type="module">
+import { picker } from '../../voice/pick.js?v=1';
+picker({ names: { guide: '안내', letter: '글자', en: '영어' }, order: ['guide', 'letter', 'en'] });
+</script>
+</body>
+</html>

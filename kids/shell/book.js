@@ -13,7 +13,7 @@ import { applySettings } from './settings.js';
 import { load, save } from './state.js';
 
 installDefs(); noMenus(); rotateGuard(svg(rotate(), 120, 120));
-const D = await loadData(); await voice.init();
+const D = await loadData(); await voice.init(); voice.preload('book', 'shell');
 const state = load(); applySettings(state); if (!state.buddy) go('../');
 document.body.classList.add('book');
 let opened = !!(navigator.userActivation && navigator.userActivation.hasBeenActive);

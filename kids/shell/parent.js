@@ -5,7 +5,7 @@ import { el, loadData, today, go } from './kit.js';
 import * as voice from './voice_pick.js';
 import { load, save, kept, keep, reset } from './state.js';
 import { applySettings } from './settings.js';
-import { josa } from './lines.js';
+import { josa, LISTEN } from './lines.js';
 import { certs, puzzleBoard } from './reward.js';
 import { certSvg } from '../art/cert.js';
 
@@ -59,10 +59,10 @@ function draw() {
   const sw = (on, fn) => { const b = h('button', { type: 'button', cls: 'sw' + (on ? ' on' : ''), role: 'switch', ariaChecked: String(!!on), textContent: on ? '켬' : '끔' }); b.addEventListener('click', fn); return b; };
   const nameIn = h('input', { type: 'text', maxLength: 6, value: state.buddy.name, ariaLabel: '단짝 이름' }), nameOk = h('button', { type: 'button', cls: 'btn', textContent: '고치기' });
   nameOk.addEventListener('click', () => { const v = nameIn.value.trim().slice(0, 6); if (v) { state.buddy.name = v; save(state); draw(); } });
-  const vname = voice.name('ko') || '이 기기에는 한국어 음성이 없어요', vnameEn = voice.name('en') || '이 기기에는 영어 음성이 없어요';
-  const listenKo = h('button', { type: 'button', cls: 'btn', textContent: '아 · 어 · 그 · 느' }), listenEn = h('button', { type: 'button', cls: 'btn', textContent: 'go · stop' });
-  const seq = async (list) => { for (const t of list) { voice.say(t); await new Promise((r) => setTimeout(r, 900)); } };
-  listenKo.addEventListener('click', () => { voice.unlock(); seq(['아', '어', '그', '느']); }); listenEn.addEventListener('click', () => { voice.unlock(); seq([{ en: 'go' }, { en: 'stop' }]); });
+  const vname = voice.hasFiles('ko') ? '미리 만든 소리 파일' : voice.name('ko') || '이 기기에는 한국어 음성이 없어요', vnameEn = voice.hasFiles('en') ? '미리 만든 소리 파일' : voice.name('en') || '이 기기에는 영어 음성이 없어요';
+  const listenKo = h('button', { type: 'button', cls: 'btn', textContent: LISTEN.ko.join(' · ') }), listenEn = h('button', { type: 'button', cls: 'btn', textContent: LISTEN.en.join(' · ') });
+  const seq = async (list) => { for (const t of list) { const ms = voice.say(t); await new Promise((r) => setTimeout(r, typeof ms === 'number' ? ms + 350 : 900)); } };
+  listenKo.addEventListener('click', () => { voice.unlock(); seq(LISTEN.ko); }); listenEn.addEventListener('click', () => { voice.unlock(); seq(LISTEN.en.map((w) => ({ en: w }))); });
   const resetB = h('button', { type: 'button', cls: 'btn warn', textContent: '처음부터 다시' }), resetBox = h('div', { cls: 'confirm' });
   resetB.addEventListener('click', () => {
     resetBox.replaceChildren(h('p', { textContent: '기록과 단짝이 모두 지워지고 알 고르기부터 다시 시작해요. 지울까요?' }), h('button', { type: 'button', cls: 'btn warn', textContent: '네, 지울게요', onclick: () => {

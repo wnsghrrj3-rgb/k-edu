@@ -66,7 +66,7 @@ export function createLesson(o) {
   }, 40);
 
   // ── 말소리: 걸리는 시간을 돌려준다(말이 겹치지 않게 다음 일을 그만큼 늦춘다)
-  const say = (text) => (text && skin.say && skin.say(text) ? span(text, skin.rate || 1) : T.silent);
+  const say = (text) => { const r = text && skin.say && skin.say(text); return typeof r === 'number' ? r : r ? span(text, skin.rate || 1) : T.silent; };      // 차림이 수를 돌려주면 그것이 말의 길이(소리 파일의 실제 길이)
 
   // ── 손 그림: 가리키고, 짚는다. 소리가 꺼져 있어도 할 일이 읽히게 하는 몫
   const tip = skin.handTip || [0.23, 0.16];
@@ -147,6 +147,7 @@ export function createLesson(o) {
   }
   const api = {
     plan, root, result: null, get help() { return lad ? lad.level : 0; }, get state() { return { done: count, total, phase: all.length ? all[all.length - 1].phase : '', help: lad ? lad.level : 0, paused, ended: !!api.result, clock: Math.round(clock) }; },
+    peek() { return cur && cur.next ? cur.next() : null; },      // 지금 누를 것(확인 도구가 아이처럼 누를 때 쓴다)
     pause(v) { paused = !!v; last = performance.now(); if (v && skin.hush) skin.hush(); },
     replay() { if (cur && !paused) { const t = cur.replay(); if (t) say(t); if (lad) lad.idle = Math.min(lad.idle, lad.wait * lad.level); } },      // 다시 듣기
     destroy() { dead = true; clearInterval(iv); for (const t of timers) t.rej(new Error('closed')); timers.clear(); window.removeEventListener('resize', fit); if (skin.hush) skin.hush(); root.remove(); },

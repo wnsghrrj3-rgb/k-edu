@@ -15,7 +15,7 @@ import { certSvg } from '../art/cert.js';
 import { picnicUrl } from '../art/things.js';
 import { TIMES, COUNTS, el, sleep, q, onTap, fx, audioUnlock, loadData, today, go, noMenus, rotateGuard } from './kit.js';
 import * as voice from './voice_pick.js';
-import { LINES, line, GUIDE } from './lines.js';
+import { LINES, line, GUIDE, EN } from './lines.js';
 import { settle, stars, puzzleBoard, growth, isBoss } from './reward.js';
 import { applySettings } from './settings.js';
 import { load, save } from './state.js';
@@ -31,6 +31,7 @@ const guide = q.get('guide') === '1', trial = q.get('try') === '1', visitOnly = 
 const backTo = q.get('back') === 'map' || (trial && !q.get('back')) ? '../map/' : '../about/';
 const lent = visitOnly && !state.buddy;      // 구경에 빌려 온 단짝(아직 알을 고르지 않은 어른): 깨어난 모습으로
 if (visitOnly) state = { ...state, buddy: state.buddy || { kind: 'tori', name: '' } };
+if (lesson) voice.preload(lesson.id, lesson.review_from || [], lesson.mix || [], 'shell');      // 이 차시(와 되살릴 차시)의 소리 파일을 미리 받는다
 if (!state.buddy) go('../');                     // 단짝이 없으면 알 고르기부터
 else if (!lesson || !stage) go('../island/');
 const kind = (state.buddy && KIND[state.buddy.kind]) ? state.buddy.kind : 'tori', bname = (state.buddy && state.buddy.name) || '';
@@ -75,7 +76,7 @@ const face = (f) => setFace(B, f);
 let api = null; const holds = new Set();
 const hold = (why, v) => { if (v) holds.add(why); else holds.delete(why); if (api) api.pause(holds.size > 0); };
 let own = false;
-function talk(text) { if (!text) return 0; const ok = voice.say(text); nod(B); return ok ? span(text, TIMES.rate) : 0; }
+function talk(text) { if (!text) return 0; const ok = voice.say(text); nod(B); return voice.ms(ok, span(text, TIMES.rate)); }
 async function buddySays(text, react = 'joy') {
   own = true; hold('talk', true); face(react); const ms = talk(text); await sleep(Math.max(TIMES.talkMin, ms + TIMES.sayGapPad)); own = false; hold('talk', false);
 }
@@ -110,7 +111,7 @@ function begin(mode) {
   obs = new MutationObserver((ms) => { for (const m of ms) { const c = m.target.classList, was = m.oldValue || ''; if ((c.contains('kl-wiggle') && !was.includes('kl-wiggle')) || (c.contains('kl-flash') && !was.includes('kl-flash'))) { tilt(B); log('slip'); return; } } });
   obs.observe(api.root, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
   replay.classList.toggle('dim', !voice.has(lesson.subject === 'english' ? 'en' : 'ko'));
-  if (lesson.subject === 'english' && mode === 'main' && S.round === 1) buddySays({ en: 'Hello!' }, 'joy');      // 영어 섬: 차시의 처음에 「Hello!」
+  if (lesson.subject === 'english' && mode === 'main' && S.round === 1) buddySays({ en: EN.hello }, 'joy');      // 영어 섬: 차시의 처음에 「Hello!」
 }
 // ── 모음 다리(K10): 널빤지 여덟. 혼자 하기의 문제를 하나 끝낼 때마다 널빤지가 밝아지며 그 글자가 새겨지고 작은 단짝이 그 위로 뛴다
 let bridge = null;
@@ -148,7 +149,7 @@ function signal(type, d) {
 // ── 끝
 async function finish(result) {
   S.ended = true; const side = S.mode === 'side';
-  if (lesson.subject === 'english' && (side || result.passed || result.judged === false)) { face('joy'); hop(B); talk({ en: 'Bye!' }); await sleep(1100); }      // 영어 섬: 차시의 끝에 「Bye!」
+  if (lesson.subject === 'english' && (side || result.passed || result.judged === false)) { face('joy'); hop(B); talk({ en: EN.bye }); await sleep(1100); }      // 영어 섬: 차시의 끝에 「Bye!」
   if (visitOnly) {      // 구경 · 해 보기: 아무것도 저장하지 않고 모으기만 보여 준다
     caption('gather'); document.body.classList.add('ended'); B.classList.remove('back');
     const n = stars(result, false), show = [];

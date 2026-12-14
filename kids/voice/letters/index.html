@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>케이에듀 어린이 · 글자 소리 확인판</title>
+<link rel="stylesheet" href="../../../voice/pick.css?v=1">
+</head>
+<body>
+<main>
+  <h1>글자 소리 확인판</h1>
+  <p class="lead">한 음절짜리 소리(「아」 「그」)는 좋은 음성도 어색하게 나올 수 있습니다. 낱자마다 적는 법 셋을 들어 보고 가장 나은 것을 하나 누르세요. 셋 다 어색하면 「다 별로」. 아래에 모인 한 줄을 알려 주면 그 값으로 다시 뽑습니다.</p>
+  <p class="links"><a href="../">← 목소리 고르기</a></p>
+  <div id="roles"></div>
+  <p class="note">1 = 그대로(「그」) · 2 = 마침표(「그.」) · 3 = 늘임(「그으」처럼 모음을 한 번 더). 처음 값은 1(그대로)입니다. 고르지 않은 낱자는 한 줄에 나오지 않고 처음 값 그대로 둡니다. 0 = 다 별로.</p>
+</main>
+<div class="bar" aria-live="polite"><div><b id="pick"></b><span id="pick-how"></span></div></div>
+<script type="module">
+import { play } from '../../../voice/pick.js?v=1';
+const $ = (id) => document.getElementById(id), el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const PLAY = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg>';
+const [S, NOW] = await Promise.all([fetch('../letters_samples.json').then((r) => r.json()), fetch('../letters.json').then((r) => r.json()).catch(() => ({}))]);
+const chosen = {};      // 소리 글자 → 0(다 별로) · 1 · 2 · 3
+const bar = () => { const ks = S.rows.filter((r) => chosen[r.text] != null); $('pick').textContent = ks.length ? ks.map((r) => `${r.text}=${chosen[r.text]}`).join(' · ') : '낱자마다 하나씩 눌러 주세요'; $('pick-how').textContent = ks.length ? `${ks.length} / ${S.rows.length} 낱자` : ''; };
+for (const kind of ['모음', '자음', '받침']) {
+  const rows = S.rows.filter((r) => r.kind === kind), sec = el('section', '', `<h2>${kind}<small>${rows.length}낱자</small></h2><p class="say">낱자마다 <b>그대로 · 마침표 · 늘임</b> 셋</p><div class="rows"></div>`), box = sec.querySelector('.rows');
+  for (const r of rows) {
+    const row = el('div', 'lt'), now = NOW[r.text] || 1; row.append(el('div', 'lb', `<b>${r.text}</b><small>${r.key}${kind === '받침' ? ' 받침' : ''}</small>`));
+    const mark = () => { row.querySelectorAll('.c').forEach((x, i) => { x.classList.toggle('on', chosen[r.text] === i + 1); x.querySelector('.pick').setAttribute('aria-pressed', String(chosen[r.text] === i + 1)); }); row.classList.toggle('none', chosen[r.text] === 0); bar(); };
+    r.ways.forEach((w, i) => {
+      const d = el('div', 'c'); d.append(el('span', 'tag' + (now === i + 1 ? ' now' : ''), now === i + 1 ? '지금 쓰는 것' : w.how));
+      const p = el('button', 'play', PLAY + (i + 1)); p.type = 'button'; p.setAttribute('aria-label', `${r.text} ${w.how} 듣기`); p.disabled = !w.file; if (w.file) p.onclick = () => play('../' + w.file, p);
+      const k = el('button', 'pick', '이것으로'); k.type = 'button'; k.setAttribute('aria-pressed', 'false'); k.onclick = () => { chosen[r.text] = i + 1; mark(); };
+      d.append(p, k); row.append(d);
+    });
+    const bad = el('button', 'bad', '다 별로'); bad.type = 'button'; bad.onclick = () => { chosen[r.text] = 0; mark(); }; row.append(bad); box.append(row);
+  }
+  $('roles').append(sec);
+}
+bar();
+</script>
+</body>
+</html>

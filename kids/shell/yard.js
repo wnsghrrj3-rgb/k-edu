@@ -15,13 +15,13 @@ import { load, save, kept } from './state.js';
 import { span } from '../engine/voice.js';
 
 installDefs(); noMenus(); rotateGuard(svg(rotate(), 120, 120));
-const D = await loadData(); await voice.init();
+const D = await loadData(); await voice.init(); voice.preload('shell');
 let state = load(); const day = today();
 applySettings(state);
 const stageEl = el('div', { cls: 'k-stage' }); document.body.append(stageEl);
 const disc = (name, label, cls = '') => el('button', { type: 'button', cls: 'k-btn k-' + name + ' ' + cls, ariaLabel: label, html: svg(button(name), 100, 100) });
 const at = (node, l, t, w) => { node.style.left = l + '%'; node.style.top = t + '%'; if (w != null) node.style.width = w + '%'; stageEl.append(node); return node; };
-const talk = (t) => { const ok = voice.say(t); return ok ? span(t, TIMES.rate) + TIMES.sayGapPad : 600; };
+const talk = (t) => { const ok = voice.say(t); return ok ? voice.ms(ok, span(t, TIMES.rate)) + TIMES.sayGapPad : 600; };
 // 소리는 아이가 한 번 눌러야 열린다. 처음 누름 때 열고, 미뤄 둔 말을 한다
 let queued = null, opened = !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
 const say = (t) => { if (opened) return talk(t); queued = t; return 600; };

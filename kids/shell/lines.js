@@ -28,6 +28,10 @@ export const LINES = {
   hereToday: '오늘은 여기야!',
   tapMe: '눌러 봐!',
 };
+// 영어 섬에서 단짝이 하는 영어 말
+export const EN = { hello: 'Hello!', bye: 'Bye!' };
+// 부모 기록의 「목소리 들어 보기」가 들려주는 것
+export const LISTEN = { ko: ['아', '어', '그', '느'], en: ['dog', 'cat'] };
 // 어른에게 — 글 한 줄(/kids/ 맨 아래 띠. 첫 차시를 마칠 때까지만)
 export const NO_EN = '이 기기에는 영어 음성이 없어요. 영어 섬은 영어 음성이 있는 기기에서 열려요.';      // 어른에게 한 줄(40번 3절)
 export const ADULT_BAND = '초등 입학 전 아이가 혼자 놀면서 한글 · 수 · 영어를 익히는 곳이에요. 소리를 켜고 아이에게 건네주세요.';

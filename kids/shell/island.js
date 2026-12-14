@@ -17,7 +17,7 @@ import { load } from './state.js';
 import { span } from '../engine/voice.js';
 
 installDefs(); noMenus(); rotateGuard(svg(rotate(), 120, 120));
-const D = await loadData(); await voice.init();
+const D = await loadData(); await voice.init(); voice.preload('shell');
 const state = load(); if (!state.buddy) go('../');
 applySettings(state);
 const subject = q.get('subject') || (q.get('s') || 'math-1').split('-')[0];
@@ -33,7 +33,7 @@ const disc = (name, label, cls = '') => el('button', { type: 'button', cls: 'k-b
 let opened = !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
 let pending = null;      // 소리가 아직 막혀 있을 때 한 마디는 첫 누름에(그 누름이 자리를 눌러 떠나는 것이 아니면)
 document.addEventListener('pointerdown', (e) => { if (!opened) { opened = true; voice.unlock(); audioUnlock(); if (pending && !e.target.closest('.k-slot, .k-btn')) { const t = pending; setTimeout(() => say(t), 50); } pending = null; } }, { capture: true });
-const say = (t) => { if (!opened) { pending = t; return 600; } const ok = voice.say(t); return ok ? span(t, TIMES.rate) : 600; };
+const say = (t) => { if (!opened) { pending = t; return 600; } const ok = voice.say(t); return ok ? voice.ms(ok, span(t, TIMES.rate)) : 600; };
 
 // ── 자리
 const playable = (id) => !!D.lesson(id);
