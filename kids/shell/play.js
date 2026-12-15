@@ -2,7 +2,7 @@
 //   왼쪽 위 돌아가기(「그만할까?」) · 오른쪽 위 작은 퍼즐 판 · 왼쪽 아래 단짝 · 오른쪽 아래 다시 듣기 · 끝의 차례(별 → 조각 → 카드 → 단추 둘) · 옆 판
 // 아이 화면에는 글 · 숫자 · ✗ 가 없다. 단짝은 답을 말하지 않는다.
 //   ?id=M01 · ?seed= · ?wait=(초, 확인용) · ?day=(확인용)
-import { createLesson } from '../engine/lesson.js?v=9';
+import { createLesson } from '../engine/lesson.js?v=10';
 import { span } from '../engine/voice.js';
 import { installDefs, KIND, svg } from '../art/defs.js';
 import { buddySvg, setFace, hop, tilt, nod } from '../art/buddy.js';
@@ -24,7 +24,7 @@ installDefs(); noMenus(); rotateGuard(svg(rotate(), 120, 120));
 const D = await loadData();
 let state = load();
 applySettings(state);
-const id = (q.get('id') || 'M01').toUpperCase(), lesson = D.lesson(id), stage = lesson && D.stageOf(lesson);
+const id0 = (q.get('id') || 'M01').toUpperCase(), l0 = D.lesson(id0), lesson = l0 && l0.merged ? D.lesson(l0.merged) : l0, id = lesson ? lesson.id : id0, stage = lesson && D.stageOf(lesson);      // 앞 차시에 녹인 차시(M03 · M09)로 들어오면 그 앞 차시를 연다
 // 설명과 함께 보기(?guide=1): 어른에게 보여 주는 구경. 단짝이 없어도 돌고(토리), 기록 · 별 · 꽃은 남기지 않는다
 // 그냥 해 보기(?try=1, 놀이 지도에서): 자막 없이 아이처럼 하되, 이것도 아무것도 남기지 않는다(아이의 기록과 섞이지 않게)
 const guide = q.get('guide') === '1', trial = q.get('try') === '1', visitOnly = guide || trial;
@@ -94,7 +94,7 @@ let obs = null;
 function lessonFor(mode) {
   const L = state.lessons[lesson.id] || {};
   if (visitOnly && mode === 'main') return { L: lesson, plan: null };      // 구경은 언제나 본 차시 그대로
-  if (mode === 'side') return { L: { ...lesson, material: lesson.side_material || lesson.material, review_from: [], voice: { ...lesson.voice, intro: (lesson.voice && lesson.voice.side) || LINES.side } }, plan: COUNTS.side };
+  if (mode === 'side') return { L: { ...lesson, material: lesson.side_material || lesson.material, materials: null, review_from: [], voice: { ...lesson.voice, intro: (lesson.voice && lesson.voice.side) || LINES.side } }, plan: COUNTS.side };
   if (L.sprout && !(L.stars > 0)) return { L: { ...lesson, review_from: (lesson.review_from || []).slice(0, 1) }, plan: COUNTS.sprout };
   return { L: lesson, plan: null };
 }

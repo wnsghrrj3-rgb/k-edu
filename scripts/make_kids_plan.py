@@ -53,10 +53,11 @@ for n, name, can, b in sections:
                 head = label or words
                 st['lessons'].append({'id': eid(bi, k + 1), 'name': f'{head} · {b[2][k]}', 'what': words, 'new': ''})
     english.append(st)
+MERGED = {'M03': 'M02', 'M09': 'M08'}      # 앞 차시에 녹인 차시(셋째 묶음): 목록에는 남고 merged 로 적힌다 — 놀이 지도 · 섬 지도에서 빠진다
 plan = {'_': '과목 설계 v2 의 표에서 scripts/make_kids_plan.py 로 만든 차시 목록(놀이 지도 /kids/map/). 손으로 고치지 않는다.', 'subjects': {}}
 for key, sts, total in [('math', math, 80), ('korean', korean, 100), ('english', english, 180)]:
     ids = [l['id'] for s in sts for l in s['lessons']]
     assert len(ids) == total and len(set(ids)) == total, (key, len(ids), len(set(ids)))
-    plan['subjects'][key] = {'total': total, 'stages': [{'n': s['n'], 'name': s['name'], 'can_do': s['can_do'], 'lessons': [{'id': l['id'], 'name': l['name'], 'new': l['new']} for l in s['lessons']]} for s in sts]}
+    plan['subjects'][key] = {'total': total, 'stages': [{'n': s['n'], 'name': s['name'], 'can_do': s['can_do'], 'lessons': [{'id': l['id'], 'name': l['name'], 'new': l['new'], **({'merged': MERGED[l['id']]} if l['id'] in MERGED else {})} for l in s['lessons']]} for s in sts]}
 out.write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding='utf-8')
 print('plan.json', {k: v['total'] for k, v in plan['subjects'].items()}, {k: len(v['stages']) for k, v in plan['subjects'].items()})

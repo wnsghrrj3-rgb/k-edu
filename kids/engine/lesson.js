@@ -115,6 +115,24 @@ export function createLesson(o) {
     list.forEach((e, i) => { try { e.animate([{ translate: '0 0' }, { translate: '0 -16%', offset: 0.28 }, { translate: '0 0', offset: 0.55 }, { translate: '0 -7%', offset: 0.75 }, { translate: '0 0' }], { duration: 900, delay: Math.min(i, 5) * 40, easing: 'ease-out' }); } catch (_) { /* 없음 */ } });
   }
 
+  // 문제마다 들어오는 모양이 하나씩 다르다(어린이 차림 · 그림과 움직임만, 할 일은 그대로): 물고기는 헤엄쳐 들어오고, 조개는 파도에 밀려오고, 글자 카드는 굴러온다
+  const ENTER = {
+    swimL: [{ translate: '-260% 0', rotate: '-8deg' }, { translate: '-120% -12%', rotate: '6deg', offset: 0.4 }, { translate: '-30% 8%', rotate: '-4deg', offset: 0.75 }, { translate: '0 0', rotate: '0deg' }],
+    swimR: [{ translate: '260% 0', rotate: '8deg' }, { translate: '120% -12%', rotate: '-6deg', offset: 0.4 }, { translate: '30% 8%', rotate: '4deg', offset: 0.75 }, { translate: '0 0', rotate: '0deg' }],
+    wave: [{ translate: '90% 60%', rotate: '25deg' }, { translate: '-12% -6%', rotate: '-6deg', offset: 0.6 }, { translate: '6% 2%', rotate: '2deg', offset: 0.8 }, { translate: '0 0', rotate: '0deg' }],
+    rollL: [{ translate: '-300% 0', rotate: '-360deg' }, { translate: '0 0', rotate: '0deg' }],
+    rollR: [{ translate: '300% 0', rotate: '360deg' }, { translate: '0 0', rotate: '0deg' }],
+    drop: [{ translate: '0 -180%' }, { translate: '0 8%', offset: 0.7 }, { translate: '0 0' }],
+  };
+  let nEnter = 0;
+  function enter(p) {
+    if (mode !== 'kids' || document.documentElement.classList.contains('k-calm')) return;
+    const items = [...field.querySelectorAll('.kl-item')], cards = [...field.querySelectorAll('.kl-card')], k = nEnter++ % 3;
+    const way = items.length ? (['fish', 'duck'].includes(p.material) ? ['swimL', 'drop', 'swimR'] : ['wave', 'rollL', 'drop'])[k] : ['rollR', 'drop', 'rollL'][k];
+    root.dataset.enter = way;
+    (items.length ? items : cards).forEach((e, i) => { try { e.animate(ENTER[way], { duration: 560, delay: Math.min(i, 8) * 70, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'backwards' }); } catch (_) { /* 없음 */ } });
+  }
+
   // 누를 수 없는 곳을 눌러도 작은 반응이 있다
   root.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.kl-item, .kl-card:not(.kl-flyer), .kl-zone, .kl-bell, .kl-speak, .kl-shape, .kl-ctl, .kl-cbtn, .kl-ear')) return; const r = root.getBoundingClientRect(), d = el('i', 'kl-ripple'); d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; root.append(d); setTimeout(() => d.remove(), 600);
@@ -128,7 +146,7 @@ export function createLesson(o) {
     const src = lessons.find((l) => l.id === (p.from || p.lesson)) || lesson; ctx.lines = linesOf(src, mode); slips = 0; floor = 0; lad = null; early = false;
     if (p.from) ctx.lines = { ...ctx.lines, intro: linesOf(lesson, mode).intro || ctx.lines.intro };      // 고비 판: 첫 말은 고비 판의 것, 나머지 말은 문제가 온 차시의 것
     const oneB = mode === 'kids' && ONE_BASKET.includes(p.action); root.toggleAttribute('data-onebasket', oneB); ctx.carryOff = oneB ? carryOff : null;
-    root.dataset.action = p.action; const act = ACTIONS[p.action].mount(ctx, p); cur = act; on('problem', { phase, index: k, problem: p, lesson: src });
+    root.dataset.action = p.action; const act = ACTIONS[p.action].mount(ctx, p); cur = act; enter(p); on('problem', { phase, index: k, problem: p, lesson: src });
     await sleep(T.appearAll + (p.n || 2) * T.appear);
     const t0 = clock;
     if (phase === 'demo' || p.watch) {      // 보기: 손 그림이 한 문제를 처음부터 끝까지 해 보인다. 어린이 차림의 첫 보기는 천천히

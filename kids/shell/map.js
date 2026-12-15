@@ -8,7 +8,7 @@ const plan = await fetch('../data/plan.json?v=' + DATA_V).then((r) => r.json());
 const root = document.getElementById('app');
 const h = (tag, props = {}, kids = []) => { const n = document.createElement(tag); Object.assign(n, props); for (const k of [].concat(kids)) if (k != null) n.append(k); return n; };
 const NAME = { math: '수', korean: '한글', english: '영어' }, ISLE = { math: '수 섬', korean: '한글 섬', english: '영어 섬' };
-const built = (id) => !!D.lesson(id);
+const built = (id) => !!D.lesson(id) && !D.lesson(id).merged;
 const counts = Object.fromEntries(Object.entries(plan.subjects).map(([k, v]) => [k, v.stages.reduce((n, s) => n + s.lessons.filter((l) => built(l.id)).length, 0)]));
 const back = h('a', { className: 'back', href: '../about/', textContent: '← 이곳 소개' });
 root.append(h('header', {}, [back, h('h1', { textContent: '놀이 지도' }),
@@ -32,6 +32,7 @@ for (const [key, subj] of Object.entries(plan.subjects)) {
   for (const st of subj.stages) {
     const cells = h('div', { className: 'cells' });
     for (const l of st.lessons) {
+      if (l.merged) continue;      // 앞 차시에 녹인 차시(plan.json 의 merged)는 지도에서 빠진다
       const on = built(l.id), boss = /고비|졸업/.test(l.new) || /^고비/.test(l.name);
       const c = h('button', { type: 'button', className: `cell ${key}${on ? ' on' : ''}${boss ? ' boss' : ''}`, title: `${l.id} · ${l.name}${on ? '' : ' (아직)'}`, textContent: l.id.replace(/^[A-Z]0*/, '') });
       c.dataset.id = l.id; c.setAttribute('aria-label', `${l.id} ${l.name}${on ? ', 만든 놀이' : ', 아직 안 만든 놀이'}`);

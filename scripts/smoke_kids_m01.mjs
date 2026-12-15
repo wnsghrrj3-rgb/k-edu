@@ -21,7 +21,7 @@ for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons
         const src = lessons.find((l) => l.id === p.lesson);
         if (p.mode === 'meet') { if (mode !== 'kids' || ph.problems.indexOf(p) !== 0 || !['demo', 'together'].includes(ph.name) || p.letters.join() !== src.letters.join() || p.taps !== 3) bad(`${lesson.id} ${mode}: 만나는 걸음이 이상하다 ${JSON.stringify(p)}`); continue; }      // 둘째 묶음: 보기 · 같이 하기 첫 문제는 글자를 만나는 걸음(50번 K-1)
         if (p.action === 'tap_count') { const [lo, hi] = src.range; if (!(Number.isInteger(p.n) && p.n >= lo && p.n <= hi)) bad(`${lesson.id} ${mode} ${ph.name}: 범위 밖 ${p.n}`); if (!p.material) bad(`${lesson.id}: 재료 없음`); }
-        else { if (!src.letters.includes(p.target) || p.choices.length !== 2 || !p.choices.includes(p.target) || p.sound !== src.sounds[p.target]) bad(`${lesson.id} ${mode}: 글자 문제가 이상하다 ${JSON.stringify(p)}`); }
+        else { if (!src.letters.includes(p.target) || p.choices.length !== (p.varied && p.choices.length === 3 ? 3 : 2) || (p.varied && mode !== 'kids') || !p.choices.includes(p.target) || p.sound !== src.sounds[p.target]) bad(`${lesson.id} ${mode}: 글자 문제가 이상하다 ${JSON.stringify(p)}`); }
       }
       if (ph.name === 'alone' || ph.name === 'together') {
         const ps = ph.problems.filter((p) => p.mode !== 'meet');

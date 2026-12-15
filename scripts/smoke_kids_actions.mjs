@@ -23,7 +23,7 @@ for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons
         const src = lessons.find((l) => l.id === (p.from || p.lesson)) || lesson;
         if (src.range && p.n != null) { const [lo, hi] = src.range; if (!(p.n >= lo && p.n <= hi)) bad(`${lesson.id} ${mode}: 범위 밖 ${p.action} ${p.n}`); }
         if (['tap_count', 'drag_count', 'put_n', 'pick_numeral'].includes(p.action) && !p.material) bad(`${lesson.id} ${mode}: 재료가 없다`);
-        if (p.layout === 'scatter') { if (!p.spots || p.spots.length !== p.n) bad(`${lesson.id}: 흩어진 자리 수`); const ok = p.spots.every(([x, y], i) => x > 0 && x < 1 && y > 0 && y < 1 && p.spots.every(([x2, y2], j) => j === i || Math.hypot(x - x2, y - y2) > 0.12)); if (!ok) bad(`${lesson.id}: 흩어진 자리가 겹치거나 밖이다 ${JSON.stringify(p.spots)}`); }
+        if (p.layout === 'scatter') { if (!p.spots || p.spots.length !== (p.action === 'put_n' ? p.pool : p.n)) bad(`${lesson.id}: 흩어진 자리 수`); const ok = p.spots.every(([x, y], i) => x > 0 && x < 1 && y > 0 && y < 1 && p.spots.every(([x2, y2], j) => j === i || Math.hypot(x - x2, y - y2) > 0.12)); if (!ok) bad(`${lesson.id}: 흩어진 자리가 겹치거나 밖이다 ${JSON.stringify(p.spots)}`); }
         if (p.choices) {
           const key = p.action === 'pick_numeral' ? p.n : p.target;
           if (!p.choices.map(String).includes(String(key))) bad(`${lesson.id} ${mode}: 답이 고를 것 안에 없다 ${JSON.stringify(p)}`);
@@ -35,7 +35,7 @@ for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons
           const L = src.targets || src.letters, pool = src.pool || L;
           if (!L.includes(p.target)) bad(`${lesson.id}: 답 글자가 차시 밖 ${p.target}`);
           if (p.choices.some((c) => !pool.includes(c))) bad(`${lesson.id}: 고를 것이 여섯 밖 ${p.choices}`);
-          const k = ph.problems.indexOf(p), want = src.choices_all || (ph.name === 'alone' && k >= 3 ? 3 : 2); if (!lesson.mix && p.choices.length !== want) bad(`${lesson.id} ${ph.name} ${k}: 고를 것 ${p.choices.length} ≠ ${want}`);
+          const k = ph.problems.indexOf(p), want = src.choices_all || (ph.name === 'alone' && k >= (mode === 'kids' ? 2 : 3) ? 3 : 2);      // 어린이 차림: 혼자 하기 셋째 문제부터 셋 if (!lesson.mix && p.choices.length !== want) bad(`${lesson.id} ${ph.name} ${k}: 고를 것 ${p.choices.length} ≠ ${want}`);
           const near = (R.CONFUSE[p.target] || []).filter((x) => pool.includes(x)); if (near.length && !p.choices.some((c) => near.includes(c))) bad(`${lesson.id}: 헷갈리는 짝이 없다 ${p.choices}/${p.target}`);
           if (!p.sounds || !p.sounds[p.target] || p.choices.some((c) => !p.sounds[c])) bad(`${lesson.id}: 카드의 제 소리가 없다`);
           if (ph.name === 'alone' && !lesson.mix) { const tk = lesson.id + ':' + mode; tgt[tk] = tgt[tk] || {}; tgt[tk][p.target] = (tgt[tk][p.target] || 0) + 1; }
@@ -97,7 +97,7 @@ for (const [subj, lessons] of Object.entries(SETS)) {
   for (const mode of ['kids', 'special']) R.checkNew(lessons, mode).forEach((m) => bad(`① ${subj} ${mode} · ${m}`));
   lessons.forEach((l, i) => {
     // ④ 되살리기: 바로 앞 · 세 차시 앞(세 차시 앞이 없으면 첫 차시 — 60번 5절 E003 = E002 · E001)
-    if (l.review_from && l.review_from.length && !l.mix) { const ids = lessons.map((x) => x.id), want = [ids[i - 1], ids[i - 3] || ids[0]].filter(Boolean); if (l.review_from.some((r) => !want.includes(r)) || l.review_from[0] !== ids[i - 1]) bad(`④ ${l.id}: review_from ${l.review_from} ≠ 바로 앞 · 세 차시 앞 ${want}`); }
+    if (l.review_from && l.review_from.length && !l.mix && !l.merged) { const ids = lessons.filter((x) => !x.merged).map((x) => x.id), j = ids.indexOf(l.id), want = [ids[j - 1], ids[j - 3] || ids[0]].filter(Boolean); if (l.review_from.some((r) => !want.includes(r)) || l.review_from[0] !== ids[j - 1]) bad(`④ ${l.id}: review_from ${l.review_from} ≠ 바로 앞 · 세 차시 앞 ${want}`); }
     if (l.mix) { const stageIds = lessons.filter((x) => x.stage === l.stage).map((x) => x.id); if (l.mix.some((m) => !stageIds.includes(m))) bad(`④ ${l.id}: mix 가 단계 밖`); }
     for (const [k, v] of Object.entries(l.voice || {})) if (typeof v === 'string' && v.replace(/\s/g, '').length > 16) console.log(`  ⑤ 알림 ${l.id} voice.${k} 열여섯 자 넘음: ${v}`);
     for (const a of [l.material, l.side_material, l.icon && !String(l.icon).startsWith('letter:') ? l.icon : null, ...(l.cards || []).map((c) => c.art)].filter(Boolean)) if (!art.has(a)) bad(`⑥ ${l.id}: 그림 없음 ${a}`);

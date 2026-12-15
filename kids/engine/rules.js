@@ -130,7 +130,7 @@ export function problems(lesson, phase, count, rand) {
   }
   if (lesson.action === 'listen_pick') {      // 듣고 고르기(50번 K-2): 고를 것은 처음 둘, 혼자 하기 넷째 문제부터 셋(choices_all 이면 늘 그 수)
     const T = lesson.targets || lesson.letters, pool = lesson.pool || T, ts = turns(shuffle(rand, T), count, rand);      // 먼저 섞어 남는 한 문제가 어느 글자에 갈지도 고르게
-    const ks = ts.map((_, i) => lesson.choices_all || (phase === 'alone' && i + (lesson.from_k || 0) >= 3 ? 3 : 2));
+    const more = lesson.more_at == null ? 3 : lesson.more_at, ks = ts.map((_, i) => lesson.choices_all || (phase === 'alone' && i + (lesson.from_k || 0) >= more ? (lesson.more_k || 3) : 2));      // more_at: 어린이 차림은 혼자 하기 셋째 문제부터(문제가 셋으로 줄었다)
     const at2 = places(ks.filter((k) => k === 2).length, 2, rand), at3 = places(ks.filter((k) => k === 3).length, 3, rand); let i2 = 0, i3 = 0;
     return ts.map((target, i) => { const k = ks[i], at = k === 2 ? at2[i2++] : at3[i3++];
       const word = lesson.words ? lesson.words.find((w) => w.first === target) || null : null;
@@ -152,6 +152,19 @@ export function problems(lesson, phase, count, rand) {
   throw new Error('모르는 조작: ' + lesson.action);
 }
 
+// 혼자 하기 셋째 문제(어린이 차림): 같이 하기와 똑같지 않게 배치를 바꾼다 — 이미 배운 배치 안에서(줄 ↔ 흩어짐), 듣고 누르기는 이미 배운 글자 하나를 곁에 더 놓는다
+function vary3(p, lesson, lessons, rand) {
+  const upto = lessons.slice(0, lessons.indexOf(lesson) + 1).filter((l) => !l.merged);
+  const knowScatter = upto.some((l) => l.layout === 'scatter');
+  if (p.action === 'tap_count' || p.action === 'drag_count') {
+    if (p.layout === 'scatter') { delete p.layout; delete p.spots; } else if (knowScatter) { p.layout = 'scatter'; p.spots = spots(p.n, rand); }
+  } else if (p.action === 'put_n') { if (knowScatter && p.pool <= 6) { p.layout = 'scatter'; p.spots = spots(p.pool, rand); } }
+  else if (p.action === 'listen_tap' && !p.mode) {
+    const known = [...new Set(upto.slice(0, -1).flatMap((l) => l.letters || []))].filter((c) => !p.choices.includes(c));
+    if (known.length) { const extra = pick(rand, known), at = Math.floor(rand() * 3); p.choices = [...p.choices]; p.choices.splice(at, 0, extra); }
+  }
+  p.varied = true;
+}
 // 한 차시의 모든 걸음. lessons 는 같은 과목의 차시 목록(되살리기가 앞 차시를 찾는다)
 // counts: 차림이 한 판만 문제 수를 바꿀 때(어린이 차림의 옆 판 · 다시 여는 새싹 차시). 없으면 PLAN 그대로
 export function build(lesson, lessons, mode = 'kids', seed = 1, visit = 0, counts = null) {
@@ -161,12 +174,16 @@ export function build(lesson, lessons, mode = 'kids', seed = 1, visit = 0, count
   if (from.length && plan.review) { const list = []; for (let i = 0; i < plan.review; i++) { const src = from[i % from.length]; list.push({ ...problems(mode === 'kids' ? { ...src, vary1: true } : src, 'review', 1, rand)[0], material: material(src, mode, visit) }); } made.review = { name: 'review', problems: list }; }
   // 만나는 걸음(50번 K-1 · 60번 4절): 듣고 누르기 차시의 보기와 같이 하기 첫 문제는 글자를 만나는 걸음. 어린이 차림에서만(특별한 수업의 다섯 차시는 예전 그대로)
   const meets = mode === 'kids' && (lesson.action === 'listen_tap' || lesson.action === 'en_tap') && lesson.meet !== false;      // 만나는 걸음: 한글 K01~K03 · 영어 듣고 누르기(50번 E-1: 낱말마다 세 번)
+  // 재료가 둘인 차시(어린이 차림 · materials): 문제마다 번갈아 나온다 — 재료만 바뀌던 차시(M03 · M09)를 앞 차시에 녹였다
+  const mats = mode === 'kids' && lesson.materials ? lesson.materials : null; let mi = 0; const mat = () => (mats ? mats[mi++ % mats.length] : material(lesson, mode, visit));
+  const L2 = mode === 'kids' && lesson.more_at == null ? { ...lesson, more_at: 2 } : lesson;      // 듣고 고르기: 혼자 하기 셋째 문제에 곁 글자 하나 더
   for (const name of ['demo', 'together', 'alone']) {
-    const m = meets && name !== 'alone' && plan[name] > 0, ps = problems(lesson, name, plan[name] - (m ? 1 : 0), rand).map((p) => ({ ...p, material: material(lesson, mode, visit) }));
+    const m = meets && name !== 'alone' && plan[name] > 0, ps = problems(L2, name, plan[name] - (m ? 1 : 0), rand).map((p) => ({ ...p, material: mat() }));
     const meet = !m ? null : lesson.action === 'en_tap' ? { action: 'en_tap', mode: 'meet', lesson: lesson.id, phase: name, letters: [...lesson.targets], words: [...lesson.targets], sounds: Object.fromEntries(lesson.targets.map((w) => [w, { en: w }])), taps: 3, material: lesson.material || 'cart' }
       : { action: 'listen_tap', mode: 'meet', lesson: lesson.id, phase: name, letters: [...lesson.letters], sounds: { ...lesson.sounds }, taps: 3, material: null };
     made[name] = { name, problems: m ? [meet, ...ps] : ps };
   }
+  if (mode === 'kids' && made.alone && made.alone.problems[2]) vary3(made.alone.problems[2], lesson, lessons, rand);
   // 짧은 보기(어린이 차림): 다른 조작이 처음 나오는 걸음 앞에 손 그림이 한 문제를 해 보인다 — 둘째 조작의 첫 문제 · 오늘 차시와 조작이 다른 되살리기
   if (mode === 'kids') {
     const acts = [].concat(lesson.action), show = (src, action, phase, mat) => ({ ...problems({ ...src, action }, 'demo', 1, rand)[0], phase, watch: true, material: mat });
@@ -236,7 +253,8 @@ export function newThings(lessons, mode = 'kids') {
   const seen = { action: new Set(), material: new Set(), layout: new Set(), show: new Set(), letters: new Set() }, pickL = {}; let top = 0; const out = [];      // pickL: 조작마다 이미 나온 글자(듣고 고르기의 답 글자가 넓어지는 것도 범위)
   for (const l of lessons) {
     const now = [], mat = material(l, mode, 0);
-    if (l.mix) { out.push({ id: l.id, declared: l.new, found: ['고비'] }); continue; }      // 고비 판: 새로 나오는 것 없이 그 단계를 섞는다
+    if (l.mix) { out.push({ id: l.id, declared: l.new, found: ['고비'] }); continue; }
+    if (mode === 'kids' && l.merged) continue;      // 앞 차시에 녹인 차시(M03 · M09)는 건너뛴다. 그 차시의 새 재료는 앞 차시의 materials 로 함께 온다(따로 세지 않는다)      // 고비 판: 새로 나오는 것 없이 그 단계를 섞는다
     const acts = [].concat(l.action); if (acts.some((a) => !seen.action.has(a))) now.push('조작');
     if (l.choices_all && !seen.show.has('c' + l.choices_all)) now.push('범위');      // 고를 것이 늘 셋(K06)
     if (mat && !seen.material.has(mat)) now.push('재료');
@@ -246,7 +264,7 @@ export function newThings(lessons, mode = 'kids') {
     if (l.show_numeral != null && !seen.show.has(!!l.show_numeral)) now.push('표현');
     if (l.words && l.words.some((w) => w.art) && !seen.show.has('pic')) now.push('표현');      // 그림 낱말이 처음 뜬다(K08)
     out.push({ id: l.id, declared: l.new, found: out.length ? now : [] });      // 과목의 첫 차시는 모든 것이 처음이다(시작)
-    acts.forEach((a) => seen.action.add(a)); if (l.choices_all) seen.show.add('c' + l.choices_all); if (mat) seen.material.add(mat); if (l.layout) seen.layout.add(l.layout); if (l.show_numeral != null) seen.show.add(!!l.show_numeral); if (l.words && l.words.some((w) => w.art)) seen.show.add('pic');
+    acts.forEach((a) => seen.action.add(a)); if (l.choices_all) seen.show.add('c' + l.choices_all); if (mat) seen.material.add(mat); if (mode === 'kids') (l.materials || []).forEach((x) => seen.material.add(x)); if (l.layout) seen.layout.add(l.layout); if (l.show_numeral != null) seen.show.add(!!l.show_numeral); if (l.words && l.words.some((w) => w.art)) seen.show.add('pic');
     if (l.range) top = Math.max(top, l.range[1]); (l.letters || []).forEach((c) => seen.letters.add(c)); acts.forEach((a) => { pickL[a] = pickL[a] || new Set(); Ls.forEach((c) => pickL[a].add(c)); });
   }
   return out;

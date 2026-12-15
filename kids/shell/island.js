@@ -25,7 +25,8 @@ const stage = D.stage(q.get('s')) || D.stages.find((s) => s.subject === subject 
 const from = q.get('from');
 const stageEl = el('div', { cls: 'k-stage' }); document.body.append(stageEl); document.body.classList.add('island');
 // 만든 차시까지만: 안 만든 자리는 그리지 않고, 길은 만든 차시의 자리까지만, 그 끝에 「공사 중」 팻말 하나
-const slotIndex = (id, i) => (id === stage.boss ? SLOTS.length - 1 : i);
+const normalN = stage.lessons.filter((x) => x !== stage.boss).length;
+const slotIndex = (id, i) => (id === stage.boss ? SLOTS.length - 1 : stage.boss && normalN > 1 && normalN < 10 ? Math.round((i * 9) / (normalN - 1)) : i);      // 고비 판이 있는(다 짜인) 단계에서 차시가 아홉보다 적으면 길 위에 고르게
 const built = stage.lessons.map((id, i) => [id, slotIndex(id, i)]).filter(([id]) => !!D.lesson(id));
 const upTo = built.length ? Math.max(...built.map(([, k]) => k)) : 0;
 stageEl.append(el('img', { cls: 'k-bg', src: placeUrl(stage.scene + '@' + upTo), alt: '' }));
@@ -50,7 +51,7 @@ stage.lessons.forEach((id, i) => {
   if (!playable(id)) return;      // 아직 안 만든 차시는 섬 지도에 없다(놀이 지도 /kids/map/ 에서 어른이 본다)
   const L = state.lessons[id] || {}, boss = id === stage.boss, can = playable(id), isOpen = can && opened_.has(id);
   const kind = boss ? (isOpen ? 'boss' : 'bosslocked') : !can || !isOpen ? 'locked' : L.stars > 0 ? 'done' : L.sprout ? 'sprout' : id === todayId ? 'today' : 'done';
-  const [x, y] = boss ? SLOTS[10] : SLOTS[i], w = boss ? 11 : 8.4;
+  const [x, y] = boss ? SLOTS[10] : SLOTS[slotIndex(id, i)], w = boss ? 11 : 8.4;
   const b = el('button', { type: 'button', cls: `k-slot s-${kind}`, ariaLabel: can ? (L.stars > 0 ? '마친 놀이' : '놀이') : '곧 만나요' });
   b.innerHTML = svg(slot(kind), 120, 120) + `<span class="k-ic">${boss ? svg(piece('url(#k-white)'), 120, 120) : iconSvg(iconOf(id))}</span>`
     + (L.stars > 0 ? `<span class="k-st">${Array.from({ length: L.stars }, () => svg(star(), 120, 120)).join('')}</span>` : '')
@@ -82,7 +83,7 @@ onTap(bd, () => hop(B));
 
 // ── 왼쪽 위 집 · 오른쪽 위 퍼즐(누르면 크게) · 아래 구간 구슬(단계 수만큼. 지금 구간만 있고 나머지는 「곧 만나요」)
 const home = disc('home', '내 마당'); document.body.append(home); onTap(home, () => go('../'));
-const pb = puzzleBoard(stage.cells || stage.lessons.length, stage.hero), have = (state.stages[stage.id] || {}).pieces || 0;
+const pb = puzzleBoard(stage.cells || stage.lessons.length, stage.hero), have = Math.min(pb.cells, (state.stages[stage.id] || {}).pieces || 0);
 const pz = el('button', { type: 'button', cls: 'k-pz k-pzbtn', ariaLabel: '퍼즐 그림', html: boardSvg(stage.id, state.buddy.kind, { cols: pb.cols, rows: pb.rows, have, order: pb.order }) }); document.body.append(pz);
 onTap(pz, () => {
   const big = el('div', { cls: 'k-big' }, [el('div', { cls: 'k-bigpz', html: boardSvg(stage.id, state.buddy.kind, { cols: pb.cols, rows: pb.rows, have, order: pb.order }) })]);

@@ -29,7 +29,7 @@ export function mount(ctx, problem) {
     back: (el) => { if (!el.classList.contains('kl-in')) return false; layPile(); return true; },      // 꺼내다 만 것은 바구니 속 제자리로
   });
   D.zone(bin); D.zone(mat);
-  const items = leftSpots(pool, 'row', null, AREA[mode]).map(([cx, cy], i) => { const b = thingBtn(ctx, problem.material, i); field.append(b); const w = 10, h = w * (field.clientWidth / Math.max(1, field.clientHeight)) || 30; return D.item(b, cx - w / 2, cy - h / 2); });
+  const items = leftSpots(pool, problem.layout || 'row', problem.spots || null, AREA[mode]).map(([cx, cy], i) => { const b = thingBtn(ctx, problem.material, i); field.append(b); const w = 10, h = w * (field.clientWidth / Math.max(1, field.clientHeight)) || 30; return D.item(b, cx - w / 2, cy - h / 2); });
   function layPile() { inside().forEach((it, k) => { const [l, t] = pileAt(field, bin, it, k); D.setPos(it, l, t); it.style.zIndex = pileZ(k); }); }
   async function putIn(el) { el.classList.add('kl-in', 'kl-inbin', 'kl-hop'); ctx.fx('tap'); layPile(); }      // 「통」 — 세어 주지 않는다
   async function takeOut(el) { el.classList.remove('kl-in', 'kl-inbin'); el.style.zIndex = ''; D.home(el); ctx.fx('tap'); layPile(); }

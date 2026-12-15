@@ -8,9 +8,20 @@ const ss = () => { try { return window.sessionStorage; } catch (e) { return null
 const ls = () => { try { return window.localStorage; } catch (e) { return null; } };
 export const kept = () => { try { return !!(ls() && ls().getItem(KEY)); } catch (e) { return false; } };
 
+// 합친 차시(셋째 묶음): M03 → M02, M09 → M08. 이미 한 아이의 별은 앞 차시로 옮긴다(예전 기록은 지우지 않고 moved 만 적는다)
+export const MERGED = { M03: ['M02', 'math-1'], M09: ['M08', 'math-1'] };
+export function migrate(s) {
+  for (const [from, [to, sid]] of Object.entries(MERGED)) {
+    const a = s.lessons && s.lessons[from]; if (!a || a.moved) continue;
+    const b = s.lessons[to] || null;
+    if (a.done && b && b.done && s.stages && s.stages[sid]) s.stages[sid] = { ...s.stages[sid], pieces: Math.max(0, (s.stages[sid].pieces || 0) - 1) };      // 조각은 차시마다 하나: 둘을 다 했으면 하나를 뺀다
+    s.lessons = { ...s.lessons, [to]: b ? { ...b, stars: Math.max(b.stars || 0, a.stars || 0), done: !!(b.done || a.done), forced: !!(b.forced && a.forced) } : { ...a }, [from]: { ...a, moved: to } };
+  }
+  return s;
+}
 function read() {
   const raw = (kept() ? ls().getItem(KEY) : ss() && ss().getItem(KEY)) || null;
-  try { const s = raw ? JSON.parse(raw) : null; return s && s.v === 1 ? { ...blank(), ...s } : blank(); } catch (e) { return blank(); }
+  try { const s = raw ? JSON.parse(raw) : null; return s && s.v === 1 ? migrate({ ...blank(), ...s }) : blank(); } catch (e) { return blank(); }
 }
 function write(s) {
   const raw = JSON.stringify(s);
