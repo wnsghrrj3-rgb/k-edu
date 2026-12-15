@@ -49,6 +49,7 @@ export function createFlow(s, opt = {}) {
       aisle: { bus: true, v: [3.0, -0.95, FL + 1.7, K[0], 0.75, FL + 0.55, 1.2] },   // 다: 통로 쪽에서 자리들
       ride: { bus: true, v: [2.9, 0.42, FL + 1.3, 1.25, 1.2, FL + 1.36, 1.3] }, // 아이 · 보호자 · 창 · 벨 · 정류장 띠가 한 화면에
       hold: { bus: true, v: [-0.62, -0.98, FL + 1.78, 0.95, 0.25, FL + 0.95, 1.2] },
+      holdoff: { bus: true, v: [-1.75, 0.95, FL + 1.85, 0.0, -0.8, FL + 0.9, 1.15] },
       rear: { bus: true, v: [3.2, 0.92, FL + 1.62, 0.2, -0.45, FL + 0.85, 1.2] },
       off: { v: [kd + 2.6, -14.72, 1.78, kd - 1.6, -11.0, 1.1, 1.16] },                           // 라: 내리는 정류장
     }, opt.views || {}); }
@@ -196,7 +197,7 @@ export function createFlow(s, opt = {}) {
       // 2 번호 보기: 멀리서 버스가 보이면 넘어간다. 다가오면 보호자가 손을 잡고 한 걸음 뒤로 물러난다
       spawn(arriveA(bus3)); F.watch = bus3; setStep('num'); s.camTo('come'); emit('match', 3);
       spawn((function* () { yield* until(() => XA - bus3.x < 17, 40); yield* stepBack(); })());
-      yield* tapOn('plate', { point: true, ready: () => XA - bus3.x < 15 });
+      yield* tapOn('plate', { point: true, ready: () => XA - bus3.x < 11 });
       s.lookAt(kid, hitPos('plate')); guard.nod = 0.14; yield* talk('ours', 0.1); guard.nod = 0; emit('match', 0);
       // 3 멈추면 타기: 버스가 다 멈추고 문이 다 열린 뒤에야 문이 눌린다
       setStep('board'); yield* until(() => XA - bus3.x < 9, 40); s.camTo('door'); F.watch = null; s.lookAt(kid, PB(FX, -BD.half_w, 1.3)); s.lookAt(guard, null);
@@ -256,7 +257,7 @@ export function createFlow(s, opt = {}) {
       s.shift(XD - bus3.x); tr.u = 0; F.at = 'd'; route = routeD; tr.want = 0; yield* secs(0.6); openDoor(bus3, 'r'); yield* until(() => bus3.door.r >= 0.99, 5); F.doorR = true; })());
     s.lookAt(kid, PB(K[0] + 2.2, 4.5, 1.6)); yield* stillUntil(() => F.U3 - tr.u < 15, again, 80);
     // 8 멈추면 내리기: 다 멈추기 전에는 일어나지 않는다. 내려서 인도 안쪽으로 두 걸음 간다. 버스가 떠나면 끝이다
-    setStep('off'); F.ridePhase = 'off'; s.camTo(noSeat ? 'hold' : 'rear'); s.lookAt(kid, PB(DX, -1.1, 1.3));
+    setStep('off'); F.ridePhase = 'off'; s.camTo(noSeat ? 'holdoff' : 'rear'); s.lookAt(kid, PB(DX, -1.1, 1.3));
     yield* tapOn('rdoor', { ready: () => F.doorR, early: () => early('off'), stand: P.r_in });
     s.lookAt(kid, null); s.lookAt(guard, null); if (F.holding) { F.holding = false; s.reach(kid, 'L', null); s.reach(kid, 'R', null); s.reach(guard, 'R', null); }
     const outK = () => { s.toWorld(kid); go(kid, P.off_k, PI, () => { k8 = true; }, true); }, outG = () => { s.toWorld(guard); go(guard, P.off_g, PI, () => { g8 = true; }, true); }; let k8 = false, g8 = false;

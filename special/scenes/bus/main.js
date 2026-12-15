@@ -10,7 +10,7 @@ import { demo } from '../../js/demo.js?v=5';
 import { createGuide } from '../../js/guide.js?v=3';
 import { guideOf, LOUD, NOT_THIS } from './guide_data.js?v=1';
 
-const GATE0 = 3;      // 올린 관문. 1 그림 두 장 · 2 화면 넷과 버스의 움직임 · 3 여덟 단계와 얹는 것 · 4 지키는 것 여섯 · 5 말과 글 · 잇기
+const GATE0 = 4;      // 올린 관문. 1 그림 두 장 · 2 화면 넷과 버스의 움직임 · 3 여덟 단계와 얹는 것 · 4 지키는 것 여섯 · 5 말과 글 · 잇기
 const q = new URLSearchParams(location.search), shot = q.has('shot'), GATE = shot && q.get('gate') ? +q.get('gate') : GATE0, canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
 if (shot) canvas.style.transition = 'none';
 // 연출 설정: 따로 정하지 않으면 「느린 이동」으로 연다. ?sense=low 면 정지 화면 넘김

@@ -416,7 +416,8 @@ export async function createScene(canvas, opt = {}) {
   { const df = BD.doors.front, dr = BD.doors.rear, K = BD.seats.kid, st = BD.strip;
     hitBox('spot', scene, B(STOP_A + 0.1, LINE_Y - 0.75, 0.5), [1.6, 1.1, 1.0]);
     for (const [b, sfx] of [[bus3, ''], [bus7, '7']]) {
-      { const c = BD.plates.side.c, f = BD.plates.front.c; hitBox('plate' + sfx, b.o, B(c[0], c[1] - 0.02, c[2]), [BD.plates.side.w + 0.5, 0.12, BD.plates.side.h + 0.4]); const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 1.9), new THREE.MeshBasicMaterial({ visible: false })); m.position.copy(B(f[0], f[1], f[2])); m.name = 'plate' + sfx; b.o.add(m); hitList.push(m); }
+      { const c = BD.plates.side.c, f = BD.plates.front.c; hitBox('plate' + sfx, b.o, B(c[0], c[1] - 0.02, c[2]), [BD.plates.side.w + 0.5, 0.12, BD.plates.side.h + 0.4]); // 다가오는 버스는 앞면이 보인다: 앞면 통째가 「번호 보기」의 누를 곳이다(번호 판은 그 위쪽에 있고, 견주는 카드가 화면에 크게 뜬다)
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.5, 2.4), new THREE.MeshBasicMaterial({ visible: false })); m.position.copy(B(f[0], f[1], 1.45)); m.name = 'plate' + sfx; m.userData.size = [0.3, 2.4, 2.5]; b.o.add(m); hitList.push(m); HIT['front' + sfx] = m; }
       hitBox('door' + sfx, b.o, B((df.x0 + df.x1) / 2, -BD.half_w + 0.05, 1.3), [df.x1 - df.x0 + 0.1, 0.3, 2.1]); }
     hitBox('card', bus3.o, B(BD.card[0], BD.card[1], BD.card[2]), [0.34, 0.34, 0.4]);
     hitBox('seat', bus3.o, B(K[0], (K[1] + BD.seats.guardian[1]) / 2, FLOOR + 0.65), [0.6, 1.0, 1.0]);
