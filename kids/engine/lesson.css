@@ -198,3 +198,44 @@
 .kl-basket, .kl-kept { transition: opacity 0.35s ease; }
 .kl[data-onebasket] .kl-basket, .kl[data-onebasket] .kl-kept { opacity: 0; }
 .kl-carryoff { transition: translate 0.8s cubic-bezier(0.5, 0, 0.85, 0.5) !important; translate: calc(var(--kl-u) * 120) 0; }
+
+/* ── 영어 묶음 1(셋째 묶음): 놀이 마을 마당의 동물 넷. 답은 늘 그 낱말의 그림이다 */
+.kl-yard { top: 0; height: 100%; }
+.kl-sat { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.kl-animal { position: absolute; height: 36%; aspect-ratio: 240 / 220; translate: -50% -100%; padding: 0; border: 0; background: none; cursor: pointer; outline: none; animation: kl-in 0.5s ease backwards; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.kl-animal svg { width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; transform-origin: 50% 95%; transition: filter 0.25s ease; }
+.kl-animal.flip svg { transform: scaleX(-1); }
+.kl-animal:focus-visible svg { filter: drop-shadow(0 0 calc(var(--kl-u) * 1.2) #f2c14e); }
+.kl-animal.kl-bright svg { animation: kl-bright 1.7s ease-in-out infinite; }
+.kl-animal .a-tail, .kl-animal .a-head, .kl-animal .a-ear, .kl-animal .a-leg, .kl-animal .a-wing, .kl-animal .a-nose { transform-box: fill-box; }
+.kl-animal .a-tail { transform-origin: 92% 92%; animation: an-wag 1.8s ease-in-out infinite; }
+.kl-animal .a-head { transform-origin: 40% 92%; }
+.kl-animal .a-leg { transform-origin: 50% 0%; }
+.kl-animal .a-ear { transform-origin: 50% 92%; }
+.kl-animal .a-wing { transform-origin: 16% 30%; }
+.kl-animal .a-nose { transform-origin: 50% 50%; }
+.kl-animal.walk svg { animation: an-bob 0.42s ease-in-out infinite; }
+.kl-animal.walk .a-l1 { animation: an-step 0.42s ease-in-out infinite; }
+.kl-animal.walk .a-l2 { animation: an-step 0.42s ease-in-out -0.21s infinite; }
+.kl-animal.hop svg { animation: an-hop 0.62s cubic-bezier(0.3, 0.6, 0.4, 1); }
+.kl-animal.speak .a-m1 { display: inline; } .kl-animal.speak .a-m0 { display: none; }
+.kl-animal.speak .a-head { animation: an-nod 0.36s ease-in-out 2; }
+.kl-animal.speak .a-tail { animation: an-wag 0.22s ease-in-out infinite; }
+.kl-animal.speak .a-wing { animation: an-flap 0.18s ease-in-out 4; }
+.kl-animal[data-word="rabbit"].speak .a-nose { animation: an-twitch 0.16s ease-in-out 5; }
+.kl-animal[data-word="rabbit"].speak .a-ear { animation: an-earw 0.3s ease-in-out 2; }
+.kl-yardroam .kl-animal { height: 30%; }
+.kl-animal.kl-seated { height: 19%; transition: left 0.9s ease-in-out, top 0.9s ease-in-out, height 0.9s ease-in-out; }
+.kl-animal.sit .a-leg { scale: 1 0.5; } .kl-animal.sit svg { translate: 0 9%; } .kl-animal.sit svg > ellipse:first-child { translate: 0 -20px; }
+.kl-animal .kl-dots { bottom: -9%; left: 22%; right: 22%; }
+.kl-animal .kl-dots b { width: 20%; }
+@keyframes an-wag { 0%, 100% { rotate: -7deg; } 50% { rotate: 9deg; } }
+@keyframes an-step { 0%, 100% { rotate: 17deg; } 50% { rotate: -17deg; } }
+@keyframes an-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2.5%; } }
+@keyframes an-hop { 0% { translate: 0 0; scale: 1 1; } 15% { scale: 1.06 0.92; } 45% { translate: 0 -22%; scale: 0.96 1.05; } 75% { translate: 0 0; scale: 1.05 0.94; } 100% { translate: 0 0; scale: 1 1; } }
+@keyframes an-nod { 0%, 100% { rotate: 0deg; } 50% { rotate: -7deg; } }
+@keyframes an-flap { 0%, 100% { rotate: 0deg; } 50% { rotate: -28deg; } }
+@keyframes an-twitch { 0%, 100% { scale: 1 1; } 50% { scale: 1.35 0.8; } }
+@keyframes an-earw { 0%, 100% { rotate: 0deg; } 50% { rotate: 8deg; } }
+@media (prefers-reduced-motion: reduce) { .kl-animal .a-tail, .kl-animal.walk svg { animation: none; } }
+.k-calm .kl-animal .a-tail { animation: none; }

@@ -17,8 +17,10 @@ import * as find_hidden from './actions/find_hidden.js';
 import * as en_tap from './actions/en_tap.js';
 import * as en_do from './actions/en_do.js';
 import * as en_contrast from './actions/en_contrast.js';
+import * as en_meet from './actions/en_meet.js';
+import * as en_find from './actions/en_find.js';
 const SHELF = ['listen_tap', 'listen_pick', 'say_after', 'find_hidden'];      // 글자가 선반(난간)에 남는 조작 — 바구니를 쓰지 않는다
-const ACTIONS = { tap_count, listen_tap, drag_count, pick_numeral, put_n, listen_pick, say_after, find_hidden, en_tap, en_do, en_contrast, en_pick: listen_pick };
+const ACTIONS = { tap_count, listen_tap, drag_count, pick_numeral, put_n, listen_pick, say_after, find_hidden, en_tap, en_do, en_contrast, en_pick: listen_pick, en_meet, en_find };
 export const ACTION_NAMES = Object.keys(ACTIONS);
 
 // 내가 정한 수치는 여기 한 곳에(ms)
@@ -108,11 +110,12 @@ export function createLesson(o) {
   function keepQuiet(kind) { const i = nItem++ % T.kept, s = SLOTS[i], k = pic(skin.art(kind), 'kl-in-basket'); if (inSlot[i]) inSlot[i].remove(); place(k, { l: BASKET_X + s[0] - ITEM_W / 2, t: -2 + s[1], w: ITEM_W, h: ITEM_H }); kept.append(k); inSlot[i] = k; }
   async function carryOff(bin, items, kind, extra = []) { for (const e of [bin, ...items, ...extra]) if (e) e.classList.add('kl-carryoff'); await sleep(820); for (let i = 0; i < items.length; i++) keepQuiet(kind); }
   // 누를 것 · 끌 것이 처음 1초 동안 통통 튄다(한 번). 할 일을 목소리로만 알리지 않는다
-  const CUE = '.kl-item:not(.kl-in):not(.kl-counted), .kl-card:not(.kl-flyer), .kl-shape, .kl-cbtn, .kl-ctl, .kl-speak, .kl-tapme';
+  const CUE = '.kl-item:not(.kl-in):not(.kl-counted), .kl-card:not(.kl-flyer), .kl-shape, .kl-cbtn, .kl-ctl, .kl-speak, .kl-tapme, .kl-animal';
   function cue() {
     if (mode !== 'kids' || document.documentElement.classList.contains('k-calm')) return;
     const list = [...field.querySelectorAll(CUE)].filter((e) => e.getBoundingClientRect().width > 2); root.dataset.cued = String(list.length);
-    list.forEach((e, i) => { try { e.animate([{ translate: '0 0' }, { translate: '0 -16%', offset: 0.28 }, { translate: '0 0', offset: 0.55 }, { translate: '0 -7%', offset: 0.75 }, { translate: '0 0' }], { duration: 900, delay: Math.min(i, 5) * 40, easing: 'ease-out' }); } catch (_) { /* 없음 */ } });
+    list.forEach((e, i) => { if (e.classList.contains('kl-animal')) { sleep(Math.min(i, 5) * 60).then(() => { e.classList.add('hop'); sleep(660).then(() => e.classList.remove('hop')); }); return; }      // 동물은 제 몸짓으로 뛴다
+      try { e.animate([{ translate: '0 0' }, { translate: '0 -16%', offset: 0.28 }, { translate: '0 0', offset: 0.55 }, { translate: '0 -7%', offset: 0.75 }, { translate: '0 0' }], { duration: 900, delay: Math.min(i, 5) * 40, easing: 'ease-out' }); } catch (_) { /* 없음 */ } });
   }
 
   // 문제마다 들어오는 모양이 하나씩 다르다(어린이 차림 · 그림과 움직임만, 할 일은 그대로): 물고기는 헤엄쳐 들어오고, 조개는 파도에 밀려오고, 글자 카드는 굴러온다
@@ -135,12 +138,12 @@ export function createLesson(o) {
 
   // 누를 수 없는 곳을 눌러도 작은 반응이 있다
   root.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.kl-item, .kl-card:not(.kl-flyer), .kl-zone, .kl-bell, .kl-speak, .kl-shape, .kl-ctl, .kl-cbtn, .kl-ear')) return; const r = root.getBoundingClientRect(), d = el('i', 'kl-ripple'); d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; root.append(d); setTimeout(() => d.remove(), 600);
+    if (e.target.closest('.kl-item, .kl-card:not(.kl-flyer), .kl-zone, .kl-bell, .kl-speak, .kl-shape, .kl-ctl, .kl-cbtn, .kl-ear, .kl-animal')) return; const r = root.getBoundingClientRect(), d = el('i', 'kl-ripple'); d.style.left = (e.clientX - r.left) + 'px'; d.style.top = (e.clientY - r.top) + 'px'; root.append(d); setTimeout(() => d.remove(), 600);
   });
 
   // ── 한 문제
   let cur = null, slips = 0, floor = 0, count = 0, early = false;      // early: 도움 사다리가 서기 전에 이미 끝까지 누른 문제(빠른 아이) — 사다리를 꺼 둔 채로 연다
-  const ctx = { field, stage, T, mode, lines: {}, art: skin.art, say, sleep, hand: H, keep, carryOff: null, fx: (n) => skin.fx && skin.fx(n),
+  const ctx = { field, stage, T, mode, lines: {}, art: skin.art, say, sleep, hand: H, keep, carryOff: null, fx: (n) => skin.fx && skin.fx(n), emit: (type, d) => on(type, d),
     progress: calm, slip(kind) { slips++; if (kind === 'other') floor = Math.max(floor, 1); if (lad) lad.idle = 0; }, busy(v) { early = !!v; if (lad) lad.off = !!v; if (v) { H.hide(); if (cur) cur.hint(false); } } };
   async function one(phase, p, k, lead) {
     const src = lessons.find((l) => l.id === (p.from || p.lesson)) || lesson; ctx.lines = linesOf(src, mode); slips = 0; floor = 0; lad = null; early = false;

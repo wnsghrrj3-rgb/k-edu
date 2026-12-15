@@ -17,7 +17,7 @@ for (const [subj, lessons] of Object.entries(SETS)) for (const lesson of lessons
     const plan = lesson.mix ? R.BOSS_PLAN[mode] : R.PLAN[mode];
     for (const ph of b.phases) {
       if (ph.problems.some((p, i) => p.watch && (mode !== 'kids' || !ph.problems[i + 1] || ph.problems[i + 1].action !== p.action))) bad(`${lesson.id} ${mode} ${ph.name}: 짧은 보기가 제자리에 없다`);      // 짧은 보기(watch): 어린이 차림만 · 같은 조작의 문제 바로 앞
-      const want = plan[ph.name] || 0; if (ph.name !== 'review' && ph.problems.filter((p) => !p.watch).length !== want) bad(`${lesson.id} ${mode} ${ph.name}: 문제 수 ${ph.problems.length} ≠ ${want}`);
+      const want = (mode === 'kids' && lesson.plan && lesson.plan[ph.name] != null ? lesson.plan[ph.name] : plan[ph.name]) || 0; if (ph.name !== 'review' && ph.problems.filter((p) => !p.watch).length !== want) bad(`${lesson.id} ${mode} ${ph.name}: 문제 수 ${ph.problems.length} ≠ ${want}`);
       for (const p of ph.problems) {
         count[p.action] = (count[p.action] || 0) + 1;
         const src = lessons.find((l) => l.id === (p.from || p.lesson)) || lesson;
@@ -74,7 +74,8 @@ for (const [k, arr] of Object.entries(posCount)) { const tot = arr.reduce((a, b)
 // 답 글자가 고르게(차시 안의 글자마다 평균의 ±20%)
 for (const [k, o] of Object.entries(tgt)) { const v = Object.values(o), m = v.reduce((a, b) => a + b, 0) / v.length; if (v.some((x) => Math.abs(x - m) > m * 0.2)) bad(`답 글자가 치우친다 ${k} ${JSON.stringify(o)}`); }
 // 만나는 걸음: K01~K03 의 보기 · 같이 하기 첫 문제(어린이 차림만)
-for (const id of ['K01', 'K02', 'K03', 'E001', 'E002']) { const l = [...SETS.korean, ...SETS.english].find((x) => x.id === id); if (!l) continue; for (const mode of ['kids', 'special']) { const b = R.build(l, l.subject === 'english' ? SETS.english : SETS.korean, mode, 7); for (const ph of b.phases) { const m = ph.problems[0] && ph.problems[0].mode === 'meet'; if ((ph.name === 'demo' || ph.name === 'together') && ph.problems.length && m !== (mode === 'kids')) bad(`${id} ${mode} ${ph.name}: 만나는 걸음 자리`); if ((ph.name === 'alone' || ph.name === 'review') && ph.problems.some((p) => p.mode === 'meet')) bad(`${id}: 혼자 하기에 만나는 걸음`); } } }
+for (const id of ['K01', 'K02', 'K03', 'E021', 'E022']) {      // 영어의 듣고 누르기(수레 · 풍선)는 E021 · E022 로 옮겨 두었다. 새 E001 · E002 는 en_meet(문제마다 만나기)
+ const l = [...SETS.korean, ...SETS.english].find((x) => x.id === id); if (!l) continue; for (const mode of ['kids', 'special']) { const b = R.build(l, l.subject === 'english' ? SETS.english : SETS.korean, mode, 7); for (const ph of b.phases) { const m = ph.problems[0] && ph.problems[0].mode === 'meet'; if ((ph.name === 'demo' || ph.name === 'together') && ph.problems.length && m !== (mode === 'kids')) bad(`${id} ${mode} ${ph.name}: 만나는 걸음 자리`); if ((ph.name === 'alone' || ph.name === 'review') && ph.problems.some((p) => p.mode === 'meet')) bad(`${id}: 혼자 하기에 만나는 걸음`); } } }
 if (R.meetDone) { if (!R.meetDone({ letters: ['ㅏ', 'ㅓ'], taps: 3 }, { 'ㅏ': 3, 'ㅓ': 3 }) || R.meetDone({ letters: ['ㅏ', 'ㅓ'], taps: 3 }, { 'ㅏ': 5, 'ㅓ': 2 })) bad('만나는 걸음 판정'); }
 // 따라 말하기는 판정에서 빠진다(늘 깨끗): 따라 말하기에서 도움을 받아도 통과는 듣고 고르기로
 { const al = [{ action: 'say_after', help: 3, slips: 2 }, { action: 'say_after', help: 3, slips: 2 }, { action: 'say_after', help: 3, slips: 2 }, { action: 'listen_pick', help: 0, slips: 0 }, { action: 'listen_pick', help: 0, slips: 0 }]; const j = R.judge('kids', al); if (!j.passed || j.of !== 2) bad('따라 말하기 판정 빠짐 ' + JSON.stringify(j)); }
@@ -97,7 +98,7 @@ for (const [subj, lessons] of Object.entries(SETS)) {
   for (const mode of ['kids', 'special']) R.checkNew(lessons, mode).forEach((m) => bad(`① ${subj} ${mode} · ${m}`));
   lessons.forEach((l, i) => {
     // ④ 되살리기: 바로 앞 · 세 차시 앞(세 차시 앞이 없으면 첫 차시 — 60번 5절 E003 = E002 · E001)
-    if (l.review_from && l.review_from.length && !l.mix && !l.merged) { const ids = lessons.filter((x) => !x.merged).map((x) => x.id), j = ids.indexOf(l.id), want = [ids[j - 1], ids[j - 3] || ids[0]].filter(Boolean); if (l.review_from.some((r) => !want.includes(r)) || l.review_from[0] !== ids[j - 1]) bad(`④ ${l.id}: review_from ${l.review_from} ≠ 바로 앞 · 세 차시 앞 ${want}`); }
+    if (l.review_from && l.review_from.length && !l.mix && !l.merged) { const ids = lessons.filter((x) => !x.merged && !!x.parked === !!l.parked).map((x) => x.id), j = ids.indexOf(l.id), want = [ids[j - 1], ids[j - 3] || ids[0]].filter(Boolean); if (l.review_from.some((r) => !want.includes(r)) || l.review_from[0] !== ids[j - 1]) bad(`④ ${l.id}: review_from ${l.review_from} ≠ 바로 앞 · 세 차시 앞 ${want}`); }
     if (l.mix) { const stageIds = lessons.filter((x) => x.stage === l.stage).map((x) => x.id); if (l.mix.some((m) => !stageIds.includes(m))) bad(`④ ${l.id}: mix 가 단계 밖`); }
     for (const [k, v] of Object.entries(l.voice || {})) if (typeof v === 'string' && v.replace(/\s/g, '').length > 16) console.log(`  ⑤ 알림 ${l.id} voice.${k} 열여섯 자 넘음: ${v}`);
     for (const a of [l.material, l.side_material, l.icon && !String(l.icon).startsWith('letter:') ? l.icon : null, ...(l.cards || []).map((c) => c.art)].filter(Boolean)) if (!art.has(a)) bad(`⑥ ${l.id}: 그림 없음 ${a}`);
@@ -108,6 +109,6 @@ for (const [subj, lessons] of Object.entries(SETS)) {
 { const seen = new Set(); for (const l of SETS.korean) { (l.letters || []).forEach((c) => seen.add(c)); for (const w of (l.words || [])) { if (w.whole) continue; const jamo = [...w.text].flatMap((ch) => { const c = ch.charCodeAt(0) - 0xac00; if (c < 0 || c > 11171) return [ch]; const V = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'], L = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ']; const l0 = L[Math.floor(c / 588)], v0 = V[Math.floor((c % 588) / 28)]; return [l0 === 'ㅇ' ? null : l0, v0].filter(Boolean).concat(c % 28 ? ['받침'] : []); }); const out = jamo.filter((j) => !seen.has(j)); if (out.length && !w.first) bad(`② ${l.id}: 낱말 「${w.text}」에 배우지 않은 조각 ${out}`); } } }
 // 영어 ③: 차시의 낱말이 그 차시까지의 묶음 낱말 안에 있다
 { const seen = new Set(); for (const l of SETS.english) { (l.words_new || []).forEach((w) => seen.add(w)); for (const w of (l.words || [])) if (!seen.has(w)) bad(`③ ${l.id}: 묶음 밖 낱말 ${w}`); } }
-{ const e1 = SETS.english.filter((l) => l.judged === false).map((l) => l.id); if (e1.join() !== 'E001,E002') bad('판정 없는 영어 차시 ' + e1); }
+{ const e1 = SETS.english.filter((l) => l.judged === false && !l.parked).map((l) => l.id); if (e1.join() !== 'E001,E002') bad('판정 없는 영어 차시 ' + e1); }
 console.log('부품별 문제 수(삼천 판 × 두 차림):', JSON.stringify(count));
 console.log(`둘째 묶음 부품 검사 · 차시 ${Object.values(SETS).flat().filter((l) => !FIRST.includes(l.id)).length} × 씨앗 ${N} × 차림 둘 · 실패 ${fails}`); process.exit(fails ? 1 : 0);

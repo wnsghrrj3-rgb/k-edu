@@ -149,6 +149,15 @@ export function problems(lesson, phase, count, rand) {
     const L = lesson.letters, ts = turns(L, count, rand), flip = rand() < 0.5 ? 0 : 1;      // 두 글자의 자리는 문제마다 바뀐다
     return ts.map((target, i) => ({ action: 'listen_tap', lesson: lesson.id, phase, target, choices: (i + flip) % 2 === 0 ? [...L] : [...L].reverse(), sound: lesson.sounds[target] }));
   }
+  if (lesson.action === 'en_meet') {      // 영어 만나기(묶음 1 동물): 동물마다 taps 번 누른다. 보기 · 되살리기는 한 번씩
+    const W = lesson.targets, taps = phase === 'demo' || phase === 'review' ? 1 : (lesson.taps || 3);
+    return Array.from({ length: count }, () => ({ ...base, words: [...W], letters: [...W], taps }));
+  }
+  if (lesson.action === 'en_find') {      // 영어 듣고 찾기: 들린 낱말의 동물을 누른다. 고를 것은 처음 둘 · 혼자 하기(넷째 문제)부터 넷. layout roam 이면 넷이 돌아다닌다
+    const W = lesson.targets, ts = turns(shuffle(rand, W), count, rand), roam = lesson.layout === 'roam';
+    return ts.map((target) => { const k = roam || phase === 'alone' ? W.length : Math.min(2, W.length);
+      return { ...base, target, choices: letterChoices(target, W, k, rand, Math.floor(rand() * k)), ...(roam ? { layout: 'roam' } : {}), ...(lesson.gather ? { gather: true } : {}), sound: { en: target } }; });
+  }
   throw new Error('모르는 조작: ' + lesson.action);
 }
 
@@ -169,7 +178,7 @@ function vary3(p, lesson, lessons, rand) {
 // counts: 차림이 한 판만 문제 수를 바꿀 때(어린이 차림의 옆 판 · 다시 여는 새싹 차시). 없으면 PLAN 그대로
 export function build(lesson, lessons, mode = 'kids', seed = 1, visit = 0, counts = null) {
   if (lesson.mix) return buildBoss(lesson, lessons, mode, seed, visit, counts);
-  const plan = counts ? { ...PLAN[mode], ...counts } : PLAN[mode], rand = rng(seed), made = {};
+  const plan0 = counts ? { ...PLAN[mode], ...counts } : PLAN[mode], plan = mode === 'kids' && lesson.plan ? { ...plan0, ...lesson.plan } : plan0, rand = rng(seed), made = {};      // lesson.plan: 그 차시만 문제 수가 다르다(영어 만나기 · 작은 고비)
   const from = (lesson.review_from || []).map((id) => lessons.find((l) => l.id === id)).filter(Boolean);
   if (from.length && plan.review) { const list = []; for (let i = 0; i < plan.review; i++) { const src = from[i % from.length]; list.push({ ...problems(mode === 'kids' ? { ...src, vary1: true } : src, 'review', 1, rand)[0], material: material(src, mode, visit) }); } made.review = { name: 'review', problems: list }; }
   // 만나는 걸음(50번 K-1 · 60번 4절): 듣고 누르기 차시의 보기와 같이 하기 첫 문제는 글자를 만나는 걸음. 어린이 차림에서만(특별한 수업의 다섯 차시는 예전 그대로)
@@ -223,6 +232,8 @@ export function listenPick(problem, v) { return { ok: v === problem.target }; }
 // 영어 듣고 하기 · 가려듣기
 export function enDo(problem, word) { return { ok: word === problem.target }; }
 export const enContrast = (problem, word) => listenPick(problem, word);
+// 영어 듣고 찾기
+export function enFind(problem, word) { return { ok: word === problem.target }; }
 // 숨은 것 찾기
 export function findHidden(problem, id, found = []) {      // 찾을 것이 여럿일 수 있다(M33 · 50번 M-12). K09 는 하나(target)
   const ts = problem.targets || [problem.target]; if (found.includes(id)) return { ok: false, again: true, done: found.length >= ts.length };
@@ -252,6 +263,7 @@ export function judge(mode, alone, lesson = null) {
 export function newThings(lessons, mode = 'kids') {
   const seen = { action: new Set(), material: new Set(), layout: new Set(), show: new Set(), letters: new Set() }, pickL = {}; let top = 0; const out = [];      // pickL: 조작마다 이미 나온 글자(듣고 고르기의 답 글자가 넓어지는 것도 범위)
   for (const l of lessons) {
+    if (l.parked) continue;      // 옮겨 둔 차시(영어 묶음 5 의 예전 자료)는 아직 계단에 없다
     const now = [], mat = material(l, mode, 0);
     if (l.mix) { out.push({ id: l.id, declared: l.new, found: ['고비'] }); continue; }
     if (mode === 'kids' && l.merged) continue;      // 앞 차시에 녹인 차시(M03 · M09)는 건너뛴다. 그 차시의 새 재료는 앞 차시의 materials 로 함께 온다(따로 세지 않는다)      // 고비 판: 새로 나오는 것 없이 그 단계를 섞는다
@@ -259,7 +271,7 @@ export function newThings(lessons, mode = 'kids') {
     if (l.choices_all && !seen.show.has('c' + l.choices_all)) now.push('범위');      // 고를 것이 늘 셋(K06)
     if (mat && !seen.material.has(mat)) now.push('재료');
     const Ls = l.targets || l.letters || [], oldActs = acts.filter((a) => seen.action.has(a));      // 처음 나온 조작이면 그 글자는 조작과 함께 오는 것이라 따로 세지 않는다
-    if (l.range ? l.range[1] > top : oldActs.length === acts.length && Ls.some((c) => oldActs.some((a) => !(pickL[a] || new Set()).has(c)))) now.push('범위');
+    if (l.range ? l.range[1] > top : oldActs.length === acts.length && Ls.some((c) => oldActs.some((a) => !(pickL[a] || new Set()).has(c)))) now.push(l.subject === 'english' ? '재료' : '범위');      // 영어는 낱말이 곧 재료(그 낱말의 그림)
     if (l.layout && !seen.layout.has(l.layout)) now.push('배치');
     if (l.show_numeral != null && !seen.show.has(!!l.show_numeral)) now.push('표현');
     if (l.words && l.words.some((w) => w.art) && !seen.show.has('pic')) now.push('표현');      // 그림 낱말이 처음 뜬다(K08)

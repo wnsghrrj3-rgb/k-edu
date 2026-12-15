@@ -8,7 +8,7 @@ const plan = await fetch('../data/plan.json?v=' + DATA_V).then((r) => r.json());
 const root = document.getElementById('app');
 const h = (tag, props = {}, kids = []) => { const n = document.createElement(tag); Object.assign(n, props); for (const k of [].concat(kids)) if (k != null) n.append(k); return n; };
 const NAME = { math: '수', korean: '한글', english: '영어' }, ISLE = { math: '수 섬', korean: '한글 섬', english: '영어 섬' };
-const built = (id) => !!D.lesson(id) && !D.lesson(id).merged;
+const built = (id) => !!D.lesson(id) && !D.lesson(id).merged && !D.lesson(id).parked;
 const counts = Object.fromEntries(Object.entries(plan.subjects).map(([k, v]) => [k, v.stages.reduce((n, s) => n + s.lessons.filter((l) => built(l.id)).length, 0)]));
 const back = h('a', { className: 'back', href: '../about/', textContent: '← 이곳 소개' });
 root.append(h('header', {}, [back, h('h1', { textContent: '놀이 지도' }),

@@ -2,7 +2,7 @@
 //   왼쪽 위 돌아가기(「그만할까?」) · 오른쪽 위 작은 퍼즐 판 · 왼쪽 아래 단짝 · 오른쪽 아래 다시 듣기 · 끝의 차례(별 → 조각 → 카드 → 단추 둘) · 옆 판
 // 아이 화면에는 글 · 숫자 · ✗ 가 없다. 단짝은 답을 말하지 않는다.
 //   ?id=M01 · ?seed= · ?wait=(초, 확인용) · ?day=(확인용)
-import { createLesson } from '../engine/lesson.js?v=10';
+import { createLesson } from '../engine/lesson.js?v=12';
 import { span } from '../engine/voice.js';
 import { installDefs, KIND, svg } from '../art/defs.js';
 import { buddySvg, setFace, hop, tilt, nod } from '../art/buddy.js';
@@ -37,7 +37,8 @@ else if (!lesson || !stage) go('../island/');
 const kind = (state.buddy && KIND[state.buddy.kind]) ? state.buddy.kind : 'tori', bname = (state.buddy && state.buddy.name) || '';
 const board = puzzleBoard(stage.cells || stage.lessons.length, stage.hero), FLOWER_COL = { math: 'sun', korean: 'coral', english: 'grape' };
 document.body.classList.add('kids', 'scene-' + stage.scene); if (guide) document.body.classList.add('guide');
-document.documentElement.style.setProperty('--edge-top', EDGE[stage.scene][0]); document.documentElement.style.setProperty('--edge-bottom', EDGE[stage.scene][1]);
+const sceneName = (lesson && lesson.scene) || stage.scene;      // 차시가 제 장면을 가질 수 있다(영어 묶음 1 = 놀이 마을 마당)
+document.documentElement.style.setProperty('--edge-top', EDGE[sceneName][0]); document.documentElement.style.setProperty('--edge-bottom', EDGE[sceneName][1]);
 
 // ── 글자 카드의 모양: 진행기의 카드에 글씨 대신 그린 글자를 입힌다(획 끝이 둥근 한 가지 모양)
 {
@@ -81,7 +82,7 @@ async function buddySays(text, react = 'joy') {
   own = true; hold('talk', true); face(react); const ms = talk(text); await sleep(Math.max(TIMES.talkMin, ms + TIMES.sayGapPad)); own = false; hold('talk', false);
 }
 const skin = {
-  art: (name) => thingUrl(name), bg: sceneUrl(stage.scene), basket: basketUrl(kind), basketFront: basketFrontUrl(kind), hand: handUrl(kind), handTip: HAND_TIP,
+  art: (name) => thingUrl(name), bg: sceneUrl(sceneName), basket: basketUrl(kind), basketFront: basketFrontUrl(kind), hand: handUrl(kind), handTip: HAND_TIP,
   say: (t) => voice.say(t), hush: () => { if (!own) voice.hush(); }, fx: (n) => fx(n),
   get wait() { return Math.max(1, +q.get('wait') || TIMES.wait); }, rate: TIMES.rate,
 };
@@ -138,6 +139,7 @@ function signal(type, d) {
     else if (d.name === 'review') { B.classList.remove('back'); buddySays(LINES.review, 'joy'); }      // 끝에서 되살리기: 「아까 했던 것도 해 볼까?」
     else face('base');
   }
+  if (type === 'cheer') { face('joy'); hop(B); }      // 동물 친구를 다 모았다: 단짝도 함께 뛴다(「Hello!」는 진행기가 낸다)
   if (type === 'watch') buddySays(LINES.demo, 'curious');      // 다른 조작이 처음 나오는 걸음 앞의 짧은 보기
   if (type === 'problem') { S.slipShown = false; replay.classList.toggle('off', d.phase === 'demo'); if (d.phase === 'together' && d.index === 0) { face('joy'); nod(B); } }
   if (type === 'help') face(d.level >= 2 ? 'cheer' : d.level === 1 ? 'curious' : 'base');

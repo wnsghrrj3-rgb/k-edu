@@ -1,6 +1,7 @@
 // 낱말 · 재료 그림. thing(이름) — 120×120 한 칸에 물건 하나(바닥 그림자 y≈110, 빛은 왼쪽 위)
 // 글자 카드: letterCard(글자, 빛깔) — 90×120. 획 끝이 둥근 굵은 획(따라 쓸 모양 그대로)
 import { INK, svg, url, shadow, shine } from './defs.js';
+import { animalThing } from './animals.js';
 
 const sh = shadow(60, 110, 34, 5.5);
 const eye = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r + 2.6}" fill="#fff"/><circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.4}" r="${r * 0.36}" fill="#fff"/>`;
@@ -75,7 +76,8 @@ export const THINGS = {
     + `<path d="M28 34C28 18 44 14 60 22C76 14 92 18 92 34C92 54 86 66 84 84C82 100 74 106 70 96C66 86 64 76 60 76C56 76 54 86 50 96C46 106 38 100 36 84C34 66 28 54 28 34Z" fill="none" stroke="#C9D6E6" stroke-width="3"/>`
     + eye(48, 46, 4) + eye(72, 46, 4) + `<path d="M52 58Q60 64 68 58" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><ellipse cx="40" cy="56" rx="5" ry="3" fill="#FF8FA3" opacity=".6"/><ellipse cx="80" cy="56" rx="5" ry="3" fill="#FF8FA3" opacity=".6"/>` + shine(40, 28, 9, 5, -30, 0.8),
 };
-export const NAMES_KO = { go: 'go', stop: 'stop', up: 'up', down: 'down', baby: '아기', fishbowl: '어항', cucumber: '오이', milk: '우유', tooth: '이', fish: '물고기', duck: '오리', shell: '조개', acorn: '도토리', pinecone: '솔방울', apple: '사과', banana: '바나나', butterfly: '나비', flower: '꽃', car: '차', umbrella: '우산', star: '별' };
+Object.assign(THINGS, { dog: animalThing('dog'), cat: animalThing('cat'), duck2: animalThing('duck'), rabbit: animalThing('rabbit') });      // 영어 섬의 동물(마당에 선 모습) — 섬 지도의 자리 · 도감의 낱말 카드
+export const NAMES_KO = { dog: 'dog', cat: 'cat', duck2: 'duck', rabbit: 'rabbit', go: 'go', stop: 'stop', up: 'up', down: 'down', baby: '아기', fishbowl: '어항', cucumber: '오이', milk: '우유', tooth: '이', fish: '물고기', duck: '오리', shell: '조개', acorn: '도토리', pinecone: '솔방울', apple: '사과', banana: '바나나', butterfly: '나비', flower: '꽃', car: '차', umbrella: '우산', star: '별' };
 
 export const thing = (name) => THINGS[name] || THINGS.star;
 export const thingSvg = (name, o = {}) => svg(thing(name), 120, 120, o);

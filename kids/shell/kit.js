@@ -77,6 +77,7 @@ let ac = null, fxMuted = false;
 export function setFxMuted(v) { fxMuted = !!v; }
 export function audioUnlock() { try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { /* 없음 */ } }
 function tone(f, t0, dur, type = 'sine', vol = 0.16) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, ac.currentTime + t0); g.gain.setValueAtTime(0, ac.currentTime + t0); g.gain.linearRampToValueAtTime(vol, ac.currentTime + t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, ac.currentTime + t0 + dur); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + dur + 0.02); }
+function sweep(f0, f1, t0, dur, type = 'sine', vol = 0.12) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.05); }
 export function fx(name) {
   if (fxMuted) return; try { audioUnlock(); if (!ac) return; } catch (e) { return; }
   if (name === 'tap') tone(660, 0, 0.12, 'triangle', 0.12);
@@ -85,13 +86,17 @@ export function fx(name) {
   else if (name === 'piece') { tone(523, 0, 0.25); tone(659, 0.07, 0.25); tone(784, 0.14, 0.4); }
   else if (name === 'pop') tone(440, 0, 0.1, 'triangle', 0.1);
   else if (name === 'bloom') { tone(659, 0, 0.3, 'sine', 0.1); tone(880, 0.15, 0.5, 'sine', 0.1); }
+  else if (name === 'woof') { sweep(330, 150, 0, 0.13, 'sawtooth', 0.11); sweep(300, 140, 0.2, 0.15, 'sawtooth', 0.11); }      // 멍멍
+  else if (name === 'meow') { sweep(520, 880, 0, 0.16, 'triangle', 0.12); sweep(880, 430, 0.16, 0.34, 'triangle', 0.12); }      // 야옹
+  else if (name === 'quack') { sweep(560, 400, 0, 0.1, 'square', 0.06); sweep(540, 380, 0.17, 0.12, 'square', 0.06); }      // 꽥꽥
+  else if (name === 'sniff') { tone(1900, 0, 0.04, 'sine', 0.03); tone(2100, 0.09, 0.04, 'sine', 0.03); tone(1900, 0.18, 0.04, 'sine', 0.03); }      // 토끼: 코를 씰룩(아주 작은 소리)
   else if (name === 'bell') { tone(1319, 0, 0.9, 'sine', 0.13); tone(1976, 0, 0.6, 'sine', 0.05); tone(2637, 0.01, 0.35, 'sine', 0.03); }      // 수만큼 담기의 종: 「딩」
 }
 
 // ── 자료
 const DATA = new URL('../data/', import.meta.url).href;
 let cache = null;
-export const DATA_V = 10;      // 자료를 고치면 하나 올린다(브라우저가 예전 자료를 쓰지 않게)
+export const DATA_V = 12;      // 자료를 고치면 하나 올린다(브라우저가 예전 자료를 쓰지 않게)
 export async function loadData() {
   if (cache) return cache;
   const [math, korean, english, stages] = await Promise.all(['math', 'korean', 'english', 'stages'].map((n) => fetch(DATA + n + '.json?v=' + DATA_V).then((r) => r.json())));
