@@ -485,7 +485,7 @@ const PAGE = 80;
 let LIST = [], SHOWN = 0;
 function qCard(q){
   const on = CART.some(x => x.id === q.id);
-  const c = CONCEPT_BY[q.concept_code]; const cname = (c && c.name) || q.concept_code || '';
+  const c = CONCEPT_BY[q.concept_code]; const cname = (c && c.name) || (q.concept_code ? '(이름 없는 개념)' : '');
   return `<div class="q d${q.difficulty} ${on ? 'sel' : ''}" data-id="${q.id}">
     <div class="chk">${on ? '✓' : ''}</div>
     <div class="body">
@@ -1169,7 +1169,7 @@ async function showUnitResult(setId, box, set){
 
   /* 개념 × 학생 */
   const concepts = uniq(its.map(i => qOf(i.question_id).concept_code));
-  const cname = c => (CONCEPTS.find(x => x.code === c) || {}).name || c;
+  const cname = c => (CONCEPTS.find(x => x.code === c) || {}).name || '(이름 없는 개념)';   /* 코드가 화면에 새지 않게 */
   const heat = {}; // concept -> student -> {ok, n}
   concepts.forEach(c => { heat[c] = {}; });
   students.forEach(sp => its.forEach(i => { const q = qOf(i.question_id); const c = cell[sp.id + '|' + i.question_id]; if (!q.concept_code || !c || c.is_correct === null) return;

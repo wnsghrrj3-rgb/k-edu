@@ -55,9 +55,11 @@ go.onclick = async () => {
         questions.push({ qcode: name + '#' + x.seq, subject: d.subject, grade: d.grade, semester: d.semester || 1, unit_code: d.unit, lesson_code: d.lesson || '', source_set: name, source_kind: d.kind, concept_code: x.concept, difficulty: x.difficulty, qkind: x.kind, grading: x.kind === 'essay' ? 'teacher' : 'auto', stem: x.stem, misconception_codes: mm, has_variant: !!x.variant_rule, payload: x });
       } });
       // 이미 있음 = 이 단원 세트의 문항이 모두 원장에 있고 갈래(source_kind)도 같을 때. 교과서판(tb_)이 들어오면 옛 세트가 응용으로 바뀌므로 개수만으로는 못 본다(2026-11-06).
-      const have = await db.from('question_bank').select('qcode, source_kind').in('source_set', sets).range(0, 9999);
-      const hk = new Map(((have && have.data) || []).map(r => [r.qcode, r.source_kind]));
-      if (!have.error && questions.every(x => hk.get(x.qcode) === x.source_kind)){ skip++; row(label, '이미 있음', 'ok'); continue; }
+      // 2026-12-15 전수 점검: 갈래만 보면 고친 문항(정답·글자)이 원장에 안 들어간다 — 문항 내용(payload)까지 같아야 「이미 있음」.
+      const have = await db.from('question_bank').select('qcode, source_kind, payload').in('source_set', sets).range(0, 9999);
+      const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : (v && typeof v === 'object') ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+      const hk = new Map(((have && have.data) || []).map(r => [r.qcode, r.source_kind + '|' + canon(r.payload)]));
+      if (!have.error && questions.every(x => hk.get(x.qcode) === x.source_kind + '|' + canon(x.payload))){ skip++; row(label, '이미 있음', 'ok'); continue; }
       // 개념·오개념 먼저, 문항은 200개씩
       let r = await db.rpc('admin_seed_rows', { p_concepts: concepts, p_mis: mis, p_questions: [] }); if (r.error) throw r.error;
       let n = 0;

@@ -6155,7 +6155,7 @@ function misFor(q){
 /* 객관식 계열 */
 function widgetMC(q, el, r, prev){
   const opts = shuffle(q.options.map((o, i) => Object.assign({i}, o)), r); const visual = opts.some(o => typeof o.t === 'object');
-  el.innerHTML = `<div class="opts ${visual ? '' : ''}">${opts.map((o, k) => `<button class="opt" data-i="${o.i}"><span class="mark">${['①','②','③','④'][k]}</span><span>${optLabel(o.t)}</span></button>`).join('')}</div>`;
+  el.innerHTML = `<div class="opts ${visual ? '' : ''}">${opts.map((o, k) => `<button class="opt" data-i="${o.i}"><span class="mark">${['①','②','③','④','⑤','⑥'][k]}</span><span>${optLabel(o.t)}</span></button>`).join('')}</div>`;
   const btns = [...el.querySelectorAll('.opt')];
   const finish = (chosen) => { btns.forEach(b => { b.disabled = true; const o = q.options[b.dataset.i]; if (o.correct) b.classList.add('ok'); else if (Number(b.dataset.i) === chosen) b.classList.add('no'); }); };
   if (prev){ finish(prev.chosen); showFB(q, prev.ok, prev); return; }
@@ -6433,7 +6433,7 @@ function bundleSVG(t, o){
 }
 function paperOptText(t){ if (typeof t !== 'object') return esc(t); const ch = t.type === 'dots' ? '●' : t.item, n = Number(t.n) || 0; return ch.repeat(n).replace(/(.{5})(?=.)/gu, '$1 '); }
 function renderPaper(){
-  document.body.classList.add('paper'); const Qp = DATA.questions.map(prep); const r = rng(SEED); const circ = ['①','②','③','④'];
+  document.body.classList.add('paper'); const Qp = DATA.questions.map(prep); const r = rng(SEED); const circ = ['①','②','③','④','⑤','⑥'];
   const shuffled = Qp.map((q, i) => ({q, opts: q.options ? shuffle(q.options.map((o, k) => Object.assign({k}, o)), rng(mixSeed(SEED * 97 + i))) : null}));
   // 제목 앞에 붙은 「1학년 수학 1단원 100까지의 수 · 」 범위는 머리 작은 글에 넣고, 큰 제목은 쪽지·평가 이름만(같은 말이 두 번 보이던 것)
   let title = DATA.title.replace(/ — .*/, ''), scopeTxt = '';
@@ -6448,14 +6448,19 @@ function renderPaper(){
     else body = `<div class="popts">${x.opts.map((o, k) => `<span data-n="${circ[k]}">${paperOptText(o.t)}</span>`).join('')}</div>` + paren('답');
     return `<div class="pq"><span class="pn">${i + 1}</span><span class="pstem">${esc(q.stem.replace(/\n/g, ' '))}</span>${paperAsset(q.asset)}${body}</div>`; };
   const page = (items, off, n, loose) => `<div class="sheet"><div class="ph"><div><h1>${esc(title)}</h1><div class="meta">${esc(sub)}</div></div><div class="idbox"><span class="w1">반</span><span class="w2">번호</span><span class="w3">이름</span></div></div><div class="pbody${loose ? ' loose' : ''}">${items.map((x, i) => qhtml(x, off + i)).join('')}</div><div class="pfoot"><span>케이학습지 · keduclass.com</span><span>${n}</span></div></div>`;
-  // 교사용 정답표
+  // 교사용 정답표 — 화면에 코드(D1 · mc · M3-2-u1-C9 · X13)를 보이지 않고 이름으로(2026-12-15 전수 점검)
+  const KEY_DIFF = {1:'기본', 2:'적용', 3:'도전', 4:'심화'};
+  const KEY_QKIND = {mc:'선택', sa:'단답', ox:'OX', error:'오류 찾기', blank:'빈칸', data:'자료 읽기', match:'잇기', essay:'서술'};
+  const KDIC = window.__MISDIC || {};
+  const KEY_CON = c => { const x = (KDIC.concepts || {})[c]; return x ? x.name : (c ? '(개념 이름 불러오는 중)' : ''); };
+  const KEY_MIS = m => { const x = (KDIC.misconceptions || {})[m]; return x ? (x.text || x.practice) : ((window.keduQuiz && window.keduQuiz.misName && window.keduQuiz.misName(m)) || '잘못된 생각'); };
   const key = `<div class="sheet key-sheet"><div class="ph"><div><h1>${esc(title)} — 교사용</h1><div class="meta">정답 · 개념 · 오답 선택지의 오개념</div></div></div>
-   <table class="key"><tr><th>번호</th><th>난이도</th><th>유형</th><th>정답</th><th>개념</th><th>오답 → 오개념</th></tr>${shuffled.map((x, i) => { const q = x.q; let ans = '';
+   <table class="key"><tr><th>번호</th><th>난이도</th><th>유형</th><th>정답</th><th>개념</th><th>오답을 고른 학생의 생각</th></tr>${shuffled.map((x, i) => { const q = x.q; let ans = '';
      if (q.kind === 'sa') ans = esc(q.answer.join(' / ')); else if (q.kind === 'essay') ans = esc(typeof q.answer_guide === 'string' ? q.answer_guide : (q.answer_guide.answer + ' (채점: ' + (q.answer_guide.scoring_points || []).join(' · ') + ')')); else if (q.kind === 'match') ans = q.pairs.map(p => `${paperOptText(p.l)}–${paperOptText(p.r)}`).join(', ');
      else if (q.kind === 'ox') ans = q.answer + ' / ' + circ[q.reason_options.findIndex(o => o.correct)]; else ans = circ[x.opts.findIndex(o => o.correct)] + ' ' + paperOptText(x.opts.find(o => o.correct).t);
-     const mis = q.options ? x.opts.map((o, k) => o.mis ? `${circ[k]}→${o.mis}` : '').filter(Boolean).join(' ') : (q.reason_options ? q.reason_options.filter(o => o.mis).map(o => o.mis).join(' ') : '');
-     return `<tr><td>${i + 1}</td><td>D${q.difficulty}</td><td>${q.kind}</td><td>${ans}</td><td>${q.concept}</td><td>${mis}</td></tr>`; }).join('')}</table>
-   <p style="font-size:12px;color:#555;margin-top:14px">오개념 코드의 뜻은 단원마다 다르다 — 정본: handoff/kedu/worksheet/&lt;단원&gt;/개념트리_오개념.md (1학기 1단원 M01~M11 · 2학기부터 M1-2-u1-X01 · 국어 K1-2-u1-X01 꼴)</p></div>`;
+     const mis = q.options ? x.opts.map((o, k) => o.mis ? `${circ[k]} ${esc(KEY_MIS(o.mis))}` : '').filter(Boolean).join('<br>') : (q.reason_options ? q.reason_options.filter(o => o.mis).map(o => esc(KEY_MIS(o.mis))).join('<br>') : (q.mis ? esc(KEY_MIS(q.mis)) : ''));
+     return `<tr><td>${i + 1}</td><td>${KEY_DIFF[q.difficulty] || ''}</td><td>${KEY_QKIND[q.kind] || '문항'}</td><td>${ans}</td><td>${esc(KEY_CON(q.concept))}</td><td>${mis}</td></tr>`; }).join('')}</table>
+   <p style="font-size:12px;color:#555;margin-top:14px">「오답을 고른 학생의 생각」은 그 보기를 고른 학생이 가지고 있을 법한 잘못된 생각(오개념)이에요. 보기 번호는 이 시험지에 찍힌 순서예요.</p></div>`;
   // 학생(배정 세트, 미리보기 아님)은 정답표 없이 문제지만 — 정답·오개념표는 교사용(2026-10-16 준호: 학생도 종이 인쇄 가능하게)
   const STUDENT_PAPER = QUIZ && !PREVIEW;
   const toolbar = `<div class="toolbar"><button onclick="window.print()">인쇄 / PDF 저장</button><button onclick="location.href='${QUIZ ? `play.html?quiz=${QUIZ}${PREVIEW ? '&preview=1' : ''}` : `play.html?set=${SET}`}'">화면으로 풀기</button>${QUIZ ? '' : `<button onclick="location.href='./'">학습지 목록</button>`}<button onclick="location.href='${BACK.href}'">${esc(BACK.label)}</button></div>`;
@@ -6483,6 +6488,7 @@ function renderPaper(){
   };
   const draw = () => { app.innerHTML = toolbar + layout() + (STUDENT_PAPER ? '' : key); };
   draw();
+  if (!window.__MISDIC) fetch('data/_concepts.json').then(r => r.json()).then(d => { window.__MISDIC = d; renderPaper(); }).catch(() => {});   /* 정답표 개념·오개념 이름 */
   // 웹폰트가 늦게 오면 글자 높이가 바뀌므로, 폰트가 다 오면 한 번 더 잰다.
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
 }
