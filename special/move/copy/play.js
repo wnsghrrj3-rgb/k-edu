@@ -65,6 +65,8 @@ export function createPlay(place, opt = {}) {
       // 다른 몸짓을 해도 틀림이 아니다. 친구가 한 번 더 천천히 보여 줄 뿐이다
       const hn = heroName(); if (hn && hn !== g && P.help === 0 && fperf.a >= 0.98) { S.other = (S.other || 0) + dt; if (S.other > 1.6) { S.other = 0; S.wait = Math.max(S.wait, P.waitSec * L.wait * (place.slow > 1 ? 1.25 : 1)); } }
       if (fperf.a >= 0.98 || S.redo) helpTick(dt, g);
+      // 함께 쓰는 틀의 약속(가만히 있어도 끝까지 간다): 도움을 다 보여 주고도 한참 그대로면 조용히 다음 몸짓으로
+      if (opt.auto && S.wait > P.waitSec * L.wait * (place.slow > 1 ? 1.25 : 1) * 3.4) { P.stats.follow.push({ gesture: g, prompt: 4, ms: Math.round(S.wait * 1000) }); clearHelp(); S.st = 'down'; S.t = 2.5; fperf.release(1.7); if (g === 'push') fx.orb.hide(); }
     } else if (S.st === 'enjoy') {
       const cnt = madeSince(S.m0, g);
       if (S.t <= 0 || (!CONT[g] && g !== 'push' && cnt >= 3 && S.t < 5)) {
@@ -95,7 +97,7 @@ export function createPlay(place, opt = {}) {
     if (S.hint > 0) { S.hint -= dt; if (S.hint <= 0 && !S.cur) fperf.release(1.4); }
     if (S.orbGone > 0) { S.orbGone -= dt; if (S.orbGone <= 0) fx.orb.hide(); }
     const done = Object.keys(ps.made).reduce((a, k2) => a + madeSince(S.m0, k2), 0);
-    if ((S.bouts >= S.need && done >= Math.min(S.need, S.bouts) && !S.cur && S.lost > 2.5) || (S.since > 150 && !S.cur)) next();
+    if ((S.bouts >= S.need && done >= Math.min(S.need, S.bouts) && !S.cur && S.lost > 2.5) || (S.since > 150 && !S.cur) || (opt.auto && S.bouts === 0 && S.since > 45)) next();
   }
 
   function tickPass(dt) {
@@ -109,6 +111,7 @@ export function createPlay(place, opt = {}) {
       else { S.wait = S.idle; const w = P.waitSec * 1.4; const want = S.idle > w * 3 ? 3 : S.idle > w * 2 ? 2 : S.idle > w ? 1 : 0;
         if (want > P.help) { P.help = want; emit('help', { level: want, gesture: 'push' }); if (want === 1) { S.demo = 3.2; fperf.do('push', { still: 0.4, dur: 1.5 }); } if (want >= 2) place.guide = 'push'; }
         if (S.demo > 0) { S.demo -= dt; if (S.demo <= 0) fperf.release(1.3); } }
+      if (opt.auto && !pushed && S.idle > P.waitSec * 1.4 * 3.4 && S.st === 'hero') { S.n = S.need; S.st = 'done'; S.t = 1.5; clearHelp(); fx.turn.at(null); }      // 가만히 있어도 끝까지 간다
     } else if (S.st === 'friend') {                // 친구 차례: 친구가 구슬을 받아 잠깐 든다. 아이는 기다린다
       if (pushed) { S.waited = false; fx.turn.level = 1.9; }      // 틀림이 아니다. 친구 발밑의 빛이 은은하게 밝아질 뿐이다
       if (S.t <= 0) { S.st = 'friendPush'; fx.orb.hold(B, 0, 0.9); fperf.do('push', { still: 0.5, dur: 1.4 }); }

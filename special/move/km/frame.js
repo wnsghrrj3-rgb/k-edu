@@ -11,6 +11,7 @@
  *     seen: () => bool,                 지금 몸(손)이 보이는가. 몸 맞추기에서 쓴다
  *     stopCamera(),                     누르기 방식으로 넘어갈 때 카메라를 끈다
  *     run: async ({ touch, again }) => {},   보여 주기 + 놀이. 끝나면 돌아온다
+ *     ownRest: bool(제 쉬기 단추가 있는 놀이), back: 그만 · 나가기의 갈 곳,
  *     onRest(v), far: bool(손 가까이 / 몸 멀리 고르기가 있는 놀이), nameField: bool(부르는 이름 칸), endNote: html(끝 화면의 어른 줄)
  *   })
  *   SPFrame.say(글, 역할)               말소리 한 줄(파일이 있으면 파일, 없으면 기기의 읽어 주기). 글씨가 켜져 있으면 아래에 큰 한 줄
@@ -123,7 +124,7 @@
   // ── 쉬기 · 나가기
   function setRest(v) { if (F.resting === v) return; if (v && F.state !== 'play') return; F.resting = v; ui.resting.classList.toggle('on', v); if (v) F.hush(); note(v ? 'rest' : 'back'); if (cfg && cfg.onRest) cfg.onRest(v); }
   F.rest = setRest;
-  var leave = function (to) { try { if (cfg && cfg.stopCamera) cfg.stopCamera(); } catch (e) {} F.hush(); location.href = to || BACK; };
+  var leave = function (to) { try { if (cfg && cfg.stopCamera) cfg.stopCamera(); } catch (e) {} F.hush(); location.href = to || (cfg && cfg.back) || BACK; };
   function holdable(b, ms, fn, tip) {
     var t = 0, tt = 0;
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); b.classList.add('hold'); clearTimeout(t); t = setTimeout(function () { b.classList.remove('hold'); t = 0; fn(); }, ms); });
@@ -195,6 +196,7 @@
     var end = el('div', 'kf-end', '<h1>다 했어요.</h1><div class="cards"><button type="button" data-a="again"><img src="' + c.pic + '" alt="">한 번 더</button><button type="button" data-a="stop"><img src="/special/img/door_move.jpg" alt="">그만</button></div>' + (c.endNote ? '<p class="note">' + c.endNote + '</p>' : '')); end.hidden = true;
     var exit = el('button', 'kf-exit', '<img src="/special/img/door_move.jpg" alt=""><i></i>'), tip = el('div', 'kf-tip'), rest = el('button', 'kf-rest', '<img src="/special/cards/img/rest.jpg" alt="">'), resting = el('div', 'kf-resting', '<img src="/special/cards/img/rest.jpg" alt="">');
     exit.type = rest.type = 'button'; exit.setAttribute('aria-label', '나가기. 꾹 누릅니다'); rest.setAttribute('aria-label', '쉬기'); resting.setAttribute('role', 'button'); resting.setAttribute('aria-label', '쉬는 중. 화면을 누르면 돌아갑니다'); tip.textContent = '꾹 눌러요';
+    if (c.ownRest) { rest.hidden = true; rest.style.display = 'none'; }      // 제 쉬기가 있는 놀이(따라 해요)
     document.body.append(cap, exp, fit, start, end, resting, rest, exit, tip);
     ui = { start: start, fit: fit, cap: cap, exp: exp, end: end, resting: resting, go: start.querySelector('#kf-go') };
     var ad = adult();

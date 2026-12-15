@@ -1,5 +1,5 @@
 // 길잡이의 뼈대: 아래 띠 넷(말해요 · 지금-다음 · 미리 봐요 · 더)과 화면 바꾸기.
-// 열면 늘 말해요(설계 2장 2). 주소 뒤의 #… 는 열 때 보지 않는다(뒤로 가기만 쓴다).
+// 열면 늘 말해요(설계 2장 2). 주소 뒤의 #… 는 열 때 보지 않는다(뒤로 가기만 쓴다). ?to=safe 만은 안전 화면을 바로 연다(멈춰요 놀이에서 오는 길).
 import { $, h, loadArt, keepAwake } from './ui.js';
 import { voice } from './voice.js';
 import { store } from './store.js';
@@ -55,6 +55,7 @@ async function start() {
   const v = voice.init();
   await loadArt();
   await go('talk', undefined, { push: false });
+  if (new URLSearchParams(location.search).get('to') === 'safe') await go('safe');      // 멈춰요 놀이의 끝 화면에서 온 길(안전 화면을 바로 연다)
   await v;
   T.ready = performance.now();
   document.body.classList.add('ready');

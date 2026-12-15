@@ -1,3 +1,24 @@
+# 몸과 조절 (`/special/move/`)
+
+놀이 넷, 놀이마다 배우는 것 하나. 설계는 핸드오프 저장소 `special/특별한수업_몸과조절_다시_설계_v3.md`, 진행은 `special/_STATUS_move3.md`.
+
+| 놀이 | 주소 | 배우는 것 | 뼈대 |
+| --- | --- | --- | --- |
+| 멈춰요 | `stop/` | 신호를 보고 멈추기 | 따라 해요의 들판과 두 아이(`copy/place.js` · `actors.js` · `body.js`) + 새 흐름 `stop/main.js` |
+| 따라 해요 | `copy/` | 보고 따라 하기 | 예전 「따라 하기 놀이」 그대로 |
+| 가리켜요 | `point/` | 손을 뻗어 하나를 가리키기 | 케이모션 풍선 터뜨리기의 복사본(`balloon/`)을 고친 것 |
+| 천천히 | `slow/` | 느린 박에 몸을 맞추기 | 케이모션 리듬 체육의 복사본(`rhythm/`)의 규칙 + 바다 그림. 끝은 숨 쉬기 30초 |
+| 바다와 천천히 | `landscape/?place=sea` | 천천히 움직이기 | 움직이는 풍경 그대로 |
+
+- **함께 쓰는 틀 `km/frame.js`**: 시작 화면(단추는 「시작」 하나) → 몸 맞추기(8초 안에 못 맞추면 누르기로) → 보여 주기 → 놀이 → 끝(「한 번 더」 / 「그만」). 오른쪽 위 나가기(꾹) · 왼쪽 아래 쉬기 · 시작 화면 오른쪽 아래 톱니를 꾹 1초 = 어른 차림.
+- 주소의 값(넷이 같다): `?level=1|2|3` `?mouse=1`(누르기) `?text=0|1` `?voice=0|1` `?sense=low|mid|high` `?far=1`(가리켜요: 몸 멀리) `?mode=explain`(보는 사람용 한 줄) `?fake`(확인용: 카메라 없이 지어낸 관절 · 손)
+- 확인용 창구: `window.__stop.state()` · `SPPoint.state()` · `window.__slow.state()` · `window.__copy` · `SPFrame.log`(말 · 표지 · 부르기의 때)
+- 말소리: 화면의 `lines: [[글, 역할]]` 표 → `node special/voice/tools/collect_lines.mjs` → `python voice/tools/make_voice.py --root special/voice`
+- 목록에서 내린 것(폴더는 둔다): `simon/`(가라사대) · `balloon/` · `rhythm/`(케이모션 그대로 판) · `reach/` · `listen/` · `beat/`(v1). `km/kit.js` 는 내린 놀이들만 쓴다.
+- 케이모션 원본(`/kmotion/`)은 고치지 않는다.
+
+아래는 움직이는 풍경(`landscape/`)의 예전 글이다.
+
 # 몸으로 움직이는 풍경 (`/special/move/`)
 
 아이가 몸을 움직이면 풍경이 따라 변하는 샘플. 설계는 핸드오프 저장소의 `special/` 의 몸과 조절 움직이는 풍경 설계 v1.

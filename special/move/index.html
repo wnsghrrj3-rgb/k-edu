@@ -29,7 +29,7 @@
   .sets button[aria-selected="true"] { background: var(--key); color: #fff; border-color: var(--key); }
   .sets button:focus-visible, .piece a:focus-visible, footer a:focus-visible, .name:focus-visible, .up:focus-visible { outline: 3px solid var(--key); outline-offset: 3px; }
   /* 열린 조각: 큰 카드, 한 줄에 둘 */
-  .pieces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   .piece { background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 20px rgba(31, 42, 48, 0.1); }
   .piece .pic { aspect-ratio: 16 / 9; overflow: hidden; }
   .piece img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
@@ -41,7 +41,7 @@
   .piece .lv li { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(31, 42, 48, 0.16); color: rgba(31, 42, 48, 0.5); }
   .piece .lv li.on { background: rgba(47, 127, 134, 0.12); border-color: var(--key); color: var(--key); }
   .piece .go { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
-  .piece .go a { flex: 1 1 150px; text-align: center; padding: 13px 14px; border-radius: 14px; font-size: 16px; font-weight: 700; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; }
+  .piece .go a { flex: 1 1 150px; text-align: center; padding: 13px 14px; min-height: 48px; border-radius: 14px; font-size: 16px; font-weight: 700; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; }
   .piece .go a.main { background: var(--key); color: #fff; border-color: var(--key); }
   /* 채워 갈 것: 글 목록 */
   .todo { margin: clamp(20px, 3.4vh, 32px) 0 0; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
@@ -52,6 +52,7 @@
   footer { margin-top: clamp(22px, 4vh, 40px); border-top: 1px solid rgba(31, 42, 48, 0.12); }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 16px 0 26px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
   footer a { text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 1100px) { .pieces { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 900px) { .head::before { background: linear-gradient(to top, rgba(247, 245, 240, 0.96) 0%, rgba(247, 245, 240, 0.86) 46%, rgba(247, 245, 240, 0) 92%); } .pieces { grid-template-columns: 1fr; } .todo ul { columns: 1; } }
   @media (prefers-reduced-motion: reduce) { .piece img { transition: none; } }
   .piece .cam { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: rgba(31, 42, 48, 0.62); }
@@ -66,29 +67,33 @@
   <div class="wrap">
     <a class="up" href="../">‹ 홈</a>
     <h1>몸과 조절</h1>
-    <p>몸을 움직여 마음을 골라요</p>
-    <p class="who">몸을 움직여 마음을 고르는 곳입니다. 카메라가 아이의 몸짓을 알아보고 장면이 답합니다.</p>
+    <p>몸으로 익혀요. 멈추기 · 따라 하기 · 가리키기 · 천천히.</p>
+    <p class="who">놀이마다 배우는 것이 하나예요. 화면 속 놀이로 먼저 익히고, 생활에서 같은 말 · 같은 그림으로 이어 가요.</p>
   </div>
 </section>
 <main class="wrap" style="padding-top: clamp(16px, 3vh, 26px)">
   <div class="pieces" id="pieces"></div>
-  <p class="todo">놀이 안에서는 왼쪽 아래 그림이 쉬기, 오른쪽 위 그림을 꾹 누르면 나가기입니다.</p>
+  <p class="todo">카메라가 있는 태블릿이나 컴퓨터에서 해요. 영상은 이 기기 안에서만 읽고 남기지 않아요.</p>
+  <p class="todo" style="margin-top: 6px">놀이 안에서는 왼쪽 아래 그림이 쉬기, 오른쪽 위 그림을 꾹 누르면 나가기입니다. 시작 화면 오른쪽 아래의 작은 톱니를 꾹 누르면 어른 차림(단계 · 카메라와 누르기 · 글씨 · 말소리)이 나와요.</p>
 </main>
 <footer><div class="wrap"><span>만든 곳 케이에듀</span><a href="/">케이에듀로 가기</a><a href="/privacy/">개인정보 안내</a></div></footer>
 <script>
+// 놀이 넷, 카드 다섯(「천천히」가 두 장). 그림은 그 놀이의 진짜 화면을 찍은 것. 카드마다 이름 · 배우는 것 한 줄 · 「시작」 하나.
+// ?mode=explain 으로 열면 보는 사람용 설명이 한 줄씩 붙고, 놀이도 설명과 함께 열린다.
 const OPEN = [
-  { name: '몸으로 움직이는 풍경', learn: '몸의 움직임에 풍경이 따라 변해요. 천천히 움직일수록 해가 뜨고 꽃이 번져요', cam: '화면을 위아래로 끌어서 해요', pic: '../img/door_move.jpg', alt: '해가 떠오르는 새벽 바다', go: [['landscape/?place=sea', '바다', true], ['landscape/?place=field', '들판', false], ['landscape/?place=valley', '골짜기', false], ['landscape/?place=hill', '언덕', false]] },
-  { name: '따라 하기 놀이', learn: '친구의 몸짓을 보고 따라 하기 · 차례 주고받기', cam: '카메라 없이도 됩니다', pic: '../img/piece_copy.jpg', alt: '꽃밭에서 두 팔을 든 친구와 마주 선 아이', go: [['copy/', '들어가 보기', true]] },
-  { name: '풍선 터뜨리기', learn: '케이모션 · 카메라로 몸을 알아봐요', cam: '카메라가 없으면 마우스로 해요', pic: '../img/piece_km_balloon.jpg', alt: '케이모션 풍선 터뜨리기의 놀이 화면. 밤하늘에 풍선이 떠 있다', go: [['balloon/', '시작', true]] },
-  { name: '가라사대', learn: '케이모션 · 카메라로 몸을 알아봐요', cam: '카메라가 없으면 글쇠로 해요', pic: '../img/piece_km_simon.jpg', alt: '케이모션 가라사대의 놀이 화면. 성 안에 선 아이 위로 마법사의 말이 떠 있다', go: [['simon/', '시작', true]] },
-  { name: '리듬 체육', learn: '케이모션 · 카메라로 몸을 알아봐요', cam: '카메라가 없으면 글쇠로 해요', pic: '../img/piece_km_rhythm.jpg', alt: '케이모션 리듬 체육의 놀이 화면. 동작 카드가 왼쪽 동그라미로 흘러온다', go: [['rhythm/', '시작', true]] },
+  { name: '멈춰요', learn: '빨간 표지가 나오면 멈춰요', pic: 'stop/img/start.jpg', alt: '들판에 마주 선 두 아이 사이에 빨간 팔각형 표지가 떠 있고, 둘레에 고리가 차오른다', href: 'stop/', explain: '신호를 보고 멈추기. 길에서 「멈춰」 하면 멈추는 몸을 놀이로 먼저 익혀요. 길잡이의 「멈춰」 카드와 같은 그림 · 같은 말이에요.' },
+  { name: '따라 해요', learn: '친구가 하는 것을 보고 따라 해요', pic: 'copy/img/start.jpg', alt: '꽃밭에서 두 팔을 든 친구와 아이 사이에 무지개가 떠 있다', href: 'copy/', explain: '보고 따라 하기. 몸짓으로 말하기의 바탕이에요. 다른 몸짓을 해도 틀림이 아니에요.' },
+  { name: '가리켜요', learn: '손을 뻗어 풍선을 톡', pic: 'point/img/start.jpg', alt: '밝은 하늘에 빨강 · 노랑 · 파랑 풍선이 떠 있고, 큰 손 그림이 풍선을 가리킨다', href: 'point/', explain: '손을 뻗어 하나를 가리키기. 「저거」「주세요」의 바탕이에요. 단계 3에서는 말한 색만 톡 해요.' },
+  { name: '천천히', learn: '느린 북소리에 맞춰요', pic: 'slow/img/start.jpg', alt: '밝은 바닷가 위로 그림 카드가 동그라미를 향해 흘러오고, 아이가 두 팔을 올리고 있다', href: 'slow/', explain: '느린 박에 몸을 맞추기. 서두르지 않는 몸을 익히고, 끝은 숨 쉬기 30초로 이어져요.' },
+  { name: '바다와 천천히', learn: '천천히 움직이면 해가 떠요', pic: 'slow/img/sea.jpg', alt: '해가 뜬 고요한 바닷가', href: 'landscape/?place=sea', explain: '화면을 위아래로 천천히 끌면 물이 밀려오고 해가 떠요. 빨리 움직이면 아무 일도 일어나지 않아요.' },
 ];
+const explain = new URLSearchParams(location.search).get('mode') === 'explain';
 const pieces = document.getElementById('pieces');
 const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
 pieces.replaceChildren(...OPEN.map((p) => el('article', { className: 'piece' }, [
-  el('div', { className: 'pic' }, [el('img', { src: p.pic, alt: p.alt, width: 1200, height: 675 })]),
-  el('div', { className: 'txt' }, [el('h2', { textContent: p.name }), el('p', { className: 'learn', textContent: p.learn }), el('p', { className: 'cam', textContent: p.cam }),
-    el('div', { className: 'go' }, p.go.map(([href, t, main]) => el('a', { href, textContent: t, className: main ? 'main' : '' })))]),
+  el('div', { className: 'pic' }, [el('img', { src: p.pic, alt: p.alt, width: 1280, height: 720 })]),
+  el('div', { className: 'txt' }, [el('h2', { textContent: p.name }), el('p', { className: 'learn', textContent: p.learn }), ...(explain ? [el('p', { className: 'cam', textContent: p.explain })] : []),
+    el('div', { className: 'go' }, [el('a', { href: p.href + (explain ? (p.href.includes('?') ? '&' : '?') + 'mode=explain' : ''), textContent: '시작', className: 'main', ariaLabel: p.name + ' 시작' })])]),
 ])));
 </script>
 </body>

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex">
-<title>따라 하기 놀이</title>
+<title>따라 해요 · 특별한 수업</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #1b2a3a; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font-family: Pretendard, system-ui, 'Malgun Gothic', sans-serif; color: #1F2A30; }
+  html, body { margin: 0; height: 100%; background: #F7F5F0; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font-family: Pretendard, system-ui, 'Malgun Gothic', sans-serif; color: #1F2A30; }
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  #veil { position: fixed; inset: 0; background: #1b2a3a; transition: opacity 1.6s ease; pointer-events: none; z-index: 20; }
+  #veil { position: fixed; inset: 0; background: #F7F5F0; transition: opacity 1.6s ease; pointer-events: none; z-index: 20; }
   #veil.off { opacity: 0; }
   button { font: inherit; color: inherit; -webkit-appearance: none; appearance: none; }
   /* 장면 위에 얹는 것은 늘 같은 자리에 있다: 위 가운데 순서 띠, 오른쪽 위 감정 온도계, 왼쪽 아래 쉬기, 오른쪽 아래 의사소통판. 글자는 없다 */
@@ -23,11 +23,11 @@
   .corner img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; display: block; }
   #rest { left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); aspect-ratio: 4 / 3; }
   #aac { right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); aspect-ratio: 4 / 3; }
-  #thermo { right: max(16px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); aspect-ratio: 3 / 4; height: 11vh; display: flex; flex-direction: column-reverse; gap: 3px; padding: 8px 12px; }
+  #thermo { right: calc(max(12px, env(safe-area-inset-right)) + clamp(56px, 8vh, 80px) + 12px); top: max(8px, env(safe-area-inset-top)); aspect-ratio: 3 / 4; height: 11vh; display: flex; flex-direction: column-reverse; gap: 3px; padding: 8px 12px; }
   #thermo i { flex: 1; border-radius: 5px; opacity: 0.9; }
   #thermo.warn { box-shadow: 0 0 0 3px #D98A3D, 0 8px 24px rgba(31, 42, 48, 0.16); }
   /* 감정 온도계: 누르면 다섯 단계가 세로로 펼쳐진다. 색 · 숫자 · 주인공의 몸짓 그림 */
-  #thermobox { position: fixed; right: max(16px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + max(11vh, 56px) + 10px); display: flex; flex-direction: column-reverse; gap: 8px; padding: 10px; transition: opacity 0.9s ease, transform 0.9s ease; z-index: 6; }
+  #thermobox { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + clamp(56px, 8vh, 80px) + 12px); top: calc(max(8px, env(safe-area-inset-top)) + max(11vh, 56px) + 10px); display: flex; flex-direction: column-reverse; gap: 8px; padding: 10px; transition: opacity 0.9s ease, transform 0.9s ease; z-index: 6; }
   #thermobox[hidden], #board[hidden], #cards[hidden], #end[hidden] { display: flex; opacity: 0; pointer-events: none; }
   #thermobox[hidden] { transform: translateY(-8px); }
   #thermobox button { display: flex; align-items: center; gap: 10px; height: 11.5vh; min-height: 58px; padding: 5px 12px 5px 5px; border-radius: 16px; border: 0; cursor: pointer; }
@@ -85,6 +85,24 @@
 <div id="endmark" class="glass">끝</div>
 <div id="end" hidden><button class="glass" type="button" data-a="again" aria-label="한 번 더"></button><button class="glass" type="button" data-a="back" aria-label="돌아가기"></button></div>
 <div id="veil"></div>
-<script type="module" src="main.js?v=3"></script>
+<script>
+  // 시작 · 몸 맞추기 · 끝 · 어른 차림은 네 놀이가 함께 쓰는 틀(../km/frame.js)이 맡는다. 확인용(?shot · ?demo)에서는 틀 없이 예전처럼 바로 돈다
+  if (!/[?&](shot|demo)\b/.test(location.search)) {
+    var s = document.createElement('script'); s.src = '../km/frame.js?v=2'; s.async = false; document.head.appendChild(s);
+    s.onload = function () {
+      var ok; window.__copyReady = new Promise(function (r) { ok = r; }); window.__copyGo = ok;
+      if (window.__copyBooted) ok();
+      SPFrame.init({
+        key: 'copy', name: '따라 해요', line: '친구가 하는 것을 보고 따라 해요', pic: 'img/start.jpg', ownRest: true,
+        back: /[?&]from=schedule\b/.test(location.search) ? '../../tools/schedule/' : '',
+        explain: '보고 따라 하는 연습이에요. 친구와 같은 몸짓이 되면 둘 사이에 무언가 생겨요. 다른 몸짓을 해도 틀림이 아니에요.',
+        lines: [], ready: window.__copyReady,
+        camera: function () { return window.__copyKit.camera(); }, seen: function () { return window.__copyKit.seen(); }, stopCamera: function () { window.__copyKit.stopCamera(); },
+        run: function (o) { return window.__copyKit.run(o); },
+      });
+    };
+  }
+</script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>

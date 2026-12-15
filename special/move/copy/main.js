@@ -1,6 +1,6 @@
-// 따라 하기 놀이. 화면 속 친구와 마주 서서 서로의 몸짓을 따라 한다.
+// 따라 해요(예전 이름 「따라 하기 놀이」). 화면 속 친구와 마주 서서 서로의 몸짓을 따라 한다.
 //   ?play=follow | lead | pass   오늘 할 놀이(쉼표로 여럿). 고르지 않으면 「친구 따라 하기 → 내가 먼저 → 주고받기」 차례로 짧게 한 번씩
-//   ?layer=1 | 2 | 3             수준 층(기본 2)
+//   ?level=1 | 2 | 3             단계(= 예전의 수준 층 ?layer=. 어른 차림에서도 고른다)
 //   ?look=byeol | haneul | sol   주인공의 모습          ?like=train | dino | star   좋아하는 것
 //   ?input=cards                 몸 인식 대신 누르기로 한다(몸 인식을 쓸 수 없으면 스스로 이 길로 간다)
 //   ?sense=high | mid            연출 설정(기본은 가장 낮음)   ?q=low | mid | high  그리는 수준
@@ -67,9 +67,10 @@ const PIC = makePictures();
 if (demo && demo !== 'all') { place.fperf.set(demo, 1); place.hperf.set(demo, q.has('hero') ? +q.get('hero') : 1); if (demo === 'push') place.fx.orb.show(place.spots.orbA); }
 
 // ── 순서 띠(오늘의 놀이 셋)
-const layer = Math.min(3, Math.max(1, +q.get('layer') || 2));
-const play = createPlay(place, { layer, plays: (q.get('play') || '').split(',').filter(Boolean), waitSec: +q.get('wait') || 7, full: q.has('full') });
-const strip = $('strip'); const stripImgs = play.plays.map((n) => { const im = img(PIC[n]); strip.append(im); return im; });
+const framed = !shot && !demo;      // 시작 · 몸 맞추기 · 끝 · 어른 차림은 함께 쓰는 틀(../km/frame.js)이 맡는다
+let layer = Math.min(3, Math.max(1, +q.get('level') || +q.get('layer') || 2));
+let play = createPlay(place, { layer, plays: (q.get('play') || '').split(',').filter(Boolean), waitSec: +q.get('wait') || 7, full: q.has('full'), auto: framed });
+const strip = $('strip'); let stripImgs = play.plays.map((n) => { const im = img(PIC[n]); strip.append(im); return im; });
 const PLAY_NAMES = { follow: '친구 따라 하기', lead: '내가 먼저', pass: '주고받기' };
 function showStrip(i) { stripImgs.forEach((im, k) => { im.className = k < i ? 'done' : k === i ? 'now' : ''; }); strip.setAttribute('aria-label', i >= stripImgs.length ? '오늘의 놀이를 모두 마침' : `오늘의 놀이 ${stripImgs.length}가지 가운데 ${i + 1}째: ${PLAY_NAMES[play.plays[i]]}`); }
 
@@ -145,15 +146,17 @@ function soundTick() {
 }
 
 // ── 놀이의 일들
-play.on = (n, v) => {
+let endOk = null;
+const onPlay = (n, v) => {
   if (n === 'play') showStrip(v.index);
   if (n === 'help' && v.level === 3) tell('옆에서 같이 해 주세요');
   if (n === 'end') {
     showStrip(stripImgs.length); place.fx.sprout.stage = 1;
-    $('end').hidden = false; cards.hidden = true; if ((sense.get().express ?? 0) > 0) $('endmark').classList.add('on');
+    cards.hidden = true; if (framed) { if (endOk) { const ok = endOk; endOk = null; setTimeout(ok, 1800); } } else { $('end').hidden = false; if ((sense.get().express ?? 0) > 0) $('endmark').classList.add('on'); }
   }
   if (chan) chan.postMessage({ type: n, value: v, at: Date.now() });
 };
+play.on = onPlay;
 // 남는 나무: 끝 인사 뒤에 새싹이 마저 자라 작은 나무로 남는다. 올 때마다 둘 사이에 한 그루씩 는다(기록은 보호자 동의가 있는 아이만 남기므로, 여기서는 창이 열려 있는 동안만 기억한다. 교사 화면이 ?trees= 로 넘겨줄 수 있다)
 $('end').querySelector('[data-a="again"]').append(img(PIC.again)); $('end').querySelector('[data-a="back"]').append(img(PIC.back));
 $('end').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
@@ -181,16 +184,31 @@ if (shot) {
   if (!demo) { useCards = q.get('input') !== 'body'; play.start(); } else if (demo === 'all') place.demo();
   window.__s.run(0.1);
 } else {
-  window.__copy = { place, play, body, stats };
-  begin();
+  window.__copy = { place, get play() { return play; }, body, stats, puppet, child(fn) { act = fn; }, get cards() { return useCards; } };
+  if (!framed) begin();
   let last = performance.now(), slow = 0, frames = 0, acc = 0;
   (function loop(now) {
     const real = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, real); last = now;
+    if (q.has('fake') && act) body.feed(act(now / 1000), now);
     step(dt); stage.render();
     frames++; acc += real; if (acc > 2.5) { const fps = frames / acc; frames = 0; acc = 0; slow = fps < 26 ? slow + 1 : 0; if (slow >= 2) { stage.lower(); slow = 0; } }
     requestAnimationFrame(loop);
   })(last);
 }
+// ── 함께 쓰는 틀과 잇기: 시작을 누르면 카메라 → 몸 맞추기 → 놀이 → 끝 화면(한 번 더 / 그만). 단계는 어른 차림에서 고른 것(= 예전의 층)
+if (framed) {
+  let first = true;
+  window.__copyKit = {
+    camera: async () => (q.has('fake') ? true : body.start()), seen: () => body.seen, stopCamera: () => body.stop(),
+    run: ({ touch, again }) => new Promise((ok) => {
+      const F = window.SPFrame, lv = F.opt.level; useCards = touch || q.get('input') === 'cards'; sound.wake();
+      if (lv !== layer) { layer = lv; play = createPlay(place, { layer, plays: (q.get('play') || '').split(',').filter(Boolean), waitSec: +q.get('wait') || 7, full: q.has('full'), auto: framed }); play.on = onPlay; stripImgs = play.plays.map((n) => img(PIC[n])); strip.replaceChildren(...stripImgs); }
+      if (!first) { trees = place.trees + 1; place.reset(); place.setTrees(trees); } first = false;
+      endOk = ok; play.start();
+    }),
+  };
+  window.__copyBooted = true; if (window.__copyGo) window.__copyGo();
+}
 document.body.classList.add('on');
 $('veil').classList.add('off');
-document.title = 'ready';
+if (!framed) document.title = 'ready';

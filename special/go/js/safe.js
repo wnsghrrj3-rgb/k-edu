@@ -54,7 +54,7 @@ export function screen(name) {
       const box = h('<div class="three"></div>');
       for (const s of SAFE) { const c = safeCard(s); c.onclick = (ev) => { voice.mark(ev.timeStamp); sayBig(s); }; box.append(c); }
       el.append(box);
-      const ex = h('<div class="extra"><button class="btn ghost wide" data-contact>연락 카드</button></div>'); ex.querySelector('[data-contact]').onclick = () => go('contact'); el.append(ex);
+      const ex = h('<div class="extra"><button class="btn ghost wide" data-contact>연락 카드</button><button class="btn ghost wide" data-stop>멈춰요 놀이 하기 <small style="font-weight:600;opacity:.7">· 태블릿 · 컴퓨터에서 열려요</small></button></div>'); ex.querySelector('[data-contact]').onclick = () => go('contact'); ex.querySelector('[data-stop]').onclick = () => { location.href = '/special/move/stop/'; }; el.append(ex);
       voice.preload('safe');
       const s = SAFE.find((x) => x.key === arg); if (s) sayBig(s);
     },
