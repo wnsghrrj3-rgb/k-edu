@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>가리켜요 · 특별한 수업</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #B9C2DE; overflow: hidden; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  video#v { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1280" height="720" aria-label="밝은 하늘과 들판 위에 풍선이 떠 있습니다."></canvas>
+<video id="v" autoplay playsinline muted></video>
+<script src="/kmotion/kmotion.js"></script>
+<script src="../km/frame.js?v=1"></script>
+<script src="./point.js?v=1"></script>
+<script>
+  SPFrame.init({
+    key: 'point', name: '가리켜요', line: '손을 뻗어 풍선을 톡', pic: 'img/start.jpg', far: true,
+    explain: '손을 뻗어 하나를 가리키는 연습이에요. 단계 3에서는 말한 색의 풍선만 톡 해요.',
+    lines: [['손을 뻗어 풍선을 톡.', 'guide'], ['풍선을 톡.', 'guide'], ['빨간 풍선.', 'guide'], ['노란 풍선.', 'guide'], ['파란 풍선.', 'guide']],
+    ready: SPPoint.ready, camera: SPPoint.camera, seen: SPPoint.seen, stopCamera: SPPoint.stopCamera, run: SPPoint.run,
+  });
+</script>
+</body>
+</html>
