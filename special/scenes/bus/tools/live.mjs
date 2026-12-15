@@ -43,7 +43,7 @@ while ((Date.now() - t0) / 1000 < MAX) {
   if (E.BELL10 && st.id === 'bell' && st.bellAt && !did.b10 && st.at) { did.b10 = 1; await page.waitForTimeout(1200); const p = await page.evaluate(() => window.__atOf('bell')); for (let i = 0; i < 10; i++) { await page.mouse.click(p[0], p[1]); await page.waitForTimeout(250); } clicks += 10; const a = await cl(); log.push(`벨을 켠 뒤 열 번 더 누름 → 벨 소리 ${a.bellRings}번 · 켠 뒤 누른 횟수 ${a.bellAfter} · 소리 목록 ${a.sfx.filter((x) => x.startsWith('bell')).length}`); await snap('bell10'); continue; }
   if (!E.IDLE && st.wait && st.ready && !st.busy) {
     if (key !== last) { last = key; await page.waitForTimeout(700); await snap(st.id + '_' + st.wait); st = await cl(); }
-    if (st.at) { if (st.wait === 'card') { await page.mouse.move(st.at[0], st.at[1]); await page.mouse.down(); await page.waitForTimeout(1900); await snap('card_hold'); await page.mouse.up(); } else await page.mouse.click(st.at[0], st.at[1]); clicks++; log.push(`${st.id}: ${st.wait} 누름 (${st.at.map((v) => Math.round(v)).join(',')})`); }
+    if (st.at) { if (st.wait === 'card') { await page.mouse.move(st.at[0], st.at[1]); await page.mouse.down(); await page.waitForTimeout(1900); await snap('card_hold'); await page.mouse.up(); await page.waitForTimeout(2200); } else await page.mouse.click(st.at[0], st.at[1]); clicks++; log.push(`${st.id}: ${st.wait} 누름 (${st.at.map((v) => Math.round(v)).join(',')})`); }
     await page.waitForTimeout(900); continue; }
   await page.waitForTimeout(300);
 }
