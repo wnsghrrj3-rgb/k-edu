@@ -28,7 +28,8 @@ function save() {
 export const store = {
   get: () => S,
   keep: () => keep,
-  set(patch) { S = { ...S, ...patch }; save(); subs.forEach((f) => f(S)); },
+  // quiet = 화면을 다시 그리지 않음(적는 칸에서 쓸 때)
+  set(patch, quiet) { S = { ...S, ...patch }; save(); if (!quiet) subs.forEach((f) => f(S)); },
   on(f) { subs.add(f); return () => subs.delete(f); },
   // 남겨요 / 남기지 않아요. 바꾸면 담는 곳을 옮긴다(남기지 않아요로 바꾸면 폰 안의 것은 지운다)
   setKeep(on) {

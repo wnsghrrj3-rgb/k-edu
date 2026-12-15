@@ -1,5 +1,5 @@
 // 차림(돌보는 사람용). 「더」 안에서 꾹 눌러(1초) 들어온다. 아이 손에는 안 열린다.
-import { CARDS, CARD, STAGES, TWO0, SIX0 } from './data.js';
+import { CARDS, CARD, STAGES, TWO0, SIX0, CONTACT_MSG0 } from './data.js';
 import { h, esc, cardEl, sheet } from './ui.js';
 import { store } from './store.js';
 import { go } from './app.js';
@@ -22,6 +22,25 @@ export function screen() {
       <p class="note">처음 쓰는 어른을 돕는 귀띔이에요. 익숙해지면 꺼도 돼요.</p></div>`);
     t.querySelector('[data-t]').onclick = () => store.set({ care: !store.get().care });
     w.append(t);
+    // 연락 카드(진단 이름을 적는 칸은 없다)
+    const c = s.contact || {};
+    const ct = h(`<div class="sec"><h2>연락 카드</h2>
+      <label class="field"><span>아이를 부르는 이름(별명)</span><input data-c="nick" autocomplete="off" value="${esc(c.nick || '')}" placeholder="예: 하늘이"></label>
+      <label class="field"><span>돌보는 사람 전화</span><input data-c="phone" type="tel" inputmode="tel" autocomplete="off" value="${esc(c.phone || '')}" placeholder="예: 010-0000-0000"></label>
+      <label class="field"><span>한마디</span><textarea data-c="msg">${esc(c.msg ?? CONTACT_MSG0)}</textarea></label>
+      <button class="btn ghost wide" data-see style="margin-top:10px">연락 카드 보기</button></div>`);
+    ct.querySelectorAll('[data-c]').forEach((i) => i.addEventListener('change', () => store.set({ contact: { ...store.get().contact, [i.dataset.c]: i.value } }, true)));
+    ct.querySelector('[data-see]').onclick = () => go('contact');
+    w.append(ct);
+    // 남기기
+    const kp = store.keep();
+    const keep = h(`<div class="sec"><h2>이 폰에 남기기</h2><div class="seg" style="grid-template-columns:1fr 1fr"><button data-keep="1" aria-pressed="${kp}">남겨요<small>다시 열어도 그대로</small></button><button data-keep="0" aria-pressed="${!kp}">남기지 않아요<small>창을 닫으면 처음 값으로</small></button></div>
+      <p class="note">여기 적은 것은 이 폰 안에만 있어요. 서버로 가는 것은 없어요. 무엇을 몇 번 눌렀는지는 어느 쪽이든 적지 않아요.</p>
+      <button class="btn ghost wide" data-wipe style="margin-top:10px;color:#B0362B">모두 지우기</button></div>`);
+    keep.querySelectorAll('[data-keep]').forEach((b) => (b.onclick = () => store.setKeep(b.dataset.keep === '1')));
+    const wipe = keep.querySelector('[data-wipe]');
+    wipe.onclick = () => { if (wipe.dataset.sure) { store.wipe(); return; } wipe.dataset.sure = '1'; wipe.textContent = '한 번 더 누르면 다 지워요(판 · 연락 카드 · 사진)'; setTimeout(() => { if (wipe.isConnected) { delete wipe.dataset.sure; wipe.textContent = '모두 지우기'; } }, 5000); };
+    w.append(keep);
     const back = h('<div class="sec"><button class="btn wide">말해요로 돌아가기</button></div>'); back.querySelector('button').onclick = () => go('talk'); w.append(back);
   }
   // 칸 고르기: 칸을 누르면 스무 장 가운데서 고른다. 이미 판에 있는 카드를 고르면 두 칸이 자리를 맞바꾼다

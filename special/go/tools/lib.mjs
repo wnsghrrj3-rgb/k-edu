@@ -19,14 +19,17 @@ export async function open(size = 'phone', { ctx: copts = {}, url = URL0 } = {})
   browser ||= await pw.chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
   const [w, h] = SIZES[size] || size;
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: w < 900, isMobile: false, locale: 'ko-KR', ...copts });
-  const page = await ctx.newPage();
+  const page = watch(await ctx.newPage());
+  if (url) { await page.goto(url, { waitUntil: 'load' }); await page.waitForFunction(() => window.__go?.ready, null, { timeout: 30000 }); }
+  return { ctx, page };
+}
+export function watch(page) {
   page.errs = [];
   page.on('pageerror', (e) => page.errs.push('오류 ' + e.message.slice(0, 200)));
   page.on('console', (m) => { if (m.type() === 'error') page.errs.push('콘솔 ' + m.text().slice(0, 200)); });
-  page.on('requestfailed', (r) => { if (!/favicon/.test(r.url())) page.errs.push('못 받음 ' + r.url().replace(base, '')); });
+  page.on('requestfailed', (r) => { if (!/favicon/.test(r.url()) && !page.offline) page.errs.push('못 받음 ' + r.url().replace(base, '')); });
   page.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) page.errs.push(r.status() + ' ' + r.url().replace(base, '')); });
-  if (url) { await page.goto(url, { waitUntil: 'load' }); await page.waitForFunction(() => window.__go?.ready, null, { timeout: 30000 }); }
-  return { ctx, page };
+  return page;
 }
 export const st = (page) => page.evaluate(() => window.__go.state());
 export const shot = (page, n) => page.screenshot({ path: path.join(out, n + '.jpg'), type: 'jpeg', quality: 80 });

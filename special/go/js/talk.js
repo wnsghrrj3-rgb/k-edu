@@ -29,6 +29,12 @@ export function screen() {
   function render() {
     const s = S(); el.classList.add('talk'); el.innerHTML = '';
     el.append(h(`<div class="care-zone"><div class="name">길잡이</div><div class="idle">${s.care ? '아이가 누르면 여기에 어른을 위한 한 줄이 떠요' : ''}</div></div>`));
+    // 처음 열었을 때: 판은 그대로 두고 위에 작게(앞을 막지 않는다)
+    if (!s.seen) {
+      const f = h('<div class="care first" style="--gc:#2F7F86"><div class="who">돌보는 분께</div><p>처음 쓰시나요? 30초 안내가 있어요.</p><div class="doors"><button class="btn" style="font-size:16px" data-first>안내 보기</button><button class="btn ghost" style="font-size:16px" data-skip>괜찮아요</button></div></div>');
+      f.querySelector('[data-first]').onclick = () => go('first'); f.querySelector('[data-skip]').onclick = () => store.set({ seen: true });
+      el.querySelector('.idle').replaceWith(f);
+    }
     const board = h(`<div class="board s${s.stage}" aria-label="말해요 카드 판"></div>`);
     for (const k of boardKeys(s)) { const c = cardEl(CARD[k], `aria-label="${esc(CARD[k].w)}"`); c.onclick = (e) => { voice.mark(e.timeStamp); press(CARD[k]); }; board.append(c); }
     el.append(board);
@@ -47,7 +53,7 @@ export function screen() {
   }
   function showCare(c) {
     const zone = el.querySelector('.care-zone'); if (!zone) return;
-    zone.querySelector('.care')?.remove(); zone.querySelector('.idle').hidden = true;
+    zone.querySelector('.care')?.remove(); const idle = zone.querySelector('.idle'); if (idle) idle.hidden = true;
     zone.append(careEl(c));
     clearTimeout(careT); careT = setTimeout(() => { zone.querySelector('.care')?.remove(); const i = zone.querySelector('.idle'); if (i) i.hidden = false; }, 12000);
   }
