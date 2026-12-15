@@ -36,6 +36,15 @@ store_6 img/steps/s9.jpg
 store_h1 img/steps/s4.jpg
 store_h2 img/steps/s5.jpg
 store_h3 img/steps/s8.jpg
+bus_1 scenes/bus/img/step_wait.jpg
+bus_2 scenes/bus/img/step_board.jpg
+bus_3 scenes/bus/img/step_card.jpg
+bus_4 scenes/bus/img/step_seat.jpg
+bus_5 scenes/bus/img/step_bell.jpg
+bus_6 scenes/bus/img/end.jpg
+bus_h1 scenes/bus/img/step_num.jpg
+bus_h2 scenes/bus/img/step_card.jpg
+bus_h3 scenes/bus/img/step_bell.jpg
 crossing_1 scenes/crossing/img/step_1.jpg
 crossing_2 scenes/crossing/img/step_3.jpg
 crossing_3 scenes/crossing/img/step_4.jpg

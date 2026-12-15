@@ -1,7 +1,7 @@
 // 규칙으로 만드는 문장. 바깥 서비스를 부르지 않는다. 같은 기록이면 늘 같은 글이 나온다.
 // 들어오는 것: 가장 최근 한 판의 여덟 줄(run.steps)과, 있으면 그 앞 한 판. 내놓는 것: 선생님이 보는 요약 · 한마디, 가정으로 가는 한 줄 · 집에서 해 볼 것.
 // 가정으로 가는 글에는 못한 것 · 오래 걸린 것 · 도움의 이름을 넣지 않는다.
-import { GARDEN_STEP, STEPS, CLINIC_STEP, CROSSING_STEP, HAIRCUT_STEP } from './steps.js?v=4';
+import { GARDEN_STEP, STEPS, CLINIC_STEP, CROSSING_STEP, HAIRCUT_STEP, BUS_STEP } from './steps.js?v=5';
 
 let NAME = '우유';                                              // 지금 글을 짓는 판의 살 것(단계 이름의 「우유」를 이것으로 바꿔 읽는다)
 const q = (n) => `「${STEPS[n - 1].replace('우유', NAME)}」`;
@@ -181,3 +181,25 @@ export function haircutWord(run) { let h = null; for (const x of steps(run)) if 
 // 가정으로 가는 한 줄과 집에서 해 볼 것
 export function haircutLine(run) { return `오늘 미용실에서 머리 자르기를 연습했어요. ${eul(join(hTools(run)))} 먼저 만나 봤어요.`; }
 export function haircutTry() { return '미용실에 가기 전에 가위와 빗을 보여 주고 「싹둑싹둑」 소리를 같이 내 보세요.'; }
+
+
+// ── 버스 타고 가기: 점수 · 등수 없이, 기다린 것과 스스로 한 것만 적는다
+const bq = (id) => BUS_STEP[id] || id, bHas = (run, id) => steps(run).find((x) => x.id === id);
+// 선생님 화면의 한 줄: 「버스: 버스가 멈출 때까지 기다렸다가 탔어요. 카드를 스스로 댔어요. 벨을 제때 한 번 눌렀어요.」
+export function busSummary(run) {
+  const out = [], card = bHas(run, 'card'), bell = bHas(run, 'bell');
+  if (bHas(run, 'board')) out.push(run.early ? '버스가 멈추기 전에 문을 눌러 봤고, 노란 선 뒤에서 다시 기다렸다가 탔어요.' : '버스가 멈출 때까지 기다렸다가 탔어요.');
+  if (card) out.push(card.help === 0 && !card.with && !run.cardWith ? '카드를 스스로 댔어요.' : '카드를 어른과 같이 댔어요.');
+  if (bell) out.push(bell.with || run.bell === 'with' ? '벨을 어른과 같이 한 번 눌렀어요.' : run.bellEarly ? '벨을 먼저 눌러 본 뒤, 제때 한 번 눌렀어요.' : '벨을 제때 한 번 눌렀어요.');
+  if (run.loud) out.push('「시끄러워요」 하고 귀 덮개를 썼어요.');
+  return `버스: ${out.join(' ')}`;
+}
+export function busCompare(run, prev) {
+  if (!prev) return null; const was = Object.fromEntries(steps(prev).map((x) => [x.id, x.help]));
+  const up = steps(run).filter((x) => x.id in was && x.help < was[x.id]).map((x) => bq(x.id));
+  return up.length ? `지난번보다 ${eul(join(up.slice(0, 2)))} 더 스스로 했어요.` : null;
+}
+export function busWord(run) { let h = null; for (const x of steps(run)) if (x.help > 0 && (!h || x.help > h.help)) h = x; return h ? `다음에는 「${bq(h.id)}」에서 조금 기다려 주세요. 가만히 있으면 화면이 먼저 도와줘요.` : '다음에는 옆에서 지켜보기만 해 주세요.'; }
+// 가정으로 가는 한 줄과 집에서 해 볼 것
+export function busLine(run) { return `오늘 버스 타고 가기를 연습했어요. ${bHas(run, 'bell') ? '벨을 한 번 누르고 기다렸어요.' : '버스가 멈출 때까지 노란 선 뒤에서 기다렸어요.'}`; }
+export function busTry() { return '버스를 타기 전에 번호를 종이에 크게 적어 손에 쥐여 주세요. 정류장에서 같이 견줘 보세요.'; }

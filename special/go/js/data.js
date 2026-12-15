@@ -61,7 +61,7 @@ export const BODY = [
 export const NEXTS = [
   { key: 'n_home', w: '집' },
   { key: 'n_car', w: '차' },
-  { key: 'n_bus', w: '버스', img: '../cards/img/home.jpg' },
+  { key: 'n_bus', w: '버스', img: '../cards/img/bus.jpg' },
   { key: 'n_clinic', w: '병원', img: '../cards/img/clinic.jpg' },
   { key: 'n_haircut', w: '미용실', img: '../cards/img/haircut.jpg' },
   { key: 'n_store', w: '가게', img: '../cards/img/store.jpg' },
@@ -92,6 +92,9 @@ export const PLACES = [
   { key: 'store', w: '가게', scene: '../scenes/store/',
     pages: [['store_1', '문을 열고 들어가요.'], ['store_2', '우유를 찾아서 하나 집어요.'], ['store_3', '줄 끝에 서서 기다려요.'], ['store_4', '계산대에 올려놓아요.'], ['store_5', '카드를 내고 인사해요.'], ['store_6', END_LINE]],
     home: [['store_h1', '물건 하나 집기', '장바구니에 물건 하나를 골라 담아 보아요.'], ['store_h2', '줄 서기', '식구들과 줄 서기 놀이를 해 보아요. 앞사람 뒤에 서요.'], ['store_h3', '카드 내기', '카드를 건네고 「감사합니다」 해 보아요.']] },
+  { key: 'bus', w: '버스', scene: '../scenes/bus/',
+    pages: [['bus_1', '노란 선 뒤에서 손을 잡고 기다려요.'], ['bus_2', '버스가 멈추면 타요.'], ['bus_3', '카드를 대요. 삑.'], ['bus_4', '자리에 앉아서 가요.'], ['bus_5', '벨을 한 번 누르고, 멈추면 내려요.'], ['bus_6', END_LINE]],
+    home: [['bus_h1', '번호 견주기', '종이에 번호를 크게 적어 같은 번호 찾기 놀이를 해 보아요.'], ['bus_h2', '카드 대기', '카드를 책에 대고 「삑」 해 보아요.'], ['bus_h3', '벨 한 번', '초인종을 한 번만 누르고 기다려 보아요.']] },
   { key: 'crossing', w: '길 건너기', scene: '../scenes/crossing/',
     pages: [['crossing_1', '노란 줄 앞에 멈춰요.'], ['crossing_2', '빨간 불이에요. 기다려요.'], ['crossing_3', '초록 불이 켜졌어요.'], ['crossing_4', '왼쪽, 오른쪽을 봐요.'], ['crossing_5', '손을 들고 건너요.'], ['crossing_6', END_LINE]],
     home: [['crossing_h1', '멈춰 서기', '집 앞에서 「멈춰」 하면 딱 서 보아요.'], ['crossing_h2', '신호등 보기', '빨간 종이 · 초록 종이로 신호등 놀이를 해 보아요.'], ['crossing_h3', '손 잡고 걷기', '손을 꼭 잡고 걸어 보아요.']] },
@@ -112,7 +115,7 @@ export const FIND = [
   { key: 'road', w: '길', items: ['신호등', '횡단보도', '버스', '나무', '강아지'] },
   { key: 'store', w: '가게', items: ['우유', '사과', '빵', '계산대'] },
   { key: 'clinic', w: '병원', items: ['의자', '시계', '문', '화분'] },
-  { key: 'bus', w: '버스', items: ['정류장', '창문', '손잡이', '내리는 벨'] },
+  { key: 'bus', w: '버스', items: ['정류장', '창문', '손잡이', '내리는 벨', '카드 대는 곳'] },
 ];
 export const findSay = (w) => `${w} 찾아요.`;
 export const FIND_THIS = '이거 찾아요.';

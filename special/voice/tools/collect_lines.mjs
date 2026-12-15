@@ -36,6 +36,8 @@ const str = (s, vars = {}) => s.replace(/\$\{([\w.]+)\}/g, (_, k) => k.split('.'
 { const G = await load('scenes/crossing/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/crossing'); }
 // ── 미용실
 { const G = await load('scenes/haircut/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/haircut'); }
+// ── 버스
+{ const G = await load('scenes/bus/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/bus'); }
 // ── 학습
 { const V = await import(pathToFileURL(path.join(ROOT, 'kids/engine/voice.js')).href);
   for (const n of ['math', 'korean']) {

@@ -39,8 +39,8 @@ while ((Date.now() - t0) / 1000 < MAX) {
   if (E.PEG && !did.peg && st.id === 'seat' && st.wait) { did.peg = 1; const b = await page.locator('#peg').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up(); await page.waitForTimeout(700); log.push(`어른 손잡이 꾹 → 선반 ${(await cl()).shelf}`); await snap('peg'); await page.click('#shelf [data-a="close"]').catch(() => {}); clicks += 2; await page.waitForTimeout(600); continue; }
   if (E.ASK && !did.ask && st.wait && st.ready && ['num', 'bell'].includes(st.id)) { let on = false; for (let k = 0; k < 20 && !on; k++) { on = await page.evaluate(() => { const b = document.querySelector('#g-ask'); if (!b) return false; const c = getComputedStyle(b), r = b.getBoundingClientRect(); return r.width > 10 && +c.opacity > 0.5 && c.pointerEvents !== 'none'; }); if (!on) await page.waitForTimeout(400); }
     if (on) { did.ask = 1; const b = page.locator('#g-ask'), t = (await b.getAttribute('aria-label')) || ''; await b.click(); clicks++; await page.waitForTimeout(2600); await snap('ask'); await page.waitForTimeout(3800); log.push('물어보기 누름: ' + t); continue; } }
-  if (E.EARLY && st.wait && !st.ready && st.at && ['door', 'rdoor'].includes(st.wait) && !did['e' + st.wait] && st.busV > 0.8) { did['e' + st.wait] = 1; await page.mouse.click(st.at[0], st.at[1]); clicks++; await page.waitForTimeout(500); const a = await cl(); log.push(`움직이는 동안 ${st.wait} 누름(빠르기 ${st.busV}) → 단계 그대로 ${a.id} · 일찍 누른 횟수 ${a.earlyDoor}/${a.earlyOff}`); await snap('early_' + st.wait); continue; }
-  if (E.BELL10 && st.id === 'bell' && st.bellAt && !did.b10 && st.at) { did.b10 = 1; await page.waitForTimeout(1200); const p = await page.evaluate(() => window.__atOf('bell')); for (let i = 0; i < 10; i++) { await page.mouse.click(p[0], p[1]); await page.waitForTimeout(250); } clicks += 10; const a = await cl(); log.push(`벨을 켠 뒤 열 번 더 누름 → 벨 소리 ${a.bellRings}번 · 켠 뒤 누른 횟수 ${a.bellAfter} · 소리 목록 ${a.sfx.filter((x) => x.startsWith('bell')).length}`); await snap('bell10'); continue; }
+  if (E.EARLY && st.wait && !st.ready && st.at && ['door', 'rdoor'].includes(st.wait) && !did['e' + st.wait] && st.busV > 0.8) { did['e' + st.wait] = 1; await page.waitForTimeout(1300); st = await cl(); if (!st.at || st.ready) continue; await page.mouse.click(st.at[0], st.at[1]); clicks++; await page.waitForTimeout(500); const a = await cl(); log.push(`움직이는 동안 ${st.wait} 누름(빠르기 ${st.busV}) → 단계 그대로 ${a.id} · 일찍 누른 횟수 ${a.earlyDoor}/${a.earlyOff}`); await snap('early_' + st.wait); continue; }
+  if (E.BELL10 && st.bellAt && !did.b10) { did.b10 = 1; await page.waitForTimeout(1200); const p = await page.evaluate(() => window.__atOf('bell')); for (let i = 0; i < 10; i++) { await page.mouse.click(p[0], p[1]); await page.waitForTimeout(250); } clicks += 10; const a = await cl(); log.push(`벨을 켠 뒤 열 번 더 누름 → 벨 소리 ${a.bellRings}번 · 켠 뒤 누른 횟수 ${a.bellAfter} · 소리 목록 ${a.sfx.filter((x) => x.startsWith('bell')).length}`); await snap('bell10'); continue; }
   if (!E.IDLE && st.wait && st.ready && !st.busy) {
     if (key !== last) { last = key; await page.waitForTimeout(700); await snap(st.id + '_' + st.wait); st = await cl(); }
     if (st.at) { if (st.wait === 'card') { await page.mouse.move(st.at[0], st.at[1]); await page.mouse.down(); await page.waitForTimeout(1900); await snap('card_hold'); await page.mouse.up(); await page.waitForTimeout(2200); } else await page.mouse.click(st.at[0], st.at[1]); clicks++; log.push(`${st.id}: ${st.wait} 누름 (${st.at.map((v) => Math.round(v)).join(',')})`); }
@@ -48,6 +48,7 @@ while ((Date.now() - t0) / 1000 < MAX) {
   await page.waitForTimeout(300);
 }
 st = await cl();
+const vl = await page.evaluate(() => (window.__voice ? { played: window.__voice.log.played.length, missed: window.__voice.log.missed.map((m) => m.text || m) } : null)).catch(() => null);
 if (E.AFTER && st.end) {      // 잇기: 같은 창에서 선생님 「오늘 한 것」 → 가정에 보내기 → 가정 한 줄
   await page.goto(new URL('../../teacher/#byeol', base).href); await page.waitForTimeout(2500);
   const done = await page.locator('#o-done').innerText().catch(() => ''); log.push('선생님 화면: ' + done.replace(/\s+/g, ' ').slice(0, 260)); await page.locator('#o-done').scrollIntoViewIfNeeded().catch(() => {}); await snap('teacher');
@@ -56,6 +57,7 @@ if (E.AFTER && st.end) {      // 잇기: 같은 창에서 선생님 「오늘 �
 }
 console.log(`[${name}] ${W}x${H} 먼저 까는 그림 ${posterAt}초 · 움직이는 화면 ${ready}초 · 누름 ${clicks} · 끝 ${st.done} · 끝 화면 ${st.end} · 단계 ${st.id} · 관문 ${st.gate} · 걸린 ${((Date.now() - t0) / 1000).toFixed(0)}초`);
 console.log(`    지키는 것: 노란 선 앞에 선 틀 ${st.lineBad} · 찻길에 닿은 틀 ${st.road} · 앉기 전에 움직인 틀 ${st.unseated} · 벨 소리 ${st.bellRings}번(${st.bellAt}) · 소리 목록 [${[...new Set(st.sfx.map((x) => x.replace(':off', '')))].join(' ')}]`);
+if (vl) console.log(`    말소리: 파일로 ${vl.played}번 · 기기 목소리로 ${vl.missed.length}번${vl.missed.length ? ' [' + [...new Set(vl.missed)].join(' / ') + ']' : ''}`);
 for (const l of log) console.log('   ', l);
 if (errs.length) console.log('    오류:', [...new Set(errs)].join(' | '));
 if (bad404.length) console.log('    못 받은 것:', [...new Set(bad404)].join(' | '));

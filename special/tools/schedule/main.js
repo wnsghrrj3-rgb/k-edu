@@ -11,7 +11,7 @@
 //   ?shot               확인용: 시간을 손으로 돌린다(window.__s.run(초))
 //   어른 손잡이: 오른쪽 아래의 나무 못을 꾹(0.6초) 누르면 선반이 올라온다. 다음으로 · 기다리기 · 다음 카드 바꾸기 · 보는 층 · 처음으로
 //   글쇠(그대로 둔다): W 기다리기 3분 · M 조금 더 · P 멈춤/이어 가기 · C 다음 카드를 음악으로 바꿈 · 1 2 3 보는 층
-import { createBoard } from './board.js?v=5';
+import { createBoard } from './board.js?v=6';
 import { demo } from '../../js/demo.js?v=1';
 import { paperSound, wake } from './paper.js?v=1';
 import { sense } from '../../js/sense.js';
@@ -26,7 +26,7 @@ const restBtn = document.getElementById('rest');
 if (q.get('sense') === 'high') sense.set(sense.HIGH); else if (q.get('sense') === 'mid') sense.set({ sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 1 }); else sense.set(sense.LOW);
 
 // 이 프로그램의 조각으로 가는 길
-const PIECE = { store: '../../scenes/store/?mode=child&ease=one&from=schedule', landscape: '../../move/landscape/?from=schedule', study: '../../learn/play/?id=M01&mode=child&from=schedule', garden: '../../scenes/garden/?mode=child&ease=one&from=schedule', clinic: '../../scenes/clinic/?mode=child&ease=one&from=schedule', crossing: '../../scenes/crossing/?mode=child&ease=one&from=schedule', haircut: '../../scenes/haircut/?mode=child&ease=one&from=schedule' };
+const PIECE = { store: '../../scenes/store/?mode=child&ease=one&from=schedule', landscape: '../../move/landscape/?from=schedule', study: '../../learn/play/?id=M01&mode=child&from=schedule', garden: '../../scenes/garden/?mode=child&ease=one&from=schedule', clinic: '../../scenes/clinic/?mode=child&ease=one&from=schedule', crossing: '../../scenes/crossing/?mode=child&ease=one&from=schedule', haircut: '../../scenes/haircut/?mode=child&ease=one&from=schedule', bus: '../../scenes/bus/?mode=child&ease=one&from=schedule' };
 
 const quiet = shot || q.has('mute');
 const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2)];
