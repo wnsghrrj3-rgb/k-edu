@@ -155,7 +155,7 @@ export function screen() {
   };
 }
 // 사진을 줄여 담는다(긴 쪽 960, jpg). 폰 밖으로 보내지 않는다
-async function shrink(file) {
+export async function shrink(file) {
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const k = Math.min(1, 960 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');

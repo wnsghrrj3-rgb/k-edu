@@ -4,7 +4,7 @@ import { CARDS, BODY } from '../js/data.js';
 const size = process.argv.find((a) => a.startsWith('size='))?.slice(5) || 'phone';
 const { page } = await open(size);
 const V = () => page.evaluate(() => ({ ...window.__go.voice }));
-const holdOpen = async () => { await page.click('#bar [data-go="more"]'); const b = await page.locator('.row[data-go="set"]').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1150); await page.mouse.up(); await page.waitForTimeout(250); };
+const holdOpen = async () => { await page.click('#bar [data-go="more"]'); await page.locator('.row[data-go="set"]').scrollIntoViewIfNeeded(); const b = await page.locator('.row[data-go="set"]').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1150); await page.mouse.up(); await page.waitForTimeout(250); };
 // 스무 장을 다 보려고 단계 3
 await holdOpen(); await page.click('[data-stage="3"]'); await page.click('#bar [data-go="talk"]'); await page.waitForTimeout(600);
 let lineOk = 0, fileOk = 0; const lat = [], wrong = [];

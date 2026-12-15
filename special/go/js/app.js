@@ -59,6 +59,6 @@ async function start() {
   T.ready = performance.now();
   document.body.classList.add('ready');
   // 한 번 열면 인터넷 없이도(설계 13장)
-  // (관문 6에서 켠다)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).then(() => (T.sw = true)).catch(() => (T.sw = false));
 }
 start();

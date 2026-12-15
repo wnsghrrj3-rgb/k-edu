@@ -2,7 +2,7 @@
 import { open, st, shot, say, done, small, URL0, watch } from './lib.mjs';
 const size = process.argv.find((a) => a.startsWith('size='))?.slice(5) || 'phone';
 const goKeys = (page) => page.evaluate(() => ({ local: Object.keys(localStorage).filter((k) => k.startsWith('go:')), session: Object.keys(sessionStorage).filter((k) => k.startsWith('go:')) }));
-const holdOpen = async (page) => { await page.click('#bar [data-go="more"]'); const b = await page.locator('.row[data-go="set"]').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1150); await page.mouse.up(); await page.waitForTimeout(250); };
+const holdOpen = async (page) => { await page.click('#bar [data-go="more"]'); await page.locator('.row[data-go="set"]').scrollIntoViewIfNeeded(); const b = await page.locator('.row[data-go="set"]').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1150); await page.mouse.up(); await page.waitForTimeout(250); };
 async function fill(page) {
   await holdOpen(page); await page.click('[data-stage="3"]');
   await page.fill('[data-c="nick"]', '하늘이'); await page.locator('[data-c="nick"]').dispatchEvent('change');

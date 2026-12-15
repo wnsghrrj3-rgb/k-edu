@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>길잡이 그림 확인</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+  body { margin: 0; background: #F4F1EA; color: #1E2A31; font-family: system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+  .wrap { width: min(1100px, 100% - 28px); margin: 0 auto; padding: 18px 0 40px; }
+  h1 { margin: 0; font-size: 24px; } p { color: rgba(30,42,49,0.7); margin: 6px 0 16px; line-height: 1.5; }
+  h2 { font-size: 16px; margin: 20px 0 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .c { background: #FFFBF2; border-radius: 16px; overflow: hidden; border: 1px solid rgba(30,42,49,0.1); position: relative; }
+  .c::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--gc); }
+  .c .pic { aspect-ratio: 1; display: grid; place-items: center; background: #fff; }
+  .c img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .c .none { color: rgba(30,42,49,0.4); font-size: 14px; }
+  .c b { display: block; padding: 8px 10px 14px; font-size: 17px; }
+  .c small { position: absolute; right: 8px; top: 6px; font-size: 11px; color: rgba(30,42,49,0.45); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>길잡이 그림 확인</h1>
+  <p>그림과 낱말이 맞는지, 이름을 가려도 뜻이 짐작되는지 한 번 훑어보세요. 틀린 짝이나 어색한 그림은 클로드 코드에 알려 주면 고쳐요. 「그림 없음」은 지금 글자 카드로 나와요.</p>
+  <div id="out"></div>
+</div>
+<script type="module">
+import { CARDS, GROUPS, SAFE } from '../js/data.js';
+const have = new Set(await fetch('have.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => []));
+const cell = (key, w, color) => `<div class="c" style="--gc:${color}"><small>${key}</small><div class="pic">${have.has(key) ? `<img src="${key}.webp?${Date.now()}" alt="">` : '<span class="none">그림 없음</span>'}</div><b>${w}</b></div>`;
+let html = '';
+for (const [g, info] of Object.entries(GROUPS)) html += `<h2>${info.name}</h2><div class="grid">${CARDS.filter((c) => c.g === g).map((c) => cell(c.key, c.w, info.color)).join('')}</div>`;
+html += `<h2>몸 그림 · 안전</h2><div class="grid">${cell('body', '몸 그림', '#2E9457')}${SAFE.map((s) => cell(s.key, s.w, '#D2483C')).join('')}</div>`;
+html += `<p style="margin-top:18px">그림이 있는 카드 ${[...have].length} / 24</p>`;
+document.getElementById('out').innerHTML = html;
+</script>
+</body>
+</html>

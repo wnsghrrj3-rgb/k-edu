@@ -3,7 +3,7 @@ import { open, st, shot, say, done, small, upper, SIZES } from './lib.mjs';
 const ORDER = ['help', 'stop', 'rest', 'give', 'more', 'home', 'hurt', 'toilet', 'hungry', 'thirsty', 'sleepy', 'loud', 'bright', 'hot', 'cold', 'good', 'bad', 'scared', 'angry', 'sad'];
 const keysOn = (page) => page.evaluate(() => [...document.querySelectorAll('.board .card')].map((c) => c.dataset.key));
 const rects = (page) => page.evaluate(() => [...document.querySelectorAll('.board .card')].map((c) => { const r = c.getBoundingClientRect(); return [c.dataset.key, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; }));
-const holdOpen = async (page) => { await page.click('#bar [data-go="more"]'); const b = await page.locator('.row[data-go="set"]').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1150); await page.mouse.up(); await page.waitForTimeout(250); };
+const holdOpen = async (page) => { await page.click('#bar [data-go="more"]'); await page.locator('.row[data-go="set"]').scrollIntoViewIfNeeded(); const b = await page.locator('.row[data-go="set"]').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(1150); await page.mouse.up(); await page.waitForTimeout(250); };
 for (const size of Object.keys(SIZES)) {
   const t0 = Date.now();
   const { page, ctx } = await open(size);

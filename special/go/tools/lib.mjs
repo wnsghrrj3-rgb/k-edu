@@ -26,7 +26,7 @@ export async function open(size = 'phone', { ctx: copts = {}, url = URL0 } = {})
 export function watch(page) {
   page.errs = [];
   page.on('pageerror', (e) => page.errs.push('오류 ' + e.message.slice(0, 200)));
-  page.on('console', (m) => { if (m.type() === 'error') page.errs.push('콘솔 ' + m.text().slice(0, 200)); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) page.errs.push('콘솔 ' + m.text().slice(0, 200)); });
   page.on('requestfailed', (r) => { if (!/favicon/.test(r.url()) && !page.offline) page.errs.push('못 받음 ' + r.url().replace(base, '')); });
   page.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) page.errs.push(r.status() + ' ' + r.url().replace(base, '')); });
   return page;

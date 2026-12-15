@@ -15,7 +15,7 @@ const IC = {
 // 열린 것만 보인다(관문마다 더해 간다)
 const KID = [['wait', '기다려요', '줄어드는 그림과 다음에 올 것'], ['safe', '안전', '멈춰 · 기다려 · 손 잡아요 · 연락 카드'], ['find', '찾아요', '가는 곳에서 찾기 놀이'], ['breathe', '숨 쉬어요', '커졌다 작아지는 빛을 따라']];
 const ADULT = [['first', '처음 안내', '30초면 돼요'], ['tips', '이럴 땐 이렇게', '처음엔 안 눌러요 · 한 장만 눌러요 …'], ['apps', '더 많은 말이 필요하면', '문장을 만드는 큰 말판 앱']];
-export const READY = new Set(['wait', 'safe', 'first', 'tips', 'apps']);
+export const READY = new Set(['wait', 'safe', 'find', 'breathe', 'first', 'tips', 'apps']);
 
 export function screen() {
   return {
