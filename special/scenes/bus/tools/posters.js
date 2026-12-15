@@ -7,11 +7,12 @@ const at = (name) => { const p = S.scene.screenOf(S.scene.HIT[name].getWorldPosi
 if (window.__in) { S.run(0.5); crop('poster_in', 1280, 720); return JSON.stringify({ files }); }
 if (window.__hold) { until(() => f.target() === 'plate' && f.ready()); f.tap([], true); until(() => f.target() === 'door' && f.ready()); f.tap([], true); until(() => f.target() === 'card'); f.tap([], true); until(() => f.target() === 'pole'); f.tap([], true); until(() => F.id === 'ride'); S.run(2.5); crop('step_hold', 480, 360, 1.25, 0.5, 0.55); return JSON.stringify({ files }); }
 S.run(0.5); crop('poster', 1280, 720); crop('step_wait', 480, 360, 1.15, 0.5, 0.6);
-until(() => f.target() === 'plate' && f.ready()); until(() => f.stopped(S.scene.bus3)); S.run(1.6); { const p = at('plate'); crop('step_num', 480, 360, 2.3, p[0], p[1] + 0.05); } crop('goal', 640, 360, 1.05, 0.52, 0.5); f.tap([], true); await S.rest();
+until(() => f.target() === 'plate' && f.ready()); until(() => f.stopped(S.scene.bus3)); S.run(1.6); { const p = at('plate'); crop('step_num', 480, 360, 2.3, p[0], p[1] + 0.05); } crop('goal', 640, 360, 1.05, 0.52, 0.5); crop('piece_bus', 1200, 675, 1.0, 0.5, 0.5); crop('card_bus', 800, 600, 1.0, 0.56, 0.5); f.tap([], true); await S.rest();
 until(() => f.target() === 'door' && f.ready()); S.run(1.0); crop('step_board', 480, 360, 1.1, 0.55, 0.52); f.tap([], true);
 until(() => f.target() === 'card'); S.run(0.4); f.tap([], true); S.run(1.2); { const p = at('card'); crop('step_card', 480, 360, 1.5, p[0] + 0.03, p[1] + 0.02); } await S.rest();
 until(() => f.target() === 'seat'); f.tap([], true); until(() => F.id === 'ride'); S.run(1.0); crop('step_seat', 480, 360, 1.5, 0.42, 0.62);
 until(() => F.ridePhase === 'go1'); S.run(3.2); crop('step_ride', 480, 360, 1.0, 0.5, 0.5); await S.rest();
 until(() => f.target() === 'bell'); S.run(1.5); { const p = at('bell'); crop('step_bell', 480, 360, 2.4, p[0] - 0.03, p[1]); } f.tap([], true);
 until(() => f.target() === 'rdoor' && f.ready()); S.run(1.0); crop('step_off', 480, 360, 1.0, 0.5, 0.5); await S.rest();
+f.tap([], true); until(() => F.done); S.run(1.2); crop('end', 480, 360, 1.25, 0.42, 0.56);
 return JSON.stringify({ files, lost: S.lost() });
