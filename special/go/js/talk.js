@@ -21,7 +21,7 @@ export function careEl(c, { line = c.care, doors = true } = {}) {
   }
   return el;
 }
-const btn = (w, fn) => { const b = h(`<button class="btn small ghost">${esc(w)}</button>`); b.onclick = fn; return b; };
+const btn = (w, fn) => { const b = h(`<button class="btn ghost" style="font-size:16px">${esc(w)}</button>`); b.onclick = fn; return b; };
 
 export function screen() {
   let el, zoomT = 0, careT = 0, off;
@@ -30,15 +30,14 @@ export function screen() {
     const s = S(); el.classList.add('talk'); el.innerHTML = '';
     el.append(h(`<div class="care-zone"><div class="name">길잡이</div><div class="idle">${s.care ? '아이가 누르면 여기에 어른을 위한 한 줄이 떠요' : ''}</div></div>`));
     const board = h(`<div class="board s${s.stage}" aria-label="말해요 카드 판"></div>`);
-    for (const k of boardKeys(s)) { const c = cardEl(CARD[k], `aria-label="${esc(CARD[k].w)}"`); c.addEventListener('pointerdown', () => voice.mark()); c.onclick = () => press(CARD[k]); board.append(c); }
+    for (const k of boardKeys(s)) { const c = cardEl(CARD[k], `aria-label="${esc(CARD[k].w)}"`); c.onclick = (e) => { voice.mark(e.timeStamp); press(CARD[k]); }; board.append(c); }
     el.append(board);
     el.append(h('<div class="hint">말하면서 같이 눌러 주세요</div>'));
   }
   function press(c) {
     voice.say(sayOf(c), 'child');
     const z = $('#zoom'); z.innerHTML = ''; const big = cardEl(c, `aria-label="${esc(c.w)}"`); z.append(big); z.classList.add('on');
-    big.addEventListener('pointerdown', () => voice.mark());
-    big.onclick = (e) => { e.stopPropagation(); voice.say(sayOf(c), 'child'); clearTimeout(zoomT); zoomT = setTimeout(done, 2000); };
+    big.onclick = (e) => { e.stopPropagation(); voice.mark(e.timeStamp); voice.say(sayOf(c), 'child'); clearTimeout(zoomT); zoomT = setTimeout(done, 2000); };
     z.onclick = () => done();
     clearTimeout(zoomT);
     const done = () => { clearTimeout(zoomT); z.classList.remove('on'); z.innerHTML = ''; if (c.key === 'hurt') go('body'); };

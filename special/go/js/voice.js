@@ -39,8 +39,8 @@ export const voice = {
     return man;
   },
   preload(group) { for (const f of man?.groups?.[group] || []) decode(f); },
-  // 누른 순간을 적는다(지연을 잴 때)
-  mark() { t0 = performance.now(); },
+  // 누른 순간을 적는다(지연을 잴 때). 손을 뗀 순간(click 의 시각)부터 소리가 스피커로 나가기까지를 잰다
+  mark(ts) { t0 = ts ?? performance.now(); },
   has(text, role = 'child') { return !!fileOf(text, role); },
   stop() { try { cur?.stop(); } catch {} cur = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); },
   // 말하기. 앞 말은 끊는다
@@ -53,7 +53,7 @@ export const voice = {
       const b = bufs.get(f) || await decode(f);
       if (b) {
         const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); cur = s;
-        if (t0) { T.voice.lat.push(Math.round(performance.now() - t0)); t0 = 0; }
+        if (t0) { T.voice.lat.push(Math.round(performance.now() - t0 + 1000 * ((c.baseLatency || 0) + (c.outputLatency || 0)))); t0 = 0; }
         T.voice.played.push(f);
         return;
       }
