@@ -53,6 +53,10 @@ const str = (s, vars = {}) => s.replace(/\$\{([\w.]+)\}/g, (_, k) => k.split('.'
 { const m = (await src('move/listen/main.js')).match(/const WORD = \{([^}]*)\}/)[1]; for (const x of m.matchAll(/\w+: '([^']+)'/g)) add(x[1], 'guide', 'move/listen'); }
 { const m = (await src('move/copy/main.js')).match(/const WORDS = \[([\s\S]*?)\n\];/)[1]; for (const x of m.matchAll(/\bs: '([^']+)'/g)) add(x[1], 'child', 'move/copy'); }
 
+// ── 몸과 조절의 네 놀이(멈춰요 · 가리켜요 · 천천히 · 따라 해요): 화면의 lines: [[글, 역할]] 표와 함께 쓰는 틀의 두 줄
+for (const g of ['stop', 'point', 'slow', 'copy']) { let t = ''; try { t = await src(`move/${g}/index.html`); } catch { continue; } const m = t.match(/lines: \[(\[[\s\S]*?\])\],/); if (!m) continue;
+  for (const x of m[1].matchAll(/\['([^']+)', '(guide|adult|child)'\]/g)) add(x[1], x[2], 'move/' + g); for (const x of ['다 했어요.', '손으로 할까요?']) add(x, 'guide', 'move/' + g); }
+
 const id = (t) => createHash('sha1').update(t).digest('hex').slice(0, 10);
 const out = [...all.values()].map((x) => ({ id: id(x.text), text: x.text, role: x.role, where: [...x.where].sort() }));
 await writeFile(path.join(SP, 'voice/lines.json'), JSON.stringify(out, null, 1) + '\n');

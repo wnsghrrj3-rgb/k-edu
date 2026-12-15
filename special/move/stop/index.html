@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>멈춰요 · 특별한 수업</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #F7F5F0; overflow: hidden; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  /* 표지: 가요 = 초록 동그라미(위쪽 작게) · 멈춰 = 글자 없는 빨간 팔각형(가운데 크게, 길잡이의 「멈춰」 카드와 같은 꼴) · 잘 멈췄으면 초록으로 */
+  #sign { position: fixed; left: 47%; z-index: 30; transform: translate(-50%, 0); top: 5vh; width: min(24vh, 30vw); aspect-ratio: 1; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
+  #sign.on { opacity: 1; }
+  #sign.stop, #sign.done { top: 50%; transform: translate(-50%, -54%); width: min(52vh, 56vw); }
+  #sign svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 8px 16px rgba(31, 42, 48, 0.28)); }
+  #sign .dot { fill: #3FA66B; stroke: #fff; stroke-width: 5; }
+  #sign .oct { fill: #D8402F; stroke: #fff; stroke-width: 5; stroke-linejoin: round; }
+  #sign .oct2 { fill: none; stroke: rgba(255, 255, 255, 0.9); stroke-width: 2.4; stroke-linejoin: round; }
+  #sign .track { fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 7; }
+  #sign .ring { fill: none; stroke: #2F7F86; stroke-width: 7; stroke-linecap: round; }
+  #sign.go .oct, #sign.go .oct2, #sign.go .track, #sign.go .ring { display: none; }
+  #sign.stop .dot { display: none; }
+  #sign.done .oct, #sign.done .oct2 { display: none; }
+  #sign.done .ring { stroke: #3FA66B; }
+</style>
+<script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
+</head>
+<body>
+<canvas id="view" aria-label="들판에 아이와 친구가 마주 서 있습니다."></canvas>
+<div id="sign" aria-hidden="true"><svg viewBox="-62 -62 124 124"><circle class="track" r="55"/><circle class="ring" r="55" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90)"/><polygon class="oct" points="17.2,-41.6 41.6,-17.2 41.6,17.2 17.2,41.6 -17.2,41.6 -41.6,17.2 -41.6,-17.2 -17.2,-41.6"/><polygon class="oct2" points="14.9,-36 36,-14.9 36,14.9 14.9,36 -14.9,36 -36,14.9 -36,-14.9 -14.9,-36"/><circle class="dot" r="42"/></svg></div>
+<script src="../km/frame.js?v=1"></script>
+<script>
+  var ready, run; window.__stopReady = new Promise(function (ok) { ready = ok; }); window.__stopGo = ready;
+  SPFrame.init({
+    key: 'stop', name: '멈춰요', line: '빨간 표지가 나오면 멈춰요', pic: 'img/start.jpg', nameField: true,
+    explain: '신호를 보고 멈추는 연습이에요. 빨간 표지가 나왔을 때 가만히 있으면 둘레의 고리가 차요.',
+    lines: [['가요.', 'guide'], ['멈춰!', 'guide'], ['잘 멈췄어요.', 'guide'], ['얘들아, 멈춰!', 'adult'], ['손 잡아요.', 'guide'], ['친구가 먼저 해요.', 'guide'], ['이렇게 멈춰요.', 'guide']],
+    ready: window.__stopReady,
+    camera: function () { return window.__stop.camera(); }, seen: function () { return window.__stop.seen(); }, stopCamera: function () { window.__stop.stopCamera(); },
+    run: function (o) { return window.__stop.run(o); }, onRest: function (v) { if (window.__stop) window.__stop.rest(v); },
+    endNote: '길에 나서기 전에 길잡이의 「멈춰」 카드를 같이 눌러 보세요. <a href="/special/go/?to=safe">길잡이 안전 열기</a>',
+  });
+</script>
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>

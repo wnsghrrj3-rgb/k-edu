@@ -52,6 +52,9 @@ export function gesture(name, a = 1, t = 0, opt = {}) {
   else if (name === 'more') both([0.31, -0.82, 0.49], [-0.79, 0.30, 0.53]);
   else if (name === 'stop') { P.R = { u: [0.22, -0.30, 0.92], f: [0.04, 0.62, 0.78] }; }
   else if (name === 'help') { P.R = { u: side(150, 0.08), f: side(165, 0.05) }; }
+  // 멈춰요(move/stop)에서 쓰는 몸짓: 제자리 걷기(팔을 번갈아 흔들고 무릎을 번갈아 든다) · 손 내밀기(한 손을 옆으로)
+  else if (name === 'walk') { const k = ease(a), ph = t * Math.PI * 2 / (opt.period || 1.5), sw = Math.sin(ph) * k; P.L = { u: side(11, 0.03 + 0.42 * sw), f: side(8, 0.24 + 0.36 * sw) }; P.R = { u: side(11, 0.03 - 0.42 * sw), f: side(8, 0.24 - 0.36 * sw) }; P.march = k; P.marchPh = ph; }
+  else if (name === 'handout') { const k = ease(a); P.R = { u: mix3(REST.u, side(58, 0.16), k), f: mix3(REST.f, side(66, 0.2), k) }; }
   else if (name === 'sit') { const k = ease(a); P.sit = k; both(mix3(REST.u, [0.26, -0.80, 0.50], k), mix3(REST.f, [0.02, -0.42, 0.90], k)); }
   return P;
 }
@@ -125,6 +128,11 @@ function makeActor(src, idle, look = {}) {
       aim(th, sh, A.dir([o, -Math.cos(al), Math.sin(al)], s, tv)); aim(sh, ft, A.dir([-o * L1 / L2, -Math.cos(be), -Math.sin(be)], s, tv));
       holder.getWorldQuaternion(q1).multiply(bindW['foot.' + sd]); sh.getWorldQuaternion(pq).invert().multiply(q1); ft.quaternion.copy(pq);
     }
+    // 제자리 걷기: 무릎을 번갈아 든다(발은 땅과 나란히). 몸짓이 주는 값(march)이나 밖에서 준 값(A.marchK: 아이의 움직임) 가운데 큰 쪽
+    C.march = (C.march || 0) + ((T.march || 0) - (C.march || 0)) * k; const mk = Math.max(C.march, A.marchK || 0); A.mph = (A.mph || 0) + dt * Math.PI * 2 / 1.5;
+    if (mk > 0.002 && sq < 0.05 && si < 0.05) { const ph = T.marchPh != null && C.march >= (A.marchK || 0) ? T.marchPh : A.mph;
+      for (const [sd, s, o] of [['L', -1, Math.PI], ['R', 1, 0]]) { const lift = Math.max(0, Math.sin(ph + o)) * mk; if (lift < 0.002) continue; const th = B['thigh.' + sd], sh = B['shin.' + sd], ft = B['foot.' + sd], al2 = lift * 46 * D, be2 = lift * 34 * D;
+        aim(th, sh, A.dir([0, -Math.cos(al2), Math.sin(al2)], s, tv)); aim(sh, ft, A.dir([0, -Math.cos(be2), -Math.sin(be2)], s, tv)); holder.getWorldQuaternion(q1).multiply(bindW['foot.' + sd]); sh.getWorldQuaternion(pq).invert().multiply(q1); ft.quaternion.copy(pq); } }
     // 팔: 세워 둔 모습에서부터 겨눈다
     for (const [sd, s] of [['L', -1], ['R', 1]]) {
       const so = B['shoulder.' + sd], ua = B['upperarm.' + sd], fa = B['forearm.' + sd], ha = B['hand.' + sd], p = C[sd];
