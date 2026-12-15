@@ -8,7 +8,9 @@ const pw = require(process.env.PLAYWRIGHT);
 const BASE = process.argv[2] || 'http://127.0.0.1:8791', LIMIT = +(process.argv[3] || 0), PAPER_EVERY = +(process.argv[4] || 20);
 const DATA = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')), '..', '..', 'kedu', 'worksheet', 'data');
 const VIS = /_(L\d+_(basic|challenge)|review_[a-d])\.json$/;
-let sets = fs.readdirSync(DATA).filter(f => VIS.test(f)).map(f => f.replace('.json', '')).sort();
+/* 화면 세트만 — 갈래가 차시·도전·단원 평가인 것(응용으로 숨긴 옛 세트는 뺌) */
+const SHOW = new Set(['lesson_basic', 'lesson_challenge', 'unit_review']);
+let sets = fs.readdirSync(DATA).filter(f => VIS.test(f)).filter(f => SHOW.has(JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8')).kind)).map(f => f.replace('.json', '')).sort();
 if (LIMIT) sets = sets.slice(0, LIMIT);
 const b = await pw.chromium.launch({ headless: true });
 const page = await b.newPage();
