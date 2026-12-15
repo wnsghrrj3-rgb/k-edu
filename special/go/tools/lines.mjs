@@ -12,7 +12,8 @@ const all = new Map();
 const add = (text, role, where) => { const k = role + '|' + text; if (!all.has(k)) all.set(k, { text, role, where: new Set() }); all.get(k).where.add(where); };
 for (const c of D.CARDS) add(D.sayOf(c), 'child', 'talk');
 for (const b of D.BODY) add(b.say, 'child', 'talk');
-for (const c of D.NEXTS) { add(c.w + '.', 'guide', 'next'); add(D.nextSay(c), 'guide', 'next'); }
+for (const c of D.NEXTS) { add(c.w + '.', 'guide', 'next'); add(D.nextSay(c), 'guide', 'next'); add(`지금은 ${c.w}.`, 'guide', 'next'); }
+add('다 했어요.', 'guide', 'next');
 for (const s of D.SAFE) { add(s.say, 'guide', 'safe'); add(s.say, 'guide', 'next'); }
 for (const p of D.PLACES) for (const [, line] of p.pages) add(line, 'guide', 'look');
 for (const f of D.FIND) for (const w of f.items) add(D.findSay(w), 'guide', 'find');
