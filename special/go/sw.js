@@ -2,7 +2,7 @@
 // 화면 파일(html · js · css · json)은 새것 먼저(인터넷이 되면 늘 새 판), 끊기면 담아 둔 것. 소리 · 그림은 담아 둔 것 먼저.
 // 아래 FILES 와 V 는 tools/precache.mjs 가 채운다(손으로 고치지 않는다).
 // <precache>
-const V = '84b40ef9c0';
+const V = 'aad3770362';
 const FILES = [
   "../cards/img/arrive.jpg",
   "../cards/img/brush.jpg",
