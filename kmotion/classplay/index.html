@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>교실 놀이 3종 · 보물섬 탐험 · 교실 탈출 · 모둠 캐릭터 레이스</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./classplay.css?v=1">
+</head>
+<body>
+<div id="app">
+  <section class="screen" id="scr-menu">
+    <div class="logo"><span class="k">K-MOTION</span><h1>🎲 교실 놀이 3종</h1><small>모둠이 함께하는 미션 놀이 · 카메라 심판</small></div>
+    <div class="games" id="games"></div>
+    <div class="setbar">
+      <div class="seg"><button id="btnMinus">－</button><span id="nTeams">7모둠</span><button id="btnPlus">＋</button></div>
+      <div class="seg" id="segLen"><button>짧게</button><button>보통</button><button>길게</button></div>
+      <button class="ghostbtn" id="camSet">📷 카메라 심판 켬</button>
+      <button class="ghostbtn" id="sndSet">🔊 소리 켬</button>
+      <button class="ghostbtn fullbtn">⛶ 전체 화면</button>
+      <a class="ghostbtn" href="../">← 케이모션</a>
+    </div>
+    <p class="tip">카메라 심판은 보조 심판이에요. 판정은 언제나 선생님 버튼으로 정해요. 영상은 저장하지 않아요.</p>
+  </section>
+
+  <section class="screen hidden" id="scr-game">
+    <header class="top"><button class="ghostbtn" id="btnHome">🏠 처음</button><h2 id="gTitle"></h2><div class="topr"><button class="ghostbtn" id="btnEnd">🏁 끝내기</button><button class="ghostbtn fullbtn">⛶</button></div></header>
+    <main class="main"><div id="board"></div><aside class="side"><div id="score"></div><div class="go"><p id="turnInfo"></p><button class="big" id="btnGo">🎴 미션 뽑기</button></div></aside></main>
+  </section>
+
+  <section class="screen hidden" id="scr-end"><div class="card end"><div id="endBox"></div><div class="wrow"><button class="wbtn" id="btnAgain">🔁 한 판 더</button><button class="wbtn ghost" id="btnMenu">🏠 처음 화면</button></div></div></section>
+  <div class="ovl hidden" id="ovl"></div>
+</div>
+<script type="module" src="./js/app.js?v=1"></script>
+</body>
+</html>
