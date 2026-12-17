@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>점원 비교 · 햇살 편의점</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #dfe7ea; font-family: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif; color: #1f2a30; overflow: hidden; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .glass { background: rgba(255,255,255,.86); backdrop-filter: blur(10px); border-radius: 14px; box-shadow: 0 4px 18px rgba(20,40,50,.12); }
+  #hud { position: fixed; left: 14px; top: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.55; min-width: 250px; }
+  #hud b { font-size: 22px; } #hud table { border-collapse: collapse; margin-top: 6px; } #hud td { padding: 1px 10px 1px 0; } #hud td:first-child { color: #5b6b73; }
+  #hud .warn { color: #a05a00; margin-top: 6px; max-width: 260px; }
+  #ctl { position: fixed; right: 14px; top: 14px; padding: 12px 14px; font-size: 13px; width: 250px; max-height: calc(100% - 200px); overflow: auto; }
+  #ctl h3 { margin: 10px 0 6px; font-size: 12px; color: #5b6b73; font-weight: 600; } #ctl h3:first-child { margin-top: 0; }
+  #ctl button, #ctl select { font: inherit; padding: 6px 9px; margin: 0 4px 4px 0; border: 1px solid #c5d0d5; border-radius: 9px; background: #fff; cursor: pointer; }
+  #ctl button.on { background: #1f6f54; color: #fff; border-color: #1f6f54; }
+  #ctl label { display: block; margin: 3px 0; }
+  #say { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); padding: 12px 22px; font-size: 26px; font-weight: 600; opacity: 0; transition: opacity .5s; pointer-events: none; }
+  #say.on { opacity: 1; }
+  #cards { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 10px; padding: 10px; max-width: calc(100% - 28px); overflow-x: auto; }
+  #cards button { font: inherit; width: 112px; height: 112px; flex: none; border: 3px solid transparent; border-radius: 16px; background: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: border-color .6s, box-shadow .6s; }
+  #cards button .i { font-size: 44px; line-height: 1; } #cards button .w { font-size: 15px; font-weight: 600; }
+  #cards button.want { border-color: #f0b93a; box-shadow: 0 0 0 6px rgba(240,185,58,.28); }
+  body.nopic #cards .i, body.notext #cards .w, body.notext #say { display: none; }
+  .tag { position: fixed; bottom: 150px; padding: 5px 12px; font-size: 14px; font-weight: 600; transform: translateX(-50%); pointer-events: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "../../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../../labs/vendor/three185/addons/" } }</script>
+</head>
+<body>
+<canvas id="view" aria-label="옛 점원과 새 점원을 나란히 세운 시험 화면"></canvas>
+<div id="hud" class="glass"></div>
+<div id="say" class="glass" role="status"></div>
+<div class="tag glass" id="tagOld">지금 점원</div><div class="tag glass" id="tagNew">새 점원</div>
+<div id="ctl" class="glass">
+  <h3>보이기</h3><div id="who"></div>
+  <h3>움직임 하나씩</h3><div id="clips"></div>
+  <h3>차례대로 해 보기</h3><button id="run">처음부터</button><span id="step"></span>
+  <h3>전하는 방법</h3>
+  <label><input type="checkbox" id="oPic" checked> 그림 카드</label><label><input type="checkbox" id="oText" checked> 글자</label><label><input type="checkbox" id="oVoice" checked> 말소리</label>
+  <h3>기다림 · 움직임</h3>
+  <label>도움까지 기다리는 시간 <select id="oWait"><option>5</option><option selected>8</option><option>12</option><option>20</option></select>초</label>
+  <label>움직임 <select id="oPace"><option value="0.72">아주 천천히</option><option value="0.88">천천히</option><option value="1" selected>보통</option></select></label>
+  <label>그림 품질 <select id="oQ"><option value="1.5">높음</option><option value="1" selected>보통</option><option value="0.75">낮음</option></select></label>
+  <label><input type="checkbox" id="oEye" checked> 손가락(마우스)을 따라 보기</label>
+</div>
+<div id="cards" class="glass"></div>
+<script type="module" src="./main.js?v=1"></script>
+</body>
+</html>
