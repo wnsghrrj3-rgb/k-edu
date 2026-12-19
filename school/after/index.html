@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>방과후 신청</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+#code{width:7.5em;letter-spacing:.18em;text-transform:uppercase}
+#main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:44px;padding-block:28px 64px}
+@media(max-width:900px){#main{grid-template-columns:minmax(0,1fr);gap:28px}#mine{order:-1}}
+.rule{margin:0 0 20px;color:var(--mute);font-size:15px}
+.clock{margin:0 0 20px;padding:14px 16px;border-radius:12px;background:var(--wash);font-size:16px}
+.clock b{font-family:Hahmlet,serif;font-size:22px}
+.slot{padding:0 0 30px}
+.slot h2{margin:0 0 12px;display:flex;align-items:baseline;gap:12px;font-size:26px;font-weight:800;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.slot h2 span{font-family:"IBM Plex Sans KR",sans-serif;font-size:15px;font-weight:500;color:var(--mute)}
+.grp{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;padding:8px 0;align-items:start}
+.grp>b{color:var(--g);font-size:14px;font-weight:700;padding-top:12px}
+.cs{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.c{display:grid;gap:1px;text-align:left;min-height:54px;padding:7px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)}
+.c b{font-weight:700;font-size:16px;line-height:1.3}
+.c small{font-size:12.5px;color:var(--mute)}
+.c[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.c[aria-pressed=true] small{color:#ffffffd9}
+.c.full{border-style:dashed}
+.c.full small{color:var(--red);font-weight:700}
+.c.full[aria-pressed=true]{background:var(--bg);color:var(--ink);border:2px solid var(--red)}
+.c.full[aria-pressed=true] small{color:var(--red)}
+.c.mine{box-shadow:inset 0 0 0 2px var(--g)}
+.c[disabled]{opacity:.55;cursor:default;background:var(--wash)}
+#mine{position:sticky;top:16px;align-self:start}
+@media(max-width:900px){#mine{position:static}}
+#mine h2{margin:0 0 12px;font-size:22px;font-weight:800}
+.week{display:grid;grid-template-columns:3.4em repeat(6,minmax(0,1fr));gap:4px;font-size:12.5px}
+.week>*{min-height:44px;border-radius:8px;display:grid;place-items:center;text-align:center;line-height:1.2;padding:2px;overflow-wrap:anywhere}
+.week .d{min-height:0;font-weight:700;color:var(--mute);padding-bottom:2px}
+.week .t{min-height:0;place-items:center end;color:var(--mute);font-size:12px;padding-right:6px;white-space:nowrap;overflow-wrap:normal}
+.week .e{background:var(--wash)}
+.week .on{background:var(--g);color:#fff;font-weight:700}
+.week .pk{border:2px dashed var(--g);font-weight:700}
+.week .wt{border:2px solid var(--red);color:var(--red);font-weight:700}
+#list{margin:18px 0 0;padding:0;list-style:none}
+#list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+#list small{display:block;color:var(--mute);font-size:13px}
+#list b{font-size:17px}
+#list .none{color:var(--mute)}
+#go{width:100%;min-height:54px;border-radius:12px;border:0;background:var(--navy);color:#fff;font-weight:700;font-size:18px;margin-top:10px}
+#go[disabled]{opacity:.4;cursor:default}
+.empty{margin:48px 0;font-size:20px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="wrap">
+  <div class="top"><h1 id="title">방과후 신청</h1><p id="sub"></p></div>
+  <p class="form" id="gate">안내문에 적힌 신청 코드 <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" aria-label="신청 코드" placeholder="6글자"> <button class="go" id="enter">들어가기</button></p>
+  <p class="form" id="who" hidden></p>
+</div></header>
+
+<main class="wrap" id="main" hidden>
+  <section>
+    <div class="clock" id="clock" hidden></div>
+    <p class="rule">시간대마다 하나를 고르고 「신청하기」를 누릅니다. 마감된 강좌는 대기를 걸 수 있고, 그동안 같은 시간대의 다른 강좌를 잡아 둘 수 있습니다. 신청은 담당 선생님이 승인하면 확정됩니다.</p>
+    <div id="pickArea"></div>
+  </section>
+  <aside id="mine">
+    <h2>우리 아이 일주일</h2>
+    <div class="week" id="week"></div>
+    <ul id="list"></ul>
+    <button id="go" disabled>신청하기</button>
+    <div class="msg" id="msg"></div>
+  </aside>
+</main>
+<div class="wrap"><div class="msg bad" id="err" style="margin-top:20px"></div></div>
+
+<script src="/kedu_config.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GC={'영어':'#2f6fde','예술':'#c2478f','체육':'#0f8f8a','문화':'#b06a00','영재':'#6a4bd6','돌봄':'#69718a'},EXTRA=['#2f6fde','#c2478f','#0f8f8a','#b06a00','#6a4bd6','#69718a'];
+const gcol=g=>GC[g]||EXTRA[[...String(g)].reduce((a,c)=>a+c.charCodeAt(0),0)%EXTRA.length];
+const ST={pending:['승인 기다림','pd'],ok:['확정','ok'],wait:['대기','wt'],rejected:['반려','wt'],cancel_req:['취소 신청','wt']};
+const WHY={code:'신청 코드를 다시 확인해 주세요.',not_open:'아직 신청 시간이 아닙니다.',closed:'신청이 끝났습니다.',grade:'이 학년은 신청할 수 없는 강좌입니다.',slot_seat:'같은 시간대에 이미 잡은 강좌가 있습니다.',slot_wait:'같은 시간대에 이미 걸어 둔 대기가 있습니다.',course:'강좌를 찾지 못했습니다.',state:'지금은 바꿀 수 없는 상태입니다.',app:'신청 내역을 찾지 못했습니다.'};
+
+// 서버 창구 — 라이브러리 없이 바로 부른다. 몰릴 때를 대비해 잠깐 쉬었다 다시 보낸다(같은 신청을 두 번 보내도 한 건으로 처리된다).
+async function rpc(fn,args,tries=5){
+  for(let i=0;;i++){
+    try{
+      const r=await fetch(KEDU_SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEDU_SUPABASE_ANON_KEY,Authorization:'Bearer '+KEDU_SUPABASE_ANON_KEY},body:JSON.stringify(args)});
+      if(r.ok)return await r.json();
+      if(r.status<500&&r.status!==429&&r.status!==408)throw Object.assign(new Error('요청이 거절되었습니다('+r.status+').'),{fatal:1});
+    }catch(e){if(e.fatal||i>=tries-1)throw e}
+    if(i>=tries-1)throw new Error('연결이 불안정합니다. 잠시 뒤 다시 눌러 주세요.');
+    await new Promise(ok=>setTimeout(ok,400*(i+1)+Math.random()*600));
+  }
+}
+
+let code='',D=null,P=null,pick={},skew=0,busy=false;
+const now=()=>Date.now()+skew;
+const courses=()=>P?P.courses:[];
+const byId=id=>courses().find(c=>c.id===id);
+const apps=()=>D.apps.filter(a=>a.program===P.id);
+const seatApp=s=>apps().find(a=>a.slot===s&&['pending','ok','cancel_req'].includes(a.status));
+const waitApp=s=>apps().find(a=>a.slot===s&&a.status==='wait');
+const isOpen=()=>P&&P.status==='open'&&P.open_at&&now()>=Date.parse(P.open_at)&&(!P.close_at||now()<Date.parse(P.close_at));
+
+function draw(){
+  const slots=[...new Map(courses().map(c=>[c.slot,c])).values()].sort((a,b)=>a.row-b.row||String(a.slot).localeCompare(b.slot));
+  $('pickArea').innerHTML=!P?'<p class="empty">지금 열려 있는 방과후 신청이 없습니다.</p>':slots.map(sl=>{
+    const list=courses().filter(c=>c.slot===sl.slot),groups=[...new Set(list.map(c=>c.grp))];
+    return `<div class="slot"><h2>${esc(sl.slot_name)}<span>${esc(sl.time)}</span></h2>`+groups.map(G=>`<div class="grp" style="--g:${gcol(G)}"><b>${esc(G)}</b><div class="cs">`+
+      list.filter(c=>c.grp===G).map(c=>{const full=!c.select_only&&c.left<=0,a=apps().find(x=>x.course===c.id&&x.status!=='rejected'),p=pick[c.slot+(full?'|w':'|s')]===c.id;
+        const seat=c.select_only?'학교에서 선발':a?(a.status==='wait'?'대기 '+a.q+'번':ST[a.status][0]):full?'마감, 대기 '+c.waiting+'명':c.left+'자리 남음';
+        const blocked=c.select_only||!!a||(full?!!waitApp(c.slot):!!seatApp(c.slot));
+        return `<button class="c${full?' full':''}${a?' mine':''}" data-id="${c.id}" aria-pressed="${p}" ${blocked?'disabled':''}><b>${esc(c.name)}</b><small>${seat}</small></button>`}).join('')+'</div></div>').join('')+'</div>'}).join('');
+  // 시간표
+  const rows=[...new Set(courses().map(c=>c.row))].sort((a,b)=>a-b),days=['월','화','수','목','금','토'];
+  let h='<div class="d"></div>'+days.map(d=>`<div class="d">${d}</div>`).join('');
+  for(const r of rows){const first=courses().find(c=>c.row===r);h+=`<div class="t">${esc(String(first.time).split(/[–\-~]/)[0])}</div>`;
+    for(let d=0;d<6;d++){const sl=slots.filter(s=>s.row===r&&s.days.includes(d)).map(s=>s.slot);
+      const a=sl.map(seatApp).find(Boolean),w=sl.map(waitApp).find(Boolean),ps=sl.map(s=>pick[s+'|s']).find(Boolean),pw=sl.map(s=>pick[s+'|w']).find(Boolean);
+      const cell=(id,cls)=>{const c=byId(id);return `<div class="${cls}" style="--g:${gcol(c.grp)}">${esc(c.name)}</div>`};
+      h+=a?cell(a.course,'on'):ps?cell(ps,'pk'):w?cell(w.course,'wt'):pw?cell(pw,'wt'):sl.length?'<div class="e"></div>':'<div></div>'}}
+  $('week').innerHTML=P?h:'';
+  const picked=Object.values(pick);
+  $('list').innerHTML=[...apps().map(a=>{const c=byId(a.course);if(!c)return '';
+      return `<li><span><b>${esc(c.name)}</b><small>${esc(c.slot_name)} ${esc(c.time)}</small></span><span><span class="s ${ST[a.status][1]}">${a.status==='wait'?'대기 '+a.q+'번':a.status==='cancel_req'?'취소 신청, '+(a.refund?'환불 대상':'환불 없음'):ST[a.status][0]}</span>${['ok','pending','wait'].includes(a.status)?` <button class="link" data-cancel="${a.id}">${a.status==='ok'?'취소 신청':'빼기'}</button>`:''}</span></li>`}),
+    ...picked.map(id=>{const c=byId(id);return `<li><span><b>${esc(c.name)}</b><small>${esc(c.slot_name)} ${esc(c.time)}</small></span><span class="s pd">${c.left<=0?'대기로 신청할 예정':'신청할 예정'}</span></li>`})].join('')||'<li class="none">아직 고른 강좌가 없습니다.</li>';
+  $('go').disabled=busy||!picked.length||!isOpen();
+  $('go').textContent=busy?'보내는 중':isOpen()||!P?'신청하기':'신청 시간이 되면 눌러 주세요';
+  tick();
+}
+function tick(){
+  const c=$('clock');if(!P||!P.open_at){c.hidden=!!P;if(P)c.hidden=false,c.innerHTML='신청 여는 시각이 아직 정해지지 않았습니다.';return}
+  const left=Date.parse(P.open_at)-now(),fmt=t=>new Date(t).toLocaleString('ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'});
+  if(P.status!=='open'||(P.close_at&&now()>=Date.parse(P.close_at))){c.hidden=false;c.textContent='신청이 끝났습니다. 신청 내역은 아래에서 확인할 수 있습니다.';return}
+  if(left<=0){if(!c.hidden){c.hidden=true;draw()}return}
+  const s=Math.ceil(left/1000),d=Math.floor(s/86400),hh=Math.floor(s%86400/3600),mm=Math.floor(s%3600/60),ss=s%60;
+  c.hidden=false;c.innerHTML=`신청은 ${esc(fmt(P.open_at))}에 열립니다. 미리 골라 두면 열리자마자 한 번에 신청할 수 있습니다.<br><b>${d?d+'일 ':''}${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}</b> 남았습니다.`;
+}
+async function load(first){
+  const r=await rpc('sch_after_enter',{p_code:code});
+  if(!r.ok){if(first)throw new Error(WHY[r.reason]||'들어갈 수 없습니다.');return}
+  skew=Date.parse(r.now)-Date.now();D=r;
+  P=r.programs.find(p=>P&&p.id===P.id)||r.programs.find(p=>p.status==='open')||r.programs[0]||null;
+  for(const k of Object.keys(pick)){const c=byId(pick[k]);if(!c||apps().some(a=>a.course===c.id))delete pick[k]}
+  if(first){const s=r.student;$('gate').hidden=true;$('who').hidden=false;$('main').hidden=false;
+    $('who').textContent=`${s.grade}학년 ${s.klass}반 ${s.num}번 ${s.name} 학생의 방과후를 신청합니다.`;$('sub').textContent=P?P.name:'';}
+  draw();
+}
+async function seats(){
+  if(!P||document.hidden||busy)return;
+  try{const r=await rpc('sch_after_seats',{p_program:P.id},2);const m=new Map(r.map(x=>[x[0],x]));
+    for(const c of courses()){const x=m.get(c.id);if(x){c.left=x[1];c.waiting=x[2]}}draw()}catch(e){}
+}
+$('enter').onclick=async()=>{code=$('code').value.trim().toUpperCase();$('err').textContent='';if(code.length<4){$('err').textContent=WHY.code;return}
+  $('enter').disabled=true;try{await load(true);history.replaceState(null,'',location.pathname);setInterval(tick,1000);setInterval(seats,12000+Math.random()*6000)}catch(e){$('err').textContent=e.message}$('enter').disabled=false};
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('enter').click()});
+$('pickArea').addEventListener('click',e=>{const b=e.target.closest('.c');if(!b||b.disabled||busy)return;const c=byId(b.dataset.id),k=c.slot+(c.left<=0?'|w':'|s');
+  if(pick[k]===c.id)delete pick[k];else pick[k]=c.id;$('msg').textContent='';draw()});
+$('go').onclick=async()=>{if(busy)return;busy=true;draw();const out=[];
+  // 자리 있는 것부터, 그다음 대기
+  const order=Object.keys(pick).sort((a,b)=>a.endsWith('|w')-b.endsWith('|w'));
+  for(const k of order){const c=byId(pick[k]);if(!c)continue;
+    try{const r=await rpc('sch_after_apply',{p_code:code,p_course:c.id});
+      out.push(c.name+': '+(r.ok?(r.status==='wait'?'대기 '+(r.q||'')+'번으로 걸었습니다.':r.status==='pending'?'자리를 잡았습니다. 승인을 기다립니다.':'이미 신청되어 있습니다.'):(WHY[r.reason]||'신청하지 못했습니다.')));
+      if(r.ok||!['not_open'].includes(r.reason))delete pick[k];
+    }catch(e){out.push(c.name+': '+e.message)}}
+  try{await load(false)}catch(e){}
+  busy=false;$('msg').textContent=out.join('\n');draw()};
+$('list').addEventListener('click',async e=>{const b=e.target.closest('[data-cancel]');if(!b||busy)return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 취소됩니다';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';draw()}},4000);return}
+  busy=true;try{const r=await rpc('sch_after_cancel',{p_code:code,p_app:b.dataset.cancel});
+    $('msg').textContent=r.ok?(r.status==='cancel_req'?'취소를 신청했습니다. 담당 선생님이 처리합니다. '+(r.refund?'환불 대상입니다.':'환불 기간이 지나 환불은 없습니다.'):'신청에서 뺐습니다.'):(WHY[r.reason]||'취소하지 못했습니다.');
+    await load(false)}catch(e){$('msg').textContent=e.message}busy=false;draw()});
+const q=new URLSearchParams(location.search).get('c');if(q){$('code').value=q.toUpperCase().slice(0,6)}
+}
+</script>
+</body>
+</html>

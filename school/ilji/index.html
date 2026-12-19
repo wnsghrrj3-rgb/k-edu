@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>학교 일지</title>
+<meta name="claude:search" content="컴퓨터로 작성하는 학교 일직·숙직 일지. 종이 학교 일지와 같은 칸 배치로 날짜·근무자·순찰·인계와 보안·방화 점검, 운동장 개방 상황을 입력하고 A4 가로 두 장으로 인쇄한다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--ink:#111;--line:#222;--head:#f1f1ee;--bg:#d9dbe0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+input,select,textarea{font:inherit;color:inherit;border:0;background:#f7f9ff;padding:2px 4px;width:100%;border-radius:2px}
+input:focus,select:focus,textarea:focus{outline:2px solid #3a5bd9;background:#fff}
+textarea{resize:none;height:100%;display:block}
+button{font:inherit;font-size:14px;cursor:pointer;border-radius:6px;min-height:38px;padding:0 14px;border:1px solid #fff;background:transparent;color:#fff;font-weight:600}
+button.main{background:#fff;color:#1b2a4e}
+</style>
+<meta name="robots" content="noindex">
+<script src="/kedu_teacher_gate.js"></script>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:#1b2a4e;color:#fff;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar b{font-size:16px;margin-right:auto}
+.note{width:100%;font-size:12px;opacity:.85}
+.wrap{overflow-x:auto;padding:16px 0}
+.page{width:297mm;height:210mm;margin:0 auto 16px;background:#fff;padding:9mm 10mm;box-shadow:0 2px 12px rgba(0,0,0,.15);display:flex;flex-direction:column}
+.title{text-align:center;font-size:26px;font-weight:700;letter-spacing:1.2em;margin:0 0 6px;padding-left:1.2em}
+.halves{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0;border:2px solid var(--line)}
+.half{display:flex;flex-direction:column;min-height:0}
+.half+.half{border-left:2px solid var(--line)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{border:1px solid var(--line);padding:2px 4px;text-align:center;vertical-align:middle;font-weight:400}
+th{background:var(--head)}
+.blk{border-top:2px solid var(--line)}
+.half>table:first-child,.half>.blk:first-child{border-top:0}
+.half table tr>*:first-child{border-left:0}.half table tr>*:last-child{border-right:0}
+.half>table:first-child tr:first-child>*{border-top:0}
+.grow{flex:1}
+.vlab{writing-mode:vertical-rl;letter-spacing:.35em;width:26px;background:var(--head)}
+.cap{font-weight:700;letter-spacing:.5em;background:var(--head)}
+.hm{display:flex;align-items:center;justify-content:center;gap:1px;white-space:nowrap}
+.hm input{width:26px;text-align:center;padding:1px}
+td.ok select{color:#11663b}td.bad select{color:#c4153a;font-weight:700}
+.diag{height:auto;background:linear-gradient(to top right,var(--head) calc(50% - .6px),var(--line) 50%,var(--head) calc(50% + .6px));position:relative}
+.diag span{position:absolute;font-size:12px}.diag .a{right:8px;top:3px}.diag .b{left:8px;bottom:3px}
+.list td{text-align:left}
+.list label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+</style>
+
+<div class="bar">
+  <b>학교 일지</b>
+  <button id="allOk">점검 모두 「이상 없음」</button>
+  <button id="clear">이 날짜 지우기</button>
+  <button class="main" id="print">인쇄</button>
+  <div class="note" id="note">입력하면 날짜별로 자동 저장돼요. 날짜를 바꾸면 그날 일지를 불러와요.</div>
+</div>
+
+<div class="wrap">
+<!-- 1쪽 -->
+<div class="page">
+  <div class="title">학교일지</div>
+  <div class="halves">
+    <div class="half">
+      <table>
+        <tr style="height:34px"><td style="border:0;justify-content:flex-start;gap:4px;padding-left:10px"><div class="hm">
+          <input id="y" style="width:52px" inputmode="numeric">년
+          <input id="m" style="width:34px" inputmode="numeric">월
+          <input id="d" style="width:34px" inputmode="numeric">일
+          <input id="dow" style="width:30px" readonly>요일
+          <span style="margin-left:14px">날씨</span>
+          <select id="weather" style="width:90px"><option></option><option>맑음</option><option>구름 조금</option><option>흐림</option><option>비</option><option>눈</option><option>비/눈</option></select>
+        </div></td></tr>
+      </table>
+      <div class="blk grow" style="display:flex;flex-direction:column">
+        <div style="flex:1.25;display:flex;min-height:0">
+          <table style="width:46%;height:100%"><tr><th class="vlab">지시 전달 및 협의 사항</th><td style="padding:0"><textarea id="notice"></textarea></td></tr></table>
+          <table style="width:54%;height:100%;border-left:1px solid var(--line)">
+            <tr><th colspan="4" class="cap">학생상황</th></tr>
+            <tr><th>학년</th><th>재적</th><th>입학</th><th>퇴학</th></tr>
+            <tbody id="students"></tbody>
+          </table>
+        </div>
+        <table class="blk" style="flex:1;height:100%">
+          <tr style="height:24px"><th class="cap">중요행사</th><th class="cap">직원상황</th></tr>
+          <tr><td style="padding:0;height:100%"><textarea id="event"></textarea></td><td style="padding:0;height:100%"><textarea id="staff"></textarea></td></tr>
+        </table>
+      </div>
+      <table class="blk">
+        <tr><th rowspan="2" style="width:30%">출석한 일수</th><td style="text-align:right">1학년</td><td><div class="hm"><input id="att1" style="width:50px" inputmode="numeric">일</div></td></tr>
+        <tr><td style="text-align:right">2~6학년</td><td><div class="hm"><input id="att2" style="width:50px" inputmode="numeric">일</div></td></tr>
+      </table>
+    </div>
+
+    <div class="half">
+      <table>
+        <tr style="height:34px">
+          <th style="width:18%">기온</th><td><div class="hm">오전 8시 <input id="temp" style="width:44px" inputmode="decimal">℃</div></td>
+          <th rowspan="2" class="vlab" style="width:24px;letter-spacing:.2em">결재</th><th style="width:16%">교감</th><th style="width:16%">교장</th>
+        </tr>
+        <tr style="height:44px"><td colspan="2" style="border-bottom:0"></td><td></td><td></td></tr>
+      </table>
+      <table class="blk">
+        <tr><th rowspan="3" class="vlab">당직 근무 상황</th><th style="width:18%">당직명</th><th>직 명</th><th>성 명</th><th style="width:30%">인계 인수 시각</th></tr>
+        <tr><th>일 직</th><td><input id="d_pos"></td><td><input id="d_name"></td><td><div class="hm" id="t_d"></div></td></tr>
+        <tr><th>숙 직</th><td><input id="n_pos"></td><td><input id="n_name"></td><td><div class="hm" id="t_n"></div></td></tr>
+      </table>
+      <table class="blk grow" style="height:100%">
+        <tr style="height:22px"><th colspan="6" class="cap">청사 내외의 순찰 점검 사항</th></tr>
+        <tr style="height:22px"><th style="width:22%">순찰시간</th><th>처리개요</th><th style="width:11%">순찰자</th><th style="width:22%">순찰시간</th><th>처리개요</th><th style="width:11%">순찰자</th></tr>
+        <tbody id="patrol"></tbody>
+      </table>
+      <table class="blk" style="height:90px">
+        <tr style="height:22px"><th class="cap">지시하거나 받은 사항</th><th class="cap">조치 결과 사항</th></tr>
+        <tr><td style="padding:0"><textarea id="order"></textarea></td><td style="padding:0"><textarea id="result"></textarea></td></tr>
+      </table>
+      <table class="blk list" style="height:92px">
+        <tr style="height:22px"><th class="cap" style="width:50%">보고 사항</th><th class="cap" colspan="2">인계 사항</th></tr>
+        <tr><td rowspan="2" style="padding:0"><textarea id="report"></textarea></td>
+          <td><label>1. 물품 <input id="h_item"></label></td><td><label>3. 우편물 <input id="h_mail"></label></td></tr>
+        <tr><td><label>2. 문서 <input id="h_doc"></label></td><td><label>4. 기타 <input id="h_etc"></label></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 2쪽 -->
+<div class="page">
+  <div class="title">일지</div>
+  <div class="halves">
+    <div class="half">
+      <table class="grow" style="height:100%">
+        <tr style="height:26px"><th colspan="3" class="cap">보안 점검 확인 상황</th></tr>
+        <tr><th rowspan="2" class="diag"><span class="a">구분</span><span class="b">점검사항</span></th><th colspan="2">이상 유무 확인</th></tr>
+        <tr><th style="width:28%">일 직</th><th style="width:28%">숙 직</th></tr>
+        <tbody id="sec"></tbody>
+        <tr><th>점 검 시 각</th><td><div class="hm" id="st_d"></div></td><td><div class="hm" id="st_n"></div></td></tr>
+        <tr style="height:90px"><th>비 고</th><td style="padding:0"><textarea id="s_md"></textarea></td><td style="padding:0"><textarea id="s_mn"></textarea></td></tr>
+        <tr><th>점 검 자</th><td><input id="s_wd"></td><td><input id="s_wn"></td></tr>
+      </table>
+    </div>
+
+    <div class="half">
+      <table>
+        <tr style="height:26px"><th colspan="5" class="cap">방화 점검 상황</th></tr>
+        <tr><th rowspan="2">화기를 취급한 곳</th><th rowspan="2" style="width:21%">점화시각</th><th rowspan="2" style="width:21%">소화시각</th><th colspan="2">확인자</th></tr>
+        <tr><th style="width:13%">일 직</th><th style="width:13%">숙 직</th></tr>
+        <tbody id="fireUse"></tbody>
+      </table>
+      <table class="blk">
+        <tr><th rowspan="2">점검사항</th><th colspan="2">이상 유무 확인</th><th rowspan="2">점검사항</th><th colspan="2">이상 유무 확인</th></tr>
+        <tr><th>일 직</th><th>숙 직</th><th>일 직</th><th>숙 직</th></tr>
+        <tbody id="fire"></tbody>
+      </table>
+      <table class="blk grow" style="height:100%">
+        <tr style="height:26px"><th colspan="4" class="cap">운동장 개방 상황</th></tr>
+        <tr style="height:24px"><th style="width:34%">내 용</th><th style="width:22%">사용시간</th><th style="width:12%">인원수</th><th>사용자 또는 사용기관</th></tr>
+        <tbody id="yard"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<style>
+@page{size:A4 landscape;margin:0}
+@media print{
+  body{background:#fff}
+  .bar{display:none}.wrap{padding:0;overflow:visible}
+  .page{margin:0;box-shadow:none;page-break-after:always}
+  input,select,textarea{background:transparent!important;appearance:none;-webkit-appearance:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const hm=(p,tail='')=>`<input id="${p}h" inputmode="numeric">시<input id="${p}m" inputmode="numeric">분${tail}`;
+const opts='<option></option><option>이상 없음</option><option>이상 있음</option>';
+const chk=id=>`<td style="padding:1px"><select id="${id}" class="chk">${opts}</select></td>`;
+
+$('t_d').innerHTML=hm('td');$('t_n').innerHTML=hm('tn');
+$('st_d').innerHTML=hm('sd');$('st_n').innerHTML=hm('sn');
+
+$('students').innerHTML=[1,2,3,4,5,6].map(g=>`<tr><th>제${g}학년</th>${['a','b','c'].map(c=>`<td><input id="st${g}${c}" class="num" inputmode="numeric" style="text-align:center"></td>`).join('')}</tr>`).join('')
+ +`<tr><th>합 계</th><td id="suma"></td><td id="sumb"></td><td id="sumc"></td></tr>`;
+
+$('patrol').innerHTML=[1,2,3,4,5,6].map(i=>`<tr>${[i,i+6].map(k=>`<td style="padding:1px 2px"><div class="hm">${hm('p'+k+'a','부터')}</div><div class="hm">${hm('p'+k+'b','까지')}</div></td><td><input id="p${k}c"></td><td><input id="p${k}d"></td>`).join('')}</tr>`).join('');
+
+const sec=['소화 장비 정비 여부','창문 출입문 개폐','서류 보관 상태'];
+$('sec').innerHTML=sec.map((t,i)=>`<tr><th>${t}</th>${chk('s'+i+'d')}${chk('s'+i+'n')}</tr>`).join('');
+
+$('fireUse').innerHTML=[1,2].map(i=>`<tr><td><input id="fu${i}a"></td><td><div class="hm">${hm('fu'+i+'b')}</div></td><td><div class="hm">${hm('fu'+i+'c')}</div></td><td><input id="fu${i}d"></td><td><input id="fu${i}e"></td></tr>`).join('');
+
+const fire=[['방화 시설','건물 중요 시설'],['전기 시설','단전 사항'],['인화 물질 비치 상태','기타 사항']];
+$('fire').innerHTML=fire.map(([a,b],i)=>`<tr><th>${a}</th>${chk('f'+i+'d')}${chk('f'+i+'n')}<th>${b}</th>${chk('g'+i+'d')}${chk('g'+i+'n')}</tr>`).join('');
+
+$('yard').innerHTML=[1,2,3,4].map(i=>`<tr><td><input id="y${i}a"></td><td><input id="y${i}b"></td><td><input id="y${i}c" inputmode="numeric"></td><td><input id="y${i}d"></td></tr>`).join('');
+
+const days='일월화수목금토';
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const dateKeys=['y','m','d','dow'];
+const fields=()=>[...document.querySelectorAll('input[id],select[id],textarea[id]')].filter(e=>!dateKeys.includes(e.id));
+const ymd=()=>[+$('y').value,+$('m').value,+$('d').value];
+const key=()=>'school-ilji:'+ymd().join('-');
+const note=t=>$('note').textContent=t;
+
+function paint(){
+  document.querySelectorAll('.chk').forEach(s=>s.parentElement.className=s.value==='이상 없음'?'ok':s.value==='이상 있음'?'bad':'');
+  ['a','b','c'].forEach(c=>{let s=0,has=0;for(let g=1;g<=6;g++){const v=parseInt($('st'+g+c).value);if(!isNaN(v)){s+=v;has=1}}$('sum'+c).textContent=has?s:''});
+  const [y,m,d]=ymd(),dt=new Date(y,m-1,d);
+  $('dow').value=y&&m&&d&&dt.getDate()===d?days[dt.getDay()]:'';
+}
+function load(){
+  const data=store.get(key());
+  fields().forEach(e=>e.value=data?.[e.id]??'');
+  if(!data){const last=store.get('school-ilji:last');if(last){$('d_pos').value=last.d_pos||'';$('n_pos').value=last.n_pos||''}}
+  paint();return !!data;
+}
+function save(){
+  const data={};fields().forEach(e=>{if(e.value)data[e.id]=e.value});
+  const ok=store.set(key(),data);store.set('school-ilji:last',{d_pos:$('d_pos').value,n_pos:$('n_pos').value});
+  note(ok?`${ymd().join('. ')}. 일지 저장됨`:'이 브라우저에서는 저장이 안 돼요. 인쇄 전에 창을 닫지 마세요.');
+}
+
+const t=new Date();$('y').value=t.getFullYear();$('m').value=t.getMonth()+1;$('d').value=t.getDate();load();
+
+document.addEventListener('input',e=>{
+  if(dateKeys.includes(e.target.id)){paint();if($('dow').value)note(load()?'저장된 일지를 불러왔어요.':'새 날짜예요.');return}
+  paint();save();
+});
+$('allOk').onclick=()=>{const night=!!$('n_name').value;document.querySelectorAll('.chk').forEach(s=>{if(!s.value&&(s.id.endsWith('d')||night))s.value='이상 없음'});paint();save();note('빈 점검 칸을 「이상 없음」으로 채웠어요. 숙직 칸은 숙직자 성명이 있을 때만 채워요.')};
+let armed=0;
+$('clear').onclick=()=>{if(Date.now()-armed<3000){store.del(key());load();note('이 날짜 일지를 지웠어요.');$('clear').textContent='이 날짜 지우기';armed=0}else{armed=Date.now();$('clear').textContent='한 번 더 누르면 지워져요';setTimeout(()=>$('clear').textContent='이 날짜 지우기',3000)}};
+$('print').onclick=()=>{try{window.print()}catch(e){note('인쇄가 막혀 있어요. 파일을 크롬이나 엣지로 열어 주세요.')}};
+}
+</script>
+</body>
+</html>

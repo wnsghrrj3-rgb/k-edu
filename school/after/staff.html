@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>방과후 관리</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.form select{max-width:100%}
+.acourse{border-top:2px solid var(--ink);padding:10px 0 4px;margin-top:22px}
+.acourse h3{margin:0;border:0;padding:0;font-size:18px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.acourse h3 span{font-size:13.5px;font-weight:400;color:var(--mute)}
+.acourse h3 i{font-style:normal;width:10px;height:10px;border-radius:50%;background:var(--g);align-self:center}
+.arow{display:grid;grid-template-columns:2.6em minmax(0,1fr) 7.5em auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.arow .n{color:var(--mute);font-size:13px}
+.arow .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:620px){.arow{grid-template-columns:2.2em minmax(0,1fr) auto}.arow .acts{grid-column:1/-1;justify-content:flex-start}}
+table.roster{border-collapse:collapse;font-size:14px;width:100%}
+table.roster th,table.roster td{padding:9px 10px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+table.roster thead th{border-top:2px solid var(--ink);font-size:13px;white-space:nowrap}
+table.roster th small{display:block;font-weight:400;color:var(--mute)}
+table.roster td.nm{font-weight:700;white-space:nowrap}
+table.roster td span{display:block}
+table.roster td span.w{color:var(--red);font-weight:700}
+table.roster td span.p{color:var(--mute)}
+table.roster td span.x{text-decoration:line-through;color:var(--mute)}
+.count{margin:10px 0;color:var(--mute);font-size:14px}
+.codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.slip{border:1.5px dashed var(--line);border-radius:10px;padding:12px 14px;break-inside:avoid;font-size:14px}
+.slip b{font-size:16px}
+.slip .cd{font-family:Hahmlet,serif;font-size:26px;font-weight:800;letter-spacing:.14em;display:block;margin:4px 0}
+.slip small{color:var(--mute);display:block;overflow-wrap:anywhere}
+textarea{width:100%;min-height:160px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+.mg label{display:inline-flex;gap:6px;align-items:center;min-height:40px;margin-right:14px}
+.big{font-family:Hahmlet,serif;font-size:24px;font-weight:800}
+@media print{header,.noprint,nav{display:none!important}.page{padding:0}.wrap{max-width:none;padding:0}.codes{grid-template-columns:repeat(3,1fr);gap:6px}.slip{border-color:#888}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><h1>방과후 관리</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <p class="form"><select id="prog" aria-label="프로그램"></select></p>
+  <nav class="tabs" id="tabs">
+    <button data-v="appr" aria-pressed="true">승인</button>
+    <button data-v="roster" aria-pressed="false">반별 현황</button>
+    <button data-v="setup" aria-pressed="false">신청 설정</button>
+    <button data-v="courses" aria-pressed="false">강좌·정원</button>
+    <button data-v="people" aria-pressed="false">명단·신청 코드</button>
+    <button data-v="test" aria-pressed="false">동시 접속 시험</button>
+  </nav>
+</div></header>
+
+<main class="wrap page">
+<div class="msg bad" id="err"></div>
+<div class="msg" id="note"></div>
+
+<section id="v-appr">
+  <h2>신청 승인</h2>
+  <p class="lead">신청은 들어온 차례대로 보입니다. 승인해야 확정되고, 반려하거나 취소를 처리해서 자리가 나면 대기 맨 앞 학생에게 「자리 주기」를 눌러야 넘어갑니다.</p>
+  <div class="tools noprint"><button class="btn pri" id="okAll">기다리는 신청 모두 승인</button><button class="btn" id="reload">새로 고침</button><span class="hint" id="apprSum"></span></div>
+  <div id="apprList"></div>
+</section>
+
+<section id="v-roster" hidden>
+  <h2>반별 현황</h2>
+  <p class="sentence noprint"><select id="rGrade" aria-label="학년"></select> <select id="rClass" aria-label="반"></select> 학생들이 듣는 방과후입니다. <button class="btn sm" onclick="print()">인쇄</button></p>
+  <p class="count" id="rCount"></p>
+  <div class="scroll"><table class="roster" id="rTable"></table></div>
+</section>
+
+<section id="v-setup" hidden>
+  <h2>신청 설정</h2>
+  <p class="lead">학기 방과후와 방학 방과후는 따로 만들고 담당자도 따로 정합니다. 담당자로 정해진 선생님만 승인과 설정을 할 수 있습니다.</p>
+  <div class="grid">
+    <label class="field">이름<input id="sName" placeholder="2027학년도 1학기 방과후"></label>
+    <label class="field">학년도<input id="sYear" type="number" min="2020" max="2100"></label>
+    <label class="field">종류<select id="sKind"><option value="term">학기 방과후</option><option value="vacation">방학 방과후</option></select></label>
+    <label class="field">상태<select id="sStatus"><option value="draft">준비 중 (학부모에게 안 보임)</option><option value="open">신청 받는 중</option><option value="closed">신청 끝 (내역 확인만)</option></select></label>
+    <label class="field">신청 여는 시각<input id="sOpen" type="datetime-local"></label>
+    <label class="field">신청 닫는 시각<input id="sClose" type="datetime-local"></label>
+    <label class="field">환불이 안 되기 시작하는 날<input id="sRefund" type="date"></label>
+  </div>
+  <h3>학년별로 여는 시각 나누기</h3>
+  <p class="hint">한꺼번에 몰리지 않게 학년마다 시각을 달리할 수 있습니다. 비워 둔 학년은 위의 「신청 여는 시각」을 따릅니다.</p>
+  <div class="grid" id="sGrades" style="margin-top:10px"></div>
+  <h3>담당자</h3>
+  <div class="mg" id="sMgr"></div>
+  <div class="tools" style="margin-top:18px"><button class="btn pri" id="sSave">저장</button><button class="btn" id="sNew">새 프로그램 만들기</button></div>
+</section>
+
+<section id="v-courses" hidden>
+  <h2>강좌와 정원</h2>
+  <p class="lead">정원이 0인 강좌는 처음부터 마감으로 보입니다. 신청을 열기 전에 정원을 모두 넣어 주세요. 신청이 있는 강좌는 표에서 빼도 지워지지 않습니다.</p>
+  <div class="tools"><button class="btn" id="cPreset">2027 연간 계획의 학기 강좌 불러오기</button><button class="btn" id="cAdd">강좌 한 줄 더하기</button><button class="btn pri" id="cSave">저장</button><label class="field" style="flex-direction:row;display:flex;align-items:center;gap:8px">모든 정원을 <input id="cAll" type="number" min="0" style="width:5.5em"> <button class="btn sm" id="cAllGo" type="button">으로</button></label></div>
+  <div class="scroll"><table class="t" id="cTable"></table></div>
+</section>
+
+<section id="v-people" hidden>
+  <h2>명단과 신청 코드</h2>
+  <p class="lead">학부모는 아이마다 받은 신청 코드로 들어옵니다. 여기에는 학년, 반, 번호, 이름만 넣습니다. 그 밖의 개인정보는 넣지 않습니다.</p>
+  <div class="noprint">
+    <h3>명단 넣기</h3>
+    <p class="hint">엑셀에서 「학년, 반, 번호, 이름」 네 칸을 그대로 복사해 붙여 넣으면 됩니다. 같은 학년·반·번호가 이미 있으면 이름만 고치고 코드는 그대로 둡니다.</p>
+    <textarea id="pText" placeholder="1	바름	1	김하늘&#10;1	바름	2	박바다" style="margin-top:8px"></textarea>
+    <div class="tools" style="margin-top:8px"><button class="btn pri" id="pSave">명단 넣기</button><span class="hint" id="pSum"></span></div>
+    <h3>신청 코드 안내 쪽지</h3>
+    <p class="sentence"><select id="pGrade" aria-label="학년"></select> <select id="pClass" aria-label="반"></select> 쪽지를 보여 줍니다. <button class="btn sm" onclick="print()">인쇄</button></p>
+  </div>
+  <div class="codes" id="pCodes"></div>
+</section>
+
+<section id="v-test" hidden>
+  <h2>동시 접속 시험</h2>
+  <p class="lead">가짜 학생과 가짜 강좌로만 합니다. 이 브라우저에서 신청을 한꺼번에 쏘아 보고, 정원을 넘겨 받은 일이 없는지와 들어온 차례가 지켜졌는지를 서버에서 확인합니다. 끝나면 시험 자료를 지웁니다. 진짜 신청을 받는 시간에는 하지 마세요.</p>
+  <p class="sentence">가짜 학생 <input id="tN" type="number" value="300" min="10" max="2000" style="width:5em">명이 정원 <input id="tCap" type="number" value="24" min="1" style="width:4em">명인 강좌에, 한 번에 <input id="tPar" type="number" value="100" min="1" max="300" style="width:4.5em">명씩 신청합니다.</p>
+  <div class="tools"><button class="btn pri" id="tGo">시험 시작</button><button class="btn" id="tClean">시험 자료 지우기</button></div>
+  <div class="msg" id="tOut"></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/kedu_teacher_gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GC={'영어':'#2f6fde','예술':'#c2478f','체육':'#0f8f8a','문화':'#b06a00','영재':'#6a4bd6','돌봄':'#69718a'};
+const ST={pending:['승인 기다림','pd'],ok:['확정','ok'],wait:['대기','wt'],rejected:['반려','wt'],cancel_req:['취소 신청','wt'],cancelled:['취소됨','pd']};
+const db=getKeduDb();
+let L=null,P=null,A=null,teachers=[],view='appr',draftCourses=null,isNew=false;
+const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t;if(t)window.scrollTo({top:0})};
+async function rpc(fn,args){const {data,error}=await db.rpc(fn,args||{});
+  if(error)throw new Error(/not allowed/.test(error.message)?'이 일을 할 권한이 없습니다. 담당자로 정해진 선생님만 할 수 있습니다.':/does not exist|schema cache|PGRST202/.test(error.message+error.code)?'서버에 방과후 표가 아직 없습니다. sql/setup_school_after.sql 을 먼저 실행해야 합니다.':error.message);
+  return data}
+const local=t=>{if(!t)return '';const d=new Date(t);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const iso=v=>v?new Date(v).toISOString():'';
+
+async function boot(){
+  const {data:{session}}=await db.auth.getSession();if(!session)return;   // 문지기가 안내한다
+  try{L=await rpc('sch_after_programs_list');}catch(e){say(e.message,true);return}
+  if(!L.school){say('학교가 아직 정해지지 않았습니다. 교사 대시보드에서 학교를 먼저 고르면 여기를 쓸 수 있습니다.',true);return}
+  try{const t=await rpc('list_school_teachers');teachers=t||[]}catch(e){teachers=[]}
+  const keep=P&&P.id;
+  $('prog').innerHTML=L.programs.map(p=>`<option value="${p.id}">${esc(p.name)}${p.is_test?' (시험)':''}</option>`).join('')||'<option value="">아직 만든 프로그램이 없습니다</option>';
+  P=L.programs.find(p=>p.id===keep)||L.programs.find(p=>!p.is_test)||L.programs[0]||null;if(P)$('prog').value=P.id;
+  if(!P){isNew=true;show('setup')}else{isNew=false;await show(view)}
+}
+$('prog').onchange=()=>{P=L.programs.find(p=>p.id===$('prog').value)||null;A=null;draftCourses=null;isNew=false;show(view)};
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+async function show(v){view=v;say('');
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===v);
+  for(const s of ['appr','roster','setup','courses','people','test'])$('v-'+s).hidden=s!==v;
+  try{await({appr:drawAppr,roster:drawRoster,setup:drawSetup,courses:drawCourses,people:drawPeople,test:async()=>{}})[v]()}catch(e){say(e.message,true)}
+}
+
+// ── 승인 ──
+async function drawAppr(){
+  if(!P){$('apprList').innerHTML='<p class="lead">먼저 「신청 설정」에서 프로그램을 만들어 주세요.</p>';return}
+  if(!P.can_manage){$('apprList').innerHTML='<p class="lead">이 프로그램의 담당자가 아니어서 승인 화면은 볼 수 없습니다. 「반별 현황」은 볼 수 있습니다.</p>';$('apprSum').textContent='';return}
+  A=await rpc('sch_after_admin',{p_program:P.id});
+  const live=A.apps.filter(a=>a.status!=='cancelled'),cnt=s=>live.filter(a=>a.status===s).length;
+  $('apprSum').textContent=`승인 기다림 ${cnt('pending')} · 확정 ${cnt('ok')} · 대기 ${cnt('wait')} · 취소 신청 ${cnt('cancel_req')}`;
+  $('okAll').disabled=!cnt('pending');
+  $('apprList').innerHTML=A.courses.map(c=>{const as=live.filter(a=>a.course===c.id);if(!as.length)return '';
+    const room=c.left>0;let wq=0;
+    return `<div class="acourse" style="--g:${GC[c.grp]||'#69718a'}"><h3><i></i>${esc(c.name)}<span>${esc(c.slot_name)} ${esc(c.time)} · 정원 ${c.cap}명 가운데 ${c.cap-c.left}명 · 대기 ${c.waiting}명</span></h3>`+
+      as.map(a=>{const st=ST[a.status];if(a.status==='wait')wq++;
+        const acts=a.status==='pending'?`<button class="btn sm pri" data-act="approve" data-id="${a.id}">승인</button><button class="btn sm" data-act="reject" data-id="${a.id}">반려</button>`
+          :a.status==='ok'?`<button class="btn sm" data-act="revert" data-id="${a.id}">승인 되돌리기</button>`
+          :a.status==='wait'?(room&&wq===1?`<button class="btn sm pri" data-act="give" data-id="${a.id}">자리 주기</button>`:'')
+          :a.status==='cancel_req'?`<button class="btn sm pri" data-act="cancel_done" data-id="${a.id}">취소 처리</button><button class="btn sm" data-act="revert" data-id="${a.id}">취소 안 함</button>`
+          :a.status==='rejected'?`<button class="btn sm" data-act="revert" data-id="${a.id}">되돌리기</button>`:'';
+        return `<div class="arow"><span class="n">${a.seq}</span><span><b>${esc(a.name)}</b> ${a.grade}학년 ${esc(a.klass)}반 ${a.num}번</span><span class="s ${st[1]}">${a.status==='wait'?'대기 '+wq+'번':a.status==='cancel_req'?'취소 신청, '+(a.refund?'환불':'환불 없음'):st[0]}</span><span class="acts">${acts}</span></div>`}).join('')+'</div>'}).join('')||'<p class="lead">아직 들어온 신청이 없습니다.</p>';
+}
+$('apprList').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;b.disabled=true;
+  try{let r=await rpc('sch_after_decide',{p_app:b.dataset.id,p_action:b.dataset.act,p_swap:b.dataset.swap==='1'});
+    if(!r.ok&&r.reason==='has_other'){const o=A.courses.find(c=>c.id===r.other_course);b.disabled=false;b.dataset.swap='1';b.textContent=`「${o?o.name:'다른 강좌'}」 자리를 빼고 주기`;say('이 학생은 같은 시간대에 이미 다른 강좌 자리가 있습니다. 한 번 더 누르면 그 자리를 빼고 이 강좌 자리를 줍니다.');return}
+    if(!r.ok)say({full:'남은 자리가 없습니다.',state:'이미 처리된 신청입니다.'}[r.reason]||'처리하지 못했습니다.',true);
+    await drawAppr()}catch(x){say(x.message,true);b.disabled=false}});
+$('okAll').onclick=async()=>{try{const n=await rpc('sch_after_approve_all',{p_program:P.id});await drawAppr();say(n+'건을 승인했습니다.')}catch(e){say(e.message,true)}};
+$('reload').onclick=()=>show('appr');
+
+// ── 반별 현황 ──
+let classes=null;
+async function loadClasses(){if(!P)return [];classes=await rpc('sch_after_classes',{p_year:P.year});return classes}
+function fillClassPick(g,k,after){const gs=[...new Set(classes.map(c=>c.grade))];
+  $(g).innerHTML=gs.map(x=>`<option value="${x}">${x}학년</option>`).join('');
+  const fillK=()=>{$(k).innerHTML=classes.filter(c=>c.grade==$(g).value).map(c=>`<option value="${esc(c.klass)}">${esc(c.klass)}반</option>`).join('')};
+  $(g).onchange=()=>{fillK();after()};$(k).onchange=after;fillK()}
+async function drawRoster(){
+  if(!P){$('rTable').innerHTML='';return}
+  await loadClasses();if(!classes.length){$('rCount').textContent='아직 명단이 없습니다. 「명단·신청 코드」에서 먼저 넣어 주세요.';$('rTable').innerHTML='';return}
+  const paint=async()=>{try{const R=await rpc('sch_after_roster',{p_program:P.id,p_grade:+$('rGrade').value,p_klass:$('rClass').value});
+    const slots=[...new Map(R.courses.map(c=>[c.slot,c])).values()].sort((a,b)=>a.row-b.row||a.slot.localeCompare(b.slot)),by=new Map(R.courses.map(c=>[c.id,c]));
+    const has=R.students.filter(s=>s.apps.length).length;
+    $('rCount').textContent=`${R.students.length}명 가운데 ${has}명이 신청했습니다. 흐린 글씨는 승인 전, 빨간 글씨는 대기, 줄 그은 것은 취소 신청입니다.`;
+    $('rTable').innerHTML='<thead><tr><th>번호</th><th>이름</th>'+slots.map(s=>`<th>${esc(s.slot_name)}<small>${esc(s.time)}</small></th>`).join('')+'</tr></thead><tbody>'+
+      R.students.map(s=>`<tr><td>${s.num}</td><td class="nm">${esc(s.name)}</td>`+slots.map(sl=>'<td>'+s.apps.filter(a=>by.get(a.course)&&by.get(a.course).slot===sl.slot).map(a=>`<span class="${{wait:'w',pending:'p',cancel_req:'x'}[a.status]||''}">${esc(by.get(a.course).name)}${a.status==='wait'?' (대기)':''}</span>`).join('')+'</td>').join('')+'</tr>').join('')+'</tbody>';
+  }catch(e){say(e.message,true)}};
+  fillClassPick('rGrade','rClass',paint);await paint();
+}
+
+// ── 설정 ──
+function drawSetup(){
+  const p=isNew||!P?{year:new Date().getFullYear()+(new Date().getMonth()>=10?1:0),kind:'term',status:'draft',grade_open:{},managers:L.me?[L.me]:[]}:P;
+  $('sName').value=p.name||'';$('sYear').value=p.year;$('sKind').value=p.kind;$('sStatus').value=p.status;$('sOpen').value=local(p.open_at);$('sClose').value=local(p.close_at);$('sRefund').value=p.refund_from||'';
+  $('sGrades').innerHTML=[1,2,3,4,5,6].map(g=>`<label class="field">${g}학년<input type="datetime-local" data-g="${g}" value="${local((p.grade_open||{})[g])}"></label>`).join('');
+  const all=[{id:L.me,name:'나'},...teachers];
+  $('sMgr').innerHTML=all.map(t=>`<label><input type="checkbox" value="${t.id}" ${(p.managers||[]).includes(t.id)?'checked':''}> ${esc(t.name)}${t.class_label?' ('+esc(t.class_label)+')':''}</label>`).join('');
+  $('sSave').textContent=isNew||!P?'만들기':'저장';$('sNew').hidden=isNew||!P||!L.can_setup;
+  if(!L.can_setup&&(isNew||!P))say('프로그램을 새로 만드는 일은 학교 관리자로 정해진 선생님만 할 수 있습니다.',true);
+}
+$('sNew').onclick=()=>{isNew=true;drawSetup();say('새 프로그램의 내용을 적고 「만들기」를 누르세요.')};
+$('sSave').onclick=async()=>{
+  if(!$('sName').value.trim()){say('이름을 적어 주세요.',true);return}
+  const go={};for(const i of $('sGrades').querySelectorAll('input'))if(i.value)go[i.dataset.g]=iso(i.value);
+  const body={name:$('sName').value.trim(),year:+$('sYear').value,kind:$('sKind').value,status:$('sStatus').value,open_at:iso($('sOpen').value),close_at:iso($('sClose').value),refund_from:$('sRefund').value,grade_open:go,managers:[...$('sMgr').querySelectorAll('input:checked')].map(i=>i.value)};
+  if(!body.managers.length){say('담당자를 한 명 이상 골라 주세요.',true);return}
+  if(body.status==='open'&&!body.open_at){say('신청을 받으려면 여는 시각을 정해 주세요.',true);return}
+  if(!isNew&&P)body.id=P.id;
+  try{const id=await rpc('sch_after_save_program',{p:body});P={id};isNew=false;await boot();await show('setup');say('저장했습니다.')}catch(e){say(e.message,true)}};
+
+// ── 강좌·정원 ──
+async function drawCourses(){
+  if(!P||!P.can_manage){$('cTable').innerHTML='';if(P)say('담당자만 강좌를 고칠 수 있습니다.',true);return}
+  if(!draftCourses){A=await rpc('sch_after_admin',{p_program:P.id});draftCourses=A.courses.map(c=>({...c}))}
+  $('cTable').innerHTML='<thead><tr><th>시간대</th><th>시간</th><th>갈래</th><th>강좌</th><th>학년</th><th>정원</th><th>선발</th><th></th></tr></thead><tbody>'+
+    draftCourses.map((c,i)=>`<tr data-i="${i}"><td><input data-k="slot_name" value="${esc(c.slot_name)}" style="width:7em"></td><td><input data-k="time" value="${esc(c.time)}" style="width:8em"></td><td><input data-k="grp" value="${esc(c.grp)}" style="width:4em"></td><td><input data-k="name" value="${esc(c.name)}" style="width:9em"></td><td><input data-k="grades" value="${(c.grades||[]).join(',')}" style="width:6.5em" aria-label="학년"></td><td><input data-k="cap" type="number" min="0" value="${c.cap||0}"></td><td><input data-k="select_only" type="checkbox" ${c.select_only?'checked':''} style="width:auto;min-height:0" aria-label="학교에서 선발"></td><td><button class="link" data-del="${i}">빼기</button></td></tr>`).join('')+'</tbody>';
+}
+function readCourses(){for(const tr of $('cTable').querySelectorAll('tbody tr')){const c=draftCourses[+tr.dataset.i];
+  for(const i of tr.querySelectorAll('[data-k]')){const k=i.dataset.k;c[k]=k==='cap'?Math.max(0,+i.value||0):k==='select_only'?i.checked:k==='grades'?i.value.split(/[,\s]+/).map(Number).filter(n=>n>=1&&n<=6):i.value.trim()}}}
+$('cTable').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;readCourses();draftCourses.splice(+b.dataset.del,1);drawCourses()});
+$('cAdd').onclick=()=>{if(!draftCourses)return;readCourses();const last=draftCourses[draftCourses.length-1]||{slot:'s1',slot_name:'',time:'',days:[],row:1,grp:''};draftCourses.push({...last,id:undefined,name:'',cap:0,select_only:false});drawCourses()};
+$('cAllGo').onclick=()=>{if(!draftCourses||$('cAll').value==='')return;readCourses();for(const c of draftCourses)if(!c.select_only)c.cap=Math.max(0,+$('cAll').value||0);drawCourses()};
+$('cPreset').onclick=async()=>{if(!draftCourses)return;readCourses();try{const r=await (await fetch('preset_term.json')).json();const have=new Set(draftCourses.map(c=>c.slot+'|'+c.name));let n=0;
+  for(const c of r.courses)if(!have.has(c.slot+'|'+c.name)){draftCourses.push(c);n++}drawCourses();say(n+'개 강좌를 불러왔습니다. 정원을 넣고 「저장」을 눌러야 반영됩니다.')}catch(e){say('본보기를 불러오지 못했습니다.',true)}};
+$('cSave').onclick=async()=>{if(!draftCourses)return;readCourses();
+  const bad=draftCourses.find(c=>!c.name||!c.grades.length||!c.slot_name);if(bad){say('시간대, 강좌 이름, 학년이 빈 줄이 있습니다.',true);return}
+  // 시간대 이름이 같으면 같은 시간대로 묶는다
+  const keyOf=new Map(),used=new Set();for(const c of draftCourses){if(c.id&&c.slot&&!keyOf.has(c.slot_name)&&!used.has(c.slot)){keyOf.set(c.slot_name,c.slot);used.add(c.slot)}}
+  for(const c of draftCourses){if(c.slot&&!keyOf.has(c.slot_name)&&!used.has(c.slot)){keyOf.set(c.slot_name,c.slot);used.add(c.slot)}}
+  let n=0;for(const c of draftCourses){if(!keyOf.has(c.slot_name))keyOf.set(c.slot_name,'s'+Date.now().toString(36)+(n++));c.slot=keyOf.get(c.slot_name)}
+  const dup=new Set();for(const c of draftCourses){const k=c.slot+'|'+c.name;if(dup.has(k)){say(`「${c.slot_name}」에 「${c.name}」 강좌가 두 번 있습니다.`,true);return}dup.add(k)}
+  try{const k=await rpc('sch_after_save_courses',{p_program:P.id,p_courses:draftCourses.map((c,i)=>({slot:c.slot,slot_name:c.slot_name,time:c.time,days:c.days||[],row:c.row||0,grp:c.grp,name:c.name,grades:c.grades,cap:c.cap,select_only:!!c.select_only,sort:i}))});
+    draftCourses=null;await drawCourses();say(k+'개 강좌를 저장했습니다.')}catch(e){say(e.message,true)}};
+
+// ── 명단·코드 ──
+async function drawPeople(){
+  if(!P){$('pCodes').innerHTML='';return}
+  await loadClasses();$('pSum').textContent=classes.length?`지금 ${classes.reduce((a,c)=>a+c.n,0)}명 (${classes.length}개 반)`:'아직 명단이 없습니다.';
+  if(!classes.length){$('pGrade').innerHTML=$('pClass').innerHTML='';$('pCodes').innerHTML='';return}
+  const link=location.origin+'/school/after/';
+  const paint=async()=>{try{const r=await rpc('sch_after_codes',{p_year:P.year,p_grade:+$('pGrade').value,p_klass:$('pClass').value});
+    $('pCodes').innerHTML=r.map(s=>`<div class="slip"><b>${$('pGrade').value}학년 ${esc($('pClass').value)}반 ${s.num}번 ${esc(s.name)}</b><span class="cd">${esc(s.code)}</span><small>방과후 신청 주소 ${esc(link)}</small><small>이 코드는 우리 아이 신청에만 쓰입니다. 다른 사람에게 알려 주지 마세요.</small></div>`).join('')}catch(e){say(e.message,true)}};
+  fillClassPick('pGrade','pClass',paint);await paint();
+}
+$('pSave').onclick=async()=>{if(!P){say('먼저 프로그램을 만들어 주세요.',true);return}
+  const rows=[],badL=[];$('pText').value.split(/\n/).forEach((ln,i)=>{if(!ln.trim())return;const f=ln.split(/\t|,/).map(x=>x.trim());
+    const g=parseInt(f[0]),k=(f[1]||'').replace(/반$/,''),n=parseInt(f[2]),nm=f[3]||'';if(g>=1&&g<=6&&k&&n>=1&&nm)rows.push({grade:g,klass:k,num:n,name:nm});else if(i||!/학년/.test(ln))badL.push(i+1)});
+  if(badL.length){say('읽지 못한 줄이 있습니다: '+badL.slice(0,10).join(', ')+'번째 줄. 「학년, 반, 번호, 이름」 차례인지 확인해 주세요.',true);return}
+  if(!rows.length){say('붙여 넣은 명단이 없습니다.',true);return}
+  try{const n=await rpc('sch_after_import_students',{p_year:P.year,p_rows:rows});$('pText').value='';await drawPeople();say(n+'명을 넣었습니다.')}catch(e){say(e.message,true)}};
+
+// ── 동시 접속 시험 ──
+async function raw(fn,args){const t=performance.now();
+  try{const r=await fetch(KEDU_SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEDU_SUPABASE_ANON_KEY,Authorization:'Bearer '+KEDU_SUPABASE_ANON_KEY},body:JSON.stringify(args)});
+    return {ms:performance.now()-t,status:r.status,body:r.ok?await r.json():null}}catch(e){return {ms:performance.now()-t,status:0,body:null}}}
+$('tGo').onclick=async()=>{const out=$('tOut'),N=+$('tN').value,cap=+$('tCap').value,par=+$('tPar').value;$('tGo').disabled=true;
+  try{out.textContent='가짜 학생과 강좌를 만드는 중입니다.';const s=await rpc('sch_after_test_setup',{p_n:N,p_cap:cap});
+    out.textContent=N+'명이 신청하는 중입니다.';const t0=performance.now(),res=[];let i=0;
+    await Promise.all(Array.from({length:Math.min(par,N)},async()=>{while(i<s.codes.length){const code=s.codes[i++];res.push(await raw('sch_after_apply',{p_code:code,p_course:s.course}))}}));
+    const sec=(performance.now()-t0)/1000,ms=res.map(r=>r.ms).sort((a,b)=>a-b),q=p=>Math.round(ms[Math.min(ms.length-1,Math.floor(ms.length*p))]);
+    const fail=res.filter(r=>r.status!==200),codes={};for(const r of fail)codes[r.status]=(codes[r.status]||0)+1;
+    const R=await rpc('sch_after_test_result',{p_program:s.program});
+    const got=N-fail.length,pass=!R.over&&R.order_ok&&R.seated===Math.min(cap,got)&&R.seated+R.waited===got;
+    out.textContent=`${pass&&!fail.length?'통과':pass?'자리 배정은 맞았지만 서버가 받지 못한 신청이 있습니다':'확인이 필요합니다'}\n`+
+      `${N}명 신청에 ${sec.toFixed(1)}초 (1초에 ${Math.round(N/sec)}건)\n응답 시간: 보통 ${q(.5)}ms, 느린 쪽 ${q(.95)}ms, 가장 느린 것 ${Math.round(ms[ms.length-1])}ms\n`+
+      `자리 받은 학생 ${R.seated}명 (정원 ${R.capacity}명), 대기 ${R.waited}명\n정원 넘김: ${R.over?'있음':'없음'} · 들어온 차례: ${R.order_ok?'지켜짐':'어긋남'}\n`+
+      `서버가 받지 못한 신청: ${fail.length}건${fail.length?' ('+Object.entries(codes).map(([k,v])=>(k==='0'?'연결 끊김':k==='429'?'너무 많이 몰림(429)':k)+' '+v+'건').join(', ')+')':''}\n`+
+      `한 컴퓨터에서 쏜 시험이라, 수백 대가 따로 들어올 때의 통신 사정까지는 담지 못합니다.`;
+    await rpc('sch_after_test_cleanup');out.textContent+='\n시험 자료는 지웠습니다.';await boot()}catch(e){out.textContent='시험을 끝내지 못했습니다: '+e.message}
+  $('tGo').disabled=false};
+$('tClean').onclick=async()=>{try{await rpc('sch_after_test_cleanup');$('tOut').textContent='시험 자료를 지웠습니다.';await boot()}catch(e){$('tOut').textContent=e.message}};
+
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+boot();
+}
+</script>
+</body>
+</html>

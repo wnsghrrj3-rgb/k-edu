@@ -1,0 +1,54 @@
+/* 학교 업무 영역 공용 모양 — 남색 한 면 + 흰 종이 + 강좌 군 색. 제목 Hahmlet, 본문 IBM Plex Sans KR. */
+:root{color-scheme:light;--navy:#1d2b5c;--bg:#fff;--ink:#101936;--mute:#5d6686;--line:#d9deec;--wash:#f3f5fb;--red:#d93a24;--okc:#1d2b5c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;overflow-x:clip;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,.num{font-family:Hahmlet,"IBM Plex Sans KR",serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header.band{background:var(--navy);color:#fff;padding:26px 0 0}
+header.band.flat{padding-bottom:22px}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:38px;font-weight:800;line-height:1.08;letter-spacing:-.02em}
+.top p,.top a{margin:0;font-size:14px;opacity:.8}
+.form{margin:20px 0 0;font-size:19px;line-height:2.2}
+.form input,.form select{background:transparent;border:0;border-bottom:2px solid #ffffff80;color:#fff;font-weight:700;height:42px;padding:0 6px;border-radius:0;text-align:center}
+.form input::placeholder{color:#ffffff66;font-weight:400}
+.form option{color:#101936}
+.form .go{margin-left:10px;height:44px;padding:0 18px;border-radius:10px;border:0;background:#fff;color:var(--navy);font-weight:700;font-size:16px}
+nav.tabs{display:flex;gap:4px;margin-top:20px;overflow-x:auto}
+nav.tabs button{flex:none;background:transparent;border:0;color:#ffffffb3;min-height:48px;padding:0 18px;border-radius:12px 12px 0 0;font-weight:500}
+nav.tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700}
+
+.page{padding-block:28px 64px}
+.page h2{margin:0 0 6px;font-size:28px;font-weight:800;letter-spacing:-.01em}
+.page h3{margin:30px 0 8px;font-size:19px;font-weight:700;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.lead{margin:0 0 18px;color:var(--mute);font-size:15px;max-width:46em}
+.sentence{font-size:17px;margin:0 0 16px;line-height:2.1}
+.sentence input,.sentence select{height:42px;border:0;border-bottom:2px solid var(--ink);background:transparent;font-weight:700;padding:0 4px;border-radius:0}
+.sentence small,.hint{display:block;color:var(--mute);font-size:14px;line-height:1.5}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:500;text-decoration:none;display:inline-flex;align-items:center}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.btn.sm{min-height:38px;padding:0 12px}
+.btn[disabled]{opacity:.45;cursor:default}
+.link{background:none;border:0;padding:0 2px;min-height:36px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:13.5px}
+.s{font-size:13.5px;font-weight:700;white-space:nowrap}
+.s::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px}
+.s.ok{color:var(--okc)}.s.wt{color:var(--red)}.s.pd{color:var(--mute)}
+.msg{margin:10px 0;padding:12px 14px;border-radius:10px;background:var(--wash);font-size:14.5px;white-space:pre-wrap}
+.msg.bad{background:#fdecea;color:#8c2415}
+.msg:empty{display:none}
+.field{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.field input,.field select,.field textarea{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:14.5px}
+table.t th,table.t td{border-top:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+table.t th{font-size:13px;color:var(--mute);font-weight:500;border-top:2px solid var(--ink)}
+table.t input{width:5em;min-height:38px;border:1.5px solid var(--line);border-radius:8px;padding:0 8px}
