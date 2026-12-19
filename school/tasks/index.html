@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>할 일판</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:48px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:20px}}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+.task input[type=checkbox]{width:24px;height:24px;margin-top:2px;accent-color:var(--navy)}
+.task b{font-size:17px}
+.task.done b{color:var(--mute);text-decoration:line-through;font-weight:500}
+.task p{margin:2px 0 0;font-size:14.5px;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
+.task small{color:var(--mute);font-size:13.5px;white-space:nowrap;text-align:right}
+.task small.late{color:var(--red);font-weight:700}
+.task .meta{grid-column:2/-1;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.who{grid-column:2/-1;font-size:13.5px;margin:4px 0 0;line-height:1.8}
+.who span{margin-right:10px;white-space:nowrap}.who .n{color:var(--red);font-weight:700}
+#to{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px}
+#to label{display:inline-flex;gap:6px;align-items:center;min-height:38px;font-size:15px}
+form.new{display:grid;gap:12px;position:sticky;top:16px}
+@media(max-width:860px){form.new{position:static;order:-1}}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="wrap">
+  <div class="top"><h1>할 일판</h1><a href="/school/">학교 업무 처음으로</a></div>
+</div></header>
+<main class="wrap page"><div class="msg bad" id="err"></div><div class="cols">
+  <section>
+    <h2>우리 학교 할 일</h2>
+    <p class="lead">했으면 앞의 칸을 누릅니다. 내가 올린 일은 누가 했는지 볼 수 있습니다.</p>
+    <div id="list"></div>
+  </section>
+  <form class="new" id="f">
+    <h2>할 일 올리기</h2>
+    <label class="field">무엇을<input id="title" maxlength="80" required></label>
+    <label class="field">자세한 내용<textarea id="detail" maxlength="1000" rows="4"></textarea></label>
+    <label class="field">언제까지<input id="due" type="date"></label>
+    <div class="field">누구에게<div id="to"></div><span class="hint">아무도 고르지 않으면 모든 선생님에게 갑니다.</span></div>
+    <button class="btn pri" id="add">올리기</button>
+  </form>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db,open={};
+const fail=m=>{$('err').textContent=/school required/.test(m)?'학교가 아직 정해지지 않은 계정입니다.':/approval/.test(m)?'교사 확인이 끝난 뒤에 올릴 수 있습니다.':'처리하지 못했습니다. '+m};
+async function draw(){
+  const {data,error}=await db.rpc('list_school_tasks');if(error){fail(error.message);return}
+  $('list').innerHTML=(data||[]).map(t=>{const d=t.days_left,when=t.done?'':d==null?'':d<0?`<small class="late">${-d}일 지남</small>`:d===0?'<small class="late">오늘까지</small>':`<small>${d}일 남음</small>`;
+    return `<div class="task${t.done?' done':''}" data-id="${t.id}"><input type="checkbox" ${t.done?'checked':''} ${t.recipient===false?'disabled':''} aria-label="했음"><div><b>${esc(t.title)}</b>${t.detail?`<p>${esc(t.detail)}</p>`:''}</div>${when||'<small></small>'}
+      <div class="meta"><span>${esc(t.created_by_name||'')}${t.targeted?' → '+esc(t.to_names):' → 모든 선생님'}</span>${t.due_date?`<span>${esc(t.due_date)}까지</span>`:''}<span>${t.done_count}/${t.teacher_count}명 함</span>${t.kind==='collect'?'<span>적어 내는 일</span>':''}${t.mine?`<button class="link" data-who>누가 했나</button><button class="link" data-close>내리기</button>`:''}</div>
+      ${open[t.id]?`<div class="who">${open[t.id]}</div>`:''}</div>`}).join('')||'<p class="lead">올라온 할 일이 없습니다.</p>';
+}
+$('list').addEventListener('change',async e=>{const row=e.target.closest('.task');if(!row)return;
+  const {error}=await db.rpc('mark_school_task',{p_task_id:row.dataset.id,p_done:e.target.checked});if(error)fail(error.message);draw()});
+$('list').addEventListener('click',async e=>{const row=e.target.closest('.task');if(!row)return;const id=row.dataset.id;
+  if(e.target.matches('[data-who]')){if(open[id]){delete open[id];draw();return}
+    const {data,error}=await db.rpc('school_task_status',{p_task_id:id});if(error){fail(error.message);return}
+    open[id]=(data||[]).map(x=>`<span class="${x.done?'':'n'}">${esc(x.name)} ${x.done?'함':'아직'}</span>`).join('')||'받는 사람이 없습니다.';draw()}
+  if(e.target.matches('[data-close]')){const b=e.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 내려갑니다';return}
+    const {error}=await db.rpc('close_school_task',{p_task_id:id});if(error)fail(error.message);draw()}});
+$('f').onsubmit=async e=>{e.preventDefault();$('err').textContent='';$('add').disabled=true;
+  const to=[...$('to').querySelectorAll('input:checked')].map(i=>i.value);
+  const {error}=await db.rpc('add_school_task',{p_title:$('title').value.trim(),p_detail:$('detail').value,p_due:$('due').value||null,p_to:to.length?to:null});
+  $('add').disabled=false;if(error){fail(error.message);return}$('f').reset();draw()};
+schoolReady.then(async s=>{if(!s)return;db=getKeduDb();draw();
+  const {data}=await db.rpc('list_school_teachers');$('to').innerHTML=(data||[]).map(t=>`<label><input type="checkbox" value="${t.id}"> ${esc(t.name)}</label>`).join('')});
+}
+</script>
+</body>
+</html>

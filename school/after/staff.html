@@ -125,14 +125,14 @@ textarea{width:100%;min-height:160px;border:1.5px solid var(--line);border-radiu
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/kedu_config.js"></script>
-<script src="/kedu_teacher_gate.js"></script>
+<script src="/school/gate.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GC={'영어':'#2f6fde','예술':'#c2478f','체육':'#0f8f8a','문화':'#b06a00','영재':'#6a4bd6','돌봄':'#69718a'};
 const ST={pending:['승인 기다림','pd'],ok:['확정','ok'],wait:['대기','wt'],rejected:['반려','wt'],cancel_req:['취소 신청','wt'],cancelled:['취소됨','pd']};
-const db=getKeduDb();
+let db;
 let L=null,P=null,A=null,teachers=[],view='appr',draftCourses=null,isNew=false;
 const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t;if(t)window.scrollTo({top:0})};
 async function rpc(fn,args){const {data,error}=await db.rpc(fn,args||{});
@@ -142,9 +142,9 @@ const local=t=>{if(!t)return '';const d=new Date(t);return new Date(d-d.getTimez
 const iso=v=>v?new Date(v).toISOString():'';
 
 async function boot(){
-  const {data:{session}}=await db.auth.getSession();if(!session)return;   // 문지기가 안내한다
+  const session=await schoolReady;if(!session)return;db=getKeduDb();
   try{L=await rpc('sch_after_programs_list');}catch(e){say(e.message,true);return}
-  if(!L.school){say('학교가 아직 정해지지 않았습니다. 교사 대시보드에서 학교를 먼저 고르면 여기를 쓸 수 있습니다.',true);return}
+  if(!L.school){say('학교가 아직 정해지지 않았습니다. 관리자에게 학교 지정을 부탁해 주세요.',true);return}
   try{const t=await rpc('list_school_teachers');teachers=t||[]}catch(e){teachers=[]}
   const keep=P&&P.id;
   $('prog').innerHTML=L.programs.map(p=>`<option value="${p.id}">${esc(p.name)}${p.is_test?' (시험)':''}</option>`).join('')||'<option value="">아직 만든 프로그램이 없습니다</option>';

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>수학박사</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.form input{width:4.2em}.form input[type=date]{width:auto}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px 40px;margin:0 0 18px}
+.pick{font-size:16px;line-height:2.2;border-top:2px solid var(--ink);padding-top:8px}
+.pick b{font-family:Hahmlet,serif;font-size:19px;margin-right:6px}
+.pick select,.pick input{height:40px;border:0;border-bottom:2px solid var(--ink);background:transparent;font-weight:700;border-radius:0;max-width:100%}
+.pick input{width:3.6em;text-align:center}
+#paperWrap{overflow-x:auto;background:var(--wash);padding:18px;border-radius:12px}
+.a4{width:281mm;min-height:194mm;background:#fff;display:grid;grid-template-columns:1fr 1fr;gap:10mm;padding:0;margin:0 auto 18px;box-shadow:0 2px 14px #1d2b5c22;padding:8mm}
+.sheet{display:flex;flex-direction:column;color:#000;font-size:13pt;line-height:1.65;min-height:178mm}
+.sheet table{border-collapse:collapse;width:100%}
+.sheet td{border:1.2px solid #000;padding:3px 8px}
+.sheet .ttl{font-family:Hahmlet,serif;font-weight:800;font-size:19pt;text-align:center;letter-spacing:.1em}
+.sheet .no{width:30%;text-align:center;font-weight:700;font-size:14pt;white-space:nowrap}
+.sheet .who{text-align:right;letter-spacing:.02em}
+.sheet .lab{width:22%;text-align:center}
+.sheet .body{border:1.2px solid #000;border-top:0;border-bottom:0;flex:1;padding:10px 12px}
+.q{position:relative;margin:0 0 20px;white-space:pre-wrap;outline:0;padding:2px 4px;border-radius:4px}
+.q:focus{background:#fff8d6}
+.qrow{position:relative}
+.qtools{position:absolute;right:0;top:-6px;display:none;gap:4px}
+.qrow:hover .qtools,.qrow:focus-within .qtools{display:flex}
+.qtools button{font-size:12px;min-height:28px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.sheet .foot td{text-align:center;height:11mm}
+.sheet .foot .sc{width:9%;font-size:10pt;line-height:1.2}
+.sheet .foot .mx{width:13%;text-align:right;vertical-align:bottom;font-weight:700}
+.addq{font-size:12.5px;color:var(--mute);background:none;border:1px dashed var(--line);border-radius:6px;min-height:30px;padding:0 10px}
+.ans{grid-column:1/-1;font-size:11pt;line-height:1.9;color:#000}
+.ans h3{font-family:Hahmlet,serif;margin:0 0 4px;font-size:14pt}
+.gradebar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.gradebar button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:500}
+.gradebar button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.gradebar button.has::after{content:" ●";font-size:9px;vertical-align:middle}
+@page{size:A4 landscape;margin:0}
+@media print{header,.noprint{display:none!important}.page,.wrap{padding:0;max-width:none}#paperWrap{padding:0;background:none;overflow:visible}
+  .a4{box-shadow:none;margin:0;width:297mm;height:209mm;min-height:0;padding:8mm;break-after:page;overflow:hidden}.sheet{min-height:0;height:100%}.q:focus{background:none}.qtools,.addq{display:none!important}}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="wrap">
+  <div class="top"><h1>수학박사</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <p class="form"><select id="sem" aria-label="학기"><option value="1">1학기</option><option value="2">2학기</option></select> <input id="week" type="number" min="1" max="25" aria-label="주">주, 화요일은 <input id="tue" type="date" aria-label="화요일 날짜">입니다.</p>
+</div></header>
+<main class="wrap page">
+  <div class="msg bad noprint" id="err"></div>
+  <div class="gradebar noprint" id="grades"></div>
+  <div class="picks noprint" id="picks"></div>
+  <div class="tools noprint">
+    <button class="btn pri" id="print">이 학년 인쇄</button>
+    <button class="btn" id="printAll">만든 학년 모두 인쇄</button>
+    <label style="display:inline-flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="withAns"> 정답 쪽도 인쇄</label>
+    <span class="hint">문제를 누르면 바로 고칠 수 있고, 고친 내용은 이 컴퓨터에 주마다 남습니다. 그림이 필요한 문제는 아직 뽑지 않습니다.</span>
+  </div>
+  <div id="paperWrap"><div id="paper"></div></div>
+</main>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CIRC='①②③④⑤⑥',DAYS=['화요일','목요일'];
+let IDX=null,grade=+(localStorage.getItem('mathdr:grade')||1),S=null,cache={};
+const key=(g=grade)=>`mathdr:${$('sem').value}:${$('week').value}:${g}`;
+const load=g=>{try{return JSON.parse(localStorage.getItem(key(g)))}catch(e){return null}};
+const save=()=>{try{localStorage.setItem(key(),JSON.stringify(S))}catch(e){}};
+const title=()=>localStorage.getItem('mathdr:title')||'금 성 수 학 박 사';
+const units=()=>IDX[grade+'-'+$('sem').value]||[];
+const dateOf=i=>{const d=new Date($('tue').value+'T00:00');d.setDate(d.getDate()+i*2);return isNaN(d)?'':`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${DAYS[i]}`};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function toPaper(q){   // 화면용 문제를 종이 문제 글로
+  const stem=q.stem.replace(/\s+/g,' ').trim();
+  if(q.kind==='mc'){const o=shuffle(q.options);return {t:stem+'\n   '+o.map((x,i)=>CIRC[i]+' '+x.t).join('   '),a:CIRC[o.findIndex(x=>x.correct)]}}
+  if(q.kind==='blank'){const o=shuffle(q.options||[]);return {t:stem+(o.length?'\n   〈보기〉 '+o.map(x=>x.t).join(',  '):''),a:(o.find(x=>x.correct)||{}).t||''}}
+  if(q.kind==='ox')return {t:stem+'  ( ○ , × )',a:q.answer==='O'?'○':'×'};
+  return {t:stem+'\n   (                    )',a:Array.isArray(q.answer)?q.answer[0]:String(q.answer??'')};
+}
+async function pool(sh){   // 고른 차시(또는 단원 마무리)의 쓸 수 있는 문제 모음
+  const u=units().find(x=>x.n===sh.unit);if(!u)return [];
+  const sets=sh.lesson===0?u.review:(u.lessons.find(l=>l.n===sh.lesson)||{sets:[]}).sets;
+  const out=[],seen=new Set();
+  for(const name of sets.slice().sort((a,b)=>b.startsWith('tb_')-a.startsWith('tb_'))){
+    if(!cache[name]){try{cache[name]=await (await fetch('/kedu/worksheet/data/'+name+'.json')).json()}catch(e){cache[name]={questions:[]}}}
+    for(const q of cache[name].questions)if(['mc','sa','ox','blank'].includes(q.kind)&&!q.asset&&!seen.has(q.stem)){seen.add(q.stem);out.push(q)}}
+  return out;
+}
+async function draw5(sh,n=5){const p=await pool(sh);
+  // 쉬운 것부터 어려운 것 차례로, 유형이 한쪽으로 몰리지 않게
+  const by=[1,2,3].map(d=>shuffle(p.filter(q=>(q.difficulty||2)===d))),want=[2,2,1],got=[];
+  by.forEach((b,i)=>got.push(...b.splice(0,want[i])));const rest=shuffle(by.flat());while(got.length<n&&rest.length)got.push(rest.shift());
+  sh.qs=got.slice(0,n).sort((a,b)=>(a.difficulty||2)-(b.difficulty||2)).map(toPaper)}
+async function fresh(){const us=units(),prev=(()=>{try{return JSON.parse(localStorage.getItem('mathdr:last:'+grade+':'+$('sem').value))}catch(e){return null}})();
+  const u=us.find(x=>prev&&x.n===prev.unit)||us[0];if(!u){S={sheets:[]};return}
+  const ls=u.lessons,i=Math.max(0,ls.findIndex(l=>prev&&l.n===prev.lesson)),w=+$('week').value;
+  S={sheets:[0,1].map(k=>({no:Math.max(1,2*w-5)+k,unit:u.n,lesson:(ls[Math.min(ls.length-1,i+k+(prev?1:0))]||{n:0}).n,qs:[]}))};
+  for(const sh of S.sheets)await draw5(sh);save()}
+
+function sheetHtml(sh,i,g,edit){
+  return `<div class="sheet" data-i="${i}"><table><tr><td class="ttl" ${edit?'contenteditable data-title':''}>${esc(title())}</td><td class="no">${g} - ${$('sem').value} - ${sh.no}</td></tr>
+  <tr><td colspan="2" class="who">제${g}학년 &nbsp;&nbsp;&nbsp;&nbsp; 반 &nbsp;&nbsp;&nbsp;&nbsp; 번 &nbsp; 이름 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td></tr></table>
+  <table style="margin-top:-1.2px"><tr><td class="lab">공부한 날</td><td>${esc(dateOf(i))}</td></tr></table>
+  <div class="body">${sh.qs.map((q,k)=>`<div class="qrow"><div class="q" ${edit?'contenteditable':''} data-k="${k}">${esc(k+1+'. '+q.t)}</div>${edit?`<div class="qtools"><button data-swap="${k}">다른 문제로</button><button data-del="${k}">빼기</button></div>`:''}</div>`).join('')}${edit&&sh.qs.length<6?'<button class="addq" data-add>문제 하나 더하기</button>':''}</div>
+  <table class="foot"><tr><td class="sc">점<br>수</td><td class="mx">/ ${sh.qs.length}</td><td class="sc">확<br>인</td><td style="width:11%">담 임</td><td></td><td style="width:11%">학부모</td><td></td></tr></table></div>`}
+const ansHtml=(st,g)=>`<div class="a4"><div class="ans"><h3>${g}학년 정답</h3>${st.sheets.map(sh=>`<div><b>${g} - ${$('sem').value} - ${sh.no}</b> &nbsp; ${sh.qs.map((q,k)=>`${k+1}. ${esc(q.a||'')}`).join(' &nbsp;&nbsp; ')}</div>`).join('')}</div></div>`;
+const pageHtml=(st,g,edit)=>`<div class="a4">${st.sheets.map((sh,i)=>sheetHtml(sh,i,g,edit)).join('')}</div>`;
+
+function paint(){
+  $('grades').innerHTML=[1,2,3,4,5,6].map(g=>`<button data-g="${g}" aria-pressed="${g===grade}" class="${load(g)?'has':''}">${g}학년</button>`).join('');
+  const us=units();
+  $('picks').innerHTML=!S||!S.sheets.length?'':S.sheets.map((sh,i)=>{const u=us.find(x=>x.n===sh.unit)||us[0];
+    return `<div class="pick" data-i="${i}"><b>${DAYS[i]}</b> <input type="number" data-no value="${sh.no}" aria-label="회차">회, <select data-unit aria-label="단원">${us.map(x=>`<option value="${x.n}" ${x.n===sh.unit?'selected':''}>${x.n}단원 ${esc(x.name)}</option>`).join('')}</select> <select data-lesson aria-label="차시">${u.lessons.map(l=>`<option value="${l.n}" ${l.n===sh.lesson?'selected':''}>${l.n}차시 ${esc(l.title)}</option>`).join('')}${u.review.length?`<option value="0" ${sh.lesson===0?'selected':''}>단원 마무리</option>`:''}</select> <button class="btn sm" data-redraw>다시 뽑기</button></div>`}).join('');
+  $('paper').innerHTML=!us.length?'<p class="lead">이 학년·학기는 아직 뽑을 수 있는 문제가 없습니다.</p>':pageHtml(S,grade,true);
+}
+async function open(){S=load();if(!S){await fresh()}paint()}
+$('grades').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;grade=+b.dataset.g;localStorage.setItem('mathdr:grade',grade);open()});
+for(const id of ['sem','week'])$(id).onchange=()=>{localStorage.setItem('mathdr:'+id,$(id).value);open()};
+$('tue').onchange=()=>{localStorage.setItem('mathdr:tue:'+$('sem').value+':'+$('week').value,$('tue').value);paint()};
+$('picks').addEventListener('change',async e=>{const box=e.target.closest('.pick');if(!box)return;const sh=S.sheets[+box.dataset.i];
+  if(e.target.matches('[data-no]')){sh.no=+e.target.value;save();paint();return}
+  if(e.target.matches('[data-unit]')){sh.unit=+e.target.value;const u=units().find(x=>x.n===sh.unit);sh.lesson=(u.lessons[0]||{n:0}).n}
+  if(e.target.matches('[data-lesson]'))sh.lesson=+e.target.value;
+  await draw5(sh);localStorage.setItem('mathdr:last:'+grade+':'+$('sem').value,JSON.stringify({unit:sh.unit,lesson:sh.lesson}));save();paint()});
+$('picks').addEventListener('click',async e=>{if(!e.target.matches('[data-redraw]'))return;const sh=S.sheets[+e.target.closest('.pick').dataset.i];await draw5(sh);save();paint()});
+$('paper').addEventListener('input',e=>{const q=e.target.closest('.q');
+  if(q){const sh=S.sheets[+q.closest('.sheet').dataset.i];sh.qs[+q.dataset.k].t=q.innerText.replace(/^\s*\d+\.\s?/,'');save()}
+  if(e.target.matches('[data-title]'))localStorage.setItem('mathdr:title',e.target.innerText.trim())});
+$('paper').addEventListener('click',async e=>{const s=e.target.closest('.sheet');if(!s)return;const sh=S.sheets[+s.dataset.i],b=e.target;
+  if(b.matches('[data-del]')){sh.qs.splice(+b.dataset.del,1)}
+  else if(b.matches('[data-swap]')||b.matches('[data-add]')){const have=new Set(sh.qs.map(q=>q.t.split('\n')[0])),c=shuffle(await pool(sh)).find(q=>!have.has(q.stem.replace(/\s+/g,' ').trim()));
+    if(!c){$('err').textContent='이 차시에는 바꿀 다른 문제가 더 없습니다. 차시를 바꾸거나 직접 고쳐 주세요.';return}
+    if(b.matches('[data-add]'))sh.qs.push(toPaper(c));else sh.qs[+b.dataset.swap]=toPaper(c)}
+  else return;$('err').textContent='';save();paint()});
+function doPrint(all){const gs=all?[1,2,3,4,5,6].filter(g=>load(g)):[grade];
+  $('paper').innerHTML=gs.map(g=>{const st=g===grade?S:load(g);return pageHtml(st,g,false)+($('withAns').checked?ansHtml(st,g):'')}).join('');
+  print();paint()}
+$('print').onclick=()=>doPrint(false);$('printAll').onclick=()=>doPrint(true);
+
+schoolReady.then(async s=>{if(!s)return;
+  $('sem').value=localStorage.getItem('mathdr:sem')||(new Date().getMonth()>=7||new Date().getMonth()<2?2:1);$('week').value=localStorage.getItem('mathdr:week')||1;
+  const t=new Date();t.setDate(t.getDate()+((2-t.getDay()+7)%7));$('tue').value=localStorage.getItem('mathdr:tue:'+$('sem').value+':'+$('week').value)||new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  try{IDX=await (await fetch('index.json')).json()}catch(e){$('err').textContent='문제 목록을 불러오지 못했습니다.';return}
+  open()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

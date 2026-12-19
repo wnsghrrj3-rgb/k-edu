@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>학교 일지</title>
-<meta name="claude:search" content="컴퓨터로 작성하는 학교 일직·숙직 일지. 종이 학교 일지와 같은 칸 배치로 날짜·근무자·순찰·인계와 보안·방화 점검, 운동장 개방 상황을 입력하고 A4 가로 두 장으로 인쇄한다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--ink:#111;--line:#222;--head:#f1f1ee;--bg:#d9dbe0}
@@ -18,7 +17,8 @@ button{font:inherit;font-size:14px;cursor:pointer;border-radius:6px;min-height:3
 button.main{background:#fff;color:#1b2a4e}
 </style>
 <meta name="robots" content="noindex">
-<script src="/kedu_teacher_gate.js"></script>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<script src="/school/gate.js"></script>
 </head>
 <body>
 
@@ -52,6 +52,7 @@ td.ok select{color:#11663b}td.bad select{color:#c4153a;font-weight:700}
 </style>
 
 <div class="bar">
+  <a href="/school/" style="margin-right:auto;color:inherit;font-size:14px">학교 업무 처음으로</a>
   <b>학교 일지</b>
   <button id="allOk">점검 모두 「이상 없음」</button>
   <button id="clear">이 날짜 지우기</button>
