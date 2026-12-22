@@ -14,7 +14,7 @@ import { load, save } from './state.js';
 
 installDefs(); noMenus(); rotateGuard(svg(rotate(), 120, 120));
 const D = await loadData(); await voice.init(); voice.preload('book', 'shell');
-const state = load(); applySettings(state); if (!state.buddy) go('../');
+const state = load(); applySettings(state); if (!state.buddy) go('../isle/');
 document.body.classList.add('book');
 let opened = !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
 let pending = null;      // 소리가 막혀 있을 때 한 마디는 첫 누름에
@@ -34,7 +34,7 @@ const stageEl = el('div', { cls: 'k-stage k-bookstage' }); document.body.append(
 const pageEl = el('div', { cls: 'k-page' }), tabsEl = el('div', { cls: 'k-tabs' });
 stageEl.append(el('div', { cls: 'k-cover' }), pageEl, tabsEl);
 const prev = disc('back', '앞 쪽', 'k-prev'), next = disc('next', '뒤 쪽', 'k-next'), home = disc('home', '내 마당');
-document.body.append(home, prev, next); onTap(home, () => go('../'));
+document.body.append(home, prev, next); onTap(home, () => go('../isle/'));
 let tab = Math.max(0, TABS.findIndex((t) => t.cards.length)), page = 0;
 const PER = PER_PAGE;
 TABS.forEach((t, i) => { const b = el('button', { type: 'button', cls: 'k-tab', ariaLabel: t.label, html: t.icon }); b.dataset.i = i; tabsEl.append(b); onTap(b, () => { tab = i; page = 0; draw(); fx('tap'); }); });

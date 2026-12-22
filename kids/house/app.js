@@ -13,12 +13,12 @@ export const GAMES = [
 const keep = () => location.search.split(/[?&]/).filter((x) => /^(speed|nogl)\b/.test(x)).join('&');
 const routeOf = () => { const p = location.pathname.slice(BASE.pathname.length); return GAMES.find((g) => p.startsWith(g.path)) || null; };
 export function go(game) {
-  const q = keep(); history.pushState({}, '', BASE.pathname + (game ? game.path : '') + (q ? '?' + q : ''));
+  const q = keep(); history.pushState({}, '', (game ? BASE.pathname + game.path : new URL('../', BASE).pathname) + (q ? '?' + q : ''));
   show();
 }
 function show() {
   const g = routeOf();
-  document.title = g ? g.title + ' — 조림이네 집' : '조림이네 집';
+  document.title = g ? g.title + ' — 케이키즈' : '케이키즈';
   F.run(async (t) => {
     if (!g) return hub(t, { games: GAMES, go });
     F.clearUI();
@@ -32,7 +32,7 @@ function show() {
   });
 }
 addEventListener('popstate', show);
-await F.build({ onHome: () => (routeOf() ? go(null) : (location.href = new URL('../', BASE).href)) });
+await F.build({ onHome: () => { if (routeOf()) go(null); } });
 if (F.V.unlocked()) show();
 else {      // 소리 열기: 큰 단추 한 번
   const c = document.createElement('div'); c.className = 'startcover'; c.dataset.start = '1';

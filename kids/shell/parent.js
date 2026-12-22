@@ -11,7 +11,7 @@ import { certSvg } from '../art/cert.js';
 
 const D = await loadData(); await voice.init();
 let state = load(); applySettings(state); const day = today();
-if (!state.buddy) go('../');
+if (!state.buddy) go('../isle/');
 const root = document.getElementById('app');
 const h = (tag, props, kids) => el(tag, props, kids);
 const sec = (title, kids) => h('section', {}, [h('h2', { textContent: title }), ...[].concat(kids)]);
@@ -19,7 +19,7 @@ const lessonName = (id) => (D.lesson(id) || {}).name || id;
 
 function draw() {
   root.replaceChildren();
-  root.append(h('header', {}, [h('a', { href: '../', cls: 'back', textContent: '← 아이 화면으로' }), h('h1', { textContent: `${state.buddy.name}${josa(state.buddy.name, '과', '와')} 함께한 기록` })]));
+  root.append(h('header', {}, [h('a', { href: '../isle/', cls: 'back', textContent: '← 아이 화면으로' }), h('h1', { textContent: `${state.buddy.name}${josa(state.buddy.name, '과', '와')} 함께한 기록` })]));
   // 1. 오늘
   const todays = Object.entries(state.lessons).filter(([, L]) => L.last === day).map(([id]) => id);
   root.append(sec('오늘', todays.length ? h('ul', {}, todays.map((id) => h('li', {}, [h('b', { textContent: lessonName(id) }), h('span', { textContent: (state.lessons[id].stars > 0) ? ((D.lesson(id) || {}).can_do || '') : '끝까지 해 봤어요 · 조금 더 익히는 중' })])))
@@ -66,7 +66,7 @@ function draw() {
   const resetB = h('button', { type: 'button', cls: 'btn warn', textContent: '처음부터 다시' }), resetBox = h('div', { cls: 'confirm' });
   resetB.addEventListener('click', () => {
     resetBox.replaceChildren(h('p', { textContent: '기록과 단짝이 모두 지워지고 알 고르기부터 다시 시작해요. 지울까요?' }), h('button', { type: 'button', cls: 'btn warn', textContent: '네, 지울게요', onclick: () => {
-      resetBox.replaceChildren(h('p', { textContent: '한 번 더 여쭐게요. 정말 처음부터 다시 할까요? 되돌릴 수 없어요.' }), h('button', { type: 'button', cls: 'btn warn', textContent: '정말 지우기', onclick: () => { reset(); go('../'); } }), h('button', { type: 'button', cls: 'btn', textContent: '그만두기', onclick: () => resetBox.replaceChildren() }));
+      resetBox.replaceChildren(h('p', { textContent: '한 번 더 여쭐게요. 정말 처음부터 다시 할까요? 되돌릴 수 없어요.' }), h('button', { type: 'button', cls: 'btn warn', textContent: '정말 지우기', onclick: () => { reset(); go('../isle/'); } }), h('button', { type: 'button', cls: 'btn', textContent: '그만두기', onclick: () => resetBox.replaceChildren() }));
     } }), h('button', { type: 'button', cls: 'btn', textContent: '그만두기', onclick: () => resetBox.replaceChildren() }));
   });
   root.append(sec('설정', [

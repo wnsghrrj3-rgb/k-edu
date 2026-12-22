@@ -1,4 +1,4 @@
-// /kids/ — 처음 온 아이는 알 고르기 → 이름 → 내 마당. 다음부터는 바로 내 마당.
+// /kids/isle/ — 처음 온 아이는 알 고르기 → 이름 → 내 마당. 다음부터는 바로 내 마당.
 // 내 마당: 위 정원 띠(누르면 꽃밭) · 가운데 섬 셋(오늘 할 섬이 통통) · 왼쪽 아래 단짝 · 오른쪽 아래 도감 책 · 오른쪽 위 어른 자물쇠(꾹)
 // 이 화면에는 글자가 없다(「가」 · 「3」 · 「A」 바위는 그림).
 import { installDefs, KINDS, svg } from '../art/defs.js';
@@ -39,7 +39,7 @@ function point(target, once = false) {
 if (!state.buddy) pick(); else yardScreen();
 // 어른용 띠 한 줄(짧은 설명): 첫 차시를 끝까지 마칠 때까지만. 그 뒤로는 부모 기록 안의 「이곳 소개」로
 if (!Object.values(state.lessons || {}).some((L) => L && L.done)) {
-  const band = el('div', { cls: 'k-band', role: 'note' }, [el('span', { textContent: ADULT_BAND }), el('a', { href: 'about/', textContent: '자세히' })]);
+  const band = el('div', { cls: 'k-band', role: 'note' }, [el('span', { textContent: ADULT_BAND }), el('a', { href: '../about/', textContent: '자세히' })]);
   document.body.append(band);
 }
 
@@ -106,7 +106,7 @@ function yardScreen() {
     at(b, x, 22, 33 - 1); isles[s] = b;
     onTap(b, () => {
       if (soon(s)) { wiggle(b); face(B, 'curious'); say(LINES.soon); return; }
-      fx('tap'); b.classList.add('go'); setTimeout(() => go('island/?subject=' + s), TIMES.tapGo);
+      fx('tap'); b.classList.add('go'); setTimeout(() => go('../island/?subject=' + s), TIMES.tapGo);
     });
   });
   // 단짝: 누르면 뛰고 제 이름을 말한다. 세 번째부터는 표정이 돌아간다
@@ -127,10 +127,10 @@ function yardScreen() {
   });
   // 도감 책: 새 카드가 있으면 반짝
   const bk = el('button', { type: 'button', cls: 'k-ybook' + ((state.cards.length > ((state.seen && state.seen.cards) || 0)) ? ' new' : ''), ariaLabel: '도감', html: svg(book(), 120, 120) }); at(bk, 84, 66, 11);
-  onTap(bk, () => { fx('tap'); go('book/'); });
+  onTap(bk, () => { fx('tap'); go('../book/'); });
   // 어른 자물쇠(꾹 0.8초). 처음 차시를 마치고 돌아왔는데 기기에 남기기가 꺼져 있으면 한 번 반짝
   const lock = disc('lock', '어른(꾹 누르기)', 'k-adult'); document.body.append(lock);
-  onHold(lock, TIMES.adultHold, () => go('parent/'), () => wiggle(lock));
+  onHold(lock, TIMES.adultHold, () => go('../parent/'), () => wiggle(lock));
   if (!kept() && Object.keys(state.lessons).length && !(state.seen && state.seen.lockHint)) { lock.classList.add('flash'); state.seen = { ...state.seen, lockHint: true }; }
   const target = isles[subj || 'math'];
   // 인사: 그날 첫 들어옴 · 이틀 넘게 쉬었으면 「보고 싶었어!」
