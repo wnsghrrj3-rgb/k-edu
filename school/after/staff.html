@@ -125,6 +125,8 @@ textarea{width:100%;min-height:160px;border:1.5px solid var(--line);border-radiu
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/kedu_config.js"></script>
+<script>window.SCHOOL_OPEN=true</script>
+<script src="/school/demo.js"></script>
 <script src="/school/gate.js"></script>
 <script>
 {
@@ -132,7 +134,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GC={'영어':'#2f6fde','예술':'#c2478f','체육':'#0f8f8a','문화':'#b06a00','영재':'#6a4bd6','돌봄':'#69718a'};
 const ST={pending:['승인 기다림','pd'],ok:['확정','ok'],wait:['대기','wt'],rejected:['반려','wt'],cancel_req:['취소 신청','wt'],cancelled:['취소됨','pd']};
-let db;
+let db,DEMO=false;
 let L=null,P=null,A=null,teachers=[],view='appr',draftCourses=null,isNew=false;
 const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t;if(t)window.scrollTo({top:0})};
 async function rpc(fn,args){const {data,error}=await db.rpc(fn,args||{});
@@ -142,7 +144,8 @@ const local=t=>{if(!t)return '';const d=new Date(t);return new Date(d-d.getTimez
 const iso=v=>v?new Date(v).toISOString():'';
 
 async function boot(){
-  const session=await schoolReady;if(!session)return;db=getKeduDb();
+  const session=await schoolReady;if(!session)return;
+  if(session.guest){if(!db)schoolDemo.banner();db=schoolDemo.db;DEMO=true}else db=getKeduDb();
   try{L=await rpc('sch_after_programs_list');}catch(e){say(e.message,true);return}
   if(!L.school){say('학교가 아직 정해지지 않았습니다. 관리자에게 학교 지정을 부탁해 주세요.',true);return}
   try{const t=await rpc('list_school_teachers');teachers=t||[]}catch(e){teachers=[]}
@@ -255,7 +258,7 @@ async function drawPeople(){
   if(!P){$('pCodes').innerHTML='';return}
   await loadClasses();$('pSum').textContent=classes.length?`지금 ${classes.reduce((a,c)=>a+c.n,0)}명 (${classes.length}개 반)`:'아직 명단이 없습니다.';
   if(!classes.length){$('pGrade').innerHTML=$('pClass').innerHTML='';$('pCodes').innerHTML='';return}
-  const link=location.origin+'/school/after/';
+  const link=location.origin+'/school/after/'+(DEMO?'?demo=1':'');
   const paint=async()=>{try{const r=await rpc('sch_after_codes',{p_year:P.year,p_grade:+$('pGrade').value,p_klass:$('pClass').value});
     $('pCodes').innerHTML=r.map(s=>`<div class="slip"><b>${$('pGrade').value}학년 ${esc($('pClass').value)}반 ${s.num}번 ${esc(s.name)}</b><span class="cd">${esc(s.code)}</span><small>방과후 신청 주소 ${esc(link)}</small><small>이 코드는 우리 아이 신청에만 쓰입니다. 다른 사람에게 알려 주지 마세요.</small></div>`).join('')}catch(e){say(e.message,true)}};
   fillClassPick('pGrade','pClass',paint);await paint();
@@ -271,7 +274,7 @@ $('pSave').onclick=async()=>{if(!P){say('먼저 프로그램을 만들어 주세
 async function raw(fn,args){const t=performance.now();
   try{const r=await fetch(KEDU_SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEDU_SUPABASE_ANON_KEY,Authorization:'Bearer '+KEDU_SUPABASE_ANON_KEY},body:JSON.stringify(args)});
     return {ms:performance.now()-t,status:r.status,body:r.ok?await r.json():null}}catch(e){return {ms:performance.now()-t,status:0,body:null}}}
-$('tGo').onclick=async()=>{const out=$('tOut'),N=+$('tN').value,cap=+$('tCap').value,par=+$('tPar').value;$('tGo').disabled=true;
+$('tGo').onclick=async()=>{if(DEMO){$('tOut').textContent='동시 접속 시험은 진짜 서버에서만 할 수 있어서, 로그인한 뒤에 쓸 수 있습니다.';return}const out=$('tOut'),N=+$('tN').value,cap=+$('tCap').value,par=+$('tPar').value;$('tGo').disabled=true;
   try{out.textContent='가짜 학생과 강좌를 만드는 중입니다.';const s=await rpc('sch_after_test_setup',{p_n:N,p_cap:cap});
     out.textContent=N+'명이 신청하는 중입니다.';const t0=performance.now(),res=[];let i=0;
     await Promise.all(Array.from({length:Math.min(par,N)},async()=>{while(i<s.codes.length){const code=s.codes[i++];res.push(await raw('sch_after_apply',{p_code:code,p_course:s.course}))}}));
