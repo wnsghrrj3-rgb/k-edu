@@ -3,7 +3,7 @@
    node sheet.js --full <차시>   장 종류 · 글 · 그림 · 답 받는 꼴 · 정답 · 풀이까지 화면에 찍는다(쓰는 이 · 읽는 이). --json 을 붙이면 자료 그대로 */
 'use strict';
 const fs = require('fs'), L = require('./_lib');
-const bare = (t) => String(t == null ? '' : t).replace(/<svg[\s\S]*?<\/svg>/g, '[그림]').replace(/<[^>]+>/g, ' ').replace(/\s+\n/g, '\n').trim(), txt = (x) => typeof x === 'string' ? bare(x) : x && typeof x === 'object' ? bare(x.text || x.t || x.label || JSON.stringify(x)) : String(x);
+const bare = (t) => String(t == null ? '' : t).replace(/<svg[\s\S]*?<\/svg>/g, '[그림]').replace(/<\/?[a-zA-Z][^>]*>/g, ' ').replace(/\s+\n/g, '\n').trim(), txt = (x) => typeof x === 'string' ? bare(x) : x && typeof x === 'object' ? bare(x.text || x.t || x.label || JSON.stringify(x)) : String(x);
 const FMT = { pick: '보기 번호 하나(1부터)', multi: '보기 번호 목록(1부터)', num: '수', nums: '칸 차례대로 수 목록', frac: '「분자/분모」 글', match: '왼쪽 차례대로 오른쪽 번호 목록(1부터)', sort: '카드 차례대로 통 번호 목록(1부터)', order: '놓을 차례대로 카드 번호 목록(1부터)', self: '짧은 글(채점하지 않음)' };
 const cleanFig = (f) => JSON.parse(JSON.stringify(f, (k, v) => ['note', 'hi', 'ans', 'answer'].includes(k) ? undefined : v));
 function learnOf(s, k) { return s.lv ? s.lv.levels[k.split('|')[1]] : s.learn; }

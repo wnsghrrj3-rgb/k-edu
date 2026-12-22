@@ -11,7 +11,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const CNT = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘', '열셋', '열넷', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스물'];
   const STALL_MS = 14000;
-  const BASE = { keep: '화면을 보고 「다음」을 눌러요.', start: '「다음」을 누르면 시작해요.', askFirst: '물음에 먼저 답해 봐요', together: '같이 풀어 볼게요.', again: '다시 들려줘', think: '생각하는 법 보기', open: '내 생각을 정했으면 「정답 보기」를 눌러요.', notyet: '아직 아니에요.', did: '다 했어요, 정답 볼래요', judge: '하나씩 읽고 스스로 대답해 봐요.' };
+  const BASE = { keep: '화면을 보고 「다음」을 눌러요.', start: '「다음」을 누르면 시작해요.', askFirst: '물음에 먼저 답해 봐요', together: '같이 풀어 볼게요.', again: '다시 들려줘', think: '생각하는 법 보기', open: '내 생각을 정했으면 「정답 보기」를 눌러요.', notyet: '아직 아니에요.', did: '다 했어요, 정답 볼래요', left: '누르지 않은 보기가 하나 남았어요. 소리 내어 읽고 맞는지 생각해 봐요.', judge: '하나씩 읽고 스스로 대답해 봐요.' };
   // 학년대마다 다른 것 — 글이 써지는 모양(step: 한 번에 쓰는 글자 수, 0 = 낱말씩) · 도움 단추 말 · 말하는 이 · 한 문장 길이 · 목소리 기본값
   const TIER = {
     low: { ms: 42, step: 1, chip: 520, help: '조금만 도와줘', who: 'chr', len: 34, voice: true, grade: 1 },
@@ -120,9 +120,10 @@
   const fitBody0 = LP.fitBody; LP.fitBody = function () { if (!this.walk || !this.box) return fitBody0.call(this); this._wkDirty = true; };
   const over = (paper) => { const b = paper.querySelector('.kt2-body'); return b ? [b.scrollWidth - b.clientWidth, b.scrollHeight - b.clientHeight] : [0, 0]; };
   LP.wkSize = function (c, paper, Wc, Hc) {
-    const set = (w, h) => { c.style.width = w + 'px'; c.style.height = h + 'px'; }; let w = Wc, h = Hc;
+    const set = (w, h) => { c.style.width = w + 'px'; c.style.height = h + 'px'; }; let w = Wc, h = Hc; const M = this._wkFit; if (M && M.key === this._wkKey && M.W === Wc && M.H === Hc) { w = M.w; h = M.h; } // 같은 장에서는 찾아 둔 크기부터 — 누를 때마다 처음부터 다시 찾으면 휴대폰에서 느리다
     set(w, h); try { fitBody0.call(this); } catch (e) { }
     for (let i = 0; i < 6; i++) { const o = over(paper); if (o[0] <= 2 && o[1] <= 2) break; if (o[0] > 2) w += Math.ceil(o[0] * 1.15) + 8; if (o[1] > 2) h += Math.ceil(o[1] * 1.15) + 8; set(w, h); if (i < 3) { try { fitBody0.call(this); } catch (e) { } } } // 세 번 넘게 키우면 바닥 맞춤이 그림을 다시 키우지 못하게 크기만 늘린다
+    this._wkFit = { key: this._wkKey, W: Wc, H: Hc, w: w, h: h };
     this._wkWH = [w, h];
   };
   const inset = () => { const cs = global.getComputedStyle(doc.body), g = (n) => parseFloat(cs.getPropertyValue(n)) || 0; return { t: g('padding-top'), r: g('padding-right'), b: g('padding-bottom'), l: g('padding-left') }; }; // body.walk-on 의 안쪽 여백 = 기기의 안전 영역
@@ -202,6 +203,7 @@
     this.box.play([{ t: b.say, count: b.count, hi: b.hi, seq: b.seq }], () => { if (b.ask) { this.wkChoices(b.ask.choices); this.wkArm(); } else if (S.bi === sl.beats.length - 1) { S.done = true; this.wkDecor(s, this.wkKey(s)); } this.paintBar(); });
     this.paintBar(); return true;
   };
+  LP.wkHint = (h, ch, no) => no.length > 1 && ch.length - no.length === 1 ? { t: BASE.left } : Object.assign({}, h, { t: h.say }); // 두 번째부터는 같은 도움말을 되풀이하지 않는다
   LP.wkChoices = function (ch, no) { this.box.buttons(ch.map((c, i) => '<button class="wk-ch' + (no && no.indexOf(i) >= 0 ? ' off" disabled' : '"') + ' data-wk="ch" data-i="' + i + '">' + esc(c) + '</button>').join('')); };
   LP.wkMain = function (p, S) { // 본 물음을 받는 상태 — 도움 단추와 멈춤 지켜보기
     S.sub = null; const st = this.ls(this._wkKey), T = this.wkTxt; if (st.done || st.gaveUp || st.shown) { this.wkLock(false); return this.box.buttons(''); }
@@ -292,11 +294,11 @@
         return box.play([R.say, back], () => this.wkMain(p, S)); }
       b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); r.miss = (r.miss || 0) + 1; this.wkNote(k).subMiss++;
       const no = (S.no = S.no && S.no.of === r ? S.no : { of: r, i: [] }).i; no.push(i); // 이미 눌러 본 보기는 흐려진다
-      return box.play([Object.assign({}, r.help, { t: r.help.say }), r.q], () => this.wkChoices(r.choices, no));
+      return box.play([this.wkHint(r.help, r.choices, no), r.q], () => this.wkChoices(r.choices, no));
     }
     const sl = this.walk.slides[s.id], bt = sl && sl.beats && sl.beats[S.bi]; if (!bt || !bt.ask) return;
     if (String(bt.ask.choices[i]) === String(bt.ask.answer)) { this.pop && this.pop(); S.asked = false; if (S.bi === sl.beats.length - 1) S.done = true; this.wkDecor(s, k); box.play([bt.ask.right], () => this.paintBar()); this.paintBar(); }
-    else { b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); const no = (S.no = S.no && S.no.of === bt ? S.no : { of: bt, i: [] }).i; no.push(i); box.play([Object.assign({}, bt.ask.help, { t: bt.ask.help.say }), bt.say], () => { this.wkChoices(bt.ask.choices, no); this.wkArm(); }); }
+    else { b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); const no = (S.no = S.no && S.no.of === bt ? S.no : { of: bt, i: [] }).i; no.push(i); box.play([this.wkHint(bt.ask.help, bt.ask.choices, no), bt.say], () => { this.wkChoices(bt.ask.choices, no); this.wkArm(); }); }
   };
   LP.wkQ = function (p, S, low) { const q = S.q || p.q; return q; };
   LP.wkNote = function (k) { return this.wkLog[k] || (this.wkLog[k] = { tries: 0, rungs: 0, subMiss: 0, sol: false, ok: false, wrong: [] }); };
@@ -379,7 +381,7 @@
   };
 
   // ── 기록(선생님이 보는 것) · 끝 카드 ─────────────────────────────────────────────
-  LP.wkAdvice = function (pk) { const p = this.walk.problems[pk], N = this.wkLog[pk]; if (!N || !p.advice) return ''; const i = N.sol ? p.advice.length - 1 : Math.min(N.rungs, p.advice.length - 2); return p.advice[i]; };
+  LP.wkAdvice = function (pk) { const p = this.walk.problems[pk], N = this.wkLog[pk]; if (!N || !p.advice) return ''; if (p.kind === 'self' && !N.rungs && !N.sol) return '생각하는 물음을 열지 않고 정답을 봄'; const i = N.sol ? p.advice.length - 1 : Math.min(N.rungs, p.advice.length - 2); return p.advice[i]; };
   LP.wkSave = function () { try { const o = {}; for (const k in this.wkLog) o[k] = Object.assign({ advice: this.wkAdvice(k) }, this.wkLog[k]); global.localStorage.setItem('kt2walk:' + this.walk.lesson, JSON.stringify({ at: new Date().toISOString(), problems: o })); } catch (e) { } };
   const done0 = LP.doneCard;
   LP.doneCard = function () {

@@ -1,8 +1,12 @@
 /* 걸음 대본이 있는 차시 목록 — build.js 가 만든다(손으로 고치지 않는다).
    KT2_WALK_INDEX(켬): 학생 화면에서 걸음 층이 켜진다 · KT2_WALK_READY(대기): 주소에 walk=1 을 붙였을 때만 켜진다(미리 보기) */
 window.KT2_WALK_INDEX = {
- "g1s2_math_u4": ["u4_l03"]
+ "g1s2_math_u4": ["u4_l01","u4_l02","u4_l03","u4_l04","u4_l05","u4_l06","u4_l07","u4_l08","u4_l09","u4_l10","u4_l11"]
 };
 window.KT2_WALK_READY = {
-
+ "g1_korean_u4": ["u4_l05"],
+ "g1s2_korean_u1": ["u1_l03"],
+ "g3s2_science_u4": ["u4_l10"],
+ "g4s2_math_u1": ["u1_l02"],
+ "g5s2_social_u1": ["u1_l01"]
 };
