@@ -1,13 +1,13 @@
 {
-  "_": "모둠 놀이판 첫 화면 — 문 둘(셈 줄다리기 · 반 전체 한 판)이 그림으로 뜨는지, 문을 누르면 그 놀이로 가는지.",
+  "_": "모둠 놀이판 첫 화면 — 문 둘(셈 줄다리기 · 반 전체 한 판)이 그림으로 뜨는지, 문을 누르면 그 놀이로 가는지. 같은 폴더의 check.html(준호가 볼 쪽)에도 같은 차례가 돌아서, 걸음마다 어느 화면인지 보고 갈린다(그쪽은 줄과 복사 단추가 뜨는지만).",
   "steps": [
     { "wait": 1200 },
     { "expect": "셈 줄다리기" },
-    { "eval": "document.querySelectorAll('.door img').length >= 2 && [...document.querySelectorAll('.door img')].every(i => i.complete && i.naturalWidth > 0)" },
+    { "eval": "location.pathname.endsWith('check.html') ? (!!document.querySelector('#copy') && document.querySelectorAll('#rows button, #rows a').length >= 6) : (document.querySelectorAll('.door img').length >= 2 && [...document.querySelectorAll('.door img')].every(i => i.complete && i.naturalWidth > 0))" },
     { "shot": "첫 화면" },
-    { "click": "셈 줄다리기" },
+    { "eval": "location.pathname.endsWith('check.html') || (document.querySelector('a.door').click(), true)" },
     { "wait": 2500 },
-    { "expect": "손을 대요" },
+    { "eval": "location.pathname.endsWith('check.html') || document.body.innerText.includes('손을 대요')" },
     { "shot": "문을 누른 뒤" }
   ]
 }
