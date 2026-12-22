@@ -1,7 +1,7 @@
 /* 손맛 규격의 「재는 값」을 잰다(설계 8장).   node kple/pad/tools/feel.mjs <놀이> [--base=주소]
  * 닿음 → 첫 변화(다음 그리기)까지 50ms 안 · 멈칫 길이 50~70ms · 소리를 꺼도 오류 0. 화면 없는 곳(소프트웨어 그래픽)에서는 그리기가 느려 닿음 값이 실제 기기보다 크게 나온다 — 그래서 「바뀜을 건 때」(applied)도 같이 적는다. */
-import { open, page, sleep, words, gameUrl, fingers, sitDown } from './lib.mjs';
-const name = words[0] || 'blank', B = await open(); const { ctx, pg, log } = await page(B.browser, { width: 800, height: 500, touch: true }); await pg.goto(B.base + gameUrl(name, 'nodemo&seed=2&len=60&lite')); const F = await fingers(pg); let bad = 0;
+import { open, page, sleep, words, gameUrl, fingers, sitDown, opt } from './lib.mjs';
+const name = words[0] || 'blank', B = await open(); const { ctx, pg, log } = await page(B.browser, { width: +opt('w', 800), height: Math.round(+opt('w', 800) * .625), touch: true }   /* --w=480: 장면이 무거운 놀이는 창을 줄여 이 기계의 그리기 값을 던다 */); await pg.goto(B.base + gameUrl(name, 'nodemo&seed=2&len=60&lite')); const F = await fingers(pg); let bad = 0;
 if (!await sitDown(pg, F)) { console.log('✗ 한 판이 시작되지 않음'); process.exit(1); } await sleep(400);
 const at = z => pg.evaluate(z => { const e = window.__padGame.right(z); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, z), pull = await pg.evaluate(() => window.__padGame.pullBy());
 await pg.evaluate(() => { window.__padFeel.length = 0; });

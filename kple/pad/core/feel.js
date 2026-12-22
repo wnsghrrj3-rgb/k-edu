@@ -13,15 +13,15 @@ export function createFeel({ stage = null, sound = null, shakeEl = null } = {}){
   const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); document.documentElement.style.setProperty('--pad-touch', FEEL.TOUCH_SCALE);
   const fx = document.createElement('canvas'); fx.id = 'pad-fx'; document.body.appendChild(fx); const g = fx.getContext('2d'); let drops = [], raf = 0, lastT = 0;
   const log = window.__padFeel = window.__padFeel || []; const push = o => { log.push(o); if (log.length > 400) log.shift(); };
-  const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (_) {} };
+  const buzz = p => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (_) {} };   // 첫 터치 전에는 떨지 않는다(브라우저가 막고 콘솔에 적는다)
   const st = { speed: 1, base: 1, stops: 0 };   // base = 평소 빠르기(시험에서 빨리 돌릴 때 올린다)
   const setSpeed = k => { st.speed = k; if (stage) stage.st.speed = k * st.base; };
   function size(){ const d = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * d; fx.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); } size(); addEventListener('resize', size);
   function tick(now){ const dt = Math.min(.05, (now - lastT) / 1000) * (st.speed || .0001); lastT = now; g.clearRect(0, 0, innerWidth, innerHeight);
     for (const d of drops) { d.vy += 1500 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt; const a = Math.max(0, Math.min(1, d.life * 2.2)); g.globalAlpha = a; g.fillStyle = d.c; g.beginPath(); g.ellipse(d.x, d.y, d.r, d.r * 1.25, 0, 0, 6.3); g.fill(); g.globalAlpha = a * .8; g.fillStyle = '#fff'; g.beginPath(); g.arc(d.x - d.r * .3, d.y - d.r * .35, d.r * .3, 0, 6.3); g.fill(); }
-    g.globalAlpha = 1; drops = drops.filter(d => d.life > 0 && d.y < innerHeight + 30); raf = drops.length ? requestAnimationFrame(tick) : 0; }
+    g.globalAlpha = 1; drops = drops.filter(d => d.life > 0 && !(d.vy > 0 && d.y > d.y0))   /* 튄 자리 아래로는 떨어지지 않는다(띠의 글자를 가리지 않게) */; raf = drops.length ? requestAnimationFrame(tick) : 0; }
   /** 물방울 n 개가 (x, y)에서 튄다. up = 위로 솟는 세기(1 = 보통 · 2.4 = 물기둥) */
-  function splash(x, y, n = 16, up = 1, color = null){ const u = Math.min(innerWidth, innerHeight) / 100; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.9, v = (26 + Math.random() * 38) * u * Math.sqrt(up); drops.push({ x: x + (Math.random() - .5) * u * 3, y, vx: Math.cos(a) * v * .55, vy: Math.sin(a) * v, r: (.5 + Math.random() * .9) * u * (up > 1.5 ? 1.3 : 1), life: .7 + Math.random() * .5, c: color || (Math.random() < .5 ? '#bfe9fb' : '#7ccdf0') }); }
+  function splash(x, y, n = 16, up = 1, color = null){ const u = Math.min(innerWidth, innerHeight) / 100; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.9, v = (26 + Math.random() * 38) * u * Math.sqrt(up); drops.push({ x: x + (Math.random() - .5) * u * 3, y, y0: y + u * 4, vx: Math.cos(a) * v * .55, vy: Math.sin(a) * v, r: (.5 + Math.random() * .9) * u * (up > 1.5 ? 1.3 : 1), life: .7 + Math.random() * .5, c: color || (Math.random() < .5 ? '#bfe9fb' : '#7ccdf0') }); }
     if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } }
   function shake(px = FEEL.SHAKE_PX, ms = FEEL.SHAKE_MS){ const el = shakeEl || document.body; el.style.setProperty('--pad-shake', px + 'px'); el.style.setProperty('--pad-shake-ms', ms + 'ms'); el.classList.remove('pad-shake'); void el.offsetWidth; el.classList.add('pad-shake'); setTimeout(() => el.classList.remove('pad-shake'), ms + 30); }
   /** 멈칫: 장면의 시간을 ms 동안 세운다 → 실제로 선 길이(ms). 빨리 돌리는 시험(base > 1)에서는 서지 않는다. */
