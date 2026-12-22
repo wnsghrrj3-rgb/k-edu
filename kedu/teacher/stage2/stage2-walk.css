@@ -1,0 +1,186 @@
+/* 걸음 층 — 걸음 대본이 있는 차시(body.walk-on)에서만 쓰인다. 없는 차시에는 아무 영향이 없다.
+   색은 직접 적지 않는다. 바닥 무대의 값(--paper·--paper2·--r·--display·--body·--acc·--ink …)을 받아 학년대 세 벌(wkt-low·mid·high)의 변수로 나눈다.
+   모양을 바꾸려면 아래 「세 벌」의 변수 값만 고치면 된다. */
+
+/* ── 세 벌 ── */
+body.walk-on{--wk-bg:var(--paper);--wk-ink:var(--ink);--wk-mut:var(--ink-mut);--wk-font:var(--body);
+  --wk-mark:var(--warn);--wk-mark-soft:var(--warn-soft);--wk-mark-ink:var(--ink);--wk-no:var(--no);--wk-no-soft:var(--no-soft);
+  --wk-move:.38s;--wk-ease:cubic-bezier(.2,.8,.2,1);--wk-fs:1;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+/* 저학년: 크고 둥근 말풍선 · 따뜻한 종이색 · 인물이 까딱까딱 · 통통 */
+body.wkt-low{--wk-b-bg:var(--paper2);--wk-b-line:3px solid var(--warn);--wk-b-r:30px;--wk-b-pad:10px 14px;--wk-b-min:96px;--wk-b-sh:0 8px 0 var(--line);
+  --wk-say:clamp(21px,5.1vw,32px);--wk-weight:800;--wk-lh:1.35;--wk-solo:clamp(26px,6.8vw,44px);--wk-face:clamp(52px,8vw,84px);
+  --wk-ch-fs:clamp(20px,4.7vw,27px);--wk-ch-r:22px;--wk-ch-h:54px;--wk-ch-bg:var(--white);--wk-ch-line:3px solid var(--acc);--wk-ch-sh:0 4px 0 var(--acc-soft);--wk-ch-ink:var(--acc-ink);
+  --wk-help-bg:var(--warn-soft);--wk-help-line:3px solid var(--warn);--wk-chip:46px;--wk-chip-fs:25px;--wk-chip-r:50%;--wk-chip-bg:var(--white);--wk-chip-line:3px solid var(--warn);
+  --wk-pop:wk-pop .32s cubic-bezier(.2,1.7,.4,1);--wk-tag-r:999px;--wk-hold:.25s}
+/* 중학년: 중간 둥글기 · 차분한 색 · 작은 얼굴 · 부드럽게 */
+body.wkt-mid{--wk-b-bg:var(--white);--wk-b-line:2px solid var(--acc-soft);--wk-b-r:18px;--wk-b-pad:8px 12px;--wk-b-min:80px;--wk-b-sh:0 6px 20px var(--line);
+  --wk-say:clamp(19px,4.5vw,27px);--wk-weight:700;--wk-lh:1.4;--wk-solo:clamp(23px,5.6vw,36px);--wk-face:44px;
+  --wk-ch-fs:clamp(17px,4.1vw,22px);--wk-ch-r:12px;--wk-ch-h:46px;--wk-ch-bg:var(--acc-soft);--wk-ch-line:2px solid var(--acc);--wk-ch-sh:none;--wk-ch-ink:var(--acc-ink);
+  --wk-help-bg:var(--white);--wk-help-line:2px solid var(--acc);--wk-chip:36px;--wk-chip-fs:20px;--wk-chip-r:8px;--wk-chip-bg:var(--acc-soft);--wk-chip-line:2px solid var(--acc);
+  --wk-mark:var(--acc);--wk-mark-soft:var(--acc-soft);--wk-mark-ink:var(--acc-ink);--wk-pop:wk-fade .3s ease;--wk-tag-r:8px;--wk-hold:.2s}
+/* 고학년: 화면 폭의 얇은 띠 · 서늘한 종이색 · 인물 없음 · 거의 안 움직임 */
+body.wkt-high{--wk-b-bg:var(--paper2);--wk-b-line:0 solid transparent;--wk-b-r:0px;--wk-b-pad:10px 16px;--wk-b-min:68px;--wk-b-sh:inset 0 3px 0 var(--acc);
+  --wk-say:clamp(18px,4.1vw,24px);--wk-weight:600;--wk-lh:1.48;--wk-solo:clamp(21px,5vw,32px);--wk-face:0px;
+  --wk-ch-fs:clamp(16px,3.8vw,20px);--wk-ch-r:6px;--wk-ch-h:44px;--wk-ch-bg:var(--white);--wk-ch-line:1px solid var(--ink-mut);--wk-ch-sh:none;--wk-ch-ink:var(--ink);
+  --wk-help-bg:transparent;--wk-help-line:1px solid var(--acc);--wk-chip:30px;--wk-chip-fs:18px;--wk-chip-r:4px;--wk-chip-bg:var(--white);--wk-chip-line:1px solid var(--line);
+  --wk-mark:var(--acc);--wk-mark-soft:var(--acc-soft);--wk-mark-ink:var(--acc-ink);--wk-pop:none;--wk-tag-r:4px;--wk-move:.12s;--wk-hold:.1s}
+
+/* ── 화면 틀: 아래 줄·종이 밑 글자·종이 안 제목을 없애고, 수업 화면은 「보이는 내용」만큼 당겨 보여 준다 ── */
+body.walk-on{background:var(--wk-bg)}
+body.walk-on #lbar{display:none}
+body.walk-on #kt2-stage{bottom:0;background:var(--wk-bg)}
+body.walk-on .kt2-canvas{transition:transform var(--wk-move) var(--wk-ease);will-change:transform;overflow:visible}
+body.walk-on .kt2-paper{box-shadow:none;border-radius:0;background:var(--wk-bg);padding:22px 40px;overflow:visible}
+body.walk-on .kt2-body{overflow:visible}
+body.walk-on .kt2-paper::before,body.walk-on .kt2-paper::after{display:none}
+body.walk-on .kt2-foot{display:none !important}
+body.walk-on .kt2-paper .kt2-head,body.walk-on .kt2-paper .kt2-title{display:none}
+body.walk-on .kt2-paper.wk-prob .guide-say .g-chr{display:none}
+body.walk-on .prob-split{width:auto;max-width:100%}
+body.walk-on .prob-split .ps-main{flex:0 1 auto}
+/* 맨 위 띠: 왼쪽은 「나가기」 자리, 그 오른쪽에 단계와 제목 */
+.wk-top{position:fixed;left:calc(112px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));z-index:54;height:36px;line-height:36px;font-family:var(--display);font-size:clamp(14px,1.7vw,20px);font-weight:800;color:var(--wk-ink);white-space:nowrap;overflow:hidden;pointer-events:none;letter-spacing:-.02em}
+.wk-top b{display:inline-block;margin-right:.5em;padding:0 .7em;height:1.7em;line-height:1.7em;border-radius:var(--wk-tag-r);background:var(--acc-soft);color:var(--acc-ink);font-size:.72em;vertical-align:.12em}
+.wk-top.two{white-space:normal;line-height:1.25;display:flex;align-items:center;word-break:keep-all}
+.wk-top.two b{flex:none}
+.wk-top:empty{display:none}
+
+/* ── 말풍선: [이전] [말하는 이] [대사·보기] [쪽·별 / 다음] ── */
+.wk{position:fixed;z-index:55;left:6px;right:6px;display:flex;align-items:center;gap:10px;min-height:var(--wk-b-min);padding:var(--wk-b-pad);box-sizing:border-box;background:var(--wk-b-bg);border:var(--wk-b-line);border-radius:var(--wk-b-r);box-shadow:var(--wk-b-sh);font-family:var(--wk-font);color:var(--wk-ink);transition:transform var(--wk-move) var(--wk-ease)}
+.wk-prev,.wk-next{flex:0 0 auto;display:flex;align-items:center}
+.wk-next{order:9;flex-direction:column;align-items:flex-end;gap:4px}
+.wk .lb-btn{height:52px;font-size:19px;font-family:var(--wk-font);background:var(--white);color:var(--wk-ink);border:1px solid var(--line)}
+.wk .lb-btn.main{background:var(--acc-ink);color:var(--white);border:0}
+.wk .lb-btn.main.locked{background:var(--ink-mut);opacity:.55}
+body.wkt-high .wk .lb-btn{border-radius:6px;height:44px;font-size:17px}
+body.wkt-mid .wk .lb-btn{border-radius:14px;height:48px}
+.wk-prev .lb-btn{min-width:48px;padding:0 12px}
+.wk-next .lb-btn.main{min-width:100px}
+.wk-meta{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:800;color:var(--wk-mut);white-space:nowrap}
+.wk-meta .lb-score{font-size:14px;color:var(--wk-mut)}
+.wk-who{flex:0 0 auto;display:flex;align-items:center}
+.wk-who:empty{display:none}
+.wk-who svg{display:block;width:var(--wk-face);height:auto;overflow:visible}
+body.wkt-low .wk.talk .wk-who svg{animation:wk-bob .42s ease-in-out infinite alternate}
+body.wkt-mid .wk.talk .wk-who svg{animation:wk-bob .8s ease-in-out infinite alternate}
+@keyframes wk-bob{from{transform:rotate(-3deg)}to{transform:translateY(-4px) rotate(3deg)}}
+.wk-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:calc(8px*var(--wk-fs))}
+.wk-say{font-size:calc(var(--wk-say)*var(--wk-fs));font-weight:var(--wk-weight);line-height:var(--wk-lh);word-break:keep-all;overflow-wrap:anywhere;min-height:1.35em;cursor:pointer}
+body.wkt-low .wk.talk .wk-say::after,body.wkt-mid .wk.talk .wk-say::after{content:"";display:inline-block;width:.45em;height:.95em;margin-left:2px;margin-right:-.6em;vertical-align:-.12em;background:var(--acc);border-radius:2px;animation:wk-blink .7s steps(2) infinite}
+@keyframes wk-blink{50%{opacity:0}}
+/* 같이 하기: 저 = 숫자가 통통 · 중 = 표시가 차례로 이어짐 · 고 = 줄이 차례로 밝아짐 */
+.wk-cnt{display:flex;flex-wrap:wrap;gap:calc(6px*var(--wk-fs))}
+.wk-cnt:empty{display:none}
+.wk-cnt b{min-width:calc(var(--wk-chip)*var(--wk-fs));height:calc(var(--wk-chip)*var(--wk-fs));padding:0 .3em;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--wk-chip-r);background:var(--wk-chip-bg);border:var(--wk-chip-line);color:var(--wk-ink);font-size:calc(var(--wk-chip-fs)*var(--wk-fs));font-weight:900;animation:var(--wk-pop)}
+.wk-cnt b.hi,.wk-cnt b.seq{height:auto;min-height:calc(var(--wk-chip)*var(--wk-fs));padding:.15em .6em;border-radius:var(--wk-ch-r);font-size:calc(var(--wk-chip-fs)*var(--wk-fs)*.86);word-break:keep-all}
+.wk-cnt b.seq:not(:first-child)::before{content:"→";margin-right:.4em;color:var(--wk-mut)}
+.wk-cnt b:last-child{background:var(--wk-mark);color:var(--white)}
+body.wkt-low .wk-cnt b:last-child{color:var(--ink)}
+body.wkt-high .wk-cnt b:last-child{background:var(--acc-ink)}
+@keyframes wk-pop{from{transform:scale(.3) translateY(14px);opacity:0}}
+@keyframes wk-fade{from{opacity:0;transform:translateX(-8px)}}
+.wk-ctl{display:flex;flex-wrap:wrap;gap:calc(8px*var(--wk-fs))}
+.wk-ctl:empty{display:none}
+.wk-ch,.wk-help{font:inherit;font-size:calc(var(--wk-ch-fs)*var(--wk-fs));font-weight:900;line-height:1.25;min-height:max(40px,calc(var(--wk-ch-h)*var(--wk-fs)));padding:4px calc(20px*var(--wk-fs));border-radius:var(--wk-ch-r);border:var(--wk-ch-line);box-shadow:var(--wk-ch-sh);background:var(--wk-ch-bg);color:var(--wk-ch-ink);cursor:pointer;word-break:keep-all;text-align:left}
+.wk-ch:active,.wk-help:active{transform:scale(.96)}
+.wk-ch.no{border-color:var(--wk-no);background:var(--wk-no-soft);color:var(--wk-no);animation:wk-shake .3s}
+.wk-help{background:var(--wk-help-bg);border:var(--wk-help-line);box-shadow:none;color:var(--wk-ink)}
+.wk-help::before{content:"💡 "}
+body.wkt-low .wk-help::before{content:"🙋 "}
+body.wkt-high .wk-help::before{content:""}
+.wk-ctl.nudge{animation:wk-shake .35s}
+@keyframes wk-shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* 화면에 아직 보일 것이 없을 때: 대사가 가운데로 와서 크게 */
+.wk.solo{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"main main" "prev next";row-gap:16px;padding:22px 16px 12px;border-radius:var(--wk-b-r)}
+.wk.solo .wk-who{display:none}
+.wk.solo .wk-main{grid-area:main;align-items:center;text-align:center;gap:14px}
+.wk.solo .wk-prev{grid-area:prev}
+.wk.solo .wk-next{grid-area:next;flex-direction:row;align-items:center;justify-content:flex-end;gap:12px}
+.wk.solo .wk-say{font-size:calc(var(--wk-solo)*var(--wk-fs))}
+.wk.solo .wk-ctl,.wk.solo .wk-cnt{justify-content:center}
+.wk.solo .wk-ch{padding:8px 26px}
+/* 가로로 긴 폰: 대사가 화면 옆에 선다 — 위 말하는 이, 가운데 대사, 맨 아래 이전·다음 */
+.wk.side{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"who who" "main main" "prev next";align-items:stretch;gap:6px;padding:8px 10px;min-height:0;transition:none}
+.wk.side .wk-who{grid-area:who}
+.wk.side .wk-who svg{width:min(var(--wk-face),38px)}
+.wk.side .wk-main{grid-area:main;justify-content:flex-start;overflow:hidden}
+.wk.side .wk-prev{grid-area:prev;align-items:flex-end}
+.wk.side .wk-next{grid-area:next;order:0;align-items:stretch}
+.wk.side .wk-meta{justify-content:flex-end}
+.wk.side .wk-ctl{padding-bottom:4px}
+.wk.side .lb-btn{height:42px !important}
+.wk.side .wk-say{font-size:calc(clamp(17px,2.6vw,24px)*var(--wk-fs))}
+.wk.side .wk-ch,.wk.side .wk-help{font-size:calc(19px*var(--wk-fs));min-height:max(38px,calc(44px*var(--wk-fs)));padding:2px 14px}
+@media (max-width:560px){.wk{gap:6px}.wk:not(.side) .wk-who{display:none}.wk .lb-btn{height:46px}.wk-prev .lb-btn{min-width:42px;padding:0 8px}.wk-next .lb-btn.main{min-width:74px;padding:0 10px}.wk-meta{gap:6px;font-size:12px}}
+
+/* ── 수업 화면 안 ── */
+/* 가리키는 곳: 저 = 굵은 테 + 반짝 · 중 = 테 · 고 = 옅은 바탕 + 밑줄 */
+.kt2-paper .wk-pt{border-radius:18px}
+body.wkt-low .kt2-paper .wk-pt{outline:8px solid var(--wk-mark);outline-offset:6px;animation:wk-ring .8s ease-in-out infinite alternate}
+@keyframes wk-ring{to{outline-color:var(--wk-mark-soft);outline-offset:12px}}
+body.wkt-mid .kt2-paper .wk-pt{outline:5px solid var(--wk-mark);outline-offset:6px}
+body.wkt-high .kt2-paper .wk-pt{border-radius:6px;box-shadow:inset 0 -6px 0 var(--wk-mark),0 0 0 10px var(--wk-mark-soft);background-color:var(--wk-mark-soft)}
+/* 밝히기 */
+.kt2-paper .wk-w{border-radius:.2em;background:var(--wk-mark-soft);box-shadow:0 0 0 .12em var(--wk-mark-soft),inset 0 -.18em 0 var(--wk-mark);animation:var(--wk-pop)}
+/* 아직 말하지 않은 것 — 화면이 다시 맞춰진 뒤에 나타난다(--wk-hold) */
+.kt2-paper .wk-tg{transition:opacity .3s ease var(--wk-hold)}
+.kt2-paper .wk-hide,.kt2-paper .wk-hidep{opacity:0 !important;pointer-events:none;animation:none !important;transition:none !important}
+.kt2-paper .wk-mask{color:transparent !important;position:relative}
+.kt2-paper .wk-mask::after{content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--wk-mark-ink)}
+/* 작은 물음에 답하는 동안 본 답 칸은 쉰다 · 작은 물음이 짚은 하나만 또렷하게 */
+.kt2-paper .lw.wk-wait{pointer-events:none}
+.kt2-paper .lw.wk-wait:not(.wk-one){opacity:.32;filter:grayscale(.6)}
+.kt2-paper .lw.wk-wait.wk-one .lopt:not(.wk-sp),.kt2-paper .lw.wk-wait.wk-one .lm-it:not(.wk-sp):not(.r),.kt2-paper .lw.wk-wait.wk-one .ls-chip:not(.wk-sp),.kt2-paper .lw.wk-wait.wk-one .ca-chip:not(.wk-sp),.kt2-paper .lw.wk-wait.wk-one .btn,.kt2-paper .lw.wk-wait.wk-one .lw-tip{opacity:.35}
+/* 끝 카드 */
+.wk-more{display:inline-block;margin-top:12px;font-size:30px;text-decoration:none}
+.wk-rec{margin-top:10px;font-size:22px;text-align:left;color:var(--wk-mut);max-width:760px}
+.wk-rec summary{cursor:pointer;font-weight:800}
+.wk-rec ul{margin:8px 0 0;padding-left:22px;max-height:220px;overflow:auto}
+.wk-rec li{margin:6px 0}.wk-rec span{color:var(--acc-ink)}
+body.walk-on .kt2-body.nl2:has(.lw-done) .nl2-band{min-height:380px}
+body.walk-on .kt2-body.nl2:has(.lw-done) .nl2-cast{flex:1 0 auto;min-height:200px;padding:24px 30px 16px}
+body.walk-on .kt2-body.nl2:has(.lw-done) .nl2-big{font-size:110px;line-height:1.2}
+
+/* ── 좁고 긴 화면(세로 폰·세로 태블릿): 옆으로 늘어놓던 것을 아래로 쌓는다 ── */
+body.walk-narrow .kt2-paper{padding:18px 20px}
+body.walk-narrow .kt2-body{font-size:36px;gap:22px}
+body.walk-narrow .fig-panels{flex-direction:column;align-items:center}
+body.walk-narrow .prob-split{flex-direction:column;gap:22px;width:100%}
+body.walk-narrow .prob-split .ps-fig{max-width:100%}
+body.walk-narrow .prob-split .ps-main{flex:0 0 auto;width:100%}
+body.walk-narrow .options,body.walk-narrow .prob-split .options.n3{grid-template-columns:minmax(0,1fr) !important;width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0}
+body.walk-narrow .opt{min-width:0;box-sizing:border-box}
+body.walk-narrow .options.revealed .opt.ok{animation:none}
+body.walk-narrow .lw{max-width:100%;min-width:0;box-sizing:border-box}
+body.walk-narrow .kt2-body > .lw{width:calc(100% - 56px);align-self:center}
+body.walk-narrow .lw-note,body.walk-narrow .small-text{max-width:100%;box-sizing:border-box}
+body.walk-narrow .kt2-body.mv2-a,body.walk-narrow .kt2-body.lv2-a,body.walk-narrow .kt2-body.cv2-side,body.walk-narrow .kt2-body.fit-side,body.walk-narrow .kt2-body.fit-split{display:flex !important;flex-direction:column;flex-wrap:nowrap}
+body.walk-narrow .kt2-body.fit-split > *,body.walk-narrow .kt2-body.fit-side > *{flex:0 0 auto !important;max-width:100% !important}
+body.walk-narrow .lv2-a .lv2-tabs{display:flex;flex-direction:row;gap:10px;width:100%}
+body.walk-narrow .lv2-a .lv2-tabs button{flex:1 1 0;justify-content:center;gap:8px;margin-left:0 !important;padding:12px 8px;font-size:30px;white-space:nowrap;border-radius:20px}
+body.walk-narrow .lv2-a .lv2-tabs button i{width:40px;height:40px;font-size:22px;flex:none}
+body.walk-narrow .lv2-main{padding-left:0 !important;border-left:0 !important}
+body.walk-narrow .rv2-it{grid-template-columns:minmax(0,1fr) !important}
+body.walk-narrow .rw2-row,body.walk-narrow .arrow-flow{flex-direction:column}
+body.walk-narrow .big-q{font-size:40px;padding:18px 26px}
+body.walk-narrow .lw-in{font-size:52px;width:300px}
+body.walk-narrow .kt2-body .btn{font-size:32px}
+body.walk-narrow .kt2-body.nl2:has(.lw-done),body.walk-mid .kt2-body.nl2:has(.lw-done){flex-direction:column}
+body.walk-mid .kt2-body.nl2:has(.lw-done) .nl2-band{flex:none;width:100%}
+body.walk-on:not(.walk-narrow):not(.walk-mid) .kt2-body.nl2:has(.lw-done) .nl2-band{flex:1 0 520px}
+body.walk-on:not(.walk-narrow):not(.walk-mid) .wk-rec{max-width:640px}
+body.walk-narrow .kt2-body.nl2:has(.lw-done) .nl2-band,body.walk-narrow .nl2-b .nl2-band{flex:none;width:100%;min-height:340px}
+body.walk-narrow .nl2-b .nl2-cap{font-size:36px;padding:18px 24px}
+body.walk-narrow .lw-done{padding:20px 22px}
+/* 표지 */
+body.walk-narrow .co2{grid-template-columns:minmax(0,1fr);gap:28px;padding:0}
+body.walk-narrow .co2 .co2-pic{min-height:400px}
+body.walk-narrow .co2 .co2-title{font-size:80px}
+body.walk-narrow .co2 .co2-l2{font-size:42px}
+body.walk-narrow .co2 .co2-meta{font-size:24px}
+body.walk-mid .co2{gap:36px}
+body.walk-mid .co2 .co2-pic{min-height:520px}
+body.walk-mid .co2 .co2-title{font-size:80px}
+
+@media (prefers-reduced-motion:reduce){.wk,.wk *,.kt2-paper .wk-pt,body.walk-on .kt2-canvas{animation:none !important;transition:none !important}}
