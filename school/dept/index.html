@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>부서 업무</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.depts{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+.depts a{color:#fff;text-decoration:none;border:1.5px solid #ffffff59;border-radius:999px;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;font-size:15px}
+.depts a[aria-current=page]{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
+.work{list-style:none;margin:0;padding:0;max-width:44em}
+.work li{border-top:1px solid var(--line)}
+.work li:first-child{border-top:2px solid var(--ink)}
+.work a,.work span.soon{display:grid;gap:2px;padding:15px 0;text-decoration:none}
+.work b{font-family:Hahmlet,serif;font-size:21px;font-weight:800}
+.work small{color:var(--mute);font-size:14.5px}
+.work a:hover b{text-decoration:underline;text-underline-offset:4px}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="wrap">
+  <div class="top"><h1 id="name">부서 업무</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <nav class="depts" id="depts" aria-label="부서"></nav>
+</div></header>
+<main class="wrap page">
+  <ul class="work" id="list"></ul>
+</main>
+<script>window.SCHOOL_OPEN=true</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/depts.js"></script>
+<script src="/school/demo.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key=new URLSearchParams(location.search).get('d'),D=SCHOOL_DEPTS.find(d=>d.key===key)||SCHOOL_DEPTS[0];
+document.title=D.name;$('name').textContent=D.name;
+$('depts').innerHTML=SCHOOL_DEPTS.map(d=>`<a href="?d=${d.key}" ${d===D?'aria-current="page"':''}>${esc(d.name)}</a>`).join('');
+schoolReady.then(s=>{if(!s)return;if(s.guest)schoolDemo.banner();
+  $('list').innerHTML=D.items.map(i=>{const h=s.guest&&i.guestHref?i.guestHref:i.href;return `<li>${h?`<a href="${esc(h)}">`:'<span class="soon">'}<b>${esc(i.title)}</b><small>${esc(i.desc||'')}${h?'':' (준비 중)'}</small>${h?'</a>':'</span>'}</li>`}).join('')||'<li><span class="soon"><small>아직 넣은 업무가 없습니다. 이 부서의 업무가 정해지면 여기에 모입니다.</small></span></li>'});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
