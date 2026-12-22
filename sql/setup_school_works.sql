@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS sch_works (
   done_by    uuid REFERENCES teachers(id) ON DELETE SET NULL,
   done_at    timestamptz
 );
+ALTER TABLE sch_works ADD COLUMN IF NOT EXISTS final boolean NOT NULL DEFAULT false;   -- 맡은 사람이 실제로 쓴 최종본으로 파일을 바꿨나 (올해본)
 CREATE INDEX IF NOT EXISTS sch_works_school ON sch_works (school_id, kind, dept, created_at DESC);
 CREATE INDEX IF NOT EXISTS sch_works_owner  ON sch_works (owner, status);
 
@@ -149,7 +150,7 @@ END $fn$;
 CREATE OR REPLACE FUNCTION sch_work_json(w sch_works) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
   SELECT jsonb_build_object('id', w.id, 'kind', w.kind, 'orig_id', w.orig_id, 'dept', w.dept, 'title', w.title, 'note', w.note, 'year', w.year,
-    'event', w.event, 'checks', w.checks, 'status', w.status, 'created_at', w.created_at, 'done_at', w.done_at,
+    'event', w.event, 'checks', w.checks, 'status', w.status, 'final', w.final, 'created_at', w.created_at, 'done_at', w.done_at,
     'owner', w.owner, 'owner_name', (SELECT COALESCE(t.name,'') FROM teachers t WHERE t.id = w.owner),
     'by', w.created_by, 'by_name', (SELECT COALESCE(t.name,'') FROM teachers t WHERE t.id = w.created_by),
     'done_name', (SELECT COALESCE(t.name,'') FROM teachers t WHERE t.id = w.done_by),
@@ -201,7 +202,29 @@ BEGIN
   RETURN jsonb_build_object('ok', true);
 END $fn$;
 
+-- ── 올해본 파일을 실제로 쓴 최종본으로 바꾸기: 맡은 사람, 그 부서 부장, 묶음 담당 ──
+-- 다음 해에는 이 최종본이 원본 노릇을 한다. 창고에서 지울 옛 경로를 돌려준다.
+CREATE OR REPLACE FUNCTION sch_work_final(p_id uuid, p_files jsonb) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE v_me uuid := sch_sign_me(); v_sid text := kedu_my_school_id(); w sch_works; v_paths jsonb;
+BEGIN
+  SELECT * INTO w FROM sch_works WHERE id = p_id AND school_id = v_sid AND kind = 'new';
+  IF NOT FOUND THEN RETURN jsonb_build_object('ok', false, 'reason', 'none'); END IF;
+  IF NOT ( w.owner = v_me OR sch_work_is_keeper()
+        OR EXISTS (SELECT 1 FROM sch_people p WHERE p.teacher_id = v_me AND p.dept = w.dept AND p.dept_role = 'head') ) THEN
+    RETURN jsonb_build_object('ok', false, 'reason', 'not_yours'); END IF;
+  IF NOT sch_work_files_ok(v_sid, p_id, p_files) OR jsonb_array_length(COALESCE(p_files,'[]'::jsonb)) = 0 THEN RETURN jsonb_build_object('ok', false, 'reason', 'files'); END IF;
+  SELECT COALESCE(jsonb_agg(f.path), '[]'::jsonb) INTO v_paths FROM sch_work_files f
+   WHERE f.work_id = p_id AND f.path NOT IN (SELECT x->>'path' FROM jsonb_array_elements(p_files) x);
+  DELETE FROM sch_work_files WHERE work_id = p_id;
+  INSERT INTO sch_work_files (work_id, name, path, size)
+  SELECT p_id, left(f->>'name',200), f->>'path', NULLIF(f->>'size','')::bigint FROM jsonb_array_elements(p_files) f;
+  UPDATE sch_works SET final = true, status = 'done', done_by = v_me, done_at = now() WHERE id = p_id;
+  RETURN jsonb_build_object('ok', true, 'paths', v_paths);
+END $fn$;
+
 -- ── 전체 묶음 내려받기: 묶음 담당만 ──
+-- 자료마다 가장 새것 하나만 넣는다: 확인이 끝난 올해본이 있으면 그것, 없으면 원본. (해마다 다시 올리지 않아도 이어지게)
 CREATE OR REPLACE FUNCTION sch_work_export(p_dept text DEFAULT NULL) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE v_me uuid := sch_sign_me(); v_sid text := kedu_my_school_id();
@@ -212,13 +235,16 @@ BEGIN
     'teachers', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', t.id, 'name', COALESCE(t.name,''), 'dept', p.dept, 'dept_head', p.dept_role = 'head') ORDER BY t.name)
                             FROM teachers t LEFT JOIN sch_people p ON p.teacher_id = t.id WHERE t.school_id = v_sid AND t.approval IN ('auto','approved')), '[]'::jsonb),
     'works', COALESCE((SELECT jsonb_agg(sch_work_json(w) ORDER BY w.dept, w.created_at)
-                         FROM sch_works w WHERE w.school_id = v_sid AND w.kind = 'orig' AND (p_dept IS NULL OR w.dept = p_dept)), '[]'::jsonb));
+                         FROM sch_works w WHERE w.school_id = v_sid AND (p_dept IS NULL OR w.dept = p_dept)
+                          AND (w.kind = 'orig' OR (w.kind = 'new' AND w.status = 'done'))
+                          AND NOT EXISTS (SELECT 1 FROM sch_works n WHERE n.orig_id = w.id AND n.kind = 'new' AND n.status = 'done')), '[]'::jsonb));
 END $fn$;
 
 -- ── 올해본 한꺼번에 들이기: 묶음 담당만 ──
 -- p_items = [{id, orig_id, title, dept, year, event, note, checks:[글], owner, files:[{name, path, size}]}]
+--   · orig_id 는 원본이거나, 확인이 끝난 지난 올해본
 --   · 파일 경로는 「<학교 id>/<이 올해본의 id>/…」
---   · 맡은 사람: owner(같은 학교 교사) → 없으면 (바꾸는 것이면) 앞선 올해본을 맡았던 사람 → 원본을 올린 사람 → 묶음 담당
+--   · 맡은 사람: owner(같은 학교 교사) → 없으면 (바꾸는 것이면) 앞선 올해본을 맡았던 사람 → 원본을 올린 사람(원본이 지난 올해본이면 그것을 맡았던 사람) → 묶음 담당
 --   · 같은 원본·같은 학년도의 올해본이 이미 있으면: 아직 확인 전이면 새것으로 바꾸고(옛 파일 경로를 돌려줌), 확인이 끝났으면 건너뛴다.
 CREATE OR REPLACE FUNCTION sch_work_import(p_items jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
@@ -232,7 +258,7 @@ BEGIN
       v_id := (it->>'id')::uuid; v_orig := NULLIF(it->>'orig_id','')::uuid; v_year := (it->>'year')::int;
     EXCEPTION WHEN others THEN v_bad := v_bad || jsonb_build_array(COALESCE(it->>'title','')); CONTINUE; END;
     o := NULL; v_prev := NULL;
-    IF v_orig IS NOT NULL THEN SELECT * INTO o FROM sch_works WHERE id = v_orig AND school_id = v_sid AND kind = 'orig'; IF NOT FOUND THEN v_orig := NULL; o := NULL; END IF; END IF;
+    IF v_orig IS NOT NULL THEN SELECT * INTO o FROM sch_works WHERE id = v_orig AND school_id = v_sid AND (kind = 'orig' OR (kind = 'new' AND status = 'done')); IF NOT FOUND THEN v_orig := NULL; o := NULL; END IF; END IF;
     v_dept := COALESCE(NULLIF(it->>'dept',''), o.dept);
     IF v_id IS NULL OR btrim(COALESCE(it->>'title','')) = '' OR COALESCE(v_dept,'') !~ '^[a-z]{2,20}$' OR v_year IS NULL OR v_year < 2000 OR v_year > 2100
        OR NOT sch_work_files_ok(v_sid, v_id, it->'files') OR jsonb_typeof(COALESCE(it->'checks','[]'::jsonb)) <> 'array'
@@ -250,7 +276,7 @@ BEGIN
       END IF;
     END IF;
     v_owner := (SELECT t.id FROM teachers t WHERE t.id::text = it->>'owner' AND t.school_id = v_sid AND t.approval IN ('auto','approved'));
-    v_owner := COALESCE(v_owner, v_prev, (SELECT t.id FROM teachers t WHERE t.id = o.created_by AND t.school_id = v_sid AND t.approval IN ('auto','approved')), v_me);
+    v_owner := COALESCE(v_owner, v_prev, (SELECT t.id FROM teachers t WHERE t.id = COALESCE(o.owner, o.created_by) AND t.school_id = v_sid AND t.approval IN ('auto','approved')), v_me);
     INSERT INTO sch_works (id, school_id, kind, orig_id, dept, title, note, year, event, checks, status, owner, created_by)
     VALUES (v_id, v_sid, 'new', v_orig, v_dept, left(btrim(it->>'title'),120), left(COALESCE(it->>'note',''),4000), v_year, left(COALESCE(it->>'event',''),120),
             COALESCE((SELECT jsonb_agg(left(c,300)) FROM jsonb_array_elements_text(COALESCE(it->'checks','[]'::jsonb)) c WHERE btrim(c) <> ''), '[]'::jsonb), 'check', v_owner, v_me);
@@ -264,10 +290,10 @@ END $fn$;
 
 REVOKE ALL ON FUNCTION sch_work_is_keeper(), sch_work_me(), sch_work_keeper_claim(), sch_work_keeper_give(uuid), sch_work_sees(uuid), sch_work_can_read(text),
   sch_work_files_json(uuid), sch_work_files_ok(text, uuid, jsonb), sch_work_add(uuid, text, text, int, text, jsonb, boolean), sch_work_json(sch_works),
-  sch_work_list(), sch_work_todo(), sch_work_delete(uuid), sch_work_done(uuid, boolean), sch_work_export(text), sch_work_import(jsonb) FROM PUBLIC, anon;
+  sch_work_list(), sch_work_todo(), sch_work_delete(uuid), sch_work_done(uuid, boolean), sch_work_export(text), sch_work_import(jsonb), sch_work_final(uuid, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION sch_work_is_keeper(), sch_work_me(), sch_work_keeper_claim(), sch_work_keeper_give(uuid), sch_work_can_read(text),
   sch_work_add(uuid, text, text, int, text, jsonb, boolean), sch_work_list(), sch_work_todo(), sch_work_delete(uuid), sch_work_done(uuid, boolean),
-  sch_work_export(text), sch_work_import(jsonb) TO authenticated;
+  sch_work_export(text), sch_work_import(jsonb), sch_work_final(uuid, jsonb) TO authenticated;
 
 -- ── 파일 창고 schoolwork (비공개, 한 파일 20MB) ──
 -- 읽기: 그 파일이 달린 자료를 볼 수 있는 사람(올린 사람·맡은 사람·그 부서·묶음 담당)과 방금 올린 본인.
@@ -291,6 +317,6 @@ BEGIN
   END IF;
 END $do$;
 
--- 검산: SELECT count(*) FROM pg_proc WHERE proname LIKE 'sch_work_%';  → 16
+-- 검산: SELECT count(*) FROM pg_proc WHERE proname LIKE 'sch_work_%';  → 17
 --       SELECT id, public FROM storage.buckets WHERE id = 'schoolwork';  → 1행 · false
 --       SELECT count(*) FROM pg_policies WHERE tablename = 'objects' AND policyname LIKE 'schoolwork_%';  → 3
