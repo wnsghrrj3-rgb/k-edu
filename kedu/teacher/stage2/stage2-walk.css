@@ -46,6 +46,8 @@ body.walk-on .prob-split .ps-main{flex:0 1 auto}
 .wk-top.two{white-space:normal;line-height:1.25;display:flex;align-items:center;word-break:keep-all}
 .wk-top.two b{flex:none}
 .wk-top:empty{display:none}
+.wk-mute{position:fixed;right:calc(8px + env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));z-index:55;height:36px;padding:0 12px;border:2px solid var(--line);border-radius:18px;background:var(--white);color:var(--ink);font-family:var(--display);font-size:14px;white-space:nowrap;cursor:pointer}
+body:has(#wk-mute) .wk-top{right:calc(130px + env(safe-area-inset-right,0px))}
 
 /* ── 말풍선: [이전] [말하는 이] [대사·보기] [쪽·별 / 다음] ── */
 .wk{position:fixed;z-index:55;left:6px;right:6px;display:flex;align-items:center;gap:10px;min-height:var(--wk-b-min);padding:var(--wk-b-pad);box-sizing:border-box;background:var(--wk-b-bg);border:var(--wk-b-line);border-radius:var(--wk-b-r);box-shadow:var(--wk-b-sh);font-family:var(--wk-font);color:var(--wk-ink);transition:transform var(--wk-move) var(--wk-ease)}
@@ -125,6 +127,7 @@ body.walk-on .sc-br .so-chip{white-space:normal;text-align:left}
 body.wkt-low .kt2-paper .wk-pt{outline:8px solid var(--wk-mark);outline-offset:6px;animation:wk-ring .8s ease-in-out infinite alternate}
 @keyframes wk-ring{to{outline-color:var(--wk-mark-soft);outline-offset:12px}}
 body.wkt-mid .kt2-paper .wk-pt{outline:5px solid var(--wk-mark);outline-offset:6px}
+body.wkt-low .kt2-paper .wk-pt.wk-in,body.wkt-mid .kt2-paper .wk-pt.wk-in{outline-offset:-8px;animation:none}
 body.wkt-high .kt2-paper .wk-pt{border-radius:6px;box-shadow:inset 0 -6px 0 var(--wk-mark),0 0 0 10px var(--wk-mark-soft);background-color:var(--wk-mark-soft)}
 /* 밝히기 */
 .kt2-paper .wk-w{border-radius:.2em;background:var(--wk-mark-soft);box-shadow:0 0 0 .12em var(--wk-mark-soft),inset 0 -.18em 0 var(--wk-mark);animation:var(--wk-pop)}

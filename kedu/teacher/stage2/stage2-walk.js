@@ -27,7 +27,7 @@
   function find() {
     const q = query(); if (!q.g || !q.s || !q.u || !q.l || !global.KT2 || !global.KT2.slugOf) return;
     const slug = global.KT2.slugOf(q), unit = slug + '_u' + q.u, key = slug + ':' + q.l;
-    const attach = () => { const w = global.KT2_WALK && global.KT2_WALK[key]; if (!w) return; let n = 0; const t = setInterval(() => { if (global.KT2L) { clearInterval(t); global.KT2L.walkOn(w); } else if (++n > 80) clearInterval(t); }, 100); };
+    const attach = () => { const w = global.KT2_WALK && global.KT2_WALK[key]; if (!w) return; let n = 0; const t = setInterval(() => { if (global.KT2L) { clearInterval(t); global.KT2L.walkOn(w); if ((global.KT2_WALK_VOICE || {})[unit]) global.KT2L.wkVoiceOn(unit); } else if (++n > 80) clearInterval(t); }, 100); };
     if (global.KT2_WALK && global.KT2_WALK[key]) return attach();
     load('../walk/index.js', () => { const has = (ix) => ((ix || {})[unit] || []).indexOf(q.l) >= 0; if (!has(global.KT2_WALK_INDEX) && !(q.walk === '1' && has(global.KT2_WALK_READY))) return; load('../walk/' + unit + '.js', attach); }); // 켬 목록이면 늘 · 대기 목록이면 주소에 walk=1 이 있을 때만
   }
@@ -61,7 +61,8 @@
   Box.prototype.step = function () {
     const ln = this.q.shift(); if (!ln) { this.busy = false; this.el.classList.remove('talk'); const f = this.then; this.then = null; if (f) f(); return; }
     this.cur = ln; this.pos = 0; this.last = ln.t; this.say.textContent = ''; this.cnt.innerHTML = ''; this.L.wkLight(null);
-    const cs = chips(ln), T = this.T, end = () => { this.tm = setTimeout(() => this.step(), this.q.length ? (cs ? 1100 : 650 + ln.t.length * 55) : 0); };
+    const vo = this.L.wkVoice ? this.L.wkVoice(ln.t) : null; // 목소리 파일이 있는 문장이면 같이 튼다
+    const cs = chips(ln), T = this.T, end = () => { if (vo && this.q.length && !vo.ended && !vo.error && !vo.paused) { let once = false; const go = () => { if (once || this.cur !== ln) return; once = true; clearTimeout(this.tm); this.step(); }; vo.addEventListener('ended', go); this.tm = setTimeout(go, 12000); return; } this.tm = setTimeout(() => this.step(), this.q.length ? (cs ? 1100 : 650 + ln.t.length * 55) : 0); };
     const tick = () => {
       if (T.step) this.pos += T.step; else { const m = /^\s*\S+/.exec(ln.t.slice(this.pos)); this.pos += m ? m[0].length : ln.t.length; } // 고학년은 낱말씩
       this.say.textContent = ln.t.slice(0, this.pos);
@@ -77,7 +78,7 @@
     if (this.pos < ln.t.length) { this.pos = ln.t.length; this.L.wkFinishLine(ln); if (this.q.length) { this.tm = setTimeout(() => this.step(), 1400); return true; } }
     this.step(); return true;
   };
-  Box.prototype.stop = function () { clearTimeout(this.tm); this.busy = false; this.q = []; this.then = null; this.el.classList.remove('talk'); };
+  Box.prototype.stop = function () { clearTimeout(this.tm); if (this.L.wkHush) this.L.wkHush(); this.busy = false; this.q = []; this.then = null; this.el.classList.remove('talk'); };
   Box.prototype.show = function (t) { this.stop(); this.L.wkLight(null); this.last = t; this.say.textContent = t; this.cnt.innerHTML = ''; };
   LP.wkFinishLine = function (ln) { this.box.say.textContent = ln.t; const cs = chips(ln); this.box.cnt.innerHTML = cs ? cs.map(chipHtml).join('') : ''; this.wkLight(ln.hi ? ln.hi.words : null); };
   Box.prototype.buttons = function (html) { this.ctl.innerHTML = html; };
@@ -224,7 +225,7 @@
   LP.wkLock = function (on) { this._wkLock = !!on; const lw = doc.querySelector('#kt2-paper .lw'); if (lw) lw.classList.toggle('wk-wait', !!on); this.wkSubPoint(); };
   // 작은 물음이 보기·카드 하나를 짚을 때 — 쉬는 답 칸 가운데 그것만 또렷하게
   LP.wkSubPoint = function () { const paper = doc.getElementById('kt2-paper'); if (!paper) return; const s = this.cur(), S = s && this.wkS(this.wkKey(s)), pt = S && S.sub && S.sub.point; paper.querySelectorAll('.lw .wk-sp').forEach(e => e.classList.remove('wk-sp')); const lw = paper.querySelector('.lw'); let on = false;
-    if (S && S.sub !== undefined && this.wkProb(s)) paper.querySelectorAll('.wk-pt').forEach(e => e.classList.remove('wk-pt'));
+    if (S && S.sub !== undefined && this.wkProb(s)) paper.querySelectorAll('.wk-pt').forEach(e => e.classList.remove('wk-pt', 'wk-in'));
     if (pt) { const el = target(paper, pt.at); if (el) { el.classList.add('wk-pt'); if (lw && lw.contains(el)) { el.classList.add('wk-sp'); on = true; } } } if (lw) lw.classList.toggle('wk-one', on); };
 
   const HOLD_TEXT = '.kt2-body .cv2-lead,.kt2-body .center-text,.kt2-body .context-text,.kt2-body .rw2-sc,.kt2-body .rw2-ct';
@@ -245,7 +246,7 @@
   // 가리키기 · 어긋난 큰 물음 바꾸기 · 작은 물음 동안 답 칸 잠그기
   LP.wkDecor = function (s, k) {
     const paper = doc.getElementById('kt2-paper'); if (!paper) return; const w = this.walk;
-    paper.querySelectorAll('.wk-pt').forEach(e => e.classList.remove('wk-pt'));
+    paper.querySelectorAll('.wk-pt').forEach(e => e.classList.remove('wk-pt', 'wk-in'));
     const sl = w.slides && w.slides[s.id], S = this.wkS(k);
     if (sl && sl.beats) {
       // 아직 말하지 않은 것은 가려 둔다 — 가리킬 줄·칸은 그 걸음에서, 답을 알려 주는 글은 걸음이 끝난 뒤에 나타난다
@@ -259,7 +260,7 @@
         its.forEach((el, n) => { const open = S.done || sl.beats.some((b, i) => (b.point && b.point.at === 'item:' + n && (S.bi > i || (S.bi === i && !(b.ask && S.asked)))) || (S.bi >= i && b.hi && b.hi.words.some(q => el.textContent.indexOf(q) >= 0))); el.querySelectorAll('.hi,strong').forEach(h => h.classList.toggle('wk-mask', !open)); });
         if (!sl.beats.some(b => b.point && /^flow/.test(b.point.at || ''))) paper.querySelectorAll('.kt2-body > .arrow-flow').forEach(e => { e.classList.add('wk-tg'); e.classList.toggle('wk-hide', !S.done); }); }
       paper.querySelectorAll('.kt2-body .fig-panel').forEach(pn => { const rows = pn.querySelectorAll('.eqt-row'); if (!rows.length) return; pn.classList.add('wk-tg'); pn.classList.toggle('wk-hidep', [].every.call(rows, r => r.classList.contains('wk-hide'))); }); // 줄이 다 가려진 빈 판은 같이 숨긴다
-      const cur = sl.beats[S.bi]; if (cur && cur.point) { const el = target(paper, cur.point.at); if (el) el.classList.add('wk-pt'); }
+      const cur = sl.beats[S.bi]; if (cur && cur.point) { const el = target(paper, cur.point.at); if (el) { el.classList.add('wk-pt'); const bd = paper.querySelector('.kt2-body'), R = bd && bd.getBoundingClientRect(), r = el.getBoundingClientRect(), g = 14 * (this.scale || 1); el.classList.toggle('wk-in', !!R && el !== bd && (r.left - R.left < g || R.right - r.right < g)); } } // 본문 끝에 붙은 것은 테두리가 잘리지 않게 안쪽으로
     }
     paper.querySelectorAll('.lw-note').forEach(e => { const tw = doc.createTreeWalker(e, 4); let t; while ((t = tw.nextNode())) if (/힌트:\s*/.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(/힌트:\s*/, ''); }); // 「풀이: 힌트: …」
     paper.classList.toggle('wk-prob', !!this.wkProb(s));
@@ -382,7 +383,24 @@
 
   // ── 기록(선생님이 보는 것) · 끝 카드 ─────────────────────────────────────────────
   LP.wkAdvice = function (pk) { const p = this.walk.problems[pk], N = this.wkLog[pk]; if (!N || !p.advice) return ''; if (p.kind === 'self' && !N.rungs && !N.sol) return '생각하는 물음을 열지 않고 정답을 봄'; const i = N.sol ? p.advice.length - 1 : Math.min(N.rungs, p.advice.length - 2); return p.advice[i]; };
-  LP.wkSave = function () { try { const o = {}; for (const k in this.wkLog) o[k] = Object.assign({ advice: this.wkAdvice(k) }, this.wkLog[k]); global.localStorage.setItem('kt2walk:' + this.walk.lesson, JSON.stringify({ at: new Date().toISOString(), problems: o })); } catch (e) { } };
+  // ── 목소리 — 파일이 있는 문장만 튼다(walk/voice/<단원>/<해시>.mp3). 기기의 읽어 주기 목소리는 쓰지 않는다. 파일이 없으면 글만 나온다
+  const vhash = (t) => { let a = 0x811c9dc5, b = 0x1000193; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b ^ (c + i), 0x85ebca6b) >>> 0; } return ('0000000' + a.toString(16)).slice(-8) + ('0000000' + b.toString(16)).slice(-8); };
+  const muted = () => { try { return global.localStorage.getItem('kt2walk:mute') === '1'; } catch (e) { return false; } };
+  LP.wkHush = function () { if (this._vo) { try { this._vo.pause(); } catch (e) { } this._vo = null; } };
+  LP.wkVoice = function (t) { this.wkHush(); const V = global.KT2_WALK_VO; if (!V || !V.has || muted()) return null; const h = vhash(t); if (!V.has[h]) return null; try { const a = this._vo = new global.Audio('../walk/voice/' + V.unit + '/' + h + '.mp3'); const p = a.play(); if (p && p.catch) p.catch(() => { }); return a; } catch (e) { return null; } };
+  LP.wkVoiceOn = function (unit) { // 목소리 목록이 있는 단원에서만 부른다 — 「소리 끔」 단추도 그때만 생긴다
+    const self = this; load('../walk/voice/' + unit + '/list.js', () => { if (!global.KT2_WALK_VO || doc.getElementById('wk-mute')) return; const b = doc.createElement('button'); b.id = 'wk-mute'; b.className = 'wk-mute'; b.type = 'button'; const show = () => { b.textContent = muted() ? '🔇 소리 켜기' : '🔊 소리 끄기'; }; show();
+      b.addEventListener('click', () => { try { global.localStorage.setItem('kt2walk:mute', muted() ? '0' : '1'); } catch (e) { } if (muted()) self.wkHush(); show(); }); doc.body.appendChild(b); }); };
+
+  // ── 서버 기록 — 꺼 둠. sql/setup_walk_trace.sql 을 실행한 뒤 TRACE 를 true 로 바꾸면 학부모 동의가 있는 정식 자리만 남긴다.
+  const TRACE = false;
+  LP.wkSend = function () { clearTimeout(this._trT); this._trT = setTimeout(() => this.wkSendNow().catch(() => { }), 3000); };
+  LP.wkSendNow = async function () {
+    if (!global.KeduTier) await new Promise(r => load('/kedu_tier.js', r)); if (typeof global.getKeduDb !== 'function' || !global.KeduTier || !global.KeduTier.resolve) return; const db = global.getKeduDb(), t = await global.KeduTier.resolve(db); if (!global.KeduTier.canSave(t) || !(t.profile && t.profile.profile_id)) return;
+    const w = this.walk, rows = Object.keys(this.wkLog).filter(k => w.problems[k]).map(k => { const N = this.wkLog[k], ad = (w.problems[k].advice || [])[N.rungs] || ''; return { student_id: t.profile.profile_id, lesson: w.lesson, problem: k, tries: N.tries, rungs: N.rungs, solved: !!N.ok, saw_sol: !!N.sol, stuck: N.rungs ? ad.replace(/^한 번 더: /, '').slice(0, 120) : null, updated_at: new Date().toISOString() }; });
+    if (rows.length) await db.from('walk_trace').upsert(rows, { onConflict: 'student_id,lesson,problem' });
+  };
+  LP.wkSave = function () { if (TRACE) this.wkSend(); try { const o = {}; for (const k in this.wkLog) o[k] = Object.assign({ advice: this.wkAdvice(k) }, this.wkLog[k]); global.localStorage.setItem('kt2walk:' + this.walk.lesson, JSON.stringify({ at: new Date().toISOString(), problems: o })); } catch (e) { } };
   const done0 = LP.doneCard;
   LP.doneCard = function () {
     let h = done0.call(this); if (!this.walk) return h; const w = this.walk; h = h.replace(/<div class="sc">.*?<\/div>/, '').replace(/<div class="sub">문제 .*?<\/div>/, ''); // 집에서 혼자 배우는 길에는 점수를 매기지 않는다

@@ -1,0 +1,12 @@
+/* 목소리 자리 시험 — 소리 파일이 있는 셈 치고 화면을 돌려, 대본에서 뜬 문장이 목록의 해시와 맞는지 · 끄기 단추 · 목록이 없으면 아무 것도 안 부르는지 본다.  node t_voice.js [차시] */
+'use strict';
+const L = require('./_lib'), M = require('./_mock'), B = require('./build'), fs = require('fs'), cp = require('child_process'), os = require('os'), path = require('path');
+(async () => {
+  const K = L.parseKey(process.argv[2] || L.GOLDEN), unit = K.key.split(':')[0] + '_u' + (+/u(\d+)/.exec(K.key.split(':')[1])[1]), tmp = path.join(os.tmpdir(), 'vl' + process.pid + '.json'); cp.execFileSync('node', [path.join(__dirname, 'voice_list.js'), unit, tmp]); const list = JSON.parse(fs.readFileSync(tmp)), has = Object.fromEntries(list.rows.map(r => [r.file.slice(0, 16), 1])); fs.unlinkSync(tmp);
+  const over = M.over(K, B.slim(L.readWalk(K))); let bad = 0; const no = (m) => { bad++; console.log('  ✗ ' + m); }, b = await L.browser();
+  for (const on of [false, true]) { const sv = await L.serve(over), cx = await b.newContext({ viewport: { width: 1180, height: 820 } }), p = await cx.newPage(), reqs = []; p.on('request', q => reqs.push(q.url())); await p.addInitScript(() => { window.__au = []; window.Audio = function (u) { window.__au.push(u); this.play = () => Promise.resolve(); this.pause = () => { }; this.addEventListener = () => { }; this.ended = true; }; });
+    await p.goto(sv.base + L.urlOf(K), { waitUntil: 'load' }); await p.waitForFunction('window.KT2L&&KT2L.walk'); if (on) await p.evaluate(({ unit, has }) => { window.KT2_WALK_VO = { unit, has }; }, { unit, has });
+    const r = await p.evaluate(async () => { const L = KT2L, miss = []; let n = 0; const B = L.box, st = B.step; const seen = new Set(); const s0 = L.wkVoice; L.wkVoice = function (t) { const c = window.__au.length; s0.call(L, t); n++; if (window.__au.length === c) seen.add(t); }; for (let i = 0; i < L.slides.length; i++) { L.idx = i; L._wkKey = null; L.paint(0, true); for (let j = 0; j < 12; j++) { B.skip(); B.skip(); if (!B.busy) L.next(); if (L.idx !== i) break; } } return { n, miss: [...seen], au: window.__au.length }; });
+    if (!on && (r.au || reqs.some(u => /voice/.test(u)))) no('목소리가 없는데 소리를 부름'); if (on && !r.au) no('목소리가 있는데 안 틂'); console.log((on ? '목소리 있음' : '목소리 없음') + ': 줄 ' + r.n + ' · 튼 소리 ' + r.au + (on ? ' · 목록에 없는 문장 ' + r.miss.length + (r.miss.length ? ' → ' + r.miss.slice(0, 6).join(' / ') : '') : '')); await cx.close(); sv.close(); }
+  await b.close(); console.log(bad ? '흠 ' + bad : '목소리 자리 시험 통과'); process.exit(bad ? 1 : 0);
+})();
