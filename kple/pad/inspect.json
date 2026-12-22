@@ -1,0 +1,13 @@
+{
+  "_": "모둠 놀이판 첫 화면 — 문 둘(셈 줄다리기 · 반 전체 한 판)이 그림으로 뜨는지, 문을 누르면 그 놀이로 가는지.",
+  "steps": [
+    { "wait": 1200 },
+    { "expect": "셈 줄다리기" },
+    { "eval": "document.querySelectorAll('.door img').length >= 2 && [...document.querySelectorAll('.door img')].every(i => i.complete && i.naturalWidth > 0)" },
+    { "shot": "첫 화면" },
+    { "click": "셈 줄다리기" },
+    { "wait": 2500 },
+    { "expect": "손을 대요" },
+    { "shot": "문을 누른 뒤" }
+  ]
+}

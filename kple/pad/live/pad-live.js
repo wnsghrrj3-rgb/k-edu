@@ -17,6 +17,7 @@
   var T = { TICK: 2000,      // 칠판이 단계를 다시 알리는 간격
             REPORT: 1000,    // 점수 보고는 이 간격보다 잦지 않게
             ALIVE: 10000,    // 살아 있음
+            LATE: 5000,      // 달리기가 시작되고 이만큼 지나 들어온 아이는 그 판 모둠 평균의 나누는 수에 넣지 않는다(점수는 보탠다)
             STALE: 25000,    // 이만큼 소식이 없으면 점이 흐려진다(점수는 남는다)
             COUNT: 3,        // 셋 · 둘 · 하나(초)
             GRACE: 2500,     // 끝난 뒤 이만큼은 마지막 점수를 받는다
@@ -43,16 +44,17 @@
     function say(k, a) { if (typeof view[k] === 'function') { try { view[k](a); } catch (e) { console.error('[pad_live] 화면', e); } } }
     function member(name, make) {
       var m = S.members[name];
-      if (!m && make) { var p = parseName(name); if (!p || p.g < 1 || p.g > S.n || p.num < 1) return null; m = S.members[name] = { name: name, g: p.g, num: p.num, score: 0, done: false, seen: clock.now(), gone: false }; }
+      if (!m && make) { var p = parseName(name); if (!p || p.g < 1 || p.g > S.n || p.num < 1) return null; m = S.members[name] = { name: name, g: p.g, num: p.num, score: 0, done: false, seen: clock.now(), gone: false, late: S.ph === 'run' && clock.now() - (S.endAt - S.len * 1000) > T.LATE }; }
       return m;
     }
     function people() { return Object.keys(S.members).map(function (k) { return S.members[k]; }); }
     /** 모둠마다: 사람 수 · 살아 있는 수 · 합 · 평균 · 결승까지 온 몫(0~) · 결승선을 넘은 차례(없으면 -1) · 등수(사람 없으면 0) */
     function groups() {
       var now = clock.now(), out = [], i;
-      for (i = 1; i <= S.n; i++) out.push({ g: i, count: 0, live: 0, sum: 0, avg: 0, frac: 0, crossed: S.cross.indexOf(i), place: 0, list: [] });
-      people().forEach(function (m) { var G = out[m.g - 1]; if (!G) return; G.count++; G.sum += m.score; G.list.push(m); if (!m.gone && now - m.seen < T.STALE) G.live++; });
-      out.forEach(function (G) { G.avg = G.count ? G.sum / G.count : 0; G.frac = G.avg / S.goal; G.list.sort(function (a, b) { return a.num - b.num; }); });
+      for (i = 1; i <= S.n; i++) out.push({ g: i, count: 0, live: 0, div: 0, sum: 0, avg: 0, frac: 0, crossed: S.cross.indexOf(i), place: 0, list: [] });
+      /* 평균의 나누는 수 = 지금 이 판을 하고 있는 사람: 나간 자리 · 꺼진 태블릿은 점수를 낸 적이 있을 때만, 늦게 온 아이는 빼고(점수는 합에 보탠다) */
+      people().forEach(function (m) { var G = out[m.g - 1]; if (!G) return; var here = !m.gone && now - m.seen < T.STALE; if (!here && !m.score) return; G.count++; G.sum += m.score; G.list.push(m); if (here) G.live++; if (!m.late) G.div++; });
+      out.forEach(function (G) { G.avg = G.count ? G.sum / (G.div || G.count) : 0; G.frac = G.avg / S.goal; G.list.sort(function (a, b) { return a.num - b.num; }); });
       order(out).forEach(function (G, k) { G.place = k + 1; });
       return out;
     }
@@ -105,12 +107,12 @@
     ctx.live = {
       S: S, T: T, groups: groups, order: order, total: total, top: top, people: people, left: left, pump: pump,
       /** 「시작」 → 셋 · 둘 · 하나 → 달림 */
-      start: function () { if (S.ph !== 'wait') return false; people().forEach(function (m) { m.score = 0; m.done = false; }); S.cross = []; S.goAt = clock.now() + T.COUNT * 1000; phase('count'); return true; },
+      start: function () { if (S.ph !== 'wait') return false; people().forEach(function (m) { m.score = 0; m.done = false; m.late = false; }); S.cross = []; S.goAt = clock.now() + T.COUNT * 1000; phase('count'); return true; },
       /** 「그만」 */
       stop: function () { if (S.ph === 'run' || S.ph === 'count') end(); },
       /** 「한 판 더」(방은 그대로). 놀이 · 길이 · 모둠 수를 바꿔서 다시 기다림으로 */
       again: function (o) { o = o || {}; S.r++; if (o.game) S.game = o.game; if (o.goal) S.goal = Math.max(1, +o.goal); if (o.len) S.len = Math.max(1, +o.len); if (o.n) S.n = clampN(o.n);
-        Object.keys(S.members).forEach(function (k) { var m = S.members[k]; if (m.g > S.n) delete S.members[k]; else { m.score = 0; m.done = false; } }); S.cross = []; phase('wait'); },
+        Object.keys(S.members).forEach(function (k) { var m = S.members[k]; if (m.g > S.n || m.gone || clock.now() - m.seen >= T.STALE) delete S.members[k]; else { m.score = 0; m.done = false; m.late = false; } });   /* 나간 자리는 판이 바뀔 때 비운다 */ S.cross = []; phase('wait'); },
       close: function () { clock.stop(pulse); clock.stop(soonT); pulse = soonT = null; S.up = false; ctx.close(); }
     };
   }

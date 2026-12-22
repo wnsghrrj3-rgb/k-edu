@@ -101,7 +101,8 @@
   function connect() {
     target = findTarget(); color(); camReady();
     tab = window.PadLive.tablet(ROOM, GRP, ME, {
-      state: function (s) { var t = s.game && findTarget(s.game); if (t && target && t.key !== target.key) location.replace(urlOf(t)); },   // 선생님이 다른 놀이로 바꿨다 → 그 놀이로 넘어간다
+      state: function (s) { if (s.n && GRP > s.n) { try { tab.leave(); } catch (e) {} location.replace(LOBBY); return; }   /* 모둠 수가 줄어 내 모둠이 없어졌다 → 들어오는 곳에서 다시 고른다 */
+        var t = s.game && findTarget(s.game); if (t && target && t.key !== target.key) location.replace(urlOf(t)); },   // 선생님이 다른 놀이로 바꿨다 → 그 놀이로 넘어간다
       wait: function () { clockOff(); show('wait'); },
       count: function (a) { T0.countAt = Date.now() + a.left * 1000; show('count'); },
       start: begin,

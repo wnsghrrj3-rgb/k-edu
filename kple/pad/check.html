@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>모둠 놀이판 — 준호가 볼 것</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px 16px 60px;font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;color:#2b1a08;background:#f7efe0;font-size:18px;line-height:1.45}
+h1{font-size:26px;margin:0 0 4px}p.how{margin:0 0 18px;color:#6a5236}
+.row{background:#fff;border:2px solid #d9c3a0;border-radius:18px;padding:14px;margin:0 0 14px}
+.row a.go{display:block;text-decoration:none;text-align:center;font-weight:900;font-size:22px;color:#fff;background:#2f7fc1;border-radius:14px;padding:18px 10px;box-shadow:0 4px 0 #1d5a8e}
+.row a.go:active{transform:translateY(3px);box-shadow:0 1px 0 #1d5a8e}
+.row .ask{margin:10px 2px 8px;color:#6a5236;font-size:16px}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pick button{font:inherit;font-weight:800;font-size:19px;padding:16px 4px;border-radius:12px;border:2px solid #cdb48c;background:#fbf5ea;color:#2b1a08}
+.pick button.on[data-v="괜찮다"]{background:#bfe8b0;border-color:#3d8a35}
+.pick button.on[data-v="별로"]{background:#ffe29a;border-color:#b98500}
+.pick button.on[data-v="안 됨"]{background:#f6c1b6;border-color:#b3402c}
+.row input{width:100%;margin-top:8px;font:inherit;padding:14px 12px;border-radius:12px;border:2px solid #cdb48c;background:#fff}
+#copy{display:block;width:100%;font:inherit;font-weight:900;font-size:22px;padding:20px;border-radius:16px;border:0;background:#2b1a08;color:#fff;margin-top:8px}
+#out{width:100%;min-height:150px;margin-top:10px;font:inherit;font-size:15px;padding:10px;border-radius:12px;border:2px solid #cdb48c;background:#fff}
+#said{margin:8px 2px;color:#3d8a35;font-weight:800;min-height:1.5em}
+</style>
+</head>
+<body>
+<h1>모둠 놀이판 — 준호가 볼 것</h1>
+<p class="how">파란 단추를 누르면 그 화면이 새 창으로 열려요. 해 보고 돌아와서 한 칸을 고르고, 하고 싶은 말이 있으면 한마디 적어요. 다 했으면 맨 아래 「복사」. 이 쪽은 아무것도 저장하지 않아요(닫으면 지워져요).</p>
+<div id="rows"></div>
+<button id="copy">복사</button>
+<div id="said"></div>
+<textarea id="out" readonly aria-label="복사될 글"></textarea>
+<script>
+// 볼 것 — 놀이가 통과할 때마다 한 줄 더한다. [이름, 주소, 무엇을 보면 되는지]
+const LIST = [
+  ['첫 화면', '/kple/pad/', '문 그림만 보고 무슨 놀이인지 알겠나'],
+  ['셈 줄다리기 (둘이 태블릿 하나)', '/kple/pad/tug/', '또 하고 싶은가 · 설명 없이 바로 알았나 · 그림이 다리 놓기만 한가'],
+  ['셈 줄다리기 혼자 연습', '/kple/pad/tug/?solo=easy', '혼자서도 할 만한가'],
+  ['셈 줄다리기 카메라판 (전자칠판 앞에 둘이 서서)', '/kple/pad/tug/?input=cam', '손목으로 꼬리표가 잡히나 · 내리면 당겨지나'],
+  ['반 전체 한 판 — 칠판 (선생님 PC · 전자칠판, 교사 로그인 뒤)', '/kple/pad/live/board.html', '방이 열리나 · 모둠 배가 멀리서도 보이나 · 꼴찌 모둠이 민망하지 않나'],
+  ['반 전체 한 판 — 태블릿 들어오는 곳 (아이 태블릿 두세 대)', '/kple/pad/live/', 'QR 이나 방코드로 바로 들어오나 · 같이 시작하나 · 점수가 칠판에 뜨나'],
+];
+const rows = document.getElementById('rows'), state = LIST.map(() => ({ v: '', say: '' }));
+LIST.forEach(([name, url, ask], i) => { const d = document.createElement('div'); d.className = 'row';
+  d.innerHTML = `<a class="go" target="_blank" rel="noopener"></a><div class="ask"></div><div class="pick"><button data-v="괜찮다">괜찮다</button><button data-v="별로">별로</button><button data-v="안 됨">안 됨</button></div><input type="text" placeholder="한마디 (안 적어도 돼요)" aria-label="한마디">`;
+  const a = d.querySelector('a'); a.href = url; a.textContent = name; d.querySelector('.ask').textContent = ask;
+  d.querySelectorAll('.pick button').forEach(b => b.onclick = () => { state[i].v = state[i].v === b.dataset.v ? '' : b.dataset.v; d.querySelectorAll('.pick button').forEach(x => x.classList.toggle('on', x.dataset.v === state[i].v)); draw(); });
+  d.querySelector('input').oninput = e => { state[i].say = e.target.value.trim(); draw(); }; rows.appendChild(d); });
+const out = document.getElementById('out'), said = document.getElementById('said');
+function text(){ const day = new Date(), z = n => String(n).padStart(2, '0'); return `모둠 놀이판 — 준호 말 (${day.getFullYear()}-${z(day.getMonth() + 1)}-${z(day.getDate())})\n` + LIST.map(([name], i) => `- ${name}: ${state[i].v || '(안 봄)'}${state[i].say ? ' — ' + state[i].say : ''}`).join('\n'); }
+function draw(){ out.value = text(); said.textContent = ''; }
+document.getElementById('copy').onclick = async () => { const t = text(); out.value = t; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (_) { out.focus(); out.select(); try { ok = document.execCommand('copy'); } catch (_) {} } said.textContent = ok ? '복사했어요. 채팅에 붙여 넣으면 돼요.' : '아래 글을 길게 눌러 복사해 주세요.'; };
+draw();
+</script>
+</body>
+</html>

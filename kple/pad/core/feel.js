@@ -6,7 +6,7 @@
  * 재는 값은 window.__padFeel 에 남는다(도구 feel.mjs 가 읽는다): { k: 'touch', lag(닿음 → 첫 변화 ms) } · { k: 'hitstop', ms }.
  * 물방울은 화면 위 2D 효과(물체가 아님)라 코드로 그린다. */
 export const FEEL = { TOUCH_SCALE: 1.06, TOUCH_BRIGHT: 1.14, TOUCH_MS: 8, HITSTOP_MS: 60, SHAKE_PX: 5, SHAKE_MS: 120, DROPS: [12, 20], HIT_MS: 20, MISS_MS: [40, 60, 40], SLOW: .4, SLOW_MS: 300, WIN_MS: 80, LOCK_MS: 1000 };
-const CSS = `.pad-touch{transform:scale(var(--pad-touch,1.06))!important;filter:brightness(1.14) drop-shadow(0 0 10px rgba(255,236,170,.9))!important;transition:transform .04s,filter .04s}
+const CSS = `.pad-touch{scale:var(--pad-touch,1.06);filter:brightness(1.14) drop-shadow(0 0 10px rgba(255,236,170,.9))!important;transition:scale .04s,filter .04s}   /* scale 은 transform 과 따로라, 놀이가 끄는 동안 넣는 translate 를 덮지 않는다 */
 #pad-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 .pad-shake{animation:padshake var(--pad-shake-ms,120ms) linear}@keyframes padshake{0%{transform:translate(0,0)}20%{transform:translate(var(--pad-shake,5px),calc(var(--pad-shake,5px) * -.6))}40%{transform:translate(calc(var(--pad-shake,5px) * -1),calc(var(--pad-shake,5px) * .5))}60%{transform:translate(calc(var(--pad-shake,5px) * .7),calc(var(--pad-shake,5px) * .7))}80%{transform:translate(calc(var(--pad-shake,5px) * -.5),calc(var(--pad-shake,5px) * -.4))}100%{transform:translate(0,0)}}`;
 export function createFeel({ stage = null, sound = null, shakeEl = null } = {}){

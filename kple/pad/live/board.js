@@ -105,7 +105,7 @@ function roomPaint() { const S = B.live.S, url = location.origin + '/kple/pad/li
 function link(ok) { let n = $('.b-link'); if (ok) { if (n) n.remove(); return; } if (!n) { n = el('div', 'b-link', '연결이 끊겼어요. 다시 붙는 중이에요'); document.body.appendChild(n); } }
 
 /** 「방 열기」 / 방이 이미 있으면 「이 놀이로」 */
-function openRoom() { const t = targetOf(B.game); if (!t) return; const cfg = { game: t.key, goal: Math.round(t.goal * (B.lenTest || t.fixed ? 1 : B.len / 60)), len: B.lenTest || B.len, n: B.n };   // 결승 점수는 60초 판의 값 — 90초 판이면 1.5배
+function openRoom() { const t = targetOf(B.game); if (!t) return; const cfg = { game: t.key, goal: Math.round(t.goal * (B.lenTest || t.fixed ? 1 : B.len / 60)), len: B.lenTest || t.fixed || B.len, n: B.n };   // 결승 점수는 60초 판의 값 — 90초 판이면 1.5배
   if (B.live) { B.live.again(cfg); return; }
   try {
     const make = () => PL.host({ ...cfg, view: { ready: () => { B.ready = true; B.dirty = true; }, phase: onPhase, change: () => { B.dirty = true; }, link } });

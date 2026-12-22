@@ -41,7 +41,7 @@ export function pull(s, k, h, value){ const me = s.side[k], hand = me.hands[h]; 
     s.ev.push({ type: 'pull', side: k, hand: h, power, streak: me.streak, hard, gold, p: s.p });
     if (gold) { const wasFinal = s.final; s.bolt = null; const o = s.side[1 - k].hands[0]; if (o.gold) { if (wasFinal) o.gold = false; else deal(s, 1 - k, 0); s.ev.push({ type: 'boltlost', side: 1 - k }); } if (wasFinal) { finish(s, k, 'final'); return { ok: true, why: 'final' }; } }
     if (Math.abs(s.p) >= 1) finish(s, k, 'water'); return { ok: true, why: gold ? 'bolt' : 'pull' }; }
-  me.streak = 0; me.misses++; me.lock = s.t + R.LOCK; s.p = Math.max(-1, Math.min(1, s.p - dir * R.MISS)); s.ev.push({ type: 'miss', side: k, hand: h, p: s.p, until: me.lock });
+  me.streak = 0; me.misses++; me.missed = { q: hand.q.q, ans: hand.q.ans }; me.lock = s.t + R.LOCK; s.p = Math.max(-1, Math.min(1, s.p - dir * R.MISS)); s.ev.push({ type: 'miss', side: k, hand: h, p: s.p, until: me.lock });
   if (Math.abs(s.p) >= 1) finish(s, 1 - k, 'water'); return { ok: false, why: 'miss' }; }
 /** 처음 문제를 나눠 준다(한 판의 시작). */
 export function start(s){ for (let k = 0; k < 2; k++) for (let h = 0; h < s.n; h++) deal(s, k, h); return s; }

@@ -171,7 +171,20 @@ test('한 판 더: 방은 그대로, 점수는 0부터. 지난 판의 점수는 
   B.live.start(); await R.run(3300); for (const t of T) assert.equal(t.game.starts, 2); T[1].game.add(7); await R.run(1500); assert.equal(B.S.members[T[1].name].score, 7);
   await R.run(6000); assert.equal(B.S.ph, 'end'); assert.match(T[1].ov().textContent, /내 점수7/);
   B.live.again({ len: 10, n: 2 }); await R.run(500); assert.equal(B.S.len, 10); assert.equal(B.S.n, 2); assert.equal(Object.keys(B.S.members).length, 2, '없어진 모둠의 사람은 빠진다');
-  clean(R, B, ...T); R.close();
+  clean(R, B, T[0], T[1]); R.close();   // 없어진 모둠의 태블릿(T[2])은 들어오는 곳으로 돌아간다 — 시험 창은 주소 옮기기를 못 해 콘솔에 한 줄 남긴다
+});
+
+test('모둠 평균의 나누는 수: 나간 자리(0점)와 늦게 온 아이는 모둠을 뒤로 끌지 않는다. 판이 바뀌면 나간 자리는 비운다', async () => {
+  const { R, B, T } = await started({ len: 30 }, [[1, 1], [1, 2], [2, 1], [2, 2]]);
+  B.S.members['1모둠 2번'].gone = true;                                   // 모둠을 잘못 눌렀다가 나간 자리
+  T[0].game.add(100); T[2].game.add(100); T[3].game.add(100); await R.run(1500);
+  let G = B.live.groups(); assert.equal(G[0].avg, 100, '나간 0점 자리는 나누는 수에 안 든다'); assert.equal(G[1].avg, 100);
+  await R.run(8000); const late = await R.tablet({ grp: 2, num: 3 }); await R.run(3000);
+  G = B.live.groups(); assert.equal(G[1].avg, 100, '늦게 온 아이가 들어와도 평균이 안 내려간다'); assert.equal(G[1].count, 3);
+  late.game.add(30); await R.run(1500); assert.equal(B.live.groups()[1].avg, 115, '늦게 온 아이의 점수는 합에 보탠다');
+  await R.run(20000); assert.equal(B.S.ph, 'end'); B.S.members['1모둠 2번'].gone = true; B.live.again();
+  assert.ok(!B.S.members['1모둠 2번'], '나간 자리는 판이 바뀔 때 비운다'); assert.equal(B.S.members['2모둠 3번'].late, false);
+  R.close();
 });
 
 test('놀이 목록(targets.js): 넷 · 모양이 맞고 · 그 놀이에 세 줄이 들어 있다', () => {

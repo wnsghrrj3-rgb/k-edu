@@ -110,7 +110,7 @@ function onEvents(evs){ for (const e of evs) {
   else if (e.type === 'last') { G.last = true; $('.pad-time').classList.add('last'); }
   else if (e.type === 'over') finish(e); } }
 function goldOff(side){ G.gold = false; flagMat.color.set(T.FLAG); flagMat.emissiveIntensity = .12; for (let k = 0; k < 2; k++) if (side == null || side === k) { H[k].forEach(U => { U.gold = false; }); halfEl(k).classList.remove('gold'); } }
-async function finish(e){ G.playing = false; G.busy++; for (const d of G.drags.values()) release(d, true); const s = G.s, slow = [0, 1].map(k => s.side[k].slow ? solved(s.side[k].slow.q, s.side[k].slow.ans) : null);
+async function finish(e){ G.playing = false; G.busy++; for (const d of G.drags.values()) release(d, true); const s = G.s, slow = [0, 1].map(k => { const f = s.side[k].missed || s.side[k].slow; return f ? solved(f.q, f.ans) : null; });   // 끝 카드의 식: 틀린 식이 있으면 그것(마지막에 틀린 것), 없으면 가장 오래 걸린 식
   clearBand(); round.over({ winner: e.winner, slowest: slow, how: e.how, len: e.t }); for (let k = 0; k < 2; k++) sound.tension('z' + k, null);
   await feel.slow(); if (e.how === 'water') { cheer(e.winner); await dunk(1 - e.winner); } else { G.taut = 1; teamPull(e.winner, true); await stage.tween(G, { slackT: 0 }, 300); cheer(e.winner); } G.busy--; }
 
@@ -122,7 +122,7 @@ seats.on({
   down(f){ const P = findPull(f.el); if (!P || !G.playing || P.side !== f.zone || G.auto[P.side]) return; if (handBusy(P.side, P.hand)) return;   // 한 손 묶음에서는 한 번에 줄 하나만
     if (G.s.t < G.s.side[P.side].lock) { pull(G.s, P.side, P.hand, P.v); onEvents(drain(G.s)); return; }   // 젖은 동안: 못 잡는다(장면으로 답한다)
     if (H[P.side][P.hand].box.classList.contains('empty') || P.el.classList.contains('fall')) return; G.drags.set(f.id, { P, f, dy: 0, thr: Math.max(18, Math.min(thrPx(), (innerHeight - f.y0 - 6) * .75)) });   /* 문턱은 잡은 곳에서 화면 끝까지 남은 길을 넘지 않는다 */ P.el.classList.add('drag'); feel.touch(P.tag, f); },
-  move(f){ const d = G.drags.get(f.id); if (!d) return; const max = bandPx() * T.DRAG_MAX, thr = d.thr; d.dy = Math.max(0, Math.min(max, f.y - f.y0)); d.P.tag.style.transform = `translateY(${d.dy}px) scale(${feel.FEEL.TOUCH_SCALE})`; d.P.rope.style.height = `calc(3.4vmin + ${d.dy}px)`;
+  move(f){ const d = G.drags.get(f.id); if (!d) return; const max = bandPx() * T.DRAG_MAX, thr = d.thr; d.dy = Math.max(0, Math.min(max, f.y - f.y0)); d.P.tag.style.transform = `translateY(${d.dy}px)`; d.P.rope.style.height = `calc(3.4vmin + ${d.dy}px)`;
     const k = Math.min(1, d.dy / thr); d.P.el.classList.toggle('taut', k > .5); d.P.el.classList.toggle('ready', k >= 1); sound.tension('z' + d.P.side + d.P.hand, k); },
   up(f){ const d = G.drags.get(f.id); if (!d) return; const thr = d.thr, go = d.dy >= thr || (f.vy > T.FLICK && d.dy >= Math.min(thr, bandPx() * T.FLICK_MIN)); release(d, !go, !go && d.dy < thr * .5); if (go) { G.knows[d.P.side] = true; submit(d.P); } } });
 function hint(P){ if (!P || P.el.classList.contains('fall')) return; P.el.style.setProperty('--thr', thrPx() + 'px'); anim(P.el, 'hint', 1100); }   // 내는 법을 그림으로: 손 그림이 꼬리표를 잡아 내린다
