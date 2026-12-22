@@ -99,6 +99,8 @@
   LP.wkKey = function (s) { return s.lv ? s.id + '|' + lvCur(s, this.state(s.id)) : s.id; };
   LP.wkS = function (k) { return this.W[k] || (this.W[k] = { bi: -1, done: false, asked: false, rung: 0, wrongs: 0, sub: null, stalled: false, helpUsed: 0, shownSol: false }); };
   // 생각하고 정답을 보는 문제의 끝말은 한 일에 맞춘다 — 읽었으면 「읽었으면」, 썼으면 「썼으면」
+  // 스스로 견주는 문제의 사다리가 끝나면: 마지막 단이 좁혀 준 물음(newQ)이 있으면 그 물음을 다시 묻고 「정답 보기」로 이어 준다
+  LP.wkOpenQ = function (p, R) { const o = p.open || this.wkOpen(p); return R && R.newQ ? R.newQ + ' ' + o : o; };
   LP.wkOpen = function (p) { const q = p.q || '', w = /읽어 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 읽었으면' : /(써|적어) (볼까요|봐요|보세요)/.test(q) ? '다 썼으면' : /말해 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 말했으면' : ''; return w ? w + ' 「정답 보기」를 눌러요.' : this.wkTxt.open; };
   LP.wkProb = function (s) { const k = this.wkKey(s); return this.walk.problems && this.walk.problems[k] ? k : null; };
 
@@ -295,7 +297,7 @@
     const pk = this.wkProb(s);
     if (pk && S.sub) { // 사다리의 작은 물음
       const p = this.walk.problems[pk], r = S.sub; const ok = String(r.choices[i]) === String(r.answer);
-      if (ok && p.kind === 'self') { this.pop && this.pop(); S.rung++; S.sub = null; const nx = p.ladder[S.rung]; this.wkSubPoint(); if (nx) return box.play([r.right.say], () => this.wkHelp('chain')); S.q = p.open || this.wkOpen(p); return box.play([r.right.say, S.q], () => this.wkMain(p, S)); }
+      if (ok && p.kind === 'self') { this.pop && this.pop(); S.rung++; S.sub = null; const nx = p.ladder[S.rung]; this.wkSubPoint(); if (nx) return box.play([r.right.say], () => this.wkHelp('chain')); S.q = this.wkOpenQ(p, r.right); return box.play([r.right.say, S.q], () => this.wkMain(p, S)); }
       if (ok) { this.pop && this.pop(); S.rung++; const R = r.right; if (R.newQ) S.q = R.newQ; const back = (R.lead ? R.lead + ' ' : '') + this.wkQ(p, S, !!R.lead);
         return box.play([R.say, back], () => this.wkMain(p, S)); }
       b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); r.miss = (r.miss || 0) + 1; this.wkNote(k).subMiss++;
@@ -349,7 +351,7 @@
     else if (L.kind === 'num') { D.v = num(a[0]); D.tgt = Number(L.answer); D.n = 1; } return D;
   }
   function ruleHit(when, L, ans, rung) {
-    if (when.any) return true; if (when.afterStep !== undefined && rung < when.afterStep) return false;
+    if (when.afterStep !== undefined && rung < when.afterStep) return false; if (when.any) return true;
     const D = diff(L, ans), a = Array.isArray(ans) ? ans : [ans];
     if (when.opt !== undefined) return L.kind === 'multi' ? D.extra.indexOf(when.opt) >= 0 : a[0] === when.opt; // 고른 보기
     if (when.missing) return !!D.miss && D.miss.length > 0 && !D.extra.length; if (when.extra) return !!D.extra && D.extra.length > 0 && !D.miss.length; if (when.both) return !!D.extra && D.extra.length > 0 && D.miss.length > 0; // 모두 고르기
@@ -370,6 +372,7 @@
     const L = s.lv ? s.lv.levels[lvCur(s, self.state(s.id))] : s.learn;
     if (L.kind === 'multi') { const D = diff(L, ans); st.wrong = D.extra.slice(); st.sel = [].concat(ans).filter(i => D.extra.indexOf(i) < 0); self.paint(0, true); } // 바닥 화면은 무엇을 골랐든 둘째 보기를 빨갛게 칠한다 — 정말 아닌 것만 칠하고 맞게 고른 것은 남겨 둔다
     const rule = (p.wrong || []).find(r => ruleHit(r.when, L, ans, S.rung)); S.wrongs++; { const D = diff(L, ans); S.last = ['multi', 'match', 'sort', 'order', 'nums'].indexOf(L.kind) >= 0 ? (D.miss ? D.miss.concat(D.extra) : D.bad) : null; S.frac = L.kind === 'frac' ? (D.top ? /분모/ : D.bottom ? /분자/ : null) : null; } N.wrong.push(said(L, ans));
+    if (rule && rule.when.from > S.rung) S.rung = Math.min(rule.when.from, p.ladder.length); // 앞 단은 이미 맞게 한 답이면 틀린 곳을 묻는 단부터 돕는다
     const say = rule ? rule.say.replace('{n}', diff(L, ans).n) : self.wkTxt.notyet;
     if (S.wrongs >= 2 && S.wrongs % 2 === 0) return self.box.play([say], () => self.wkHelp('wrong')); // 두 번 틀리면 바로 사다리
     self.box.play([say, self.wkQ(p, S)], () => self.wkMain(p, S));

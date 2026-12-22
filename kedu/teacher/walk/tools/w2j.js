@@ -21,7 +21,7 @@
    = 가르기 보여 주기 @panel:1                 보여 주는 단. 다음 줄에 말
      9를 4와 5로 갈라요. 6과 4를 더하면 10이에요.
    풀이: …          끝: 맞아요! …
-   x near 1: …      x in 3 5: …      x in 5 after 2: …(사다리 두 단 뒤)      x opt 2: …(보기 2번, 1부터)      x missing: · x extra: · x both: (모두 고르기)
+   x near 1: …      x in 3 5: …      x in 5 after 2: …(사다리 두 단 뒤) · x any after 2: …(두 단을 다 본 뒤의 다른 답, 맨 끝 x any 앞에) · x in 32 from 2: …(앞 단은 이미 맞게 한 답 — 사다리를 둘째 단부터)      x opt 2: …(보기 2번, 1부터)      x missing: · x extra: · x both: (모두 고르기)
    x pair 1: …(왼쪽 1번) · x pair 1 to 3: · x item 2:(카드) · x at 1:(처음 어긋난 자리) · x part 1 near 1: · x part 2:(칸) · x top: x bottom: x swap: x form:(분수) · x any: …
    비움: 까닭                                  표준이 정하지 않아 비워 둘 때
    번호는 글에서 1부터, @ 뒤 번호는 0부터. 교사 기록 줄과 오답의 예(eg)는 도구가 채운다. */
@@ -39,7 +39,7 @@ function cand(Q, add) { // 오답의 예를 찾을 후보
   else { const v = Q.kind === 'num' ? [Number(Q.answer)] : Q.parts.map(p => Number(p.v)), D = [1, -1, 2, -2, 7, 13, 5, -5, 10, -10, 100, 23, 0.5, -0.5, 0.1]; const one = (x) => v.length === 1 && Q.kind === 'num' ? x : [x]; if (v.length === 1) c = add.map(Number).concat(D.map(d => v[0] + d)).filter(x => x >= 0).map(one); else { v.forEach((_, i) => add.map(Number).concat(D.map(d => v[i] + d)).filter(x => x >= 0).forEach(x => c.push(v.map((y, j) => j === i ? x : y)))); c.push(v.map(x => x + 3)); c.push(v.slice().reverse()); } }
   const w = JSON.stringify(Q.kind === 'pick' ? ok[0] : Q.kind === 'multi' ? ok : Q.kind === 'frac' ? [Q.answer] : Q.key || (Q.kind === 'num' ? Number(Q.answer) : Q.parts.map(p => Number(p.v)))); return c.filter(x => JSON.stringify(x) !== w);
 }
-function when(t) { const o = {}, w = t.trim().split(/\s+/); for (let i = 0; i < w.length;) { const k = w[i++]; if (['any', 'missing', 'extra', 'both', 'top', 'bottom', 'swap', 'form'].includes(k)) o[k] = true; else if (k === 'near') o.near = Number(w[i++]); else if (['opt', 'pair', 'to', 'item', 'at', 'part'].includes(k)) o[k] = Number(w[i++]) - 1; else if (k === 'after') o.afterStep = Number(w[i++]); else if (k === 'in') { o.in = []; while (i < w.length && /^[\d./]+$/.test(w[i])) { o.in.push(/\//.test(w[i]) ? w[i] : Number(w[i])); i++; } } else throw new Error('모르는 when 「' + k + '」: ' + t); } return o; }
+function when(t) { const o = {}, w = t.trim().split(/\s+/); for (let i = 0; i < w.length;) { const k = w[i++]; if (['any', 'missing', 'extra', 'both', 'top', 'bottom', 'swap', 'form'].includes(k)) o[k] = true; else if (k === 'near') o.near = Number(w[i++]); else if (['opt', 'pair', 'to', 'item', 'at', 'part', 'from'].includes(k)) o[k] = Number(w[i++]) - 1; else if (k === 'after') o.afterStep = Number(w[i++]); else if (k === 'in') { o.in = []; while (i < w.length && /^[\d./]+$/.test(w[i])) { o.in.push(/\//.test(w[i]) ? w[i] : Number(w[i])); i++; } } else throw new Error('모르는 when 「' + k + '」: ' + t); } return o; }
 function parse(text) {
   const ls = text.split(/\r?\n/).filter(l => l.trim() && !/^\/\//.test(l.trim())), h = /^#\s*(\S+)/.exec(ls[0]); if (!h) throw new Error('첫 줄은 「# 차시」'); const K = L.parseKey(h[1]), pj = L.expand(K), S = Object.fromEntries(pj.slides.map(s => [s.id, s])), w = { schema: 'walk/1', lesson: K.key, data: 'kedu/teacher/data/' + K.unit + '.js', title: pj.meta.title, band: K.band, tone: '해요', slides: {}, problems: {} }; let cur = null, P = null, ask = null, rung = null;
   const setAsk = (o, c) => { o.choices = c.choices; o.answer = c.answer; ask = o; };
