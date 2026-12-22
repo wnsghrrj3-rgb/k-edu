@@ -27,7 +27,7 @@ test('방이 있으면 그때 코어를 싣는다(차례: Supabase 자리 → ke
 
 test('입장 · 모둠: 이름은 「3모둠 2번」, 모둠마다 사람 수가 맞고, 기다리는 겹침 화면이 뜬다', async () => {
   const R = await makeRoom(), B = await R.board({ game: 'tangram', goal: 100, len: 20, n: 7 });
-  const T = []; for (const [g, n] of [[1, 1], [1, 2], [3, 2], [7, 4]]) T.push(await R.tablet({ grp: g, num: n })); await R.run(500);
+  const T = []; for (const [g, n] of [[1, 1], [1, 2], [3, 2], [7, 4]]) T.push(await R.tablet({ grp: g, num: n })); await R.run(2700)   /* 들어옴 알림은 0.2~2.5초에 흩어 보낸다 */;
   same(B.ctx.getRoster().sort(), ['1모둠 1번', '1모둠 2번', '3모둠 2번', '7모둠 4번']);
   same(B.live.groups().map(g => g.count), [2, 0, 1, 0, 0, 0, 1]); same(B.live.groups().map(g => g.live), [2, 0, 1, 0, 0, 0, 1]);
   const m = B.S.members['3모둠 2번']; assert.equal(m.g, 3); assert.equal(m.num, 2);

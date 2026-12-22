@@ -140,7 +140,7 @@
       return { place: place, gap: gap, n: rk.filter(function (x) { return x > 0; }).length, avg: av[grp - 1] || 0, ph: s.ph }; }
     function onState(s) {
       L.state = s; L.up = true; h('state', s);
-      if (!L.said) { L.said = true; ctx.answer({ t: 'hi', g: grp, num: me }); }
+      if (!L.said) { L.said = true; setTimeout(function () { ctx.answer({ t: 'hi', g: grp, num: me }); }, 200 + Math.random() * 2300); }   /* 한꺼번에 들어올 때 1초에 몰리지 않게 흩는다(Supabase 무료 한도 1초 100개) */
       var fresh = s.r !== L.r;
       if (fresh) { L.r = s.r; L.score = 0; L.sent = null; L.done = false; L.sentDone = false; L.endAt = 0; clock.stop(goT); goT = null; clock.stop(sendT); sendT = null; }
       var prev = fresh ? null : L.ph; L.ph = s.ph;
