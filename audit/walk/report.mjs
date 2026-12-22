@@ -18,7 +18,7 @@ const ST = read(path.join(HERE, '../out/report.json'));
 const LIVE = 'https://keduclass.com';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const AREA = { kmotion: '케이모션', kworld: '케이월드', 'math/play': '수학 놀이터', wonder: '원더', kple: '케이플', kpark: '케이파크', kstudio: '케이스튜디오',
-  museum: '케이뮤지엄', draw: '케이아트', special: '특별한 수업', kids: '케이에듀 어린이', 'english/play': '영어 놀이터', live: '케이라이브' };
+  museum: '케이뮤지엄', draw: '케이아트', special: '특별한 수업', kids: '케이에듀 어린이', 'english/play': '영어 놀이터', live: '케이라이브', school: '금성프로젝트' };
 const areaOf = (u) => { const k = Object.keys(AREA).sort((a, b) => b.length - a.length).find((a) => u.startsWith('/' + a + '/')); return k ? AREA[k] : u.split('/')[1] || '기타'; };
 const ORDER = { stop: 0, snag: 1, pass: 2 }, WORD = { stop: '막힘', snag: '걸림', pass: '통과' };
 
