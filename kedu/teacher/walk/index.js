@@ -5,7 +5,7 @@ window.KT2_WALK_INDEX = {
 };
 window.KT2_WALK_READY = {
  "g1_korean_u4": ["u4_l05"],
- "g1s2_korean_u1": ["u1_l03"],
+ "g1s2_korean_u1": ["u1_l01","u1_l03","u1_l05","u1_l07","u1_l09","u1_l11","u1_l13"],
  "g1s2_korean_u2": ["u2_l01","u2_l03","u2_l05","u2_l07","u2_l09","u2_l11","u2_l13","u2_l14"],
  "g1s2_korean_u3": ["u3_l01","u3_l02","u3_l04","u3_l06","u3_l08","u3_l10","u3_l12","u3_l14"],
  "g1s2_math_u1": ["u1_l01","u1_l02","u1_l03","u1_l04","u1_l05","u1_l06","u1_l07","u1_l08","u1_l09","u1_l10"],
