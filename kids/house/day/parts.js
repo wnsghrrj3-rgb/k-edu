@@ -21,7 +21,8 @@ export async function bag(t, slots, left) {
   await J.show('laugh', .12, 0, t); await J.wait(1, t); J.setSprite('sit0', .18); C.forEach((e, i) => i && e.classList.add('later')); if (C[0]) pop(C[0]); await J.wait(.9, t); await idle(t); gone(C);
 }
 const STK = (f) => `<span class="stk">${face(f)}</span>`;
-export async function stickerGet(t, f) { const e = mk('div', 'stickerbig pop', 640, 300, STK(f)); sfx('spark'); say(UI.sticker); J.sparks(520, 200); J.sparks(770, 230); await J.show('laugh', .12, 0, t); await J.wait(1.4, t); await idle(t); e.classList.add('flyoff'); F.mv(e, 1200, 60); await J.wait(.6, t); e.remove(); J.setSprite('sit0', .18); }
+// 스티커는 조림이 얼굴을 가리지 않게 옆에 띄운다
+export async function stickerGet(t, f) { const x = Math.abs(J.dog.x - 640) > 330 ? 640 : J.dog.x < 640 ? J.dog.x + 350 : J.dog.x - 350, e = mk('div', 'stickerbig pop', x, 300, STK(f)); sfx('spark'); say(UI.sticker); J.sparks(x - 120, 200); J.sparks(x + 130, 230); await J.show('laugh', .12, 0, t); await J.wait(1.4, t); await idle(t); e.classList.add('flyoff'); F.mv(e, 1200, 60); await J.wait(.6, t); e.remove(); J.setSprite('sit0', .18); }
 // ── 목줄 장식: 단계마다 하나. 갈래마다 모양이, 단계마다 색이 다르다
 const HUES = ['#ef6f5a', '#f5b83d', '#5fb86a', '#3f8fd6', '#a07be0', '#ff94bd'];
 export const charmSvg = (st) => { const c = HUES[(+st.slice(1) - 1) % 6], s = { N: '<path d="M50 14 l11 24 26 3 -19 18 5 26 -23 -13 -23 13 5 -26 -19 -18 26 -3z" fill="#fff"/>', H: '<path d="M50 84 q-36 -24 -33 -46 q6 -22 33 -5 q27 -17 33 5 q3 22 -33 46z" fill="#fff"/>', E: '<path d="M30 78 V22 h26 a15 14 0 0 1 4 27 a15 15 0 0 1 -4 29z M44 34 v10 h9 a5 5 0 0 0 0 -10z M44 55 v11 h10 a5 5 0 0 0 0 -11z" fill="#fff" fill-rule="evenodd"/>' }[st[0]]; return `<svg viewBox="0 0 100 112" aria-hidden="true"><path d="M50 0 v14" stroke="#b98a2e" stroke-width="7"/><circle cx="50" cy="60" r="47" fill="${c}" stroke="#fff" stroke-width="5"/><g transform="translate(9 19) scale(.82)">${s}</g></svg>`; };
