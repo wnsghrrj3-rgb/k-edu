@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>그림 자리표 — 케이키즈</title>
+<style>
+body{margin:0;background:#fff8ec;color:#4a3a2a;font:16px/1.6 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:1240px;margin:0 auto;padding:24px 20px 60px}h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 10px}p{margin:0 0 6px;color:#7a6650}a{color:#b8452f}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}.grid.bg{grid-template-columns:repeat(5,1fr)}
+figure{margin:0;background:#fff;border-radius:12px;padding:10px 8px 8px;position:relative;text-align:center}figure .art,figure .art svg{display:block;width:100%}figure .art{height:auto}
+.bg figure{padding:6px}.bg .art svg,.bg img{border-radius:8px;aspect-ratio:16/9;object-fit:cover}
+figcaption{font-size:12.5px;color:#7a6650;overflow-wrap:anywhere;margin-top:6px}figcaption b{display:block;color:#4a3a2a;font-size:14px}
+i.t{position:absolute;right:6px;top:6px;width:9px;height:9px;border-radius:50%;background:#f5b83d}
+@media(max-width:700px){.grid.bg{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body><main>
+<p><a href="../">놀이 방법 견본판</a></p>
+<h1>그림 자리표</h1>
+<p id="sum"></p>
+<div id="out"></div>
+</main>
+<script type="module">
+import { Art } from '../../art/art.js?v=1';
+await Art.ready;
+const T = { bg: '배경 열 곳', card: '사물 카드', toy: '눌러 보는 것', prop: '놀이 재료', gift: '모으는 물건' }, all = Art.names(), only = new URLSearchParams(location.search).get('g');
+const PL = { door: '현관', kitchen: '부엌', living: '거실', room: '아이 방', bath: '욕실', yard: '마당', walk: '산책길', bakery: '빵집', park: '공원', market: '시장' };
+document.getElementById('sum').innerHTML = `자리표 ${all.length}개 · 임시 그림 ${all.filter(Art.isTemp).length}개. 노란 점이 있는 것은 아직 임시 그림입니다.`;
+for (const g in T) { if (only && only !== g) continue; const L = all.filter((n) => n.startsWith(g + '.')); const h = document.createElement('h2'); h.textContent = `${T[g]} ${L.length}`; const d = document.createElement('div'); d.className = 'grid ' + g;
+  d.innerHTML = L.map((n) => `<figure>${Art.html(n)}${Art.isTemp(n) ? '<i class="t"></i>' : ''}<figcaption>${g === 'bg' ? '<b>' + PL[n.slice(3)] + '</b>' : ''}${n}</figcaption></figure>`).join(''); document.getElementById('out').append(h, d); }
+document.body.dataset.ok = '1';
+</script>
+</body>
+</html>
