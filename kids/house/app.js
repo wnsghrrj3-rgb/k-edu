@@ -29,7 +29,7 @@ const SCREENS = [
 ];
 // 놀이 끝의 두 단추(다시 하기 화면에서 쓴다)
 async function playOld(g, t) {
-  F.clearUI(); F.V.preload('common', id); Place.show(g.place, { weather: W() || 'sunny' }); await play(g, t, { finale: false }); await F.bread(t); const sv = F.load(); sv.done = { ...sv.done, [g.id]: true }; F.save(); if (await F.end(t) === 'stop') return go(); const done = F.load().done, i = GAMES.indexOf(g);
+  F.clearUI(); F.V.preload('common', g.id); Place.show(g.place, { weather: W() || 'sunny' }); await play(g, t, { finale: false }); await F.bread(t); const sv = F.load(); sv.done = { ...sv.done, [g.id]: true }; F.save(); if (await F.end(t) === 'stop') return go(); const done = F.load().done, i = GAMES.indexOf(g);
   go((GAMES.slice(i + 1).concat(GAMES.slice(0, i)).find((x) => !done[x.id]) || GAMES[(i + 1) % GAMES.length]).path);
 }
 // 다시 하는 놀이 하나(놀이 상자 · 확인용 주소 play/?c=칸번호, b=1 이면 둘째 방법). 길은 나아가지 않고 「다시 한 놀이」로만 남는다

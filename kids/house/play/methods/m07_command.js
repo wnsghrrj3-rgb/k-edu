@@ -1,6 +1,6 @@
 // 7 시키기 — 그림 단추를 누르면 조림이가 그 동작을 한다. (넷째 묶음 「조림이, 해 봐!」의 흐름과 말)
 // 판: { k: 'learn'|'quiz', a: 동작, known: [단추에 보일 동작…] } 말 · 뜻은 ACTS 에 있다. ko: true 면 한글 쪽지(「앉아」)
-import { J, F, mk, card, move, face, glow, wobble, guide, gone, sfx, Place, UI } from './kit.js?v=1';
+import { J, F, mk, card, move, face, glow, wobble, guide, gone, leave, sfx, Place, lay, DOG, Z, UI } from './kit.js?v=1';
 import { j } from '../../course/words.js?v=1';
 const box = (f, x, y, w, z) => { const e = card(f, x, y, { w, tag: 'div', cls: 'thing', z }); return e; };
 const spot = async (kind, t) => { await J.go(640, 600, 'walk', t); await J.sitDown(t); if (kind === 'in') { const b = box('prop.box', 640, 618, 330, 740); sfx('thud'); J.dog.s = -.1; await J.wait(1.1, t); b.remove(); } else if (kind === 'on') { J.setSprite('jump', .06, .12); await J.tween(.4, (p) => { J.dog.hop = 150 * Math.sin(p * 1.57); }, t); const b = box('prop.box', 640, 590, 260, 500); J.setSprite('sit0', .1); await J.tween(1.1, () => { J.dog.hop = 118; }, t); b.remove(); } else { await J.lieDown(t); const b = mk('div', 'table2', 640, 520, '<i></i><b></b><b></b>'); b.style.zIndex = 740; await J.wait(1.2, t); b.remove(); await J.sitDown(t); } };
@@ -28,26 +28,29 @@ const sayOf = (r, a) => (r.ko ? KO[a] + '!' : ACTS[a].say), oneOf = (r, a) => (r
 const learnSay = (a) => j(a.ko.replace(/\(.*/, ''), '는') + ' 영어로';
 const quizSay = (r) => (r.ko ? '쪽지를 읽고 맞는 그림을 눌러.' : null);
 export async function run(c, r) {
-  const { t } = c, n = r.known.length; await J.place(640, 655, t); const act = ACTS[r.a];
-  const word = mk('button', 'word2' + (r.ko ? ' kw' : ''), 262, 232, ''); word.setAttribute('aria-label', '다시 듣기'); word.style.visibility = 'hidden'; word._x = 262; word._y = 232; const w = n > 3 ? 168 : 186, gap = n > 3 ? 188 : 214;
-  const B = r.known.map((k, i) => { const e = card(r.ko && r.k === 'learn' ? 'txt:' + KO[k] : r.ko ? ACTS[k].img : `tag:${ACTS[k].img}|${ACTS[k].w.replace(/[!.]/g, '')}`, 560 + i * gap, 240, { w, h: 180, cls: 'act' }); e._k = k; return e; }), right = B.find((e) => e._k === r.a);
+  const { t } = c, n = r.known.length; // 낱말과 그림이 들어오는 동안 조림이는 가운데로 온다(빈 무대로 기다리지 않게)
+  const come = J.dog.x < -100 || J.dog.x > 1380 ? J.place(...DOG.mid, t) : Math.abs(J.dog.x - DOG.mid[0]) > 40 ? J.go(...DOG.mid, 'run', t) : null; const act = ACTS[r.a];
+  // 위 한 줄: 낱말 단추(다시 듣기) + 그림 단추 하나에서 셋을 통째로 가운데에
+  const WW = 330, BW = n > 3 ? 172 : 200, G = 26, tot = WW + n * (BW + G), WX = 640 - tot / 2 + WW / 2, WY = (Z.top[2] + Z.top[3]) / 2, BP = lay([WX + WW / 2 + G, 640 + tot / 2, Z.top[2], Z.top[3]], n, { w: BW, h: 184, gap: G });
+  const word = mk('button', 'word2' + (r.ko ? ' kw' : '') + (!r.ko && act.w.length > 7 ? ' long' : ''), WX, WY, ''); word.setAttribute('aria-label', '다시 듣기'); word.style.visibility = 'hidden'; word._x = WX; word._y = WY;
+  const B = r.known.map((k, i) => { const e = card(r.ko && r.k === 'learn' ? 'txt:' + KO[k] : r.ko ? ACTS[k].img : `tag:${ACTS[k].img}|${ACTS[k].w.replace(/[!.]/g, '')}`, BP[i].x, BP[i].y, { w: BP[i].w, h: BP[i].h, cls: 'act' }); e._k = k; return e; }), right = B.find((e) => e._k === r.a);
   const show = (withKo) => { word.style.visibility = ''; word.innerHTML = '<i></i>' + wordOf(r, r.a) + (withKo && !r.ko ? '<small>' + act.ko + '</small>' : ''); };
   const hear = async (withKo) => { show(withKo); word.classList.add('talk'); await F.talk(sayOf(r, r.a), .9, t); word.classList.remove('talk'); };
   if (r.k === 'learn') {
-    if (c.i === 0) { guide(UI.demo); await c.talk(UI.demo, .4); }
+    await Promise.all([come, c.enter()]); if (c.i === 0) { guide(UI.demo); await c.talk(UI.demo, .4); }
     right.classList.add('new'); await ready(t); const s1 = r.say || learnSay(act); c.html = r.g || '듣고 조림이를 봐'; guide('<span class="n">1</span>' + c.html);
     if (!r.ko) await c.talk(s1, .6); await hear(true); glow(right, true); await act.go(t); await hear(true); glow(right, false);
-    await ready(t); c.line = '그림을 눌러서 시켜 봐.'; c.html = '이번엔 네가 시켜 봐. 그림을 눌러'; guide('<span class="n">2</span>' + c.html); c.say(c.line); F.nudge(right._x, right._y); glow(right, true); F.expect(right); await F.tapIdle([right], t, 6, () => c.again()); F.stopNudge(); glow(right, false); await hear(true); await act.go(t); await c.right();
+    await ready(t); await J.wait(.8, t); c.line = '그림을 눌러서 시켜 봐.'; c.html = '이번엔 네가 시켜 봐. 그림을 눌러'; guide('<span class="n">2</span>' + c.html); c.say(c.line); F.nudge(right._x, right._y); glow(right, true); F.expect(right); await F.tapIdle([right], t, 6, (one) => { c.again(); if (one) F.nudge(right._x, right._y); }); F.stopNudge(); glow(right, false); await hear(true); await act.go(t); await c.right();
   } else {
-    await ready(t); c.line = r.ko ? quizSay(r) : act.say; c.html = r.ko ? '쪽지를 읽고 맞는 그림을 눌러' : '잘 듣고, 들은 말의 그림을 눌러'; guide(c.html); show(); if (r.ko) c.say(c.line); else hear(false).catch(() => {});
+    await Promise.all([come, c.enter()]); await ready(t); c.line = r.ko ? quizSay(r) : act.say; c.html = r.ko ? '쪽지를 읽고 맞는 그림을 눌러' : '잘 듣고, 들은 말의 그림을 눌러'; guide(c.html); show(); if (r.ko) c.say(c.line); else hear(false).catch(() => {});
     for (;;) {
       const e = await c.pick([...B, word], right); if (e === word) { hear(false).catch(() => {}); continue; }
-      if (e === right) { glow(e, true); c.say(oneOf(r, r.a)); guide('맞아! <b>' + wordOf(r, r.a) + '</b>'); await act.go(t); glow(e, false); break; }
+      if (e === right) { glow(e, true); guide('맞아! <b>' + wordOf(r, r.a) + '</b>'); c.say(oneOf(r, r.a)); await act.go(t); await F.V.idle(); glow(e, false); break; }
       wobble(e); guide(UI.thatIs(wordOf(r, e._k))); await c.talk(oneOf(r, e._k), .3); await ACTS[e._k].go(t); await J.front(t); await c.wrong({}); await ready(t); c.again();
     }
     await J.front(t); await c.right(c.i === c.n - 1);
   }
-  if (J.dog.x < 200 || J.dog.x > 1080) await J.go(640, 655, 'walk', t); gone(word, B);
+  leave(word, B);
 }
 export const lines = (r) => [r.k === 'learn' && !r.ko ? r.say || learnSay(ACTS[r.a]) : null, '그림을 눌러서 시켜 봐.', UI.demo, quizSay(r), sayOf(r, r.a), ...r.known.map((k) => oneOf(r, k))];
 void face; void move;

@@ -38,9 +38,9 @@ export function build({ onHome } = {}) {
   document.body.append(stage);
   ui = stage.querySelector('#ui'); dotsEl = stage.querySelector('#dots'); guideEl = stage.querySelector('#guide');
   homeB = stage.querySelector('#home'); voiceB = stage.querySelector('#voice');
-  homeB.addEventListener('click', () => onHome && onHome());
-  voiceB.addEventListener('click', () => { const off = !V.isMuted(); V.setMuted(off); voiceB.classList.toggle('off', off); });
-  Place.mount(stage);
+  homeB.addEventListener('pointerdown', () => onHome && onHome());
+  voiceB.addEventListener('pointerdown', () => { const off = !V.isMuted(); V.setMuted(off); voiceB.classList.toggle('off', off); });
+  new Image().src = J.img('sit0'); Place.mount(stage);
   return Promise.all([J.mount(stage), Art.ready, V.ready]).then(() => Place.show('door'));
 }
 
@@ -48,54 +48,75 @@ export function build({ onHome } = {}) {
 export function mk(tag, cls, x, y, html) { const e = document.createElement(tag); e.className = 'ui ' + cls; if (html != null) e.innerHTML = html; e.style.left = pc(x); e.style.top = (y / 7.2) + '%'; ui.appendChild(e); return e; }
 export function mv(e, x, y) { e.style.left = pc(x); e.style.top = (y / 7.2) + '%'; }
 export function dots(n, done) { dotsEl.innerHTML = ''; for (let i = 0; i < n; i++) { const d = document.createElement('i'); if (i < done) d.className = 'on'; dotsEl.appendChild(d); } }
+let lastG = '', gAt = 0;
 export function guide(h) {
-  guideEl.innerHTML = h ? '<i class="spk"></i>' + h : '';
+  if (h && h !== lastG && V.busy() && !V.byTap() && Date.now() - gAt > 60) V.log.cut.push(['글', lastG, h]); gAt = Date.now(); lastG = h || '';
+  guideEl.innerHTML = h ? '<i class="turn"></i><span class="gt">' + h + '</span><i class="spk"></i>' : '';
   guideEl.classList.remove('bump'); void guideEl.offsetWidth; if (h) guideEl.classList.add('bump');
 }
 export function bump() { guideEl.classList.remove('bump'); void guideEl.offsetWidth; guideEl.classList.add('bump'); }
-export function clearUI() { stage.classList.remove('telling'); ui.innerHTML = ''; dotsEl.innerHTML = ''; guide(''); stopNudge(); }
+export function clearUI() { stage.classList.remove('telling'); ui.innerHTML = ''; dotsEl.innerHTML = ''; guide(''); turn(''); }
 
-// ── 손가락 대신 쓰는 동그라미 · 빛 · 흔들림
-export async function showTap(x, y, t) { const r = mk('div', 'ring', x, y); await J.wait(.75, t); r.remove(); }
-let nudgeT = 0;
-export function stopNudge() { clearInterval(nudgeT); nudgeT = 0; }
-export function nudge(x, y) { stopNudge(); const f = () => { const r = mk('div', 'ring', x, y); setTimeout(() => r.remove(), 760); }; f(); nudgeT = setInterval(f, 1900); }
+// ── 누구 차례인가: 'jo' 조림이 차례(놀 것이 가라앉은 빛) · 'me' 내 차례(제 빛으로 돌아오며 한 번 통통) · '' 없음. 안내 줄 왼쪽의 딱지가 이것을 보인다
+let turnT = 0;
+export function turn(who, soft) {
+  clearTimeout(turnT); if (soft === true) { turnT = setTimeout(() => turn(who, 'bright'), 700 / J.speed); return; }
+  stage.classList.toggle('rest', who === 'jo' && soft !== 'bright');      // 아이가 누른 뒤의 움직임과 기쁨은 밝은 채로, 조림이가 보여 줄 때와 새로 들어올 때만 가라앉은 빛
+  const was = stage.dataset.turn || ''; if (was === who) return; stage.dataset.turn = who;
+  if (who === 'me' && was === 'jo') ui.querySelectorAll('[data-tap]').forEach((e) => { e.classList.add('myturn'); setTimeout(() => e.classList.remove('myturn'), 600); });
+}
+// 겹침 검사(scripts/check_kids_layout.mjs)가 끼우는 자리. 평소에는 아무 일도 하지 않는다
+export const snap = () => { if (window.__snap) window.__snap(); };
+
+// ── 손 그림(누르는 시늉) · 빛 · 흔들림. 누름 하나는 1초보다 길다
+const HAND = '<svg class="hnd" viewBox="0 0 60 76"><path d="M20 40 V11 a6.5 6.5 0 0 1 13 0 V32 l3 .4 a6 6 0 0 1 7 2 a6 6 0 0 1 7 3 a6 6 0 0 1 6 6 V54 q0 18 -18 18 H32 q-9 0 -14 -8 L6 48 q-3 -5 1 -8 q5 -3 9 1z" fill="#fff" stroke="#4a3a2a" stroke-width="3.4" stroke-linejoin="round"/></svg>';
+const ring = (x, y) => mk('div', 'ring', x, y, HAND);
+export async function showTap(x, y, t) { snap(); const r = ring(x, y); try { await J.wait(1.15, t); } finally { r.remove(); } }
+export function stopNudge() { ui.querySelectorAll('.ring').forEach((e) => e.remove()); }
+export function nudge(x, y) { stopNudge(); const r = ring(x, y); setTimeout(() => r.remove(), 1150 / J.speed); }
 export function glow(e, on) { e.classList.toggle('glow', !!on); }
 export function wobble(e) { e.classList.remove('wob'); void e.offsetWidth; e.classList.add('wob'); }
 
 // ── 누르기 기다리기. 확인 도구가 읽을 수 있게 누를 수 있는 것에 data-tap, 맞는 것에 data-want 를 단다(화면에는 보이지 않음)
 export function expect(...els) { for (const e of els.flat()) if (e) e.dataset.want = '1'; }
 function unmark() { ui.querySelectorAll('[data-tap],[data-want]').forEach((e) => { delete e.dataset.tap; delete e.dataset.want; }); }
+const press = (e) => { e.classList.add('press'); setTimeout(() => e.classList.remove('press'), 170); };
+export const autoWant = (list) => { V.tapped(); V.stop(); return list.find((e) => e.dataset.want) || list[0]; };
 export function tapOf(list, t) {
   return new Promise((res) => {
     const hs = []; const off = () => { hs.forEach(([e, h]) => e.removeEventListener('pointerdown', h)); unmark(); };
-    list.forEach((e) => { e.dataset.tap = '1'; const h = (ev) => { ev.stopPropagation(); off(); res(e); }; hs.push([e, h]); e.addEventListener('pointerdown', h); });
-  }).then((e) => { chk(t); return e; });
+    list.forEach((e) => { e.dataset.tap = '1'; const h = (ev) => { ev.stopPropagation(); off(); press(e); V.stop(); res(e); }; hs.push([e, h]); e.addEventListener('pointerdown', h); });
+    turn('me'); if (window.__auto) { snap(); const e = autoWant(list); off(); res(e); }
+  }).then((e) => { chk(t); turn('jo', true); return e; });
 }
-// 한동안(기본 여섯 초) 안 누르면 다시 들려준다
-export function tapIdle(list, t, sec = 6, onIdle) {
-  const id = setInterval(() => { if (t !== J.seq) { clearInterval(id); return; } onIdle && onIdle(); bump(); }, sec * 1000 / J.speed);
-  return tapOf(list, t).finally(() => clearInterval(id));
+// 말이 끝나고 한동안(기본 여섯 초) 가만히 있으면 다시 들려준다. 몸짓(통통)은 처음 한 번만, 그 뒤로는 열다섯 초마다 말만
+export function idler(t, sec, fn) {
+  let q = 0, n = 0, last = performance.now(); const id = setInterval(() => {
+    if (t !== J.seq) return clearInterval(id); const w = performance.now(), d = (w - last) / 1000 * J.speed; last = w; if (V.busy()) { q = 0; return; }
+    q += d; if (q < (n ? 15 : sec)) return; q = 0; n++; if (fn) fn(n === 1); if (n === 1) bump();
+  }, 150); return () => clearInterval(id);
 }
+export function tapIdle(list, t, sec = 6, onIdle) { const off = idler(t, sec, onIdle); return tapOf(list, t).finally(off); }
 // 끌거나 누르기: list 가운데 하나를 누르면 { item }, items 를 spots 위로 끌어다 놓으면 { item, to }. 자리 밖에 놓으면 제자리로 돌아간다
 export function grab(list, items, spots, t, onIdle, sec = 6) {
-  const id = setInterval(() => { if (t !== J.seq) { clearInterval(id); return; } onIdle && onIdle(); bump(); }, sec * 1000 / J.speed);
-  return new Promise((res) => {
+  const offI = idler(t, sec, onIdle);
+  return new Promise((res0) => {
+    const res = (v) => { V.stop(); res0(v); };
     const hs = []; let d = null; const off = () => { hs.forEach(([e, k, h]) => e.removeEventListener(k, h)); unmark(); }; const on = (e, k, h) => { hs.push([e, k, h]); e.addEventListener(k, h); };
     const xy = (ev) => { const b = stage.getBoundingClientRect(); return [(ev.clientX - b.left) / b.width * 1280, (ev.clientY - b.top) / b.height * 720]; };
-    list.forEach((e) => { e.dataset.tap = '1'; on(e, 'pointerdown', (ev) => { ev.stopPropagation(); ev.preventDefault(); if (d) return; const [x, y] = xy(ev); d = { e, x, y, moved: false }; if (!items.includes(e)) { off(); res({ item: e }); } }); });
+    list.forEach((e) => { e.dataset.tap = '1'; on(e, 'pointerdown', (ev) => { ev.stopPropagation(); ev.preventDefault(); if (d) return; press(e); const [x, y] = xy(ev); d = { e, x, y, moved: false }; if (!items.includes(e)) { off(); res({ item: e }); } }); });
     on(window, 'pointermove', (ev) => { if (!d) return; if (t !== J.seq) { off(); return; } const [x, y] = xy(ev); if (!d.moved && Math.hypot(x - d.x, y - d.y) < 14) return; d.moved = true; d.e.classList.add('drag'); d.e.style.left = pc(x); d.e.style.top = (y / 7.2) + '%'; });
     const up = (ev) => { if (!d) return; const { e, moved } = d; d = null; if (!moved) { off(); return res({ item: e }); } e.classList.remove('drag'); const [x, y] = xy(ev), to = spots.find((s) => { const b = s.getBoundingClientRect(), S = stage.getBoundingClientRect(), k = 1280 / S.width; return s !== e && Math.abs(x - s._x) < b.width * k / 2 + 24 && Math.abs(y - s._y) < b.height * k / 2 + 24; }); if (to) { off(); return res({ item: e, to }); } mv(e, e._x, e._y); };
     on(window, 'pointerup', up); on(window, 'pointercancel', (ev) => { if (d) { d.e.classList.remove('drag'); mv(d.e, d.e._x, d.e._y); d = null; } });
-  }).then((r) => { chk(t); return r; }).finally(() => clearInterval(id));
+    turn('me'); if (window.__auto) { snap(); const e = autoWant(list); off(); res({ item: e }); }
+  }).then((r) => { chk(t); turn('jo', true); return r; }).finally(offI);
 }
 export const chk = (t) => { if (t !== J.seq) throw new J.Stop(); };
 
 // ── 목소리
 export const say = (id) => V.say(id);
-// 파일이 없는 말은 읽을 시간(글자 수만큼)을 기다린다 — 소리가 없어도 안내 줄로 따라올 수 있게
-export const readSec = (w) => (V.isMuted() || !V.hasFile(w) ? Math.min(3.4, .55 + V.plain(w).length * .085) : 0);
-export async function talk(id, min, t) { await V.ready; await Promise.all([V.say(id), J.wait(Math.max(min || 0, readSec(id)), t)]); chk(t); }
+// 말이 끝날 때까지(그리고 최소 min 초). 소리가 없는 말이 머무는 시간은 voice.js 의 dwell 이 맡는다
+export async function talk(id, min, t) { await Promise.all([V.say(id), J.wait(min || 0, t)]); chk(t); }
 
 // ── 기록(틀린 횟수는 아이에게도 부모에게도 보이지 않는다). 저장은 store.js 가 맡는다(동의 전에는 창이 열려 있는 동안만)
 export const load = () => Store.get(), save = () => Store.save();
@@ -128,16 +149,16 @@ export async function bread(t) {
 }
 // 놀이 끝: 폴짝 → 「다음 놀이 / 그만할래」. 돌려주는 것 'next' | 'stop'
 export async function end(t, ask) {
-  clearUI(); await J.hopUp(t); if (ask) { guide(ask); say(ask); } else { guide('다음 놀이 할래? 그만할래?'); say('common.more'); }
-  const stop = mk('button', 'endbtn stop', 440, 270, '<span class="ic">' + ICON.home + '</span>그만할래');
-  const next = mk('button', 'endbtn next', 840, 270, '<span class="ic">' + ICON.play + '</span>' + (ask ? '또 할래' : '다음 놀이'));
+  clearUI(); await J.place(640, 660, t); await J.hopUp(t); if (ask) { guide(ask); say(ask); } else { guide('다음 놀이 할래? 그만할래?'); say('common.more'); }
+  const stop = mk('button', 'endbtn stop', 330, 290, '<span class="ic">' + ICON.home + '</span>그만할래');
+  const next = mk('button', 'endbtn next', 950, 290, '<span class="ic">' + ICON.play + '</span>' + (ask ? '또 할래' : '다음 놀이'));
   expect(next);
   const e = await tapOf([next, stop], t); e.classList.add('pressed');
   return e === next ? 'next' : 'stop';
 }
 
 // 새 차례: 앞 차례의 움직임 · 말 · 되풀이 동그라미를 멈춘다
-export function run(fn) { V.stop(); stopNudge(); return J.run(fn); }
+export function run(fn) { V.stop(); if (ui) stopNudge(); return J.run(fn); }
 
 // 확인 도구가 읽는 것
-if (typeof window !== 'undefined') window.__house = { get round() { return { ...H }; }, voice: V.log, load, get seq() { return J.seq; } };
+if (typeof window !== 'undefined') window.__house = { get round() { return { ...H }; }, voice: V.log, load, get seq() { return J.seq; }, get dogBox() { const a = J.point(0, 0), b = J.point(1, 1); return [Math.min(a[0], b[0]), a[1], Math.max(a[0], b[0]), b[1], J.dog.sprite]; } };
