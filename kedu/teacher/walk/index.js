@@ -6,6 +6,7 @@ window.KT2_WALK_INDEX = {
  "g1_math_u3": ["u3_l01","u3_l11","u3_l13"],
  "g1_math_u4": ["u4_l01"],
  "g1_math_u5": ["u5_l08","u5_l10"],
+ "g1_math_u6": ["u6_l01","u6_l02","u6_l03"],
  "g1s2_math_u4": ["u4_l01","u4_l02","u4_l03","u4_l04","u4_l05","u4_l06","u4_l07","u4_l08","u4_l09","u4_l10","u4_l11"]
 };
 window.KT2_WALK_READY = {
