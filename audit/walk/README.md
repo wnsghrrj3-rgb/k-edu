@@ -18,8 +18,12 @@ node audit/walk/walk.mjs kmotion       # 폴더 하나
 node audit/walk/walk.mjs               # config.json 의 roots 전부
 node audit/walk/walk.mjs --offline kmotion   # 바깥을 막고 — 학교망에서도 시작되나
 node audit/walk/walk.mjs --merge /kworld/1920/   # 한 화면만 다시 걷고 지난 기록에 합침
+node audit/walk/walk.mjs 시간 탐험대    # 묶음 이름 — config.json 의 groups (띄어 써도 붙여 써도 됨)
+node audit/walk/walk.mjs "/kworld/1920/?ch=b21"   # 긴 판의 장을 골라 열기
 node audit/walk/report.mjs             # out/report/index.html · out/report.md
 ```
+
+**긴 판(장이 여럿)** — `groups` 에 「주소?ch=… | 보일 이름」으로 장마다 한 줄을 적고, 그 폴더의 `inspect.json` 이 「시작을 눌러 그 장이 열렸는가」를 본다(시간 탐험대 큰 판 넷이 본보기). 묶음 안에 다른 묶음 이름을 적어도 된다. 끝까지 가는지는 걷기가 아니라 그 판의 자동 판 대본이 본다.
 
 ## 새 프로그램에 붙이기
 
@@ -28,7 +32,7 @@ node audit/walk/report.mjs             # out/report/index.html · out/report.md
    ```json
    { "name": "자석 핀볼", "steps": [ {"click": "시작"}, {"wait": 1500}, {"key": "Space"}, {"expect": "남은 시간"} ] }
    ```
-   `click` 은 글자나 선택자(`#id`·`.class`), `expect` 는 화면에 보여야 할 글, `eval` 은 참이어야 할 식.
+   `click` 은 글자나 선택자(`#id`·`.class`), `expect` 는 화면에 보여야 할 글, `eval` 은 참이어야 할 식, `shot` 은 그 자리에서 한 장 더 찍기(`{"shot": "여는글"}`).
    `expect`·`eval` 이 어긋나면 그 화면은 막힘이 된다 — 「끝까지 가지는가」를 이걸로 못박는다.
 
 ## 못 보는 것 (속이지 않기)

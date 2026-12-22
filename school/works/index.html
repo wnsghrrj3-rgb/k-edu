@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<style id="veil">html{visibility:hidden}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>업무 자료</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.pick button{min-height:38px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:14.5px}
+.pick button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.item{padding:16px 0;border-top:1px solid var(--line);max-width:52em}
+.item:first-child{border-top:2px solid var(--ink)}
+.item .h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.item b{font-size:18px}
+.item.todo b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:middle}
+.item small{color:var(--mute);font-size:13.5px}
+.item p{margin:4px 0 0;font-size:14.5px;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
+.item .fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.chk{margin:10px 0 0;padding:10px 14px;background:#fdf3e7;border-radius:10px;font-size:14.5px}
+.chk strong{display:block;font-size:13.5px;color:#8a4b08;margin-bottom:2px}
+.chk ul{margin:0;padding-left:1.2em}
+.none{padding:14px 0;color:var(--mute)}
+form.new{display:grid;gap:14px;max-width:46em}
+.files{list-style:none;margin:8px 0 0;padding:0}
+.files li{display:flex;gap:10px;align-items:center;min-height:36px;font-size:14.5px;border-top:1px solid var(--line)}
+.files li span{flex:1;overflow-wrap:anywhere}
+.agree{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:14px;background:var(--wash);border-radius:10px;font-size:14.5px;color:var(--ink)}
+.agree input{width:22px;height:22px;margin-top:2px}
+.guess{font-size:14px;color:var(--mute)}
+.box{max-width:52em;padding:18px 0;border-top:1px solid var(--line)}
+.box:first-of-type{border-top:2px solid var(--ink)}
+.box h3{margin:0 0 6px;border:0;padding:0;font-size:20px}
+.box p{margin:0 0 12px;color:var(--mute);font-size:14.5px}
+.box .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fff}
+.warn{padding:12px 14px;border-radius:10px;background:#fdecea;color:#8c2415;font-size:14.5px;max-width:52em;margin:0 0 16px}
+progress{width:100%;max-width:26em;height:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><h1>업무 자료</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <nav class="tabs" id="tabs">
+    <button data-v="new" aria-pressed="true">올해본</button>
+    <button data-v="orig" aria-pressed="false">지난해 원본</button>
+    <button data-v="add" aria-pressed="false">원본 올리기</button>
+    <button data-v="pack" aria-pressed="false" id="packTab" hidden>묶음</button>
+  </nav>
+</div></header>
+<main class="wrap page">
+  <div class="msg bad" id="err"></div><div class="msg" id="note"></div>
+
+  <section id="v-new">
+    <p class="lead">지난해 자료를 올해 날짜에 맞게 고친 것입니다. 「확인할 곳」을 직접 보고, 맞으면 「확인했습니다」를 눌러 주세요. 내려받아 고쳐 썼다면 「고쳐 쓴 최종본 올리기」로 바꿔 두세요. 다음 해에는 그 파일을 바탕으로 만들어집니다.</p>
+    <div class="pick" id="pickNew"></div>
+    <div id="listNew"></div>
+    <input type="file" id="finalFile" multiple hidden>
+  </section>
+
+  <section id="v-orig" hidden>
+    <p class="lead">선생님들이 올린 지난해 자료입니다. 내가 올린 것과 우리 부서 것만 보입니다.</p>
+    <div class="pick" id="pickOrig"></div>
+    <div id="listOrig"></div>
+  </section>
+
+  <section id="v-add" hidden>
+    <p class="lead">지난해에 쓴 계획서, 기안문, 가정통신문을 올려 주세요. 올해 날짜에 맞게 고친 올해본이 만들어져 「올해본」에 올라옵니다. 한글 파일은 hwpx로 저장해 올리면 원본 모양 그대로 고칠 수 있습니다.</p>
+    <form class="new" id="f">
+      <label class="field">제목<input id="title" maxlength="120" required placeholder="예: 과학의 날 운영 계획"></label>
+      <div class="grid">
+        <label class="field">부서<select id="dept"></select></label>
+        <label class="field">이 자료를 쓴 학년도<input id="year" type="number" min="2000" max="2100" required></label>
+      </div>
+      <div class="guess" id="guess" hidden></div>
+      <label class="field">메모<textarea id="memo" maxlength="4000" rows="3" placeholder="올해 달라지는 점, 해마다 하는 때 같은 것을 적어 두면 올해본에 반영합니다"></textarea></label>
+      <div class="field">파일
+        <input id="file" type="file" multiple>
+        <span class="hint">한 파일에 20MB까지, 한 번에 스무 개까지 올릴 수 있습니다.</span>
+        <ul class="files" id="files"></ul>
+      </div>
+      <label class="agree"><input type="checkbox" id="agree"><span>묶음 담당 선생님이 올해본을 만들기 위해 이 파일을 내려받아 읽고, AI 도구에 넣어 고칩니다. 학생 이름이나 연락처가 들어 있으면 지우고 올려 주세요.</span></label>
+      <button class="btn pri" id="go" style="justify-self:start">올리기</button>
+    </form>
+  </section>
+
+  <section id="v-pack" hidden>
+    <div id="claimBox" hidden>
+      <p class="lead">묶음 담당은 학교에서 한 사람입니다. 모든 부서의 원본을 한꺼번에 내려받고, 올해본을 한꺼번에 들이는 사람입니다. 한 번 맡으면 다른 관리자는 이 화면을 쓸 수 없고, 맡은 사람만 다른 선생님에게 넘길 수 있습니다.</p>
+      <button class="btn pri" id="claim">묶음 담당 맡기</button>
+    </div>
+    <div id="packBox" hidden>
+      <p class="warn">이 화면은 묶음 담당에게만 보입니다. 내려받은 묶음에는 모든 부서의 자료가 들어 있으니, 사이트 폴더(k-edu) 안에 두지 말고 다른 폴더에 보관해 주세요.</p>
+      <div class="box">
+        <h3>전체 묶음 내려받기</h3>
+        <p>자료마다 가장 새것 하나씩(확인이 끝난 올해본이 있으면 그것, 없으면 선생님이 올린 원본)과 목록을 zip 하나로 받습니다. 묶음 안의 「읽어보기.txt」에 올해본 묶음을 어떻게 만들어 돌려주면 되는지 적혀 있습니다.</p>
+        <div class="row"><select id="exDept" aria-label="부서"></select><button class="btn pri" id="exGo">묶음 내려받기</button></div>
+        <progress id="exBar" max="1" value="0" hidden></progress><div class="hint" id="exSay"></div>
+      </div>
+      <div class="box">
+        <h3>올해본 한꺼번에 들이기</h3>
+        <p>올해본 묶음(zip)을 고르면 무엇이 들어오는지 먼저 보여 줍니다. 「들이기」를 눌러야 올라가고, 맡은 선생님의 처음 화면에 「확인해 주세요」로 뜹니다.</p>
+        <div class="row"><input id="imFile" type="file" accept=".zip,application/zip"></div>
+        <div id="imView"></div>
+        <progress id="imBar" max="1" value="0" hidden></progress><div class="hint" id="imSay"></div>
+      </div>
+      <div class="box">
+        <h3>묶음 담당 넘기기</h3>
+        <p>넘기면 나는 바로 이 화면을 쓸 수 없게 됩니다.</p>
+        <div class="row"><select id="giveTo" aria-label="넘겨받을 선생님"></select><button class="btn" id="give">넘기기</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/depts.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BUCKET='schoolwork',Q=new URLSearchParams(location.search);
+let db,ME=null,W=[],P=null,files=[],busy=false,fDept=Q.get('dept')||'',IM=null;
+const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t};
+async function rpc(fn,a){const {data,error}=await db.rpc(fn,a||{});if(error)throw new Error(/not allowed/.test(error.message)?'이 일을 할 권한이 없습니다.':/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 업무 자료 표가 아직 없습니다. sql/setup_school_works.sql 을 먼저 실행해야 합니다.':error.message);return data}
+const dname=k=>(SCHOOL_DEPTS.find(d=>d.key===k)||{}).name||k;
+const when=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
+const size=n=>!n?'':n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:r&3|8).toString(16)});
+const extOf=n=>{const m=String(n).match(/\.([A-Za-z0-9]{1,8})$/);return m?'.'+m[1].toLowerCase():''};
+const schoolYear=()=>{const d=new Date();return d.getMonth()>=2?d.getFullYear():d.getFullYear()-1};
+const VIEWS=['new','orig','add','pack'];
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+function show(v){if(v==='pack'&&$('packTab').hidden)v='new';say('');for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===v);for(const s of VIEWS)$('v-'+s).hidden=s!==v;if(v==='new'||v==='orig')draw()}
+
+// ── 목록 ──
+async function load(){try{W=await rpc('sch_work_list')}catch(e){say(e.message,true);W=[]}}
+function pickHtml(list){const keys=[...new Set(list.map(w=>w.dept))];if(keys.length<2)return '';
+  return `<button data-d="" aria-pressed="${!fDept||!keys.includes(fDept)}">모든 부서</button>`+SCHOOL_DEPTS.filter(d=>keys.includes(d.key)).map(d=>`<button data-d="${d.key}" aria-pressed="${fDept===d.key}">${esc(d.name)}</button>`).join('')}
+const fileBtns=w=>w.files.map((f,i)=>`<button class="btn sm" data-open="${w.id}" data-i="${i}">받기: ${esc(f.name)}${f.size?' ('+size(f.size)+')':''}</button>`).join('');
+const canDone=w=>ME&&(w.owner===ME.me||ME.keeper||(ME.dept_head&&ME.dept===w.dept));
+function draw(){
+  const news=W.filter(w=>w.kind==='new'),origs=W.filter(w=>w.kind==='orig'),byId=Object.fromEntries(W.map(w=>[w.id,w]));
+  const f=l=>fDept&&l.some(w=>w.dept===fDept)?l.filter(w=>w.dept===fDept):l;
+  $('pickNew').innerHTML=pickHtml(news);$('pickOrig').innerHTML=pickHtml(origs);
+  $('listNew').innerHTML=f(news).sort((a,b)=>(a.status==='done')-(b.status==='done')).map(w=>{const o=w.orig_id&&byId[w.orig_id],todo=w.status==='check';
+    return `<div class="item${todo?' todo':''}"><div class="h"><b>${esc(w.title)}</b><small>${esc(dname(w.dept))} · ${w.year}학년도</small></div>
+      <p>${w.event?'행사: '+esc(w.event)+' · ':''}맡은 사람 ${esc(w.owner_name||'없음')}${todo?'':` · ${esc(w.done_name||'')} 선생님이 ${when(w.done_at)} 확인`}${w.final?' · 최종본':''}</p>${w.note?`<p>${esc(w.note)}</p>`:''}
+      ${w.checks.length?`<div class="chk"><strong>확인할 곳</strong><ul>${w.checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}
+      <div class="fl">${fileBtns(w)}${o&&o.files.length?`<button class="link" data-open="${o.id}" data-i="0">지난해 원본 받기</button>`:''}
+      ${canDone(w)?(todo?`<button class="btn sm pri" data-done="${w.id}">확인했습니다</button>`:`<button class="link" data-undo="${w.id}">확인 되돌리기</button>`)+`<button class="link" data-final="${w.id}">${w.final?'최종본 다시 올리기':'고쳐 쓴 최종본 올리기'}</button>`:''}
+      ${ME.keeper?`<button class="link" data-del="${w.id}">지우기</button>`:''}</div></div>`}).join('')||'<p class="none">아직 올라온 올해본이 없습니다. 「원본 올리기」로 지난해 자료를 올리면 여기에 올해본이 올라옵니다.</p>';
+  $('listOrig').innerHTML=f(origs).map(w=>`<div class="item"><div class="h"><b>${esc(w.title)}</b><small>${esc(dname(w.dept))} · ${w.year}학년도</small></div>
+      <p>${esc(w.by_name||'')} 선생님이 ${when(w.created_at)} 올림${news.some(n=>n.orig_id===w.id)?' · 올해본 있음':''}</p>${w.note?`<p>${esc(w.note)}</p>`:''}
+      <div class="fl">${fileBtns(w)}${w.by===ME.me||ME.keeper?`<button class="link" data-del="${w.id}">지우기</button>`:''}</div></div>`).join('')||'<p class="none">아직 올린 원본이 없습니다.</p>'}
+for(const id of ['pickNew','pickOrig'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fDept=b.dataset.d;draw()});
+document.querySelector('main').addEventListener('click',async e=>{const b=e.target.closest('[data-open],[data-done],[data-undo],[data-del],[data-final]');if(!b)return;
+  if(b.dataset.final){finalId=b.dataset.final;$('finalFile').click();return}
+  try{
+    if(b.dataset.open){const w=W.find(x=>x.id===b.dataset.open),f=w&&w.files[+b.dataset.i];if(!f)return;
+      const {data,error}=await db.storage.from(BUCKET).createSignedUrl(f.path,300,{download:f.name});if(error){say('파일을 열 수 없습니다. '+(error.message||''),true);return}window.open(data.signedUrl,'_blank','noopener');return}
+    if(b.dataset.done||b.dataset.undo){const r=await rpc('sch_work_done',{p_id:b.dataset.done||b.dataset.undo,p_on:!!b.dataset.done});if(!r.ok)throw new Error('맡은 사람이나 그 부서 부장만 할 수 있습니다.');await load();draw();return}
+    if(b.dataset.del){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 지워집니다';return}
+      const r=await rpc('sch_work_delete',{p_id:b.dataset.del});if(!r.ok)throw new Error('올린 사람이나 묶음 담당만 지울 수 있습니다.');
+      if(r.paths.length)try{await db.storage.from(BUCKET).remove(r.paths)}catch(_){}
+      await load();draw()}
+  }catch(x){say(x.message,true)}});
+
+// 올해본을 실제로 쓴 최종본으로 바꾸기 (다음 해에는 이것이 원본 노릇을 한다)
+let finalId=null;
+$('finalFile').onchange=async()=>{const fs=[...$('finalFile').files],id=finalId;$('finalFile').value='';if(!fs.length||!id||busy)return;say('');
+  if(fs.length>20||fs.some(f=>f.size>20971520)){say('한 파일에 20MB까지, 스무 개까지 올릴 수 있습니다.',true);return}
+  busy=true;const up=[],out=[];
+  try{for(const f of fs){say(`올리는 중 (${out.length+1}/${fs.length})`);const path=`${ME.school_id}/${id}/${uuid()}${extOf(f.name)}`;try{await put(path,f)}catch(x){throw new Error(`「${f.name}」을 올리지 못했습니다. ${x.message}`)}up.push(path);out.push({name:f.name,path,size:f.size})}
+    const r=await rpc('sch_work_final',{p_id:id,p_files:out});if(!r.ok)throw new Error(r.reason==='not_yours'?'맡은 사람이나 그 부서 부장만 할 수 있습니다.':'파일을 다시 확인해 주세요.');
+    if(r.paths.length)try{await db.storage.from(BUCKET).remove(r.paths)}catch(_){}
+    await load();draw();say('최종본으로 바꿨습니다. 다음 해에는 이 파일을 바탕으로 올해본이 만들어집니다.');
+  }catch(x){if(up.length)try{await db.storage.from(BUCKET).remove(up)}catch(_){}say(x.message,true)}
+  busy=false};
+
+// ── 원본 올리기 ──
+const WORDS={after:['방과후','돌봄'],anjeon:['안전','생활','학교폭력','대피','보건'],jeongbo:['정보','컴퓨터','기기','태블릿','소프트웨어'],gwahak:['과학','발명','영재','탐구'],jinro:['진로','교과','독서','영어'],yeongu:['연구','학습','평가','수업','수학박사','연수'],gyomu:['교무','학사','입학','졸업','시상','일지','행사']};
+function guess(){const t=$('title').value,g=$('guess');let hit='';for(const k in WORDS)if(WORDS[k].some(w=>t.includes(w))){hit=k;break}
+  if(hit&&hit!==$('dept').value){g.hidden=false;g.innerHTML=`제목으로 보면 ${esc(dname(hit))} 업무 같습니다. <button type="button" class="link" data-to="${hit}">${esc(dname(hit))}로 바꾸기</button>`}else g.hidden=true}
+$('title').addEventListener('input',guess);$('dept').addEventListener('change',guess);
+$('guess').addEventListener('click',e=>{const b=e.target.closest('[data-to]');if(b){$('dept').value=b.dataset.to;guess()}});
+function drawFiles(){$('files').innerHTML=files.map((f,i)=>`<li><span>${esc(f.name)} (${size(f.size)})</span><button type="button" class="link" data-rm="${i}">빼기</button></li>`).join('')}
+$('file').onchange=()=>{for(const f of $('file').files){if(f.size>20971520){say(`「${f.name}」은 20MB가 넘어 올릴 수 없습니다.`,true);continue}if(files.length>=20){say('한 번에 스무 개까지만 올릴 수 있습니다.',true);break}files.push({name:f.name,size:f.size,blob:f})}$('file').value='';drawFiles()};
+$('files').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){files.splice(+b.dataset.rm,1);drawFiles()}});
+async function put(path,blob){const r=await db.storage.from(BUCKET).upload(path,blob,{contentType:'application/octet-stream',upsert:false});if(r.error)throw new Error(r.error.message||'올리지 못했습니다')}
+$('f').onsubmit=async e=>{e.preventDefault();if(busy)return;say('');
+  if(!$('title').value.trim()){say('제목을 적어 주세요.',true);return}
+  if(!files.length&&!$('memo').value.trim()){say('파일을 고르거나 메모를 적어 주세요.',true);return}
+  if(!$('agree').checked){say('아래 안내를 읽고 표시해 주세요.',true);return}
+  busy=true;$('go').disabled=true;const id=uuid(),up=[],out=[];
+  try{
+    for(const f of files){$('go').textContent=`올리는 중 (${out.length+1}/${files.length})`;const path=`${ME.school_id}/${id}/${uuid()}${extOf(f.name)}`;
+      try{await put(path,f.blob)}catch(x){throw new Error(`「${f.name}」을 올리지 못했습니다. ${x.message}`)}
+      up.push(path);out.push({name:f.name,path,size:f.size})}
+    const r=await rpc('sch_work_add',{p_id:id,p_title:$('title').value.trim(),p_dept:$('dept').value,p_year:+$('year').value,p_note:$('memo').value,p_files:out,p_agree:true});
+    if(!r.ok)throw new Error({title:'제목을 적어 주세요.',year:'학년도를 다시 확인해 주세요.',files:'파일을 다시 확인해 주세요.',empty:'파일을 고르거나 메모를 적어 주세요.',agree:'안내에 표시해 주세요.',dept:'부서를 골라 주세요.'}[r.reason]||'올리지 못했습니다.');
+    files=[];const d=$('dept').value,y=$('year').value;$('f').reset();$('dept').value=d;$('year').value=y;drawFiles();await load();fDept=d;show('orig');say('올렸습니다. 올해본이 만들어지면 「올해본」에 올라옵니다.');
+  }catch(x){if(up.length)try{await db.storage.from(BUCKET).remove(up)}catch(_){}say(x.message,true)}
+  busy=false;$('go').disabled=false;$('go').textContent='올리기'};
+
+// ── 묶음 (묶음 담당만) ──
+const safe=s=>String(s).replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim()||'이름없음';
+const README=`금성프로젝트 — 업무 원본 묶음
+
+이 묶음에는 업무 자료가 자료마다 가장 새것 하나씩 들어 있습니다.
+(선생님이 올린 원본, 또는 지난해에 확인이 끝난 올해본. 「최종본」은 선생님이 실제로 쓴 파일, 「확인만 함」은 자동으로 고친 파일 그대로입니다.)
+  목록.json        자료마다 id, kind, 제목, 부서, 학년도, 메모, 올린 사람, 파일 위치
+  원본/<부서>/<id 앞 8자>/<파일>
+
+올해본 묶음은 아래 모양의 zip 으로 만들어 「올해본 한꺼번에 들이기」에 올립니다.
+  올해본.json
+  (올해본 파일들 — 위치는 올해본.json 의 file 에 적은 그대로)
+
+올해본.json
+{
+  "format": "geumseong-works-new/1",
+  "year": 2027,
+  "works": [
+    {
+      "orig_id": "목록.json 에 있는 자료 id (원본 없이 새로 만든 것이면 null)",
+      "title": "올해본 제목",
+      "dept": "부서 열쇠 (orig_id 가 있으면 생략 가능: gyomu, after, jinro, yeongu, anjeon, jeongbo, gwahak)",
+      "event": "달 학사력 행사 이름 (없으면 빈칸)",
+      "note": "무엇을 어떻게 바꿨는지 한두 줄",
+      "checks": ["사람이 직접 확인할 곳 1", "확인할 곳 2"],
+      "owner": "맡을 선생님 id (생략하면 원본을 올린 선생님)",
+      "files": [{"name": "받을 때 보일 파일 이름.hwpx", "file": "올해본/부서/파일.hwpx"}]
+    }
+  ]
+}
+
+규칙
+  · 날짜·요일·학년도·횟수처럼 규칙으로 바뀌는 것만 고치고, 이름·예산·인원·장소처럼 알 수 없는 것은 고치지 말고 checks 에 적습니다.
+  · 같은 원본의 같은 학년도 올해본을 다시 들이면, 아직 확인 전인 것은 새것으로 바뀌고 확인이 끝난 것은 건너뜁니다.
+  · 한 파일 20MB, 한 자료에 파일 20개까지.
+  · 이 묶음과 올해본 묶음은 사이트 폴더(k-edu) 안에 두지 않습니다.
+`;
+const bar=(id,v)=>{const b=$(id);b.hidden=v===null;if(v!==null)b.value=v};
+$('exGo').onclick=async()=>{if(busy)return;busy=true;$('exGo').disabled=true;say('');$('exSay').textContent='목록을 불러오는 중입니다.';
+  try{const X=await rpc('sch_work_export',{p_dept:$('exDept').value||null});
+    if(!X.works.length){$('exSay').textContent='아직 올라온 자료가 없습니다.';busy=false;$('exGo').disabled=false;return}
+    const zip=new JSZip(),total=X.works.reduce((n,w)=>n+w.files.length,0),miss=[];let done=0;
+    const list={format:'geumseong-works/1',school:X.school||'',exported_at:new Date().toISOString(),depts:SCHOOL_DEPTS.map(d=>({key:d.key,name:d.name})),teachers:X.teachers,works:[]};
+    for(const w of X.works){const dir=`원본/${safe(dname(w.dept))}/${w.id.slice(0,8)}`,used={},fl=[];
+      for(const f of w.files){let n=safe(f.name);if(used[n]){const x=extOf(n);n=n.slice(0,n.length-x.length)+'_'+(++used[n])+x}else used[n]=1;
+        bar('exBar',total?done/total:1);$('exSay').textContent=`받는 중 ${done+1}/${total}: ${f.name}`;
+        const r=await db.storage.from(BUCKET).download(f.path);done++;
+        if(r.error||!r.data){miss.push(`${w.title} / ${f.name}`);continue}
+        zip.file(`${dir}/${n}`,r.data);fl.push({name:f.name,file:`${dir}/${n}`,size:f.size})}
+      list.works.push({id:w.id,kind:w.kind==='new'?(w.final?'지난 올해본(최종본)':'지난 올해본(확인만 함)'):'원본',title:w.title,dept:w.dept,dept_name:dname(w.dept),year:w.year,note:w.note,uploader_id:w.by,uploader:w.by_name,created_at:w.created_at,files:fl})}
+    zip.file('목록.json',JSON.stringify(list,null,1));zip.file('읽어보기.txt',README);
+    $('exSay').textContent='묶는 중입니다.';const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+    const d=new Date(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`업무원본_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    bar('exBar',1);$('exSay').textContent=`자료 ${list.works.length}건, 파일 ${total-miss.length}개를 묶어 내려받았습니다.`+(miss.length?` 받지 못한 파일 ${miss.length}개: ${miss.join(', ')}`:'');
+  }catch(x){$('exSay').textContent='';bar('exBar',null);say(x.message,true)}
+  busy=false;$('exGo').disabled=false};
+
+$('imFile').onchange=async()=>{IM=null;$('imView').innerHTML='';$('imSay').textContent='';bar('imBar',null);say('');const file=$('imFile').files[0];if(!file)return;
+  try{const zip=await JSZip.loadAsync(file),jf=Object.values(zip.files).find(f=>!f.dir&&/(^|\/)올해본\.json$/.test(f.name));
+    if(!jf)throw new Error('묶음 안에 「올해본.json」이 없습니다. 원본 묶음이 아니라 올해본 묶음을 골라 주세요.');
+    let J;try{J=JSON.parse((await jf.async('string')).replace(/^\uFEFF/,''))}catch(x){throw new Error('「올해본.json」을 읽을 수 없습니다. 모양이 맞는지 확인해 주세요.')}
+    if(!J||!Array.isArray(J.works)||!J.works.length)throw new Error('「올해본.json」에 works 가 비어 있습니다.');
+    const base=jf.name.replace(/올해본\.json$/,''),origs=Object.fromEntries(W.filter(w=>w.kind==='orig'||w.status==='done').map(w=>[w.id,w])),names=Object.fromEntries((P?P.teachers:[]).map(t=>[t.id,t.name]));
+    const items=J.works.map(w=>{const o=w.orig_id&&origs[w.orig_id],bad=[],fl=[];
+      const year=+(w.year||J.year)||0,dept=w.dept||(o&&o.dept)||'';
+      if(!String(w.title||'').trim())bad.push('제목 없음');if(!year)bad.push('학년도 없음');if(!SCHOOL_DEPTS.some(d=>d.key===dept))bad.push('부서를 알 수 없음');
+      if(w.orig_id&&!o)bad.push('원본을 찾을 수 없음');
+      for(const f of (Array.isArray(w.files)?w.files:[])){const z=zip.file(base+f.file)||zip.file(f.file);if(!z){bad.push(`파일 없음: ${f.file}`);continue}fl.push({name:f.name||String(f.file).split('/').pop(),z})}
+      if(fl.length>20)bad.push('파일이 20개를 넘음');
+      return {src:w,orig:o,year,dept,bad,fl,checks:Array.isArray(w.checks)?w.checks.map(String).filter(c=>c.trim()):[],owner:w.owner&&names[w.owner]?w.owner:null}});
+    IM={items};const good=items.filter(i=>!i.bad.length);
+    $('imView').innerHTML=`<div class="scroll" style="margin-top:12px"><table class="t"><tr><th>제목</th><th>부서</th><th>맡을 사람</th><th>파일</th><th>확인할 곳</th><th></th></tr>${items.map(i=>`<tr><td>${esc(i.src.title||'')}${i.src.event?`<br><small style="color:var(--mute)">행사: ${esc(i.src.event)}</small>`:''}</td><td>${esc(dname(i.dept))}</td><td>${esc(i.owner?names[i.owner]:i.orig?(i.orig.owner_name||i.orig.by_name):'묶음 담당')}</td><td>${i.fl.length}</td><td>${i.checks.length}</td><td>${i.bad.length?`<span class="s wt">못 들임: ${esc(i.bad.join(', '))}</span>`:'<span class="s ok">들일 수 있음</span>'}</td></tr>`).join('')}</table></div>
+      <p style="margin-top:12px"><button class="btn pri" id="imGo" ${good.length?'':'disabled'}>${good.length}건 들이기</button></p>`;
+  }catch(x){say(x.message,true)}};
+$('imView').addEventListener('click',async e=>{if(!e.target.closest('#imGo')||busy||!IM)return;busy=true;const btn=$('imGo');btn.disabled=true;say('');
+  const good=IM.items.filter(i=>!i.bad.length),total=good.reduce((n,i)=>n+i.fl.length,0),up=[],out=[];let done=0;
+  try{
+    for(const i of good){const id=uuid(),fl=[];
+      for(const f of i.fl){bar('imBar',total?done/total:1);$('imSay').textContent=`올리는 중 ${done+1}/${total}: ${f.name}`;
+        const blob=await f.z.async('blob');if(blob.size>20971520)throw new Error(`「${f.name}」은 20MB가 넘어 올릴 수 없습니다.`);
+        const path=`${ME.school_id}/${id}/${uuid()}${extOf(f.name)}`;try{await put(path,blob)}catch(x){throw new Error(`「${f.name}」을 올리지 못했습니다. ${x.message}`)}
+        up.push(path);fl.push({name:f.name,path,size:blob.size});done++}
+      out.push({id,orig_id:i.orig?i.orig.id:null,title:String(i.src.title).trim(),dept:i.dept,year:i.year,event:i.src.event||'',note:i.src.note||'',checks:i.checks,owner:i.owner,files:fl})}
+    const r=await rpc('sch_work_import',{p_items:out});if(!r.ok)throw new Error('들이지 못했습니다. 묶음을 다시 확인해 주세요.');
+    if(r.remove.length)try{await db.storage.from(BUCKET).remove(r.remove)}catch(_){}
+    bar('imBar',1);$('imSay').textContent='';IM=null;$('imFile').value='';$('imView').innerHTML='';await load();
+    say(`${r.added}건을 들였습니다. 맡은 선생님의 처음 화면에 「확인해 주세요」로 뜹니다.`+(r.skipped.length?`\n이미 확인이 끝나 건너뛴 것: ${r.skipped.join(', ')}`:'')+(r.bad.length?`\n들이지 못한 것: ${r.bad.join(', ')}`:''));
+  }catch(x){if(up.length)try{await db.storage.from(BUCKET).remove(up)}catch(_){}bar('imBar',null);$('imSay').textContent='';say(x.message,true);btn.disabled=false}
+  busy=false});
+
+$('claim').onclick=async()=>{try{const r=await rpc('sch_work_keeper_claim');if(!r.ok)throw new Error(r.reason==='taken'?'이미 다른 선생님이 묶음 담당을 맡았습니다.':'학교 관리자만 맡을 수 있습니다.');await start();show('pack');say('묶음 담당을 맡았습니다.')}catch(x){say(x.message,true)}};
+$('give').onclick=async()=>{const b=$('give'),to=$('giveTo').value;if(!to)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 넘어갑니다';return}
+  try{const r=await rpc('sch_work_keeper_give',{p_teacher:to});if(!r.ok)throw new Error('넘기지 못했습니다.');location.href='/school/works/'}catch(x){say(x.message,true)}};
+
+async function start(){
+  ME=await rpc('sch_work_me');try{P=await rpc('sch_people_get')}catch(e){P=null}
+  $('dept').innerHTML=SCHOOL_DEPTS.map(d=>`<option value="${d.key}">${esc(d.name)}</option>`).join('');
+  $('dept').value=SCHOOL_DEPTS.some(d=>d.key===Q.get('dept'))?Q.get('dept'):ME.dept||SCHOOL_DEPTS[0].key;if(!$('year').value)$('year').value=schoolYear();
+  $('packTab').hidden=!(ME.keeper||ME.can_claim);$('claimBox').hidden=!ME.can_claim;$('packBox').hidden=!ME.keeper;
+  if(ME.keeper){$('exDept').innerHTML='<option value="">모든 부서</option>'+SCHOOL_DEPTS.map(d=>`<option value="${d.key}">${esc(d.name)}</option>`).join('');
+    $('giveTo').innerHTML='<option value="">선생님 고르기</option>'+(P?P.teachers.filter(t=>t.id!==ME.me).map(t=>`<option value="${t.id}">${esc(t.name||'이름 없음')}</option>`).join(''):'')}
+  await load()}
+schoolReady.then(async s=>{if(!s)return;db=getKeduDb();
+  try{await start()}catch(e){say(e.message,true);return}
+  const v=Q.get('v');show(VIEWS.includes(v)?v:'new')});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+<script src="/school/vendor/jszip.min.js" defer></script>
+</body>
+</html>
