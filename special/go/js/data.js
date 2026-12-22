@@ -134,5 +134,5 @@ export const TIPS = [
   ['카드를 쓰면 말을 안 하게 될까 걱정돼요', '그렇지 않다는 것이 여러 연구에서 확인됐어요.'],
 ];
 
-// 화면의 그림 열쇠 모두(그림 지시문의 스물다섯 장 가운데 기준 그림을 뺀 스물넷). cards/have.json 에 있는 열쇠만 그림으로 보인다
-export const ART_KEYS = [...CARDS.map((c) => c.key), 'body', ...SAFE.map((s) => s.key)];
+// 화면의 그림 열쇠 모두(그림 지시문의 스물여섯 장 가운데 기준 그림을 뺀 스물다섯). cards/have.json 에 있는 열쇠만 그림으로 보인다
+export const ART_KEYS = [...CARDS.map((c) => c.key), 'body', ...SAFE.map((s) => s.key), 'ask_adult'];

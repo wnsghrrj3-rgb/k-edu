@@ -27,8 +27,9 @@ for (const size of Object.keys(SIZES)) {
   // 같은 단계에서 다른 화면을 다녀와도 자리가 같다
   await page.click('#bar [data-go="more"]'); await page.click('#bar [data-go="talk"]'); await page.waitForTimeout(150);
   say(JSON.stringify(await rects(page)) === JSON.stringify(r3), `[${size}] 다른 화면을 다녀와도 스무 장의 자리가 그대로`);
-  const txt = await page.evaluate(() => [...document.querySelectorAll('.board .card')].every((c) => c.classList.contains('text') && c.querySelector('.w').scrollWidth <= c.clientWidth + 1 && c.querySelector('.w').getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom));
-  say(txt, `[${size}] 그림 없이 글자 카드로 스무 장이 다 보인다(글자가 카드 밖으로 안 나감)`);
+  // 한 벌 규칙 뒤: 카드는 그림 카드이거나 글자 카드다. 어느 쪽이든 낱말이 카드 밖으로 나가지 않고, 그림 카드의 그림은 받아져 있다
+  const txt = await page.evaluate(() => [...document.querySelectorAll('.board .card')].every((c) => (c.classList.contains('text') || (c.classList.contains('art') && c.querySelector('img.pic')?.naturalWidth > 0)) && c.querySelector('.w').scrollWidth <= c.clientWidth + 1 && c.querySelector('.w').getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom + 0.5));
+  say(txt, `[${size}] 스무 장이 다 보인다(그림 카드든 글자 카드든 낱말이 카드 밖으로 안 나감)`);
   // 단계 1 + 두 장 바꾸기
   await holdOpen(page); await page.click('[data-stage="1"]'); await page.click('[data-slot="0"]'); await page.click('#sheet .card[data-key="more"]'); await page.click('[data-slot="1"]'); await page.click('#sheet .card[data-key="stop"]');
   if (size === 'phone') await shot(page, 'g1_set_s1');

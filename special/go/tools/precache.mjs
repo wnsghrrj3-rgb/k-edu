@@ -10,7 +10,7 @@ const rel = (f) => path.relative(GO, f).split(path.sep).join('/');
 const pick = [];
 for (const f of await walk(GO)) {
   const r = rel(f);
-  if (/^(tools|cards\/raw|voice\/tools)\//.test(r) || /^(sw\.js|package\.json)$/.test(r) || /\.md$/.test(r) || r === 'voice/lines.json' || r === 'voice/voices.json' || r === 'cards/check.html') continue;
+  if (/^(tools|cards\/raw|voice\/tools)\//.test(r) || /^(sw\.js|package\.json)$/.test(r) || /\.md$/.test(r) || r === 'voice/lines.json' || r === 'voice/voices.json' || r === 'cards/check.html' || /^cards\/made\/_/.test(r)) continue;
   pick.push(r === 'index.html' ? './' : r);
 }
 // 지금-다음이 빌려 쓰는 카드 그림(special/cards/img)
