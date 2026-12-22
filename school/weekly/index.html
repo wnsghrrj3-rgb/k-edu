@@ -34,6 +34,7 @@ table.wk td.emb{padding:0}
 <main class="wrap page">
   <div class="msg bad noprint" id="err"></div>
   <p class="lead noprint" id="lead"></p>
+  <div id="sign" class="noprint"></div>
   <div class="tools noprint">
     <button class="btn pri" id="print">이 반 인쇄</button>
     <button class="btn" id="printAll">이 학년 네 반 모두 인쇄</button>
@@ -43,11 +44,15 @@ table.wk td.emb{padding:0}
   <div id="paperWrap"><div id="paper"></div></div>
 </main>
 <script>window.SCHOOL_OPEN=true</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/demo.js"></script>
+<script src="/school/sign.js"></script>
 <script src="/school/gate.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DAY='일월화수목금토';let IDX=null,BASE=null,cache={};
+const DAY='일월화수목금토';let IDX=null,BASE=null,cache={},OV=null,RO=false,SIGN=null;
 const wkKey=()=>$('sem').value+'-'+$('week').value;
 const baseMon=()=>{const m=IDX.weeks[wkKey()].mon;if(!m)return null;const mo=+m.slice(0,2);return new Date((IDX.year+(mo<3?1:0))+'-'+m+'T00:00')};
 const delta=()=>{const b=baseMon(),t=new Date($('mon').value+'T00:00');return b&&!isNaN(t)?Math.round((t-b)/864e5):0};
@@ -67,7 +72,8 @@ async function base(){const g=$('grade').value,k=`${IDX.year}-${wkKey()}-g${g}`;
   if(!cache[k]){try{cache[k]=await (await fetch('data/'+k+'.json')).json()}catch(e){cache[k]=null}}return cache[k]}
 const EMB=`<svg viewBox="0 0 100 66" preserveAspectRatio="none" aria-label="金城實力"><rect width="100" height="66" fill="#3f73b7"/><path d="M50 4 L57 26 L96 33 L57 40 L50 62 L43 40 L4 33 L43 26Z" fill="#1d2b5c"/><path d="M50 4 L50 62 M4 33 L96 33" stroke="#fff" stroke-width="1.2"/><g font-family="serif" font-weight="800" font-size="13" text-anchor="middle"><rect x="5" y="4" width="20" height="18" fill="#fff"/><text x="15" y="18">實</text><rect x="75" y="4" width="20" height="18" fill="#fff"/><text x="85" y="18">力</text><rect x="5" y="44" width="20" height="18" fill="#fff"/><text x="15" y="58">金</text><rect x="75" y="44" width="20" height="18" fill="#fff"/><text x="85" y="58">城</text></g></svg>`;
 function tableHtml(T,klass,edit){
-  let saved=null;try{saved=JSON.parse(localStorage.getItem(sKey(klass)))}catch(e){}
+  let saved=null;if(OV)saved=(OV.edits||{})[klass]||null;else try{saved=JSON.parse(localStorage.getItem(sKey(klass)))}catch(e){}
+  edit=edit&&!RO;
   const S=BASE.S,rows=[];T.C.forEach((c,i)=>{(rows[c[0]]=rows[c[0]]||[]).push([c,i])});
   const AL={c:'center',l:'left',r:'right',j:'left'};
   return `<div class="a4"><table class="wk" data-k="${esc(klass)}" style="width:${T.W.reduce((a,b)=>a+b,0).toFixed(1)}mm"><colgroup>${T.W.map(w=>`<col style="width:${w}mm">`).join('')}</colgroup>`+
@@ -84,24 +90,36 @@ async function paint(){
   const ks=w[$('grade').value];if(!ks.includes($('klass').value))$('klass').innerHTML=ks.map(k=>`<option value="${esc(k)}">${esc(k)}반</option>`).join('');
   BASE=await base();if(!BASE){$('err').textContent='자료를 불러오지 못했습니다.';return}
   const b=baseMon();$('lead').textContent=`${IDX.year}학년도 같은 주(${b?b.getMonth()+1+'월 '+b.getDate()+'일 주':''}) 학습계획표를 바탕으로 날짜만 올해에 맞췄습니다. 진도와 행사는 지난해 그대로이니 달라진 곳을 고쳐 주세요.`;
-  $('paper').innerHTML=tableHtml(BASE.K[$('klass').value],$('klass').value,true)}
+  render()}
+function render(){if(!BASE)return;$('paper').innerHTML=tableHtml(BASE.K[$('klass').value],$('klass').value,true);$('mon').disabled=RO;$('reset').hidden=RO}
+const docKey=()=>`${tYear()}:${wkKey()}:g${$('grade').value}`;
+function getBody(){const edits={};for(const k of Object.keys(BASE.K)){try{edits[k]=JSON.parse(localStorage.getItem(sKey(k)))}catch(e){edits[k]=null}}return {mon:$('mon').value,edits}}
+function show(body,ro){if(!body){OV=null;RO=false}else{if(body.mon)$('mon').value=body.mon;if(ro){OV=body;RO=true}else{OV=null;RO=false;for(const k of Object.keys(body.edits||{})){if(body.edits[k])try{localStorage.setItem(sKey(k),JSON.stringify(body.edits[k]))}catch(e){}}}}render()}
+const again=()=>{OV=null;RO=false;return paint().then(()=>SIGN&&BASE&&SIGN.refresh())};
 function setWeeks(){const s=$('sem').value,ws=Object.keys(IDX.weeks).filter(k=>k[0]===s).map(k=>+k.slice(2)).sort((a,b)=>a-b),cur=$('week').value;
   $('week').innerHTML=ws.map(n=>`<option value="${n}">${n}주</option>`).join('');if(ws.includes(+cur))$('week').value=cur;setMon()}
 function setMon(){const saved=localStorage.getItem('weekly:mon:'+wkKey()),b=baseMon();
   if(saved)$('mon').value=saved;else if(b){b.setDate(b.getDate()+364);$('mon').value=new Date(b-b.getTimezoneOffset()*6e4).toISOString().slice(0,10)}}
-$('sem').onchange=()=>{setWeeks();paint()};$('week').onchange=()=>{setMon();paint()};
-$('grade').onchange=()=>{$('klass').innerHTML='';localStorage.setItem('weekly:grade',$('grade').value);paint()};$('klass').onchange=paint;
-$('mon').onchange=()=>{localStorage.setItem('weekly:mon:'+wkKey(),$('mon').value);paint()};
+$('sem').onchange=()=>{setWeeks();again()};$('week').onchange=()=>{setMon();again()};
+$('grade').onchange=()=>{$('klass').innerHTML='';localStorage.setItem('weekly:grade',$('grade').value);again()};$('klass').onchange=render;
+$('mon').onchange=()=>{localStorage.setItem('weekly:mon:'+wkKey(),$('mon').value);again()};
 $('paper').addEventListener('input',e=>{const td=e.target.closest('td');if(!td)return;const k=td.closest('table').dataset.k;let s={};try{s=JSON.parse(localStorage.getItem(sKey(k)))||{}}catch(x){}
   s[td.dataset.i]=td.children.length?[...td.children].map(d=>d.innerText.replace(/\n$/,'')):[td.innerText];td.classList.remove('chg');try{localStorage.setItem(sKey(k),JSON.stringify(s))}catch(x){}});
 $('reset').onclick=()=>{const b=$('reset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 고친 내용이 지워집니다';setTimeout(()=>{b.dataset.sure='';b.textContent='지난해 내용으로 되돌리기'},4000);return}
-  localStorage.removeItem(sKey($('klass').value));b.dataset.sure='';b.textContent='지난해 내용으로 되돌리기';paint()};
-$('print').onclick=()=>{$('paper').innerHTML=tableHtml(BASE.K[$('klass').value],$('klass').value,false);print();paint()};
-$('printAll').onclick=()=>{$('paper').innerHTML=Object.keys(BASE.K).map(k=>tableHtml(BASE.K[k],k,false)).join('');print();paint()};
+  localStorage.removeItem(sKey($('klass').value));b.dataset.sure='';b.textContent='지난해 내용으로 되돌리기';render()};
+$('print').onclick=()=>{$('paper').innerHTML=tableHtml(BASE.K[$('klass').value],$('klass').value,false);print();render()};
+$('printAll').onclick=()=>{$('paper').innerHTML=Object.keys(BASE.K).map(k=>tableHtml(BASE.K[k],k,false)).join('');print();render()};
 schoolReady.then(async s=>{if(!s)return;
   try{IDX=await (await fetch('index.json')).json()}catch(e){$('err').textContent='자료 목록을 불러오지 못했습니다.';return}
   $('grade').innerHTML=[1,2,3,4,5,6].map(g=>`<option value="${g}">${g}학년</option>`).join('');$('grade').value=localStorage.getItem('weekly:grade')||1;
-  setWeeks();paint()});
+  const db=s.guest?schoolDemo.db:getKeduDb(),id=new URLSearchParams(location.search).get('doc');
+  if(s.guest)schoolDemo.banner();
+  if(id){try{const {data:d}=await db.rpc('sch_sign_by_id',{p_id:id});const m=d&&/^(\d+):(\d)-(\d+):g(\d)$/.exec(d.key);
+    if(m){$('sem').value=m[2];setWeeks();$('week').value=m[3];$('grade').value=m[4];if(d.body&&d.body.mon)$('mon').value=d.body.mon}}catch(e){}}
+  else setWeeks();
+  await paint();
+  SIGN=SchoolSign.mount({el:$('sign'),db,guest:!!s.guest,kind:'weekly',key:docKey,title:()=>`${tYear()}학년도 ${$('sem').value}학기 ${$('week').value}주 ${$('grade').value}학년 학습계획표`,grade:()=>+$('grade').value,getBody,show});
+  if(BASE)SIGN.refresh()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
 }
 </script>

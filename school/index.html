@@ -43,7 +43,7 @@ header.band{padding-bottom:22px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1>학교 업무</h1><a id="out" href="/school/login/?out=1">로그아웃</a></div>
+  <div class="top"><h1>학교 업무</h1><span><a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
   <nav class="depts" id="depts" aria-label="부서"></nav>
   <p id="school"></p>
   <button id="install" hidden>이 컴퓨터에 앱으로 설치</button>
@@ -58,6 +58,7 @@ header.band{padding-bottom:22px}
   </section>
   <section class="mine">
     <h2>오늘 나의 업무</h2>
+    <ul class="rows" id="signRow"></ul>
     <ul class="rows" id="my"></ul>
     <p style="margin-top:14px"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a></p>
   </section>
@@ -100,7 +101,10 @@ schoolReady.then(async session=>{if(!session)return;
   const guest=!!session.guest;db=guest?schoolDemo.db:getKeduDb();
   if(guest){schoolDemo.banner();$('out').textContent='로그인';$('out').href='/school/login/'}
   db.rpc('my_school').then(({data})=>{const s=data&&data[0];$('school').textContent=guest?'':s&&s.school_name?s.school_name:'학교가 아직 정해지지 않았습니다. 관리자에게 학교 지정을 부탁해 주세요.'});
-  tasks()});
+  tasks();
+  db.rpc('sch_sign_list').then(({data})=>{const n=data?data.todo.length:0,r=data?data.mine.filter(d=>d.status==='returned').length:0;
+    if(n)$('signLink').textContent='결재함 '+n;
+    $('signRow').innerHTML=(n?`<li class="plain"><a href="/school/sign/"><b>결재할 문서가 ${n}건 있습니다</b></a><small class="late">내 차례</small></li>`:'')+(r?`<li class="plain"><a href="/school/sign/"><b>반려된 문서가 ${r}건 있습니다</b></a><small class="late">고쳐서 다시 올리기</small></li>`:'')})});
 let ask=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});
 $('install').onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;$('install').hidden=true};

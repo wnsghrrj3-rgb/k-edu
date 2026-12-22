@@ -55,6 +55,7 @@
   <div class="msg bad noprint" id="err"></div>
   <div class="gradebar noprint" id="grades"></div>
   <div class="picks noprint" id="picks"></div>
+  <div id="sign" class="noprint"></div>
   <div class="tools noprint">
     <button class="btn pri" id="print">이 학년 인쇄</button>
     <button class="btn" id="printAll">만든 학년 모두 인쇄</button>
@@ -64,12 +65,16 @@
   <div id="paperWrap"><div id="paper"></div></div>
 </main>
 <script>window.SCHOOL_OPEN=true</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/demo.js"></script>
+<script src="/school/sign.js"></script>
 <script src="/school/gate.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CIRC='①②③④⑤⑥',DAYS=['화요일','목요일'];
-let IDX=null,grade=+(localStorage.getItem('mathdr:grade')||1),S=null,cache={};
+let IDX=null,grade=+(localStorage.getItem('mathdr:grade')||1),S=null,cache={},RO=false,SIGN=null;
 const key=(g=grade)=>`mathdr:${$('sem').value}:${$('week').value}:${g}`;
 const load=g=>{try{return JSON.parse(localStorage.getItem(key(g)))}catch(e){return null}};
 const save=()=>{try{localStorage.setItem(key(),JSON.stringify(S))}catch(e){}};
@@ -117,14 +122,18 @@ const pageHtml=(st,g,edit)=>st.sheets.map((sh,i)=>sheetHtml(sh,i,g,edit)).join('
 function paint(){
   $('grades').innerHTML=[1,2,3,4,5,6].map(g=>`<button data-g="${g}" aria-pressed="${g===grade}" class="${load(g)?'has':''}">${g}학년</button>`).join('');
   const us=units();
-  $('picks').innerHTML=!S||!S.sheets.length?'':S.sheets.map((sh,i)=>{const u=us.find(x=>x.n===sh.unit)||us[0];
+  $('tue').disabled=RO;
+  $('picks').innerHTML=RO||!S||!S.sheets.length?'':S.sheets.map((sh,i)=>{const u=us.find(x=>x.n===sh.unit)||us[0];
     return `<div class="pick" data-i="${i}"><b>${DAYS[i]}</b> <input type="number" data-no value="${sh.no}" aria-label="회차">회, <select data-unit aria-label="단원">${us.map(x=>`<option value="${x.n}" ${x.n===sh.unit?'selected':''}>${x.n}단원 ${esc(x.name)}</option>`).join('')}</select> <select data-lesson aria-label="차시">${u.lessons.map(l=>`<option value="${l.n}" ${l.n===sh.lesson?'selected':''}>${l.n}차시 ${esc(l.title)}</option>`).join('')}${u.review.length?`<option value="0" ${sh.lesson===0?'selected':''}>단원 마무리</option>`:''}</select> <button class="btn sm" data-redraw>다시 뽑기</button></div>`}).join('');
-  $('paper').innerHTML=!us.length?'<p class="lead">이 학년·학기는 아직 뽑을 수 있는 문제가 없습니다.</p>':pageHtml(S,grade,true);
+  $('paper').innerHTML=!us.length?'<p class="lead">이 학년·학기는 아직 뽑을 수 있는 문제가 없습니다.</p>':pageHtml(S,grade,!RO);
 }
-async function open(){S=load();if(!S){await fresh()}paint()}
+async function open(){RO=false;S=load();if(!S){await fresh()}paint();if(SIGN)SIGN.refresh()}
+const sYear=()=>{const d=new Date($('tue').value+'T00:00');return isNaN(d)?new Date().getFullYear():d.getFullYear()-(d.getMonth()<2?1:0)};
+const docKey=()=>`${sYear()}:${$('sem').value}-${$('week').value}:g${grade}`;
+function show(body,ro){if(!body){if(RO){RO=false;S=load();if(!S){fresh().then(paint);return}}}else{S=body.S;if(body.tue)$('tue').value=body.tue;RO=ro;if(!ro)save()}paint()}
 $('grades').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;grade=+b.dataset.g;localStorage.setItem('mathdr:grade',grade);open()});
 for(const id of ['sem','week'])$(id).onchange=()=>{localStorage.setItem('mathdr:'+id,$(id).value);open()};
-$('tue').onchange=()=>{localStorage.setItem('mathdr:tue:'+$('sem').value+':'+$('week').value,$('tue').value);paint()};
+$('tue').onchange=()=>{localStorage.setItem('mathdr:tue:'+$('sem').value+':'+$('week').value,$('tue').value);paint();if(SIGN)SIGN.refresh()};
 $('picks').addEventListener('change',async e=>{const box=e.target.closest('.pick');if(!box)return;const sh=S.sheets[+box.dataset.i];
   if(e.target.matches('[data-no]')){sh.no=+e.target.value;save();paint();return}
   if(e.target.matches('[data-unit]')){sh.unit=+e.target.value;const u=units().find(x=>x.n===sh.unit);sh.lesson=(u.lessons[0]||{n:0}).n}
@@ -149,7 +158,13 @@ schoolReady.then(async s=>{if(!s)return;
   $('sem').value=localStorage.getItem('mathdr:sem')||(new Date().getMonth()>=7||new Date().getMonth()<2?2:1);$('week').value=localStorage.getItem('mathdr:week')||1;
   const t=new Date();t.setDate(t.getDate()+((2-t.getDay()+7)%7));$('tue').value=localStorage.getItem('mathdr:tue:'+$('sem').value+':'+$('week').value)||new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10);
   try{IDX=await (await fetch('index.json')).json()}catch(e){$('err').textContent='문제 목록을 불러오지 못했습니다.';return}
-  open()});
+  const db=s.guest?schoolDemo.db:getKeduDb(),id=new URLSearchParams(location.search).get('doc');
+  if(s.guest)schoolDemo.banner();
+  if(id){try{const {data:d}=await db.rpc('sch_sign_by_id',{p_id:id});const m=d&&/^(\d+):(\d)-(\d+):g(\d)$/.exec(d.key);
+    if(m){$('sem').value=m[2];$('week').value=m[3];grade=+m[4];if(d.body&&d.body.tue)$('tue').value=d.body.tue}}catch(e){}}
+  await open();
+  SIGN=SchoolSign.mount({el:$('sign'),db,guest:!!s.guest,kind:'mathdr',key:docKey,title:()=>`${sYear()}학년도 ${$('sem').value}학기 ${$('week').value}주 ${grade}학년 수학박사`,grade:()=>grade,getBody:()=>({tue:$('tue').value,title:title(),S}),show});
+  SIGN.refresh()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
 }
 </script>

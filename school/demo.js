@@ -15,6 +15,9 @@
              {id:uid(),title:'주간 학습 계획 올리기',detail:'',due_date:day(0),by:'나',to:null,done:{t1:1},mine:true},
              {id:uid(),title:'과학의 날 행사 물품 신청',detail:'학년별 필요한 수량을 적어 주세요.',due_date:day(-1),by:'보기 교사 나',to:['me','t1'],done:{},mine:false}]};
     save(s);return s}
+  var WHO={me:'보기 담임',head:'보기 학년부장',vice:'보기 교감',principal:'보기 교장'};
+  function sg(s){if(!s.sign)s.sign={who:'me',docs:[]}}
+  function sj(s,d,body){var me=s.sign.who,o={id:d.id,kind:d.kind,key:d.key,title:d.title,grade:d.grade,status:d.status,step:d.step,line:d.line,updated_at:d.updated_at,author:d.author,author_name:WHO[d.author],mine:d.author===me,my_turn:d.status==='going'&&d.line[d.step].teacher===me};if(body)o.body=d.body;return o}
   var LIVE=['pending','ok','cancel_req'];
   function count(s){s.courses.forEach(function(c){c.taken=s.apps.filter(function(a){return a.course===c.id&&LIVE.indexOf(a.status)>=0}).length;c.waiting=s.apps.filter(function(a){return a.course===c.id&&a.status==='wait'}).length})}
   function cj(c){return {id:c.id,slot:c.slot,slot_name:c.slot_name,time:c.time,days:c.days,row:c.row,grp:c.grp,name:c.name,grades:c.grades,cap:c.cap,left:Math.max(0,c.cap-c.taken),waiting:c.waiting,select_only:!!c.select_only}}
@@ -28,6 +31,24 @@
     mark_school_task:function(s,a){var t=s.tasks.find(function(x){return x.id===a.p_task_id});if(a.p_done)t.done.me=1;else delete t.done.me;return a.p_done},
     close_school_task:function(s,a){s.tasks.find(function(x){return x.id===a.p_task_id}).closed=1;return 1},
     school_task_status:function(s,a){var t=s.tasks.find(function(x){return x.id===a.p_task_id});return (t.to||s.teachers.map(function(x){return x.id})).filter(function(i){return i!=='me'}).map(function(i){return {name:(s.teachers.find(function(x){return x.id===i})||{}).name,done:!!t.done[i]}})},
+    // ── 결재 (둘러보기에서는 「지금 보는 사람」을 바꿔 가며 단계를 눌러 볼 수 있다) ──
+    sch_sign_roles_get:function(s){sg(s);return {me:s.sign.who,can_set:false,roles:[{role:'head',grade:0,teacher:'head',name:WHO.head},{role:'vice',grade:0,teacher:'vice',name:WHO.vice},{role:'principal',grade:0,teacher:'principal',name:WHO.principal}],teachers:Object.keys(WHO).map(function(k){return {id:k,name:WHO[k]}})}},
+    sch_sign_get:function(s,a){sg(s);var d=s.sign.docs.find(function(x){return x.kind===a.p_kind&&x.key===a.p_key});return d?sj(s,d,true):null},
+    sch_sign_by_id:function(s,a){sg(s);var d=s.sign.docs.find(function(x){return x.id===a.p_id});return d?sj(s,d,true):null},
+    sch_sign_list:function(s){sg(s);var me=s.sign.who,D=s.sign.docs;return {
+      todo:D.filter(function(d){return d.status==='going'&&d.line[d.step].teacher===me}).map(function(d){return sj(s,d)}),
+      mine:D.filter(function(d){return d.author===me&&(d.status==='going'||d.status==='returned')}).map(function(d){return sj(s,d)}),
+      done:D.filter(function(d){return d.status==='done'}).map(function(d){return sj(s,d)})}},
+    sch_sign_submit:function(s,a){sg(s);var me=s.sign.who,d=s.sign.docs.find(function(x){return x.kind===a.p_kind&&x.key===a.p_key});
+      if(d&&(d.status==='going'||d.status==='done'))return {ok:false,reason:'state'};if(d&&d.status==='returned'&&d.author!==me)return {ok:false,reason:'not_author'};
+      var line=[['author','작성',me],['head','학년부장','head'],['vice','교감','vice'],['principal','교장','principal']].map(function(x){return {role:x[0],label:x[1],teacher:x[2],name:WHO[x[2]],at:x[2]===me?new Date().toISOString():null,act:x[2]===me?'ok':null,note:null}});
+      var step=line.findIndex(function(x){return !x.act});if(!d){d={id:uid(),kind:a.p_kind,key:a.p_key};s.sign.docs.push(d)}
+      Object.assign(d,{title:a.p_title,grade:a.p_grade,body:a.p_body,author:me,line:line,step:step<0?3:step,status:step<0?'done':'going',updated_at:new Date().toISOString()});return {ok:true,doc:sj(s,d,true)}},
+    sch_sign_act:function(s,a){sg(s);var me=s.sign.who,d=s.sign.docs.find(function(x){return x.id===a.p_id});if(!d)return {ok:false,reason:'doc'};
+      if(d.status!=='going'||d.line[d.step].teacher!==me)return {ok:false,reason:'turn'};var c=d.line[d.step];c.at=new Date().toISOString();c.act=a.p_action;c.note=a.p_note||null;d.updated_at=c.at;
+      if(a.p_action==='return')d.status='returned';else{var n=d.step+1;while(n<=3&&d.line[n].teacher===me){d.line[n].act='ok';d.line[n].at=c.at;n++}if(n>3)d.status='done';else d.step=n}return {ok:true,doc:sj(s,d,true)}},
+    sch_sign_withdraw:function(s,a){sg(s);var d=s.sign.docs.find(function(x){return x.id===a.p_id});if(!d||d.author!==s.sign.who)return {ok:false,reason:'not_author'};if(d.status!=='going'&&d.status!=='returned')return {ok:false,reason:'state'};d.status='withdrawn';return {ok:true,doc:sj(s,d,true)}},
+    demo_who:function(s,a){sg(s);if(a&&a.who&&WHO[a.who])s.sign.who=a.who;return {who:s.sign.who,all:WHO}},
     sch_after_programs_list:function(s){return {school:'demo',me:'me',can_setup:true,programs:[Object.assign({can_manage:true},s.program)]}},
     sch_after_save_program:function(s,a){var p=a.p;['name','year','kind','status','grade_open','managers'].forEach(function(k){if(p[k]!==undefined)s.program[k]=p[k]});s.program.open_at=p.open_at||null;s.program.close_at=p.close_at||null;s.program.refund_from=p.refund_from||null;return 'demo'},
     sch_after_save_courses:function(s,a){var old=s.courses;s.courses=a.p_courses.map(function(c){var o=old.find(function(x){return x.slot===c.slot&&x.name===c.name});return Object.assign({id:o?o.id:uid(),taken:0,waiting:0},c)});
