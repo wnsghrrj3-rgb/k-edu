@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>한 해 행사와 할 일</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+nav.months{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav.months a{flex:none;color:#ffffffb3;text-decoration:none;min-height:44px;padding:0 12px;display:grid;place-items:center;border-radius:10px}
+nav.months a:hover{background:#ffffff1f;color:#fff}
+.month{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:0 20px;border-top:2px solid var(--ink);padding:14px 0 26px;scroll-margin-top:12px}
+.month>h2{margin:0;font-size:34px}
+@media(max-width:640px){.month{grid-template-columns:minmax(0,1fr)}}
+.ev{padding:12px 0;border-top:1px solid var(--line)}
+.ev:first-child{border-top:0;padding-top:2px}
+.ev .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:baseline}
+.ev b{font-size:17px}
+.ev .when{font-family:Hahmlet,serif;font-weight:800;font-size:17px;white-space:nowrap;color:var(--navy)}
+.ev .when small{font-family:"IBM Plex Sans KR",sans-serif;font-weight:400;font-size:12.5px;color:var(--mute);margin-left:4px}
+.ev .past{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.ev .past span{margin-right:12px;white-space:nowrap}
+.ev.off b{color:var(--mute);font-weight:500}
+.br{list-style:none;margin:8px 0 0;padding:0 0 0 16px;border-left:2px solid var(--line)}
+.br li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;min-height:36px;font-size:15px}
+.br input[type=checkbox]{width:20px;height:20px;accent-color:var(--navy)}
+.br li.done span{text-decoration:line-through;color:var(--mute)}
+.br .add{display:flex;gap:8px;grid-template-columns:none}
+.br .add input{flex:1;min-height:36px;border:0;border-bottom:1.5px solid var(--line);background:transparent;font-size:15px;padding:0 2px}
+.br .add button{min-height:36px}
+.filter{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 0 18px}
+.filter label{display:inline-flex;gap:6px;align-items:center;min-height:40px}
+</style>
+</head>
+<body>
+<header class="band flat" style="padding-bottom:0"><div class="wrap">
+  <div class="top"><h1>한 해 행사와 할 일</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <nav class="months" id="months"></nav>
+</div></header>
+<main class="wrap page">
+  <p class="lead">지난 세 해 학사력에서 뽑은 행사입니다. 2027학년도 날짜는 「지난해와 같은 주, 같은 요일」로 짐작한 것이어서 새 학사력이 나오면 달라질 수 있습니다. 행사마다 해야 할 일을 가지처럼 달아 둘 수 있고, 지금은 이 컴퓨터에만 남습니다.</p>
+  <div class="filter"><label><input type="checkbox" id="hideOff" checked> 공휴일은 감추기</label><label><input type="checkbox" id="onlyBr"> 할 일을 단 행사만</label></div>
+  <div id="list"></div>
+</main>
+<script>window.SCHOOL_OPEN=true</script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY='일월화수목금토',ORDER=[3,4,5,6,7,8,9,10,11,12,1,2];let EV=[],BR={};
+try{BR=JSON.parse(localStorage.getItem('year:branches'))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('year:branches',JSON.stringify(BR))}catch(e){}};
+const fmt=p=>{if(!p.length)return '';const a=new Date(p[0]+'T00:00'),b=new Date(p[p.length-1]+'T00:00');
+  return `${a.getMonth()+1}/${a.getDate()}(${DAY[a.getDay()]})`+(p.length>1?`~${b.getMonth()===a.getMonth()?'':b.getMonth()+1+'/'}${b.getDate()}(${DAY[b.getDay()]})`:'')};
+function draw(){const hide=$('hideOff').checked,only=$('onlyBr').checked;
+  $('months').innerHTML=ORDER.map(m=>`<a href="#m${m}">${m}월</a>`).join('');
+  $('list').innerHTML=ORDER.map(m=>{const es=EV.filter(e=>e.m===m&&!(hide&&e.kind!=='weekday')&&!(only&&!(BR[e.name]||[]).length));if(!es.length)return '';
+    return `<section class="month" id="m${m}"><h2>${m}월</h2><div>`+es.map(e=>{const br=BR[e.name]||[];
+      return `<div class="ev${e.kind!=='weekday'?' off':''}" data-n="${esc(e.name)}"><div class="head"><b>${esc(e.name)}</b><span class="when">${e.kind==='varies'?'<small>해마다 달라짐</small>':esc(fmt(e.p))+`<small>${e.kind==='fixed'?'날짜 고정':'짐작'}</small>`}</span>
+        <div class="past">${['2024','2025','2026'].map((y,i)=>`<span>${y}: ${e.d[i]==='—'?'없음':esc(e.d[i].replace(/-/g,'/'))}</span>`).join('')}</div></div>
+        <ul class="br">${br.map((b,i)=>`<li class="${b.done?'done':''}"><input type="checkbox" data-i="${i}" ${b.done?'checked':''} aria-label="했음"><span>${esc(b.t)}</span><button class="link" data-del="${i}">빼기</button></li>`).join('')}
+        <li class="add"><input placeholder="할 일 달기" maxlength="80" aria-label="할 일 달기"><button class="link" data-add>달기</button></li></ul></div>`}).join('')+'</div></section>'}).join('')||'<p class="lead">보여 줄 행사가 없습니다.</p>'}
+const list=$('list');
+function add(ev){const box=ev.closest('.ev'),inp=box.querySelector('.add input'),t=inp.value.trim();if(!t)return;(BR[box.dataset.n]=BR[box.dataset.n]||[]).push({t,done:false});save();draw();
+  const again=[...list.querySelectorAll('.ev')].find(x=>x.dataset.n===box.dataset.n);if(again)again.querySelector('.add input').focus()}
+list.addEventListener('click',e=>{const box=e.target.closest('.ev');if(!box)return;
+  if(e.target.matches('[data-add]'))add(e.target);
+  if(e.target.matches('[data-del]')){BR[box.dataset.n].splice(+e.target.dataset.del,1);save();draw()}});
+list.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.add input'))add(e.target)});
+list.addEventListener('change',e=>{if(!e.target.matches('.br input[type=checkbox]'))return;const box=e.target.closest('.ev');BR[box.dataset.n][+e.target.dataset.i].done=e.target.checked;save();draw()});
+$('hideOff').onchange=$('onlyBr').onchange=draw;
+schoolReady.then(async s=>{if(!s)return;try{EV=await (await fetch('events.json')).json()}catch(e){$('list').innerHTML='<p class="lead">행사 목록을 불러오지 못했습니다.</p>';return}draw()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

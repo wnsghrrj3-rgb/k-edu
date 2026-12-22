@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>주간 학습 계획</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.form input{width:3.6em}.form input[type=date]{width:auto}.form select{max-width:100%}
+#paperWrap{overflow-x:auto;background:var(--wash);padding:18px;border-radius:12px}
+.a4{width:200mm;background:#fff;margin:0 auto 18px;padding:7mm;box-shadow:0 2px 14px #1d2b5c22;color:#000}
+table.wk{border-collapse:collapse;width:100%;table-layout:fixed;font-size:7.6pt;line-height:1.32}
+table.wk td{border:.8px solid #000;padding:2px 3px;text-align:center;vertical-align:middle;white-space:pre-line;overflow-wrap:anywhere;outline:0}
+table.wk td:focus{background:#fff8d6}
+table.wk td.chg{background:#eaf1ff}
+table.wk td.big{font-family:Hahmlet,serif;font-weight:800;font-size:12pt}
+table.wk td.left{text-align:left}
+@page{size:A4 portrait;margin:0}
+@media print{header,.noprint{display:none!important}.page,.wrap{padding:0;max-width:none}#paperWrap{padding:0;background:none;overflow:visible}
+  .a4{box-shadow:none;margin:0;width:210mm;height:296mm;padding:7mm;break-after:page;overflow:hidden}table.wk td:focus,table.wk td.chg{background:none}}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="wrap">
+  <div class="top"><h1>주간 학습 계획</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <p class="form"><select id="grade" aria-label="학년"></select> <select id="klass" aria-label="반"></select>, <select id="sem" aria-label="학기"><option value="1">1학기</option><option value="2">2학기</option></select> <select id="week" aria-label="주"></select>. 이 주 월요일은 <input id="mon" type="date" aria-label="월요일 날짜">입니다.</p>
+</div></header>
+<main class="wrap page">
+  <div class="msg bad noprint" id="err"></div>
+  <p class="lead noprint" id="lead"></p>
+  <div class="tools noprint">
+    <button class="btn pri" id="print">이 반 인쇄</button>
+    <button class="btn" id="printAll">이 학년 네 반 모두 인쇄</button>
+    <button class="btn" id="reset">지난해 내용으로 되돌리기</button>
+    <span class="hint">칸을 누르면 바로 고칠 수 있고, 고친 내용은 이 컴퓨터에 남습니다. 파란 칸은 날짜를 올해에 맞게 바꾼 칸입니다.</span>
+  </div>
+  <div id="paperWrap"><div id="paper"></div></div>
+</main>
+<script>window.SCHOOL_OPEN=true</script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY='일월화수목금토';let IDX=null,BASE=null,cache={};
+const wkKey=()=>$('sem').value+'-'+$('week').value;
+const baseMon=()=>{const m=IDX.weeks[wkKey()].mon;if(!m)return null;const mo=+m.slice(0,2);return new Date((IDX.year+(mo<3?1:0))+'-'+m+'T00:00')};
+const delta=()=>{const b=baseMon(),t=new Date($('mon').value+'T00:00');return b&&!isNaN(t)?Math.round((t-b)/864e5):0};
+const tYear=()=>{const t=new Date($('mon').value+'T00:00');return isNaN(t)?IDX.year+1:t.getFullYear()-(t.getMonth()<2?1:0)};
+const sKey=k=>`weekly:${tYear()}:${wkKey()}:${$('grade').value}:${k}`;
+function shift(text){   // 지난해 날짜를 올해 같은 요일 날짜로
+  const d=delta();let hit=false;
+  const mv=(mo,da)=>{const x=new Date(IDX.year+(+mo<3?1:0),+mo-1,+da);x.setDate(x.getDate()+d);return x};
+  let t=text.replace(/^([월화수목금토])\s*\(\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\)$/,(m,w,mo,da)=>{hit=true;const x=mv(mo,da);return `${DAY[x.getDay()]} ( ${x.getMonth()+1}/${x.getDate()} )`});
+  t=t.replace(/(\d{1,2})\/(\d{1,2})(\s*\(\s*)[월화수목금토일](\s*\)\s*[~\-]\s*)(\d{1,2})(\s*\(\s*)[월화수목금토일](\s*\))/g,(m,mo,da,a,mid,da2,c,e)=>{hit=true;const x=mv(mo,da),y=mv(+da2<+da?+mo+1:mo,da2);return `${x.getMonth()+1}\u200b/${x.getDate()}${a}${DAY[x.getDay()]}${mid}${y.getMonth()===x.getMonth()?'':y.getMonth()+1+'\u200b/'}${y.getDate()}${c}${DAY[y.getDay()]}${e}`});
+  t=t.replace(/(\d{1,2})월\s*(\d{1,2})일(\s*\(?\s*)([월화수목금토일])(요일|\s*\))/g,(m,mo,da,a,w,b)=>{hit=true;const x=mv(mo,da);return `${x.getMonth()+1}월 ${x.getDate()}일${a}${DAY[x.getDay()]}${b}`});
+  t=t.replace(/(\d{1,2})\/(\d{1,2})(\s*\(\s*)([월화수목금토일])(\s*\))/g,(m,mo,da,a,w,b)=>{hit=true;const x=mv(mo,da);return `${x.getMonth()+1}/${x.getDate()}${a}${DAY[x.getDay()]}${b}`});
+  t=t.replace(new RegExp(IDX.year+'(-\\d학기)'),(m,r)=>{hit=true;return tYear()+r});
+  t=t.replace(/\u200b/g,'');
+  return [t,hit&&t!==text]}
+async function base(){const g=$('grade').value,k=`${IDX.year}-${wkKey()}-g${g}`;
+  if(!cache[k]){try{cache[k]=await (await fetch('data/'+k+'.json')).json()}catch(e){cache[k]=null}}return cache[k]}
+function tableHtml(cells,klass,edit){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(sKey(klass)))}catch(e){}
+  const rows=[];cells.forEach((c,i)=>{(rows[c[0]]=rows[c[0]]||[]).push([c,i])});const ncol=Math.max(...cells.map(c=>c[1]+c[3]));
+  return `<div class="a4"><table class="wk" data-k="${esc(klass)}"><colgroup>${Array.from({length:ncol},(_,i)=>`<col style="width:${i===0?7.5:i===ncol-1?15:(77.5/(ncol-2)).toFixed(2)}%">`).join('')}</colgroup>`+
+    rows.map(r=>'<tr>'+(r||[]).sort((a,b)=>a[0][1]-b[0][1]).map(([c,i])=>{const [t,chg]=shift(c[4]),v=saved&&saved[i]!==undefined?saved[i]:t;
+      return `<td rowspan="${c[2]}" colspan="${c[3]}" data-i="${i}" class="${chg&&!(saved&&saved[i]!==undefined)?'chg':''}${/학습계획표/.test(c[4])?' big':''}${c[4].length>60?' left':''}" ${edit?'contenteditable':''}>${esc(v)}</td>`}).join('')+'</tr>').join('')+'</table></div>'}
+async function paint(){
+  const w=IDX.weeks[wkKey()];$('err').textContent='';
+  if(!w||!w[$('grade').value]){$('paper').innerHTML='';$('lead').textContent='';$('err').textContent='이 주는 지난해 학습계획표가 없어서 불러올 바탕이 없습니다.';return}
+  const ks=w[$('grade').value];if(!ks.includes($('klass').value))$('klass').innerHTML=ks.map(k=>`<option value="${esc(k)}">${esc(k)}반</option>`).join('');
+  BASE=await base();if(!BASE){$('err').textContent='자료를 불러오지 못했습니다.';return}
+  const b=baseMon();$('lead').textContent=`${IDX.year}학년도 같은 주(${b?b.getMonth()+1+'월 '+b.getDate()+'일 주':''}) 학습계획표를 바탕으로 날짜만 올해에 맞췄습니다. 진도와 행사는 지난해 그대로이니 달라진 곳을 고쳐 주세요.`;
+  $('paper').innerHTML=tableHtml(BASE[$('klass').value],$('klass').value,true)}
+function setWeeks(){const s=$('sem').value,ws=Object.keys(IDX.weeks).filter(k=>k[0]===s).map(k=>+k.slice(2)).sort((a,b)=>a-b),cur=$('week').value;
+  $('week').innerHTML=ws.map(n=>`<option value="${n}">${n}주</option>`).join('');if(ws.includes(+cur))$('week').value=cur;setMon()}
+function setMon(){const saved=localStorage.getItem('weekly:mon:'+wkKey()),b=baseMon();
+  if(saved)$('mon').value=saved;else if(b){b.setDate(b.getDate()+364);$('mon').value=new Date(b-b.getTimezoneOffset()*6e4).toISOString().slice(0,10)}}
+$('sem').onchange=()=>{setWeeks();paint()};$('week').onchange=()=>{setMon();paint()};
+$('grade').onchange=()=>{$('klass').innerHTML='';localStorage.setItem('weekly:grade',$('grade').value);paint()};$('klass').onchange=paint;
+$('mon').onchange=()=>{localStorage.setItem('weekly:mon:'+wkKey(),$('mon').value);paint()};
+$('paper').addEventListener('input',e=>{const td=e.target.closest('td');if(!td)return;const k=td.closest('table').dataset.k;let s={};try{s=JSON.parse(localStorage.getItem(sKey(k)))||{}}catch(x){}
+  s[td.dataset.i]=td.innerText.replace(/\n$/,'');td.classList.remove('chg');try{localStorage.setItem(sKey(k),JSON.stringify(s))}catch(x){}});
+$('reset').onclick=()=>{const b=$('reset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 고친 내용이 지워집니다';setTimeout(()=>{b.dataset.sure='';b.textContent='지난해 내용으로 되돌리기'},4000);return}
+  localStorage.removeItem(sKey($('klass').value));b.dataset.sure='';b.textContent='지난해 내용으로 되돌리기';paint()};
+$('print').onclick=()=>{$('paper').innerHTML=tableHtml(BASE[$('klass').value],$('klass').value,false);print();paint()};
+$('printAll').onclick=()=>{$('paper').innerHTML=Object.keys(BASE).map(k=>tableHtml(BASE[k],k,false)).join('');print();paint()};
+schoolReady.then(async s=>{if(!s)return;
+  try{IDX=await (await fetch('index.json')).json()}catch(e){$('err').textContent='자료 목록을 불러오지 못했습니다.';return}
+  $('grade').innerHTML=[1,2,3,4,5,6].map(g=>`<option value="${g}">${g}학년</option>`).join('');$('grade').value=localStorage.getItem('weekly:grade')||1;
+  setWeeks();paint()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
