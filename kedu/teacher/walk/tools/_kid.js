@@ -27,7 +27,7 @@
       case '가만히': KT2L.wkStall(); break;
       case '정답보기': hit('[data-lact="show"]'); break;
       case '수준': need($$('.lv-tabs button').find(b => b.dataset.k === v || b.textContent.includes(v)), '그런 단추가 없음').click(); break;
-      case '펼치기': $$('#kt2-paper [data-act=flip]').forEach(e => e.click()); break;
+      case '펼치기': { const n = $$('#kt2-paper [data-act=flip]').length; for (let i = 0; i < n; i++) { const e = $$('#kt2-paper [data-act=flip]')[i]; if (e) e.click(); } break; } // 하나를 누르면 장이 다시 그려지므로 그때마다 새로 찾는다
       case '캡처': break;
       default: throw new Error('모르는 행동: ' + a);
     }
