@@ -374,7 +374,9 @@
     const rule = (p.wrong || []).find(r => ruleHit(r.when, L, ans, S.rung)); S.wrongs++; { const D = diff(L, ans); S.last = ['multi', 'match', 'sort', 'order', 'nums'].indexOf(L.kind) >= 0 ? (D.miss ? D.miss.concat(D.extra) : D.bad) : null; S.frac = L.kind === 'frac' ? (D.top ? /분모/ : D.bottom ? /분자/ : null) : null; } N.wrong.push(said(L, ans));
     if (rule && rule.when.from > S.rung) S.rung = Math.min(rule.when.from, p.ladder.length); // 앞 단은 이미 맞게 한 답이면 틀린 곳을 묻는 단부터 돕는다
     const say = rule ? rule.say.replace('{n}', diff(L, ans).n) : self.wkTxt.notyet;
-    if (S.wrongs >= 2 && S.wrongs % 2 === 0) return self.box.play([say], () => self.wkHelp('wrong')); // 두 번 틀리면 바로 사다리
+    if (S.wrongs >= 2 && S.wrongs % 2 === 0 && S.asks && !S.lastTry && !self.wkRung(p, S)) S.lastTry = true; // 도움을 다 본 뒤에는 방금 들은 말대로 한 번 더 해 볼 틈을 주고, 또 틀리면 같이 푼다
+    else if (S.lastTry) return self.box.play([say], () => self.wkHelp('wrong'));
+    else if (S.wrongs >= 2 && S.wrongs % 2 === 0) return self.box.play([say], () => self.wkHelp('wrong')); // 두 번 틀리면 바로 사다리
     self.box.play([say, self.wkQ(p, S)], () => self.wkMain(p, S));
   }
   const answer0 = LP.answer, answerLv0 = LP.answerLv, lact0 = LP.lact;
