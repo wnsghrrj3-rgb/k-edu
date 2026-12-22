@@ -4,7 +4,7 @@ const iya = (w) => w + (last(w) ? '이야' : '야'), ina = (w) => w + (last(w) ?
 const wa = (w) => w + (last(w) ? '하고' : '하고');
 export const UI = {
   townPick: '어디로 가 볼까?', townTouch: '무엇이든 눌러 봐!',
-  demo: '먼저 조림이가 보여 줄게.', together: '이번엔 같이 해 보자.', again: '다시 들어 봐.',
+  demo: '먼저 조림이가 보여 줄게.', together: '이번엔 같이 해 보자.', myTurn: '이제 네 차례야.', again: '다시 들어 봐.',
   tapDog: '다 놓았으면 조림이를 눌러.', tapThing: '먼저 하나씩 눌러서 놓아 줘.', countTogether: '같이 세어 볼까?',
   over: (n) => `너무 많아. ${n}만 줘!`, under: (n) => `모자라. ${n}만 줘!`, seqNo: '처음부터 다시 볼까? 되풀이되는 차례를 봐.',
   pairNo: '둘이 달라. 같은 짝을 찾아 줘.',

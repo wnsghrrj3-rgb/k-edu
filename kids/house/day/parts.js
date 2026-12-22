@@ -10,7 +10,7 @@ import { PLACES } from '../place/place.js?v=1';
 import { EPISODES, COVER } from '../story/data.js?v=1';
 const { J, V, Place, Art, mk, sfx, guide } = F;
 export const weatherOf = (n) => EPISODES[Math.floor((n - 1) / 5) % 20].weather;
-const say = (s) => { guide(V.plain(s)); return F.say(s); }, told = async (s, min, t) => { guide(V.plain(s)); await F.talk(s, min, t); };
+const say = (s) => { guide(V.plain(s)); return F.say(s); }, told = async (s, min, t) => { guide(V.plain(s)); await F.talk(s, min, t); }, idle = async (t) => { await V.idle(); await J.wait(.25, t); };      // 하던 말이 끝난 뒤에 넘어간다
 export const pick = async (els, want, s, t) => { els = [els].flat(); F.expect(want || els[0]); return F.tapIdle(els, t, 6, () => s && say(s)); };
 // 칸 이름을 읽는 말: 영어로만 된 이름은 영어 목소리로
 export const nameSay = (id) => { const n = K.cell(id).name.replace(/\s*[·—]\s*/g, ', '); return /[가-힣ㄱ-ㅣ]/.test(n) ? n : 'en1:' + n; };
@@ -18,10 +18,10 @@ export const nameSay = (id) => { const n = K.cell(id).name.replace(/\s*[·—]\s
 export async function bag(t, slots, left) {
   F.clearUI(); Place.sleepToys(); await bagIn({ introSay: left ? UI.bagLeft : UI.bagOut }, t); guide(left ? UI.bagLeft : UI.bagOut);
   const C = []; for (let i = 0; i < slots.length; i++) { const [x, y] = J.point(.9, .7), e = card(K.faceOf(slots[i].id), x, y, { w: 196, tag: 'div', cls: 'bagcard' }); C.push(e); void e.offsetWidth; move(e, rowX(slots.length, 262, 700)[i], 280); sfx('pop'); await J.wait(.3, t); e.insertAdjacentHTML('beforeend', `<em class="where">${PLACES[slots[i].place].name}</em>`); await J.wait(.45, t); }
-  await J.show('laugh', .12, 0, t); await J.wait(1, t); J.setSprite('sit0', .18); C.forEach((e, i) => i && e.classList.add('later')); if (C[0]) pop(C[0]); await J.wait(.9, t); gone(C);
+  await J.show('laugh', .12, 0, t); await J.wait(1, t); J.setSprite('sit0', .18); C.forEach((e, i) => i && e.classList.add('later')); if (C[0]) pop(C[0]); await J.wait(.9, t); await idle(t); gone(C);
 }
 const STK = (f) => `<span class="stk">${face(f)}</span>`;
-export async function stickerGet(t, f) { const e = mk('div', 'stickerbig pop', 640, 300, STK(f)); sfx('spark'); say(UI.sticker); J.sparks(520, 200); J.sparks(770, 230); await J.show('laugh', .12, 0, t); await J.wait(1.4, t); e.classList.add('flyoff'); F.mv(e, 1200, 60); await J.wait(.6, t); e.remove(); J.setSprite('sit0', .18); }
+export async function stickerGet(t, f) { const e = mk('div', 'stickerbig pop', 640, 300, STK(f)); sfx('spark'); say(UI.sticker); J.sparks(520, 200); J.sparks(770, 230); await J.show('laugh', .12, 0, t); await J.wait(1.4, t); await idle(t); e.classList.add('flyoff'); F.mv(e, 1200, 60); await J.wait(.6, t); e.remove(); J.setSprite('sit0', .18); }
 // ── 목줄 장식: 단계마다 하나. 갈래마다 모양이, 단계마다 색이 다르다
 const HUES = ['#ef6f5a', '#f5b83d', '#5fb86a', '#3f8fd6', '#a07be0', '#ff94bd'];
 export const charmSvg = (st) => { const c = HUES[(+st.slice(1) - 1) % 6], s = { N: '<path d="M50 14 l11 24 26 3 -19 18 5 26 -23 -13 -23 13 5 -26 -19 -18 26 -3z" fill="#fff"/>', H: '<path d="M50 84 q-36 -24 -33 -46 q6 -22 33 -5 q27 -17 33 5 q3 22 -33 46z" fill="#fff"/>', E: '<path d="M30 78 V22 h26 a15 14 0 0 1 4 27 a15 15 0 0 1 -4 29z M44 34 v10 h9 a5 5 0 0 0 0 -10z M44 55 v11 h10 a5 5 0 0 0 0 -11z" fill="#fff" fill-rule="evenodd"/>' }[st[0]]; return `<svg viewBox="0 0 100 112" aria-hidden="true"><path d="M50 0 v14" stroke="#b98a2e" stroke-width="7"/><circle cx="50" cy="60" r="47" fill="${c}" stroke="#fff" stroke-width="5"/><g transform="translate(9 19) scale(.82)">${s}</g></svg>`; };
@@ -40,7 +40,7 @@ export async function cardShow(t, k, write) {
     pic.style.width = pic.style.height = F.pc(250); move(pic, 430, 320); const L = [...W.ko], w = Math.min(170, 560 / L.length), T2 = L.map((c, i) => card('txt:' + c, rowX(L.length, w + 12, 850)[i], 270, { w, cls: 'syl' })); const cl = UI.cardClap(W.ko); say(cl);
     for (let i = 0; i < L.length; i++) { F.glow(T2[i], true); await pick(T2[i], T2[i], cl, t); F.glow(T2[i], false); T2[i].classList.add('hit'); sfx('drum'); J.dog.s = .05; await J.wait(.22, t); } await told(W.ko, .6, t);
     const en = card('en:' + W.en, 850, 460, { w: 400, h: 130, cls: 'enw pop' }); say(UI.cardEn); F.glow(en, true); await pick(en, en, UI.cardEn, t); F.glow(en, false); guide(`<b class="en">${W.en}</b>`); await F.talk('en:' + W.en, 1, t);
-    if (x.n) { gone(T2, en); pic.style.opacity = 0; const n = x.n, C = rowX(n, Math.min(210, 900 / n), 690).map((q) => card(f, q, 300, { w: Math.min(190, 860 / n), cls: 'thing' })); say(UI.cardNum); for (let i = 0; i < n; i++) { F.glow(C[i], true); await pick(C[i], C[i], UI.cardNum, t); F.glow(C[i], false); C[i].insertAdjacentHTML('beforeend', `<i class="cnt">${i + 1}</i>`); pop(C[i]); F.say(KNUM[i + 1]); await J.wait(.28, t); } const s = `${W.ko} ${KNUM[n]}`; await told(s, .9, t); if (x.enN) { guide(`<b class="en">${x.enN}</b>`); await F.talk('en1:' + x.enN, 1, t); } gone(C); pic.style.opacity = 1; } else gone(T2, en);
+    if (x.n) { gone(T2, en); pic.style.opacity = 0; const n = x.n, C = rowX(n, Math.min(210, 900 / n), 690).map((q) => card(f, q, 300, { w: Math.min(190, 860 / n), cls: 'thing' })); say(UI.cardNum); for (let i = 0; i < n; i++) { F.glow(C[i], true); await pick(C[i], C[i], UI.cardNum, t); F.glow(C[i], false); C[i].insertAdjacentHTML('beforeend', `<i class="cnt">${i + 1}</i>`); pop(C[i]); F.say(KNUM[i + 1]); await J.wait(.28, t); } await idle(t); const s = `${W.ko} ${KNUM[n]}`; await told(s, .9, t); if (x.enN) { guide(`<b class="en">${x.enN}</b>`); await F.talk('en1:' + x.enN, 1, t); } gone(C); pic.style.opacity = 1; } else gone(T2, en);
     if (write) { pic.style.opacity = 0; for (const ch of W.ko) { if (!split(ch)) continue; const c = makeCtx(t, { g: ch, way: 'wide', say: UI.cardWrite }, 'alone', false); await METHODS[6].run(c, c.r); } pic.style.opacity = 1; }
     pic.style.width = pic.style.height = F.pc(300); move(pic, 640, 330); say(UI.cardGet); F.glow(pic, true); await pick(pic, pic, UI.cardGet, t); pic.remove();
   };
@@ -50,7 +50,7 @@ export async function cardShow(t, k, write) {
 // ── 빵 바구니와 물건
 export async function basketIn(t, n) {
   F.clearUI(); await J.place(300, 640, t); const b = mk('div', 'bask', 740, 420, Art.html('prop.basket')), k = (n - 1) % 7 + 1; const at = (i) => [640 + (i % 4) * 66 + (i > 3 ? 33 : 0), 300 - (i > 3 ? 46 : 0)];
-  for (let i = 0; i < k - 1; i++) { const e = mk('div', 'bbun', ...at(i), Art.html('card.bread')); e.style.zIndex = 640 - i; } b.style.zIndex = 700; say(UI.breadIn); const e = mk('div', 'bbun', 740, 90, Art.html('card.bread')); e.style.zIndex = 640; void e.offsetWidth; await J.wait(.3, t); F.mv(e, ...at(k - 1)); await J.wait(.45, t); sfx('pop'); await J.show('laugh', .12, 0, t); await J.wait(1.3, t); J.setSprite('sit0', .18);
+  for (let i = 0; i < k - 1; i++) { const e = mk('div', 'bbun', ...at(i), Art.html('card.bread')); e.style.zIndex = 640 - i; } b.style.zIndex = 700; say(UI.breadIn); const e = mk('div', 'bbun', 740, 90, Art.html('card.bread')); e.style.zIndex = 640; void e.offsetWidth; await J.wait(.3, t); F.mv(e, ...at(k - 1)); await J.wait(.45, t); sfx('pop'); await J.show('laugh', .12, 0, t); await J.wait(1.3, t); await idle(t); J.setSprite('sit0', .18);
 }
 export async function gift(t, pickPlace) {
   const st = S.get(), [id, name] = S.nextGift(); F.clearUI(); Place.sleepToys(); await J.place(300, 640, t); const b = card('prop.box', 720, 320, { w: 300, cls: 'thing pop' }); say(UI.giftOpen); F.glow(b, true); await pick(b, b, UI.giftOpen, t); sfx('drawer'); b.remove(); const g = card('gift.' + id, 720, 310, { w: 300, tag: 'div', cls: 'thing pop' }); J.sparks(600, 200); J.sparks(840, 200); await J.show('laugh', .12, 0, t); await told(UI.giftIs(name), 1.3, t); g.remove();
