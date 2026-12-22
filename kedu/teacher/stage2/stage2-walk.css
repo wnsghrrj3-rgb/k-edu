@@ -211,3 +211,7 @@ body.walk-on .kt2-paper:has(.kt2-body > .cz) .kt2-sub{text-align:center}
 body.walk-on .cq2 .cq-grid.n4 .cq,body.walk-on .cq2 .cq-grid.n5 .cq{height:400px}
 /* 세로로 긴 화면에서는 네 장을 두 줄로 — 한 줄이면 카드가 좁아져 글이 아래로 쏟아진다 */
 @media (orientation:portrait){body.walk-on .cq2 .cq-grid.n4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 하나를 마치면 아직 안 해 본 단추가 눌리는 것임을 알 수 있게 또렷하게 */
+body.walk-on .kt2-body:has(.lw-tip.sm) .lv2-tabs button:not(.on){color:var(--ink);background:var(--white);outline:3px solid var(--line)}
+/* 띄어쓰기 없는 긴 말은 말풍선 안에서 줄을 바꾼다 */
+body.walk-on .mo2-bub{overflow-wrap:anywhere}

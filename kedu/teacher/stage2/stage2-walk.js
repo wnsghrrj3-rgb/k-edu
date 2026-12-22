@@ -267,7 +267,10 @@
     paper.querySelectorAll('.lw-note').forEach(e => { const tw = doc.createTreeWalker(e, 4); let t; while ((t = tw.nextNode())) if (/힌트:\s*/.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(/힌트:\s*/, ''); }); // 「풀이: 힌트: …」
     paper.classList.toggle('wk-prob', !!this.wkProb(s));
     const pk = this.wkProb(s); if (pk) { const p = w.problems[pk]; if (p.srcIssue) { const bq = paper.querySelector(pk.indexOf('|') > 0 ? '.lv2-q,.big-q' : '.big-q'); if (bq) bq.textContent = p.q; }
-      const st = this.ls(pk), lw = paper.querySelector('.lw'); if (lw) { lw.classList.toggle('wk-wait', !!this._wkLock && !st.done && !st.gaveUp && !st.shown); const m = lw.querySelector('.lw-msg'); if (m) m.parentNode.style.display = 'none'; } }
+      const st = this.ls(pk), lw = paper.querySelector('.lw'); if (lw) { lw.classList.toggle('wk-wait', !!this._wkLock && !st.done && !st.gaveUp && !st.shown); const m = lw.querySelector('.lw-msg'); if (m) m.parentNode.style.display = 'none'; }
+      // 「여러 답이 가능해요 — 여러 답 (예: …)」 겹말은 한 번만, 읽기 · 쓰기 · 말하기의 알림은 단추 이름 그대로
+      const la = paper.querySelector('.lv-a.open'); if (la && /여러 답이 가능해요 — 여러 답 \(예: [\s\S]*\)$/.test(la.textContent)) la.textContent = la.textContent.replace(/여러 답 \(예: ([\s\S]*)\)$/, '예: $1');
+      const KO = ['읽기', '쓰기', '말하기'], kp = pk.split('|'), tip = paper.querySelector('.lw-tip.sm'); if (tip && KO.indexOf(kp[1]) >= 0) { const r = KO.filter(k => k !== kp[1] && w.problems[kp[0] + '|' + k] && !(this.wkLog[kp[0] + '|' + k] || {}).shown); tip.textContent = r.length ? '「' + r.join('」, 「') + '」도 눌러서 해 봐요!' : '읽기, 쓰기, 말하기를 다 해 봤어요!'; } }
     if (pk) this.wkSubPoint(); if (this._wkHi) this.wkLight(this._wkHi);
     this.wkReframe();
   };
