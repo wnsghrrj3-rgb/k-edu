@@ -38,5 +38,12 @@
 - 지도서 글자본은 `handoff/지도서/<과목><학년-학기>_<N>단원_지도서_text.txt` 로 남겨 다음에 다시 뽑지 않게.
 - 공용 엔진(play.html·check_sets.js·sets_to_seed.py·build.html·tests)을 고칠 때는 허브 「공용 엔진 잠금」 규칙.
 
+## 검수단 (준호 2026-12-22)
+- 준호가 모든 것을 직접 눌러 보고 풀어 볼 수 없어 만든 판단 층. **준호가 「검수 실행해」「검수단 실행해」라고 하면 `/inspect` 를 그대로 돈다**(`.claude/commands/inspect.md`). 뒤에 대상을 붙이면 그것(「검수 실행해 자석 핀볼」「검수 실행해 5학년 1학기 수학」), 안 붙이면 `audit/panel/차례.md` 의 다음 것.
+- 걸음: 손(브라우저로 눌러 보기) → 아이 셋(답지 없이 직접 풀기) → 교육자 여섯 자리(따로 판단) → 판정 한 장(작동 판정 + 나아갈 방향 셋). 규칙 = `audit/panel/역할.md` · `기준.md`. 판정과 장부는 `handoff/audit/검수/` · `handoff/audit/검수_장부.md`.
+- 검수단은 고치지 않는다. 판정을 보고 준호가 「고쳐」라고 한 것만 고친다. 준호가 판정에 고개를 저으면 `audit/panel/기준.md` 에 한 줄 보탠다.
+- 화면(`audit/walk/config.json` 의 roots)을 새로 만들거나 고쳤으면, 준호에게 보고하기 전에 `node audit/walk/walk.mjs --changed` 를 돌려 「막힘」이 없는지 본다. 새 화면에는 그 폴더에 `inspect.json` 대본(끝까지 한 판 가는 차례)을 같이 둔다.
+- 교과서판·학습지 양산 흐름에는 끼워 넣지 않는다(그쪽은 기존 게이트 그대로).
+
 ## 이 PC 도구 경로
 - Blender 5.3.0 (winget `BlenderFoundation.Blender`, 2026-11-17 설치): `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` — PATH 에 없음. Git Bash 에서는 `"/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python <script.py>` 로 화면 없이 실행.

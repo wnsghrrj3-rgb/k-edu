@@ -113,14 +113,15 @@ module.exports = [
 
 /* r04 — 자바스크립트 구문 (인라인 + 외부) */
 { id: 'r04', name: 'JS 구문 오류', run(ctx) {
-  const tryParse = (code, f, line) => {
+  const tryParse = (code, f, line, mod) => {
     if (/^\s*(import|export)\b/m.test(code)) return; // ESM 은 vm.Script 가 못 읽는다 — module 검사는 r09 몫
-    try { new vm.Script(code, { filename: f }); }
+    // type=module 은 맨 위 await 이 된다 — async 함수로 싸서 본다(줄 번호는 그대로). 2026-12-22 오탐 보정
+    try { new vm.Script(mod ? '(async()=>{' + code + '\n})' : code, { filename: f }); }
     catch (e) { const ln = (/:(\d+)/.exec(String(e.stack || '').split('\n')[0]) || [])[1]; ctx.add({ rule: 'r04', severity: 'high', file: f, line: ln ? line + Number(ln) - 1 : line, msg: `구문 오류: ${String(e.message || e).slice(0, 140)}` }); }
   };
   for (const f of ctx.files()) {
-    if (isJs(f) && !f.startsWith('tests/') && !f.startsWith('audit/') && !/\/vendor\/|\.min\.js$/.test(f)) tryParse(ctx.read(f), f, 1);
-    else if (isHtml(f)) { const s = ctx.read(f); for (const sc of inlineScripts(s)) { const ty = (/type\s*=\s*["']([^"']+)["']/i.exec(sc.attrs) || [])[1]; if ((ty && !/^(text\/javascript|application\/javascript|module)$/i.test(ty)) || /\bsrc=/.test(sc.attrs)) continue; if (!sc.code.trim()) continue; tryParse(sc.code, f, lineOf(s, sc.idx)); } }
+    if (isJs(f) && !f.startsWith('audit/') && !/(^|\/)(tests?|tools?)\/|\/vendor\/|\.min\.js$/.test(f)) tryParse(ctx.read(f), f, 1); // tools·tests = 노드로 돌리는 도구(맨 위 await·return 이 정상)
+    else if (isHtml(f)) { const s = ctx.read(f); for (const sc of inlineScripts(s)) { const ty = (/type\s*=\s*["']([^"']+)["']/i.exec(sc.attrs) || [])[1]; if ((ty && !/^(text\/javascript|application\/javascript|module)$/i.test(ty)) || /\bsrc=/.test(sc.attrs)) continue; if (!sc.code.trim()) continue; tryParse(sc.code, f, lineOf(s, sc.idx), /^module$/i.test(ty || '')); } }
   }
 }},
 
