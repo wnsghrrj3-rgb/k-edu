@@ -1,0 +1,13 @@
+/* 시작 · 한창 · 끝 세 장 + 다리 놓기 사진과 나란히 붙인 한 장 → handoff kple/pad/shots/<놀이>/.   node kple/pad/tools/shots.mjs <놀이> [--base=주소] [--q=주소에 붙일 것]
+ * 한창 = 스스로 두는 손 둘이 두는 판의 가운데. 견줄 사진은 /math/play/bridge/ 를 같은 크기로 찍는다. */
+import fs from 'node:fs'; import path from 'node:path'; import { open, page, sleep, words, gameUrl, until, shotDir, opt } from './lib.mjs';
+const name = words[0] || 'blank', B = await open(), dir = shotDir(name === 'blank' ? '_blank' : name), W = 1280, H = 800, extra = opt('q', ''), mid = +opt('mid', 24);
+let { ctx, pg, log } = await page(B.browser, { width: W, height: H }); await pg.goto(B.base + gameUrl(name, extra)); await until(pg, () => window.__pad && window.__pad.S.phase === 'seat'); await sleep(2500); await pg.screenshot({ path: path.join(dir, '1_시작.png') }); const e1 = log.errors.length; await ctx.close();
+({ ctx, pg, log } = await page(B.browser, { width: W, height: H })); await pg.goto(B.base + gameUrl(name, 'auto=2&seed=4&nodemo&speed=3' + (extra ? '&' + extra : ''))); await until(pg, () => window.__pad && window.__pad.S.phase === 'play', 30000);
+await until(pg, m => (window.__padGame.time ? window.__padGame.time() : 99) >= m, 60000, mid); await pg.evaluate(() => window.__padGame.calm && window.__padGame.calm()); await sleep(350); await pg.screenshot({ path: path.join(dir, '2_한창.png') });
+await until(pg, () => window.__pad.S.phase === 'end' && window.__pad.S.shown, 120000); await sleep(700); await pg.screenshot({ path: path.join(dir, '3_끝.png') }); const e2 = log.errors.length; await ctx.close();
+({ ctx, pg, log } = await page(B.browser, { width: W, height: H })); await pg.goto(B.base + '/math/play/bridge/'); await sleep(7000); const ref = await pg.screenshot(); fs.writeFileSync(path.join(dir, '견줄_다리놓기.png'), ref);
+const a = fs.readFileSync(path.join(dir, '2_한창.png')).toString('base64'), b = ref.toString('base64');
+const both = await pg.evaluate(async ([A, Bb, W, H]) => { const im = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + s; }); const [x, y] = await Promise.all([im(A), im(Bb)]); const c = document.createElement('canvas'); c.width = W * 2 + 30; c.height = H + 20; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(x, 10, 10); g.drawImage(y, W + 20, 10); return c.toDataURL('image/png').split(',')[1]; }, [a, b, W, H]);
+fs.writeFileSync(path.join(dir, '4_나란히.png'), Buffer.from(both, 'base64')); await ctx.close(); await B.close();
+console.log(`${e1 + e2 ? '실패' : '통과'} — 세 장 + 나란히 한 장 → ${dir} · 콘솔 오류 ${e1 + e2}`); process.exit(e1 + e2 ? 1 : 0);

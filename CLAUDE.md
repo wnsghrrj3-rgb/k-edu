@@ -48,3 +48,8 @@
 
 ## 이 PC 도구 경로
 - Blender 5.3.0 (winget `BlenderFoundation.Blender`, 2026-11-17 설치): `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` — PATH 에 없음. Git Bash 에서는 `"/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python <script.py>` 로 화면 없이 실행.
+
+## 모둠 놀이판 (준호 2026-12-22)
+- 태블릿으로 여럿이 하는 놀이(`/kple/pad/`). 준호가 「놀이판 돌려」「놀이판 다음 돌려」「놀이판 나머지 돌려」라고 하면 `handoff/kple/pad/모둠놀이판_절차_ClaudeCode.md` 를 처음부터 읽고 `handoff/kple/pad/장부.md` 에서 「됨」이 아닌 첫 칸부터 이어 간다.
+- 케이플 코어 · 케이플 뿌리 파일 · 케이모션 엔진 · 수학 놀이터 파일은 고치지 않는다. 새 파일은 `kple/pad/` 아래에만.
+- 커밋에는 이 묶음이 손댄 파일만 넣는다(경로를 짚어 `git add`).

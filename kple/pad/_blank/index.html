@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>빈 판 · 모둠 놀이판 시험용</title>
+<script type="importmap">{ "imports": { "three": "/labs/vendor/three185/three.module.min.js", "three/addons/": "/labs/vendor/three185/addons/" } }</script>
+<link rel="stylesheet" href="../core/band.css?v=1">
+<style>
+.puck{position:fixed;z-index:11;width:16.5vmin;height:16.5vmin;margin:-8.25vmin 0 0 -8.25vmin;border-radius:50%;border:.8vmin solid #fff;box-shadow:0 .8vmin 0 rgba(0,0,0,.25);pointer-events:none;will-change:transform,left,top}
+.zone{position:fixed;z-index:9;border:.5vmin dashed rgba(255,255,255,.7);pointer-events:none}
+body.flat .pad-band{display:none}body.flat #scene{height:100vh}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<a class="pad-exit" href="/kple/pad/" aria-label="나가기"></a>
+<div class="pad-time"><i></i></div>
+<button class="pad-snd" aria-label="소리"></button>
+<div class="pad-band"><div class="pad-half" data-side="0"><div class="pad-stars"><i class="pad-star"></i><i class="pad-star"></i></div></div><div class="pad-half" data-side="1"><div class="pad-stars"><i class="pad-star"></i><i class="pad-star"></i></div></div></div>
+<div id="pad-loading">빈 판을 여는 중…</div>
+<script src="/kmotion/kmotion.js"></script>
+<script type="module" src="./blank.js?v=1"></script>
+</body>
+</html>
