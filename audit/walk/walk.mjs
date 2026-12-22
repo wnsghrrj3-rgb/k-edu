@@ -11,6 +11,7 @@
      node audit/walk/walk.mjs kmotion wonder   고른 폴더만
      node audit/walk/walk.mjs /kmotion/magnet/ 화면 하나
      node audit/walk/walk.mjs 과학             config.json 의 groups 에 적힌 묶음(여러 곳을 이름 하나로)
+     node audit/walk/walk.mjs "/kworld/1920/?ch=b21"   긴 판의 장을 골라 열기(주소 뒤 ?… 그대로) — 묶음에는 「주소 | 이름」으로 적는다
      node audit/walk/walk.mjs --changed        마지막 커밋에서 바뀐 화면만
      (--offline 바깥 주소를 막고 봄 = 학교망이 구글·폰트 서버를 막았을 때 흉내 · --jobs=2 동시에 여는 수 · --merge 몇 화면만 다시 걷고 지난 기록에 합침 · --rejudge 걷지 않고 지난 기록만 다시 판정 · --list 볼 화면 목록만)
    결과  audit/walk/out/walk.json · out/shots/*.jpg  →  node audit/walk/report.mjs
@@ -89,7 +90,8 @@ function htmlUnder(dir, out = []) {
   }
   return out;
 }
-const toUrl = (p) => p.replace(/\/index\.html$/, '/');
+const toUrl = (p) => p.replace(/\/index\.html(?=$|\?)/, '/');
+const LABELS = {};                             // 묶음에서 「주소 | 이름」으로 적은 이름 (긴 판의 장마다)
 function pick() {
   const named = args.filter((a) => !a.startsWith('--'));
   let list = [];
@@ -105,8 +107,14 @@ function pick() {
     }
     list = [...set].filter((p) => !SKIP.test(p));
   } else if (named.length) {
-    const G = CFG.groups || {}, flatNames = named.flatMap((n) => Array.isArray(G[n]) ? G[n] : [n]);      // 묶음 이름(「과학」)은 풀어서
-    for (const n of flatNames) {
+    const G = CFG.groups || {}, key = (t) => String(t).replace(/\s+/g, ''), GK = {};
+    for (const k of Object.keys(G)) if (Array.isArray(G[k])) GK[key(k)] = G[k];                // 「시간 탐험대」「시간탐험대」 둘 다
+    const open = (n, d = 0) => (GK[key(n)] && d < 4 ? GK[key(n)].flatMap((x) => open(x, d + 1)) : [n]);   // 묶음 안의 묶음 이름도 푼다(시간 탐험대 = 큰 판 넷)
+    const flatNames = GK[key(named.join(''))] ? open(named.join('')) : named.flatMap((n) => open(n));      // 묶음 이름(「과학」)은 풀어서
+    for (const raw of flatNames) {
+      const bar = raw.indexOf('|'), label = bar >= 0 ? raw.slice(bar + 1).trim() : '', full = (bar >= 0 ? raw.slice(0, bar) : raw).trim();
+      const qi = full.indexOf('?'), q = qi >= 0 ? full.slice(qi) : '', n = qi >= 0 ? full.slice(0, qi) : full;   // /kworld/1920/?ch=b21 — 긴 판의 장을 골라 열기
+      const add = (u) => { list.push(u + q); if (label) LABELS[toUrl(u + q)] = label; };
       if (n.includes('*')) {                                                                   // /labs/scilab*.html
         const c = n.replace(/^\/+/, ''), dir = path.dirname(c), re = new RegExp('^' + path.basename(c).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
         let ents = []; try { ents = fs.readdirSync(path.join(ROOT, dir)); } catch (e) {}
@@ -114,8 +122,8 @@ function pick() {
         continue;
       }
       const c = n.replace(/^\/+|\/+$/g, '');
-      if (n.endsWith('.html')) list.push('/' + c);
-      else if (n.startsWith('/') && fs.existsSync(path.join(ROOT, c, 'index.html'))) list.push('/' + c + '/index.html');
+      if (n.endsWith('.html')) add('/' + c);
+      else if (n.startsWith('/') && fs.existsSync(path.join(ROOT, c, 'index.html'))) add('/' + c + '/index.html');
       else list.push(...htmlUnder(c));
     }
   } else for (const r of CFG.roots) list.push(...htmlUnder(r));
@@ -257,7 +265,7 @@ async function walkOne(ctx, base, url) {
   if (OUTSIDE(page.url()) === null && !decodeURIComponent(new URL(page.url()).pathname).startsWith(url.replace(/[^/]*$/, ''))) R.redirect = decodeURIComponent(new URL(page.url()).pathname);
 
   let P = await look(); const A = await small(); await shot('1');
-  if (P) { R.name = P.title; R.first = { text: P.text, buttons: P.buttons, smallN: P.smallN, tinyTextN: P.tinyTextN, small: P.small, tinyN: P.tinyN, overflow: P.overflow, exit: P.exit, canvases: P.canvases, video: P.video }; }
+  if (P) { R.name = LABELS[url] || P.title; R.first = { text: P.text, buttons: P.buttons, smallN: P.smallN, tinyTextN: P.tinyTextN, small: P.small, tinyN: P.tinyN, overflow: P.overflow, exit: P.exit, canvases: P.canvases, video: P.video }; }
   R.blank = A ? +flat(A).toFixed(3) : null;
   if (P && P.links >= 6 && !P.canvases) R.kind = 'hub';
 
@@ -266,12 +274,16 @@ async function walkOne(ctx, base, url) {
   let script = null; try { script = JSON.parse(fs.readFileSync(path.join(dir, 'inspect.json'), 'utf8')); } catch (e) {}
   let prev = A;
   if (script && Array.isArray(script.steps)) {
-    R.script = true; if (script.name) R.name = script.name;
+    R.script = true; if (script.name && !LABELS[url]) R.name = script.name;
     for (const s of script.steps) {
       try {
-        if (s.click) { const loc = /^[#.\[]/.test(s.click) ? page.locator(s.click).first() : page.getByText(s.click, { exact: false }).first(); await loc.click({ timeout: 4000 }); R.steps.push({ did: '누름 「' + s.click + '」', ok: true }); }
+        if (s.click) { const loc = /^[#.\[]/.test(s.click) ? page.locator(s.click).first() : page.getByText(s.click, { exact: false }).first(); await loc.waitFor({ state: 'visible', timeout: 6000 });
+          await loc.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' })).catch(() => {});      // 3D 화면은 그림이 느려 「가만히 있을 때까지 기다리기」가 안 끝난다 — 자리를 재서 바로 누른다
+          const bb = await loc.boundingBox(); if (!bb) throw new Error('안 보임');
+          await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); R.steps.push({ did: '누름 「' + s.click + '」', ok: true }); }
         else if (s.key) { await page.keyboard.press(s.key); R.steps.push({ did: '키 ' + s.key, ok: true }); }
         else if (s.wait) await sleep(Math.min(+s.wait, 15000));
+        else if (s.shot) { await shot(String(s.shot).replace(/[^0-9A-Za-z가-힣_-]+/g, '') || 'm'); R.steps.push({ did: '찍음 「' + s.shot + '」', ok: true }); }   // 대본 중간에 한 장 더
         else if (s.expect) { const ok = await page.getByText(s.expect, { exact: false }).first().isVisible().catch(() => false); R.steps.push({ did: '보여야 함 「' + s.expect + '」', ok }); if (!ok) R.errors.push('대본대로 안 됨 — 「' + s.expect + '」이(가) 안 보임'); }
         else if (s.eval) { const v = await page.evaluate(s.eval).catch((e) => 'ERR ' + e.message); R.steps.push({ did: '확인 ' + String(s.eval).slice(0, 40), ok: !!v && !String(v).startsWith('ERR') }); if (!v || String(v).startsWith('ERR')) R.errors.push('대본대로 안 됨 — ' + String(s.eval).slice(0, 60)); }
       } catch (e) { R.steps.push({ did: JSON.stringify(s).slice(0, 50), ok: false }); R.errors.push('대본대로 안 됨 — ' + JSON.stringify(s).slice(0, 60)); break; }

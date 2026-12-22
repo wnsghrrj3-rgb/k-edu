@@ -1,0 +1,23 @@
+{
+ "_": "케이검수단 「손」이 쓰는 대본 — 시작을 눌러 그 장이 실제로 열리는지 본다. 주소 뒤 ?ch= 로 고른 장도 이 대본으로 연다. 끝까지 가는지는 handoff/scripts/kworld_scenes 의 자동 판 대본이 본다(이 폴더 README).",
+ "steps": [
+  {
+   "click": "#go"
+  },
+  {
+   "wait": 3000
+  },
+  {
+   "eval": "(()=>{const s=window.__scene,q=new URLSearchParams(location.search).get('ch');if(!s||!s.CH)return false;return q===null||s.S.ch===+q})()"
+  },
+  {
+   "shot": "여는글"
+  },
+  {
+   "eval": "(()=>{const c=document.querySelector('canvas');if(c)c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return true})()"
+  },
+  {
+   "wait": 3500
+  }
+ ]
+}
