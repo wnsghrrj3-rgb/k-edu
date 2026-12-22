@@ -35,7 +35,7 @@ function digits(text) { const out = [], t = String(text).replace(/(\d+)\/(\d+)/g
 function josa(text) {
   const out = digits(text), say0 = say(text).t, seen = new Set(), t2 = [String(text).replace(/\*\*/g, ''), say0];
   t2.forEach((t, z) => { const re = /([가-힣]+)([」』”’"')]*)(?=[^가-힣]|$)/g; let m;
-    while ((m = re.exec(t))) { const w = m[1]; if (seen.has(w)) continue; const L = w.length, a = (k) => bat(w[L - 1 - k]), last = w[L - 1]; let bad = false, pre = null;
+    while ((m = re.exec(t))) { const w = m[1]; if (seen.has(w) || w === '리을') continue; /* ㄹ 의 이름 */ const L = w.length, a = (k) => bat(w[L - 1 - k]), last = w[L - 1]; let bad = false, pre = null;
       if (L === 1 || (/^(을|를|은|는|와|과|로|으로|가|이에요|예요|랑)$/.test(w))) { // 닫는 따옴표 뒤에 따로 선 조사: 「집」를
         const p = t.slice(0, m.index).replace(/[」』”’"')]+$/, ''); if (p.length === m.index || !p) continue; pre = p[p.length - 1]; const b = bat(pre); if (b === null) continue; bad = { 을: !b, 를: b, 은: !b, 는: b, 과: !b, 와: b, 가: b, 랑: b, 예요: b, 이에요: !b, 로: b && b !== 8, 으로: !b || b === 8 }[w]; if (bad) out.push(pre + '」' + w); continue; }
       if (last === '를') bad = a(1) > 0; else if (last === '와' || last === '가' || last === '랑') bad = a(1) > 0 && !OK[last].test(w); else if (last === '을' || last === '은' || last === '과') bad = a(1) === 0 && !OK[last].test(w); else if (last === '로') bad = L > 2 && w[L - 2] === '으' ? !(a(2) > 0) || a(2) === 8 : a(1) > 0 && a(1) !== 8 && !OK.로.test(w); else if (last === '는') bad = a(1) > 0 && NOUN.has(w.slice(0, -1));
