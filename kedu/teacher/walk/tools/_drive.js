@@ -81,6 +81,7 @@
         } else { half(); await chk(w + ' 보여 주기'); t = settle(); }
         await chk(w + ' 뒤');
       };
+      if (P.kind === 'self' && o.walk) { const b = $('#wk-ctl [data-wk=did]'); if (!b) bad(k, '「다 했어요」 단추 없음'); else { b.click(); t = settle(); if (t !== P.done || !L.ls(k).shown) bad(k, '「다 했어요」 뒤 정답이 안 열림', t); await chk(k + ' 바로 정답'); } reset(k); }
       if (P.kind === 'self') { // 생각하고 정답 보기 — 생각하는 물음을 거친 뒤 열린다
         if (o.walk && P.ladder.length && !lockd()) bad(k, '생각하기 전에 정답 단추가 열려 있음');
         for (let i = 0; i < P.ladder.length; i++) await rung(P.ladder[i], i, true); if (o.walk && lockd()) bad(k, '생각한 뒤에도 정답 단추가 잠김');
@@ -95,14 +96,14 @@
         if (o.walk && L.ls(k).tries !== 1) bad(w, '낸 횟수', L.ls(k).tries);
       }
       // ② 도움 — 첫 단부터 풀이까지
-      if (o.paths) reset(k);
+      reset(k);
       for (let i = 0; i < P.ladder.length; i++) { await rung(P.ladder[i], i); if (o.walk && lockd()) bad(k + ' 사다리' + (i + 1), '본 답 칸이 계속 잠김'); }
       if (o.paths) { if (L.ls(k).tries) bad(k, '도움만 눌렀는데 낸 횟수가 늘어남', L.ls(k).tries);
         help(); t = settle(); if (!L.ls(k).gaveUp) bad(k, '풀이 뒤 정답 자리가 안 열림'); if (o.walk && !P.solution.endsWith(t)) bad(k, '풀이 끝 줄', t); await chk(k + ' 풀이');
         // ③ 멈춤
         reset(k); if (L.wkStall) { L.wkStall(); t = settle(); if (o.walk && !t.endsWith(P.q)) bad(k, '멈춤 뒤 물음', t); await chk(k + ' 멈춤'); L.wkStall(); settle(); if (o.walk && P.ladder.length && !L.wkS(k).sub && !L.wkS(k).rung) bad(k, '계속 멈춰도 사다리가 안 나옴'); await chk(k + ' 계속 멈춤'); }
         // 두 번 틀리면 사다리
-        reset(k); const x = P.wrong[P.wrong.length - 1], eg = x.eg !== undefined ? x.eg : anyWrong(Q); if (Q.kind !== 'pick') { answer(k, Q, eg); settle(); answer(k, Q, eg); settle(); if (o.walk && !L.wkS(k).sub && !L.wkS(k).rung) bad(k, '두 번 틀려도 사다리가 안 나옴'); await chk(k + ' 두 번 틀림'); }
+        reset(k); const x = P.wrong[P.wrong.length - 1], eg = x.eg !== undefined ? x.eg : anyWrong(Q); if (Q.kind !== 'pick') { answer(k, Q, eg); settle(); answer(k, Q, eg); settle(); if (o.walk && !L.wkS(k).sub && !L.wkS(k).rung) bad(k, '두 번 틀려도 사다리가 안 나옴'); { const S2 = L.wkS(k), m = S2.sub && S2.sub.point && /^(?:opt|left|card|slot|box):(\d+)$/.exec(S2.sub.point.at || ''); if (m && S2.last && S2.last.indexOf(+m[1]) < 0) bad(k, '이미 맞힌 것을 다시 물음', S2.sub.q); } await chk(k + ' 두 번 틀림'); }
         reset(k); }
       // ④ 맞힘
       const sc = L.score; answer(k, Q, correct(Q)); t = settle(); if (!L.ls(k).done) bad(k, '정답을 냈는데 안 끝남', correct(Q)); if (o.walk && t !== P.done) bad(k, '맞은 뒤 말', t); if (o.paths && Q.pts && L.score - sc !== Q.pts) bad(k, '한 번에 맞힌 점수', L.score - sc); await chk(k + ' 맞힘');

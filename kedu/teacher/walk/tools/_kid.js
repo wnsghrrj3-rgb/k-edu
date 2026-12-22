@@ -23,6 +23,7 @@
       case '담기': pair((i, j) => { hit('[data-lact="si"][data-i="' + i + '"]'); hit('[data-lact="sb"][data-b="' + j + '"]'); }); chk(); break;
       case '차례': list.forEach(n => hit('[data-lact="oi"][data-i="' + (n - 1) + '"]')); chk(); break;
       case '도와줘': need($('#wk-ctl .wk-help'), '도움 단추가 지금 없음').click(); break;
+      case '다했어요': need($('#wk-ctl [data-wk=did]'), '그런 단추가 지금 없음').click(); break;
       case '가만히': KT2L.wkStall(); break;
       case '정답보기': hit('[data-lact="show"]'); break;
       case '수준': need($$('.lv-tabs button').find(b => b.dataset.k === v || b.textContent.includes(v)), '그런 단추가 없음').click(); break;
