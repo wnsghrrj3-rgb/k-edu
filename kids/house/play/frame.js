@@ -14,6 +14,7 @@ import * as V from '../voice/voice.js?v=2';
 import { sfx } from '../voice/sfx.js?v=1';
 import { Place } from '../place/place.js?v=1';
 import { Art } from '../art/art.js?v=1';
+import * as Store from '../store.js?v=1';
 export { J, V, sfx, Place, Art };
 
 const ICON = {
@@ -52,7 +53,7 @@ export function guide(h) {
   guideEl.classList.remove('bump'); void guideEl.offsetWidth; if (h) guideEl.classList.add('bump');
 }
 export function bump() { guideEl.classList.remove('bump'); void guideEl.offsetWidth; guideEl.classList.add('bump'); }
-export function clearUI() { ui.innerHTML = ''; dotsEl.innerHTML = ''; guide(''); stopNudge(); }
+export function clearUI() { stage.classList.remove('telling'); ui.innerHTML = ''; dotsEl.innerHTML = ''; guide(''); stopNudge(); }
 
 // ── 손가락 대신 쓰는 동그라미 · 빛 · 흔들림
 export async function showTap(x, y, t) { const r = mk('div', 'ring', x, y); await J.wait(.75, t); r.remove(); }
@@ -96,15 +97,12 @@ export const say = (id) => V.say(id);
 export const readSec = (w) => (V.isMuted() || !V.hasFile(w) ? Math.min(3.4, .55 + V.plain(w).length * .085) : 0);
 export async function talk(id, min, t) { await V.ready; await Promise.all([V.say(id), J.wait(Math.max(min || 0, readSec(id)), t)]); chk(t); }
 
-// ── 기록(틀린 횟수는 아이에게 보이지 않는다). 동의 전이라 창이 열려 있는 동안만(sessionStorage) — 하루 흐름(관문 4)에서 저장 동의를 붙인다
-export const KEY = 'kedu.kids.house.v1';
-const ss = () => { try { return window.sessionStorage; } catch (e) { return null; } };
-export function load() { try { const s = JSON.parse((ss() && ss().getItem(KEY)) || 'null'); return s && s.v === 1 ? s : { v: 1, done: {}, log: [] }; } catch (e) { return { v: 1, done: {}, log: [] }; } }
-export function save(s) { try { ss() && ss().setItem(KEY, JSON.stringify(s)); } catch (e) { /* 막힘 */ } }
+// ── 기록(틀린 횟수는 아이에게도 부모에게도 보이지 않는다). 저장은 store.js 가 맡는다(동의 전에는 창이 열려 있는 동안만)
+export const load = () => Store.get(), save = () => Store.save();
 const H = { game: '', round: 0, missN: 0 };
 export function round(game, n) { H.game = game; H.round = n; H.missN = 0; }
 export function miss(help) {
-  H.missN++; const s = load(); s.log.push({ game: H.game, round: H.round, miss: H.missN, help: help || (H.missN >= 2 ? 'glow' : 'hmm'), at: new Date().toISOString() }); s.log = s.log.slice(-200); save(s);
+  H.missN++; const s = load(); s.log.push({ game: H.game, round: H.round, miss: H.missN, help: help || (H.missN >= 2 ? 'glow' : 'hmm'), at: new Date().toISOString() }); s.log = s.log.slice(-200); save();
   return H.missN;
 }
 // 틀렸을 때: 첫 번째는 갸웃과 이유 한 줄, 두 번째부터는 답이 빛난다
@@ -129,10 +127,10 @@ export async function bread(t) {
   await J.sitDown(t); await J.bubi(t);
 }
 // 놀이 끝: 폴짝 → 「다음 놀이 / 그만할래」. 돌려주는 것 'next' | 'stop'
-export async function end(t) {
-  clearUI(); await J.hopUp(t); guide('다음 놀이 할래? 그만할래?'); say('common.more');
+export async function end(t, ask) {
+  clearUI(); await J.hopUp(t); if (ask) { guide(ask); say(ask); } else { guide('다음 놀이 할래? 그만할래?'); say('common.more'); }
   const stop = mk('button', 'endbtn stop', 440, 270, '<span class="ic">' + ICON.home + '</span>그만할래');
-  const next = mk('button', 'endbtn next', 840, 270, '<span class="ic">' + ICON.play + '</span>다음 놀이');
+  const next = mk('button', 'endbtn next', 840, 270, '<span class="ic">' + ICON.play + '</span>' + (ask ? '또 할래' : '다음 놀이'));
   expect(next);
   const e = await tapOf([next, stop], t); e.classList.add('pressed');
   return e === next ? 'next' : 'stop';

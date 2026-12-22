@@ -315,6 +315,8 @@ function mount(el) {
 
 export const Jorim = {
   mount, run, Stop, go, sitDown, standUp, lieDown, show, hopUp, bubi, point: pt, good, hmm, bark, front, enter, place, want,
+  // 같은 흐름 안에서 새 차례만 연다(건너뛰기 · 책장 넘기기): 앞 차례에 남은 움직임은 멈춘다
+  renew() { calm(); dog.hop = 0; dog.lean = 0; return ++seq; },
   // 놀이 · 견본이 쓰는 속살
   dog, setSprite, step, wait, tween, frame, calm, fx, puffs, sparks, depth, pc, FRONT,
   get SP() { return SP; }, get T() { return T; }, get seq() { return seq; }, get webgl() { return !!gl; }, get speed() { return SPEED; },

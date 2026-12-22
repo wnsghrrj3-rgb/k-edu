@@ -2,32 +2,49 @@
 // 바로 그 주소로 들어오면 소리를 열기 위해 한 번 누르게 한다(브라우저는 누르기 전에는 소리를 막는다).
 import * as F from './play/frame.js?v=2';
 import { Place } from './place/place.js?v=1';
-import { hub } from './hub.js?v=1';
 import { OLD } from './play/old.js?v=1';
 import { play } from './play/methods/index.js?v=1';
+import * as S from './store.js?v=1';
+import * as K from './course/course.js?v=1';
+import { UI } from './voice/ui.js?v=1';
+import { home, setup } from './day/home.js?v=1';
+import { weatherOf } from './day/parts.js?v=1';
 
 const BASE = new URL('./', import.meta.url), HOME = new URL('../', BASE).pathname;
 export const GAMES = Object.values(OLD).map((g) => ({ ...g, path: `play/${g.id}/` }));
-const Q = () => new URLSearchParams(location.search);
+const Q = () => new URLSearchParams(location.search), get = (k) => Q().get(k) || undefined;
 // 확인용 꼬리(speed · nogl · day · w)는 화면이 바뀌어도 따라다닌다
 const keep = () => location.search.split(/[?&]/).filter((x) => /^(speed|nogl|day|w)\b/.test(x)).join('&');
 export function go(path = '', q = '') { const k = [q, keep()].filter(Boolean).join('&'); history.pushState({}, '', (path ? BASE.pathname + path : HOME) + (k ? '?' + k : '')); show(); }
-const W = () => Q().get('w') || undefined;
+const W = () => get('w'), col = () => import('./collect/collect.js?v=1');
 const SCREENS = [
-  ['lab/', '놀이 방법 견본판', async (t) => (await import('./lab/lab.js?v=1')).lab(t, { m: Q().get('m'), weather: W(), go })],
-  ['town/', '동네 지도', async (t) => (await import('./town/town.js?v=1')).town(t, { at: Q().get('at'), weather: W() })],
+  ['lab/', '놀이 방법 견본판', async (t) => (await import('./lab/lab.js?v=1')).lab(t, { m: get('m'), weather: W(), go })],
+  ['town/', '동네 지도', async (t) => { const st = S.get(), n = st.setup ? st.n : 1; return (await import('./town/town.js?v=1')).town(t, { at: get('at'), weather: W() || weatherOf(n), open: get('at') ? undefined : S.ORDER.filter((k) => S.isPlaceOpen(k, n)) }); }],
+  ['day/', '오늘의 놀이', async (t) => (await import('./day/day.js?v=1')).day(t, { go })],
+  ['box/', '놀이 상자', async (t) => (await col()).box(t, { go })],
+  ['stickers/', '스티커 책', async (t) => (await col()).stickers(t, { go })],
+  ['books/', '책꽂이', async (t) => (await col()).books(t, { no: get('no'), go })],
+  ['basket/', '빵 바구니', async (t) => (await col()).basket(t, { go })],
+  ['parent/', '부모 화면', async (t) => (await import('./parent/parent.js?v=1')).parent(t, { go })],
 ];
+// 놀이 끝의 두 단추(다시 하기 화면에서 쓴다)
 async function playOld(g, t) {
-  F.clearUI(); Place.show(g.place, { weather: W() }); await play(g, t, { finale: false }); await F.bread(t); const sv = F.load(); sv.done = { ...sv.done, [g.id]: true }; F.save(sv); if (await F.end(t) === 'stop') return go(); const done = F.load().done, i = GAMES.indexOf(g);
+  F.clearUI(); F.V.preload('common', id); Place.show(g.place, { weather: W() || 'sunny' }); await play(g, t, { finale: false }); await F.bread(t); const sv = F.load(); sv.done = { ...sv.done, [g.id]: true }; F.save(); if (await F.end(t) === 'stop') return go(); const done = F.load().done, i = GAMES.indexOf(g);
   go((GAMES.slice(i + 1).concat(GAMES.slice(0, i)).find((x) => !done[x.id]) || GAMES[(i + 1) % GAMES.length]).path);
 }
+// 다시 하는 놀이 하나(놀이 상자 · 확인용 주소 play/?c=칸번호, b=1 이면 둘째 방법). 길은 나아가지 않고 「다시 한 놀이」로만 남는다
+async function again(t, id) {
+  const st = S.get(), c = K.cell(id), second = get('b') === '1', places = c.places.filter((p) => S.isPlaceOpen(p, st.setup ? st.n : 99)), g = K.gameOf({ id, second, place: get('at') || places[0] || 'living' }, st); F.clearUI(); Place.show(g.place, { weather: W() || 'sunny' }); window.__cell = null;
+  const r = await play(g, t, { first: false }); window.__cell = { id, ...r }; st.replays.push({ id, n: st.n }); st.replays = st.replays.slice(-60); S.save(); go(await F.end(t, UI.againEnd) === 'stop' ? '' : 'box/');
+}
 function show() {
-  const p = location.pathname.slice(BASE.pathname.length), g = GAMES.find((x) => p.startsWith(x.path)), s = SCREENS.find((x) => p.startsWith(x[0]));
-  const name = g ? g.title : s ? s[1] : ''; document.title = name ? name + ' — 케이키즈' : '케이키즈'; Place.free = false; F.stage.dataset.screen = s ? s[0] : g ? 'play' : 'home';
-  F.run(async (t) => { if (g) return playOld(g, t); if (s) return s[2](t); Place.show('door', { weather: W() }); Place.wakeToys(); return hub(t, { games: GAMES, go: (x) => go(x.path) }); });
+  const p = location.pathname.slice(BASE.pathname.length), g = GAMES.find((x) => p.startsWith(x.path)), s = SCREENS.find((x) => p.startsWith(x[0])), c = p === 'play/' && K.cell(get('c')) ? get('c') : '';
+  const name = g ? g.title : c ? K.cell(c).name : s ? s[1] : ''; document.title = name ? name + ' — 케이키즈' : '케이키즈'; Place.free = false; F.stage.classList.remove('telling'); F.stage.dataset.screen = s ? s[0] : g || c ? 'play' : 'home'; Place.setGifts(S.giftMap());
+  F.run(async (t) => { if (g) return playOld(g, t); if (c) return again(t, c); if (s) return s[2](t); return S.get().setup ? home(t, { go }) : setup(t, { go }); });
 }
 addEventListener('popstate', show);
-await F.build({ onHome: () => { if (F.stage.dataset.screen !== 'home') go(); } });
+await Promise.all([F.build({ onHome: () => { if (F.stage.dataset.screen !== 'home') go(); } }), K.load()]);
+F.V.setVolume(S.get().vol);
 if (F.V.unlocked()) show();
 else {      // 소리 열기: 큰 단추 한 번
   const c = document.createElement('div'); c.className = 'startcover'; c.dataset.start = '1';

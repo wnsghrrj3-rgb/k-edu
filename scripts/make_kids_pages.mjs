@@ -12,6 +12,7 @@ const page = (up, title) => `<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${up}play/frame.css?v=${CSS}">
+<link rel="stylesheet" href="${up}house.css?v=1">
 </head>
 <body>
 <script type="module" src="${up}app.js?v=${V}"></script>

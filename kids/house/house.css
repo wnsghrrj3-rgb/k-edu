@@ -1,0 +1,72 @@
+/* 케이키즈 — 하루 · 이야기 · 모으는 것 · 부모 화면의 모양(놀이는 play/frame.css) */
+.stage[data-screen=home] #home{display:none}
+/* 첫 화면 */
+.todayb{width:25cqw;display:flex;flex-direction:column;align-items:center;gap:1cqw;background:none!important;color:var(--ink);z-index:820}
+.todayb .ic{width:16cqw;height:16cqw;border-radius:50%;background:var(--coral);box-shadow:0 1cqw 0 #c9523f;display:grid;place-items:center;animation:pulse2b 1.6s ease-in-out infinite}
+@keyframes pulse2b{50%{box-shadow:0 1cqw 0 #c9523f,0 0 0 1.6cqw rgba(239,111,90,.25)}}
+.todayb .ic svg{width:58%;margin-left:7%}.todayb.done .ic{background:#fff;box-shadow:0 1cqw 0 #e8d3ad;animation:none}.todayb.done .ic .art{width:11cqw}.todayb.done .ic svg{width:100%;margin:0}
+.todayb em{font-style:normal;font-size:3.2cqw;background:#fff;border-radius:99px;padding:.5cqw 2.4cqw;box-shadow:0 .4cqw 0 rgba(120,90,40,.2)}
+.nook{width:10.4cqw;display:flex;flex-direction:column;align-items:center;gap:.5cqw;background:none!important;color:var(--ink);z-index:820}
+.nook .ic{width:8.4cqw;height:8.4cqw;border-radius:2.2cqw;background:#fff;box-shadow:0 .6cqw 0 rgba(120,90,40,.22);display:grid;place-items:center}.nook .ic>svg,.nook .ic .art{width:6.4cqw}
+.nook em{font-style:normal;font-size:max(13px,1.55cqw);background:rgba(255,255,255,.92);border-radius:99px;padding:.1cqw 1cqw;white-space:nowrap}
+.nook.hey .ic{animation:pulse2 1.2s ease-in-out infinite;box-shadow:0 0 0 .5cqw #ffd84d}
+.corner.lockb{left:auto;right:8.6cqw;top:1.4cqw;transform:none;overflow:hidden}.lockb::before{content:"";position:absolute;inset:0;background:#ffe3a3;transform:translateY(100%)}.lockb.hold::before{transform:none;transition:transform 1.25s linear}.lockb svg{position:relative}
+/* 가방 · 스티커 · 카드 */
+.bagcard .where{position:absolute;left:50%;bottom:-3.6cqw;transform:translateX(-50%);font:400 max(14px,1.9cqw) "Jua",sans-serif;background:#fff;border-radius:99px;padding:.2cqw 1.4cqw;white-space:nowrap}.bagcard.later{opacity:.55}
+.stk{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 0 0 .5cqw #fff,0 0 0 .75cqw #f0dfc6,0 .8cqw .6cqw rgba(90,60,20,.22);overflow:hidden}
+.stk .art{width:78%}.stk .art svg{width:100%}
+.stickerbig{width:22cqw;--w:18cqw;pointer-events:none;z-index:850}.flyoff{transition:left .55s ease-in,top .55s ease-in,transform .55s ease-in,opacity .55s ease-in!important;transform:translate(-50%,-50%) scale(.18)!important;opacity:.2}
+.stick1{width:9.6cqw;--w:8cqw;background:none!important;z-index:830}.stick1 .stk{box-shadow:0 0 0 .35cqw #fff,0 0 0 .5cqw #f0dfc6,0 .5cqw .4cqw rgba(90,60,20,.2)}
+.charm{pointer-events:none}.charm svg,.charmbig svg{display:block;width:100%;filter:drop-shadow(0 .3cqw .2cqw rgba(60,40,10,.3))}
+.charmbig{width:17cqw;background:none!important;z-index:900;transition:left .5s,top .5s,width .5s}.charmbig.glow{box-shadow:none!important;filter:drop-shadow(0 0 1cqw #ffd84d)}
+.skipb{white-space:nowrap;font-size:max(15px,1.9cqw);color:var(--soft);background:#fff;border-radius:99px;padding:1cqw 2.2cqw!important;z-index:940;box-shadow:0 .4cqw 0 rgba(120,90,40,.2)}
+.syl{transition:transform .2s}.syl.hit{background:#fff3cf}.enw{border-radius:99px!important}.cnt{position:absolute;right:0;top:-1.6cqw;width:3.8cqw;height:3.8cqw;border-radius:50%;background:var(--coral);color:#fff;font:400 2.4cqw/3.8cqw "Jua",sans-serif;text-align:center}
+#guide b.en{color:var(--en)}
+/* 바구니 · 물건 · 책 */
+.bask{width:30cqw;pointer-events:none}.bask.big{width:34cqw}.bbun{width:9.4cqw;pointer-events:none}
+.slotring{width:11.4cqw;height:11.4cqw;border-radius:50%;border:.6cqw dashed #ffd84d!important;background:rgba(255,248,220,.6);z-index:830;animation:pulse2 1.2s ease-in-out infinite}.slotring .ghost{display:block;width:80%;margin:auto;opacity:.45}
+.hintw{width:9cqw;pointer-events:none}.hintg{display:block;background:#fff;border-radius:2cqw;padding:.8cqw;box-shadow:0 .4cqw 0 rgba(120,90,40,.2)}
+.book{width:19cqw;background:none!important;z-index:840}.cov{display:flex;flex-direction:column;border-radius:.8cqw 1.8cqw 1.8cqw .8cqw;overflow:hidden;background:var(--c);border-left:1.4cqw solid rgba(120,70,30,.4);box-shadow:0 .8cqw 0 rgba(120,90,40,.28)}
+.covp{position:relative;display:block;height:15cqw;margin:1cqw 1cqw 0;border-radius:1cqw;overflow:hidden}.covp .art,.covp .art svg,.covp img.art{position:absolute;inset:0;width:100%;height:100%}.covp>img:not(.art){position:absolute;left:50%;bottom:4%;height:70%;transform:translateX(-50%)}
+.cov b{font-weight:400;font-size:max(14px,2cqw);padding:1.1cqw .6cqw;color:var(--ink);text-align:center}.book.glow{box-shadow:none!important}.book.glow .cov{box-shadow:0 0 0 .5cqw #ffd84d,0 0 2cqw #ffd84d}
+.shelfb{width:88cqw;height:2.6cqw;border-radius:1cqw;background:linear-gradient(#b9793f,#8f5a2c);pointer-events:none;z-index:800}
+/* 놀이 상자 · 스티커 책 */
+.boxcard{width:18cqw;height:18.4cqw;border-radius:2.2cqw;background:#fff;box-shadow:0 .7cqw 0 rgba(120,90,40,.24);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6cqw;color:var(--ink);z-index:830}.boxcard .fc.in{width:11.6cqw;height:11.6cqw;--w:11.6cqw;box-shadow:none;background:#fff8ec;border-radius:1.8cqw}.boxcard em{font-style:normal;font-size:max(13px,1.6cqw);max-width:16.4cqw;line-height:1.15;text-align:center}
+.arrow{width:6.6cqw;height:6.6cqw;border-radius:50%;background:var(--coral);box-shadow:0 .5cqw 0 #c9523f;display:grid;place-items:center;z-index:900}.arrow svg{width:62%}.arrow .art{width:76%}
+.sheetbg{width:88cqw;height:40cqw;border-radius:2cqw;background:#fffaf0;box-shadow:0 .7cqw 0 rgba(120,90,40,.24);pointer-events:none;z-index:810}
+.tab{height:5cqw;border-radius:1.4cqw 1.4cqw 0 0;background:#f3e4c8;color:var(--soft);z-index:812;line-height:1.05;overflow:hidden}.tab.on{background:var(--coral);color:#fff}
+/* 이야기 */
+.sp{background:none!important;color:inherit}.sp>svg,.sp>.art{display:block;width:100%;overflow:visible;transform:rotate(var(--r,0deg))}.sp.full{pointer-events:none}.sp.hid{opacity:0;pointer-events:none}.sp.hit>svg{fill:transparent}
+.sp.glow{box-shadow:none!important;filter:drop-shadow(0 0 .5cqw #ffc400) drop-shadow(0 0 1.1cqw #ffd84d)}.sp.hit.glow,.sp.doghit2.glow{filter:none;border-radius:2.4cqw;box-shadow:0 0 0 .55cqw #ffd84d,0 0 2.2cqw .5cqw rgba(255,216,77,.75)!important;animation:tapm 1.2s ease-in-out infinite}
+.sp.tapme:not(.hit):not(.doghit2)>*{animation:tapm 1.2s ease-in-out infinite}@keyframes tapm{50%{transform:scale(1.045) rotate(var(--r,0deg))}}
+.doghit2{width:22cqw;height:24cqw;border-radius:50%!important}.doghit2.sm{width:14cqw;height:14cqw}
+.sp.hdoor{transform-origin:2% 50%;transition:transform .7s ease-in-out}.sp.hdoor.ajar{transform:translate(-50%,-50%) skewY(7deg) scaleX(.2)}
+.sp.jumpy>*{animation:pBounce .7s}.puff.d0,.puff.d1,.puff.d2{all:unset}
+.sp.puff{position:absolute;width:auto;height:auto;border-radius:0;animation:puffy 2.4s ease-in-out infinite}.sp.puff.d1{animation-delay:.7s}.sp.puff.d2{animation-delay:1.4s}@keyframes puffy{0%{opacity:0;transform:translate(-50%,-30%)}40%{opacity:.9}100%{opacity:0;transform:translate(-50%,-90%)}}
+.smell.b{animation:smellm 1.6s linear infinite}@keyframes smellm{to{stroke-dashoffset:-96}}.sp.lit .smell{opacity:1;stroke:#ffd84d}
+.drool{width:1.1cqw;height:1.9cqw;border-radius:60% 60% 50% 50%;background:#bfe6fb;animation:droolm 1.8s ease-in infinite;z-index:700;pointer-events:none}@keyframes droolm{0%{height:.6cqw}70%{height:2.4cqw;transform:translate(-50%,0)}100%{transform:translate(-50%,5cqw);opacity:0}}
+.sp.dingx>*{transform-origin:50% 5%;animation:pRing .2s ease-in-out 6 alternate}.sp.fall{animation:bunin .7s cubic-bezier(.3,1.5,.5,1) both}@keyframes spfall{from{top:-10%}}
+.sp.draw .drawo{stroke-dasharray:290;animation:drawo 1s ease-in-out both}@keyframes drawo{from{stroke-dashoffset:290}to{stroke-dashoffset:0}}
+.flash{width:100cqw;height:56.25cqw;background:#fff;pointer-events:none;z-index:450;animation:flashm 1.4s ease-in-out both}@keyframes flashm{0%,100%{opacity:0}45%{opacity:.42}}
+.sp.faint{opacity:.28;transition:opacity 1.2s}.sp.gone2{opacity:0}.sp.flapw>*{transform-origin:50% 4%;animation:flapw 1.3s ease-in-out infinite alternate}@keyframes flapw{from{transform:skewX(-7deg)}to{transform:skewX(10deg)}}
+.sp.floaty>*{animation:floaty .9s ease-in-out infinite alternate!important}@keyframes floaty{from{transform:translateY(-14%) rotate(-14deg)}to{transform:translateY(14%) rotate(12deg)}}
+.sp.wag>*{transform-origin:6% 80%;animation:pRing .5s ease-in-out infinite alternate}.sp.mudp{opacity:.62}.sp.flatc>*{transform:scaleY(.42)}
+.shed{width:1.3cqw;height:1.3cqw;border-radius:50%;pointer-events:none;z-index:880;animation:shed .85s ease-out forwards}@keyframes shed{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy)));opacity:0}}
+.who{font-size:.72em;color:#fff;border-radius:99px;padding:.2cqw 1.2cqw;background:#c77b3a}.who.w-hana{background:#e0668f}.who.w-duri{background:#4c8fce}
+/* 부모 글 */
+.pline{width:66cqw;border-radius:2.4cqw;background:#fffdf8;box-shadow:0 .8cqw 0 rgba(120,90,40,.24);padding:2.4cqw 3cqw;z-index:900;color:var(--ink);font-family:"Jua",system-ui,sans-serif}.pline h3{margin:0 0 1.4cqw;font-weight:400;font-size:2.5cqw;color:var(--coral)}
+.pline p{margin:0 0 1.3cqw;font-size:max(15px,1.85cqw);line-height:1.45;display:grid;grid-template-columns:12cqw 1fr;gap:1.4cqw}.pline p b{font-weight:400;color:var(--soft)}
+.okb{font-size:2.4cqw;border-radius:99px;background:var(--coral);color:#fff;padding:1.2cqw 4.4cqw!important;box-shadow:0 .6cqw 0 #c9523f;z-index:910;border:0;font-family:inherit;cursor:pointer}.okb.in{display:block;margin:1.6cqw auto 0}.okb.soft{background:#f3e4c8;color:var(--ink);box-shadow:0 .6cqw 0 #dcc59c}.okb:disabled{opacity:.4}
+.pline.ask{width:88cqw}.pline .sub,.pline .sum{display:block}.pline .sub{color:var(--soft)}.pline .sub.big{color:var(--ink);font-size:2.1cqw}.pline .sum{font-size:5cqw;text-align:center;margin:1cqw}
+.qr{display:flex;gap:1.2cqw;align-items:center;margin:0 0 1.3cqw}.qr>b{width:7cqw;font-weight:400;font-size:2.4cqw}.qr button:not(.okb){flex:1;font:400 max(15px,1.9cqw) "Jua",sans-serif;padding:1.5cqw .6cqw;border-radius:1.6cqw;border:.3cqw solid #f0dfc6;background:#fff;color:var(--ink);cursor:pointer}.qr button.on{border-color:var(--coral);background:#fff0ec}.qr.two{justify-content:center;gap:3cqw}.qr.two .okb{margin:0}.gate .qr button{font-size:3.4cqw!important}
+.nm{display:flex;gap:1.4cqw;align-items:center;font-size:2.1cqw;margin:0 0 2cqw}.nm input{font:inherit;padding:.9cqw 1.4cqw;border-radius:1.2cqw;border:.3cqw solid #f0dfc6;width:22cqw}
+.psheet{width:90cqw;height:88%;overflow:auto;background:#fffdf8;border-radius:2cqw;box-shadow:0 .8cqw 0 rgba(120,90,40,.24);z-index:900;user-select:text;-webkit-user-select:text;cursor:auto;touch-action:pan-y;font-size:max(15px,1.6cqw);line-height:1.6;color:var(--ink)}
+.pin{padding:2.2cqw 3cqw 3cqw}.pin h2{font-weight:400;font-size:2.7cqw;margin:0 0 1cqw}.pin h3{font-weight:400;font-size:2.1cqw;margin:1.4cqw 0 .8cqw;color:var(--coral)}.pin h3 span,.pin h4 span{color:var(--soft);font-size:.8em}.pin h4{font-weight:400;font-size:1.9cqw;margin:0 0 .6cqw}.pin p{margin:.4cqw 0}.pin b{font-weight:400;color:var(--coral)}
+.pin section{background:#fff8ec;border-radius:1.6cqw;padding:1.2cqw 1.8cqw;margin:0 0 1.2cqw}.pin section h3{margin-top:0}.pin dl{display:grid;grid-template-columns:15cqw 1fr;gap:.6cqw 1.4cqw;margin:0}.pin dt{color:var(--soft)}.pin dd{margin:0}.lvs{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2cqw}
+.pin .bar{display:flex;gap:.3cqw;margin:0 0 .8cqw}.pin .bar i{flex:1;height:.9cqw;border-radius:99px;background:#efe0c4}.pin .bar i.on{background:var(--gold)}.pin .bar i.now{background:var(--coral)}
+.pin button,.pin .btn{font:inherit;border:0;border-radius:99px;background:var(--coral);color:#fff;padding:.7cqw 1.8cqw;min-height:40px;cursor:pointer;text-decoration:none;display:inline-block}.pin button.soft,.lvb button{background:#f3e4c8;color:var(--ink)}.pin button:disabled{opacity:.4}.pin button.warn{background:#a9673a;color:#fff}.lvb{display:flex;gap:.8cqw;margin-top:.8cqw}.lvb button{flex:1;padding:.6cqw .4cqw}
+.pin a:not(.btn){color:#2c66b4}.pin .set label{display:flex;gap:1cqw;align-items:center;margin:.7cqw 0;min-height:36px}.pin input[type=checkbox]{width:26px;height:26px}.pin input[type=text]{font:inherit;padding:.6cqw 1cqw;border:2px solid #f0dfc6;border-radius:1cqw;background:#fff;color:inherit}.pin input[type=range]{width:24cqw}.op{display:flex;gap:1cqw}.op input{flex:1}.pin .note{background:#fff0c4;border-radius:1cqw;padding:.6cqw 1.2cqw}.pin .sub,.pin footer{color:var(--soft)}
+.chs{display:flex;flex-wrap:wrap;gap:1.2cqw}.chs a{width:8.6cqw;text-align:center;text-decoration:none;font-size:max(13px,1.35cqw);line-height:1.3}.chs a{display:block}.chs span,.chs svg{display:block;margin:0 auto}.chs span svg{width:5.4cqw}
+/* 이야기를 들려줄 때는 그곳이 또렷하게 보인다. 이야기 소품과 겹치는 것은 숨긴다 */
+.telling .asleep .pbg{opacity:1}.telling #place.asleep::after{display:none}.telling .asleep .ptoy{opacity:1}
+.telling [data-toy="bakery.bell"],.telling [data-toy="walk.post"],.telling [data-toy="yard.laundry"],.telling [data-toy="room.blanket"],.telling [data-toy="living.cushion"],.telling [data-toy="bath.duck"],.telling [data-toy="bath.bubble"]{display:none}
