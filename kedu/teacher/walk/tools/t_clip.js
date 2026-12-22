@@ -7,8 +7,9 @@ const S6 = '390x844,844x390,820x1180,1180x820,1366x768,1920x1080';
 const S50 = '320x568,360x640,360x740,375x667,384x832,390x560,390x700,390x844,393x852,412x915,414x896,428x926,430x932,568x320,667x375,740x360,800x360,844x390,852x393,896x414,915x412,932x430,600x960,768x1024,800x1280,810x1080,820x1180,834x1194,1024x1366,960x600,1024x768,1080x810,1180x820,1194x834,1280x800,1366x1024,1280x720,1280x1024,1366x768,1440x900,1536x864,1600x900,1920x1080,2560x1440,500x500,600x400,640x720,683x768,960x1080,480x800';
 const sizesOf = (x) => ({ 22: S22, 6: S6, 50: S50 }[x] || x || S6).split(',').map(s => s.split('x').map(Number));
 const STILL = '*,*::before,*::after{animation-duration:0s !important;animation-delay:0s !important;transition-duration:0s !important;transition-delay:0s !important}';
-const report = (tag, r) => { const ks = Object.keys(r.clip); console.log(tag + ' | 상태 ' + r.n + '개 | 잘림 ' + ks.length + '종 | 어긋남 ' + r.bad.length + ' | 오류 ' + r.errs.length + ' | 배율 ' + Math.min(...r.ks) + '~' + Math.max(...r.ks));
-  ks.slice(0, 12).forEach(k => console.log('   ✗ ' + k.slice(0, 120) + ' — ' + r.clip[k].length + '곳: ' + r.clip[k].slice(0, 3).join(' · '))); r.bad.slice(0, 12).forEach(b => console.log('   ✗ ' + b.join(' | ').slice(0, 220))); r.errs.slice(0, 3).forEach(e => console.log('   ! ' + e.slice(0, 200))); return ks.length + r.bad.length + r.errs.length; };
+const told = new Set(), once = (o, t) => { if (o && told.has(t)) return; told.add(t); console.log(t); };
+const report = (tag, r, q) => { const ks = Object.keys(r.clip); console.log(tag + ' | 상태 ' + r.n + '개 | 잘림 ' + ks.length + '종 | 어긋남 ' + r.bad.length + ' | 오류 ' + r.errs.length + ' | 배율 ' + Math.min(...r.ks) + '~' + Math.max(...r.ks));
+  ks.slice(0, 12).forEach(k => once(q, '   ✗ ' + k.slice(0, 120) + ' — ' + r.clip[k].length + '곳: ' + r.clip[k].slice(0, 3).join(' · '))); r.bad.slice(0, 12).forEach(b => once(q, '   ✗ ' + b.join(' | ').slice(0, 220))); r.errs.slice(0, 3).forEach(e => console.log('   ! ' + e.slice(0, 200))); return ks.length + r.bad.length + r.errs.length; };
 
 async function chrome(K, sizes, o) {
   const sv = process.env.KEDU_BASE ? { base: process.env.KEDU_BASE, close() { } } : await L.serve(o.over), b = await L.browser(); let tot = 0; const js = L.DRIVE();
@@ -18,7 +19,7 @@ async function chrome(K, sizes, o) {
     let r; try { await p.goto(sv.base + L.urlOf(K, o.extra), { waitUntil: 'load' }); await p.waitForFunction('window.KT2L&&KT2L.walk', null, { timeout: 15000 }); await p.evaluate('document.fonts.ready.then(()=>1)'); await p.addStyleTag({ content: STILL }); await p.addScriptTag({ content: js }); on = true;
       r = await p.evaluate(x => window.__drive(x), { clip: o.clip !== false, walk: !!o.walk, paths: !!o.paths, slow: o.slow || 0 }); } catch (e) { r = { n: 0, bad: [['시험이 멈춤', String(e.message).slice(0, 200)]], clip: {}, ks: [0] }; }
     r.errs = errs; r.net = net.filter(u => !/jsdelivr.*(font|pretendard|SUIT)/i.test(u)); if (o.after) await o.after(p, w, h, r); await cx.close(); return r; });
-  out.forEach((r, i) => { { const n = Object.keys(r.clip).length + r.bad.length + r.errs.length; tot += o.quiet && !n ? 0 : report((o.quiet ? K.key + ' ' : '') + sizes[i].join('x'), r); } if (r.net.length && o.net) { console.log('   ✗ 쓰는 동안 바깥 호출 ' + r.net.slice(0, 3)); tot += r.net.length; } }); await b.close(); sv.close(); return { tot, out };
+  out.forEach((r, i) => { { const n = Object.keys(r.clip).length + r.bad.length + r.errs.length; tot += o.quiet && !n ? 0 : report((o.quiet ? K.key + ' ' : '') + sizes[i].join('x'), r, o.quiet); } if (r.net.length && o.net) { console.log('   ✗ 쓰는 동안 바깥 호출 ' + r.net.slice(0, 3)); tot += r.net.length; } }); await b.close(); sv.close(); return { tot, out };
 }
 module.exports = { chrome, sizesOf, STILL, report };
 if (require.main === module) (async () => {

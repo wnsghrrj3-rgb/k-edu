@@ -57,8 +57,9 @@
 
     async function beats(sid, sl, key) {
       for (let i = 0; i < sl.beats.length; i++) {
-        const b = sl.beats[i], w = sid + ' 걸음' + (i + 1); const t = settle(); await chk(w); if (o.walk && t !== b.say) bad(w, '줄 다름', t);
+        const b = sl.beats[i], w = sid + ' 걸음' + (i + 1); const t = settle(); if (b.hi || b.seq) L.wkFinishLine(L.box.cur); await chk(w); if (o.walk && t !== b.say) bad(w, '줄 다름', t);
         if (o.walk && b.point) { const n = $$('#kt2-paper .wk-pt').length; if (n < 1) bad(w, '가리킨 곳이 없음', b.point); }
+        if (o.walk && b.hi) { L.wkFinishLine(L.box.cur); const n = $$('#kt2-paper .wk-w').length; if (n !== b.hi.words.length) bad(w, '밝힌 낱말 수가 다름(화면 글에서 못 찾음)', b.hi.words.join(' / ') + ' → ' + n); }
         if (b.ask) {
           const a = b.ask; if (o.walk && !same(chs(), a.choices.map(String))) bad(w, '보기 다름', chs());
           L.next(); if (L.wkS(key).bi !== i) bad(w, '물음을 건너뜀'); settle();

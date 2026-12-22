@@ -84,7 +84,7 @@
 
   // ── 켜기 ─────────────────────────────────────────────
   LP.walkOn = function (w) {
-    if (this.walk) return; this.walk = w; this.W = {}; this.wkLog = {}; const tier = tierOf(this); this.wkT = TIER[tier]; this.wkTxt = this.wkT.txt; this.box = new Box(this); doc.body.classList.add('walk-on', 'wkt-' + tier);
+    if (this.walk) return; this.walk = w; this.slides = this.slides.filter(s => !(w.slides && w.slides[s.id] && w.slides[s.id].pass)); if (this.idx >= this.slides.length) this.idx = this.slides.length - 1; this.W = {}; this.wkLog = {}; const tier = tierOf(this); this.wkT = TIER[tier]; this.wkTxt = this.wkT.txt; this.box = new Box(this); doc.body.classList.add('walk-on', 'wkt-' + tier);
     { const mv = (id, to) => { const e = doc.getElementById(id), t = doc.getElementById(to); if (e && t) t.appendChild(e); }; mv('lb-prev', 'wk-prev'); mv('lb-next', 'wk-next'); mv('lb-score', 'wk-sc'); } // 아래 줄(#lbar)은 숨기고 단추만 말풍선 곁으로
     const self = this;
     this.box.ctl.addEventListener('click', e => { const b = e.target.closest('[data-wk]'); if (b) self.wkAct(b); });
@@ -225,7 +225,7 @@
 
   const HOLD_TEXT = '.kt2-body .cv2-lead,.kt2-body .center-text,.kt2-body .context-text,.kt2-body .rw2-sc,.kt2-body .rw2-ct';
   // 짚을 수 있는 곳 — 어느 그림이든 되는 셋(그림 전체 · row · panel)과 장 종류마다 늘 있는 틀. 대본은 여기 있는 이름만 쓴다(게이트가 막는다)
-  const AT = { row: '.kt2-body .eqt-row', panel: '.kt2-body .fig-panel', flow: '.kt2-body > .arrow-flow .af', item: '.kt2-body > .points > *,.kt2-body .rv2-it,.kt2-body .rw2-row > *,.kt2-body .sym-cards > *,.kt2-body .offline .steps li,.kt2-body .fig-cards > *,.kt2-body .cq-grid > *',
+  const AT = { row: '.kt2-body .eqt-row', panel: '.kt2-body .fig-panel', flow: '.kt2-body > .arrow-flow .af', item: '.kt2-body > .points > *,.kt2-body .rv2-it,.kt2-body .rw2-row > *,.kt2-body .sym-cards > *,.kt2-body .offline .steps li,.kt2-body .fig-cards > *,.kt2-body .cq-grid > *,.kt2-body .ob2-list > li',
     opt: '.lw .lopt', left: '.lw .lm-it.l', rightcard: '.lw .lm-it.r', card: '.lw .ls-chip,.lw .ca-tray .ca-chip', bin: '.lw .ls-bin', slot: '.lw .lo-slot', box: '.lw .lw-in' };
   const AT1 = { right: '.kt2-body .mv2-r', wrong: '.kt2-body .mv2-w', lead: '.kt2-body .cv2-lead', q: '.kt2-body .big-q', ctx: '.kt2-body .context-text,.kt2-body .rw2-ct,.kt2-body .scenario', scene: '.kt2-body .mo2-talk,.kt2-body .rw2-row' };
   function target(paper, at) { if (!at) return paper.querySelector('.kt2-body .fig'); const m = /^([a-z]+):(\d+)$/.exec(at); if (m) { if (!AT[m[1]]) return null; const all = [].slice.call(paper.querySelectorAll(AT[m[1]])); if (m[1] === 'card') return all.find(e => e.getAttribute('data-i') === m[2]) || null; return all[+m[2]] || null; } return AT1[at] ? paper.querySelector(AT1[at]) : null; }
@@ -245,7 +245,7 @@
     if (sl && sl.beats) {
       // 아직 말하지 않은 것은 가려 둔다 — 가리킬 줄·칸은 그 걸음에서, 답을 알려 주는 글은 걸음이 끝난 뒤에 나타난다
       const hasAsk = sl.beats.some(b => b.ask);
-      if (hasAsk) paper.querySelectorAll(HOLD_TEXT).forEach(e => { e.classList.add('wk-tg'); e.classList.toggle('wk-hide', !S.done); });
+      if (hasAsk) paper.querySelectorAll(HOLD_TEXT).forEach(e => { e.classList.add('wk-tg'); const lit = sl.beats.some((b, i) => i <= S.bi && b.hi && b.hi.words.some(q => e.textContent.indexOf(q) >= 0)); e.classList.toggle('wk-hide', !S.done && !lit); }); // 밝힐 말이 든 글은 그 걸음부터 보인다
       sl.beats.forEach((b, i) => { const el = b.point && target(paper, b.point.at); if (!el || !b.point.at) return;
         el.classList.add('wk-tg'); el.classList.toggle('wk-hide', !S.done && S.bi < i);
         if (b.ask) el.querySelectorAll('.hi').forEach(h => h.classList.toggle('wk-mask', !S.done && (S.bi < i || (S.bi === i && S.asked)))); });
