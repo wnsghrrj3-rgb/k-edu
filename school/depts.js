@@ -2,6 +2,7 @@
    업무를 더할 때는 해당 부서 items 에 {title, desc, href} 한 줄을 더한다. href 가 없으면 「준비 중」으로 보인다. */
 window.SCHOOL_DEPTS=[
   {key:'gyomu',name:'교무업무부',items:[
+    {title:'출근명부',desc:'앱에 들어온 첫 시각이 저절로 적히고, 교감이 확인합니다',href:'/school/attend/'},
     {title:'학교 일지',desc:'일직·숙직 일지를 컴퓨터로 적고 인쇄합니다',href:'/school/ilji/'},
     {title:'한 해 행사와 할 일',desc:'세 해 학사력의 행사와 올해 짐작 날짜, 행사별 할 일',href:'/school/year/'}]},
   {key:'after',name:'방과후부',items:[

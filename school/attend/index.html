@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>출근명부</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.form input[type=date]{width:auto}
+.sheet{max-width:46em}
+.sheet h2{font-size:30px;margin:0 0 4px}
+.sum{color:var(--mute);font-size:15px;margin:0 0 14px}
+table.att{border-collapse:collapse;width:100%;font-size:15.5px}
+table.att th,table.att td{border:1px solid var(--ink);padding:9px 10px;text-align:center}
+table.att th{background:var(--wash);font-size:13.5px;font-weight:700}
+table.att td.nm{font-weight:700;text-align:left}
+table.att td.pos{text-align:left;font-size:14px;color:var(--mute)}
+table.att td.t{font-family:Hahmlet,serif;font-weight:800;font-size:17px}
+table.att tr.no td.t{font-family:inherit;font-weight:400;font-size:14px;color:var(--red)}
+.chk{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 0}
+.stamp{display:inline-grid;grid-template-columns:auto auto;border:1.5px solid var(--ink)}
+.stamp i{font-style:normal;font-size:13px;padding:8px 10px;background:var(--wash);border-right:1.5px solid var(--ink);display:grid;place-items:center}
+.stamp span{min-width:9em;min-height:54px;display:grid;place-items:center;font-size:13.5px;padding:4px 10px;text-align:center;line-height:1.3}
+.stamp em{font-style:normal;font-family:Hahmlet,serif;font-weight:800;color:var(--red);border:2px solid var(--red);border-radius:50%;width:34px;height:34px;display:inline-grid;place-items:center;margin-right:6px}
+@media print{header,.noprint{display:none!important}.page{padding:12mm}table.att th{background:none}.stamp i{background:none}}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="wrap">
+  <div class="top"><h1>출근명부</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <p class="form noprint"><input id="day" type="date" aria-label="날짜">의 출근명부입니다.</p>
+</div></header>
+<main class="wrap page">
+  <div class="msg bad noprint" id="err"></div>
+  <p class="lead noprint">선생님이 로그인해서 앱에 들어오면 그날 처음 들어온 시각이 저절로 적힙니다. 전체 명부는 교감·교장이 보고, 교감이 확인합니다. 앱에 들어온 시각이라서 실제 출근 시각과 다를 수 있습니다.</p>
+  <div class="sheet">
+    <h2 id="ttl"></h2>
+    <p class="sum" id="sum"></p>
+    <table class="att" id="tbl"></table>
+    <div class="chk">
+      <span class="stamp"><i>교감 확인</i><span id="stamp"></span></span>
+      <button class="btn pri noprint" id="confirm" hidden>확인</button>
+      <button class="btn noprint" id="print" hidden>인쇄</button>
+    </div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script>window.SCHOOL_OPEN=true</script>
+<script src="/school/depts.js"></script>
+<script src="/school/demo.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY='일월화수목금토';let db,D=null;
+const hm=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+const posText=r=>{const dn=(SCHOOL_DEPTS.find(d=>d.key===r.dept)||{}).name;return [r.position==='vice'?'교감':r.position==='principal'?'교장':null,dn?dn+(r.dept_role==='head'?' 부장':''):null,r.grade?r.grade+'학년'+(r.grade_head?' 학년부장':''):null].filter(Boolean).join(' · ')};
+async function draw(){$('err').textContent='';
+  const {data,error}=await db.rpc('sch_attend_day',{p_day:$('day').value});
+  if(error){$('err').textContent=/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 출근명부 표가 아직 없습니다. sql/setup_school_attend.sql 을 먼저 실행해야 합니다.':error.message;return}
+  D=data;const d=new Date(D.day+'T00:00'),inN=D.rows.filter(r=>r.at).length;
+  $('ttl').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${DAY[d.getDay()]}요일`;
+  $('sum').textContent=D.all?`${D.rows.length}명 가운데 ${inN}명이 들어왔습니다.`:'전체 명부는 교감·교장이 봅니다. 여기에는 내 기록만 보입니다.';
+  $('tbl').innerHTML='<thead><tr><th style="width:3em">차례</th><th>이름</th><th>자리</th><th style="width:7em">들어온 시각</th></tr></thead><tbody>'+D.rows.map((r,i)=>`<tr class="${r.at?'':'no'}"><td>${i+1}</td><td class="nm">${esc(r.name||'이름 없음')}</td><td class="pos">${esc(posText(r))}</td><td class="t">${r.at?hm(r.at):'기록 없음'}</td></tr>`).join('')+'</tbody>';
+  $('stamp').innerHTML=D.check?`<span><em>인</em>${esc(D.check.name)}<br>${new Date(D.check.at).getMonth()+1}/${new Date(D.check.at).getDate()} ${hm(D.check.at)}</span>`:'아직 확인 전';
+  $('confirm').hidden=!D.can_confirm;$('confirm').textContent=D.check?'확인 풀기':'확인';$('print').hidden=!D.all}
+$('day').onchange=draw;
+$('confirm').onclick=async()=>{const {data,error}=await db.rpc('sch_attend_confirm',{p_day:D.day,p_on:!D.check});
+  if(error||!data.ok){$('err').textContent=error?error.message:{vice_only:'교감만 확인할 수 있습니다.',day:'앞날은 확인할 수 없습니다.'}[data.reason]||'처리하지 못했습니다.';return}draw()};
+$('print').onclick=()=>print();
+schoolReady.then(async s=>{if(!s)return;db=s.guest?schoolDemo.db:getKeduDb();if(s.guest)schoolDemo.banner();
+  const t=new Date();$('day').value=new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  if(window.schoolAttend)await schoolAttend;draw()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

@@ -18,5 +18,7 @@
         if(q&&q.error){cover('연결을 확인해 주세요','교사 확인 정보를 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.','새로 고침',location.pathname);return null}
         if(!row){cover('교사 계정이 아닙니다','이 앱은 학교에서 확인한 선생님만 쓸 수 있습니다. 다른 계정으로 들어와 주세요.','다른 계정으로 로그인','/school/login/?out=1');return null}
         if(row.approval==='pending'||row.approval==='rejected'){cover('교사 확인을 기다리는 중입니다','가입은 끝났고, 관리자가 확인하면 열립니다.','다시 확인',location.pathname);return null}
+        try{var k='school:attend:'+s.user.id,d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),old=null;try{old=JSON.parse(localStorage.getItem(k))}catch(e){}
+          window.schoolAttend=(old&&old.day===day)?Promise.resolve(old):db.rpc('sch_attend_touch').then(function(r){if(r.error||!r.data)return null;var v={day:day,at:r.data.at,fresh:r.data.new};try{localStorage.setItem(k,JSON.stringify({day:day,at:r.data.at}))}catch(e){}return v}).catch(function(){return null})}catch(e){}
         return s})})}).catch(function(){cover('연결을 확인해 주세요','인터넷이 불안정합니다. 잠시 뒤 새로 고쳐 주세요.','새로 고침',location.pathname);return null});
 })();

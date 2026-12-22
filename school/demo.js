@@ -68,6 +68,11 @@
     sch_send_rules_get:function(s){sg(s);sn(s);return {can_set:true,rules:s.rules.map(function(r){return Object.assign({to:dres(s,r.target).map(function(i){return WHO[i]})},r)})}},
     sch_send_rule_save:function(s,a){sg(s);sn(s);var p=a.p,r=s.rules.find(function(x){return x.id===p.id});if(!r){r={id:uid()};s.rules.push(r)}r.name=p.name;r.doc_kind=p.doc_kind||'any';r.target=p.target||{};r.active=p.active!==false;return r.id},
     sch_send_rule_delete:function(s,a){sg(s);sn(s);s.rules=s.rules.filter(function(r){return r.id!==a.p_id});return true},
+    // ── 출근명부 (둘러보기: 보기 시각) ──
+    sch_attend_day:function(s,a){sg(s);var me=s.sign.who,all=me==='vice'||me==='principal',T={me:'08:12',head:'08:03',vice:'07:55',principal:null},d=new Date(),day=a&&a.p_day||new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+      var rows=['principal','vice','head','me'].filter(function(i){return all||i===me}).map(function(i){var p=DP[i];return {name:WHO[i],position:p.pos||'teacher',dept:p.dept||null,dept_role:p.role||null,grade:p.grade||null,grade_head:!!p.gh,at:T[i]?day+'T'+T[i]+':00+09:00':null}});
+      return {day:day,all:all,can_confirm:me==='vice',check:(s.attCheck||{})[day]||null,rows:rows}},
+    sch_attend_confirm:function(s,a){sg(s);if(s.sign.who!=='vice')return {ok:false,reason:'vice_only'};s.attCheck=s.attCheck||{};if(a.p_on===false)delete s.attCheck[a.p_day];else s.attCheck[a.p_day]={name:WHO.vice,at:new Date().toISOString()};return {ok:true}},
     demo_who:function(s,a){sg(s);if(a&&a.who&&WHO[a.who])s.sign.who=a.who;return {who:s.sign.who,all:WHO}},
     sch_after_programs_list:function(s){return {school:'demo',me:'me',can_setup:true,programs:[Object.assign({can_manage:true},s.program)]}},
     sch_after_save_program:function(s,a){var p=a.p;['name','year','kind','status','grade_open','managers'].forEach(function(k){if(p[k]!==undefined)s.program[k]=p[k]});s.program.open_at=p.open_at||null;s.program.close_at=p.close_at||null;s.program.refund_from=p.refund_from||null;return 'demo'},

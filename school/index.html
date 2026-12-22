@@ -46,7 +46,7 @@ header.band{padding-bottom:22px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1>학교 업무</h1><span><a href="/school/people/" id="peopleLink" hidden>구성원 설정</a> &nbsp; <a href="/school/send/" id="sendLink">파일 전달</a> &nbsp; <a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
+  <div class="top"><h1>학교 업무</h1><span><a href="/school/people/" id="peopleLink" hidden>구성원 설정</a> &nbsp; <a href="/school/attend/" id="attendLink">출근명부</a> &nbsp; <a href="/school/send/" id="sendLink">파일 전달</a> &nbsp; <a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
   <nav class="depts" id="depts" aria-label="부서"></nav>
   <p id="school"></p>
   <button id="install" hidden>이 컴퓨터에 앱으로 설치</button>
@@ -124,6 +124,7 @@ schoolReady.then(async session=>{if(!session)return;
     if(D){$('depts').innerHTML=[D,...SCHOOL_DEPTS.filter(d=>d!==D)].map(d=>`<a href="/school/dept/?d=${d.key}" ${d===D?'aria-current="true"':''}>${esc(d.name)}${d===D?' (내 부서)':''}</a>`).join('');
       if(me.dept_role==='head'){$('deptSend').hidden=false;$('deptSend').href='/school/tasks/?dept='+D.key}}}
   $('peopleLink').hidden=!can;
+  if(window.schoolAttend)schoolAttend.then(v=>{if(!v||!v.at)return;const d=new Date(v.at);$('attendLink').textContent=`출근 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`});
   db.rpc('sch_sign_list').then(({data})=>{if(!data)return;const n=data.todo.length,r=data.mine.filter(d=>d.status==='returned').length;
     if(n)$('signLink').textContent='결재함 '+n;
     if(signer){$('signBox').hidden=false;$('signTodo').innerHTML=data.todo.map(doc).join('')||'<li class="plain"><span class="none">지금 결재할 문서가 없습니다.</span></li>'}
