@@ -229,7 +229,7 @@
     if (pt) { const el = target(paper, pt.at); if (el) { el.classList.add('wk-pt'); if (lw && lw.contains(el)) { el.classList.add('wk-sp'); on = true; } } } if (lw) lw.classList.toggle('wk-one', on); };
 
   const HOLD_TEXT = '.kt2-body .cv2-lead,.kt2-body .center-text,.kt2-body .context-text,.kt2-body .rw2-sc,.kt2-body .rw2-ct';
-  const SOFT = '.points,.cq-grid,.ob2-list,.sym-cards,.fig-cards'; // 짚기 전에도 가리지 않는 것(가리면 화면이 비거나 한 장만 덩그러니 남는다)
+  const SOFT = '.qv2-its,.points,.cq-grid,.ob2-list,.sym-cards,.fig-cards'; // 짚기 전에도 가리지 않는 것(가리면 화면이 비거나 한 장만 덩그러니 남는다)
   // 짚을 수 있는 곳 — 어느 그림이든 되는 셋(그림 전체 · row · panel)과 장 종류마다 늘 있는 틀. 대본은 여기 있는 이름만 쓴다(게이트가 막는다)
   const AT = { row: '.kt2-body .eqt-row,.kt2-body .so-lrow:not(.head)', panel: '.kt2-body .fig-panel', flow: '.kt2-body > .arrow-flow .af', item: '.kt2-body > .points > *,.kt2-body .rv2-it,.kt2-body .rw2-row > *,.kt2-body .sym-cards > *,.kt2-body .offline .steps li,.kt2-body .fig-cards > :not(.fig-chain-ar),.kt2-body .cq-grid > *,.kt2-body .ob2-list > li,.kt2-body .qv2-its > li',
     opt: '.lw .lopt', left: '.lw .lm-it.l', rightcard: '.lw .lm-it.r', card: '.lw .ls-chip,.lw .ca-tray .ca-chip', bin: '.lw .ls-bin', slot: '.lw .lo-slot', box: '.lw .lw-in' };
