@@ -58,9 +58,9 @@ async function draw(){$('err').textContent='';
   try{const L=await rpc('sch_sign_list');
     for(const k of ['todo','mine','done'])$(k).innerHTML=L[k].map(item).join('')||`<li class="none">${{todo:'결재할 문서가 없습니다.',mine:'올려서 진행 중인 문서가 없습니다.',done:'끝난 문서가 없습니다.'}[k]}</li>`;
     const R=await rpc('sch_sign_roles_get'),get=(r,g)=>(R.roles.find(x=>x.role===r&&(r!=='head'||x.grade===g))||{}).teacher||'';
-    const sel=(r,g,label)=>`<label class="field">${label}<select data-r="${r}" data-g="${g}" ${R.can_set?'':'disabled'}><option value="">정하지 않음</option>${R.teachers.map(t=>`<option value="${t.id}" ${t.id===get(r,g)?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>`;
+    const sel=(r,g,label)=>`<label class="field">${label}<select data-r="${r}" data-g="${g}" disabled><option value="">정하지 않음</option>${R.teachers.map(t=>`<option value="${t.id}" ${t.id===get(r,g)?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>`;
     $('lineBox').hidden=false;$('line').innerHTML=guest?['학년부장','교감','교장'].map((l,i)=>`<label class="field">${l}<select disabled><option>${esc(R.roles[i].name)}</option></select></label>`).join(''):[1,2,3,4,5,6].map(g=>sel('head',g,g+'학년 학년부장')).join('')+sel('vice',0,'교감')+sel('principal',0,'교장');
-    $('lineSave').hidden=!R.can_set;$('lineHint').textContent=guest?'둘러보기에서는 보기 결재선으로 돌아갑니다.':R.can_set?'':'결재선은 학교 관리자로 정해진 선생님이 정합니다.';
+    $('lineSave').hidden=true;$('lineHint').innerHTML=guest?'둘러보기에서는 보기 결재선으로 돌아갑니다.':'결재선은 <a href="/school/people/">구성원 설정</a>에서 학교 관리자가 정합니다.';
   }catch(e){$('err').textContent=e.message}}
 $('lineSave').onclick=async()=>{try{const p=[...$('line').querySelectorAll('select')].filter(s=>s.value).map(s=>({role:s.dataset.r,grade:+s.dataset.g,teacher:s.value}));
   await rpc('sch_sign_roles_set',{p});$('note').textContent='결재선을 저장했습니다.';draw()}catch(e){$('err').textContent=e.message}};

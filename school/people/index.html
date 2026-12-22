@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>구성원 설정</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+table.t select{min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:#fff;padding:0 6px;max-width:100%}
+table.t td{vertical-align:middle}
+table.t td.nm{font-weight:700;font-size:16px;white-space:nowrap}
+table.t input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--navy)}
+tr.me td.nm::after{content:" (나)";font-weight:400;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="wrap">
+  <div class="top"><h1>구성원 설정</h1><a href="/school/">학교 업무 처음으로</a></div>
+</div></header>
+<main class="wrap page">
+  <div class="msg bad" id="err"></div><div class="msg" id="note"></div>
+  <p class="lead">가입해서 확인이 끝난 선생님이 여기에 뜹니다. 누가 교감·교장인지, 어느 부서의 부장·계원인지, 몇 학년을 맡고 학년부장인지 정하면 그 사람의 처음 화면과 결재 차례가 그에 맞게 바뀝니다. 학교 관리자로 정해진 선생님만 고칠 수 있습니다.</p>
+  <div class="scroll"><table class="t" id="tbl"></table></div>
+  <div class="tools" style="margin-top:16px"><button class="btn pri" id="save" hidden>저장</button><span class="hint" id="hint"></span></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script>window.SCHOOL_OPEN=true</script>
+<script src="/school/depts.js"></script>
+<script src="/school/demo.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db,P=null;
+async function rpc(fn,a){const {data,error}=await db.rpc(fn,a||{});if(error)throw new Error(/not allowed/.test(error.message)?'학교 관리자로 정해진 선생님만 할 수 있습니다.':/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 구성원 표가 아직 없습니다. sql/setup_school_sign.sql 과 sql/setup_school_people.sql 을 먼저 실행해야 합니다.':error.message);return data}
+async function draw(){
+  try{P=await rpc('sch_people_get')}catch(e){$('err').textContent=e.message;return}
+  const dis=P.can_set?'':'disabled',opt=(v,l,cur)=>`<option value="${v}" ${String(cur??'')===String(v)?'selected':''}>${l}</option>`;
+  $('tbl').innerHTML='<thead><tr><th>이름</th><th>직위</th><th>부서</th><th>부서에서</th><th>맡은 학년</th><th>학년부장</th></tr></thead><tbody>'+P.teachers.map(t=>`<tr data-id="${t.id}" class="${P.me&&t.id===P.me.id?'me':''}"><td class="nm">${esc(t.name||'이름 없음')}</td>
+    <td><select data-k="position" ${dis} aria-label="직위">${opt('teacher','교사',t.position)+opt('vice','교감',t.position)+opt('principal','교장',t.position)}</select></td>
+    <td><select data-k="dept" ${dis} aria-label="부서">${opt('','없음',t.dept)+SCHOOL_DEPTS.map(d=>opt(d.key,esc(d.name),t.dept)).join('')}</select></td>
+    <td><select data-k="dept_role" ${dis} aria-label="부서에서">${opt('member','계원',t.dept_role||'member')+opt('head','부장',t.dept_role)}</select></td>
+    <td><select data-k="grade" ${dis} aria-label="맡은 학년">${opt('','없음',t.grade)+[1,2,3,4,5,6].map(g=>opt(g,g+'학년',t.grade)).join('')}</select></td>
+    <td><input type="checkbox" data-k="grade_head" ${t.grade_head?'checked':''} ${dis} aria-label="학년부장"></td></tr>`).join('')+'</tbody>';
+  $('save').hidden=!P.can_set;$('hint').textContent=P.can_set?'저장하면 결재 차례(학년부장·교감·교장)도 함께 맞춰집니다.':'보기만 할 수 있습니다.';
+}
+$('save').onclick=async()=>{$('err').textContent='';$('note').textContent='';
+  const rows=[...$('tbl').querySelectorAll('tbody tr')].map(tr=>{const o={id:tr.dataset.id};for(const i of tr.querySelectorAll('[data-k]'))o[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;return o});
+  const dup=[];for(const pos of ['vice','principal'])if(rows.filter(r=>r.position===pos).length>1)dup.push(pos==='vice'?'교감':'교장');
+  for(const g of [1,2,3,4,5,6])if(rows.filter(r=>r.grade_head&&r.grade==g).length>1)dup.push(g+'학년 학년부장');
+  if(dup.length){$('err').textContent='한 명만 정할 수 있는 자리가 겹쳤습니다: '+dup.join(', ');return}
+  const noGrade=rows.filter(r=>r.grade_head&&!r.grade);if(noGrade.length){$('err').textContent='학년부장으로 표시한 선생님은 맡은 학년도 골라 주세요.';return}
+  try{const n=await rpc('sch_people_set',{p:rows});$('note').textContent=n+'명의 자리를 저장했습니다.';draw()}catch(e){$('err').textContent=e.message}};
+schoolReady.then(s=>{if(!s)return;db=s.guest?schoolDemo.db:getKeduDb();if(s.guest)schoolDemo.banner();draw()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

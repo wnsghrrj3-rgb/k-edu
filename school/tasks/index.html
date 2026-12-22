@@ -52,6 +52,7 @@ form.new{display:grid;gap:12px;position:sticky;top:16px}
 <script src="/kedu_config.js"></script>
 <script>window.SCHOOL_OPEN=true</script>
 <script src="/school/demo.js"></script>
+<script src="/school/depts.js"></script>
 <script src="/school/gate.js"></script>
 <script>
 {
@@ -78,7 +79,10 @@ $('f').onsubmit=async e=>{e.preventDefault();$('err').textContent='';$('add').di
   const {error}=await db.rpc('add_school_task',{p_title:$('title').value.trim(),p_detail:$('detail').value,p_due:$('due').value||null,p_to:to.length?to:null});
   $('add').disabled=false;if(error){fail(error.message);return}$('f').reset();draw()};
 schoolReady.then(async s=>{if(!s)return;if(s.guest){db=schoolDemo.db;schoolDemo.banner()}else db=getKeduDb();draw();
-  const {data}=await db.rpc('list_school_teachers');$('to').innerHTML=(data||[]).map(t=>`<label><input type="checkbox" value="${t.id}"> ${esc(t.name)}</label>`).join('')});
+  const {data}=await db.rpc('list_school_teachers');$('to').innerHTML=(data||[]).map(t=>`<label><input type="checkbox" value="${t.id}"> ${esc(t.name)}</label>`).join('');
+  const dk=new URLSearchParams(location.search).get('dept');if(dk){try{const r=await db.rpc('sch_people_get'),ids=new Set(((r.data||{}).teachers||[]).filter(t=>t.dept===dk).map(t=>t.id));let n=0;
+    for(const i of $('to').querySelectorAll('input'))if(ids.has(i.value)){i.checked=true;n++}
+    const D=(window.SCHOOL_DEPTS||[]).find(d=>d.key===dk);if(n){$('err').className='msg';$('err').textContent=(D?D.name:'부서')+' 선생님 '+n+'명을 미리 골라 두었습니다. 내용을 적고 올리면 그분들에게만 갑니다.'}}catch(e){}}});
 }
 </script>
 </body>

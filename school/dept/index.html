@@ -30,6 +30,7 @@
 </div></header>
 <main class="wrap page">
   <ul class="work" id="list"></ul>
+  <p class="lead" id="members" style="margin-top:22px"></p>
 </main>
 <script>window.SCHOOL_OPEN=true</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -44,6 +45,8 @@ const key=new URLSearchParams(location.search).get('d'),D=SCHOOL_DEPTS.find(d=>d
 document.title=D.name;$('name').textContent=D.name;
 $('depts').innerHTML=SCHOOL_DEPTS.map(d=>`<a href="?d=${d.key}" ${d===D?'aria-current="page"':''}>${esc(d.name)}</a>`).join('');
 schoolReady.then(s=>{if(!s)return;if(s.guest)schoolDemo.banner();
+  (s.guest?schoolDemo.db:getKeduDb()).rpc('sch_people_get').then(({data})=>{if(!data)return;const m=data.teachers.filter(t=>t.dept===D.key),h=m.filter(t=>t.dept_role==='head'),r=m.filter(t=>t.dept_role!=='head');
+    if(m.length)$('members').textContent=(h.length?'부장 '+h.map(t=>t.name).join(', '):'부장은 아직 정해지지 않았습니다')+(r.length?' · 계원 '+r.map(t=>t.name).join(', '):'')}).catch(()=>{});
   $('list').innerHTML=D.items.map(i=>{const h=s.guest&&i.guestHref?i.guestHref:i.href;return `<li>${h?`<a href="${esc(h)}">`:'<span class="soon">'}<b>${esc(i.title)}</b><small>${esc(i.desc||'')}${h?'':' (준비 중)'}</small>${h?'</a>':'</span>'}</li>`}).join('')||'<li><span class="soon"><small>아직 넣은 업무가 없습니다. 이 부서의 업무가 정해지면 여기에 모입니다.</small></span></li>'});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
 }

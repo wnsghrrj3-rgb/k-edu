@@ -38,18 +38,26 @@ header.band{padding-bottom:22px}
 .rows li.done b{text-decoration:line-through;color:var(--mute);font-weight:500}
 .rows li.plain{grid-template-columns:minmax(0,1fr) auto}
 .rows .none{color:var(--mute);font-size:15px}
+.depts a[aria-current=true]{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
+.rows a{color:inherit;text-decoration:none}.rows a:hover b{text-decoration:underline;text-underline-offset:3px}
+.who{font-size:14px;color:var(--mute);margin:0 0 16px}.who select{min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
 .mine h2{font-size:24px;border-bottom:2px solid var(--ink);padding-bottom:6px;margin:0 0 2px}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1>학교 업무</h1><span><a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
+  <div class="top"><h1>학교 업무</h1><span><a href="/school/people/" id="peopleLink" hidden>구성원 설정</a> &nbsp; <a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
   <nav class="depts" id="depts" aria-label="부서"></nav>
   <p id="school"></p>
   <button id="install" hidden>이 컴퓨터에 앱으로 설치</button>
 </div></header>
 
 <main class="wrap page">
+  <p class="who" id="who" hidden>둘러보기에서 지금 보는 사람 <select id="whoSel" aria-label="지금 보는 사람"></select></p>
+  <section class="mine" id="signBox" hidden style="margin-bottom:30px">
+    <h2>결재할 문서</h2>
+    <ul class="rows" id="signTodo"></ul>
+  </section>
   <section class="daily" aria-labelledby="dTitle">
     <header><h2 id="dTitle">일일계획</h2><span>모든 선생님이 함께 하는 일</span></header>
     <div class="part"><b>오늘 행사</b><div><ul class="rows" id="events"></ul></div></div>
@@ -60,7 +68,11 @@ header.band{padding-bottom:22px}
     <h2>오늘 나의 업무</h2>
     <ul class="rows" id="signRow"></ul>
     <ul class="rows" id="my"></ul>
-    <p style="margin-top:14px"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a></p>
+    <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a><a class="btn sm pri" id="deptSend" hidden>우리 부서에 할 일 보내기</a></p>
+  </section>
+  <section class="mine" id="overBox" hidden style="margin-top:34px">
+    <h2>결재 진행 현황</h2>
+    <ul class="rows" id="over"></ul>
   </section>
 </main>
 
@@ -100,11 +112,25 @@ document.querySelector('main').addEventListener('change',async e=>{const li=e.ta
 schoolReady.then(async session=>{if(!session)return;
   const guest=!!session.guest;db=guest?schoolDemo.db:getKeduDb();
   if(guest){schoolDemo.banner();$('out').textContent='로그인';$('out').href='/school/login/'}
-  db.rpc('my_school').then(({data})=>{const s=data&&data[0];$('school').textContent=guest?'':s&&s.school_name?s.school_name:'학교가 아직 정해지지 않았습니다. 관리자에게 학교 지정을 부탁해 주세요.'});
+  if(!guest)db.rpc('my_school').then(({data})=>{const s=data&&data[0];if(!(s&&s.school_name))$('school').textContent='학교가 아직 정해지지 않았습니다. 관리자에게 학교 지정을 부탁해 주세요.'});
   tasks();
-  db.rpc('sch_sign_list').then(({data})=>{const n=data?data.todo.length:0,r=data?data.mine.filter(d=>d.status==='returned').length:0;
+  const PAGE={weekly:'/school/weekly/',mathdr:'/school/mathdr/'},doc=d=>`<li class="plain"><a href="${PAGE[d.kind]||'/school/sign/'}?doc=${d.id}"><b>${esc(d.title)}</b><p>${esc(d.author_name)} 선생님이 올림</p></a><small class="${d.my_turn?'late':''}">${d.status==='returned'?'반려됨':d.line[d.step].label+' 차례'}</small></li>`;
+  // 내 자리(교감·교장·부장·계원·학년부장)에 따라 화면을 달리한다
+  let me=null,can=false;try{const r=await db.rpc('sch_people_get');if(r.data){me=r.data.me;can=r.data.can_set}}catch(e){}
+  const signer=me&&(me.position!=='teacher'||me.grade_head);
+  if(me){const D=SCHOOL_DEPTS.find(d=>d.key===me.dept),bits=[me.position==='vice'?'교감':me.position==='principal'?'교장':null,D?D.name+(me.dept_role==='head'?' 부장':' 계원'):null,me.grade?me.grade+'학년'+(me.grade_head?' 학년부장':''):null].filter(Boolean);
+    $('school').textContent=(me.name?me.name+' 선생님':'')+(bits.length?' · '+bits.join(' · '):'');
+    if(D){$('depts').innerHTML=[D,...SCHOOL_DEPTS.filter(d=>d!==D)].map(d=>`<a href="/school/dept/?d=${d.key}" ${d===D?'aria-current="true"':''}>${esc(d.name)}${d===D?' (내 부서)':''}</a>`).join('');
+      if(me.dept_role==='head'){$('deptSend').hidden=false;$('deptSend').href='/school/tasks/?dept='+D.key}}}
+  $('peopleLink').hidden=!can;
+  db.rpc('sch_sign_list').then(({data})=>{if(!data)return;const n=data.todo.length,r=data.mine.filter(d=>d.status==='returned').length;
     if(n)$('signLink').textContent='결재함 '+n;
-    $('signRow').innerHTML=(n?`<li class="plain"><a href="/school/sign/"><b>결재할 문서가 ${n}건 있습니다</b></a><small class="late">내 차례</small></li>`:'')+(r?`<li class="plain"><a href="/school/sign/"><b>반려된 문서가 ${r}건 있습니다</b></a><small class="late">고쳐서 다시 올리기</small></li>`:'')})});
+    if(signer){$('signBox').hidden=false;$('signTodo').innerHTML=data.todo.map(doc).join('')||'<li class="plain"><span class="none">지금 결재할 문서가 없습니다.</span></li>'}
+    $('signRow').innerHTML=(!signer&&n?`<li class="plain"><a href="/school/sign/"><b>결재할 문서가 ${n}건 있습니다</b></a><small class="late">내 차례</small></li>`:'')+(r?`<li class="plain"><a href="/school/sign/"><b>반려된 문서가 ${r}건 있습니다</b></a><small class="late">고쳐서 다시 올리기</small></li>`:'')});
+  if(me&&me.position!=='teacher')db.rpc('sch_sign_overview').then(({data})=>{if(!data)return;$('overBox').hidden=false;$('over').innerHTML=data.map(doc).join('')||'<li class="plain"><span class="none">진행 중인 결재가 없습니다.</span></li>'});
+  if(guest){const w=(await db.rpc('demo_who')).data;$('who').hidden=false;$('whoSel').innerHTML=Object.keys(w.all).map(k=>`<option value="${k}" ${k===w.who?'selected':''}>${esc(w.all[k])}</option>`).join('');
+    $('whoSel').onchange=async()=>{await db.rpc('demo_who',{who:$('whoSel').value});location.reload()}}
+});
 let ask=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});
 $('install').onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;$('install').hidden=true};
