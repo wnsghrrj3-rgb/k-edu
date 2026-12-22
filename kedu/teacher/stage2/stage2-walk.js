@@ -98,6 +98,8 @@
   };
   LP.wkKey = function (s) { return s.lv ? s.id + '|' + lvCur(s, this.state(s.id)) : s.id; };
   LP.wkS = function (k) { return this.W[k] || (this.W[k] = { bi: -1, done: false, asked: false, rung: 0, wrongs: 0, sub: null, stalled: false, helpUsed: 0, shownSol: false }); };
+  // 생각하고 정답을 보는 문제의 끝말은 한 일에 맞춘다 — 읽었으면 「읽었으면」, 썼으면 「썼으면」
+  LP.wkOpen = function (p) { const q = p.q || '', w = /읽어 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 읽었으면' : /(써|적어) (볼까요|봐요|보세요)/.test(q) ? '다 썼으면' : /말해 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 말했으면' : ''; return w ? w + ' 「정답 보기」를 눌러요.' : this.wkTxt.open; };
   LP.wkProb = function (s) { const k = this.wkKey(s); return this.walk.problems && this.walk.problems[k] ? k : null; };
 
   // ── 화면 맞춤: 수업 화면 전체를 줄여 넣지 않는다. 지금 「보이는 내용」만큼만 잡아 남는 자리에 가장 크게 당겨 보여 준다. ─────────────────────────────────────────────
@@ -290,7 +292,7 @@
     const pk = this.wkProb(s);
     if (pk && S.sub) { // 사다리의 작은 물음
       const p = this.walk.problems[pk], r = S.sub; const ok = String(r.choices[i]) === String(r.answer);
-      if (ok && p.kind === 'self') { this.pop && this.pop(); S.rung++; S.sub = null; const nx = p.ladder[S.rung]; this.wkSubPoint(); if (nx) return box.play([r.right.say], () => this.wkHelp('chain')); S.q = p.open || this.wkTxt.open; return box.play([r.right.say, S.q], () => this.wkMain(p, S)); }
+      if (ok && p.kind === 'self') { this.pop && this.pop(); S.rung++; S.sub = null; const nx = p.ladder[S.rung]; this.wkSubPoint(); if (nx) return box.play([r.right.say], () => this.wkHelp('chain')); S.q = p.open || this.wkOpen(p); return box.play([r.right.say, S.q], () => this.wkMain(p, S)); }
       if (ok) { this.pop && this.pop(); S.rung++; const R = r.right; if (R.newQ) S.q = R.newQ; const back = (R.lead ? R.lead + ' ' : '') + this.wkQ(p, S, !!R.lead);
         return box.play([R.say, back], () => this.wkMain(p, S)); }
       b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); r.miss = (r.miss || 0) + 1; this.wkNote(k).subMiss++;
@@ -323,7 +325,7 @@
     N.rungs = Math.max(N.rungs, p.ladder.indexOf(r) + 1);
     S.asks = (S.asks || 0) + 1; if (r.type === 'ask') { S.sub = r; this.wkLock(true); return box.play([r.pre, r.q], () => this.wkChoices(r.choices)); }
     S.rung++; if (r.point) { S.sub = r; this.wkSubPoint(); S.sub = null; }
-    if (p.kind === 'self') { if (p.ladder[S.rung]) return box.play([Object.assign({}, r, { t: r.say })], () => this.wkHelp('chain')); S.q = p.open || this.wkTxt.open; return box.play([Object.assign({}, r, { t: r.say }), S.q], () => this.wkMain(p, S)); }
+    if (p.kind === 'self') { if (p.ladder[S.rung]) return box.play([Object.assign({}, r, { t: r.say })], () => this.wkHelp('chain')); S.q = p.open || this.wkOpen(p); return box.play([Object.assign({}, r, { t: r.say }), S.q], () => this.wkMain(p, S)); }
     return box.play([Object.assign({}, r, { t: r.say }), (r.lead ? r.lead + ' ' : '') + this.wkQ(p, S)], () => this.wkMain(p, S));
   };
   // 풀이까지 — 답을 알려 주고 원래 화면의 「정답」 자리를 연다(점수는 원래 규칙대로 0)
