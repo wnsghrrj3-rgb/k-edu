@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), L = require('./_lib'), B = require('./build');
 (async () => {
-  const pick = process.argv.slice(2), keys = pick.length ? pick : ['g1s2_math:u4_l02', 'g1s2_korean:u1_l01', 'g3_science:u1_l01', 'g5s2_social:u1_l01', 'g6s2_math:u1_l01'];
+  const pick = process.argv.slice(2), keys = pick.length ? pick : ['g2s2_math:u6_l03', 'g1s2_korean:u7_l03', 'g3_science:u1_l01', 'g5s2_social:u1_l01', 'g6s2_math:u1_l01'];
   const now = fs.readFileSync(L.TEACHER + '/stage2/learn.html', 'utf8'), old = now.split('\n').filter(l => !/stage2-walk\.(js|css)/.test(l)).join('\n'); if (old === now) throw new Error('learn.html 에 걸음 층이 안 실려 있음');
   const live = process.env.KEDU_BASE, A = live ? null : await L.serve({ '/kedu/teacher/stage2/learn.html': old }), N = live ? { base: live, close() { } } : await L.serve(), b = await L.browser(); let bad = 0; const ix = B.readIndex();
   const see = async (base, K, extra) => { const cx = await b.newContext({ viewport: { width: 1180, height: 820 } }); await L.fonts(cx); await cx.addInitScript('{let n=7;Math.random=()=>(n=(n*16807)%2147483647)/2147483647}'); const p = await cx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e))); await p.goto(base + L.urlOf(K).replace('&walk=1', extra || '')); await p.waitForFunction('window.KT2L', null, { timeout: 15000 }); await p.evaluate('document.fonts.ready.then(()=>1)'); await p.waitForTimeout(900);

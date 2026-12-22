@@ -6,6 +6,7 @@ window.KT2_WALK_INDEX = {
 window.KT2_WALK_READY = {
  "g1_korean_u4": ["u4_l05"],
  "g1s2_korean_u1": ["u1_l03"],
+ "g1s2_math_u1": ["u1_l01","u1_l02","u1_l03","u1_l04","u1_l05","u1_l06","u1_l07","u1_l08","u1_l09","u1_l10"],
  "g3s2_science_u4": ["u4_l10"],
  "g4s2_math_u1": ["u1_l02"],
  "g5s2_social_u1": ["u1_l01"]
