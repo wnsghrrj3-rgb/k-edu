@@ -1,5 +1,6 @@
 /* 부서와 부서별 업무 목록 — 여기에 적은 것이 모든 선생님 화면에 똑같이 보인다(공유).
-   업무를 더할 때는 해당 부서 items 에 {title, desc, href} 한 줄을 더한다. href 가 없으면 「준비 중」으로 보인다. */
+   업무를 더할 때는 해당 부서 items 에 {title, desc, href} 한 줄을 더한다. href 가 없으면 「준비 중」으로 보인다.
+   parent:true 는 학부모가 보는 화면 — 부서 화면에 「학부모용 링크 복사」 단추가 붙는다. 학부모 화면에는 교사 화면으로 가는 길을 두지 않는다. */
 window.SCHOOL_DEPTS=[
   {key:'gyomu',name:'교무업무부',items:[
     {title:'출근명부',desc:'앱에 들어온 첫 시각이 저절로 적히고, 교감이 확인합니다',href:'/school/attend/'},
@@ -7,7 +8,7 @@ window.SCHOOL_DEPTS=[
     {title:'한 해 행사와 할 일',desc:'세 해 학사력의 행사와 올해 짐작 날짜, 행사별 할 일',href:'/school/year/'}]},
   {key:'after',name:'방과후부',items:[
     {title:'방과후 관리',desc:'신청 승인, 대기 자리 주기, 환불 날짜, 반별 현황, 신청 코드',href:'/school/after/staff.html'},
-    {title:'방과후 신청 화면',desc:'학부모가 신청 코드로 들어와 신청하는 화면',href:'/school/after/',guestHref:'/school/after/?demo=1'}]},
+    {title:'방과후 신청 화면',desc:'학부모가 신청 코드로 들어와 신청하는 화면',href:'/school/after/',parent:true}]},
   {key:'jinro',name:'진로교과부',items:[]},
   {key:'yeongu',name:'연구부',items:[
     {title:'주간 학습 계획',desc:'지난해 같은 주를 불러와 날짜를 올해에 맞추고, 고쳐서 인쇄합니다',href:'/school/weekly/'},

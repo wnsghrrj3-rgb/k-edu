@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<style id="veil">html{visibility:hidden}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
@@ -12,6 +13,8 @@
 <link rel="stylesheet" href="/school/school.css">
 <style>
 .form select{max-width:100%}
+.plink{margin:14px 0 0;font-size:14px;color:#ffffffcc;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.plink .go{height:40px;padding:0 14px;border-radius:10px;border:0;background:#fff;color:var(--navy);font-weight:700;font-size:14.5px}
 .acourse{border-top:2px solid var(--ink);padding:10px 0 4px;margin-top:22px}
 .acourse h3{margin:0;border:0;padding:0;font-size:18px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 .acourse h3 span{font-size:13.5px;font-weight:400;color:var(--mute)}
@@ -44,6 +47,7 @@ textarea{width:100%;min-height:160px;border:1.5px solid var(--line);border-radiu
 <body>
 <header class="band"><div class="wrap">
   <div class="top"><h1>방과후 관리</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <p class="plink noprint"><button class="go" id="pCopy" type="button">학부모 신청 링크 복사</button> <span id="pUrl"></span></p>
   <p class="form"><select id="prog" aria-label="프로그램"></select></p>
   <nav class="tabs" id="tabs">
     <button data-v="appr" aria-pressed="true">승인</button>
@@ -258,7 +262,7 @@ async function drawPeople(){
   if(!P){$('pCodes').innerHTML='';return}
   await loadClasses();$('pSum').textContent=classes.length?`지금 ${classes.reduce((a,c)=>a+c.n,0)}명 (${classes.length}개 반)`:'아직 명단이 없습니다.';
   if(!classes.length){$('pGrade').innerHTML=$('pClass').innerHTML='';$('pCodes').innerHTML='';return}
-  const link=location.origin+'/school/after/'+(DEMO?'?demo=1':'');
+  const link=location.origin+'/school/after/';
   const paint=async()=>{try{const r=await rpc('sch_after_codes',{p_year:P.year,p_grade:+$('pGrade').value,p_klass:$('pClass').value});
     $('pCodes').innerHTML=r.map(s=>`<div class="slip"><b>${$('pGrade').value}학년 ${esc($('pClass').value)}반 ${s.num}번 ${esc(s.name)}</b><span class="cd">${esc(s.code)}</span><small>방과후 신청 주소 ${esc(link)}</small><small>이 코드는 우리 아이 신청에만 쓰입니다. 다른 사람에게 알려 주지 마세요.</small></div>`).join('')}catch(e){say(e.message,true)}};
   fillClassPick('pGrade','pClass',paint);await paint();
@@ -291,6 +295,8 @@ $('tGo').onclick=async()=>{if(DEMO){$('tOut').textContent='동시 접속 시험�
   $('tGo').disabled=false};
 $('tClean').onclick=async()=>{try{await rpc('sch_after_test_cleanup');$('tOut').textContent='시험 자료를 지웠습니다.';await boot()}catch(e){$('tOut').textContent=e.message}};
 
+const PARENT=location.origin+'/school/after/';$('pUrl').textContent=PARENT;
+$('pCopy').onclick=async()=>{try{await navigator.clipboard.writeText(PARENT);$('pUrl').textContent=PARENT+' — 복사했습니다'}catch(e){$('pUrl').textContent=PARENT+' — 이 주소를 직접 복사해 주세요'}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
 boot();
 }

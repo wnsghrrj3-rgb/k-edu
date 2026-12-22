@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <title>방과후 신청</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
@@ -77,7 +78,6 @@
 <div class="wrap"><div class="msg bad" id="err" style="margin-top:20px"></div></div>
 
 <script src="/kedu_config.js"></script>
-<script src="/school/demo.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -89,7 +89,6 @@ const WHY={code:'신청 코드를 다시 확인해 주세요.',not_open:'아직 
 
 // 서버 창구 — 라이브러리 없이 바로 부른다. 몰릴 때를 대비해 잠깐 쉬었다 다시 보낸다(같은 신청을 두 번 보내도 한 건으로 처리된다).
 async function rpc(fn,args,tries=5){
-  if(DEMO){const r=await schoolDemo.db.rpc(fn,args);if(r.error)throw new Error(r.error.message);return r.data}
   for(let i=0;;i++){
     try{
       const r=await fetch(KEDU_SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEDU_SUPABASE_ANON_KEY,Authorization:'Bearer '+KEDU_SUPABASE_ANON_KEY},body:JSON.stringify(args)});
@@ -101,7 +100,6 @@ async function rpc(fn,args,tries=5){
   }
 }
 
-const DEMO=new URLSearchParams(location.search).has('demo');if(DEMO){schoolDemo.banner();document.getElementById('code').placeholder='BOGI01'}
 let code='',D=null,P=null,pick={},skew=0,busy=false;
 const now=()=>Date.now()+skew;
 const courses=()=>P?P.courses:[];
@@ -161,7 +159,7 @@ async function seats(){
     for(const c of courses()){const x=m.get(c.id);if(x){c.left=x[1];c.waiting=x[2]}}draw()}catch(e){}
 }
 $('enter').onclick=async()=>{code=$('code').value.trim().toUpperCase();$('err').textContent='';if(code.length<4){$('err').textContent=WHY.code;return}
-  $('enter').disabled=true;try{await load(true);history.replaceState(null,'',location.pathname+(DEMO?'?demo=1':''));setInterval(tick,1000);setInterval(seats,12000+Math.random()*6000)}catch(e){$('err').textContent=e.message}$('enter').disabled=false};
+  $('enter').disabled=true;try{await load(true);history.replaceState(null,'',location.pathname);setInterval(tick,1000);setInterval(seats,12000+Math.random()*6000)}catch(e){$('err').textContent=e.message}$('enter').disabled=false};
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('enter').click()});
 $('pickArea').addEventListener('click',e=>{const b=e.target.closest('.c');if(!b||b.disabled||busy)return;const c=byId(b.dataset.id),k=c.slot+(c.left<=0?'|w':'|s');
   if(pick[k]===c.id)delete pick[k];else pick[k]=c.id;$('msg').textContent='';draw()});

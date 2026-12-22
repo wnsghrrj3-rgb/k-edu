@@ -39,7 +39,7 @@ small a{color:#fff}
 <script>
 {
 const db=getKeduDb(),q=new URLSearchParams(location.search),$=i=>document.getElementById(i);
-const next=()=>{const n=q.get('next')||'/school/';location.replace(n.startsWith('/school/')?n:'/school/')};
+const next=()=>{const n=q.get('next')||'/school/';location.replace(/^\/school\/[^:]*$/.test(n)&&!n.startsWith('//')?n:'/school/')};
 (async()=>{if(q.get('out')){await db.auth.signOut();return}const {data:{session}}=await db.auth.getSession();if(session)next()})();
 $('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;$('err').textContent='';
   const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value});
