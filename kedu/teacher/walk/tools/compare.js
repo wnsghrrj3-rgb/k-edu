@@ -1,0 +1,13 @@
+/* 푸는 이의 답 · 차시 자료의 정답 · 대본의 답, 셋을 맞춰 본다.  node compare.js <차시> → 어긋남 0 이면 끝값 0 */
+'use strict';
+const fs = require('fs'), L = require('./_lib'), H = require('./sheet');
+const arr = (x) => Array.isArray(x) ? x : typeof x === 'string' && /,/.test(x) ? x.split(',').map(s => s.trim()) : [x], eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), norm = (s) => String(s).replace(/\s/g, '');
+function key(Q) { switch (Q.kind) { case 'pick': return [Q.options.findIndex(o => o.correct) + 1]; case 'multi': return Q.options.map((o, i) => o.correct ? i + 1 : 0).filter(Boolean); case 'num': return [Number(Q.answer)]; case 'nums': return Q.parts.map(p => Number(p.v)); case 'frac': return [Q.answer]; case 'self': return null; default: return Q.key.map(i => i + 1); } }
+function compare(K) {
+  const w = L.readWalk(K), pj = L.expand(K), a = JSON.parse(fs.readFileSync(L.outPath(K, '.답.json'), 'utf8')), A = Object.fromEntries((a.answers || []).map(x => [x.id, x.answer])), R = Object.fromEntries((a.rungs || []).map(x => [x.id, x.answer])), bad = [], calc = (x) => Function('return (' + String(x).replace(/×/g, '*').replace(/÷/g, '/').replace(/[^\d\s+\-*/().%]/g, '') + ')')();
+  H.keysOf(pj).forEach(([s, k]) => { const Q = H.learnOf(s, k), P = w.problems[k], want = key(Q); if (!P) return; if (want) { if (A[k] === undefined) bad.push(k + ' — 푸는 이의 답이 없음'); else { let v = arr(A[k]).map(x => Q.kind === 'frac' ? norm(x) : Number(String(x).replace(/[,\s]|[^\d.\-]/g, ''))); if (Q.kind === 'multi') v = v.sort((x, y) => x - y); if (!eq(v, want)) bad.push(k + ' — 푸는 이 ' + JSON.stringify(A[k]) + ' · 차시 자료 ' + JSON.stringify(want) + (P.check ? ' · 대본의 셈 ' + [].concat(P.check).map(calc) : '')); } if (P.check && Q.kind !== 'frac' && !eq([].concat(P.check).map(calc), want)) bad.push(k + ' — 대본의 셈 ' + P.check + ' 이 차시 자료 ' + want + ' 과 다름'); } P.ladder.forEach((r, i) => { if (r.type === 'ask') one(k + '#' + (i + 1), r.answer); }); });
+  function one(id, want) { if (R[id] === undefined) return bad.push(id + ' — 푸는 이의 답이 없음'); if (norm(R[id]) !== norm(want)) bad.push(id + ' — 푸는 이 「' + R[id] + '」 · 대본 「' + want + '」'); }
+  Object.keys(w.slides).forEach(id => (w.slides[id].beats || []).forEach((b, i) => { if (b.ask) one(id + '@' + (i + 1), b.ask.answer); })); return { bad, doubt: a.doubt || [] };
+}
+module.exports = { compare };
+if (require.main === module) { const K = L.parseKey(process.argv[2]), r = compare(K); r.bad.forEach(b => console.log('✗ ' + b)); r.doubt.forEach(d => console.log('? ' + d.id + ' — ' + d.why)); console.log(K.key + ' 어긋남 ' + r.bad.length + ' · 걸린 곳 ' + r.doubt.length); process.exit(r.bad.length ? 1 : 0); }

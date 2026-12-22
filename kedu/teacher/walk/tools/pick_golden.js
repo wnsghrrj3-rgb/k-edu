@@ -1,0 +1,6 @@
+/* 답 받는 꼴이 가장 고루 든 차시를 고른다.  node pick_golden.js <과목> <학년> <학기> [단원] [--none] (--none = 답 받는 문제가 없는 차시 가운데 장 종류가 가장 고른 것) */
+'use strict';
+const fs = require('fs'), L = require('./_lib');
+const A = process.argv.slice(2), none = A.includes('--none'), [s, g, t, u] = A.filter(a => !a.startsWith('--')), slug = 'g' + g + (t === '2' && fs.readdirSync(L.TEACHER + '/data').some(f => f.startsWith('g' + g + 's2_' + s)) ? 's2' : '') + '_' + s, rows = [];
+fs.readdirSync(L.TEACHER + '/data').filter(f => new RegExp('^' + slug + '_u' + (u || '\\d+') + '\\.js$').test(f)).forEach(f => { const un = f.slice(0, -3); Object.keys(L.unitLessons(un)).forEach(l => { const K = L.parseKey(slug + ':' + l), p = L.expand(K), k = [], b = new Set(); p.slides.forEach(x => { b.add(x.block); if (x.lv) Object.values(x.lv.levels).forEach(q => k.push(q.kind === 'nums' && q.parts.length === 1 ? 'num' : q.kind)); else if (x.learn) k.push(x.learn.kind); }); rows.push({ key: K.key, u: K.u, title: p.meta.title, k, n: new Set(k.filter(x => x !== 'self')).size, b: b.size }); }); });
+const r = rows.filter(x => none ? !x.k.length : x.k.length).sort((a, b) => none ? b.b - a.b : b.n - a.n || b.b - a.b || a.u - b.u); r.slice(0, 6).forEach(x => console.log(x.key + ' | ' + x.title + ' | 꼴 ' + x.n + ' [' + x.k.join(' ') + '] | 장 종류 ' + x.b)); console.log('차시 ' + rows.length + '개 가운데 ' + r.length + '개');
