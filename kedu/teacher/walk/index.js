@@ -2,6 +2,7 @@
    KT2_WALK_INDEX(켬): 학생 화면에서 걸음 층이 켜진다 · KT2_WALK_READY(대기): 주소에 walk=1 을 붙였을 때만 켜진다(미리 보기) */
 window.KT2_WALK_INDEX = {
  "g1_math_u1": ["u1_l01","u1_l02_03","u1_l04_05","u1_l06","u1_l07","u1_l08","u1_l09","u1_l10","u1_l11","u1_l12"],
+ "g1_math_u2": ["u2_l01","u2_l02","u2_l04","u2_l05","u2_l06","u2_l07"],
  "g1s2_math_u4": ["u4_l01","u4_l02","u4_l03","u4_l04","u4_l05","u4_l06","u4_l07","u4_l08","u4_l09","u4_l10","u4_l11"]
 };
 window.KT2_WALK_READY = {
