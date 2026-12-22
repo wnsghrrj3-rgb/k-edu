@@ -8,21 +8,22 @@
 <link rel="manifest" href="/school/manifest.webmanifest">
 <meta name="theme-color" content="#1d2b5c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Myeongjo:wght@400;700;800&display=swap">
 <link rel="stylesheet" href="/school/school.css">
 <style>
 .form input{width:3.6em}.form input[type=date]{width:auto}.form select{max-width:100%}
 #paperWrap{overflow-x:auto;background:var(--wash);padding:18px;border-radius:12px}
-.a4{width:200mm;background:#fff;margin:0 auto 18px;padding:7mm;box-shadow:0 2px 14px #1d2b5c22;color:#000}
-table.wk{border-collapse:collapse;width:100%;table-layout:fixed;font-size:7.6pt;line-height:1.32}
-table.wk td{border:.8px solid #000;padding:2px 3px;text-align:center;vertical-align:middle;white-space:pre-line;overflow-wrap:anywhere;outline:0}
-table.wk td:focus{background:#fff8d6}
-table.wk td.chg{background:#eaf1ff}
-table.wk td.big{font-family:Hahmlet,serif;font-weight:800;font-size:12pt}
-table.wk td.left{text-align:left}
+.a4{width:210mm;min-height:297mm;background:#fff;margin:0 auto 18px;padding:12mm 0 0;box-shadow:0 2px 14px #1d2b5c22;color:#000}
+table.wk{border-collapse:collapse;table-layout:fixed;margin:0 auto;border:1.1mm double #000;font-family:"함초롬바탕","HCR Batang","한컴바탕","Batang","바탕","Nanum Myeongjo",serif;line-height:1.22}
+table.wk td{border:.25mm solid #000;padding:0 .6mm;vertical-align:middle;overflow:hidden;outline:0}
+table.wk td>div{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1em}
+table.wk td:focus{box-shadow:inset 0 0 0 2px #f2b600}
+table.wk td.chg{box-shadow:inset 0 0 0 2px #7aa7ff}
+table.wk td.emb{padding:0}
+.emb svg{display:block;width:100%;height:100%}
 @page{size:A4 portrait;margin:0}
 @media print{header,.noprint{display:none!important}.page,.wrap{padding:0;max-width:none}#paperWrap{padding:0;background:none;overflow:visible}
-  .a4{box-shadow:none;margin:0;width:210mm;height:296mm;padding:7mm;break-after:page;overflow:hidden}table.wk td:focus,table.wk td.chg{background:none}}
+  .a4{box-shadow:none;margin:0;width:210mm;height:296mm;min-height:0;padding:12mm 0 0;break-after:page;overflow:hidden}table.wk td:focus,table.wk td.chg{box-shadow:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -37,7 +38,7 @@ table.wk td.left{text-align:left}
     <button class="btn pri" id="print">이 반 인쇄</button>
     <button class="btn" id="printAll">이 학년 네 반 모두 인쇄</button>
     <button class="btn" id="reset">지난해 내용으로 되돌리기</button>
-    <span class="hint">칸을 누르면 바로 고칠 수 있고, 고친 내용은 이 컴퓨터에 남습니다. 파란 칸은 날짜를 올해에 맞게 바꾼 칸입니다.</span>
+    <span class="hint">칸을 누르면 바로 고칠 수 있고, 고친 내용은 이 컴퓨터에 남습니다. 파란 테두리는 날짜를 올해에 맞게 바꾼 칸입니다.</span>
   </div>
   <div id="paperWrap"><div id="paper"></div></div>
 </main>
@@ -51,7 +52,7 @@ const wkKey=()=>$('sem').value+'-'+$('week').value;
 const baseMon=()=>{const m=IDX.weeks[wkKey()].mon;if(!m)return null;const mo=+m.slice(0,2);return new Date((IDX.year+(mo<3?1:0))+'-'+m+'T00:00')};
 const delta=()=>{const b=baseMon(),t=new Date($('mon').value+'T00:00');return b&&!isNaN(t)?Math.round((t-b)/864e5):0};
 const tYear=()=>{const t=new Date($('mon').value+'T00:00');return isNaN(t)?IDX.year+1:t.getFullYear()-(t.getMonth()<2?1:0)};
-const sKey=k=>`weekly:${tYear()}:${wkKey()}:${$('grade').value}:${k}`;
+const sKey=k=>`weekly2:${tYear()}:${wkKey()}:${$('grade').value}:${k}`;
 function shift(text){   // 지난해 날짜를 올해 같은 요일 날짜로
   const d=delta();let hit=false;
   const mv=(mo,da)=>{const x=new Date(IDX.year+(+mo<3?1:0),+mo-1,+da);x.setDate(x.getDate()+d);return x};
@@ -64,19 +65,26 @@ function shift(text){   // 지난해 날짜를 올해 같은 요일 날짜로
   return [t,hit&&t!==text]}
 async function base(){const g=$('grade').value,k=`${IDX.year}-${wkKey()}-g${g}`;
   if(!cache[k]){try{cache[k]=await (await fetch('data/'+k+'.json')).json()}catch(e){cache[k]=null}}return cache[k]}
-function tableHtml(cells,klass,edit){
+const EMB=`<svg viewBox="0 0 100 66" preserveAspectRatio="none" aria-label="金城實力"><rect width="100" height="66" fill="#3f73b7"/><path d="M50 4 L57 26 L96 33 L57 40 L50 62 L43 40 L4 33 L43 26Z" fill="#1d2b5c"/><path d="M50 4 L50 62 M4 33 L96 33" stroke="#fff" stroke-width="1.2"/><g font-family="serif" font-weight="800" font-size="13" text-anchor="middle"><rect x="5" y="4" width="20" height="18" fill="#fff"/><text x="15" y="18">實</text><rect x="75" y="4" width="20" height="18" fill="#fff"/><text x="85" y="18">力</text><rect x="5" y="44" width="20" height="18" fill="#fff"/><text x="15" y="58">金</text><rect x="75" y="44" width="20" height="18" fill="#fff"/><text x="85" y="58">城</text></g></svg>`;
+function tableHtml(T,klass,edit){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(sKey(klass)))}catch(e){}
-  const rows=[];cells.forEach((c,i)=>{(rows[c[0]]=rows[c[0]]||[]).push([c,i])});const ncol=Math.max(...cells.map(c=>c[1]+c[3]));
-  return `<div class="a4"><table class="wk" data-k="${esc(klass)}"><colgroup>${Array.from({length:ncol},(_,i)=>`<col style="width:${i===0?7.5:i===ncol-1?15:(77.5/(ncol-2)).toFixed(2)}%">`).join('')}</colgroup>`+
-    rows.map(r=>'<tr>'+(r||[]).sort((a,b)=>a[0][1]-b[0][1]).map(([c,i])=>{const [t,chg]=shift(c[4]),v=saved&&saved[i]!==undefined?saved[i]:t;
-      return `<td rowspan="${c[2]}" colspan="${c[3]}" data-i="${i}" class="${chg&&!(saved&&saved[i]!==undefined)?'chg':''}${/학습계획표/.test(c[4])?' big':''}${c[4].length>60?' left':''}" ${edit?'contenteditable':''}>${esc(v)}</td>`}).join('')+'</tr>').join('')+'</table></div>'}
+  const S=BASE.S,rows=[];T.C.forEach((c,i)=>{(rows[c[0]]=rows[c[0]]||[]).push([c,i])});
+  const AL={c:'center',l:'left',r:'right',j:'left'};
+  return `<div class="a4"><table class="wk" data-k="${esc(klass)}" style="width:${T.W.reduce((a,b)=>a+b,0).toFixed(1)}mm"><colgroup>${T.W.map(w=>`<col style="width:${w}mm">`).join('')}</colgroup>`+
+    T.H.map((h,r)=>`<tr style="height:${h}mm">`+(rows[r]||[]).sort((a,b)=>a[0][1]-b[0][1]).map(([c,i])=>{
+      const ps=c[5].filter((p,k)=>p[0]!==''||k>0||c[5].length===1),whole=ps.map(p=>p[0]).join('');
+      if(/^[金城實力\s]+$/.test(whole)&&whole.trim())return `<td rowspan="${c[2]}" colspan="${c[3]}" class="emb">${EMB}</td>`;
+      let chg=false;const mine=saved&&saved[i];
+      const st=k=>{const p=ps[Math.min(k,ps.length-1)]||['',0,'c'],x=S[p[1]]||[10,'#000000',0];return `font-size:${x[0]}pt;color:${x[1]};${x[2]?'font-weight:700;':''}text-align:${AL[p[2]]||'center'}`};
+      const texts=mine?mine:ps.map(p=>{const [t,h]=shift(p[0]);if(h)chg=true;return t});
+      return `<td rowspan="${c[2]}" colspan="${c[3]}" data-i="${i}" class="${chg?'chg':''}" style="${c[4]?'background:'+c[4]:''}" ${edit?'contenteditable':''}>${texts.map((t,k)=>`<div style="${st(k)}">${esc(t)}</div>`).join('')}</td>`}).join('')+'</tr>').join('')+'</table></div>'}
 async function paint(){
   const w=IDX.weeks[wkKey()];$('err').textContent='';
   if(!w||!w[$('grade').value]){$('paper').innerHTML='';$('lead').textContent='';$('err').textContent='이 주는 지난해 학습계획표가 없어서 불러올 바탕이 없습니다.';return}
   const ks=w[$('grade').value];if(!ks.includes($('klass').value))$('klass').innerHTML=ks.map(k=>`<option value="${esc(k)}">${esc(k)}반</option>`).join('');
   BASE=await base();if(!BASE){$('err').textContent='자료를 불러오지 못했습니다.';return}
   const b=baseMon();$('lead').textContent=`${IDX.year}학년도 같은 주(${b?b.getMonth()+1+'월 '+b.getDate()+'일 주':''}) 학습계획표를 바탕으로 날짜만 올해에 맞췄습니다. 진도와 행사는 지난해 그대로이니 달라진 곳을 고쳐 주세요.`;
-  $('paper').innerHTML=tableHtml(BASE[$('klass').value],$('klass').value,true)}
+  $('paper').innerHTML=tableHtml(BASE.K[$('klass').value],$('klass').value,true)}
 function setWeeks(){const s=$('sem').value,ws=Object.keys(IDX.weeks).filter(k=>k[0]===s).map(k=>+k.slice(2)).sort((a,b)=>a-b),cur=$('week').value;
   $('week').innerHTML=ws.map(n=>`<option value="${n}">${n}주</option>`).join('');if(ws.includes(+cur))$('week').value=cur;setMon()}
 function setMon(){const saved=localStorage.getItem('weekly:mon:'+wkKey()),b=baseMon();
@@ -85,11 +93,11 @@ $('sem').onchange=()=>{setWeeks();paint()};$('week').onchange=()=>{setMon();pain
 $('grade').onchange=()=>{$('klass').innerHTML='';localStorage.setItem('weekly:grade',$('grade').value);paint()};$('klass').onchange=paint;
 $('mon').onchange=()=>{localStorage.setItem('weekly:mon:'+wkKey(),$('mon').value);paint()};
 $('paper').addEventListener('input',e=>{const td=e.target.closest('td');if(!td)return;const k=td.closest('table').dataset.k;let s={};try{s=JSON.parse(localStorage.getItem(sKey(k)))||{}}catch(x){}
-  s[td.dataset.i]=td.innerText.replace(/\n$/,'');td.classList.remove('chg');try{localStorage.setItem(sKey(k),JSON.stringify(s))}catch(x){}});
+  s[td.dataset.i]=td.children.length?[...td.children].map(d=>d.innerText.replace(/\n$/,'')):[td.innerText];td.classList.remove('chg');try{localStorage.setItem(sKey(k),JSON.stringify(s))}catch(x){}});
 $('reset').onclick=()=>{const b=$('reset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 고친 내용이 지워집니다';setTimeout(()=>{b.dataset.sure='';b.textContent='지난해 내용으로 되돌리기'},4000);return}
   localStorage.removeItem(sKey($('klass').value));b.dataset.sure='';b.textContent='지난해 내용으로 되돌리기';paint()};
-$('print').onclick=()=>{$('paper').innerHTML=tableHtml(BASE[$('klass').value],$('klass').value,false);print();paint()};
-$('printAll').onclick=()=>{$('paper').innerHTML=Object.keys(BASE).map(k=>tableHtml(BASE[k],k,false)).join('');print();paint()};
+$('print').onclick=()=>{$('paper').innerHTML=tableHtml(BASE.K[$('klass').value],$('klass').value,false);print();paint()};
+$('printAll').onclick=()=>{$('paper').innerHTML=Object.keys(BASE.K).map(k=>tableHtml(BASE.K[k],k,false)).join('');print();paint()};
 schoolReady.then(async s=>{if(!s)return;
   try{IDX=await (await fetch('index.json')).json()}catch(e){$('err').textContent='자료 목록을 불러오지 못했습니다.';return}
   $('grade').innerHTML=[1,2,3,4,5,6].map(g=>`<option value="${g}">${g}학년</option>`).join('');$('grade').value=localStorage.getItem('weekly:grade')||1;
