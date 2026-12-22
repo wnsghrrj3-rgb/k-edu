@@ -73,7 +73,7 @@ function update(dt, t){
   } else if (S.phase === 'answer') {
     for (const o of S.opts) { if (o.dead) continue; let on = false; for (const h of S.hands) if (Math.hypot(h.x - o.x, h.y - o.y) < o.r) on = true;
       o.t = on ? o.t + dt : 0; o.shake *= .9;
-      if (o.t >= PRESS) { if (o.v === S.a - S.b) { S.score++; $('hScore').textContent = S.score; fanfare(); for (let i = 0; i < 30; i++) S.bits.push({ kind: 'dot', x: o.x, y: o.y, vx: (Math.random() - .5) * 700, vy: -Math.random() * 500, a: 1.5, c: COLORS[i % COLORS.length] }); S.bits.push({ kind: 'text', x: W / 2, y: 470, txt: `${S.a} − ${S.b} = ${S.a - S.b}  ⭕`, a: 1.6, c: '#ffd35c' }); S.phase = 'done'; S.nextT = t + 900; }
+      if (o.t >= PRESS) { if (o.v === S.a - S.b) { S.score++; window.KpleLive && KpleLive.report({ score: S.score }); $('hScore').textContent = S.score; fanfare(); for (let i = 0; i < 30; i++) S.bits.push({ kind: 'dot', x: o.x, y: o.y, vx: (Math.random() - .5) * 700, vy: -Math.random() * 500, a: 1.5, c: COLORS[i % COLORS.length] }); S.bits.push({ kind: 'text', x: W / 2, y: 470, txt: `${S.a} − ${S.b} = ${S.a - S.b}  ⭕`, a: 1.6, c: '#ffd35c' }); S.phase = 'done'; S.nextT = t + 900; }
         else { o.dead = true; S.wrong++; tone(160, .3, 'square', .2); S.bits.push({ kind: 'text', x: o.x, y: o.y - 70, txt: '아니야', a: 1, c: '#ff5c7a' }); } } }
   } else if (S.phase === 'done') { if (t >= S.nextT) { S.pi++; setProblem(); } }
   if (S.on && (t - S.t0) / 1000 >= S.limit) end();
@@ -126,6 +126,7 @@ $('optM').onclick = e => { const b = e.target.closest('button'); if (b) setMode(
 let N = 30; $('optN').onclick = e => { const b = e.target.closest('button'); if (!b) return; N = +b.dataset.n; [...$('optN').children].forEach(x => x.classList.toggle('on', x === b)); };
 async function start(){ audio(); $('msg').textContent = '카메라 여는 중…'; try { if (!km.running) await km.start(); } catch (e) { $('msg').textContent = '카메라를 열 수 없어요: ' + e.message; return; }
   S.limit = N; S.probs = makeProblems(99); S.pi = 0; S.score = 0; S.wrong = 0; $('hScore').textContent = 0; setProblem(); S.t0 = performance.now(); S.on = true; $('ov').classList.add('hidden'); }
-function end(){ S.on = false; $('ov').classList.remove('hidden'); $('ov').querySelector('h1').textContent = `🎈 ${S.score}개 맞혔어요!`; $('msg').textContent = S.score ? `${S.limit}초 동안 ${S.score}문제 — 한 번 더 해 볼까요?` : ''; $('btnStart').textContent = '다시'; }
+function end(){ S.on = false; $('ov').classList.remove('hidden'); $('ov').querySelector('h1').textContent = `🎈 ${S.score}개 맞혔어요!`; $('msg').textContent = S.score ? `${S.limit}초 동안 ${S.score}문제 — 한 번 더 해 볼까요?` : ''; $('btnStart').textContent = '다시'; window.KpleLive && KpleLive.done({ score: S.score }); }
 $('btnStart').onclick = start; $('btnQuit').onclick = end;
+window.KpleLive && KpleLive.ready(start);
 requestAnimationFrame(loop);
