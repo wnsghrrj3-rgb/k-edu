@@ -46,6 +46,16 @@ header.band{padding-bottom:22px}
 .dedit{padding:14px 20px}.dedit textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.6}
 .dfoot{border-top:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .dfoot p{margin:0;font-size:14px;color:var(--mute)}.dfoot p b{color:var(--navy);font-weight:700}
+.dfoot:has(#dWrite[hidden]){display:none}
+.daily .part.cal{border-top:1px solid var(--line)}
+.daily .part.cal>b{color:var(--navy)}
+.week{list-style:none;margin:0;padding:6px 0}
+.week li{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15.5px;align-items:baseline}
+.week li:first-child{border-top:0}
+.week li i{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap}
+.week li.now i{color:var(--red);font-weight:700}.week li.now span{font-weight:700}
+.week li.past{opacity:.55}
+.week li .none{color:var(--mute);font-size:14px}
 .mine h3.sub{margin:18px 0 0;font-size:14.5px;color:var(--navy);border:0;padding:0}
 .mine h2{font-size:24px;border-bottom:2px solid var(--ink);padding-bottom:6px;margin:0 0 2px}
 </style>
@@ -71,8 +81,9 @@ header.band{padding-bottom:22px}
       <textarea id="dText" rows="8" maxlength="6000" aria-label="일일계획" placeholder="오늘 모든 선생님이 알아야 할 일을 적어 주세요. 한 줄에 하나씩 적으면 보기 좋습니다."></textarea>
       <div class="tools" style="margin:10px 0 0"><button class="btn pri" id="dSave">저장</button><button class="btn" id="dCancel">그만두기</button><span class="hint" id="dMsg"></span></div>
     </div>
-    <div class="dfoot"><button class="btn sm" id="dWrite" hidden>일일계획 적기</button>
-      <p id="evLine"></p></div>
+    <div class="dfoot"><button class="btn sm" id="dWrite" hidden>일일계획 적기</button></div>
+    <div class="part cal"><b>오늘 일정</b><div><ul class="rows" id="evToday"><li class="plain"><span class="none">불러오는 중입니다.</span></li></ul></div></div>
+    <div class="part cal"><b>이번 주 일정</b><div><ul class="week" id="evWeek"></ul></div></div>
   </section>
   <section class="mine">
     <h2>오늘 나의 업무</h2>
@@ -110,9 +121,13 @@ const evReady=fetch('/school/year/events.json').then(r=>r.json()).then(ev=>{
   for(const e of ev){const ds=sy<=2026?(e.d[2]==='—'?[]:e.d[2].split(', ').map(m=>(+m.slice(0,2)<3?sy+1:sy)+'-'+m)):e.p;for(const d of ds)list.push({d,name:e.name})}
   const end=new Date(now);end.setDate(end.getDate()+7);const e7=iso(end);
   EVS=list.filter(x=>x.d>=TODAY&&x.d<=e7).sort((a,b)=>a.d.localeCompare(b.d));
-  const today=EVS.filter(x=>x.d===TODAY),soon=EVS.filter(x=>x.d>TODAY),md=x=>{const d=new Date(x.d+'T00:00');return `${d.getMonth()+1}/${d.getDate()}(${DAY[d.getDay()]})`};
-  $('evLine').innerHTML='학사력 · 오늘 '+(today.length?'<b>'+today.map(x=>esc(x.name)).join(', ')+'</b>':'행사 없음')+(soon.length?' · 다가오는 행사 '+soon.slice(0,4).map(x=>esc(x.name)+' '+md(x)).join(', '):'');
-}).catch(()=>{EVS=[];$('evLine').textContent='학사력을 불러오지 못했습니다.'});
+  // 오늘 일정 + 이번 주(월~일) 일정을 학사력에서 바로 보여 준다
+  const today=list.filter(x=>x.d===TODAY),mon=new Date(now);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+  $('evToday').innerHTML=today.map(x=>`<li class="plain"><b>${esc(x.name)}</b></li>`).join('')||'<li class="plain"><span class="none">학사력에 적힌 오늘 일정은 없습니다.</span></li>';
+  $('evWeek').innerHTML=Array.from({length:7},(_,k)=>{const d=new Date(mon);d.setDate(mon.getDate()+k);const ds=iso(d),es=[...new Set(list.filter(x=>x.d===ds).map(x=>x.name))];
+    if(!es.length&&k>=5)return '';   // 일정 없는 주말은 줄이지 않고 뺀다
+    return `<li class="${ds===TODAY?'now':ds<TODAY?'past':''}"><i>${d.getMonth()+1}/${d.getDate()} ${DAY[d.getDay()]}${ds===TODAY?' 오늘':''}</i>${es.length?`<span>${es.map(esc).join(', ')}</span>`:'<span class="none">일정 없음</span>'}</li>`}).join('');
+}).catch(()=>{EVS=[];$('evToday').innerHTML='<li class="plain"><span class="none">학사력을 불러오지 못했습니다.</span></li>'});
 let db;
 const row=t=>{const d=t.days_left,when=t.done?'':d==null?'':d<0?`<small class="late">${-d}일 지남</small>`:d===0?'<small class="late">오늘까지</small>':`<small>${d}일 남음</small>`;
   return `<li class="${t.done?'done':''}" data-id="${t.id}"><input type="checkbox" ${t.done?'checked':''} ${t.recipient===false?'disabled':''} aria-label="했음"><div><b>${esc(t.title)}</b>${t.detail?`<p>${esc(t.detail)}</p>`:''}</div>${when||'<small></small>'}</li>`};
