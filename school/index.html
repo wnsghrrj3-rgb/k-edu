@@ -92,8 +92,9 @@ header.band{padding-bottom:22px}
     <h3 class="sub">다른 선생님이 보낸 일</h3>
     <ul class="rows" id="signRow"></ul>
     <ul class="rows" id="sendRow"></ul>
+    <ul class="rows" id="workRow"></ul>
     <ul class="rows" id="my"></ul>
-    <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a><a class="btn sm" href="/school/send/?v=new">파일 보내기</a><a class="btn sm" href="/school/year/">행사에 할 일 달기</a><a class="btn sm pri" id="deptSend" hidden>우리 부서에 할 일 보내기</a></p>
+    <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a><a class="btn sm" href="/school/send/?v=new">파일 보내기</a><a class="btn sm" href="/school/year/">행사에 할 일 달기</a><a class="btn sm" href="/school/works/?v=add">지난해 업무 올리기</a><a class="btn sm pri" id="deptSend" hidden>우리 부서에 할 일 보내기</a></p>
   </section>
   <section class="mine" id="overBox" hidden style="margin-top:34px">
     <h2>결재 진행 현황</h2>
@@ -182,6 +183,8 @@ schoolReady.then(async session=>{if(!session)return;
     $('signRow').innerHTML=(!signer&&n?`<li class="plain"><a href="/school/sign/"><b>결재할 문서가 ${n}건 있습니다</b></a><small class="late">내 차례</small></li>`:'')+(r?`<li class="plain"><a href="/school/sign/"><b>반려된 문서가 ${r}건 있습니다</b></a><small class="late">고쳐서 다시 올리기</small></li>`:'')});
   db.rpc('sch_send_inbox').then(({data})=>{if(!data)return;const L=data.inbox.filter(x=>!x.read_at);if(L.length)$('sendLink').textContent='파일 전달 '+L.length;
     $('sendRow').innerHTML=L.map(x=>`<li class="plain"><a href="/school/send/"><b>${esc(x.title)}</b><p>${esc(x.sender_name)} 선생님이 보냄${x.auto?' (자동 전달)':''} · 파일 ${x.files.length}개</p></a><small class="late">확인 전</small></li>`).join('')});
+  db.rpc('sch_work_todo').then(({data})=>{if(!data||!data.length)return;
+    $('workRow').innerHTML=data.map(x=>`<li class="plain"><a href="/school/works/"><b>${esc(x.title)}</b><p>올해본이 만들어졌습니다${x.checks?' · 확인할 곳 '+x.checks+'군데':''}</p></a><small class="late">확인해 주세요</small></li>`).join('')});
   if(me&&me.position!=='teacher')db.rpc('sch_sign_overview').then(({data})=>{if(!data)return;$('overBox').hidden=false;$('over').innerHTML=data.map(doc).join('')||'<li class="plain"><span class="none">진행 중인 결재가 없습니다.</span></li>'});
   if(guest){const w=(await db.rpc('demo_who')).data;$('who').hidden=false;$('whoSel').innerHTML=Object.keys(w.all).map(k=>`<option value="${k}" ${k===w.who?'selected':''}>${esc(w.all[k])}</option>`).join('');
     $('whoSel').onchange=async()=>{await db.rpc('demo_who',{who:$('whoSel').value});location.reload()}}
