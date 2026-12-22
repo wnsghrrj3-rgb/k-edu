@@ -1,5 +1,5 @@
 // 19 그림책 장면 — 그곳 그림 속의 것을 눌러 이름을 듣고, 다 눌러 본 뒤 「어디 있지?」에 찾는다.
-// 판: { pins: [[얼굴, 말, x, y]…네다섯], ask: 번호(없으면 구경), say, label: 낱말 딱지를 끌어 붙이기 { t: 얼굴, to: 번호 } }
+// 판: { pins: [[얼굴, 말, x, y]…네다섯], ask: 번호(없으면 구경), say, read: 읽을 글 한 줄(글로만 보인다), label: 낱말 딱지를 끌어 붙이기 { t: 얼굴, to: 번호 } }
 import { J, F, card, mk, move, glow, wobble, guide, gone, sfx, pop, lift, UI } from './kit.js?v=1';
 const AT = [[330, 300], [560, 236], [800, 320], [1030, 240], [1120, 440]];
 export async function run(c, r) {
@@ -12,9 +12,9 @@ export async function run(c, r) {
     for (;;) { const { to } = await c.carryTo([L], P, () => right); if (to === right) { move(L, right._x, right._y + 88); L.classList.add('stuck'); sfx('pop'); await c.talk(right._s, .5); break; } wobble(to); move(L, 690, 560); await c.wrong({ say: to._s, html: UI.thatIs(F.V.plain(to._s)) }); }
     glow(right, true); await J.wait(.4, t); gone(L);
   } else {
-    await c.ask(); const right = P[r.ask];
+    const note = r.read ? card('txt:' + r.read, 690, 566, { w: 560, h: 110, tag: 'div', cls: 'lab line' }) : null; await c.ask(); const right = P[r.ask];
     for (;;) { const e = await c.pick(P, right); if (e === right) break; wobble(e); await c.wrong({ say: e._s, html: UI.thatIs(F.V.plain(e._s)) }); c.again(); }
-    right.style.zIndex = 860; right.style.transform = 'translate(-50%,-50%) scale(1.5)'; J.sparks(right._x, right._y - 80); guide('<b>' + F.V.plain(right._s) + '</b>'); await c.talk(right._s, .8);
+    right.style.zIndex = 860; right.style.transform = 'translate(-50%,-50%) scale(1.5)'; J.sparks(right._x, right._y - 80); guide('<b>' + F.V.plain(right._s) + '</b>'); await c.talk(right._s, .8); gone(note);
   }
   await c.right(); P.forEach((e) => e._m && e._m.remove()); gone(P); void pop; void lift;
 }

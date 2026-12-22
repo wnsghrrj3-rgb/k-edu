@@ -3,6 +3,7 @@
 import { J, F, card, move, mk, glow, wobble, guide, gone, sfx, shuffle, Place, lift, UI } from './kit.js?v=1';
 import { carry } from '../../place/place.js?v=1';
 const POS = { 2: [[530, 290], [790, 290]], 4: [[470, 212], [810, 226], [500, 396], [840, 384]], 6: [[400, 214], [640, 204], [880, 222], [430, 394], [670, 402], [900, 386]] };
+const to0 = (g) => !!g.to;
 export async function run(c, r) {
   const { t } = c, n = r.pairs.length * 2; await J.place(190, 630, t);
   let list = shuffle(r.pairs.flatMap(([a, b], i) => [{ f: a, i, s: 0 }, { f: b, i, s: 1 }])); const P = POS[n]; const w = r.w || 156;
@@ -20,9 +21,10 @@ export async function run(c, r) {
       else {
         const guideOn = c.help, wants = sel ? [mate(sel)] : guideOn ? [cards[0]] : cards; if (guideOn) wants.forEach((e) => glow(e, true)); if (c.mode === 'together') F.nudge(wants[0]._x, wants[0]._y); if (sel) sel.dataset.sel = '1';
         F.expect(wants); try { g = await F.grab(list2, cards, [...cards, ...(held ? [hit] : [])], t, c.again); } finally { F.stopNudge(); wants.forEach((e) => glow(e, false)); if (sel) delete sel.dataset.sel; }
-        if (!g.to) { if (!sel) { sel = g.item; lift(sel, true); sfx('pop'); continue; } if (g.item === sel) { lift(sel, false); sel = null; continue; } g = { item: sel, to: g.item }; }
+        if (!g.to) { if (!sel) { sel = g.item; if (sel._f === 'spk') c.say(r.pairs[sel._i][2]); lift(sel, true); sfx('pop'); continue; } if (g.item === sel) { lift(sel, false); sel = null; continue; } g = { item: sel, to: g.item }; }
         else if (sel) { lift(sel, false); sel = null; }
       }
+      if (g.item._f === 'spk' && to0(g)) c.say(r.pairs[g.item._i][2]);
       const { item: a, to } = g; let b = to; lift(a, false); sel = null;
       if (to === hit && held && held._i === a._i) { carryE.remove(); b = held; held = null; b.style.display = ''; const [x, y] = J.point(.6, .4); move(b, x, y); J.setSprite('laugh', .1); await J.wait(.1, t); hit.remove(); }
       if (b._i !== a._i || to === hit && b === hit) { move(a, a._x, a._y); wobble(a); if (b !== hit) wobble(b); await c.wrong({ say: r.why || UI.pairNo }); continue; }

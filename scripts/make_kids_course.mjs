@@ -1,0 +1,16 @@
+// 배우는 길 자료를 만든다: node --no-warnings scripts/make_kids_course.mjs  →  kids/house/course/{num,han,eng,things}.json
+// 칸의 번호 · 이름 · 방법 · 곳 · 새로 나오는 것은 kids_course/cells.json(81번 문서를 옮긴 것), 판 · 말은 kids_course/{num,han,eng}.mjs 에 있다.
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import { N } from './kids_course/num.mjs'; import { H } from './kids_course/han.mjs'; import { X } from './kids_course/eng.mjs'; import { THINGS } from './kids_course/things.mjs';
+import { WORDS } from '../kids/house/course/words.js';
+const here = path.dirname(fileURLToPath(import.meta.url)), out = path.join(here, '../kids/house/course'), { stages, cells } = JSON.parse(fs.readFileSync(path.join(here, 'kids_course/cells.json'), 'utf8'));
+const M2 = { 1: 11, 2: 17, 3: 1, 4: 13, 5: 19, 6: 17, 7: 13, 8: 2, 9: 10, 10: 20, 11: 1, 12: 4, 13: 4, 14: 4, 15: 18, 16: 20, 17: 2, 18: 15, 19: 5, 20: 10 }, clean = (o) => JSON.parse(JSON.stringify(o)), KO = Object.fromEntries(Object.values(WORDS).map((w) => [w.ko, w.k]));
+// 정리하기: 한 번에 누를 것이 여섯을 넘지 않게(상자 셋이면 물건은 상자마다 하나, 쪽지가 있는 담기면 선반은 셋)
+const six = (R, m) => R.map((r) => { if ((r.m || m) === 11 && r.note && r.shelf.length > 3) { const k = r.shelf.findIndex((x) => !r.order.some(([f]) => f === x)), cut = (l) => l && l.filter((_, i) => i !== k); return { ...r, shelf: cut(r.shelf), names: cut(r.names) }; } if ((r.m || m) !== 8 || r.items.length + r.bins.length <= 6) return r; const first = r.bins.map((_, b) => r.items.find((x) => x[1] === b)).filter(Boolean); return { ...r, items: r.items.filter((x) => first.includes(x)) }; });
+for (const [f, S, D, name] of [['num', 'N', N, '수'], ['han', 'H', H, '한글'], ['eng', 'E', X, '영어']]) {
+  const L = cells.filter((c) => c.id[0] === S).map((c) => { const d = D[c.id]; if (!d) throw new Error('판이 없는 칸 ' + c.id); const st = c.id.split('-')[0], txt = JSON.stringify([d.a, d.b]); const words = [...new Set([...txt.matchAll(/card\.([a-z_]+)/g)].map((m) => m[1]).filter((k) => WORDS[k]))]; const lead = (c.name + ' ' + c.what), key = words.filter((k) => lead.includes(WORDS[k].ko) || new RegExp('\\b' + k.replace('_', ' ') + '\\b', 'i').test(lead)); void KO;
+    return clean({ id: c.id, name: d.name || c.name, stage: st, m: c.m, m2: d.m2 || M2[c.m], places: c.places, new: c.what, words: key, whole: st === 'H3' || undefined, can: d.can, home: d.home, rounds: six(d.a, c.m), rounds2: six(d.b, d.m2 || M2[c.m]) }); });
+  fs.writeFileSync(path.join(out, f + '.json'), `{\n "_": "배우는 길 — ${name}. 손으로 고치지 말고 scripts/kids_course/ 를 고친 뒤 node scripts/make_kids_course.mjs",\n "stages": ${JSON.stringify(Object.fromEntries(Object.entries(stages).filter(([k]) => k[0] === S)))},\n "cells": [\n${L.map((c) => '  ' + JSON.stringify(c)).join(',\n')}\n ]\n}\n`); console.log(f, L.length, '칸', Math.round(fs.statSync(path.join(out, f + '.json')).size / 1024) + 'KB');
+}
+const miss = Object.keys(WORDS).filter((k) => !THINGS.words[k]); if (miss.length) throw new Error('힌트 없는 사물 ' + miss);
+fs.writeFileSync(path.join(out, 'things.json'), `{\n "_": ${JSON.stringify(THINGS._)},\n "groupOrder": ${JSON.stringify(THINGS.groupOrder)},\n "games": ${JSON.stringify(THINGS.games)},\n "words": {\n${Object.entries(THINGS.words).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n }\n}\n`); console.log('things', Object.keys(THINGS.words).length);
