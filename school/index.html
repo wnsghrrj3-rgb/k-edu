@@ -46,7 +46,7 @@ header.band{padding-bottom:22px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1>학교 업무</h1><span><a href="/school/people/" id="peopleLink" hidden>구성원 설정</a> &nbsp; <a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
+  <div class="top"><h1>학교 업무</h1><span><a href="/school/people/" id="peopleLink" hidden>구성원 설정</a> &nbsp; <a href="/school/send/" id="sendLink">파일 전달</a> &nbsp; <a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
   <nav class="depts" id="depts" aria-label="부서"></nav>
   <p id="school"></p>
   <button id="install" hidden>이 컴퓨터에 앱으로 설치</button>
@@ -67,8 +67,9 @@ header.band{padding-bottom:22px}
   <section class="mine">
     <h2>오늘 나의 업무</h2>
     <ul class="rows" id="signRow"></ul>
+    <ul class="rows" id="sendRow"></ul>
     <ul class="rows" id="my"></ul>
-    <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a><a class="btn sm pri" id="deptSend" hidden>우리 부서에 할 일 보내기</a></p>
+    <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a><a class="btn sm" href="/school/send/?v=new">파일 보내기</a><a class="btn sm pri" id="deptSend" hidden>우리 부서에 할 일 보내기</a></p>
   </section>
   <section class="mine" id="overBox" hidden style="margin-top:34px">
     <h2>결재 진행 현황</h2>
@@ -127,6 +128,8 @@ schoolReady.then(async session=>{if(!session)return;
     if(n)$('signLink').textContent='결재함 '+n;
     if(signer){$('signBox').hidden=false;$('signTodo').innerHTML=data.todo.map(doc).join('')||'<li class="plain"><span class="none">지금 결재할 문서가 없습니다.</span></li>'}
     $('signRow').innerHTML=(!signer&&n?`<li class="plain"><a href="/school/sign/"><b>결재할 문서가 ${n}건 있습니다</b></a><small class="late">내 차례</small></li>`:'')+(r?`<li class="plain"><a href="/school/sign/"><b>반려된 문서가 ${r}건 있습니다</b></a><small class="late">고쳐서 다시 올리기</small></li>`:'')});
+  db.rpc('sch_send_inbox').then(({data})=>{if(!data)return;const L=data.inbox.filter(x=>!x.read_at);if(L.length)$('sendLink').textContent='파일 전달 '+L.length;
+    $('sendRow').innerHTML=L.map(x=>`<li class="plain"><a href="/school/send/"><b>${esc(x.title)}</b><p>${esc(x.sender_name)} 선생님이 보냄${x.auto?' (자동 전달)':''} · 파일 ${x.files.length}개</p></a><small class="late">확인 전</small></li>`).join('')});
   if(me&&me.position!=='teacher')db.rpc('sch_sign_overview').then(({data})=>{if(!data)return;$('overBox').hidden=false;$('over').innerHTML=data.map(doc).join('')||'<li class="plain"><span class="none">진행 중인 결재가 없습니다.</span></li>'});
   if(guest){const w=(await db.rpc('demo_who')).data;$('who').hidden=false;$('whoSel').innerHTML=Object.keys(w.all).map(k=>`<option value="${k}" ${k===w.who?'selected':''}>${esc(w.all[k])}</option>`).join('');
     $('whoSel').onchange=async()=>{await db.rpc('demo_who',{who:$('whoSel').value});location.reload()}}

@@ -60,7 +60,7 @@
     <button class="btn pri" id="print">이 학년 인쇄</button>
     <button class="btn" id="printAll">만든 학년 모두 인쇄</button>
     <label style="display:inline-flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="withAns"> 정답 쪽도 인쇄</label>
-    <span class="hint">문제를 누르면 바로 고칠 수 있고, 고친 내용은 이 컴퓨터에 주마다 남습니다. 그림이 필요한 문제는 아직 뽑지 않습니다.</span>
+    <span class="hint">문제를 누르면 바로 고칠 수 있고, 고친 내용은 주마다 저장됩니다. 그림이 필요한 문제는 아직 뽑지 않습니다. <b id="saved"></b></span>
   </div>
   <div id="paperWrap"><div id="paper"></div></div>
 </main>
@@ -69,6 +69,7 @@
 <script src="/kedu_config.js"></script>
 <script src="/school/demo.js"></script>
 <script src="/school/sign.js"></script>
+<script src="/school/store.js"></script>
 <script src="/school/gate.js"></script>
 <script>
 {
@@ -77,7 +78,8 @@ const CIRC='①②③④⑤⑥',DAYS=['화요일','목요일'];
 let IDX=null,grade=+(localStorage.getItem('mathdr:grade')||1),S=null,cache={},RO=false,SIGN=null;
 const key=(g=grade)=>`mathdr:${$('sem').value}:${$('week').value}:${g}`;
 const load=g=>{try{return JSON.parse(localStorage.getItem(key(g)))}catch(e){return null}};
-const save=()=>{try{localStorage.setItem(key(),JSON.stringify(S))}catch(e){}};
+const sv=(g=grade)=>`${sYear()}:${$('sem').value}:${$('week').value}:g${g}`;
+const save=()=>{try{localStorage.setItem(key(),JSON.stringify(S))}catch(e){}SchoolStore.set('mathdr',sv(),S)};
 const title=()=>localStorage.getItem('mathdr:title')||'금 성 수 학 박 사';
 const units=()=>IDX[grade+'-'+$('sem').value]||[];
 const dateOf=i=>{const d=new Date($('tue').value+'T00:00');d.setDate(d.getDate()+i*2);return isNaN(d)?'':`${d.getFullYear()}년  ${d.getMonth()+1}월  ${d.getDate()}일  ${DAYS[i]}`};
@@ -127,7 +129,9 @@ function paint(){
     return `<div class="pick" data-i="${i}"><b>${DAYS[i]}</b> <input type="number" data-no value="${sh.no}" aria-label="회차">회, <select data-unit aria-label="단원">${us.map(x=>`<option value="${x.n}" ${x.n===sh.unit?'selected':''}>${x.n}단원 ${esc(x.name)}</option>`).join('')}</select> <select data-lesson aria-label="차시">${u.lessons.map(l=>`<option value="${l.n}" ${l.n===sh.lesson?'selected':''}>${l.n}차시 ${esc(l.title)}</option>`).join('')}${u.review.length?`<option value="0" ${sh.lesson===0?'selected':''}>단원 마무리</option>`:''}</select> <button class="btn sm" data-redraw>다시 뽑기</button></div>`}).join('');
   $('paper').innerHTML=!us.length?'<p class="lead">이 학년·학기는 아직 뽑을 수 있는 문제가 없습니다.</p>':pageHtml(S,grade,!RO);
 }
-async function open(){RO=false;S=load();if(!S){await fresh()}paint();if(SIGN)SIGN.refresh()}
+async function open(){RO=false;const k=sv(),got=await SchoolStore.get('mathdr',k);if(k!==sv())return;
+  if(got&&got.sheets){S=got;try{localStorage.setItem(key(),JSON.stringify(S))}catch(e){}}else{S=load();if(!S)await fresh();else if(got===null)SchoolStore.set('mathdr',k,S)}
+  paint();if(SIGN)SIGN.refresh()}
 const sYear=()=>{const d=new Date($('tue').value+'T00:00');return isNaN(d)?new Date().getFullYear():d.getFullYear()-(d.getMonth()<2?1:0)};
 const docKey=()=>`${sYear()}:${$('sem').value}-${$('week').value}:g${grade}`;
 function show(body,ro){if(!body){if(RO){RO=false;S=load();if(!S){fresh().then(paint);return}}}else{S=body.S;if(body.tue)$('tue').value=body.tue;RO=ro;if(!ro)save()}paint()}
@@ -160,6 +164,7 @@ schoolReady.then(async s=>{if(!s)return;
   try{IDX=await (await fetch('index.json')).json()}catch(e){$('err').textContent='문제 목록을 불러오지 못했습니다.';return}
   const db=s.guest?schoolDemo.db:getKeduDb(),id=new URLSearchParams(location.search).get('doc');
   if(s.guest)schoolDemo.banner();
+  SchoolStore.init(s.guest?null:db,!!s.guest,$('saved'));
   if(id){try{const {data:d}=await db.rpc('sch_sign_by_id',{p_id:id});const m=d&&/^(\d+):(\d)-(\d+):g(\d)$/.exec(d.key);
     if(m){$('sem').value=m[2];$('week').value=m[3];grade=+m[4];if(d.body&&d.body.tue)$('tue').value=d.body.tue}}catch(e){}}
   await open();

@@ -19,6 +19,10 @@ button.main{background:#fff;color:#1b2a4e}
 <meta name="robots" content="noindex">
 <link rel="manifest" href="/school/manifest.webmanifest">
 <script>window.SCHOOL_OPEN=true</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/demo.js"></script>
+<script src="/school/store.js"></script>
 <script src="/school/gate.js"></script>
 </head>
 <body>
@@ -218,17 +222,23 @@ function paint(){
   $('dow').value=y&&m&&d&&dt.getDate()===d?days[dt.getDay()]:'';
 }
 function load(){
-  const data=store.get(key());
+  const data=store.get(key());pull(key());
   fields().forEach(e=>e.value=data?.[e.id]??'');
   if(!data){const last=store.get('school-ilji:last');if(last){$('d_pos').value=last.d_pos||'';$('n_pos').value=last.n_pos||''}}
   paint();return !!data;
 }
 function save(){
   const data={};fields().forEach(e=>{if(e.value)data[e.id]=e.value});
-  const ok=store.set(key(),data);store.set('school-ilji:last',{d_pos:$('d_pos').value,n_pos:$('n_pos').value});
+  const ok=store.set(key(),data);SchoolStore.set('ilji',ymd().join('-'),Object.keys(data).length?data:null);store.set('school-ilji:last',{d_pos:$('d_pos').value,n_pos:$('n_pos').value});
   note(ok?`${ymd().join('. ')}. 일지 저장됨`:'이 브라우저에서는 저장이 안 돼요. 인쇄 전에 창을 닫지 마세요.');
 }
 
+// 서버에 그날 일지가 있으면 그것을 보여 주고, 서버에 없고 이 컴퓨터에만 있으면 서버로 올린다
+let pulling='';
+function pull(k){if(!SchoolStore.on()||!$('dow').value&&!ymd()[2])return;pulling=k;const dk=k.replace('school-ilji:','');
+  SchoolStore.get('ilji',dk).then(sv=>{if(pulling!==k||key()!==k||sv===undefined)return;
+    if(sv){store.set(k,sv);fields().forEach(e=>{if(document.activeElement!==e)e.value=sv[e.id]??''});paint();note(ymd().join('. ')+'. 서버에 저장된 일지를 불러왔어요.')}
+    else{const mine=store.get(k);if(mine&&Object.keys(mine).length)SchoolStore.set('ilji',dk,mine)}})}
 const t=new Date();$('y').value=t.getFullYear();$('m').value=t.getMonth()+1;$('d').value=t.getDate();load();
 
 document.addEventListener('input',e=>{
@@ -237,7 +247,8 @@ document.addEventListener('input',e=>{
 });
 $('allOk').onclick=()=>{const night=!!$('n_name').value;document.querySelectorAll('.chk').forEach(s=>{if(!s.value&&(s.id.endsWith('d')||night))s.value='이상 없음'});paint();save();note('빈 점검 칸을 「이상 없음」으로 채웠어요. 숙직 칸은 숙직자 성명이 있을 때만 채워요.')};
 let armed=0;
-$('clear').onclick=()=>{if(Date.now()-armed<3000){store.del(key());load();note('이 날짜 일지를 지웠어요.');$('clear').textContent='이 날짜 지우기';armed=0}else{armed=Date.now();$('clear').textContent='한 번 더 누르면 지워져요';setTimeout(()=>$('clear').textContent='이 날짜 지우기',3000)}};
+$('clear').onclick=()=>{if(Date.now()-armed<3000){store.del(key());SchoolStore.set('ilji',ymd().join('-'),null);fields().forEach(e=>e.value='');paint();note('이 날짜 일지를 지웠어요.');$('clear').textContent='이 날짜 지우기';armed=0}else{armed=Date.now();$('clear').textContent='한 번 더 누르면 지워져요';setTimeout(()=>$('clear').textContent='이 날짜 지우기',3000)}};
+schoolReady.then(x=>{if(!x)return;SchoolStore.init(x.guest?null:getKeduDb(),!!x.guest,$('note'));pull(key())});
 $('print').onclick=()=>{try{window.print()}catch(e){note('인쇄가 막혀 있어요. 파일을 크롬이나 엣지로 열어 주세요.')}};
 }
 </script>

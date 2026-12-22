@@ -43,18 +43,22 @@ nav.months a:hover{background:#ffffff1f;color:#fff}
   <nav class="months" id="months"></nav>
 </div></header>
 <main class="wrap page">
-  <p class="lead">지난 세 해 학사력에서 뽑은 행사입니다. 2027학년도 날짜는 「지난해와 같은 주, 같은 요일」로 짐작한 것이어서 새 학사력이 나오면 달라질 수 있습니다. 행사마다 해야 할 일을 가지처럼 달아 둘 수 있고, 지금은 이 컴퓨터에만 남습니다.</p>
+  <p class="lead">지난 세 해 학사력에서 뽑은 행사입니다. 2027학년도 날짜는 「지난해와 같은 주, 같은 요일」로 짐작한 것이어서 새 학사력이 나오면 달라질 수 있습니다. 행사마다 해야 할 일을 가지처럼 달아 둘 수 있고, 단 할 일은 모든 선생님이 함께 봅니다. <span id="saved"></span></p>
   <div class="filter"><label><input type="checkbox" id="hideOff" checked> 공휴일은 감추기</label><label><input type="checkbox" id="onlyBr"> 할 일을 단 행사만</label></div>
   <div id="list"></div>
 </main>
 <script>window.SCHOOL_OPEN=true</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/demo.js"></script>
+<script src="/school/store.js"></script>
 <script src="/school/gate.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAY='일월화수목금토',ORDER=[3,4,5,6,7,8,9,10,11,12,1,2];let EV=[],BR={};
 try{BR=JSON.parse(localStorage.getItem('year:branches'))||{}}catch(e){}
-const save=()=>{try{localStorage.setItem('year:branches',JSON.stringify(BR))}catch(e){}};
+const save=()=>{try{localStorage.setItem('year:branches',JSON.stringify(BR))}catch(e){}SchoolStore.set('year','branches',BR)};
 const fmt=p=>{if(!p.length)return '';const a=new Date(p[0]+'T00:00'),b=new Date(p[p.length-1]+'T00:00');
   return `${a.getMonth()+1}/${a.getDate()}(${DAY[a.getDay()]})`+(p.length>1?`~${b.getMonth()===a.getMonth()?'':b.getMonth()+1+'/'}${b.getDate()}(${DAY[b.getDay()]})`:'')};
 function draw(){const hide=$('hideOff').checked,only=$('onlyBr').checked;
@@ -74,7 +78,9 @@ list.addEventListener('click',e=>{const box=e.target.closest('.ev');if(!box)retu
 list.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.add input'))add(e.target)});
 list.addEventListener('change',e=>{if(!e.target.matches('.br input[type=checkbox]'))return;const box=e.target.closest('.ev');BR[box.dataset.n][+e.target.dataset.i].done=e.target.checked;save();draw()});
 $('hideOff').onchange=$('onlyBr').onchange=draw;
-schoolReady.then(async s=>{if(!s)return;try{EV=await (await fetch('events.json')).json()}catch(e){$('list').innerHTML='<p class="lead">행사 목록을 불러오지 못했습니다.</p>';return}draw()});
+schoolReady.then(async s=>{if(!s)return;SchoolStore.init(s.guest?null:getKeduDb(),!!s.guest,document.getElementById('saved'));
+  const sv=await SchoolStore.get('year','branches');if(sv&&typeof sv==='object'){BR=sv;try{localStorage.setItem('year:branches',JSON.stringify(BR))}catch(e){}}else if(sv===null&&Object.keys(BR).length)SchoolStore.set('year','branches',BR);
+  try{EV=await (await fetch('events.json')).json()}catch(e){$('list').innerHTML='<p class="lead">행사 목록을 불러오지 못했습니다.</p>';return}draw()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
 }
 </script>

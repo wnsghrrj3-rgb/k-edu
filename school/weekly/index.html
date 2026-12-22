@@ -39,7 +39,7 @@ table.wk td.emb{padding:0}
     <button class="btn pri" id="print">이 반 인쇄</button>
     <button class="btn" id="printAll">이 학년 네 반 모두 인쇄</button>
     <button class="btn" id="reset">지난해 내용으로 되돌리기</button>
-    <span class="hint">칸을 누르면 바로 고칠 수 있고, 고친 내용은 이 컴퓨터에 남습니다. 파란 테두리는 날짜를 올해에 맞게 바꾼 칸입니다.</span>
+    <span class="hint">칸을 누르면 바로 고칠 수 있고, 고친 내용은 같은 학년 선생님과 함께 봅니다. 파란 테두리는 날짜를 올해에 맞게 바꾼 칸입니다. <b id="saved"></b></span>
   </div>
   <div id="paperWrap"><div id="paper"></div></div>
 </main>
@@ -48,6 +48,7 @@ table.wk td.emb{padding:0}
 <script src="/kedu_config.js"></script>
 <script src="/school/demo.js"></script>
 <script src="/school/sign.js"></script>
+<script src="/school/store.js"></script>
 <script src="/school/gate.js"></script>
 <script>
 {
@@ -89,6 +90,9 @@ async function paint(){
   if(!w||!w[$('grade').value]){$('paper').innerHTML='';$('lead').textContent='';$('err').textContent='이 주는 지난해 학습계획표가 없어서 불러올 바탕이 없습니다.';return}
   const ks=w[$('grade').value];if(!ks.includes($('klass').value))$('klass').innerHTML=ks.map(k=>`<option value="${esc(k)}">${esc(k)}반</option>`).join('');
   BASE=await base();if(!BASE){$('err').textContent='자료를 불러오지 못했습니다.';return}
+  // 서버에 저장된 고친 칸을 먼저 받는다(서버 것이 앞선다). 서버에 없고 이 컴퓨터에만 있으면 서버로 올린다.
+  const pre=`${tYear()}:${wkKey()}:g${$('grade').value}:`,sv=await SchoolStore.many('weekly',pre);
+  if(sv)for(const k of Object.keys(BASE.K)){if(sv[pre+k]){try{localStorage.setItem(sKey(k),JSON.stringify(sv[pre+k]))}catch(e){}}else{let mine=null;try{mine=JSON.parse(localStorage.getItem(sKey(k)))}catch(e){}if(mine&&Object.keys(mine).length)SchoolStore.set('weekly',pre+k,mine)}}
   const b=baseMon();$('lead').textContent=`${IDX.year}학년도 같은 주(${b?b.getMonth()+1+'월 '+b.getDate()+'일 주':''}) 학습계획표를 바탕으로 날짜만 올해에 맞췄습니다. 진도와 행사는 지난해 그대로이니 달라진 곳을 고쳐 주세요.`;
   render()}
 function render(){if(!BASE)return;$('paper').innerHTML=tableHtml(BASE.K[$('klass').value],$('klass').value,true);$('mon').disabled=RO;$('reset').hidden=RO}
@@ -104,9 +108,9 @@ $('sem').onchange=()=>{setWeeks();again()};$('week').onchange=()=>{setMon();agai
 $('grade').onchange=()=>{$('klass').innerHTML='';localStorage.setItem('weekly:grade',$('grade').value);again()};$('klass').onchange=render;
 $('mon').onchange=()=>{localStorage.setItem('weekly:mon:'+wkKey(),$('mon').value);again()};
 $('paper').addEventListener('input',e=>{const td=e.target.closest('td');if(!td)return;const k=td.closest('table').dataset.k;let s={};try{s=JSON.parse(localStorage.getItem(sKey(k)))||{}}catch(x){}
-  s[td.dataset.i]=td.children.length?[...td.children].map(d=>d.innerText.replace(/\n$/,'')):[td.innerText];td.classList.remove('chg');try{localStorage.setItem(sKey(k),JSON.stringify(s))}catch(x){}});
+  s[td.dataset.i]=td.children.length?[...td.children].map(d=>d.innerText.replace(/\n$/,'')):[td.innerText];td.classList.remove('chg');try{localStorage.setItem(sKey(k),JSON.stringify(s))}catch(x){}SchoolStore.set('weekly',`${tYear()}:${wkKey()}:g${$('grade').value}:${k}`,s)});
 $('reset').onclick=()=>{const b=$('reset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 고친 내용이 지워집니다';setTimeout(()=>{b.dataset.sure='';b.textContent='지난해 내용으로 되돌리기'},4000);return}
-  localStorage.removeItem(sKey($('klass').value));b.dataset.sure='';b.textContent='지난해 내용으로 되돌리기';render()};
+  localStorage.removeItem(sKey($('klass').value));SchoolStore.set('weekly',`${tYear()}:${wkKey()}:g${$('grade').value}:${$('klass').value}`,null);b.dataset.sure='';b.textContent='지난해 내용으로 되돌리기';render()};
 $('print').onclick=()=>{$('paper').innerHTML=tableHtml(BASE.K[$('klass').value],$('klass').value,false);print();render()};
 $('printAll').onclick=()=>{$('paper').innerHTML=Object.keys(BASE.K).map(k=>tableHtml(BASE.K[k],k,false)).join('');print();render()};
 schoolReady.then(async s=>{if(!s)return;
@@ -114,6 +118,7 @@ schoolReady.then(async s=>{if(!s)return;
   $('grade').innerHTML=[1,2,3,4,5,6].map(g=>`<option value="${g}">${g}학년</option>`).join('');$('grade').value=localStorage.getItem('weekly:grade')||1;
   const db=s.guest?schoolDemo.db:getKeduDb(),id=new URLSearchParams(location.search).get('doc');
   if(s.guest)schoolDemo.banner();
+  SchoolStore.init(s.guest?null:db,!!s.guest,$('saved'));
   if(id){try{const {data:d}=await db.rpc('sch_sign_by_id',{p_id:id});const m=d&&/^(\d+):(\d)-(\d+):g(\d)$/.exec(d.key);
     if(m){$('sem').value=m[2];setWeeks();$('week').value=m[3];$('grade').value=m[4];if(d.body&&d.body.mon)$('mon').value=d.body.mon}}catch(e){}}
   else setWeeks();
