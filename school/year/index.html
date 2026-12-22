@@ -31,6 +31,7 @@ nav.months a:hover{background:#ffffff1f;color:#fff}
 .br input[type=checkbox]{width:20px;height:20px;accent-color:var(--navy)}
 .br li.done span{text-decoration:line-through;color:var(--mute)}
 .br .add{display:flex;gap:8px;grid-template-columns:none}
+.br .add select{min-height:36px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-size:14px}
 .br .add input{flex:1;min-height:36px;border:0;border-bottom:1.5px solid var(--line);background:transparent;font-size:15px;padding:0 2px}
 .br .add button{min-height:36px}
 .filter{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 0 18px}
@@ -43,7 +44,7 @@ nav.months a:hover{background:#ffffff1f;color:#fff}
   <nav class="months" id="months"></nav>
 </div></header>
 <main class="wrap page">
-  <p class="lead">지난 세 해 학사력에서 뽑은 행사입니다. 2027학년도 날짜는 「지난해와 같은 주, 같은 요일」로 짐작한 것이어서 새 학사력이 나오면 달라질 수 있습니다. 행사마다 해야 할 일을 가지처럼 달아 둘 수 있고, 단 할 일은 모든 선생님이 함께 봅니다. <span id="saved"></span></p>
+  <p class="lead">지난 세 해 학사력에서 뽑은 행사입니다. 2027학년도 날짜는 「지난해와 같은 주, 같은 요일」로 짐작한 것이어서 새 학사력이 나오면 달라질 수 있습니다. 행사마다 해야 할 일을 가지처럼 달아 둘 수 있고, 단 할 일은 모든 선생님이 함께 봅니다. 담당 부서를 고르면 행사 이레 전부터 그 부서 선생님의 「오늘 나의 업무」에 뜹니다. <span id="saved"></span></p>
   <div class="filter"><label><input type="checkbox" id="hideOff" checked> 공휴일은 감추기</label><label><input type="checkbox" id="onlyBr"> 할 일을 단 행사만</label></div>
   <div id="list"></div>
 </main>
@@ -52,6 +53,7 @@ nav.months a:hover{background:#ffffff1f;color:#fff}
 <script src="/kedu_config.js"></script>
 <script src="/school/demo.js"></script>
 <script src="/school/store.js"></script>
+<script src="/school/depts.js"></script>
 <script src="/school/gate.js"></script>
 <script>
 {
@@ -67,10 +69,10 @@ function draw(){const hide=$('hideOff').checked,only=$('onlyBr').checked;
     return `<section class="month" id="m${m}"><h2>${m}월</h2><div>`+es.map(e=>{const br=BR[e.name]||[];
       return `<div class="ev${e.kind!=='weekday'?' off':''}" data-n="${esc(e.name)}"><div class="head"><b>${esc(e.name)}</b><span class="when">${e.kind==='varies'?'<small>해마다 달라짐</small>':esc(fmt(e.p))+`<small>${e.kind==='fixed'?'날짜 고정':'짐작'}</small>`}</span>
         <div class="past">${['2024','2025','2026'].map((y,i)=>`<span>${y}: ${e.d[i]==='—'?'없음':esc(e.d[i].replace(/-/g,'/'))}</span>`).join('')}</div></div>
-        <ul class="br">${br.map((b,i)=>`<li class="${b.done?'done':''}"><input type="checkbox" data-i="${i}" ${b.done?'checked':''} aria-label="했음"><span>${esc(b.t)}</span><button class="link" data-del="${i}">빼기</button></li>`).join('')}
-        <li class="add"><input placeholder="할 일 달기" maxlength="80" aria-label="할 일 달기"><button class="link" data-add>달기</button></li></ul></div>`}).join('')+'</div></section>'}).join('')||'<p class="lead">보여 줄 행사가 없습니다.</p>'}
+        <ul class="br">${br.map((b,i)=>`<li class="${b.done?'done':''}"><input type="checkbox" data-i="${i}" ${b.done?'checked':''} aria-label="했음"><span>${esc(b.t)}${b.dept?` <small style="color:var(--mute)">${esc((SCHOOL_DEPTS.find(d=>d.key===b.dept)||{}).name||'')}</small>`:''}</span><button class="link" data-del="${i}">빼기</button></li>`).join('')}
+        <li class="add"><input placeholder="할 일 달기" maxlength="80" aria-label="할 일 달기"><select aria-label="담당 부서"><option value="">모두</option>${SCHOOL_DEPTS.map(d=>`<option value="${d.key}">${esc(d.name)}</option>`).join('')}</select><button class="link" data-add>달기</button></li></ul></div>`}).join('')+'</div></section>'}).join('')||'<p class="lead">보여 줄 행사가 없습니다.</p>'}
 const list=$('list');
-function add(ev){const box=ev.closest('.ev'),inp=box.querySelector('.add input'),t=inp.value.trim();if(!t)return;(BR[box.dataset.n]=BR[box.dataset.n]||[]).push({t,done:false});save();draw();
+function add(ev){const box=ev.closest('.ev'),inp=box.querySelector('.add input'),t=inp.value.trim();if(!t)return;(BR[box.dataset.n]=BR[box.dataset.n]||[]).push({t,done:false,dept:box.querySelector('.add select').value||undefined});save();draw();
   const again=[...list.querySelectorAll('.ev')].find(x=>x.dataset.n===box.dataset.n);if(again)again.querySelector('.add input').focus()}
 list.addEventListener('click',e=>{const box=e.target.closest('.ev');if(!box)return;
   if(e.target.matches('[data-add]'))add(e.target);

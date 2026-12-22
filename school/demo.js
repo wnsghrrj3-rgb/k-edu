@@ -73,6 +73,9 @@
       var rows=['principal','vice','head','me'].filter(function(i){return all||i===me}).map(function(i){var p=DP[i];return {name:WHO[i],position:p.pos||'teacher',dept:p.dept||null,dept_role:p.role||null,grade:p.grade||null,grade_head:!!p.gh,at:T[i]?day+'T'+T[i]+':00+09:00':null}});
       return {day:day,all:all,can_confirm:me==='vice',check:(s.attCheck||{})[day]||null,rows:rows}},
     sch_attend_confirm:function(s,a){sg(s);if(s.sign.who!=='vice')return {ok:false,reason:'vice_only'};s.attCheck=s.attCheck||{};if(a.p_on===false)delete s.attCheck[a.p_day];else s.attCheck[a.p_day]={name:WHO.vice,at:new Date().toISOString()};return {ok:true}},
+    sch_daily_get:function(s,a){sg(s);var d=(s.daily||{})[a.p_day]||null;if(!d&&!s.dailySeeded){s.dailySeeded=1;s.daily=s.daily||{};d=s.daily[a.p_day]={body:'1. 8시 40분 교직원 회의 (교무실)\n2. 방과후 겨울 강좌 신청 안내문 배부\n3. 5교시 뒤 교실 난방기 끄기 확인',by:WHO.vice,at:new Date().toISOString()}}
+      return {day:a.p_day,can_write:s.sign.who==='vice',body:d?d.body:null,by:d?d.by:null,at:d?d.at:null}},
+    sch_daily_set:function(s,a){sg(s);if(s.sign.who!=='vice')return {ok:false,reason:'vice_only'};s.daily=s.daily||{};s.dailySeeded=1;if(!String(a.p_body||'').trim())delete s.daily[a.p_day];else s.daily[a.p_day]={body:a.p_body,by:WHO.vice,at:new Date().toISOString()};return {ok:true}},
     demo_who:function(s,a){sg(s);if(a&&a.who&&WHO[a.who])s.sign.who=a.who;return {who:s.sign.who,all:WHO}},
     sch_after_programs_list:function(s){return {school:'demo',me:'me',can_setup:true,programs:[Object.assign({can_manage:true},s.program)]}},
     sch_after_save_program:function(s,a){var p=a.p;['name','year','kind','status','grade_open','managers'].forEach(function(k){if(p[k]!==undefined)s.program[k]=p[k]});s.program.open_at=p.open_at||null;s.program.close_at=p.close_at||null;s.program.refund_from=p.refund_from||null;return 'demo'},

@@ -41,6 +41,11 @@ header.band{padding-bottom:22px}
 .depts a[aria-current=true]{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
 .rows a{color:inherit;text-decoration:none}.rows a:hover b{text-decoration:underline;text-underline-offset:3px}
 .who{font-size:14px;color:var(--mute);margin:0 0 16px}.who select{min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+.dbody{padding:16px 20px;font-size:17px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.dedit{padding:14px 20px}.dedit textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.6}
+.dfoot{border-top:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.dfoot p{margin:0;font-size:14px;color:var(--mute)}.dfoot p b{color:var(--navy);font-weight:700}
+.mine h3.sub{margin:18px 0 0;font-size:14.5px;color:var(--navy);border:0;padding:0}
 .mine h2{font-size:24px;border-bottom:2px solid var(--ink);padding-bottom:6px;margin:0 0 2px}
 </style>
 </head>
@@ -59,17 +64,24 @@ header.band{padding-bottom:22px}
     <ul class="rows" id="signTodo"></ul>
   </section>
   <section class="daily" aria-labelledby="dTitle">
-    <header><h2 id="dTitle">일일계획</h2><span>모든 선생님이 함께 하는 일</span></header>
-    <div class="part"><b>오늘 행사</b><div><ul class="rows" id="events"></ul></div></div>
-    <div class="part"><b>함께 할 일</b><div><ul class="rows" id="common"><li class="plain"><span class="none">불러오는 중입니다.</span></li></ul></div></div>
-    <div class="part"><b>다가오는 행사</b><div><ul class="rows" id="soon"></ul></div></div>
+    <header><h2 id="dTitle">일일계획</h2><span id="dBy">교감이 적습니다</span></header>
+    <div class="dbody" id="dBody"><span class="none">불러오는 중입니다.</span></div>
+    <div class="dedit" id="dEdit" hidden>
+      <textarea id="dText" rows="8" maxlength="6000" aria-label="일일계획" placeholder="오늘 모든 선생님이 알아야 할 일을 적어 주세요. 한 줄에 하나씩 적으면 보기 좋습니다."></textarea>
+      <div class="tools" style="margin:10px 0 0"><button class="btn pri" id="dSave">저장</button><button class="btn" id="dCancel">그만두기</button><span class="hint" id="dMsg"></span></div>
+    </div>
+    <div class="dfoot"><button class="btn sm" id="dWrite" hidden>일일계획 적기</button>
+      <p id="evLine"></p></div>
   </section>
   <section class="mine">
     <h2>오늘 나의 업무</h2>
+    <h3 class="sub">일정에 따라 할 일</h3>
+    <ul class="rows" id="sched"><li class="plain"><span class="none">불러오는 중입니다.</span></li></ul>
+    <h3 class="sub">다른 선생님이 보낸 일</h3>
     <ul class="rows" id="signRow"></ul>
     <ul class="rows" id="sendRow"></ul>
     <ul class="rows" id="my"></ul>
-    <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a><a class="btn sm" href="/school/send/?v=new">파일 보내기</a><a class="btn sm pri" id="deptSend" hidden>우리 부서에 할 일 보내기</a></p>
+    <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a><a class="btn sm" href="/school/send/?v=new">파일 보내기</a><a class="btn sm" href="/school/year/">행사에 할 일 달기</a><a class="btn sm pri" id="deptSend" hidden>우리 부서에 할 일 보내기</a></p>
   </section>
   <section class="mine" id="overBox" hidden style="margin-top:34px">
     <h2>결재 진행 현황</h2>
@@ -90,34 +102,57 @@ const now=new Date(),DAY='일월화수목금토';
 $('dTitle').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${DAY[now.getDay()]}요일 일일계획`;
 $('depts').innerHTML=SCHOOL_DEPTS.map(d=>`<a href="/school/dept/?d=${d.key}">${esc(d.name)}</a>`).join('');
 // 학사력에서 오늘·다가오는 행사 (2026학년도는 실제 날짜, 그 뒤는 짐작 날짜)
-fetch('/school/year/events.json').then(r=>r.json()).then(ev=>{
-  const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),sy=now.getFullYear()-(now.getMonth()<2?1:0),list=[];
-  for(const e of ev){const ds=sy<=2026?(e.d[2]==='—'?[]:e.d[2].split(', ').map(m=>(+m.slice(0,2)<3?sy+1:sy)+'-'+m)):e.p;for(const d of ds)list.push({d,name:e.name,guess:sy>2026})}
-  const t=iso(now),end=new Date(now);end.setDate(end.getDate()+7);const e7=iso(end);
-  const today=list.filter(x=>x.d===t),soon=list.filter(x=>x.d>t&&x.d<=e7).sort((a,b)=>a.d.localeCompare(b.d));
-  $('events').innerHTML=today.map(x=>`<li class="plain"><b>${esc(x.name)}</b>${x.guess?'<small>짐작 날짜</small>':''}</li>`).join('')||'<li class="plain"><span class="none">학사력에 적힌 오늘 행사는 없습니다.</span></li>';
-  $('soon').innerHTML=soon.map(x=>{const d=new Date(x.d+'T00:00');return `<li class="plain"><span>${esc(x.name)}</span><small>${d.getMonth()+1}/${d.getDate()}(${DAY[d.getDay()]})</small></li>`}).join('')||'<li class="plain"><span class="none">이레 안에 적힌 행사가 없습니다.</span></li>';
-}).catch(()=>{$('events').innerHTML=$('soon').innerHTML='<li class="plain"><span class="none">행사를 불러오지 못했습니다.</span></li>'});
+let EVS=null;   // [{d, name}] 오늘부터 이레 안의 행사
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),TODAY=iso(now);
+const evReady=fetch('/school/year/events.json').then(r=>r.json()).then(ev=>{
+  const sy=now.getFullYear()-(now.getMonth()<2?1:0),list=[];
+  for(const e of ev){const ds=sy<=2026?(e.d[2]==='—'?[]:e.d[2].split(', ').map(m=>(+m.slice(0,2)<3?sy+1:sy)+'-'+m)):e.p;for(const d of ds)list.push({d,name:e.name})}
+  const end=new Date(now);end.setDate(end.getDate()+7);const e7=iso(end);
+  EVS=list.filter(x=>x.d>=TODAY&&x.d<=e7).sort((a,b)=>a.d.localeCompare(b.d));
+  const today=EVS.filter(x=>x.d===TODAY),soon=EVS.filter(x=>x.d>TODAY),md=x=>{const d=new Date(x.d+'T00:00');return `${d.getMonth()+1}/${d.getDate()}(${DAY[d.getDay()]})`};
+  $('evLine').innerHTML='학사력 · 오늘 '+(today.length?'<b>'+today.map(x=>esc(x.name)).join(', ')+'</b>':'행사 없음')+(soon.length?' · 다가오는 행사 '+soon.slice(0,4).map(x=>esc(x.name)+' '+md(x)).join(', '):'');
+}).catch(()=>{EVS=[];$('evLine').textContent='학사력을 불러오지 못했습니다.'});
 let db;
 const row=t=>{const d=t.days_left,when=t.done?'':d==null?'':d<0?`<small class="late">${-d}일 지남</small>`:d===0?'<small class="late">오늘까지</small>':`<small>${d}일 남음</small>`;
   return `<li class="${t.done?'done':''}" data-id="${t.id}"><input type="checkbox" ${t.done?'checked':''} ${t.recipient===false?'disabled':''} aria-label="했음"><div><b>${esc(t.title)}</b>${t.detail?`<p>${esc(t.detail)}</p>`:''}</div>${when||'<small></small>'}</li>`};
 const order=(a,b)=>(a.done-b.done)||((a.days_left??9999)-(b.days_left??9999));
 async function tasks(){
   const {data,error}=await db.rpc('list_school_tasks');
-  if(error){$('common').innerHTML=$('my').innerHTML='<li class="plain"><span class="none">할 일을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.</span></li>';return}
-  const all=data||[],common=all.filter(t=>!t.targeted).sort(order),mine=all.filter(t=>t.targeted&&t.recipient!==false).sort(order);
-  $('common').innerHTML=common.map(row).join('')||'<li class="plain"><span class="none">모든 선생님에게 온 할 일이 없습니다.</span></li>';
-  $('my').innerHTML=mine.map(row).join('')||'<li class="plain"><span class="none">나에게 온 업무가 없습니다.</span></li>';
+  if(error){$('my').innerHTML='<li class="plain"><span class="none">할 일을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.</span></li>';return}
+  const mine=(data||[]).filter(t=>!t.mine&&t.recipient!==false).sort(order);
+  $('my').innerHTML=mine.map(t=>row(t).replace('</b>',`</b><p>${esc(t.created_by_name||'')} 선생님이 ${t.targeted?'나에게':'모든 선생님에게'} 보냄</p>`)).join('')||'<li class="plain"><span class="none">다른 선생님이 보낸 일이 없습니다.</span></li>';
 }
-document.querySelector('main').addEventListener('change',async e=>{const li=e.target.closest('li[data-id]');if(!li)return;await db.rpc('mark_school_task',{p_task_id:li.dataset.id,p_done:e.target.checked});tasks()});
+// 일정에 따라 할 일 = 오늘부터 이레 안의 행사에 달아 둔 할 일 가운데 내 부서 것(부서를 안 정한 것은 모두에게)
+let BR={},ME=null,GUEST=false;
+function sched(){if(!EVS)return;const rows=[];
+  const seen=new Set();   // 여러 날 이어지는 행사는 가장 가까운 날 한 번만
+  for(const e of EVS){if(seen.has(e.name))continue;seen.add(e.name);for(const [i,b] of (BR[e.name]||[]).entries())if(!b.dept||!ME||b.dept===ME.dept)rows.push({e,i,b})}
+  const md=x=>{const d=new Date(x.d+'T00:00');return x.d===TODAY?'오늘':`${d.getMonth()+1}/${d.getDate()}(${DAY[d.getDay()]})`};
+  $('sched').innerHTML=rows.map(r=>`<li class="${r.b.done?'done':''}" data-ev="${esc(r.e.name)}" data-i="${r.i}"><input type="checkbox" ${r.b.done?'checked':''} aria-label="했음"><div><b>${esc(r.b.t)}</b><p>${esc(r.e.name)}${r.b.dept?' · '+esc((SCHOOL_DEPTS.find(d=>d.key===r.b.dept)||{}).name||''):''}</p></div><small class="${r.e.d===TODAY?'late':''}">${md(r.e)}</small></li>`).join('')||'<li class="plain"><span class="none">이레 안의 행사에 달린 할 일이 없습니다.</span></li>'}
+async function loadBR(){try{if(GUEST)BR=JSON.parse(localStorage.getItem('year:branches'))||{};else{const r=await db.rpc('sch_store_get',{p_kind:'year',p_key:'branches'});BR=(r.data&&r.data.body)||{}}}catch(e){BR={}}await evReady;sched()}
+$('sched').addEventListener('change',async e=>{const li=e.target.closest('li[data-ev]');if(!li)return;const b=(BR[li.dataset.ev]||[])[+li.dataset.i];if(!b)return;b.done=e.target.checked;sched();
+  if(GUEST)try{localStorage.setItem('year:branches',JSON.stringify(BR))}catch(x){}else await db.rpc('sch_store_set',{p_kind:'year',p_key:'branches',p_body:BR})});
+// 일일계획 — 교감이 적는다
+let DP=null;
+async function daily(){const {data,error}=await db.rpc('sch_daily_get',{p_day:TODAY});
+  if(error){$('dBody').innerHTML='<span class="none">일일계획을 불러오지 못했습니다.</span>';return}
+  DP=data;$('dBody').innerHTML=data.body?esc(data.body):'<span class="none">교감 선생님이 아직 오늘 일일계획을 적지 않았습니다.</span>';
+  $('dBy').textContent=data.body&&data.at?`${data.by} 교감 · ${new Date(data.at).getHours()}:${String(new Date(data.at).getMinutes()).padStart(2,'0')} 적음`:'교감이 적습니다';
+  $('dWrite').hidden=!data.can_write;$('dWrite').textContent=data.body?'일일계획 고치기':'일일계획 적기'}
+$('dWrite').onclick=()=>{$('dText').value=(DP&&DP.body)||'';$('dEdit').hidden=false;$('dBody').hidden=true;$('dWrite').hidden=true;$('dMsg').textContent='';$('dText').focus()};
+$('dCancel').onclick=()=>{$('dEdit').hidden=true;$('dBody').hidden=false;daily()};
+$('dSave').onclick=async()=>{const {data,error}=await db.rpc('sch_daily_set',{p_day:TODAY,p_body:$('dText').value});
+  if(error||!data.ok){$('dMsg').textContent=error?'저장하지 못했습니다.':'교감만 적을 수 있습니다.';return}$('dEdit').hidden=true;$('dBody').hidden=false;daily()};
+$('my').addEventListener('change',async e=>{const li=e.target.closest('li[data-id]');if(!li)return;await db.rpc('mark_school_task',{p_task_id:li.dataset.id,p_done:e.target.checked});tasks()});
 schoolReady.then(async session=>{if(!session)return;
   const guest=!!session.guest;db=guest?schoolDemo.db:getKeduDb();
   if(guest){schoolDemo.banner();$('out').textContent='로그인';$('out').href='/school/login/'}
   if(!guest)db.rpc('my_school').then(({data})=>{const s=data&&data[0];if(!(s&&s.school_name))$('school').textContent='학교가 아직 정해지지 않았습니다. 관리자에게 학교 지정을 부탁해 주세요.'});
-  tasks();
+  GUEST=guest;tasks();daily();
   const PAGE={weekly:'/school/weekly/',mathdr:'/school/mathdr/'},doc=d=>`<li class="plain"><a href="${PAGE[d.kind]||'/school/sign/'}?doc=${d.id}"><b>${esc(d.title)}</b><p>${esc(d.author_name)} 선생님이 올림</p></a><small class="${d.my_turn?'late':''}">${d.status==='returned'?'반려됨':d.line[d.step].label+' 차례'}</small></li>`;
   // 내 자리(교감·교장·부장·계원·학년부장)에 따라 화면을 달리한다
   let me=null,can=false;try{const r=await db.rpc('sch_people_get');if(r.data){me=r.data.me;can=r.data.can_set}}catch(e){}
+  ME=me;loadBR();
   const signer=me&&(me.position!=='teacher'||me.grade_head);
   if(me){const D=SCHOOL_DEPTS.find(d=>d.key===me.dept),bits=[me.position==='vice'?'교감':me.position==='principal'?'교장':null,D?D.name+(me.dept_role==='head'?' 부장':' 계원'):null,me.grade?me.grade+'학년'+(me.grade_head?' 학년부장':''):null].filter(Boolean);
     $('school').textContent=(me.name?me.name+' 선생님':'')+(bits.length?' · '+bits.join(' · '):'');
