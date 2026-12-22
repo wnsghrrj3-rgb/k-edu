@@ -96,7 +96,7 @@ function complete(){
   S.best = Math.min(S.best, S.qT);
   let pts = 10 + Math.min(10, S.combo) * 2, bonus = 0;
   if (timed()) { bonus = Math.round(S.left * 3); S.close = S.left / S.T < .15; if (S.close) bonus += 20; S.monFly = .001; SND.whoosh(); }
-  S.score += pts + bonus;
+  S.score += pts + bonus; window.KpleLive && KpleLive.report({ score: S.score });
   S.banner = { txt: `${qText(S.q)} = ${S.q.ans} 정답!`, sub: S.qT < 4 ? `⚡ ${S.qT.toFixed(1)}초 만에!` : `${S.qT.toFixed(1)}초`, bonus };
   if (S.close) SND.close(); SND.done(S.combo); say(S.close ? '아슬아슬! ' + KNUM[S.q.ans] : KNUM[S.q.ans] + '! 정답');
   burst(870, 280, '#ffd35c', 24);
@@ -116,6 +116,7 @@ function endGame(all){
     <div class="row"><button class="big" id="bAgain">다시 하기</button><button class="big" id="bHome" style="background:#fff;border:3px solid #ffd35c">처음으로</button></div>`;
   el.classList.remove('hidden'); $('bAgain').onclick = () => { audio(); $('tools').style.display = 'flex'; startGame(); }; $('bHome').onclick = toMenu;
   if (all) SND.done(5);
+  window.KpleLive && KpleLive.done({ score: S.score });
 }
 function toMenu(){ S.state = 'menu'; $('ovEnd').classList.add('hidden'); $('ov').classList.remove('hidden'); $('tools').style.display = 'none'; if (km && km.running) km.stop(); $('camBox').classList.add('off'); S.cursors.clear(); S.grabs.clear(); }
 function burst(x, y, col, n){ for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, sp = 120 + Math.random() * 380; S.bits.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, a: 1.1, c: Math.random() < .6 ? col : '#fff', r: 3 + Math.random() * 5 }); } }
@@ -278,6 +279,7 @@ async function start(){
 function opt(rowId, key){ const row = $(rowId); row.querySelectorAll('button').forEach(b => b.onclick = () => { OPT[key] = b.dataset.v; row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }); }
 opt('optI', 'input'); opt('optP', 'prob'); opt('optL', 'level'); opt('optS', 'speed');
 $('bStart').onclick = start;
+window.KpleLive && KpleLive.ready(start);
 $('bSkip').onclick = () => { if (S.state === 'play' || S.state === 'intro') nextQ(); };
 $('bSnd').onclick = () => { S.sound = !S.sound; $('bSnd').textContent = S.sound ? '🔊 소리' : '🔇 소리'; if (!S.sound && window.speechSynthesis) speechSynthesis.cancel(); };
 $('bFs').onclick = () => { const el = $('app'); document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen && el.requestFullscreen(); };
