@@ -257,7 +257,7 @@
       const hasAsk = sl.beats.some(b => b.ask);
       if (hasAsk) paper.querySelectorAll(HOLD_TEXT).forEach(e => { e.classList.add('wk-tg'); const lit = sl.beats.some((b, i) => i <= S.bi && b.hi && b.hi.words.some(q => e.textContent.indexOf(q) >= 0)); e.classList.toggle('wk-hide', !S.done && !lit); }); // 밝힐 말이 든 글은 그 걸음부터 보인다
       sl.beats.forEach((b, i) => { const el = b.point && target(paper, b.point.at); if (!el || !b.point.at) return;
-        el.classList.add('wk-tg'); if (el.closest(SOFT)) return; if (b.point.at === 'panel:0' && paper.querySelectorAll(AT.panel).length > 1) return; el.classList.toggle('wk-hide', !S.done && S.bi < i);
+        el.classList.add('wk-tg'); if (el.closest(SOFT)) return; if (b.point.at === 'panel:0' && paper.querySelectorAll(AT.panel).length > 1) return; if (!sl.beats.slice(0, i).some(x => x.point && x.point.at === b.point.at)) el.classList.toggle('wk-hide', !S.done && S.bi < i); // 두 번 짚는 곳은 처음 짚을 때 나타난다
         if (b.ask) el.querySelectorAll('.hi,strong').forEach(h => h.classList.toggle('wk-mask', !S.done && (S.bi < i || (S.bi === i && S.asked)))); });
       // 정리 장은 줄을 다 보여 주되, 굵은 말은 그 줄을 짚거나 밝힌 뒤(되묻기면 맞힌 뒤)에 드러난다. 위의 흐름 띠는 끝에
       const its = [].slice.call(paper.querySelectorAll('.kt2-body > .points > *')); if (its.length && hasAsk) {
