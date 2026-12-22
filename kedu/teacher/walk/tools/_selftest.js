@@ -14,6 +14,7 @@ const CASES = [
   ['아래 물음', w => { w.slides.s02.beats[0].say = '아래 물음을 눌러 봐요.'; }, 'G32'], ['먼저는', w => { w.slides.s04.beats[0].say = '둘 가운데 먼저는 무엇일까요?'; }, 'G32'], ['이름을 안 묶음', w => { w.slides.s02.beats[0].say = '다 시계는 멈춰 있어요.'; }, 'G32'], ['사라진 앞줄을 가리킴', w => { w.slides.s04.beats[0].say = '이 이야기는 무엇을 말할까요?'; }, 'G32'],
   ['사다리에 없는 단부터 돕기', w => { w.problems.s09.wrong[0].when.from = 9; }, 'G22'], ['마지막 any 가 사다리 뒤에만', w => { const r = w.problems.s09.wrong; r[r.length - 1].when.afterStep = 1; }, 'G21'],
   ['맨 처음 세는 수', w => { w.slides.s04.beats[0].say = '5에서 이어 셀 때 맨 처음 세는 수는 몇일까요?'; }, 'G33'], ['까닭은 … 때문', w => { w.slides.s02.beats[0].say = '더하는 까닭은 모으기 때문이에요.'; }, 'G33'], ['넣어 …이에요', w => { w.slides.s02.beats[0].say = '4를 넣어 10이에요.'; }, 'G33'],
+  ['친구 이름으로 읽힘', w => { w.slides.s02.beats[0].say = '모두 더하면 된다라는 친구가 있어요.'; }, 'G35'], ['맞아요 / 안 맞아요 보기', w => { const b = w.slides.s04.beats.find(x => x.ask); b.ask.choices = ['네, 맞아요', '아니요, 안 맞아요']; b.ask.answer = '아니요, 안 맞아요'; }, 'G35'],
   ['화면에 없는 낱말 밝히기', w => { w.slides.s07.beats[2].hi = { words: ['코끼리'] }; }, 'G29'], ['물음 없이 다섯 걸음', w => { const b = w.slides.s06.beats; b.splice(3, 1, { say: '답은 모두 같아요.' }, { say: '다시 한번 봐요.' }); }, 'G30'], ['교사 글에 약어', w => { w.problems.s09.advice[0] = 'u4 다시'; }, 'G31']];
 // 다른 꼴: 실제 차시의 바른 대본 한 문제를 세우고 망가뜨린다(대본이 있는 차시만 — 본보기가 늘면 같이 는다)
 const KIND = [

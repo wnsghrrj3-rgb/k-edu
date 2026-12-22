@@ -39,6 +39,7 @@ function gate(w, o) {
   function words(at, t) {
     if (/아래(의)? (물음|문제)/.test(t)) F('G32', at, '말하는 칸이 물음보다 아래에 있음 — 「화면의 물음」: 「' + t + '」'); if (/먼저는/.test(t)) F('G32', at, '「먼저는」은 어색함 — 「무엇이 먼저일까요?」: 「' + t + '」');
     if (/(^|[ ,])[가나다라] (시계|그림|상자|모양|길|통|컵|막대|묶음|그릇|줄)/.test(t)) F('G32', at, '가 · 나 · 다 이름은 「」로 묶음: 「' + t + '」');
+    if (/라는 친구[가는]/.test(t)) F('G35', at, '친구 이름으로 읽힘 — 「…라고 말한 친구」: 「' + t + '」');
     if (/맨 처음 (세는|셀) 수/.test(t)) F('G33', at, '시작 수도 세는지 갈림 — 「5까지 셌으면 다음에 세는 수」: 「' + t + '」'); if (/까닭은 .*때문이/.test(t)) F('G33', at, '「까닭은 … 때문」은 겹친 말: 「' + t + '」');
     if (/[을를] 넣어 [^\s]+(이에요|예요)[.]?$/.test(t)) F('G33', at, '「…을 넣어 …이에요」는 안 이어짐 — 「넣으면」: 「' + t + '」'); if (low && K.s === 'korean' && /하나는 .*또 하나는/.test(t)) F('G33', at, '「하나」는 인물 이름과 겹침 — 「첫째 · 둘째」: 「' + t + '」');
     R.josa(t).forEach(j => F(/\d/.test(j) ? 'G12' : 'G27', at, '조사가 맞지 않음 「' + j + '」: 「' + t + '」')); (String(t).match(/\d\s+(이에요|예요|으로|은|는|이|가|을|를|과|와|로|에서|에)(?![가-힣])/g) || []).forEach(j => F('G11', at, '숫자와 조사를 띄어 씀 「' + j + '」'));
@@ -60,6 +61,7 @@ function gate(w, o) {
   function ask(at, q, a, s, main) { // 되묻기 · 작은 물음
     if (!isQ(q)) F('G05', at, '작은 물음은 물음표로 끝나야 함: 「' + q + '」'); if (!main && /^(이|그) 이야기|^(이것|그것)(은|이|을|에)/.test(q || '')) F('G32', at, '앞줄은 사라졌음 — 가리키는 것을 물음 안에 적음: 「' + q + '」'); const c = a.choices;
     if (/(없|않)(을까요|나요|았나요|았을까요)\?$/.test(q || '') && (c || []).some(x => /^(네|아니요)/.test(String(x)))) F('G07', at, '「없을까요?」에 「네 · 아니요」로 답하면 거꾸로 읽힘 — 「있을까요?」로 물음: 「' + q + '」');
+    if ((c || []).some(x => /안 맞아요$|(^|, )맞아요$/.test(String(x)))) F('G35', at, '보기 「안 맞아요」를 고르면 바로 「맞아요」를 듣게 됨 — 「쓸 수 있어요 / 없어요」처럼: 「' + q + '」');
     if (!Array.isArray(c) || c.length < 2 || c.length > 4) F('G06', at, '보기는 2~4개'); else { if (new Set(c.map(x => norm(x))).size !== c.length) F('G06', at, '보기가 겹침'); if (!c.some(x => x === a.answer)) F('G06', at, '정답 「' + a.answer + '」 이 보기에 없음'); c.forEach(x => { if (typeof x === 'string') { if (x.length > band.ch) F('G06', at, '글 보기가 ' + band.ch + '자를 넘음: 「' + x + '」'); words(at + ' 보기', x); } }); }
     if (!a.help || !a.help.say) F('G06', at, '틀렸을 때 도움말(help.say)이 없음'); else { keys(at + ' 도움말', a.help, KEYS.help); text(at + ' 도움말', a.help.say, { max: 2, noQ: true, read: a.help.read && { left: [] } }); show(at + ' 도움말', a.help, s, typeof a.answer === 'number' ? a.answer : undefined); if (typeof a.answer === 'string' && a.answer.length > 2 && norm(a.help.say).includes(norm(a.answer)) && !(c || []).some(x => x !== a.answer && norm(a.help.say).includes(norm(x)))) F('G08', at + ' 도움말', '도움말이 답 「' + a.answer + '」을 그대로 말함: 「' + a.help.say + '」'); }
     const r = typeof a.right === 'string' ? a.right : a.right && a.right.say; if (!r) F('G06', at, '맞혔을 때 말(right)이 없음'); else { text(at + ' 맞힘', r, { max: 2, noQ: true }); if (!/^맞아요/.test(r)) F('G06', at, '맞혔을 때 말은 「맞아요」로 시작: 「' + r + '」'); }
