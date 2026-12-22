@@ -46,5 +46,14 @@
 - 화면(`audit/walk/config.json` 의 roots)을 새로 만들거나 고쳤으면, 준호에게 보고하기 전에 `node audit/walk/walk.mjs --changed` 를 돌려 「막힘」이 없는지 본다. 새 화면에는 그 폴더에 `inspect.json` 대본(끝까지 한 판 가는 차례)을 같이 둔다.
 - 교과서판·학습지 양산 흐름에는 끼워 넣지 않는다(그쪽은 기존 게이트 그대로).
 
+## 걸음 층 — 스스로 배움 (준호 2026-12-22)
+- 준호가 「걸음 층 돌려」라고 하면 `/walk` 를 그대로 돈다(`.claude/commands/walk.md`). 절차서 = `handoff/kedu/selfstudy/_걸음층_절차_ClaudeCode.md` · 장부 = `handoff/kedu/selfstudy/장부.md`. 대화가 정리되면 이 둘을 다시 읽고 이어 간다.
+- 이 일은 새로 만드는 게 아니라 기존 차시 위에 「한마디씩 설명하는 걸음」과 「막히면 조금씩 돕는 사다리」를 **얹는** 것이다. 차시 자료 · 학습지 · 바닥 엔진(stage2)은 한 글자도 고치지 않는다(절차서 §1). 대본이 없는 차시는 지금 화면 그대로여야 한다.
+- 학년대(1·2 / 3·4 / 5·6)마다 걸음 층 모양이 다르다. 색을 직접 적지 않고 바닥 무대의 값을 받는다.
+- 교과서판 규칙(지도서를 열어 읽기 · `tb_` 세트 등)은 이 일에 해당하지 않는다. 공통 규칙(묻지 않고 끝까지 · 보고는 한 줄 · 「3단원」 표기 · 푸시 직전 `git pull --rebase`)은 그대로다.
+- 「걸음 층 켜 ○○」 = 대기 목록의 그 단원을 켬 목록으로 옮긴다. 「걸음 층 꺼 ○○」 = 목록에서 뺀다. `proj_switch.js`(어느 단원을 아이에게 여는지)는 손대지 않는다.
+- 준호가 걸음 층 화면을 보고 한 말(판정)은 절차서 §2 에 그대로 한 줄 보태고, 절차서 「단계 9」 고리를 돈다.
+- 게이트를 고쳐서 통과시키지 않는다. 쓴 이가 스스로 채점하지 않는다(쓰는 이 · 푸는 이 · 읽는 이를 따로 부른다).
+
 ## 이 PC 도구 경로
 - Blender 5.3.0 (winget `BlenderFoundation.Blender`, 2026-11-17 설치): `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` — PATH 에 없음. Git Bash 에서는 `"/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python <script.py>` 로 화면 없이 실행.
