@@ -18,3 +18,11 @@ export const UI = {
   cmpNo: '나란히 놓고 볼까?', stampMore: '아직 더 있어.', stampNo: '어디가 다른지 봐.', chantHear: '먼저 들어 봐.', chantTap: '빛나면 눌러 봐.', chantFill: '이번엔 빈 곳을 채워 봐.',
   picLook: '반짝이는 것을 눌러 봐.', yes: '맞아', no: '아니야', teachAsk: '조림이가 맞게 했어?', teachPick: '그럼 뭐가 맞을까?', teachAha: '조림이가 알았대!', teachSame: '맞아, 조림이가 잘했어!', teachCheckOk: '다시 보자. 이건 맞아.', teachCheckNo: '다시 보자. 이건 달라.',
 };
+// 하루의 말(현관 · 가방 · 카드 · 바구니 · 책꽂이 …)
+Object.assign(UI, {
+  home: '안녕! 오늘의 놀이 하자.', homeMore: '이어서 하자!', homeDone: '오늘 놀이는 다 했어. 놀이 상자에서 또 놀자!', bagOut: '오늘은 이걸 하자!', bagLeft: '남은 놀이를 이어서 하자!',
+  placeNew: (p) => `${ina(p)} 열렸어! 눌러 봐.`, sticker: '스티커를 받았어!', cardIn: '오늘의 카드야. 눌러 봐.', cardClap: (w) => `${w}. 한 글자씩 눌러 봐.`, cardEn: '영어로는 뭐라고 할까? 눌러 봐.', cardNum: '하나씩 눌러서 세어 보자.', cardGet: '카드를 눌러서 스티커 책에 붙이자.', cardWrite: '글자를 따라 그려 봐.',
+  breadIn: '빵 하나를 바구니에 담았어.', giftOpen: '빵이 일곱 개 모였어! 상자를 눌러 봐.', giftIs: (w) => `${iya(w)}!`, giftWhere: '어디에 놓을까?', giftSpot: '놓을 자리를 눌러 봐.', giftDone: '좋아! 여기 두자.',
+  charm: '한 단계를 다 했어! 목줄에 장식을 달아 줘.', charmOn: '정말 멋지다!', bookNew: '그림책이 생겼어! 책꽂이에 꽂아 줘.', dayEnd: '오늘 놀이 끝! 내일 또 만나.', storyIn: '이제 이야기 들을 시간이야.',
+  boxPick: '다시 하고 싶은 놀이를 골라 봐.', boxEmpty: '오늘의 놀이를 하고 나면 여기에 놀이가 모여.', shelf: '보고 싶은 그림책을 골라 봐.', shelfEmpty: '이야기가 끝나면 여기에 그림책이 꽂혀.', stickers: '스티커를 눌러 봐.', stickersEmpty: '놀이를 하고 나면 여기에 스티커가 모여.', basket: '빵을 눌러 봐.', basketEmpty: '하루 놀이가 끝나면 빵이 담겨.', againEnd: '재미있었어! 또 할까?',
+});
