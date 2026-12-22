@@ -1,8 +1,39 @@
 {
   "_": "케이검수원 걷기 설정. roots = 훑을 폴더(새 프로그램을 만들면 여기에 폴더 이름 한 줄).",
-  "roots": ["kmotion", "kworld", "math/play", "wonder", "kple", "kpark", "kstudio", "museum", "draw", "special", "kids", "english/play", "live", "school"],
-  "skip": ["/tests?/", "/tools?/", "/vendor/", "/assets/", "/renders/", "/node_modules/", "/out/", "/classic\\.html$", "/viewer\\.html$", "/_", "/archive/", "/labs/"],
-  "viewport": { "width": 1366, "height": 768 },
+  "roots": [
+    "kmotion",
+    "kworld",
+    "math/play",
+    "wonder",
+    "kple",
+    "kpark",
+    "kstudio",
+    "museum",
+    "draw",
+    "special",
+    "kids",
+    "english/play",
+    "live",
+    "school"
+  ],
+  "skip": [
+    "/tests?/",
+    "/tools?/",
+    "/vendor/",
+    "/assets/",
+    "/renders/",
+    "/node_modules/",
+    "/out/",
+    "/classic\\.html$",
+    "/viewer\\.html$",
+    "/_",
+    "/archive/",
+    "/labs/"
+  ],
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
   "jobs": 2,
   "loadTimeout": 25000,
   "pageBudget": 70000,
@@ -20,5 +51,19 @@
     ["들어가기|해 ?보기|해 ?볼래|도전|가 ?보자|떠나|탐험|놀아|▶", 75],
     ["혼자|1인|한 ?명|쉬움|쉽게|연습|보통|처음부터", 60],
     ["다음|계속|확인|좋아|알겠|네|준비|넘어가", 40]
-  ]
+  ],
+  "groups": {
+    "_": "이름 하나로 여러 곳을 묶는다. 「검수 실행해 과학」처럼 묶음 이름을 주면 여기 적힌 곳을 한 번에 본다. * 는 그 폴더의 파일 이름 맞추기.",
+    "과학": [
+      "wonder",
+      "/kmotion/lab/",
+      "/kmotion/magnet/",
+      "/kmotion/shadow/",
+      "/kedu/hub/klab.html",
+      "/kedu/hub/science.html",
+      "/labs/scilab*.html",
+      "/labs/earthsun_proto.html",
+      "/labs/space_window.html"
+    ]
+  }
 }

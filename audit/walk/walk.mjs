@@ -10,8 +10,9 @@
      node audit/walk/walk.mjs                  config.json 의 roots 전부
      node audit/walk/walk.mjs kmotion wonder   고른 폴더만
      node audit/walk/walk.mjs /kmotion/magnet/ 화면 하나
+     node audit/walk/walk.mjs 과학             config.json 의 groups 에 적힌 묶음(여러 곳을 이름 하나로)
      node audit/walk/walk.mjs --changed        마지막 커밋에서 바뀐 화면만
-     (--offline 바깥 주소를 막고 봄 = 학교망이 구글·폰트 서버를 막았을 때 흉내 · --jobs=2 동시에 여는 수 · --merge 몇 화면만 다시 걷고 지난 기록에 합침 · --rejudge 걷지 않고 지난 기록만 다시 판정)
+     (--offline 바깥 주소를 막고 봄 = 학교망이 구글·폰트 서버를 막았을 때 흉내 · --jobs=2 동시에 여는 수 · --merge 몇 화면만 다시 걷고 지난 기록에 합침 · --rejudge 걷지 않고 지난 기록만 다시 판정 · --list 볼 화면 목록만)
    결과  audit/walk/out/walk.json · out/shots/*.jpg  →  node audit/walk/report.mjs
 
    대본  화면 폴더에 inspect.json 을 두면 그 대본대로 한 판 돈다(없으면 짐작으로 누름).
@@ -104,7 +105,14 @@ function pick() {
     }
     list = [...set].filter((p) => !SKIP.test(p));
   } else if (named.length) {
-    for (const n of named) {
+    const G = CFG.groups || {}, flatNames = named.flatMap((n) => Array.isArray(G[n]) ? G[n] : [n]);      // 묶음 이름(「과학」)은 풀어서
+    for (const n of flatNames) {
+      if (n.includes('*')) {                                                                   // /labs/scilab*.html
+        const c = n.replace(/^\/+/, ''), dir = path.dirname(c), re = new RegExp('^' + path.basename(c).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+        let ents = []; try { ents = fs.readdirSync(path.join(ROOT, dir)); } catch (e) {}
+        for (const f of ents) if (re.test(f)) list.push('/' + dir + '/' + f);
+        continue;
+      }
       const c = n.replace(/^\/+|\/+$/g, '');
       if (n.endsWith('.html')) list.push('/' + c);
       else if (n.startsWith('/') && fs.existsSync(path.join(ROOT, c, 'index.html'))) list.push('/' + c + '/index.html');
@@ -346,6 +354,7 @@ async function main() {
   }
   const urls = pick();
   if (!urls.length) { console.log('볼 화면이 없음'); return; }
+  if (flag('list')) { console.log(urls.join('\n') + '\n— ' + urls.length + '화면 (걷지 않고 목록만)'); return; }
   fs.mkdirSync(SHOTS, { recursive: true });
   let pw; try { pw = require('playwright-core'); } catch (e) { pw = require(process.env.KEDU_PW || 'playwright'); }
   const exe = process.env.KEDU_CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',

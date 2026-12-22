@@ -12,7 +12,7 @@ argument-hint: "[대상: 학습지 세트 접두 · 화면 폴더나 /경로/ ·
 
 ## 0. 무엇을 볼지 정하기
 
-- 대상을 받았으면 그것. `g3_1_math_u2` 같은 접두면 학습지, 폴더·경로(`kmotion`·`/kworld/1920/`)면 화면.
+- 대상을 받았으면 그것. `g3_1_math_u2` 같은 접두면 학습지, 폴더·경로(`kmotion`·`/kworld/1920/`)면 화면. 「과학」처럼 묶음 이름이면 `audit/walk/config.json` 의 `groups` 에 적힌 곳 전부(`node audit/walk/walk.mjs 과학 --list` 로 확인) — 손은 전부 걷고, 아이와 회의는 묶음 안에서 갈래마다 대표 하나씩(원더 하나 · 케이모션 과학실 하나 · 케이랩 과학실 하나)을 깊게 본 뒤 묶음 전체의 방향을 낸다.
 - 비어 있거나 숫자만 받았으면 `audit/panel/차례.md` 를 위에서부터 읽어, `handoff/audit/검수_장부.md` 에 아직 없는 것(또는 그 뒤로 파일이 바뀐 것)을 하나(숫자를 받았으면 그만큼) 고른다.
 - 학습지 접두에 세트가 많으면 `node audit/panel/sheet.mjs --pick=6 <접두>` 로 고르게 여섯 세트만. 준호가 「전부」라고 했을 때만 전부.
 - 시작할 때 k-edu·handoff 둘 다 `git pull`. `node_modules/playwright-core` 가 없으면 `npm ci --ignore-scripts` 한 번.
