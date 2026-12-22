@@ -76,6 +76,18 @@ export function tapIdle(list, t, sec = 6, onIdle) {
   const id = setInterval(() => { if (t !== J.seq) { clearInterval(id); return; } onIdle && onIdle(); bump(); }, sec * 1000 / J.speed);
   return tapOf(list, t).finally(() => clearInterval(id));
 }
+// 끌거나 누르기: list 가운데 하나를 누르면 { item }, items 를 spots 위로 끌어다 놓으면 { item, to }. 자리 밖에 놓으면 제자리로 돌아간다
+export function grab(list, items, spots, t, onIdle, sec = 6) {
+  const id = setInterval(() => { if (t !== J.seq) { clearInterval(id); return; } onIdle && onIdle(); bump(); }, sec * 1000 / J.speed);
+  return new Promise((res) => {
+    const hs = []; let d = null; const off = () => { hs.forEach(([e, k, h]) => e.removeEventListener(k, h)); unmark(); }; const on = (e, k, h) => { hs.push([e, k, h]); e.addEventListener(k, h); };
+    const xy = (ev) => { const b = stage.getBoundingClientRect(); return [(ev.clientX - b.left) / b.width * 1280, (ev.clientY - b.top) / b.height * 720]; };
+    list.forEach((e) => { e.dataset.tap = '1'; on(e, 'pointerdown', (ev) => { ev.stopPropagation(); ev.preventDefault(); if (d) return; const [x, y] = xy(ev); d = { e, x, y, moved: false }; if (!items.includes(e)) { off(); res({ item: e }); } }); });
+    on(window, 'pointermove', (ev) => { if (!d) return; if (t !== J.seq) { off(); return; } const [x, y] = xy(ev); if (!d.moved && Math.hypot(x - d.x, y - d.y) < 14) return; d.moved = true; d.e.classList.add('drag'); d.e.style.left = pc(x); d.e.style.top = (y / 7.2) + '%'; });
+    const up = (ev) => { if (!d) return; const { e, moved } = d; d = null; if (!moved) { off(); return res({ item: e }); } e.classList.remove('drag'); const [x, y] = xy(ev), to = spots.find((s) => { const b = s.getBoundingClientRect(), S = stage.getBoundingClientRect(), k = 1280 / S.width; return s !== e && Math.abs(x - s._x) < b.width * k / 2 + 24 && Math.abs(y - s._y) < b.height * k / 2 + 24; }); if (to) { off(); return res({ item: e, to }); } mv(e, e._x, e._y); };
+    on(window, 'pointerup', up); on(window, 'pointercancel', (ev) => { if (d) { d.e.classList.remove('drag'); mv(d.e, d.e._x, d.e._y); d = null; } });
+  }).then((r) => { chk(t); return r; }).finally(() => clearInterval(id));
+}
 export const chk = (t) => { if (t !== J.seq) throw new J.Stop(); };
 
 // ── 목소리
@@ -117,8 +129,7 @@ export async function bread(t) {
   await J.sitDown(t); await J.bubi(t);
 }
 // 놀이 끝: 폴짝 → 「다음 놀이 / 그만할래」. 돌려주는 것 'next' | 'stop'
-export async function end(id, t) {
-  const s = load(); s.done = { ...s.done, [id]: true }; save(s);
+export async function end(t) {
   clearUI(); await J.hopUp(t); guide('다음 놀이 할래? 그만할래?'); say('common.more');
   const stop = mk('button', 'endbtn stop', 440, 270, '<span class="ic">' + ICON.home + '</span>그만할래');
   const next = mk('button', 'endbtn next', 840, 270, '<span class="ic">' + ICON.play + '</span>다음 놀이');

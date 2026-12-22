@@ -26,7 +26,7 @@ i.t{position:absolute;right:6px;top:6px;width:9px;height:9px;border-radius:50%;b
 <script type="module">
 import { Art } from '../../art/art.js?v=1';
 await Art.ready;
-const T = { bg: '배경 열 곳', card: '사물 카드', toy: '눌러 보는 것', prop: '놀이 재료', gift: '모으는 물건' }, all = Art.names(), only = new URLSearchParams(location.search).get('g');
+const T = { bg: '배경 열 곳', card: '사물 카드', toy: '눌러 보는 것', prop: '놀이 재료', gift: '모으는 물건', word: '읽기 낱말' }, all = Art.names(), only = new URLSearchParams(location.search).get('g');
 const PL = { door: '현관', kitchen: '부엌', living: '거실', room: '아이 방', bath: '욕실', yard: '마당', walk: '산책길', bakery: '빵집', park: '공원', market: '시장' };
 document.getElementById('sum').innerHTML = `자리표 ${all.length}개 · 임시 그림 ${all.filter(Art.isTemp).length}개. 노란 점이 있는 것은 아직 임시 그림입니다.`;
 for (const g in T) { if (only && only !== g) continue; const L = all.filter((n) => n.startsWith(g + '.')); const h = document.createElement('h2'); h.textContent = `${T[g]} ${L.length}`; const d = document.createElement('div'); d.className = 'grid ' + g;

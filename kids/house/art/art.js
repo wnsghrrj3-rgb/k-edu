@@ -5,16 +5,17 @@
 import { CARDS } from './temp/cards.js';
 import { BG } from './temp/bg.js';
 import { TOYS, PROPS, GIFTS, PAWMARK } from './temp/toys.js';
+import { WORDART } from './temp/words.js';
 import { C, P, R } from './temp/kit.js';
 const BASE = new URL('./', import.meta.url).href;
 let REG = {};
-export const ready = fetch(BASE + 'registry.json?v=1', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((j) => { REG = j.items || {}; }).catch(() => {});
+export const ready = fetch(BASE + 'registry.json?v=2', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((j) => { REG = j.items || {}; }).catch(() => {});
 export const COL = { red: ['#ef4a3e', '#c93529'], yellow: ['#ffd42e', '#e0aa10'], blue: ['#3f86e0', '#2c66b4'], green: ['#4fb556', '#358a3c'], orange: ['#ff9130', '#dc6f10'], pink: ['#ff94bd', '#e0668f'], white: ['#ffffff', '#cfc4b4'], black: ['#3a3a40', '#1c1c20'], purple: ['#a07be0', '#7a55bd'] };
 const SHAPE = { circle: (f, d) => C(60, 60, 46, f, d, 6), triangle: (f, d) => P('M60 12 L110 102 H10z', f, d, 6), square: (f, d) => R(16, 16, 88, 88, 6, f, d, 6), heart: (f, d) => P('M60 106 q-52 -34 -48 -66 q8 -32 48 -8 q40 -24 48 8 q4 32 -48 66z', f, d, 6), star: (f, d) => P('M60 6 l16 33 l37 5 l-27 26 l7 37 l-33 -18 l-33 18 l7 -37 l-27 -26 l37 -5z', f, d, 5) };
 const plain = (c) => { const [f, d] = COL[c]; return P('M42 8 h40 v52 q22 14 28 26 q6 22 -18 22 q-24 0 -44 -22 q-8 -10 -6 -28z', f) + P('M92 70 q24 8 22 24 q-2 16 -18 14 q-12 -18 -4 -38z', d) + R(38, 6, 48, 16, 6, d); };
 function inner(name) {
   const [g, ...r] = name.split('.'), k = r.join('.');
-  if (g === 'card') return CARDS[k] && CARDS[k](); if (g === 'toy') return TOYS[k] && TOYS[k](); if (g === 'prop') return PROPS[k] && PROPS[k](); if (g === 'gift') return GIFTS[k] && GIFTS[k]();
+  if (g === 'card') return CARDS[k] && CARDS[k](); if (g === 'toy') return TOYS[k] && TOYS[k](); if (g === 'prop') return PROPS[k] && PROPS[k](); if (g === 'word') return WORDART[k] && WORDART[k](); if (g === 'gift') return GIFTS[k] && GIFTS[k]();
   if (g === 'shape') return SHAPE[r[0]](...COL[r[1] || 'blue']); if (g === 'sock') return plain(r[0]); if (g === 'tile') return R(8, 8, 104, 104, 14, COL[r[0]][0], COL[r[0]][1], 5); if (g === 'paw') return PAWMARK(COL[r[0]] ? COL[r[0]][0] : '#ef6f5a');
   return null;
 }

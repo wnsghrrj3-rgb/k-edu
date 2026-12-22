@@ -3,7 +3,7 @@ import { C, E, R, P, L, G, O, rep, eyes, smile, cheeks } from './kit.js';
 const W = '#ffffff', K = '#3b2f25', SK = '#ffd9b8', SK2 = '#f2bd94';
 const wheel = (x, y, r = 11) => C(x, y, r, '#4a4f5a') + C(x, y, r * .45, '#d9dee6');
 const win = (x, y, w, h) => R(x, y, w, h, 4, '#cfeeff') + P(`M${x + 3} ${y + h - 3} L${x + w * .45} ${y + 3}`, 'none', '#fff', 2.5);
-const person = ({ hat = '', top = '#5aa7e6', hair = '#5a3b26', apron = '', extra = '', long = false }) =>
+export const person = ({ hat = '', top = '#5aa7e6', hair = '#5a3b26', apron = '', extra = '', long = false }) =>
   P('M26 118 q0 -36 34 -36 q34 0 34 36z', top) + apron + R(52, 70, 16, 16, 6, SK2) + (long ? P('M32 50 q-4 34 6 36 h44 q10 -2 6 -36z', hair) : '')
   + C(60, 50, 26, SK) + P('M34 48 q2 -26 26 -26 q24 0 26 26 q-10 -12 -26 -12 q-16 0 -26 12z', hair) + eyes(60, 52, 9, 3.2) + cheeks(60, 60, 16) + smile(60, 61, 6) + hat + extra;
 const car = (body, dark, roof = '') => P('M30 58 q6 -26 24 -26 h16 q16 0 24 26z', dark) + win(40, 38, 18, 18) + win(63, 38, 18, 18) + R(10, 56, 100, 30, 12, body) + R(10, 72, 100, 14, 7, dark) + C(18, 66, 4, '#fff3b0') + C(103, 66, 3.4, '#ffb3a0') + wheel(34, 88) + wheel(86, 88) + roof;

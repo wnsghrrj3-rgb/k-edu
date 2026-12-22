@@ -3,24 +3,22 @@
 import * as F from './play/frame.js?v=2';
 import { Place } from './place/place.js?v=1';
 import { hub } from './hub.js?v=1';
+import { OLD } from './play/old.js?v=1';
+import { play } from './play/methods/index.js?v=1';
 
 const BASE = new URL('./', import.meta.url), HOME = new URL('../', BASE).pathname;
-export const GAMES = [
-  { id: 'count', path: 'play/count/', title: '수 세기', sub: '다섯까지', load: () => import('./play/count/count.js?v=1') },
-  { id: 'hangul-build', path: 'play/hangul-build/', title: '글자 만들기', sub: '한글', load: () => import('./play/hangul-build/hangul.js?v=1') },
-  { id: 'eng-act', path: 'play/eng-act/', title: '조림이, 해 봐!', sub: '영어', load: () => import('./play/eng-act/eng.js?v=1') },
-];
+export const GAMES = Object.values(OLD).map((g) => ({ ...g, path: `play/${g.id}/` }));
 const Q = () => new URLSearchParams(location.search);
 // 확인용 꼬리(speed · nogl · day · w)는 화면이 바뀌어도 따라다닌다
 const keep = () => location.search.split(/[?&]/).filter((x) => /^(speed|nogl|day|w)\b/.test(x)).join('&');
 export function go(path = '', q = '') { const k = [q, keep()].filter(Boolean).join('&'); history.pushState({}, '', (path ? BASE.pathname + path : HOME) + (k ? '?' + k : '')); show(); }
 const W = () => Q().get('w') || undefined;
 const SCREENS = [
+  ['lab/', '놀이 방법 견본판', async (t) => (await import('./lab/lab.js?v=1')).lab(t, { m: Q().get('m'), weather: W(), go })],
   ['town/', '동네 지도', async (t) => (await import('./town/town.js?v=1')).town(t, { at: Q().get('at'), weather: W() })],
 ];
 async function playOld(g, t) {
-  F.clearUI(); Place.show('kitchen', { weather: W() }); Place.sleepToys(); const mod = await g.load(); F.chk(t); await mod.default(t);
-  const pick = await F.end(g.id, t); if (pick === 'stop') return go(); const done = F.load().done, i = GAMES.indexOf(g);
+  F.clearUI(); Place.show(g.place, { weather: W() }); await play(g, t, { finale: false }); await F.bread(t); const sv = F.load(); sv.done = { ...sv.done, [g.id]: true }; F.save(sv); if (await F.end(t) === 'stop') return go(); const done = F.load().done, i = GAMES.indexOf(g);
   go((GAMES.slice(i + 1).concat(GAMES.slice(0, i)).find((x) => !done[x.id]) || GAMES[(i + 1) % GAMES.length]).path);
 }
 function show() {
