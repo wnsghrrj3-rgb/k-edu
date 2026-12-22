@@ -13,7 +13,7 @@ body{margin:0;background:#fff8ec;color:#4a3a2a;font:18px/1.6 system-ui,"Apple SD
 </style>
 </head>
 <body>
-<main><h1>아저씨 · 하나 · 두리 목소리 고르기</h1><p>만드는 사람이 보는 화면입니다. 셋씩 들어 보고 하나씩 고르면 아래에 한 줄이 나와요. 그 한 줄을 채팅에 알려 주면 그 목소리로 바꿉니다. 고르기 전에는 첫째 것을 씁니다.</p><p id="no" class="none"></p><div id="m"></div></main>
+<main><p><a href="/kids/house/parent/">돌아가기</a></p><h1>아저씨 · 하나 · 두리 목소리 고르기</h1><p>만드는 사람이 보는 화면입니다. 셋씩 들어 보고 하나씩 고르면 아래에 한 줄이 나와요. 그 한 줄을 채팅에 알려 주면 그 목소리로 바꿉니다. 고르기 전에는 첫째 것을 씁니다.</p><p id="no" class="none"></p><div id="m"></div></main>
 <div class="bar" id="bar" aria-live="polite"></div>
 <script type="module">
 const j = (f) => fetch(f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null), [L, V] = await Promise.all([j('lines.json'), j('voices.json')]), M = await fetch('manifest.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
