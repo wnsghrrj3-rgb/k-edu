@@ -41,7 +41,7 @@ function physics(dt){
     if (b.y < b.r) { b.y = b.r; b.vy = -b.vy * .72; tick(v / 100); } if (b.y > H - b.r) { b.y = H - b.r; b.vy = -b.vy * .72; tick(v / 100); }
     S.maxV = Math.max(S.maxV, v);
     S.trail.push({ x: b.x, y: b.y, kind: b.kind, a: 1 }); if (S.trail.length > 90) S.trail.shift();
-    for (const hole of S.holes) { if (Math.hypot(hole.x - b.x, hole.y - b.y) < hole.r - 6 && Math.hypot(b.vx, b.vy) < 700) { S.score++; $('hScore').textContent = S.score; ping(2); S.rings.push({ x: hole.x, y: hole.y, r: 10, a: 1, c: '#ffd35c' }); Object.assign(hole, newHole()); Object.assign(b, newBall(b.kind)); } }
+    for (const hole of S.holes) { if (Math.hypot(hole.x - b.x, hole.y - b.y) < hole.r - 6 && Math.hypot(b.vx, b.vy) < 700) { S.score++; window.KpleLive && KpleLive.report({ score: S.score }); $('hScore').textContent = S.score; ping(2); S.rings.push({ x: hole.x, y: hole.y, r: 10, a: 1, c: '#ffd35c' }); Object.assign(hole, newHole()); Object.assign(b, newBall(b.kind)); } }
   }
   // 구슬끼리 충돌
   const [a, c] = S.balls; const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d < a.r + c.r && d > 0) { const nx = dx / d, ny = dy / d; const p = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny; if (p > 0) { a.vx -= p * nx; a.vy -= p * ny; c.vx += p * nx; c.vy += p * ny; tick(p / 80); } const ov = (a.r + c.r - d) / 2; a.x -= nx * ov; a.y -= ny * ov; c.x += nx * ov; c.y += ny * ov; }
@@ -101,6 +101,7 @@ function loop(t){ requestAnimationFrame(loop); const dt = last ? Math.min(.05, (
   if (left <= 0) end(); }
 async function start(){ audio(); $('msg').textContent = '카메라 여는 중…'; try { if (!km.running) await km.start(); } catch (e) { $('msg').textContent = '카메라를 열 수 없어요: ' + e.message; return; }
   reset(); S.on = true; $('ov').classList.add('hidden'); }
-function end(){ S.on = false; $('ov').classList.remove('hidden'); $('ov').querySelector('h1').textContent = `구슬 ${S.score}개!`; $('msg').textContent = `최고 속도 ${Math.round(S.maxV / 10)} — 다시 해 볼까요?`; $('btnStart').textContent = '다시'; }
+function end(){ S.on = false; $('ov').classList.remove('hidden'); $('ov').querySelector('h1').textContent = `구슬 ${S.score}개!`; $('msg').textContent = `최고 속도 ${Math.round(S.maxV / 10)} — 다시 해 볼까요?`; $('btnStart').textContent = '다시'; window.KpleLive && KpleLive.done({ score: S.score }); }
 $('btnStart').onclick = start; $('btnQuit').onclick = end;
+window.KpleLive && KpleLive.ready(start);
 requestAnimationFrame(loop);
