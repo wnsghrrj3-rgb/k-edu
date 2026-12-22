@@ -1,4 +1,5 @@
-/* 학교 업무 앱 문지기 — 로그인 안 했으면 학교 업무 로그인 화면으로, 교사 확인이 안 됐으면 안내만 보여 준다.
+/* 학교 업무 앱 문지기 — (화면이 window.SCHOOL_OPEN=true 를 먼저 적어 두면 로그인 없이도 열린다: 서버 자료를 안 쓰는 화면만)
+    로그인 안 했으면 학교 업무 로그인 화면으로, 교사 확인이 안 됐으면 안내만 보여 준다.
    화면을 가리는 것일 뿐이고, 진짜 잠금은 서버(RLS·함수 안 권한 확인)가 한다. */
 (function(){
   function load(src){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
@@ -12,7 +13,7 @@
   if(typeof window.getKeduDb!=='function')p=p.then(function(){return load('/kedu_config.js')});
   window.schoolReady=p.then(function(){var db=window.getKeduDb();
     return db.auth.getSession().then(function(r){var s=r&&r.data&&r.data.session;
-      if(!s){location.replace('/school/login/?next='+encodeURIComponent(location.pathname));return null}
+      if(!s){if(window.SCHOOL_OPEN)return {guest:true};location.replace('/school/login/?next='+encodeURIComponent(location.pathname));return null}
       return db.from('teachers').select('approval').eq('user_id',s.user.id).maybeSingle().then(function(q){var row=q&&q.data;
         if(q&&q.error){cover('연결을 확인해 주세요','교사 확인 정보를 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.','새로 고침',location.pathname);return null}
         if(!row){cover('교사 계정이 아닙니다','이 앱은 학교에서 확인한 선생님만 쓸 수 있습니다. 다른 계정으로 들어와 주세요.','다른 계정으로 로그인','/school/login/?out=1');return null}

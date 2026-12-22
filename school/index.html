@@ -38,7 +38,7 @@ header.band{padding-bottom:30px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1>학교 업무</h1><a href="/school/login/?out=1">로그아웃</a></div>
+  <div class="top"><h1>학교 업무</h1><a id="out" href="/school/login/?out=1">로그아웃</a></div>
   <p id="today"></p>
   <p id="school"></p>
   <button id="install" hidden>이 컴퓨터에 앱으로 설치</button>
@@ -53,7 +53,7 @@ header.band{padding-bottom:30px}
   <section>
     <h2>업무</h2>
     <ul class="work">
-      <li><a href="/school/after/staff.html"><b>방과후</b><i>담당자·담임</i><small>신청 승인, 대기 자리 주기, 환불 날짜, 반별 현황, 신청 코드</small></a></li>
+      <li><a href="/school/after/staff.html"><b>방과후</b><i data-need>담당자·담임</i><small>신청 승인, 대기 자리 주기, 환불 날짜, 반별 현황, 신청 코드</small></a></li>
       <li><a href="/school/after/" target="_blank" rel="noopener"><b>방과후 신청 화면</b><i>학부모가 보는 화면</i><small>신청 코드로 들어가 시간대마다 고르고 신청합니다</small></a></li>
       <li><a href="/school/ilji/"><b>학교 일지</b><i>일직·숙직</i><small>날짜가 저절로 들어가고, 적은 내용은 이 컴퓨터에 날짜별로 남습니다</small></a></li>
       <li><span class="soon"><b>주간 학습 계획</b><i>준비 중</i><small>학사력과 진도에 맞춰 주마다 초안을 만듭니다</small></span></li>
@@ -65,13 +65,16 @@ header.band{padding-bottom:30px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/kedu_config.js"></script>
+<script>window.SCHOOL_OPEN=true</script>
 <script src="/school/gate.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('today').textContent=new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});
 schoolReady.then(async session=>{
-  if(!session){$('todo').innerHTML='';return}const db=getKeduDb();
+  if(!session)return;
+  if(session.guest){$('todo').innerHTML='<li><span>로그인하면 내 할 일이 여기에 보입니다.</span></li>';$('school').textContent='로그인하지 않고 보는 중입니다. 학교 일지와 수학박사는 그대로 쓸 수 있습니다.';$('out').textContent='로그인';$('out').href='/school/login/';for(const i of document.querySelectorAll('[data-need]'))i.textContent='로그인 필요';return}
+  const db=getKeduDb();
   db.rpc('my_school').then(({data})=>{const s=data&&data[0];$('school').textContent=s&&s.school_name?s.school_name:'학교가 아직 정해지지 않았습니다. 관리자에게 학교 지정을 부탁해 주세요.'});
   const {data,error}=await db.rpc('list_school_tasks');
   if(error){$('todo').innerHTML='<li><span>할 일을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.</span></li>';return}
