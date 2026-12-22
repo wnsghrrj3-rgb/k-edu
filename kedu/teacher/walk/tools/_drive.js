@@ -52,6 +52,9 @@
     };
     const chk = async (w) => { R.n++; ask1(w); if (!o.clip) return; if (o.slow) await nap(o.slow); window.__AUDIT().forEach(x => { (R.clip[x] = R.clip[x] || []).push(w); }); };
     const nope = (a) => a.choices.find(x => String(x) !== String(a.answer));
+    // 정답을 본 뒤: 「끝」 말이 나오고, 읽기 · 쓰기 · 말하기가 남았으면 남은 첫 자리로 이끄는 말이 맨 끝에 온다
+    const lines = []; { const p0 = L.box.play; L.box.play = function (ls, cb) { lines.length = 0; (ls || []).filter(Boolean).forEach(l => lines.push(typeof l === 'string' ? l : l.t)); return p0.call(this, ls, cb); }; }
+    const endOk = (k, P, t) => { const q = k.split('|'), KO = ['읽기', '쓰기', '말하기'], left = KO.indexOf(q[1]) < 0 ? [] : KO.filter(x => x !== q[1] && W.problems[q[0] + '|' + x] && !(L.wkLog[q[0] + '|' + x] || {}).shown); return left.length ? t === '이제 「' + left[0] + '」를 눌러서 해 봐요.' && lines[lines.length - 2] === P.done : t === P.done; };
     const reset = (k) => { delete L.L[k]; delete L.W[k]; delete L.wkLog[k]; L.box.stop(); L._wkKey = null; L._wkLock = false; L.paint(0, true); settle(); };
     const lockd = () => { const e = $('#kt2-paper .lw'); return !!(e && e.classList.contains('wk-wait')); };
 
@@ -81,11 +84,11 @@
         } else { half(); await chk(w + ' 보여 주기'); t = settle(); }
         await chk(w + ' 뒤');
       };
-      if (P.kind === 'self' && o.walk) { const b = $('#wk-ctl [data-wk=did]'); if (!b) bad(k, '「다 했어요」 단추 없음'); else { b.click(); t = settle(); if (t !== P.done || !L.ls(k).shown) bad(k, '「다 했어요」 뒤 정답이 안 열림', t); await chk(k + ' 바로 정답'); } reset(k); }
+      if (P.kind === 'self' && o.walk) { const b = $('#wk-ctl [data-wk=did]'); if (!b) bad(k, '「다 했어요」 단추 없음'); else { b.click(); t = settle(); if (!endOk(k, P, t) || !L.ls(k).shown) bad(k, '「다 했어요」 뒤 정답이 안 열림', t); await chk(k + ' 바로 정답'); } reset(k); }
       if (P.kind === 'self') { // 생각하고 정답 보기 — 생각하는 물음을 거친 뒤 열린다
         if (o.walk && P.ladder.length && !lockd()) bad(k, '생각하기 전에 정답 단추가 열려 있음');
         for (let i = 0; i < P.ladder.length; i++) await rung(P.ladder[i], i, true); if (o.walk && lockd()) bad(k, '생각한 뒤에도 정답 단추가 잠김');
-        const b = $('#kt2-paper [data-lact="show"]'); if (!b) return bad(k, '정답 보기 단추 없음'); b.click(); t = settle(); await chk(k + ' 정답 봄'); if (o.walk && t !== P.done) bad(k, '정답 본 뒤 말', t); return;
+        const b = $('#kt2-paper [data-lact="show"]'); if (!b) return bad(k, '정답 보기 단추 없음'); b.click(); t = settle(); await chk(k + ' 정답 봄'); if (o.walk && !endOk(k, P, t)) bad(k, '정답 본 뒤 말', t); return;
       }
       // ① 틀림 — 규칙마다
       const rules = o.paths ? P.wrong : P.wrong.slice(0, 1);
