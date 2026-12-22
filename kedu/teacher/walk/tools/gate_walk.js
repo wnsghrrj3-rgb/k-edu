@@ -2,7 +2,7 @@
 /* 걸음 대본 기계 검사(walk/1).  node gate_walk.js <파일|차시 …>        실패 0 이면 끝값 0
                                node gate_walk.js --selftest [차시]     일부러 망가뜨린 판을 모두 잡는지
    바탕 = handoff gate_solo.js 의 24가지(G01~G24)를 학생 화면에 실제로 뜨는 펼친 장 기준으로 옮기고, 더 본다:
-   G25 꼴마다 사다리 규칙 · G26 장 종류마다 틀 · G27 낱말 뒤 조사 · G28 읽는 글 · G29 밝히기 낱말이 화면에 있나 · G30 되묻기 간격 · G31 준호에게 보이는 글의 약어 · G32 화면과 어긋나는 가리킴말
+   G25 꼴마다 사다리 규칙 · G26 장 종류마다 틀 · G27 낱말 뒤 조사 · G28 읽는 글 · G29 밝히기 낱말이 화면에 있나 · G30 되묻기 간격 · G31 준호에게 보이는 글의 약어 · G32 화면과 어긋나는 가리킴말 · G33 두 뜻으로 읽히는 말 · G34 짚은 카드가 틀린 보기를 보여 줌
    기계로 가릴 수 있는 것만 본다. 말투와 물음의 깊이는 읽는 이(walk-reader)가 본다. 검사는 더하기만 한다(고쳐서 통과시키지 않는다). */
 'use strict';
 const fs = require('fs'), path = require('path'), L = require('./_lib'), R = require('./_read');
@@ -39,6 +39,8 @@ function gate(w, o) {
   function words(at, t) {
     if (/아래(의)? (물음|문제)/.test(t)) F('G32', at, '말하는 칸이 물음보다 아래에 있음 — 「화면의 물음」: 「' + t + '」'); if (/먼저는/.test(t)) F('G32', at, '「먼저는」은 어색함 — 「무엇이 먼저일까요?」: 「' + t + '」');
     if (/(^|[ ,])[가나다라] (시계|그림|상자|모양|길|통|컵|막대|묶음|그릇|줄)/.test(t)) F('G32', at, '가 · 나 · 다 이름은 「」로 묶음: 「' + t + '」');
+    if (/맨 처음 (세는|셀) 수/.test(t)) F('G33', at, '시작 수도 세는지 갈림 — 「5까지 셌으면 다음에 세는 수」: 「' + t + '」'); if (/까닭은 .*때문이/.test(t)) F('G33', at, '「까닭은 … 때문」은 겹친 말: 「' + t + '」');
+    if (/[을를] 넣어 [^\s]+(이에요|예요)[.]?$/.test(t)) F('G33', at, '「…을 넣어 …이에요」는 안 이어짐 — 「넣으면」: 「' + t + '」'); if (low && K.s === 'korean' && /하나는 .*또 하나는/.test(t)) F('G33', at, '「하나」는 인물 이름과 겹침 — 「첫째 · 둘째」: 「' + t + '」');
     R.josa(t).forEach(j => F(/\d/.test(j) ? 'G12' : 'G27', at, '조사가 맞지 않음 「' + j + '」: 「' + t + '」')); (String(t).match(/\d\s+(이에요|예요|으로|은|는|이|가|을|를|과|와|로|에서|에)(?![가-힣])/g) || []).forEach(j => F('G11', at, '숫자와 조사를 띄어 씀 「' + j + '」'));
     CHILD_BAN.forEach(x => { if (String(t).includes(x) && !(x === '시험' && K.s === 'science' && /시험관/.test(t)) && !(x === '기초' && /기초 (공사|대)/.test(t))) F('G10', at, '아이 화면에 쓰지 않는 낱말 「' + x + '」: 「' + t + '」'); }); BLOCKED.forEach(x => { if (String(t).includes(x)) F('G10', at, '차단 어휘 「' + x + '」'); }); if (GYEOL.test(String(t))) F('G10', at, '차단 어휘 「결」'); if (/\*\*|<[a-z]/.test(t)) F('G11', at, '굵게 표시(**)·꼬리표를 쓰지 않음'); if (/ {2}|\n/.test(t)) F('G11', at, '빈칸이 겹치거나 줄을 바꿈'); if (/정답/.test(t) && !/정답 보기/.test(t)) W('G10', at, '「정답」이라는 말: 「' + t + '」');
   }
@@ -71,7 +73,8 @@ function gate(w, o) {
     if (x.keep) { if (!['cover', 'self_assessment'].includes(s.block) && !(w.skip && w.skip[s.id])) F('G26', at0, '그대로 두는 장은 표지와 스스로 점검뿐(다르면 skip 에 까닭을 적음)'); return; } if (['cover', 'self_assessment'].includes(s.block)) F('G26', at0, '이 장은 keep 으로 그대로 둠');
     const bs = x.beats || []; if (!bs.length) return F('G13', at0, '걸음이 없음'); nb += bs.length; let run = 0;
     bs.forEach((b, i) => { const at = at0 + ' ' + (i + 1) + '걸음'; keys(at, b, KEYS.beat); if (/^(이것|그것|저것|그 뒤|그 수|아까)/.test(b.say || '')) W('G02', at, '앞줄은 사라지는데 앞줄을 가리키는 말로 시작: 「' + b.say + '」'); text(at, b.say, { max: 1, read: b.read && { left: [] } }); if (isQ(b.say || '') && !b.ask && !b.wonder) F('G05', at, '물음으로 끝나는 걸음에는 답할 칸(ask)이나 wonder:true: 「' + b.say + '」'); if (!isQ(b.say || '') && (b.ask || b.wonder)) F('G05', at, 'ask·wonder 는 물음으로 끝나는 걸음에만'); if (b.ask && b.wonder) F('G05', at, 'ask 와 wonder 는 하나만'); if (b.wonder && i === bs.length - 1 && s.block !== 'motivate') F('G05', at, '궁금해하기 걸음은 장의 마지막이 될 수 없음');
-      if (b.ask) { keys(at + ' ask', b.ask, KEYS.ask); ask(at, b.say, b.ask, s); na++; } show(at, b, s); point(at, b.point, s); run = b.ask || b.wonder ? 0 : run + 1; if (run > 4 && ['concept', 'question', 'present', 'real_world', 'misconception', 'summary', 'card_quiz'].includes(s.block)) F('G30', at, '물음 없이 걸음이 다섯 번 이어짐'); if (i && norm(b.say || '') === norm(bs[i - 1].say || '')) F('G02', at, '앞 걸음과 같은 말'); });
+      if (b.ask) { keys(at + ' ask', b.ask, KEYS.ask); ask(at, b.say, b.ask, s); na++; } show(at, b, s); point(at, b.point, s); if (b.ask && b.point && /^item:/.test(b.point.at || '')) { const it = (s.data.symbol_meanings || s.data.items || [])[+b.point.at.slice(5)], v = it && s.block === 'concept' ? norm(strings(it, ['from']).join(' ')) : '', a = norm(b.ask.answer), bad = (b.ask.choices || []).find(x => x !== b.ask.answer && norm(x).length > 1 && v.includes(norm(x))); if (bad && !v.includes(a)) W('G34', at, '짚은 카드에 틀린 보기 「' + bad + '」만 적혀 있음 — 짚기를 빼거나 물음을 바꿈: 「' + b.say + '」'); }
+      run = b.ask || b.wonder ? 0 : run + 1; if (run > 4 && ['concept', 'question', 'present', 'real_world', 'misconception', 'summary', 'card_quiz'].includes(s.block)) F('G30', at, '물음 없이 걸음이 다섯 번 이어짐'); if (i && norm(b.say || '') === norm(bs[i - 1].say || '')) F('G02', at, '앞 걸음과 같은 말'); });
     // 밝힐 말이 든 글이 먼저 보이면서 뒤 되묻기의 답까지 보여 주지 않나
     bs.forEach((b, i) => { if (!b.hi) return; const held = strings(s.data, ['fig', 'from', 'items', 'title', 'question', 'q', 'label', 'wrong', 'right']).filter(t => b.hi.words.some(q => t.includes(q))).join(' '); if (!held) return; bs.slice(i).forEach((c, j) => { if (!c.ask) return; const a = c.ask.answer, hit = typeof a === 'number' ? nums(held).includes(a) : norm(a).length > 1 && norm(held).includes(norm(a)); if (hit) W('G29', at0 + ' ' + (i + 1) + '걸음', '밝힐 말이 든 글에 뒤(' + (i + j + 1) + '걸음) 되묻기의 답 「' + a + '」이 같이 보임'); }); });
     asked[s.id] = bs.some(b => b.ask);
