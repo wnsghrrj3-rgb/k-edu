@@ -18,13 +18,13 @@ const T = {
   HALF: 9.1, FOV: 20, CAM_Y: 3.3, LOOK_Y: 2.35,        // 카메라: 화면에 담는 반 너비 · 좁은 시야각 · 높이
   TINT: [null, null],                        // 왼편(빨간 빛) · 오른편(파란 빛) — 옅게 입힌다
   FLAG: '#ffd23f', FLAG_GOLD: '#fff3a0', ROPE: ['#e6cf9a', '#b98f52'],
-  THR: .3, FLICK: 900, FLICK_MIN: .12, DRAG_MAX: .46,  // 띠: 내는 문턱(띠 높이의 몫) · 빠르게 쓸어내림(px/초) · 그때 최소 길이 · 끌 수 있는 끝
+  BAND: .4, THR: .2, FLICK: 900, FLICK_MIN: .1, DRAG_MAX: .34, HINT_AFTER: 4,  // 띠: 내는 문턱(띠 높이의 몫) · 빠르게 쓸어내림(px/초) · 그때 최소 길이 · 끌 수 있는 끝
   DRUM: [.52, .3],                                      // 마지막 10초 북 간격(처음 → 끝)
   CAM_HOLD: .2, CAM_PULL: .18 };                        // 카메라판: 짚는 시간(초) · 내는 길이(화면 높이의 몫)
 const Q = new URLSearchParams(location.search), $ = s => document.querySelector(s), N = Q.get('n') === '2' ? 2 : 1, CAMIN = Q.get('input') === 'cam';
 document.body.classList.toggle('duo', N === 2); document.body.classList.toggle('cam', CAMIN);
 $('.pad-exit').innerHTML = ICON.back; $('.pad-snd').innerHTML = ICON.sound;
-guard(); const seats = createSeats('side'), sound = createSound(), bandPx = () => Math.round(innerHeight * .34);
+guard(); const seats = createSeats('side'), sound = createSound(), bandPx = () => Math.round(innerHeight * T.BAND);
 const stage = createStage({ canvas: $('#scene'), fit: () => [innerWidth, innerHeight - bandPx()], shadow: { left: -12, right: 12, top: 7, bottom: -6 }, fog: [40, 110] }), feel = createFeel({ stage, sound, shakeEl: $('#scene') });
 feel.setBase(+Q.get('speed') || 1); $('.pad-snd').onclick = () => { sound.toggle(); $('.pad-snd').classList.toggle('off', sound.muted); };
 const seed = seedOf(), rnd = seed != null ? rng(seed) : Math.random;
@@ -33,7 +33,7 @@ const G = { s: null, playing: false, pv: 0, taut: 0, slackT: 0, team: [[], []], 
 // ───────────────────────── 띠(2D)
 const band = $('#band'); const H = [[], []];   // H[편][손] = { box, eq, pulls: [{ el, rope, tag, v }] }
 for (let k = 0; k < 2; k++) { const half = document.createElement('div'); half.className = 'pad-half'; half.dataset.side = k; half.innerHTML = `<div class="pad-stars"><i class="pad-star"></i><i class="pad-star"></i></div>`;
-  for (let h = 0; h < N; h++) { const box = document.createElement('div'); box.className = 'pad-hand empty'; box.innerHTML = `<div class="pad-eq"><span data-pad="eq"></span></div><div class="pad-ropes">${[0, 1, 2].map(i => `<div class="pad-pull" data-i="${i}"><i class="pad-rope"></i><canvas class="pad-tag" data-pad="touch" data-zone="${k}" data-hand="${h}"></canvas></div>`).join('')}</div>`; half.appendChild(box);
+  for (let h = 0; h < N; h++) { const box = document.createElement('div'); box.className = 'pad-hand empty'; box.innerHTML = `<div class="pad-eq"><span data-pad="eq"></span></div><div class="pad-ropes">${[0, 1, 2].map(i => `<div class="pad-pull" data-i="${i}"><i class="pad-rope"></i><i class="pad-ghost">${handSvg('point')}</i><canvas class="pad-tag" data-pad="touch" data-zone="${k}" data-hand="${h}"></canvas></div>`).join('')}</div>`; half.appendChild(box);
     H[k].push({ box, eq: box.querySelector('.pad-eq span'), pulls: [...box.querySelectorAll('.pad-pull')].map(el => ({ el, rope: el.querySelector('.pad-rope'), tag: el.querySelector('.pad-tag'), v: null, side: k, hand: h })) }); }
   band.appendChild(half); }
 const halfEl = k => band.children[k], tagPx = () => H[0][0].pulls[0].tag.getBoundingClientRect().width || 100, thrPx = () => bandPx() * T.THR;
@@ -103,7 +103,7 @@ function onEvents(evs){ for (const e of evs) {
   if (e.type === 'next') showQ(e.side, e.hand, e.q, e.gold);
   else if (e.type === 'pull') { const U = H[e.side][e.hand]; U.pulls.forEach(P => { if (P.v === G.lastV[e.side]) anim(P.el, G.auto[e.side] ? 'yank' : 'back', 430); }); G.taut = 1; G.slackT = 0; const fs = flagScreen(), semis = Math.min(7, e.streak - 1) + (e.gold ? 5 : 0);
       feel.hit(fs.x, fs.y, { n: e.hard ? 20 : 14, semis, stop: feel.FEEL.HITSTOP_MS }).then(() => { teamPull(e.side, e.hard); if (e.hard) { const s2 = flagScreen(); feel.splash(s2.x, s2.y - innerHeight * .08, 10, .7); } }); if (e.gold) goldOff(); }
-  else if (e.type === 'miss') { const U = H[e.side][e.hand]; U.pulls.forEach(P => { if (P.v === G.lastV[e.side]) anim(P.el, 'fall', (R.LOCK * 1000) / feel.st.base); }); halfEl(e.side).classList.add('wet'); G.wetUntil[e.side] = e.until; feel.miss(); teamMiss(e.side); G.slackT = .8; G.taut = 0; }
+  else if (e.type === 'miss') { const U = H[e.side][e.hand]; U.pulls.forEach(P => { if (P.v === G.lastV[e.side]) P.el.classList.add('fall'); });   /* 틀린 꼬리표는 이 식이 끝날 때까지 떨어져 있다(같은 틀린 줄을 또 당기지 못한다) */ halfEl(e.side).classList.add('wet'); G.wetUntil[e.side] = e.until; feel.miss(); teamMiss(e.side); G.slackT = .8; G.taut = 0; }
   else if (e.type === 'wet') { H[e.side][e.hand].pulls.forEach(P => anim(P.el, 'nope', 300)); sound.play('slip'); }
   else if (e.type === 'bolt' || e.type === 'final') { G.gold = true; flagMat.color.set(T.FLAG_GOLD); flagMat.emissiveIntensity = .9; sound.play('bolt'); if (e.type === 'final') $('.pad-time').classList.add('last'); }
   else if (e.type === 'boltgone' || e.type === 'boltlost') goldOff(e.side)
@@ -115,22 +115,28 @@ async function finish(e){ G.playing = false; G.busy++; for (const d of G.drags.v
   await feel.slow(); if (e.how === 'water') { cheer(e.winner); await dunk(1 - e.winner); } else { G.taut = 1; teamPull(e.winner, true); await stage.tween(G, { slackT: 0 }, 300); cheer(e.winner); } G.busy--; }
 
 // ───────────────────────── 손(띠) — 꼬리표를 아래로(자기 몸 쪽으로) 끈다
-G.lastV = [null, null]; G.wetUntil = [0, 0]; G.auto = [false, false];
+G.lastV = [null, null]; G.wetUntil = [0, 0]; G.auto = [false, false]; G.knows = [false, false]; G.hintT = [0, 0];
 function findPull(elm){ const pe = elm && elm.closest ? elm.closest('.pad-pull') : null; if (!pe) return null; for (const side of H) for (const U of side) for (const P of U.pulls) if (P.el === pe) return P; return null; }
 const handBusy = (k, h) => { for (const d of G.drags.values()) if (d.P.side === k && d.P.hand === h) return true; return false; };
 seats.on({
   down(f){ const P = findPull(f.el); if (!P || !G.playing || P.side !== f.zone || G.auto[P.side]) return; if (handBusy(P.side, P.hand)) return;   // 한 손 묶음에서는 한 번에 줄 하나만
     if (G.s.t < G.s.side[P.side].lock) { pull(G.s, P.side, P.hand, P.v); onEvents(drain(G.s)); return; }   // 젖은 동안: 못 잡는다(장면으로 답한다)
-    if (H[P.side][P.hand].box.classList.contains('empty')) return; G.drags.set(f.id, { P, f, dy: 0 }); P.el.classList.add('drag'); feel.touch(P.tag, f); },
-  move(f){ const d = G.drags.get(f.id); if (!d) return; const max = bandPx() * T.DRAG_MAX, thr = thrPx(); d.dy = Math.max(0, Math.min(max, f.y - f.y0)); d.P.tag.style.transform = `translateY(${d.dy}px) scale(${feel.FEEL.TOUCH_SCALE})`; d.P.rope.style.height = `calc(3.4vmin + ${d.dy}px)`;
+    if (H[P.side][P.hand].box.classList.contains('empty') || P.el.classList.contains('fall')) return; G.drags.set(f.id, { P, f, dy: 0, thr: Math.max(18, Math.min(thrPx(), (innerHeight - f.y0 - 6) * .75)) });   /* 문턱은 잡은 곳에서 화면 끝까지 남은 길을 넘지 않는다 */ P.el.classList.add('drag'); feel.touch(P.tag, f); },
+  move(f){ const d = G.drags.get(f.id); if (!d) return; const max = bandPx() * T.DRAG_MAX, thr = d.thr; d.dy = Math.max(0, Math.min(max, f.y - f.y0)); d.P.tag.style.transform = `translateY(${d.dy}px) scale(${feel.FEEL.TOUCH_SCALE})`; d.P.rope.style.height = `calc(3.4vmin + ${d.dy}px)`;
     const k = Math.min(1, d.dy / thr); d.P.el.classList.toggle('taut', k > .5); d.P.el.classList.toggle('ready', k >= 1); sound.tension('z' + d.P.side + d.P.hand, k); },
-  up(f){ const d = G.drags.get(f.id); if (!d) return; const thr = thrPx(), go = d.dy >= thr || (f.vy > T.FLICK && d.dy >= bandPx() * T.FLICK_MIN); release(d, !go); if (go) submit(d.P); } });
-function release(d, back){ G.drags.delete(d.f.id); const P = d.P; P.el.classList.remove('drag', 'taut', 'ready'); feel.untouch(P.tag); P.tag.style.transform = ''; P.rope.style.height = ''; sound.tension('z' + P.side + P.hand, null); if (back && d.dy > 4) { anim(P.el, 'back', 300); sound.play('tick'); } }
+  up(f){ const d = G.drags.get(f.id); if (!d) return; const thr = d.thr, go = d.dy >= thr || (f.vy > T.FLICK && d.dy >= Math.min(thr, bandPx() * T.FLICK_MIN)); release(d, !go, !go && d.dy < thr * .5); if (go) { G.knows[d.P.side] = true; submit(d.P); } } });
+function hint(P){ if (!P || P.el.classList.contains('fall')) return; P.el.style.setProperty('--thr', thrPx() + 'px'); anim(P.el, 'hint', 1100); }   // 내는 법을 그림으로: 손 그림이 꼬리표를 잡아 내린다
+function release(d, back, tip){ G.drags.delete(d.f.id); const P = d.P; P.el.classList.remove('drag', 'taut', 'ready'); feel.untouch(P.tag); P.tag.style.transform = ''; P.rope.style.height = ''; sound.tension('z' + P.side + P.hand, null); if (tip) { hint(P); sound.play('tick'); } else if (back && d.dy > 4) { anim(P.el, 'back', 300); sound.play('tick'); } }
 function submit(P){ if (!G.playing) return; G.lastV[P.side] = P.v; pull(G.s, P.side, P.hand, P.v); onEvents(drain(G.s)); }
 
 // ───────────────────────── 판의 흐름
 const levelOf = k => (Q.get('hands') || '').split(',')[k] || null;
-const round = createRound({ seats, sound, feel, other: '/kple/pad/', busy: () => G.drags.size > 0,
+// 카메라판(?input=cam): 띠가 위로 가고, 손목으로 꼬리표를 짚어 내린다. 카메라를 못 열면 손가락 판 그대로 돈다
+let camIn = null;
+if (CAMIN) { document.body.classList.add('cam'); try { const m = await import('./cam.js'); camIn = await m.createTugCam({ H, G, T, feel, sound, submit: P => { G.knows[P.side] = true; submit(P); },
+    canGrab: P => G.playing && !G.auto[P.side] && !P.el.classList.contains('fall') && G.s.t >= G.s.side[P.side].lock && !H[P.side][P.hand].box.classList.contains('empty'),
+    wet: P => { if (G.playing && G.s.t < G.s.side[P.side].lock) { pull(G.s, P.side, P.hand, P.v); onEvents(drain(G.s)); } }, right: z => window.__padGame.right(z) }); } catch (e) { console.warn('카메라판을 못 엶: ' + (e && e.message)); document.body.classList.remove('cam'); } stage.resize(); }
+const round = createRound({ seats, sound, feel, seat: camIn ? camIn.seat : null, other: '/kple/pad/', busy: () => G.drags.size > 0,
   demo, sleep: ms => new Promise(r => setTimeout(r, ms / feel.st.base)),
   onPhase: ph => { if (ph === 'seat') { clearBand(); } if (ph === 'count') { resetScene(); clearBand(); } },
   begin(info){ G.info = info; const seeds = seed != null ? [rng(seed * 31 + round.S.rounds * 3 + 1), rng(seed * 31 + round.S.rounds * 3 + 2), rng(seed * 31 + round.S.rounds * 3 + 3)] : [Math.random, Math.random, Math.random];
@@ -143,9 +149,10 @@ async function demo(hand){   // 보여 주기 3초: 손 그림이 맞는 꼬리�
     P.tag.style.transition = ''; P.rope.style.transition = ''; P.el.classList.remove('drag'); P.tag.style.transform = ''; P.rope.style.height = ''; anim(P.el, 'back', 300); hand.hide(); G.taut = 1; sound.play('pull', { semis: k * 2 }); teamPull(k, false); stage.tween(G, { pv: (k === 0 ? -1 : 1) * .12 }, 300).then(() => stage.tween(G, { pv: 0 }, 350)); await sl(620); }
   await sl(200); }
 
-stage.frame((dt, t) => { round.tick(dt);
+stage.frame((dt, t) => { round.tick(dt); if (camIn) camIn.tick(dt / (feel.st.base || 1));
   if (G.playing && G.s) { let acc = dt; while (acc > 1e-6 && G.playing) { const h = Math.min(.1, acc); acc -= h; step(G.s, h); if (G.hands[0] || G.hands[1]) { const qs = [0, 1].map(k => G.s.side[k].hands.map(x => x.q)); autoPlay(G.s, G.hands); for (const e of G.s.ev) if (e.type === 'pull' || e.type === 'miss') { const q = qs[e.side][e.hand]; G.lastV[e.side] = e.type === 'pull' ? q.ans : q.opts.find(v => v !== q.ans); } } onEvents(drain(G.s)); }
-    if (G.s) { $('.pad-time i').style.transform = `scaleX(${G.s.final ? 1 : Math.max(0, 1 - G.s.t / R.ROUND)})`; for (let k = 0; k < 2; k++) if (G.wetUntil[k] && G.s.t >= G.wetUntil[k]) { G.wetUntil[k] = 0; halfEl(k).classList.remove('wet'); H[k].forEach(U => U.pulls.forEach(P => { if (P.el.classList.contains('fall')) { P.el.classList.remove('fall'); anim(P.el, 'pop', 300); } })); }
+    if (G.s) { $('.pad-time i').style.transform = `scaleX(${G.s.final ? 1 : Math.max(0, 1 - G.s.t / R.ROUND)})`; for (let k = 0; k < 2; k++) if (G.wetUntil[k] && G.s.t >= G.wetUntil[k]) { G.wetUntil[k] = 0; halfEl(k).classList.remove('wet'); }
+      for (let k = 0; k < 2; k++) { if (G.auto[k] || G.knows[k] || document.body.classList.contains('cam')) continue; G.hintT[k] += dt / feel.st.base; if (G.hintT[k] >= T.HINT_AFTER && !handBusy(k, 0) && G.s.t >= G.s.side[k].lock) { G.hintT[k] = 0; hint(H[k][0].pulls.find(P => !P.el.classList.contains('fall') && P.el.dataset.i === '1') || H[k][0].pulls.find(P => !P.el.classList.contains('fall'))); } }
       if (G.last && G.playing) { G.drumT -= dt; if (G.drumT <= 0) { const left = Math.max(0, R.ROUND - G.s.t) / R.LAST; G.drumT = T.DRUM[1] + (T.DRUM[0] - T.DRUM[1]) * left; sound.play('drum'); } stage.sea.scale.y += (3.2 - stage.sea.scale.y) * Math.min(1, dt * 2); } } }
   if (G.s && (round.S.phase === 'play' || round.S.phase === 'end')) G.pv += (G.s.p - G.pv) * Math.min(1, dt * T.FOLLOW);
   G.taut = Math.max(0, G.taut - dt * .9); G.slackT = Math.max(0, G.slackT - dt * 1.4); people(dt, t); drawRope(t); });
@@ -155,5 +162,5 @@ window.__padGame = { name: '셈 줄다리기', zones: 2, G, R, T, H,
   snapshot: z => { const s = G.s; return s ? `${s.side[z].pulls}|${s.side[z].misses}|${[...G.drags.values()].filter(d => d.P.side === z).length}` : '-'; },
   right: z => { const s = G.s; if (!s || !G.playing || s.t < s.side[z].lock) return null; const q = s.side[z].hands[0].q; if (!q || s.side[z].hands[0].next != null) return null; const P = H[z][0].pulls.find(P => P.v === q.ans); return P ? P.tag : null; },
   wrong: z => { const s = G.s; if (!s || !G.playing) return null; const q = s.side[z].hands[0].q; if (!q) return null; const P = H[z][0].pulls.find(P => P.v !== q.ans); return P ? P.tag : null; },
-  fitEq, pullBy: () => thrPx(), time: () => G.s ? G.s.t : 0, playing: () => G.playing, calm: () => {}, fast: k => feel.setBase(k), camPulls: () => G.camPulls };
+  fitEq, pullBy: () => thrPx(), time: () => G.s ? G.s.t : 0, playing: () => G.playing, calm: () => {}, fast: k => feel.setBase(k), camPulls: () => G.camPulls, camPlan: () => camIn ? camIn.plan() : null, camCross: () => camIn ? camIn.cross() : null, camHeld: () => camIn ? camIn.held() : [] };
 resetScene(); round.start(); const ld = $('#pad-loading'); ld.style.opacity = 0; ld.style.pointerEvents = 'none'; setTimeout(() => ld.remove(), 450);

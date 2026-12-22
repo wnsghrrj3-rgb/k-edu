@@ -64,14 +64,15 @@ body.cam .pad-seat{bottom:auto;top:0}
 .pad-seat .who{font-weight:900;font-size:4.6vmin;line-height:1.25;color:var(--ink);text-align:center;word-break:keep-all}
 .pad-terms{position:absolute;top:13.2vmin;width:50%;display:grid;grid-template-columns:repeat(2,auto);justify-content:center;gap:1.4vmin}
 .pad-terms .pad-btn{font-size:3.6vmin;min-height:9vmin;padding:1.2vmin 2.8vmin}
-body.cam .pad-terms{top:auto;bottom:6vmin}
+body.cam .pad-terms{top:8vmin;bottom:auto}
+body.cam .pad-time{top:calc(var(--band) + 2.4vmin)}   /* 카메라판: 띠가 위에 있으니 시간 띠는 그 아래로 */
 .pad-terms[data-side="0"]{left:0}.pad-terms[data-side="1"]{right:0}
 .pad-btn{font-family:inherit;font-weight:900;font-size:4.4vmin;line-height:1.2;color:var(--ink);padding:2.2vmin 3.4vmin;min-height:10vmin;border-radius:3vmin;border:.6vmin solid var(--wood3);background:linear-gradient(180deg,#fff4d6,#f1d59b);box-shadow:0 .8vmin 0 rgba(60,30,5,.35);cursor:pointer;word-break:keep-all;touch-action:manipulation}
 .pad-btn:active{transform:translateY(.5vmin);box-shadow:0 .3vmin 0 rgba(60,30,5,.35)}
 .pad-btn.on{background:linear-gradient(180deg,#fff0a0,var(--gold));border-color:#b07400}
 .pad-btn.go{background:linear-gradient(180deg,#c9f2b0,#7ed36a);border-color:#2e7a2a}
 .pad-btn.big{font-size:5.4vmin;padding:2.6vmin 5vmin;min-height:16vmin;min-width:26vmin}
-.pad-solo{position:absolute;left:50%;top:22vmin;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2vmin;background:rgba(255,244,214,.96);border:.7vmin solid var(--wood3);border-radius:4vmin;padding:3vmin 4vmin;box-shadow:0 1vmin 0 rgba(60,30,5,.3)}
+.pad-solo{position:absolute;left:50%;top:35vmin;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2vmin;background:rgba(255,244,214,.96);border:.7vmin solid var(--wood3);border-radius:4vmin;padding:3vmin 4vmin;box-shadow:0 1vmin 0 rgba(60,30,5,.3)}
 .pad-solo b{font-size:5vmin;font-weight:900}.pad-solo div{display:flex;gap:2.4vmin}
 .pad-count{position:absolute;left:50%;top:calc((100vh - var(--band)) / 2);transform:translate(-50%,-50%);font-weight:900;font-size:34vmin;line-height:1;color:#fff;-webkit-text-stroke:1.4vmin var(--ink);paint-order:stroke fill;text-shadow:0 1.6vmin 0 rgba(0,0,0,.25);pointer-events:none;animation:padpop .7s ease-out}
 body.cam .pad-count{top:calc(var(--band) + (100vh - var(--band)) / 2)}

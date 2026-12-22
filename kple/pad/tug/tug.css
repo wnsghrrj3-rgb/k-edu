@@ -1,5 +1,5 @@
 /* 셈 줄다리기 띠의 움직임(공통 한 벌은 core/band.css). */
-html:root{--left:#dc4433;--right:#f29a1f}   /* 편 빛깔 = 사람들 머리쓰개 빛깔(빨간 두건 · 주황 모자) */
+html:root{--left:#dc4433;--right:#f29a1f;--band:40vh}   /* 편 빛깔 = 사람들 머리쓰개 빛깔(빨간 두건 · 주황 모자) */
 .pad-tag{transition:transform .2s cubic-bezier(.3,1.7,.5,1)}
 .pad-pull.drag .pad-tag,.pad-pull.drag .pad-rope{transition:none}
 .pad-rope{transition:height .2s cubic-bezier(.3,1.7,.5,1)}
@@ -15,4 +15,11 @@ html:root{--left:#dc4433;--right:#f29a1f}   /* 편 빛깔 = 사람들 머리쓰�
 /* 카메라판: 손목 점(화면 위 표시) · 줄이 위에서 아래로 */
 .pad-wrist{position:fixed;z-index:24;width:7vmin;height:7vmin;margin:-3.5vmin 0 0 -3.5vmin;border-radius:50%;border:.8vmin solid #fff;box-shadow:0 .5vmin 1vmin rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:opacity .2s}.pad-wrist.on{opacity:.92}.pad-wrist.grab{transform:scale(1.25);border-color:#fff3a0}
 body.cam .pad-eq{top:auto;bottom:1vmin}body.cam .pad-ropes{top:0;bottom:calc(var(--eq) + 2.2vmin)}body.cam .pad-stars{top:auto;bottom:1.8vmin}
-body.cam .pad-half{box-shadow:none}body.cam .pad-half[data-side="0"]{box-shadow:inset 0 -1.2vmin 0 rgba(232,100,79,.85)}body.cam .pad-half[data-side="1"]{box-shadow:inset 0 -1.2vmin 0 rgba(63,143,224,.85)}
+body.cam .pad-half{box-shadow:none}body.cam .pad-half[data-side="0"]{box-shadow:inset 0 -1.8vmin 0 var(--left)}body.cam .pad-half[data-side="1"]{box-shadow:inset 0 -1.8vmin 0 var(--right)}
+/* 내는 법 그림: 손 그림이 꼬리표를 잡아 아래로 내린다(톡 누르기만 했을 때 · 처음에 가만히 있을 때) */
+.pad-ghost{position:absolute;left:50%;top:calc(1.2vmin + var(--tag) * .42);width:calc(var(--tag) * .62);height:calc(var(--tag) * .62);margin-left:calc(var(--tag) * -.12);z-index:3;opacity:0;pointer-events:none;filter:drop-shadow(0 .4vmin .6vmin rgba(60,30,5,.45))}.pad-ghost svg{width:100%;height:100%;display:block}
+.pad-pull.hint .pad-ghost{animation:ghostpull 1.1s ease-in-out}@keyframes ghostpull{0%{opacity:0;transform:translateY(-2vmin)}18%{opacity:1;transform:none}62%{opacity:1;transform:translateY(var(--thr,8vmin))}100%{opacity:0;transform:translateY(var(--thr,8vmin))}}
+.pad-pull.hint .pad-tag{animation:taghint 1.1s ease-in-out}@keyframes taghint{0%,18%{transform:none}62%{transform:translateY(var(--thr,8vmin))}100%{transform:none}}
+.pad-pull.hint .pad-rope{animation:ropehint 1.1s ease-in-out}@keyframes ropehint{0%,18%{height:3.4vmin}62%{height:calc(3.4vmin + var(--thr,8vmin))}100%{height:3.4vmin}}
+.pad-pull.aim .pad-tag{filter:drop-shadow(0 0 2.2vmin #fff7c2) drop-shadow(0 .8vmin 0 rgba(60,30,5,.35));transform:scale(1.06)}
+body.cam #pad-cam:not(.big){bottom:auto;top:calc(var(--band) + 8.5vmin);width:22vmin}   /* 작은 거울 창은 하늘에(가운데 아래의 깃발을 가리지 않게) */
