@@ -18,7 +18,7 @@ async function chrome(K, sizes, o) {
     let r; try { await p.goto(sv.base + L.urlOf(K, o.extra), { waitUntil: 'load' }); await p.waitForFunction('window.KT2L&&KT2L.walk', null, { timeout: 15000 }); await p.evaluate('document.fonts.ready.then(()=>1)'); await p.addStyleTag({ content: STILL }); await p.addScriptTag({ content: js }); on = true;
       r = await p.evaluate(x => window.__drive(x), { clip: o.clip !== false, walk: !!o.walk, paths: !!o.paths, slow: o.slow || 0 }); } catch (e) { r = { n: 0, bad: [['시험이 멈춤', String(e.message).slice(0, 200)]], clip: {}, ks: [0] }; }
     r.errs = errs; r.net = net.filter(u => !/jsdelivr.*(font|pretendard|SUIT)/i.test(u)); if (o.after) await o.after(p, w, h, r); await cx.close(); return r; });
-  out.forEach((r, i) => { tot += report(sizes[i].join('x'), r); if (r.net.length && o.net) { console.log('   ✗ 쓰는 동안 바깥 호출 ' + r.net.slice(0, 3)); tot += r.net.length; } }); await b.close(); sv.close(); return { tot, out };
+  out.forEach((r, i) => { { const n = Object.keys(r.clip).length + r.bad.length + r.errs.length; tot += o.quiet && !n ? 0 : report((o.quiet ? K.key + ' ' : '') + sizes[i].join('x'), r); } if (r.net.length && o.net) { console.log('   ✗ 쓰는 동안 바깥 호출 ' + r.net.slice(0, 3)); tot += r.net.length; } }); await b.close(); sv.close(); return { tot, out };
 }
 module.exports = { chrome, sizesOf, STILL, report };
 if (require.main === module) (async () => {

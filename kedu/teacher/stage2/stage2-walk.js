@@ -116,11 +116,13 @@
   };
   // 수업 화면의 모양을 남는 자리의 모양에 맞춘다: 세로로 긴 자리면 좁고 긴 화면(내용이 세로로 쌓인다), 가로로 긴 자리면 넓은 화면.
   // 바닥 맞춤(fitBody) 뒤에도 본문이 넘치면 넘친 만큼 수업 화면 크기를 키운다 → 잘리지 않고 통째로 줄어들어 들어간다.
+  // 바닥 맞춤은 무겁다(여러 배치를 다 대 본다) — 걸음 층이 켜져 있으면 화면이 정말 바뀐 때(새로 그림 · 크기 바뀜 · 넘침)에만 한 번 돌린다.
+  const fitBody0 = LP.fitBody; LP.fitBody = function () { if (!this.walk || !this.box) return fitBody0.call(this); this._wkDirty = true; };
   const over = (paper) => { const b = paper.querySelector('.kt2-body'); return b ? [b.scrollWidth - b.clientWidth, b.scrollHeight - b.clientHeight] : [0, 0]; };
   LP.wkSize = function (c, paper, Wc, Hc) {
     const set = (w, h) => { c.style.width = w + 'px'; c.style.height = h + 'px'; }; let w = Wc, h = Hc;
-    set(w, h); try { this.fitBody(); } catch (e) { }
-    for (let i = 0; i < 6; i++) { const o = over(paper); if (o[0] <= 2 && o[1] <= 2) break; if (o[0] > 2) w += Math.ceil(o[0] * 1.15) + 8; if (o[1] > 2) h += Math.ceil(o[1] * 1.15) + 8; set(w, h); if (i < 3) { try { this.fitBody(); } catch (e) { } } } // 세 번 넘게 키우면 바닥 맞춤이 그림을 다시 키우지 못하게 크기만 늘린다
+    set(w, h); try { fitBody0.call(this); } catch (e) { }
+    for (let i = 0; i < 6; i++) { const o = over(paper); if (o[0] <= 2 && o[1] <= 2) break; if (o[0] > 2) w += Math.ceil(o[0] * 1.15) + 8; if (o[1] > 2) h += Math.ceil(o[1] * 1.15) + 8; set(w, h); if (i < 3) { try { fitBody0.call(this); } catch (e) { } } } // 세 번 넘게 키우면 바닥 맞춤이 그림을 다시 키우지 못하게 크기만 늘린다
     this._wkWH = [w, h];
   };
   const inset = () => { const cs = global.getComputedStyle(doc.body), g = (n) => parseFloat(cs.getPropertyValue(n)) || 0; return { t: g('padding-top'), r: g('padding-right'), b: g('padding-bottom'), l: g('padding-left') }; }; // body.walk-on 의 안쪽 여백 = 기기의 안전 영역
@@ -137,7 +139,8 @@
     const main = el.querySelector('.wk-main'), shrink = (max) => { let f = 1; es.setProperty('--wk-fs', 1); const big = () => main.scrollHeight > main.clientHeight + 1 || main.scrollWidth > main.clientWidth + 1 || el.offsetHeight > max; while (f > 0.56 && big()) { f -= 0.06; es.setProperty('--wk-fs', f.toFixed(2)); } };
     place(false); shrink(side ? 1e9 : Math.max(150, vh * 0.44));
     const bh = el.offsetHeight, R = side ? { x: L0, y: TOP, w: R0 - sw - G - L0, h: B0 - TOP - G } : { x: L0, y: TOP, w: R0 - L0, h: Math.max(80, B0 - TOP - bh - 2 * G) };
-    const a = R.w / R.h, Wc = a >= 1.45 ? 1600 : a >= 0.95 ? 1200 : 800, Hc = Math.max(520, Math.min(1800, Math.round(Wc / a / 20) * 20));
+    const a = R.w / R.h, Wc = a >= 1.45 ? 1600 : a >= 0.95 ? 1200 : 800; let Hc = Math.max(520, Math.min(1800, Math.round(Wc / a / 20) * 20));
+    { const F = this._wkF; if (F && F.key === this._wkKey && F.W === Wc && Math.abs(F.H - Hc) / Hc < 0.18) Hc = F.H; } // 말풍선 높이가 조금 달라졌다고 수업 화면의 모양까지 바꾸지 않는다(그림이 출렁이지 않게)
     doc.body.classList.toggle('walk-narrow', Wc === 800); doc.body.classList.toggle('walk-mid', Wc === 1200);
     { const o = over(paper), F = this._wkF; if (!F || F.W !== Wc || F.H !== Hc || this._wkDirty || o[0] > 2 || o[1] > 2) { this._wkDirty = false; this.wkSize(c, paper, Wc, Hc); } }
     c.style.visibility = ''; // 가려 둔 채로 재면 아무것도 안 보이는 것으로 나온다
@@ -152,7 +155,7 @@
     if (jump) { void c.offsetWidth; c.style.transition = ''; }
     { const kb = doc.getElementById('kedu-back'); if (kb && kb.classList.contains('kb-fixed') && (kb.style.top || kb.style.left || kb.style.right)) { kb.style.top = ''; kb.style.left = ''; kb.style.right = ''; } } // 맨 위 띠는 늘 비워 두므로 「나가기」는 제자리(왼쪽 위)에 둔다
     this.wkTop(side ? sw + 2 * G : 0);
-    this._wkF = { k: k, side: side, solo: !B, x0: tx + k * b.x0, y0: ty + k * b.y0, x1: tx + k * b.x1, y1: ty + k * b.y1, R: R, W: Wc, H: Hc };
+    this._wkF = { k: k, side: side, solo: !B, x0: tx + k * b.x0, y0: ty + k * b.y0, x1: tx + k * b.x1, y1: ty + k * b.y1, R: R, W: Wc, H: Hc, key: this._wkKey };
     this._wkSig = this.wkSig(B, el);
   };
   // 맨 위 제목: 넘치면 11px 까지 줄이고, 그래도 넘치면 두 줄로
@@ -164,7 +167,7 @@
   LP.wkSig = function (B, el) { return [B ? [B.x0, B.y0, B.x1, B.y1].map(v => Math.round(v / 3)).join() : '-', el.offsetHeight, global.innerWidth, global.innerHeight].join('|'); };
   LP.wkTick = function (force) {
     const paper = doc.getElementById('kt2-paper'); if (!this.walk || !paper || !this.box) return; if (global.KT2_LEARN_ACT && global.KT2_LEARN_ACT.isOpen && global.KT2_LEARN_ACT.isOpen()) return;
-    const o = over(paper), same = this.wkSig(this.wkBox(paper), this.box.el) === this._wkSig && o[0] <= 2 && o[1] <= 2;
+    const o = over(paper), same = !this._wkDirty && this.wkSig(this.wkBox(paper), this.box.el) === this._wkSig && o[0] <= 2 && o[1] <= 2;
     if (same) this._wkSpin = 0; else if (force || (this._wkSpin = (this._wkSpin || 0) + 1) < 8) return this.wkFrame(); // 어떤 까닭으로 재는 값이 계속 흔들려도 화면이 끝없이 떨리지 않게 여덟 번에서 멈춘다
     if (force) this.wkFrame();
   };
@@ -249,7 +252,7 @@
       paper.querySelectorAll('.kt2-body .fig-panel').forEach(pn => { const rows = pn.querySelectorAll('.eqt-row'); if (!rows.length) return; pn.classList.add('wk-tg'); pn.classList.toggle('wk-hidep', [].every.call(rows, r => r.classList.contains('wk-hide'))); }); // 줄이 다 가려진 빈 판은 같이 숨긴다
       const cur = sl.beats[S.bi]; if (cur && cur.point) { const el = target(paper, cur.point.at); if (el) el.classList.add('wk-pt'); }
     }
-    paper.classList.toggle('wk-prob', !!this.wkProb(s)); this._wkDirty = true;
+    paper.classList.toggle('wk-prob', !!this.wkProb(s));
     const pk = this.wkProb(s); if (pk) { const p = w.problems[pk]; if (p.srcIssue) { const bq = paper.querySelector(pk.indexOf('|') > 0 ? '.lv2-q,.big-q' : '.big-q'); if (bq) bq.textContent = p.q; }
       const st = this.ls(pk), lw = paper.querySelector('.lw'); if (lw) { lw.classList.toggle('wk-wait', !!this._wkLock && !st.done && !st.gaveUp && !st.shown); const m = lw.querySelector('.lw-msg'); if (m) m.parentNode.style.display = 'none'; } }
     if (pk) this.wkSubPoint(); if (this._wkHi) this.wkLight(this._wkHi);
