@@ -51,6 +51,7 @@ export function dots(n, done) { dotsEl.innerHTML = ''; for (let i = 0; i < n; i+
 let lastG = '', gAt = 0;
 export function guide(h) {
   if (h && h !== lastG && V.busy() && !V.byTap() && Date.now() - gAt > 60) V.log.cut.push(['글', lastG, h]); gAt = Date.now(); lastG = h || '';
+  if (h && !stage.dataset.turn) turn('jo', 'bright');      // 누가 하는 말인지 늘 보인다
   guideEl.innerHTML = h ? '<i class="turn"></i><span class="gt">' + h + '</span><i class="spk"></i>' : '';
   guideEl.classList.remove('bump'); void guideEl.offsetWidth; if (h) guideEl.classList.add('bump');
 }
