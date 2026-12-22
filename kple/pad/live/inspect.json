@@ -1,0 +1,12 @@
+{
+  "_": "반 전체 한 판 — 걸어 보는 차례. 이 폴더의 화면 둘(index.html = 태블릿 들어오는 곳 · board.html = 칠판)에 같은 차례가 돈다. 그래서 걸음마다 「이 화면이 어느 쪽인가」를 보고 갈린다. 로그인 · 방 없이 갈 수 있는 데까지: 태블릿은 방코드 칸까지(방이 없으니 그 뒤는 못 간다), 칠판은 문지기 앞(로그인 없음)이거나 놀이 고르기까지.",
+  "steps": [
+    { "wait": 2500 },
+    { "eval": "(() => { const lobby = !!document.querySelector('#code'); const board = !!document.querySelector('#doors'); if (!lobby && !board) throw new Error('들어오는 곳도 칠판도 아님'); return lobby ? '태블릿 들어오는 곳' : '칠판'; })()" },
+    { "eval": "(() => { const i = document.querySelector('#code'); if (!i) return '칠판 — 건너뜀'; i.value = 'ZZZZ'; i.dispatchEvent(new Event('input', { bubbles: true })); return '방코드 칸에 네 글자'; })()" },
+    { "eval": "(() => { const gate = document.getElementById('ktg-ov') || document.getElementById('kedu-lock'); if (gate) return '문지기 앞(로그인 없음) — 여기까지'; const d = document.querySelector('.b-door[data-game=\"numslot\"]'); if (d) { d.click(); return '칠판: 셈 자리 넣기 문'; } return '태블릿 — 건너뜀'; })()" },
+    { "eval": "(() => { const b = document.querySelector('#len [data-v=\"90\"]'); if (b && !(document.getElementById('ktg-ov') || document.getElementById('kedu-lock'))) { b.click(); return '칠판: 90초'; } return '건너뜀'; })()" },
+    { "wait": 600 },
+    { "shot": "끝" }
+  ]
+}

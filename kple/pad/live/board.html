@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>반 전체 한 판 · 전자칠판</title>
+<script type="importmap">{ "imports": { "three": "/labs/vendor/three185/three.module.min.js", "three/addons/": "/labs/vendor/three185/addons/" } }</script>
+<link rel="stylesheet" href="./live.css?v=1">
+<link rel="stylesheet" href="./board.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/kedu_gate.js"></script>
+<script src="/kedu_teacher_gate.js"></script>
+</head>
+<body data-screen="pick">
+<div id="exit"></div>
+<script src="/kedu_back.js" data-mount="#exit"></script><!-- 공용 돌아가기 단추(왼쪽 위 한 자리) — kple/host.html 과 같은 문지기 차례 -->
+<canvas id="scene"></canvas>
+<div id="lanes" aria-hidden="true" hidden></div>
+<header id="top" hidden>
+  <div class="b-time" id="time"><i></i></div>
+  <div class="b-total"><span>우리 반 합계</span><b id="total">0</b></div>
+</header>
+<button class="b-stop" id="stop" hidden>그만</button>
+
+<section class="b-panel" id="pick">
+  <h1>반 전체 한 판</h1>
+  <p class="b-lead">놀이를 골라요</p>
+  <div class="b-doors" id="doors"></div>
+  <div class="b-opts">
+    <div class="b-opt"><span>한 판 길이</span><div class="b-seg" id="len"><button data-v="60" class="on">60초</button><button data-v="90">90초</button></div></div>
+    <div class="b-opt"><span>모둠 수</span><div class="b-step"><button id="nDown" aria-label="모둠 줄이기">−</button><b id="nNow">7</b><button id="nUp" aria-label="모둠 늘리기">+</button></div></div>
+    <button class="b-go" id="open">방 열기</button>
+  </div>
+  <p class="b-msg" id="pickMsg"></p>
+</section>
+
+<section class="b-panel" id="wait" hidden>
+  <div class="b-join">
+    <div class="b-qr" id="qr"></div>
+    <div class="b-code"><span>방코드</span><b id="code"></b><em id="addr"></em></div>
+  </div>
+  <div class="b-side">
+    <h2 id="waitGame"></h2>
+    <div class="b-groups" id="groups"></div>
+    <div class="b-row"><b class="b-here" id="here">아직 아무도 없어요</b><button class="b-ghost" id="other">놀이 바꾸기</button><button class="b-go" id="start">시작</button></div>
+  </div>
+</section>
+
+<div class="b-count" id="count" hidden></div>
+
+<section class="b-panel" id="end" hidden>
+  <div class="b-order"><h2>들어온 차례</h2><div id="order"></div><div class="b-rest" id="rest"></div></div>
+  <div class="b-side">
+    <div class="b-sum"><span>우리 반 합계</span><b id="sum">0</b></div>
+    <div class="b-five" id="five"><h2>오늘의 다섯</h2><ol id="fiveList"></ol></div>
+    <div class="b-row"><button class="b-ghost" id="fiveOff">오늘의 다섯 끄기</button><button class="b-ghost" id="other2">다른 놀이</button><button class="b-go" id="again">한 판 더</button></div>
+  </div>
+</section>
+
+<script src="/kple/pad/vendor/qrcode.js"></script>
+<script src="/kple/kple-core.js"></script>
+<script src="./targets.js?v=1"></script>
+<script src="./pad-live.js?v=1"></script>
+<script type="module" src="./board.js?v=1"></script>
+</body>
+</html>

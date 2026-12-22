@@ -1,0 +1,24 @@
+/* 반 전체 한 판 — 들어오기 화면(태블릿)과 칠판이 같이 쓰는 나무 판 한 벌. 모둠 놀이판 띠(core/band.css)와 같은 빛깔이다.
+ * 크기 규칙(설계 6장 5번): 만질 것은 화면 짧은 변의 16% 이상 · 사이는 4% 이상. 칠판 글씨는 교실 뒤에서 읽히게(vh 로 잡는다). */
+:root{--wood1:#e2b77c;--wood2:#c08a4a;--wood3:#8a5a2b;--ink:#3a2108;--paper:#fff7e2;--sea1:#5fb8ea;--sea2:#2b9fd2;--font:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--font);color:var(--ink);background:linear-gradient(180deg,#bfe6f5,#5fb8ea 55%,#2b9fd2);overflow:hidden;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button{font-family:inherit;color:inherit}
+.wood{border:1vmin solid var(--wood3);border-radius:5vmin;background:repeating-linear-gradient(90deg,rgba(90,50,15,.09) 0 .35vmin,transparent .35vmin 7vmin),linear-gradient(180deg,#f0cf94,#cf9a55);box-shadow:0 1.4vmin 0 rgba(40,20,5,.4)}
+.round{position:fixed;left:calc(2vmin + env(safe-area-inset-left,0px));top:calc(2vmin + env(safe-area-inset-top,0px));z-index:30;width:11vmin;height:11vmin;min-width:48px;min-height:48px;border-radius:50%;border:.7vmin solid var(--wood3);background:radial-gradient(circle at 35% 30%,#f3d6a4,var(--wood2));display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 .8vmin 0 rgba(40,20,5,.4);text-decoration:none}
+.round svg{width:58%;height:58%}.round:active{transform:translateY(.4vmin)}
+
+/* ── 태블릿: 들어오기 */
+.lobby{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4.5vmin;padding:4vmin 4vmin 5vmin}
+.lobby h1{font-size:7.2vmin;font-weight:900;line-height:1.2;text-align:center;color:#fff;text-shadow:0 .7vmin 0 rgba(15,70,110,.6);word-break:keep-all}
+.lobby .sub{font-size:4.2vmin;font-weight:800;color:#fff;text-shadow:0 .4vmin 0 rgba(15,70,110,.55);text-align:center}
+.picks{display:grid;gap:4.5vmin;justify-content:center}
+.pick{width:18.5vmin;height:18.5vmin;border-radius:50%;border:1vmin solid #fff;background:var(--c,var(--wood2));color:#fff;font-size:11vmin;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 1.2vmin 0 rgba(20,40,60,.4);text-shadow:0 .5vmin 0 rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;touch-action:manipulation}
+.pick.num{border-radius:4.5vmin;background:linear-gradient(180deg,#f0cf94,#cf9a55);border-color:var(--c,var(--wood3));color:var(--ink);text-shadow:0 .4vmin 0 rgba(255,244,214,.7)}
+.pick:active{transform:translateY(.7vmin);box-shadow:0 .5vmin 0 rgba(20,40,60,.4)}
+.code{display:flex;gap:3vmin;align-items:center;justify-content:center;flex-wrap:wrap}
+.code input{width:52vmin;height:18.5vmin;border-radius:4.5vmin;border:1vmin solid var(--wood3);background:var(--paper);font:900 12vmin/1 var(--font);letter-spacing:.18em;text-align:center;text-transform:uppercase;color:var(--ink);outline:0}
+.go{height:18.5vmin;min-width:34vmin;padding:0 6vmin;border-radius:99px;border:1vmin solid #fff;background:var(--ink);color:var(--paper);font-size:6.4vmin;font-weight:900;cursor:pointer;box-shadow:0 1.2vmin 0 rgba(20,40,60,.4);touch-action:manipulation}
+.go:active{transform:translateY(.7vmin)}.go:disabled{opacity:.45}
+.mine{display:inline-flex;align-items:center;gap:1.8vmin;font-size:6vmin;font-weight:900;background:var(--paper);border:.8vmin solid var(--c,var(--wood3));border-radius:99px;padding:1.4vmin 4.4vmin}.mine i{width:6vmin;height:6vmin;border-radius:50%;background:var(--c,var(--wood3))}
