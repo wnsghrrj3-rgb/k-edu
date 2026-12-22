@@ -7,6 +7,9 @@ argument-hint: "[대상: 학습지 세트 접두 · 화면 폴더나 /경로/ ·
 받은 것: $ARGUMENTS
 규칙은 `audit/panel/역할.md` — 먼저 읽는다. 하위 에이전트는 서로를 부르지 못하니, 부르는 일은 전부 네가 한다.
 
+**자리 잡기** — 아래 경로와 명령은 모두 k-edu 폴더 기준이다. 작업 폴더가 그 위(`지도서`)라면 명령 앞에 `cd k-edu &&` 를 붙인다. `handoff` 는 k-edu 와 나란히 있는 저장소다(k-edu 에서 보면 `../handoff`).
+클로드 코드를 k-edu 밖에서 열어 `kedu-inspector`·`kedu-child`·`kedu-panel` 이 하위 에이전트 목록에 없으면, 일반(general-purpose) 하위 에이전트를 부르면서 「먼저 `k-edu/.claude/agents/<이름>.md` 를 읽고 그 글대로 한다」를 맨 앞에 붙여 맡긴다. 걸음은 똑같다.
+
 ## 0. 무엇을 볼지 정하기
 
 - 대상을 받았으면 그것. `g3_1_math_u2` 같은 접두면 학습지, 폴더·경로(`kmotion`·`/kworld/1920/`)면 화면.
