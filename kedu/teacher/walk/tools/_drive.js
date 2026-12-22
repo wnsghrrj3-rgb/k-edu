@@ -31,7 +31,7 @@
     }
     if (L.kind === 'pick') return hit('.lopt[data-i="' + v + '"]');
     st.wrong = []; st.sel = []; st.mp = {}; st.pl = {}; st.seq = []; st.pick = null; KT2L.paint(0, true);
-    if (L.kind === 'multi') v.forEach(i => hit('.lopt[data-i="' + i + '"]'));
+    if (L.kind === 'multi') [...$$('#kt2-paper .lw .lopt')].map(e => [+e.dataset.i, e.classList.contains('on')]).forEach(([i, on]) => { if (on !== v.includes(i)) hit('.lopt[data-i="' + i + '"]'); });
     if (L.kind === 'match') v.forEach((j, i) => { hit('[data-lact="ml"][data-i="' + i + '"]'); hit('[data-lact="mr"][data-i="' + j + '"]'); });
     if (L.kind === 'sort') v.forEach((b, i) => { hit('[data-lact="si"][data-i="' + i + '"]'); hit('[data-lact="sb"][data-b="' + b + '"]'); });
     if (L.kind === 'order') v.forEach(i => hit('[data-lact="oi"][data-i="' + i + '"]'));
@@ -61,7 +61,7 @@
         if (o.walk && b.point) { const n = $$('#kt2-paper .wk-pt').length; if (n < 1) bad(w, '가리킨 곳이 없음', b.point); }
         if (o.walk && b.hi) { L.wkFinishLine(L.box.cur); const n = $$('#kt2-paper .wk-w').length; if (n !== b.hi.words.length) bad(w, '밝힌 낱말 수가 다름(화면 글에서 못 찾음)', b.hi.words.join(' / ') + ' → ' + n); }
         if (b.ask) {
-          const a = b.ask; if (o.walk && !same(chs(), a.choices.map(String))) bad(w, '보기 다름', chs());
+          const a = b.ask; if (o.walk && L.cur().block === 'summary') { const T = $$('#kt2-paper .kt2-body > .points > *').map(e => { if (e.closest('.wk-hide')) return ''; const c = e.cloneNode(true); c.querySelectorAll('.wk-mask').forEach(m => m.textContent = '?'); return c.textContent; }).join('\n').replace(/\s+/g, ''), A1 = String(a.answer).replace(/\s+/g, ''); if (A1.length > 1 && T.includes(A1)) bad(w, '정리 장에 되묻기 답이 보임', a.answer); } if (o.walk && !same(chs(), a.choices.map(String))) bad(w, '보기 다름', chs());
           L.next(); if (L.wkS(key).bi !== i) bad(w, '물음을 건너뜀'); settle();
           pick(nope(a)); half(); await chk(w + ' 도움말'); const t2 = settle(); if (o.walk && t2 !== b.say) bad(w, '틀린 뒤 물음이 안 남음', t2); await chk(w + ' 다시 물음');
           pick(a.answer); const t3 = settle(); if (o.walk && t3 !== a.right) bad(w, '맞은 뒤 말 다름', t3); await chk(w + ' 맞힘');
@@ -94,6 +94,7 @@
         if (i) reset(k); if (r.when.afterStep) L.wkS(k).rung = r.when.afterStep; answer(k, Q, eg); half(); const v = L.box.cur.t; const want = String(r.say).split('{n}');
         if (o.walk && !(want.length > 1 ? v.startsWith(want[0]) && v.endsWith(want[want.length - 1]) : v === r.say)) bad(w, '틀린 답 말', v + ' ← ' + r.say); await chk(w + ' 말'); t = settle(); if (o.walk && !t.endsWith(hits())) bad(w, '틀린 뒤 물음', t); await chk(w + ' 뒤');
         if (o.walk && L.ls(k).tries !== 1) bad(w, '낸 횟수', L.ls(k).tries);
+        if (o.walk && Q.kind === 'multi') $$('#kt2-paper .lopt.no').forEach(e => { if (Q.options[+e.dataset.i].correct) bad(w, '맞는 보기가 빨갛게 됨', e.textContent); });
       }
       // ② 도움 — 첫 단부터 풀이까지
       reset(k);
@@ -102,6 +103,8 @@
         help(); t = settle(); if (!L.ls(k).gaveUp) bad(k, '풀이 뒤 정답 자리가 안 열림'); if (o.walk && !P.solution.endsWith(t)) bad(k, '풀이 끝 줄', t); await chk(k + ' 풀이');
         // ③ 멈춤
         reset(k); if (L.wkStall) { L.wkStall(); t = settle(); if (o.walk && !t.endsWith(P.q)) bad(k, '멈춤 뒤 물음', t); await chk(k + ' 멈춤'); L.wkStall(); settle(); if (o.walk && P.ladder.length && !L.wkS(k).sub && !L.wkS(k).rung) bad(k, '계속 멈춰도 사다리가 안 나옴'); await chk(k + ' 계속 멈춤'); }
+        // 도움을 받다가 앞 장으로 가면 그 보기가 따라오지 않아야 한다
+        if (L.idx > 0) { reset(k); L.wkHelp('button'); settle(); L.prev(); settle(); const s0 = L.cur(), sl0 = W.slides && W.slides[s0.id]; if (o.walk && $('#wk-ctl .wk-ch') && !(sl0 && sl0.beats && L.wkS(L.wkKey(s0)).asked)) bad(k, '앞 장에 엉뚱한 보기가 남음', chs()); L.idx = L.slides.indexOf(s); L._wkKey = null; L.paint(0, true); settle(); }
         // 두 번 틀리면 사다리
         reset(k); const x = P.wrong[P.wrong.length - 1], eg = x.eg !== undefined ? x.eg : anyWrong(Q); if (Q.kind !== 'pick') { answer(k, Q, eg); settle(); answer(k, Q, eg); settle(); if (o.walk && !L.wkS(k).sub && !L.wkS(k).rung) bad(k, '두 번 틀려도 사다리가 안 나옴'); { const S2 = L.wkS(k), m = S2.sub && S2.sub.point && /^(?:opt|left|card|slot|box):(\d+)$/.exec(S2.sub.point.at || ''); if (m && S2.last && S2.last.indexOf(+m[1]) < 0) bad(k, '이미 맞힌 것을 다시 물음', S2.sub.q); } await chk(k + ' 두 번 틀림'); }
         reset(k); }

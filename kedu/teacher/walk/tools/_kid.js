@@ -17,7 +17,7 @@
       case '이전': KT2L.prev(); break;
       case '보기': need($$('#wk-ctl .wk-ch').find(x => x.textContent.trim() === v), '그런 보기가 없음. 지금 보기: ' + $$('#wk-ctl .wk-ch').map(x => x.textContent).join(' | ')).click(); break;
       case '고르기': hit('.lopt[data-i="' + (v - 1) + '"]'); break;
-      case '모두': list.forEach(n => hit('.lopt[data-i="' + (n - 1) + '"]')); chk(); break;
+      case '모두': { const want = list.map(n => n - 1); $$('#kt2-paper .lw .lopt').forEach(e => { const i = +e.dataset.i; if (e.classList.contains('on') !== want.includes(i)) hit('.lopt[data-i="' + i + '"]'); }); chk(); break; }
       case '수': case '분수': { const ins = $$('#kt2-paper .lw .lw-in'); if (ins.length !== list.length) throw new Error('칸이 ' + ins.length + '개임'); ins.forEach((e, i) => { e.value = list[i]; e.dispatchEvent(new Event('input', { bubbles: true })); }); hit('[data-lact="check"]'); break; }
       case '잇기': pair((i, j) => { hit('[data-lact="ml"][data-i="' + i + '"]'); hit('[data-lact="mr"][data-i="' + j + '"]'); }); chk(); break;
       case '담기': pair((i, j) => { hit('[data-lact="si"][data-i="' + i + '"]'); hit('[data-lact="sb"][data-b="' + j + '"]'); }); chk(); break;
