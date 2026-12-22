@@ -2,7 +2,7 @@
 /* 걸음 대본 기계 검사(walk/1).  node gate_walk.js <파일|차시 …>        실패 0 이면 끝값 0
                                node gate_walk.js --selftest [차시]     일부러 망가뜨린 판을 모두 잡는지
    바탕 = handoff gate_solo.js 의 24가지(G01~G24)를 학생 화면에 실제로 뜨는 펼친 장 기준으로 옮기고, 더 본다:
-   G25 꼴마다 사다리 규칙 · G26 장 종류마다 틀 · G27 낱말 뒤 조사 · G28 읽는 글 · G29 밝히기 낱말이 화면에 있나 · G30 되묻기 간격 · G31 준호에게 보이는 글의 약어
+   G25 꼴마다 사다리 규칙 · G26 장 종류마다 틀 · G27 낱말 뒤 조사 · G28 읽는 글 · G29 밝히기 낱말이 화면에 있나 · G30 되묻기 간격 · G31 준호에게 보이는 글의 약어 · G32 화면과 어긋나는 가리킴말
    기계로 가릴 수 있는 것만 본다. 말투와 물음의 깊이는 읽는 이(walk-reader)가 본다. 검사는 더하기만 한다(고쳐서 통과시키지 않는다). */
 'use strict';
 const fs = require('fs'), path = require('path'), L = require('./_lib'), R = require('./_read');
@@ -37,6 +37,8 @@ function gate(w, o) {
     if (/\d\s*[+×÷=]\s*\d|\d\s*[+×÷=]\s*□/.test(t) && low) F('G28', at, '1·2학년 말풍선에는 식을 기호로 쓰지 않음(「6 더하기 9」): 「' + t + '」');
   }
   function words(at, t) {
+    if (/아래(의)? (물음|문제)/.test(t)) F('G32', at, '말하는 칸이 물음보다 아래에 있음 — 「화면의 물음」: 「' + t + '」'); if (/먼저는/.test(t)) F('G32', at, '「먼저는」은 어색함 — 「무엇이 먼저일까요?」: 「' + t + '」');
+    if (/(^|[ ,])[가나다라] (시계|그림|상자|모양|길|통|컵|막대|묶음|그릇|줄)/.test(t)) F('G32', at, '가 · 나 · 다 이름은 「」로 묶음: 「' + t + '」');
     R.josa(t).forEach(j => F(/\d/.test(j) ? 'G12' : 'G27', at, '조사가 맞지 않음 「' + j + '」: 「' + t + '」')); (String(t).match(/\d\s+(이에요|예요|으로|은|는|이|가|을|를|과|와|로|에서|에)(?![가-힣])/g) || []).forEach(j => F('G11', at, '숫자와 조사를 띄어 씀 「' + j + '」'));
     CHILD_BAN.forEach(x => { if (String(t).includes(x) && !(x === '시험' && K.s === 'science' && /시험관/.test(t)) && !(x === '기초' && /기초 (공사|대)/.test(t))) F('G10', at, '아이 화면에 쓰지 않는 낱말 「' + x + '」: 「' + t + '」'); }); BLOCKED.forEach(x => { if (String(t).includes(x)) F('G10', at, '차단 어휘 「' + x + '」'); }); if (GYEOL.test(String(t))) F('G10', at, '차단 어휘 「결」'); if (/\*\*|<[a-z]/.test(t)) F('G11', at, '굵게 표시(**)·꼬리표를 쓰지 않음'); if (/ {2}|\n/.test(t)) F('G11', at, '빈칸이 겹치거나 줄을 바꿈'); if (/정답/.test(t) && !/정답 보기/.test(t)) W('G10', at, '「정답」이라는 말: 「' + t + '」');
   }
@@ -50,11 +52,11 @@ function gate(w, o) {
   function point(at, pt, s, k) {
     if (!pt) return; if (typeof pt !== 'object') return F('G14', at, 'point 는 {at?} 꼴'); if (pt.at === undefined) { if (!s.data.fig && !/"fig"/.test(JSON.stringify(s.data))) F('G14', at, '짚을 그림이 이 장에 없음'); return; }
     const m = /^([a-z]+):(\d+)$/.exec(pt.at); if (!m) { if (!POINT1.includes(pt.at)) return F('G14', at, '짚을 수 없는 이름 「' + pt.at + '」'); if ((pt.at === 'right' || pt.at === 'wrong') && s.block !== 'misconception') F('G14', at, '「' + pt.at + '」는 오개념 장에만'); return; }
-    if (!POINTS[m[1]]) return F('G14', at, '짚을 수 없는 이름 「' + pt.at + '」'); const Q = learn(s, k), i = +m[2], J = JSON.stringify(s.data.fig || s.data), cnt = { opt: () => Q && Q.options ? Q.options.length : 0, left: () => Q && Q.key ? Q.key.length : 0, rightcard: () => Q && (Q.right || Q.key) ? (Q.right || Q.key).length : 0, card: () => Q && Q.key ? Q.key.length : 0, bin: () => Q && Q.bins ? Q.bins.length : 0, slot: () => Q && Q.key ? Q.key.length : 0, box: () => Q && Q.parts ? Q.parts.length : Q ? 1 : 0, row: () => (J.match(/"rows":\[/g) || []).length ? 9 : 0, panel: () => { const f = s.data.fig; return f && f.k === 'panels' ? f.items.length : 0; }, flow: () => (s.data.arrows || s.data.flow || []).length || 9, item: () => 12 }[m[1]]();
+    if (!POINTS[m[1]]) return F('G14', at, '짚을 수 없는 이름 「' + pt.at + '」'); const Q = learn(s, k), i = +m[2], J = JSON.stringify(s.data.fig || s.data), cnt = { opt: () => Q && Q.options ? Q.options.length : 0, left: () => Q && Q.key ? Q.key.length : 0, rightcard: () => Q && (Q.right || Q.key) ? (Q.right || Q.key).length : 0, card: () => Q && Q.key ? Q.key.length : 0, bin: () => Q && Q.bins ? Q.bins.length : 0, slot: () => Q && Q.key ? Q.key.length : 0, box: () => Q && Q.parts ? Q.parts.length : Q ? 1 : 0, row: () => (J.match(/"rows":\[/g) || []).length ? 9 : 0, panel: () => { const f = s.data.fig; return f && f.k === 'panels' ? f.items.length : 0; }, flow: () => (s.data.arrows || s.data.flow || []).length || 9, item: () => { const f = s.data.fig; return f && f.k === 'chain' ? (f.items || []).length : 12; } }[m[1]]();
     if (i >= cnt) F('G14', at, '「' + pt.at + '」 — 이 장에서 짚을 수 있는 것은 ' + cnt + '개'); }
   const learn = (s, k) => s.lv ? s.lv.levels[String(k).split('|')[1]] : s.learn;
   function ask(at, q, a, s, main) { // 되묻기 · 작은 물음
-    if (!isQ(q)) F('G05', at, '작은 물음은 물음표로 끝나야 함: 「' + q + '」'); const c = a.choices;
+    if (!isQ(q)) F('G05', at, '작은 물음은 물음표로 끝나야 함: 「' + q + '」'); if (!main && /^(이|그) 이야기|^(이것|그것)(은|이|을|에)/.test(q || '')) F('G32', at, '앞줄은 사라졌음 — 가리키는 것을 물음 안에 적음: 「' + q + '」'); const c = a.choices;
     if (/(없|않)(을까요|나요|았나요|았을까요)\?$/.test(q || '') && (c || []).some(x => /^(네|아니요)/.test(String(x)))) F('G07', at, '「없을까요?」에 「네 · 아니요」로 답하면 거꾸로 읽힘 — 「있을까요?」로 물음: 「' + q + '」');
     if (!Array.isArray(c) || c.length < 2 || c.length > 4) F('G06', at, '보기는 2~4개'); else { if (new Set(c.map(x => norm(x))).size !== c.length) F('G06', at, '보기가 겹침'); if (!c.some(x => x === a.answer)) F('G06', at, '정답 「' + a.answer + '」 이 보기에 없음'); c.forEach(x => { if (typeof x === 'string') { if (x.length > band.ch) F('G06', at, '글 보기가 ' + band.ch + '자를 넘음: 「' + x + '」'); words(at + ' 보기', x); } }); }
     if (!a.help || !a.help.say) F('G06', at, '틀렸을 때 도움말(help.say)이 없음'); else { keys(at + ' 도움말', a.help, KEYS.help); text(at + ' 도움말', a.help.say, { max: 2, noQ: true, read: a.help.read && { left: [] } }); show(at + ' 도움말', a.help, s, typeof a.answer === 'number' ? a.answer : undefined); if (typeof a.answer === 'string' && a.answer.length > 2 && norm(a.help.say).includes(norm(a.answer)) && !(c || []).some(x => x !== a.answer && norm(a.help.say).includes(norm(x)))) F('G08', at + ' 도움말', '도움말이 답 「' + a.answer + '」을 그대로 말함: 「' + a.help.say + '」'); }
