@@ -1,0 +1,326 @@
+// 되던 것 검사: 지금 되는 것이 그대로 되는지 한 번에 본다. 큰 것을 바꾸기 앞과 뒤에 한 번씩 돌린다.
+//   node special/tools/still_ok.mjs [base=https://www.keduclass.com] [only=<이름 일부>] [out=<결과 json>]
+//        [par=3] [view=640x360] [q=low] [gl=swiftshader|gpu] [max=1500] [copylevel=1] [shots=<찍을 폴더>]
+//   작업 폴더의 것을 볼 때:  node special/go/tools/serve.mjs 8790   (다른 창에서)   →   base=http://localhost:8790
+// 한 줄에 하나씩 「통과 <이름>」 / 「실패 <이름> — <까닭>」, 맨 끝에 「되던 것 검사: <통과>/<전체>」. 하나라도 실패면 끝 값 1.
+// 보는 것
+//   홈          /special/ 이 열리고, 홈의 문(고리)마다 그 화면이 열린다
+//   장면 여섯   편의점 · 텃밭 · 병원 · 미용실 · 횡단보도 · 버스를 쉬운 누르기(?ease=one)로 처음부터 끝 화면까지. 진짜 마우스로 누른다(?shot 같은 확인용 길은 안 쓴다)
+//   길잡이      말 판이 뜨고 스무 장이 다 소리가 난다 + 길잡이의 관문 도구 g1 … g6 을 그대로 돌린다
+//   몸과 조절   멈춰요 · 따라 해요 · 가리켜요 · 천천히를 누르기 방식(?mouse=1)으로 끝까지
+//   학습        한 판(하나부터 셋까지 세기)을 끝까지
+//   콘솔 오류   위의 모든 화면에서 0 (파비콘을 못 받은 것만 뺀다)
+// 알아 둘 것
+//   · 3D 화면은 그래픽 카드가 없는 곳에서도 돌게 소프트웨어로 그린다(gl=swiftshader). 느리므로 창을 작게(view), 그리는 수준을 낮게(q=low) 연다.
+//     그래픽 카드가 있는 컴퓨터에서는 gl=gpu view=1366x768 q=high 로 돌려도 된다.
+//   · 3D 화면 검사는 par 개씩 같이 돈다. 길잡이 · 홈 · 학습은 하나씩 돈다(늦게 뜨는 것을 재는 검사가 있어서).
+//   · 기존 도구(scenes/*/tools/live.mjs · haircut/tools/play.mjs)는 윈도우의 그래픽 카드(d3d11)로 그리게 되어 있어, 누르는 차례만 여기로 옮겨 왔다. 그 파일은 고치지 않았다.
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, '../..');
+const A = Object.fromEntries(process.argv.slice(2).filter((a) => a.includes('=')).map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
+const base = (A.base || 'https://www.keduclass.com').replace(/\/$/, ''), SP = base + '/special/';
+const OUT = path.resolve(A.out || '/tmp/claude-0/s/793552349824/scratchpad/still_ok.json');
+const [W, H] = (A.view || '640x360').split('x').map(Number), QL = A.q || 'low', PAR = Math.max(1, +A.par || 3), MAX = +A.max || 1500;
+const COPY_LEVEL = A.copylevel === '0' ? '' : A.copylevel || '1';      // 따라 해요는 단계 1(어른 차림의 「1 쉽게」)로 연다. 단계 2 는 소프트웨어로 그리면 20분이 넘는다. copylevel=0 이면 주소에 단계를 안 붙인다
+const GL = A.gl === 'gpu' ? ['--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const opened = new Set(); for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, async () => { await Promise.all([...opened].map((b) => b.close().catch(() => {}))); process.exit(130); });      // 도중에 그만두면 띄운 크롬을 닫고 나간다
+const host = new URL(base).host;
+
+// ── 창 하나: 오류를 모은다. 파비콘을 못 받은 것만 뺀다. 다른 주소(바깥)를 못 받은 것은 따로 적는다(이 컴퓨터의 망이 막은 것일 수 있다)
+async function openPage(o = {}) {
+  const browser = await pw.chromium.launch({ headless: true, args: [...GL, '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+  opened.add(browser); browser.on('disconnected', () => opened.delete(browser));
+  const ctx = await browser.newContext({ viewport: { width: o.w || W, height: o.h || H }, screen: { width: 1366, height: 768 }, locale: 'ko-KR', ...(o.ctx || {}) });
+  const page = await ctx.newPage(); page.errs = []; page.outside = []; page.setDefaultTimeout(60000);
+  const rel = (u) => u.replace(base, '').slice(0, 140);
+  page.on('pageerror', (e) => page.errs.push('오류 ' + String(e.message).slice(0, 200)));
+  page.on('console', (m) => { if (m.type() !== 'error') return; const t = m.text(), u = (m.location() || {}).url || ''; if (/favicon/.test(t + u)) return; if (/^Failed to load resource/.test(t)) return; page.errs.push('콘솔 ' + t.slice(0, 200)); });
+  page.on('response', (r) => { const u = r.url(); if (r.status() < 400 || /favicon/.test(u)) return; if (new URL(u).host !== host) page.outside.push(r.status() + ' ' + u.slice(0, 100)); else page.errs.push(r.status() + ' ' + rel(u)); });
+  page.on('requestfailed', (r) => { const u = r.url(), why = (r.failure() || {}).errorText || ''; if (/favicon/.test(u) || /ERR_ABORTED/.test(why) || !/^https?:/.test(u)) return; if (new URL(u).host !== host) page.outside.push('못 받음 ' + u.slice(0, 100)); else page.errs.push('못 받음 ' + rel(u) + ' ' + why); });
+  page.bye = () => browser.close().catch(() => {});
+  return page;
+}
+const need = (ok, why) => { if (!ok) throw new Error(why); };
+const shot = async (page, name) => { if (!A.shots) return; await mkdir(A.shots, { recursive: true }); await page.screenshot({ path: path.join(A.shots, name.replace(/[^\w가-힣]+/g, '_') + '.jpg'), type: 'jpeg', quality: 70 }).catch(() => {}); };
+// 단추 누르기: 그 단추가 보이고 맨 위에 있으면 그 가운데를 진짜 마우스로 누른다. (느린 화면에서는 「가만히 있을 때까지 기다렸다 누르기」가 시간을 넘기므로 자리를 재서 누른다)
+const tapIf = async (page, sel) => {
+  const at = await page.evaluate((sel) => { for (const e of document.querySelectorAll(sel)) { if (e.hidden) continue; const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (!(r.width > 4 && r.height > 4) || c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.5 || c.pointerEvents === 'none') continue;
+    let x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) { e.scrollIntoView({ block: 'center', inline: 'center' }); const q = e.getBoundingClientRect(); x = q.left + q.width / 2; y = q.top + q.height / 2; }      // 작은 창에서는 판 안을 내려야 보이는 단추가 있다
+    const top = document.elementFromPoint(x, y); if (top && (top === e || e.contains(top))) return [x, y]; } return null; }, sel).catch(() => null);
+  if (!at) return false; await page.mouse.click(at[0], at[1]); return true; };
+const tapWait = async (page, sel, why, sec = 60) => { for (let t = 0; t < sec * 2; t++) { if (await tapIf(page, sel)) return; await sleep(500); } need(false, why); };
+const mid = () => [Math.round(W * 0.5), Math.round(H * 0.46)];
+// 끝까지 가는 고리: step() 이 'end' 를 돌려주면 끝. 같은 자리에서 너무 오래(초) 안 바뀌면 그 자리를 적고 그만둔다
+async function drive(page, { step, key, stuck = 300, max = MAX }) {
+  const t0 = Date.now(); let last = '', lastAt = Date.now();
+  for (;;) {
+    const r = await step(); if (r === 'end') return Math.round((Date.now() - t0) / 1000);
+    const k = await key(); if (k !== last) { last = k; lastAt = Date.now(); }
+    need(Date.now() - lastAt < stuck * 1000, `${stuck}초 동안 그대로: ${k}`);
+    need(Date.now() - t0 < max * 1000, `${max}초 안에 끝 화면이 안 나옴: ${k}`);
+  }
+}
+const sceneUrl = (name, more = '') => `${SP}scenes/${name}/?ease=one&q=${QL}${more}`;
+const liveWait = (page, fn) => page.waitForFunction(fn, null, { timeout: 240000 });
+
+// ── 장면: 편의점. 확인용 값이 창에 없어서 화면(순서 띠 · 끝 화면)을 읽는다
+async function store(page) {
+  await page.goto(sceneUrl('store'), { waitUntil: 'domcontentloaded' });
+  await liveWait(page, () => document.body.classList.contains('on') && document.getElementById('veil').classList.contains('off'));
+  await tapWait(page, '#intro [data-m="child"]', '소개 판의 「아이처럼 해 보기」가 안 눌림'); await sleep(1200);
+  const label = () => page.evaluate(() => document.getElementById('strip').getAttribute('aria-label') + (document.getElementById('end').classList.contains('on') ? ' · 끝 화면' : ''));
+  let taps = 0;
+  const sec = await drive(page, { key: label, step: async () => {
+    if (await page.evaluate(() => { const e = document.getElementById('end'); return !e.hidden && e.classList.contains('on'); })) return 'end';
+    if (await tapIf(page, '#g-card.on button')) { await sleep(800); return; }
+    await page.mouse.click(...mid()); taps++; await sleep(900);
+  } });
+  need(/모두 마침/.test(await label()), '끝 화면은 떴는데 순서 띠가 여덟 단계를 마치지 않음');
+  need(await page.locator('#end button').count() === 2, '끝 화면의 단추가 둘이 아님');
+  return `누름 ${taps} · ${sec}초`;
+}
+// ── 장면: 텃밭(첫날 하루)
+async function garden(page) {
+  await page.goto(sceneUrl('garden'), { waitUntil: 'domcontentloaded' });
+  await liveWait(page, () => window.__gd && window.__gd().live);
+  await tapWait(page, '#intro [data-m="child"]', '소개 판의 「아이처럼 해 보기」가 안 눌림'); await sleep(1200);
+  const st = () => page.evaluate(() => ({ ...window.__gd(), end: document.getElementById('end').classList.contains('on') }));
+  let taps = 0;
+  const sec = await drive(page, { key: async () => { const s = await st(); return `${s.day}일째 ${s.id} ${s.sub}`; }, step: async () => {
+    const s = await st(); if (s.done && s.end) return 'end';
+    if (await tapIf(page, '#g-card.on button')) { await sleep(800); return; }
+    if (await tapIf(page, '#choose.on button')) { await sleep(800); return; }
+    if (s.busy || s.night || s.done) { await sleep(400); return; }
+    await page.mouse.click(...mid()); taps++; await sleep(800);
+  } });
+  const s = await st(); return `${s.day}일째 · 단계 ${s.steps} · 누름 ${taps} · ${sec}초`;
+}
+// ── 장면: 병원 · 버스(같은 틀: window.__cl). 쉬운 누르기라 화면 가운데를 누른다. 단추(소개 판 · 할 일 카드 · 「이제 해도 돼요」 · 고르기)는 그 단추를 누른다
+async function clinicBus(page, name) {
+  await page.goto(sceneUrl(name), { waitUntil: 'domcontentloaded' });
+  await liveWait(page, () => window.__cl && window.__cl().live);
+  const cl = () => page.evaluate(() => window.__cl());
+  let taps = 0, other = false;
+  const sec = await drive(page, { key: async () => { const s = await cl(); return `${s.id}:${s.wait || ''}${s.busy ? ' 움직이는 중' : ''}`; }, step: async () => {
+    const s = await cl(); if (s.end) return 'end';
+    if (s.intro) { await tapIf(page, '#intro [data-m="child"]'); await sleep(1200); return; }
+    if (s.card) { await sleep(900); await tapIf(page, '#g-card button'); await sleep(700); return; }
+    if (s.choosing) { await tapIf(page, '#choose button'); await sleep(700); return; }
+    if (s.other && !other) { other = true; await sleep(6500); return; }      // 다른 버스(주황)가 왔다 간다: 가만히 본다
+    if (s.wait === 'ok') { if (s.okOn && await tapIf(page, '#okbtn')) taps++; await sleep(900); return; }
+    if (s.wait && !s.busy && s.ready !== false) {
+      const at = s.at && s.at[0] > 4 && s.at[0] < W - 4 && s.at[1] > 4 && s.at[1] < H - 4 ? s.at : mid();
+      if (s.wait === 'card') { await page.mouse.move(at[0], at[1]); await page.mouse.down(); await sleep(1900); await page.mouse.up(); await sleep(2200); }      // 버스 카드는 대고 있는다
+      else await page.mouse.click(...mid());
+      taps++; await sleep(900); return; }
+    await sleep(350);
+  } });
+  const s = await cl(); need(s.done, '끝 화면은 떴는데 다 한 것으로 남지 않음');
+  return `누름 ${taps} · ${sec}초`;
+}
+// ── 장면: 미용실(window.__hc)
+async function haircut(page) {
+  await page.goto(sceneUrl('haircut'), { waitUntil: 'domcontentloaded' });
+  await liveWait(page, () => document.body.classList.contains('live') && window.__hc);
+  const st = () => page.evaluate(() => ({ ...window.__hc(), endOn: (() => { const e = document.getElementById('end'); return !!e && e.classList.contains('on'); })() }));
+  await tapWait(page, '#intro [data-m="child"]', '소개 판의 「아이처럼 해 보기」가 안 눌림'); await sleep(1200);
+  let taps = 0;
+  const sec = await drive(page, { key: async () => { const s = await st(); return `${s.id}.${s.sub}${s.busy ? ' 움직이는 중' : ''}${s.band != null ? ' 띠 ' + s.band.toFixed(1) : ''}`; }, step: async () => {
+    const s = await st(); if (s.done && s.end) return 'end';
+    if (await tapIf(page, '#g-card.on button')) { await sleep(800); return; }
+    if (s.choosing) { await tapIf(page, '#choose button:nth-child(1)'); await sleep(600); return; }
+    if (s.band != null || s.busy || s.waiting || s.done) { await sleep(400); return; }
+    await page.mouse.click(Math.round(W * 0.5), Math.round(H * 0.56)); taps++; await sleep(700);
+  } });
+  const s = await st(); return `단계 ${s.steps} · 누름 ${taps} · ${sec}초`;
+}
+// ── 장면: 횡단보도(window.__cx). 3단계(기다리기)에서는 누르지 않는다
+async function crossing(page) {
+  await page.goto(sceneUrl('crossing', '&mute=1'), { waitUntil: 'domcontentloaded' });
+  await liveWait(page, () => window.__cx && window.__cx().live);
+  await tapWait(page, '#intro button[data-m="child"]', '소개 판의 「아이처럼 해 보기」가 안 눌림'); await sleep(600);
+  const cx = () => page.evaluate(() => window.__cx());
+  let taps = 0, road = 0;
+  const sec = await drive(page, { key: async () => { const c = await cx(); return `단계 ${c.step} · 불 ${c.ped}${c.busy ? ' 움직이는 중' : ''}`; }, step: async () => {
+    const c = await cx(); if (c.done) return 'end';
+    if (c.ped !== 'green' && c.step <= 3 && c.kid[1] > -11.55) road++;      // 빨간 불에 찻길로 나서면 안 된다
+    if (await tapIf(page, '#g-card.on button')) { await sleep(800); return; }
+    if (c.choose === 'ask') { await sleep(600); await tapIf(page, '#choose button[data-k="wait"]'); await sleep(600); return; }
+    if (!c.busy && c.step !== 3) { await page.mouse.click(Math.round(W * 0.5), Math.round(H * 0.45)); taps++; }
+    await sleep(650);
+  } });
+  await page.waitForFunction(() => { const e = document.getElementById('end'); return e && !e.hidden && e.querySelectorAll('button').length === 2 && +getComputedStyle(e).opacity > 0.5; }, null, { timeout: 30000 }).catch(() => need(false, '다 건넜는데 끝 화면(단추 둘)이 안 뜸'));
+  need(road === 0, `빨간 불 동안 찻길에 들어감 ${road}번`);
+  return `누름 ${taps} · ${sec}초`;
+}
+
+// ── 몸과 조절 넷: 함께 쓰는 틀(km/frame.js). ?mouse=1 = 누르기 방식. 「시작」을 누르고 끝 화면(「다 했어요.」)까지
+async function move(page, name, act, proof, more = () => '') {
+  await page.goto(`${SP}move/${name}/?mouse=1&q=${QL}${name === 'copy' && COPY_LEVEL ? '&level=' + COPY_LEVEL : ''}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.SPFrame && document.getElementById('kf-go'), null, { timeout: 120000 });
+  await tapWait(page, '#kf-go', '「시작」이 안 눌림');
+  const fr = () => page.evaluate(() => ({ state: window.SPFrame.state, touch: window.SPFrame.touch, end: !document.getElementById('kf-end').hidden, cap: (document.getElementById('kf-cap') || {}).textContent || '', log: window.SPFrame.log.length, err: window.SPFrame.log.filter((l) => l.kind === 'error').map((l) => l.text).join(' / ') }));
+  const sec = await drive(page, { stuck: 300, key: async () => { const f = await fr(); return `${f.state} · ${f.cap} · 기록 ${f.log}${await page.evaluate(more).catch(() => '')}`; }, step: async () => {
+    const f = await fr(); if (f.state === 'end' && f.end) return 'end';
+    if (f.state === 'play') { need(f.touch, '누르기 방식으로 열리지 않음'); await act(page); } else await sleep(500);
+  } });
+  await page.mouse.up().catch(() => {});
+  const f = await fr(); need(!f.err, '놀이가 돌다 멈춤: ' + f.err);
+  const p = await proof(page); need(p.ok, p.why);
+  return `${p.say} · ${sec}초`;
+}
+const MOVE = {
+  // 멈춰요: 「가요」 동안 화면을 문지르고, 「멈춰」에서 손을 뗀다
+  stop: [async (page) => { const s = await page.evaluate(() => window.__stop.state()); if (s.phase === 'go') { await page.mouse.move(W * 0.4, H * 0.6); await page.mouse.down(); for (let i = 0; i < 4; i++) { await page.mouse.move(W * (0.4 + 0.05 * (i % 2)), H * 0.6); await sleep(120); } } else { await page.mouse.up(); await sleep(350); } },
+    async (page) => { const s = await page.evaluate(() => window.__stop.state()); return { ok: s.held.length === 5 && s.held.every(Boolean), why: `다섯 번 가운데 고리가 찬 것 ${s.held.filter(Boolean).length}/${s.held.length}`, say: `다섯 번 멈춤 ${s.held.filter(Boolean).length}/5` }; }],
+  // 따라 해요: 몸짓 카드가 뜨면, 친구가 하고 있는 몸짓의 카드를 누른다(친구가 가만히 있으면 카드를 차례로 누른다). 주인공이 이미 그 몸짓을 하고 있으면 기다린다
+  copy: [async (page) => {
+    const r = await page.evaluate(async () => { const c = document.getElementById('cards'); if (!c || c.hidden) return null; const { GESTURES } = await import(new URL('actors.js?v=1', location.href).href);
+      const pl = window.__copy.place, vis = [...c.querySelectorAll('button')].map((b, i) => (b.style.display !== 'none' ? i : -1)).filter((i) => i >= 0), want = GESTURES.indexOf(pl.fperf.name);
+      return { vis, want: vis.includes(want) ? want : -1, hero: GESTURES.indexOf(pl.hperf.name), busy: !!pl.hperf.name }; }).catch(() => null);
+    if (r && r.vis.length && !(r.want >= 0 ? r.hero === r.want : r.busy)) { const i = r.want >= 0 ? r.want : r.vis[(page.cardTaps || 0) % r.vis.length];
+      if (await tapIf(page, `#cards button:nth-child(${i + 1})`)) page.cardTaps = (page.cardTaps || 0) + 1; }
+    await sleep(1200); },
+    async (page) => { const st = await page.evaluate(() => window.__copy.play.stats); const own = st.follow.filter((f) => f.prompt < 4).length;
+      return { ok: (page.cardTaps || 0) > 0 && own > 0, why: `몸짓 카드 누름 ${page.cardTaps || 0} · 카드로 따라 한 몸짓 ${own}/${st.follow.length}`, say: `몸짓 카드 누름 ${page.cardTaps || 0} · 따라 한 몸짓 ${own}/${st.follow.length}` }; },
+    () => { const p = window.__copy && window.__copy.play; return p ? ` · ${p.name || ''} ${p.state} ${Math.floor(p.t / 5) * 5}초째` : ''; }],
+  // 가리켜요: 알려 준 풍선(없으면 아무 풍선)을 누른다
+  point: [async (page) => { const s = await page.evaluate(() => window.SPPoint.state()); const b = s.balloons.find((x) => x.target) || (s.target ? null : s.balloons[0]);
+    if (b && b.at[0] > 2 && b.at[0] < W - 2 && b.at[1] > 2 && b.at[1] < H - 2) { await page.mouse.move(b.at[0], b.at[1]); await page.mouse.down(); await sleep(260); await page.mouse.up(); } await sleep(500); },
+    async (page) => { const s = await page.evaluate(() => window.SPPoint.state()); return { ok: s.popped > 0, why: '풍선을 눌러도 하나도 안 터짐', say: `터뜨린 풍선 ${s.popped} · 다른 풍선 ${s.wrong}` }; }],
+  // 천천히: 카드가 닿을 때 화면을 누른다(여기서는 놀이 동안 1초에 한 번쯤 누른다)
+  slow: [async (page) => { const s = await page.evaluate(() => window.__slow.state()); if (s.phase === 'play') { await page.mouse.click(W * 0.5, H * 0.5); page.slowTaps = (page.slowTaps || 0) + 1; } await sleep(900); },
+    async (page) => { const s = await page.evaluate(() => window.__slow.state()); return { ok: (page.slowTaps || 0) > 0, why: '놀이 동안 한 번도 못 누름', say: `누름 ${page.slowTaps || 0} · 맞은 카드 ${s.hits}` }; }],
+};
+
+// ── 학습: 첫 차시(하나부터 셋까지 세기)를 「아이처럼 해 보기」로 한 판. 책상 위의 것을 하나씩 누른다
+async function learn(page) {
+  await page.goto(SP + 'learn/', { waitUntil: 'load' });
+  const link = page.locator('a[href*="play/?id="][href*="mode=child"]').first(); await link.waitFor({ timeout: 30000 });
+  const href = await link.getAttribute('href'); await link.click(); await page.waitForFunction(() => window.__l && window.__l.started, null, { timeout: 60000 });
+  let taps = 0;
+  const sec = await drive(page, { stuck: 180, max: 600, key: () => page.evaluate(() => `남은 문제 ${document.querySelectorAll('.kl-beads li:not(.kl-full)').length} · 책상 위 ${document.querySelectorAll('.kl-item:not(.kl-in):not(.kl-counted)').length}`), step: async () => {
+    if (await page.evaluate(() => window.__l.ended && document.getElementById('end').classList.contains('on'))) return 'end';
+    if (await tapIf(page, '.kl-item:not(.kl-in):not(.kl-counted)')) taps++;
+    await sleep(700);
+  } });
+  const r = await page.evaluate(() => ({ steps: (window.__l.last && window.__l.last.steps || []).map((s) => s.help), rounds: window.__l.rounds }));
+  need(r.rounds === 1 && r.steps.length > 0, '끝 화면은 떴는데 한 판의 기록이 없음');
+  return `${href.replace(/^.*id=/, '').replace(/&.*/, '')} · 누름 ${taps} · 혼자 하기의 도움 [${r.steps.join(' ')}] · ${sec}초`;
+}
+
+// ── 길잡이: 말 판이 뜬다 / 스무 장이 다 소리가 난다(차림을 꾹 눌러 단계 3 으로)
+const goOpen = async () => { const page = await openPage({ w: 390, h: 844, ctx: { deviceScaleFactor: 2, hasTouch: true } }); await page.goto(SP + 'go/', { waitUntil: 'load' }); await page.waitForFunction(() => window.__go && window.__go.ready, null, { timeout: 30000 }); return page; };
+async function goBoard(page) {
+  const s = await page.evaluate(() => window.__go.state()), n = await page.locator('.board .card').count();
+  need(s.screen === 'talk', `열면 말 판이 아니라 「${s.screen}」`); need(n >= 2, `말 판의 카드 ${n}장`);
+  return `말 판 · 단계 ${s.stage} · 카드 ${n}장`;
+}
+async function goTwenty(page) {
+  await page.click('#bar [data-go="more"]'); const row = page.locator('.row[data-go="set"]'); await row.scrollIntoViewIfNeeded(); const b = await row.boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await sleep(1150); await page.mouse.up(); await sleep(250);
+  await page.click('[data-stage="3"]'); await page.click('#bar [data-go="talk"]'); await sleep(600);
+  const keys = await page.evaluate(() => [...document.querySelectorAll('.board .card')].map((c) => c.dataset.key)); need(keys.length === 20, `단계 3 의 카드 ${keys.length}장`);
+  const got = {}; page.on('response', (r) => { if (/\/audio\//.test(r.url())) got[new URL(r.url()).pathname] = r.status(); });
+  const V = () => page.evaluate(() => ({ played: window.__go.voice.played.slice(), tts: window.__go.voice.tts.length }));
+  const bad = [];
+  for (const k of keys) {
+    const v0 = await V(); await page.click(`.board .card[data-key="${k}"]`); await sleep(160); const v1 = await V(), f = v1.played.slice(v0.played.length);
+    if (!(f.length >= 1 && /audio\//.test(f[0]) && v1.tts === v0.tts)) bad.push(`${k}: ${JSON.stringify(f)}${v1.tts > v0.tts ? ' (기기 목소리)' : ''}`);
+    if (k === 'hurt') await page.waitForFunction(() => window.__go.state().screen === 'body', null, { timeout: 8000 }).catch(() => bad.push('hurt: 말소리 뒤 몸 그림으로 안 넘어감'));      // 「아파요」는 말소리 뒤 몸 그림으로 넘어간다
+    if ((await page.evaluate(() => window.__go.state().screen)) !== 'talk') { await page.click('#bar [data-go="talk"]'); await sleep(300); } else { await page.mouse.click(5, 5); await sleep(80); }
+  }
+  need(!bad.length, `소리가 안 난 카드 ${bad.length}: ${bad.slice(0, 4).join(' · ')}`);
+  const miss = Object.entries(got).filter(([, s]) => s >= 400).map(([u, s]) => s + ' ' + u); need(!miss.length, '소리 파일을 못 받음: ' + miss.slice(0, 3).join(' · '));
+  return '스무 장 모두 파일 소리';
+}
+// 길잡이의 관문 도구를 그대로 돌린다(그 안의 「실패」 줄이 까닭이 된다)
+// 그 도구는 PLAYWRIGHT 로 받은 감쌈으로 크롬을 띄운다. 감쌈을 주지 않았으면 여기서 하나 지어 준다: 화면 없는 새 크롬(channel chromium)으로 띄운다.
+// (작은 화면 없는 크롬은 「화면 꺼짐 막기」를 못 걸고, 한글 이름으로 내려받기는 글자 차림이 UTF-8 이어야 이름이 남는다. 둘 다 길잡이가 아니라 돌리는 곳의 일이다)
+async function goEnv() {
+  const env = { ...process.env }; if (process.platform !== 'win32' && !/utf-?8/i.test(env.LC_ALL || env.LC_CTYPE || env.LANG || '')) env.LC_ALL = 'C.UTF-8';
+  if (!env.PLAYWRIGHT) { const f = path.join(path.dirname(OUT), 'still_ok_pw.cjs'); await mkdir(path.dirname(f), { recursive: true });
+    await writeFile(f, `const pw = require(${JSON.stringify(createRequire(import.meta.url).resolve('playwright'))}); const launch = pw.chromium.launch.bind(pw.chromium);\npw.chromium.launch = (o = {}) => launch({ channel: 'chromium', ...o }).catch(() => launch(o));\nmodule.exports = pw;\n`); env.PLAYWRIGHT = f; }
+  return env;
+}
+const goTool = (n) => async () => { const env = await goEnv(); return new Promise((ok) => {
+  const p = spawn(process.execPath, [path.join(here, '../go/tools', `g${n}.mjs`), 'base=' + base, 'out=' + path.join(path.dirname(OUT), 'still_ok_go')], { cwd: repo, env }); let txt = '';
+  const kill = setTimeout(() => { txt += '\n실패 300초 안에 안 끝남'; p.kill('SIGKILL'); }, 300000);
+  p.stdout.on('data', (d) => { txt += d; }); p.stderr.on('data', (d) => { txt += d; });
+  p.on('close', (code) => { clearTimeout(kill); const pass = (txt.match(/^통과 /gm) || []).length, fail = (txt.match(/^실패 (?!\d+:).*$/gm) || []).map((l) => l.slice(3));
+    const boom = code && !fail.length ? ' ' + txt.trim().split('\n').slice(-3).join(' / ').slice(0, 300) : '';
+    ok(code === 0 ? { info: `안의 검사 ${pass}개 통과` } : { fail: `안의 검사 ${fail.length}개 실패(통과 ${pass}): ${fail.slice(0, 5).join(' · ')}${boom}` }); });
+}); };
+
+// ── 홈의 문: 홈에 있는 고리(특별한 수업 안쪽)를 읽어, 하나씩 열어 본다
+async function homeDoors() {
+  const page = await openPage({ w: 1366, h: 768 });
+  try {
+    const r = await page.goto(SP, { waitUntil: 'load' }); need(r && r.status() === 200, `홈이 ${r && r.status()}`);
+    const doors = await page.evaluate(() => [...document.querySelectorAll('main a[href], header nav a[href]')].map((a) => ({ href: a.href, name: ((a.querySelector('h2, b') || a).textContent || '').trim().split(' — ')[0] })));
+    need(doors.length >= 8, `홈의 문이 ${doors.length}개뿐`);
+    await sleep(800); return { doors, errs: page.errs.slice(), outside: page.outside.slice(), info: `문 ${doors.length}개` };
+  } finally { await page.bye(); }
+}
+const door = (d) => async (page) => {
+  const r = await page.goto(d.href, { waitUntil: 'load' }); need(r && r.status() === 200, `${d.href.replace(base, '')} 가 ${r ? r.status() : '안 열림'}`);
+  await sleep(2500); const body = await page.evaluate(() => document.body && document.body.children.length); need(body > 0, '빈 화면');
+  need(!page.errs.length, `오류 ${new Set(page.errs).size}개: ` + [...new Set(page.errs)].sort().slice(0, 3).join(' | '));      // 문은 「열린다 + 오류 없음」이 한 가지다
+  return (await page.title()).slice(0, 40);
+};
+
+// ── 차례를 짠다
+const results = [];
+const line = (r) => console.log(r.ok ? `통과 ${r.name}${r.info ? '  (' + r.info + ')' : ''}` : `실패 ${r.name} — ${r.why}`);
+async function runCheck(c) {
+  const t0 = Date.now(), r = { name: c.name, ok: false, why: '', info: '', sec: 0, errs: [], outside: [] };
+  let page = null;
+  try {
+    if (c.raw) { const x = await c.raw(); if (x.fail) throw new Error(x.fail); r.info = x.info || ''; r.errs = x.errs || []; r.outside = x.outside || []; }
+    else { page = await (c.open ? c.open() : openPage(c.size || {})); r.info = (await Promise.race([c.run(page), sleep((c.max || MAX + 60) * 1000).then(() => { throw new Error(`${c.max || MAX + 60}초 안에 안 끝남`); })])) || ''; }
+    r.ok = true;
+  } catch (e) { { const m = String(e && e.message || e).split('\n'), w = m.find((l) => /waiting for/.test(l)); r.why = (m[0] + (w ? ' · ' + w.trim() : '')).replace(/\x1b\[\d+m/g, '').slice(0, 400); } if (page) await shot(page, '실패_' + c.name); }
+  if (page) { r.errs = [...new Set(page.errs)].sort(); r.outside = [...new Set(page.outside)].sort(); await page.bye(); }
+  r.sec = Math.round((Date.now() - t0) / 1000); results.push(r); line(r); return r;
+}
+const only = (name) => !A.only || name.includes(A.only);
+const T0 = Date.now();
+console.log(`되던 것 검사 · ${base} · 3D 창 ${W}×${H} · 그리는 수준 ${QL} · 같이 도는 수 ${PAR}`);
+// 1) 가벼운 것: 하나씩
+let doors = [];
+if (only('홈')) { const r = await runCheck({ name: '홈', raw: async () => { const x = await homeDoors(); doors = x.doors; return x; } }); if (!r.ok) doors = []; }
+const light = [
+  ...doors.map((d) => ({ name: `홈 문 「${d.name}」`, run: door(d), size: { w: 1366, h: 768 }, max: 180 })),
+  { name: '길잡이 말 판', open: goOpen, run: goBoard, max: 120 }, { name: '길잡이 스무 장 소리', open: goOpen, run: goTwenty, max: 180 },
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `길잡이 g${n}`, raw: goTool(n) })),
+  { name: '학습 한 판', run: learn, size: { w: 1024, h: 640 }, max: 660 },
+].filter((c) => only(c.name));
+for (const c of light) await runCheck(c);
+// 2) 3D 화면: PAR 개씩 같이
+const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고르게 차도록)
+  { name: '몸과 조절 따라 해요', run: (p) => move(p, 'copy', ...MOVE.copy) }, { name: '몸과 조절 멈춰요', run: (p) => move(p, 'stop', ...MOVE.stop) },
+  { name: '장면 병원', run: (p) => clinicBus(p, 'clinic') }, { name: '장면 버스', run: (p) => clinicBus(p, 'bus') }, { name: '장면 미용실', run: haircut },
+  { name: '장면 횡단보도', run: crossing }, { name: '장면 텃밭', run: garden }, { name: '장면 편의점', run: store },
+  { name: '몸과 조절 천천히', run: (p) => move(p, 'slow', ...MOVE.slow) }, { name: '몸과 조절 가리켜요', run: (p) => move(p, 'point', ...MOVE.point) },
+].filter((c) => only(c.name));
+{ let i = 0; await Promise.all(Array.from({ length: Math.min(PAR, heavy.length) }, async () => { while (i < heavy.length) await runCheck(heavy[i++]); })); }
+// 3) 콘솔 오류 0: 위에서 연 모든 화면에서 모은 것
+if (results.length) {
+  const bad = results.filter((r) => r.errs.length);
+  const r = { name: '콘솔 오류 0', ok: !bad.length, why: bad.map((b) => `[${b.name}] ${b.errs.length}개: ${b.errs.slice(0, 3).join(' | ')}`).join(' ‖ ').slice(0, 900), info: `화면 ${results.length}곳`, sec: 0, errs: [], outside: [] };
+  results.push(r); line(r);
+}
+const outside = [...new Set(results.flatMap((r) => r.outside.map((o) => `[${r.name}] ${o}`)))];
+if (outside.length) console.log(`  바깥 주소를 못 받은 것 ${outside.length}(이 컴퓨터의 망이 막았을 수 있다. 실패로 세지 않는다):\n   ` + outside.slice(0, 12).join('\n   '));
+const pass = results.filter((r) => r.ok).length, total = results.length, took = Math.round((Date.now() - T0) / 1000);
+await mkdir(path.dirname(OUT), { recursive: true });
+await writeFile(OUT, JSON.stringify({ base, at: new Date().toISOString(), took_sec: took, view: `${W}x${H}`, q: QL, par: PAR, pass, total, failed: results.filter((r) => !r.ok).map((r) => r.name), outside, checks: results }, null, 1));
+console.log(`  (${took}초 · 결과 ${OUT})`);
+console.log(`되던 것 검사: ${pass}/${total}`);
+process.exit(pass === total && total > 0 ? 0 : 1);
