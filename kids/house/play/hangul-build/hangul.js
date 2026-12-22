@@ -1,7 +1,7 @@
 // 글자 만들기 — ㄱ ㄴ ㄷ + ㅏ (견본 game.js 의 gameHangul 그대로).
 // 만들기 셋 → 그 글자로 시작하는 그림 고르기 → 조림이에게 글자 물어 오게 하기 둘. 낱말 그림(가방 · 나비 · 다람쥐)은 임시 그림 글자.
 // 견본과 다른 것: 그림 고르기 · 물어 오기에도 두 번째 틀리면 답이 빛남 · 여섯 초 가만히 있으면 다시 들려줌.
-import * as F from '../frame.js?v=1';
+import * as F from '../frame.js?v=2';
 const { J, mk, mv, guide, glow, wobble } = F;
 const SYL = { '가': { c: 'ㄱ', w: '가방', e: '🎒', r: 'ga' }, '나': { c: 'ㄴ', w: '나비', e: '🦋', r: 'na' }, '다': { c: 'ㄷ', w: '다람쥐', e: '🐿️', r: 'da' } };
 const RC = { 'ㄱ': 'ga', 'ㄴ': 'na', 'ㄷ': 'da' };

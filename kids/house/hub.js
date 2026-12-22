@@ -1,6 +1,6 @@
 // 조림이네 집 — 임시 처음 화면(관문 3). 놀이 셋을 고른다. 큰 단추는 안 한 놀이부터 차례로.
 // 관문 4 에서 「현관에서 기다리는 조림이 + 오늘의 놀이 단추 하나」로 바뀐다.
-import * as F from './play/frame.js?v=1';
+import * as F from './play/frame.js?v=2';
 const { J } = F;
 const FACE = { count: () => '<img src="' + J.img('bun') + '" alt=""><b>3</b>', 'hangul-build': () => '<span class="han">가</span>', 'eng-act': () => '<span class="en">Sit!</span>' };
 export async function hub(t, { games, go }) {

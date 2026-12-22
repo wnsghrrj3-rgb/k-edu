@@ -8,13 +8,6 @@ body{display:grid;place-items:center;font-family:"Jua",system-ui,"Apple SD Gothi
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition-duration:.01s!important}}
 .stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:22px;overflow:hidden;container-type:inline-size;background:#cfeeff;touch-action:manipulation;cursor:pointer;user-select:none;box-shadow:0 6px 0 var(--line)}
 .stage svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.cloud{animation:drift 60s linear infinite}
-.cloud.c2{animation-duration:90s;animation-delay:-40s}
-.cloud.c3{animation-duration:75s;animation-delay:-20s}
-@keyframes drift{from{transform:translateX(-320px)}to{transform:translateX(1500px)}}
-.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 5s ease-in-out infinite alternate}
-.sway.s2{animation-duration:6.5s}
-@keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
 #bun{position:absolute;width:11.9cqw;pointer-events:auto;display:none;transform-origin:50% 100%;filter:drop-shadow(0 .5cqw .4cqw rgba(40,70,30,.25))}
 #bun.in{display:block;animation:bunin .7s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes bunin{0%{transform:translateY(-60cqw) rotate(-20deg)}60%{transform:translateY(0) scale(1.12,.86)}80%{transform:translateY(-1.6cqw) scale(.97,1.05)}100%{transform:none}}
@@ -121,3 +114,8 @@ body.talking .word2 i{animation:talk .5s ease-in-out infinite}
 /* 바로 들어온 주소: 소리를 열려면 한 번 눌러야 한다 */
 .startcover{position:absolute;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(255,248,236,.55);cursor:pointer}
 .startcover .play{position:static;transform:none;border:0;cursor:pointer}
+
+.corner.side{left:8.6cqw;top:1.4cqw;transform:none;position:absolute;z-index:970}
+#guide .art{display:inline-block;width:4.4cqw}
+/* 다섯째 묶음: 배치 */
+.face2{display:grid;place-items:center}

@@ -10,61 +10,12 @@
 //   round(놀이, 판) 새 판 · miss() 틀림 하나(아이에게는 보이지 않고 기록에만) · wrong(t, { answer, reason }) 틀렸을 때 두 단계 도움
 //   bread(t) 빵 받아먹고 부비부비 · end(놀이, t) 폴짝 → 「다음 놀이 / 그만할래」
 import { Jorim as J } from '../jorim/jorim.js?v=1';
-import * as V from '../voice/voice.js?v=1';
-export { J, V };
+import * as V from '../voice/voice.js?v=2';
+import { sfx } from '../voice/sfx.js?v=1';
+import { Place } from '../place/place.js?v=1';
+import { Art } from '../art/art.js?v=1';
+export { J, V, sfx, Place, Art };
 
-const BG = `<svg class="bg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fdcff"/><stop offset="1" stop-color="#eaf8ff"/></linearGradient>
-    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5e08f"/><stop offset="1" stop-color="#7fcf6f"/></linearGradient>
-    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93d97c"/><stop offset="1" stop-color="#5fb85a"/></linearGradient>
-    <radialGradient id="sun"><stop offset="0" stop-color="#fff7c2"/><stop offset=".6" stop-color="#ffe680"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/></radialGradient>
-    <filter id="far"><feGaussianBlur stdDeviation="2.2"/></filter>
-    <filter id="mid"><feGaussianBlur stdDeviation="1"/></filter>
-  </defs>
-  <rect width="1280" height="720" fill="url(#sky)"/>
-  <circle cx="1090" cy="120" r="150" fill="url(#sun)"/>
-  <g fill="#fff" opacity=".95" filter="url(#mid)">
-    <g class="cloud"><ellipse cx="0" cy="110" rx="90" ry="30"/><ellipse cx="-40" cy="92" rx="48" ry="30"/><ellipse cx="30" cy="84" rx="56" ry="36"/></g>
-    <g class="cloud c2"><ellipse cx="0" cy="210" rx="70" ry="22"/><ellipse cx="20" cy="192" rx="44" ry="26"/></g>
-    <g class="cloud c3"><ellipse cx="0" cy="60" rx="60" ry="18"/><ellipse cx="-16" cy="46" rx="36" ry="20"/></g>
-  </g>
-  <g filter="url(#far)">
-    <path d="M0 400 Q200 300 420 380 T860 350 T1280 390 V720 H0Z" fill="#c4ecb4"/>
-    <path d="M0 440 Q260 360 560 430 T1280 400 V720 H0Z" fill="#aee39b"/>
-  </g>
-  <g filter="url(#mid)">
-    <!-- 빵집 -->
-    <g transform="translate(930 300)">
-      <rect x="0" y="60" width="210" height="130" rx="10" fill="#fff2dc"/>
-      <path d="M-18 70 L105 -6 L228 70Z" fill="#ef7f66"/>
-      <rect x="26" y="96" width="62" height="54" rx="8" fill="#bfe8ff"/>
-      <rect x="128" y="100" width="52" height="90" rx="8" fill="#c98a52"/>
-      <ellipse cx="105" cy="44" rx="30" ry="18" fill="#f5b83d"/>
-      <path d="M88 40 q6 -8 12 0 M100 38 q6 -8 12 0 M112 40 q6 -8 12 0" stroke="#fff3c9" stroke-width="4" fill="none" stroke-linecap="round"/>
-      <path d="M14 96 h86 v12 q-10 10 -21 0 q-11 10 -22 0 q-11 10 -22 0 q-11 10 -21 0z" fill="#ef7f66"/>
-    </g>
-    <!-- 나무 -->
-    <g class="sway"><rect x="118" y="330" width="22" height="120" rx="8" fill="#b98558"/><circle cx="129" cy="300" r="78" fill="#6fc76b"/><circle cx="92" cy="330" r="46" fill="#7fd277"/><circle cx="170" cy="326" r="50" fill="#63bb62"/></g>
-    <g class="sway s2"><rect x="318" y="372" width="16" height="80" rx="6" fill="#b98558"/><circle cx="326" cy="350" r="50" fill="#7fd277"/><circle cx="352" cy="372" r="30" fill="#6fc76b"/></g>
-    <!-- 울타리 -->
-    <g fill="#fff8ea" stroke="#ecd9bb" stroke-width="2">
-      <rect x="430" y="424" width="470" height="10" rx="5"/><rect x="430" y="448" width="470" height="10" rx="5"/>
-      <g id="post"><rect x="440" y="404" width="18" height="70" rx="8"/></g>
-      <use href="#post" x="62"/><use href="#post" x="124"/><use href="#post" x="186"/><use href="#post" x="248"/><use href="#post" x="310"/><use href="#post" x="372"/><use href="#post" x="434"/>
-    </g>
-  </g>
-  <path d="M0 470 Q320 440 640 462 T1280 452 V720 H0Z" fill="url(#g1)"/>
-  <path d="M1040 470 Q960 520 760 560 T300 720 H620 Q820 620 1010 570 T1160 470Z" fill="#f6e3b8" opacity=".9"/>
-  <path d="M0 610 Q360 570 700 620 T1280 600 V720 H0Z" fill="url(#g2)" opacity=".55"/>
-  <g fill="#fff" opacity=".9"><circle cx="150" cy="560" r="6"/><circle cx="212" cy="640" r="7"/><circle cx="1120" cy="640" r="7"/><circle cx="1190" cy="540" r="6"/><circle cx="520" cy="500" r="5"/></g>
-  <g fill="#ffd34d"><circle cx="150" cy="560" r="2.6"/><circle cx="212" cy="640" r="3"/><circle cx="1120" cy="640" r="3"/><circle cx="1190" cy="540" r="2.6"/><circle cx="520" cy="500" r="2.2"/></g>
-  <g stroke="#58ad55" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8">
-    <path d="M80 690 q4 -18 0 -30 M92 692 q8 -14 10 -26 M70 692 q-6 -12 -10 -22"/>
-    <path d="M1000 700 q4 -18 0 -30 M1012 702 q8 -14 10 -26 M990 702 q-6 -12 -10 -22"/>
-    <path d="M420 600 q3 -12 0 -20 M430 601 q6 -9 8 -18"/><path d="M860 520 q3 -10 0 -17 M869 521 q5 -8 7 -15"/>
-  </g>
-</svg>`;
 const ICON = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="#ef6f5a"/></svg>',
   voice: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#ef6f5a"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#ef6f5a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
@@ -76,9 +27,11 @@ export { ICON };
 export let stage = null, ui = null;
 let dotsEl = null, guideEl = null, homeB = null, voiceB = null;
 export const pc = (n) => (n / 12.8) + 'cqw';
+// 구석의 작은 단추 하나(집 단추 옆). 화면이 바뀌면(clearUI) 없어진다
+export function corner(html, label, fn) { const b = mk('button', 'corner side', 0, 0, html); b.style.cssText = ''; b.setAttribute('aria-label', label); b.addEventListener('pointerdown', (e) => { e.stopPropagation(); fn(); }); return b; }
 export function build({ onHome } = {}) {
   stage = document.createElement('div'); stage.className = 'stage'; stage.id = 'stage';
-  stage.innerHTML = BG + '<div id="ui"></div><div id="dots"></div><div id="guide"></div>'
+  stage.innerHTML = '<div id="place"></div><div id="ui"></div><div id="dots"></div><div id="guide"></div>'
     + '<button class="corner" id="home" aria-label="집으로">' + ICON.home + '</button>'
     + '<button class="corner" id="voice" aria-label="소리">' + ICON.voice + '</button>';
   document.body.append(stage);
@@ -86,7 +39,8 @@ export function build({ onHome } = {}) {
   homeB = stage.querySelector('#home'); voiceB = stage.querySelector('#voice');
   homeB.addEventListener('click', () => onHome && onHome());
   voiceB.addEventListener('click', () => { const off = !V.isMuted(); V.setMuted(off); voiceB.classList.toggle('off', off); });
-  return J.mount(stage);
+  Place.mount(stage);
+  return Promise.all([J.mount(stage), Art.ready, V.ready]).then(() => Place.show('door'));
 }
 
 // ── 놓기 · 옮기기
@@ -126,7 +80,9 @@ export const chk = (t) => { if (t !== J.seq) throw new J.Stop(); };
 
 // ── 목소리
 export const say = (id) => V.say(id);
-export async function talk(id, min, t) { await Promise.all([V.say(id), J.wait(min || 0, t)]); chk(t); }
+// 파일이 없는 말은 읽을 시간(글자 수만큼)을 기다린다 — 소리가 없어도 안내 줄로 따라올 수 있게
+export const readSec = (w) => (V.isMuted() || !V.hasFile(w) ? Math.min(3.4, .55 + V.plain(w).length * .085) : 0);
+export async function talk(id, min, t) { await V.ready; await Promise.all([V.say(id), J.wait(Math.max(min || 0, readSec(id)), t)]); chk(t); }
 
 // ── 기록(틀린 횟수는 아이에게 보이지 않는다). 동의 전이라 창이 열려 있는 동안만(sessionStorage) — 하루 흐름(관문 4)에서 저장 동의를 붙인다
 export const KEY = 'kedu.kids.house.v1';

@@ -1,0 +1,24 @@
+// 케이키즈 화면마다의 index.html 을 만든다(내용은 모두 app.js 하나가 띄운다). node scripts/make_kids_pages.mjs
+import { writeFileSync, mkdirSync } from 'node:fs';
+const V = 3, CSS = 2, ROOT = new URL('../kids/', import.meta.url).pathname;
+const page = (up, title) => `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>${title ? title + ' — 케이키즈' : '케이키즈'}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="${up}play/frame.css?v=${CSS}">
+</head>
+<body>
+<script type="module" src="${up}app.js?v=${V}"></script>
+</body>
+</html>
+`;
+const L = { 'house/town': '동네 지도', 'house/play': '놀이', 'house/play/count': '수 세기', 'house/play/hangul-build': '글자 만들기', 'house/play/eng-act': '조림이, 해 봐!', 'house/lab': '놀이 방법 견본판', 'house/day': '오늘의 놀이', 'house/box': '놀이 상자', 'house/stickers': '스티커 책', 'house/books': '책꽂이', 'house/basket': '빵 바구니', 'house/parent': '부모 화면' };
+writeFileSync(ROOT + 'index.html', page('house/', ''));
+for (const [d, t] of Object.entries(L)) { mkdirSync(ROOT + d, { recursive: true }); writeFileSync(ROOT + d + '/index.html', page('../'.repeat(d.split('/').length - 1), t)); }
+console.log(Object.keys(L).length + 1, '쪽');

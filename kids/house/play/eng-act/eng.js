@@ -1,7 +1,7 @@
 // 조림이, 해 봐! — sit, run, jump (견본 game.js 의 gameEng 그대로).
 // 새 말은 「듣고 보기 → 직접 시켜 보기」, 그다음 듣고 고르기. 틀린 단추의 동작도 조림이가 해 보인다.
 // 견본과 다른 것: 영어 낱말은 천천히 한 번 + 보통 빠르기 한 번(목소리 파일 둘) · 틀린 횟수는 기록에만.
-import * as F from '../frame.js?v=1';
+import * as F from '../frame.js?v=2';
 const { J, mk, guide, glow, wobble } = F;
 const ACT = { sit: { img: 'sit0', say: 'Sit!', ko: '앉아' }, run: { img: 'run2', say: 'Run!', ko: '달려' }, jump: { img: 'jump', say: 'Jump!', ko: '뛰어' } };
 async function doAct(a, t) {
