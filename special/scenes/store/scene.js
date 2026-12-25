@@ -10,7 +10,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow, itemSpot } from './flow.js?v=9';
+import { createFlow } from './flow.js?v=11';
+import { itemId } from './items.js?v=1';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -35,10 +36,11 @@ export async function createScene(canvas, opt = {}) {
 
   // ── 받아 오기
   const loader = new GLTFLoader();
-  const [gltf, data, people] = await Promise.all([
+  const [gltf, data, people, itemSpots] = await Promise.all([
     loader.loadAsync(base + 'store.glb'),
     fetch(base + 'store.json').then((r) => r.json()),
     loader.loadAsync(base + 'people.glb').catch(() => null),
+    opt.spots ? Promise.resolve(opt.spots) : fetch(base + 'items.json?v=1').then((r) => r.json()).catch(() => ({})),      // 살 것마다의 자리 · 서는 곳 · 화면(tools/make_items.mjs 가 만든다)
   ]);
   const SP = data.spots;
   const tex = makeTextures(renderer);
@@ -104,8 +106,32 @@ export async function createScene(canvas, opt = {}) {
   // 상품 한 개를 따로 꺼내 쓸 때(손에 든 우유, 계산대 위 물건)
   function protoGroup(name) { const g = new THREE.Group(), proto = root.getObjectByName('proto_' + name); if (proto) proto.traverse((o) => { if (!o.isMesh) return; const m = new THREE.Mesh(o.geometry, o.material); if (o !== proto) { m.position.copy(o.position); m.quaternion.copy(o.quaternion); } m.castShadow = true; g.add(m); }); return g; }
   function hideInst(name, cold, i) { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (const im of instMap[(cold ? 'c:' : '') + name] || []) { im.setMatrixAt(i, z); im.instanceMatrix.needsUpdate = true; } }
-  const fdoor = root.getObjectByName('fdoor_milk');
-  const fridge = (k) => { if (fdoor) fdoor.rotation.y = -1.25 * k; };
+  // 냉장고 문 여덟 짝. 가게 파일에는 우유 칸의 문(fdoor_milk)만 따로 있고 나머지 일곱은 한 덩어리(cold_door · glass)다.
+  // 가게 파일을 다시 굽지 않고, 여기서 그 덩어리의 세모꼴을 문마다 갈라 경첩 자리에 매단다. 그래서 어느 칸의 문이든 열린다.
+  // 문 i 는 x = FX0 + i·FW 에서 시작한다. 짝수 칸은 손잡이가 오른쪽(경첩 왼쪽), 홀수 칸은 손잡이가 왼쪽(경첩 오른쪽)이다(make_store.py 의 cold_wall).
+  const FX0 = -4.98, FW = (2.3 - FX0) / 8, FY = 8.21, fdoors = [];
+  { const fm = root.getObjectByName('fdoor_milk'); if (fm) fdoors[2] = { g: fm, sign: -1 };
+    root.updateMatrixWorld(true);
+    const parts = []; for (const n of ['cold_door', 'glass']) { const o = root.getObjectByName(n); if (o) o.traverse((m) => { if (m.isMesh && (n === 'cold_door' || m.material.name === 'glass_cold')) parts.push(m); }); }
+    const v = new THREE.Vector3();
+    for (const m of parts) {
+      const pos = m.geometry.attributes.position, nor = m.geometry.attributes.normal, uv = m.geometry.attributes.uv, idx = m.geometry.index, n = idx ? idx.count : pos.count, by = {};
+      for (let t = 0; t < n; t += 3) { let cx = 0, cz = 0; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, idx ? idx.getX(t + k) : t + k).applyMatrix4(m.matrixWorld); cx += v.x / 3; cz += v.z / 3; }
+        const i = Math.abs(-cz - FY) < 0.12 ? Math.max(0, Math.min(7, Math.floor((cx - FX0) / FW))) : 'rest'; (by[i] ||= []).push(t); }      // 문 자리가 아닌 유리(계산대의 유리 판)는 그대로 둔다
+      const cut = (tris, ox, oz) => { const P = [], N = [], U = [];
+        for (const t of tris) for (let k = 0; k < 3; k++) { const a = idx ? idx.getX(t + k) : t + k; v.fromBufferAttribute(pos, a).applyMatrix4(m.matrixWorld); P.push(v.x - ox, v.y, v.z - oz); if (nor) N.push(nor.getX(a), nor.getY(a), nor.getZ(a)); if (uv) U.push(uv.getX(a), uv.getY(a)); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (nor) geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); if (uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return geo; };
+      for (const [i, tris] of Object.entries(by)) {
+        if (i === 'rest') continue;
+        const even = i % 2 === 0, hx = even ? FX0 + i * FW + 0.05 : FX0 + (+i + 1) * FW - 0.05;
+        if (!fdoors[i]) { const g = new THREE.Group(); g.name = 'fdoor_' + i; g.position.set(hx, 0, -FY); root.add(g); fdoors[i] = { g, sign: even ? -1 : 1 }; }
+        const piece = new THREE.Mesh(cut(tris, hx, -FY), m.material); piece.name = 'fdoor_' + i; fdoors[i].g.add(piece);
+      }
+      if (by.rest) { const keep = new THREE.Mesh(cut(by.rest, 0, 0), m.material); keep.name = m.name; root.add(keep); }      // 가게 좌표 그대로(뿌리에 단다)
+      m.visible = false; m.userData.split = true;
+    } }
+  // 냉장고 문 i 를 k(0 닫힘 ~ 1 열림)만큼 연다
+  const fridge = (i, k) => { const d = fdoors[i]; if (d) d.g.rotation.y = d.sign * 1.25 * k; };
   root.traverse((o) => { if (o.name && o.name.startsWith('proto_')) o.visible = false; });
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -130,7 +156,7 @@ export async function createScene(canvas, opt = {}) {
   const cubeIn = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cubeOut = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const glassA = glassMat(cubeOut.texture, 0xcfe6e6, 0.05, 1.0), glassC = glassMat(cubeIn.texture, 0xdff2f6, 0.04, 0.6);
   const glassMeshes = [];
-  root.traverse((o) => { if (o.isMesh && /^glass/.test(o.material.name)) { o.material = o.material.name === 'glass_cold' ? glassC : glassA; o.renderOrder = 5; glassMeshes.push(o); } });
+  root.traverse((o) => { if (o.isMesh && !o.userData.split && /^glass/.test(o.material.name)) { o.material = o.material.name === 'glass_cold' ? glassC : glassA; o.renderOrder = 5; glassMeshes.push(o); } });
   function bakeEnv() {
     const pm = new THREE.PMREMGenerator(renderer);
     glassMeshes.forEach((g) => (g.visible = false));
@@ -250,7 +276,7 @@ export async function createScene(canvas, opt = {}) {
     const skip = (o) => { for (let q = o; q; q = q.parent) if (q === doorL || q === doorR || (q.name && q.name.startsWith('proto_'))) return true; return false; };
     // 가게 모델의 세모꼴 가운데 아이 키 높이에 걸리는 것을 바닥 모눈에 찍는다
     root.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh || skip(o)) return; solid.push(o);
+      if (!o.isMesh || o.isInstancedMesh || skip(o) || o.userData.split) return; solid.push(o);
       const pos = o.geometry.attributes.position, idx = o.geometry.index, n = idx ? idx.count : pos.count;
       for (let t = 0; t < n; t += 3) {
         const g = (k, v) => v.fromBufferAttribute(pos, idx ? idx.getX(t + k) : t + k).applyMatrix4(o.matrixWorld);
@@ -272,17 +298,23 @@ export async function createScene(canvas, opt = {}) {
     { const q = [[I(SP.kid_in[0]), J(SP.kid_in[1])]]; reach[q[0][1] * NX + q[0][0]] = 1;
       while (q.length) { const [i, j] = q.pop(); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + di, v = j + dj; if (ok(u, v) && !blk[v * NX + u] && !reach[v * NX + u]) { reach[v * NX + u] = 1; q.push([u, v]); } } } }
     const free = (x, y) => { const i = I(x), j = J(y); return ok(i, j) && reach[j * NX + i] === 1; };
+    // 서 있는 사람(손님)의 자리: 길을 찾을 때 그 둘레를 비켜 간다. 사람이 자리를 뜨면 person(null) 로 푼다
+    const dyn = new Uint8Array(NX * NY);
+    function person(x, y, r = 0.5) { dyn.fill(0); if (x == null) return; const k = Math.ceil(r / C), i0 = I(x), j0 = J(y);
+      for (let j = j0 - k; j <= j0 + k; j++) for (let i = i0 - k; i <= i0 + k; i++) if (ok(i, j) && (PX(i) - x) ** 2 + (PY(j) - y) ** 2 <= r * r) dyn[j * NX + i] = 1; }
+    const open2 = (x, y) => { const i = I(x), j = J(y); return ok(i, j) && reach[j * NX + i] === 1 && !dyn[j * NX + i]; };
     function nearest(x, y, maxR = 3) { if (free(x, y)) return [x, y]; let best = null, bd = maxR * maxR; const i0 = I(x), j0 = J(y), k = Math.ceil(maxR / C);
       for (let j = Math.max(0, j0 - k); j <= Math.min(NY - 1, j0 + k); j++) for (let i = Math.max(0, i0 - k); i <= Math.min(NX - 1, i0 + k); i++) if (reach[j * NX + i]) { const d = (PX(i) - x) ** 2 + (PY(j) - y) ** 2; if (d < bd) { bd = d; best = [PX(i), PY(j)]; } }
       return best; }
-    function los(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / 0.04)); for (let t = 0; t <= n; t++) if (!free(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n)) return false; return true; }
-    function path(from, to) {
+    function los(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / 0.04)); for (let t = 0; t <= n; t++) if (!open2(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n)) return false; return true; }
+    function path(from, to) { return path1(from, to) || (dyn.some((v) => v) ? (() => { const keep = dyn.slice(); dyn.fill(0); const r = path1(from, to); dyn.set(keep); return r; })() : null); }   // 사람 자리 때문에 길이 없으면(그 자리가 가려는 곳이면) 사람 없이 찾는다
+    function path1(from, to) {
       const si = I(from[0]), sj = J(from[1]), ti = I(to[0]), tj = J(to[1]), N = NX * NY, g = new Float32Array(N).fill(1e9), came = new Int32Array(N).fill(-1), done = new Uint8Array(N), open = [sj * NX + si];
       g[sj * NX + si] = 0; const hh = (k) => Math.hypot((k % NX) - ti, ((k / NX) | 0) - tj);
       while (open.length) {
         let bi = 0; for (let t = 1; t < open.length; t++) if (g[open[t]] + hh(open[t]) < g[open[bi]] + hh(open[bi])) bi = t;
         const k = open.splice(bi, 1)[0]; if (done[k]) continue; done[k] = 1; const i = k % NX, j = (k / NX) | 0; if (i === ti && j === tj) break;
-        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const u = i + di, v = j + dj; if (!ok(u, v) || !reach[v * NX + u]) continue;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const u = i + di, v = j + dj; if (!ok(u, v) || !reach[v * NX + u] || dyn[v * NX + u]) continue;
           if (di && dj && (!reach[j * NX + u] || !reach[v * NX + i])) continue; const n = v * NX + u, ng = g[k] + (di && dj ? 1.414 : 1); if (ng < g[n]) { g[n] = ng; came[n] = k; open.push(n); } }
       }
       if (came[tj * NX + ti] < 0 && !(si === ti && sj === tj)) return null;
@@ -292,13 +324,18 @@ export async function createScene(canvas, opt = {}) {
       return outP.slice(1);
     }
     const clear = (x, y) => { const i = I(x), j = J(y); return ok(i, j) && !raw[j * NX + i]; };
+    // (x, y) 둘레 r 안에 가게의 것(진열대 · 벽 · 계산대)이 있는가. 걷는 길 검사가 쓴다
+    const near = (x, y, r) => { const k = Math.ceil(r / C), i0 = I(x), j0 = J(y); for (let j = j0 - k; j <= j0 + k; j++) for (let i = i0 - k; i <= i0 + k; i++) { if (!ok(i, j)) return true; if (raw[j * NX + i] && (PX(i) - x) ** 2 + (PY(j) - y) ** 2 <= r * r) return true; } return false; };
     const dump = () => { let t = ''; for (let j = NY - 1; j >= 0; j -= 2) { for (let i = 0; i < NX; i += 1) t += raw[j * NX + i] ? '#' : reach[j * NX + i] ? '.' : blk[j * NX + i] ? '+' : ' '; t += '\n'; } return t; };
-    return { nearest, path, los, clear, free, dump };
+    return { nearest, path, los, clear, free, near, dump, person };
   })();
   // 정한 곳: 누르는 덩어리(안 보임)와 서는 자리, 보는 쪽
-  const IT0 = itemSpot(data, SP, opt.item || 'milk', opt.view !== 'eye');
+  // 살 것: 표(items.json)에 자리가 있는 것만 살 수 있다. 없으면 우유로(표가 아직 없을 때는 도구가 쓸 임시 자리로 연다)
+  const BOOT = { idx: 0, cold: true, pos: (data.inst_cold.milk_white || [-2.7, 8.37, 0.6]).slice(0, 3), n: [0, -1], door: 2, stand: SP.milk_stand, face: Math.PI, place: '냉장고', at: [-2.705, 8.22, 1.15], box: [-2.705, 8.3, 1.15, 0.91, 0.5, 1.9],
+    aim: { c: [-2.705, 8.22, 1.15], s: [0.91, 0.1, 1.9] }, views: { find: { pos: [-1.3, 0, 8], look: [-1.5, 4.5, 0.9], roof: true, open: [] }, pick: { pos: [-2.5, 7.0, 1.2], look: [-2.7, 8.37, 0.7], zoom: 1.5 }, after: { pos: [-2.5, 7.0, 1.2], look: [-2.6, 8.37, 0.7], zoom: 1 }, eye: { pos: [-1.05, 7.72, 1.32], look: [-2.65, 8.3, 0.8] } } };
+  const item0 = itemSpots[itemId(opt.item)] ? itemId(opt.item) : 'milk_white'; if (!itemSpots[item0]) itemSpots[item0] = BOOT;
   const SPOTS = [
-    opt.item && opt.item !== 'milk' ? { name: 'milk', x: IT0.stand[0], y: IT0.stand[1], face: IT0.face, box: IT0.box } : { name: 'milk', x: SP.milk_stand[0], y: SP.milk_stand[1], face: Math.PI + 0.24, box: [-2.705, 8.3, 1.15, 0.91, 0.5, 1.9] },
+    { name: 'item', x: 0, y: 0, face: 0, box: [0, 0, 0, 1, 1, 1] },      // 살 것이 놓인 칸. 자리는 itemSpot 이 그때그때 옮긴다
     { name: 'counter', x: 1.85, y: 2.55, face: Math.PI / 2, box: [2.75, 2.6, 0.75, 1.0, 1.7, 1.5] },
     { name: 'line2', x: 1.85, y: 3.65, face: 0, box: [1.85, 3.65, 0.03, 0.6, 0.6, 0.06] },
     { name: 'line3', x: 1.85, y: 4.75, face: 0, box: [1.85, 4.75, 0.03, 0.6, 0.6, 0.06] },
@@ -309,6 +346,12 @@ export async function createScene(canvas, opt = {}) {
     const [bx, by, bz, sx, sy, sz] = sp.box, m = new THREE.Mesh(new THREE.BoxGeometry(sx, sz, sy), new THREE.MeshBasicMaterial({ visible: false })); m.position.copy(B(bx, by, bz)); m.userData.spot = sp; scene.add(m); spotHits.push(m);
     const f = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.62), new THREE.MeshBasicMaterial({ visible: false })); f.position.copy(B(sp.x, sp.y, 0.03)); f.userData.spot = sp; scene.add(f); spotHits.push(f);
     const d = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 40), glow); d.rotation.x = -Math.PI / 2; d.position.copy(B(sp.x, sp.y, 0.012)); d.renderOrder = 3; scene.add(d);
+    sp.parts = [m, f, d];
+  }
+  // 살 것이 놓인 칸의 누르는 덩어리 · 서는 자리 · 바닥 고리를 그 물건의 자리로 옮긴다(상자는 1m 짜리를 늘려 쓴다)
+  function itemSpot(spec) {
+    const sp = SPOTS[0], [m, f, d] = sp.parts, [bx, by, bz, sx, sy, sz] = spec.box; sp.x = spec.stand[0]; sp.y = spec.stand[1]; sp.face = spec.face; sp.box = spec.box;
+    m.position.copy(B(bx, by, bz)); m.scale.set(sx, sz, sy); f.position.copy(B(sp.x, sp.y, 0.03)); d.position.copy(B(sp.x, sp.y, 0.012)); m.updateMatrixWorld(true); f.updateMatrixWorld(true);
   }
   // 가는 곳 표시
   const goal = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); goal.rotation.x = -Math.PI / 2; goal.renderOrder = 4; scene.add(goal);
@@ -375,7 +418,7 @@ export async function createScene(canvas, opt = {}) {
     return { off: Math.abs((x0 + x1) / 2) / 2, offY: Math.abs((y0 + y1) / 2) / 2, h: (y1 - y0) / 2, w: (x1 - x0) / 2, blocked, kid: [+(kp.x / 2 + 0.5).toFixed(2), +(0.5 - kp.y / 2).toFixed(2)] };
   }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
-  const flow = createFlow({ sees, item: opt.item || 'milk', guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
+  const flow = createFlow({ sees, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
   function tick(dt) {
     st.t += dt;
     for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));
@@ -447,7 +490,11 @@ export async function createScene(canvas, opt = {}) {
   }
   return {
     scene, camera, renderer, tick, render, resize, pick, tap, walkTo, nav, kid, move: MOVE, enter, applySense, lower, actors, spots: SP, snapshot,
-    hint, flow, sight, B, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam,
+    hint, flow, sight, B, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam, item: item0, itemSpots,
+    // 도구(tools/make_items.mjs · check_route.mjs)가 쓰는 것: 아이를 한 자리에 세우고, 냉장고 문을 열고, 카메라를 한 화면에 바로 놓는다(가리는 것을 옅게 하는 것까지)
+    probe: { data, sees, fridge, hideInst, door: { x0: FX0, w: FW, y: FY },
+      kidAt(x, y, yaw = 0) { st.phase = 'inside'; kid.x = x; kid.y = y; kid.yaw = kid.want = kid.cam = yaw; kid.path = null; if (actors.kid) { actors.kid.holder.position.copy(B(x, y, 0)); actors.kid.holder.rotation.y = yaw; actors.kid.holder.updateMatrixWorld(true); } },
+      look(v) { sightWant = v && v.open ? v : null; sightTick(60); cam.pos.copy(B(...v.pos)); cam.look.copy(B(...v.look)); cam.zoom = cam.zoomTo = v.zoom || 1; setFov(); camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld(true); } },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
   };
 }

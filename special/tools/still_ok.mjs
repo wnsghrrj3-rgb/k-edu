@@ -6,6 +6,7 @@
 // 보는 것
 //   홈          /special/ 이 열리고, 홈의 문(고리)마다 그 화면이 열린다
 //   장면 여섯   편의점 · 텃밭 · 병원 · 미용실 · 횡단보도 · 버스를 쉬운 누르기(?ease=one)로 처음부터 끝 화면까지. 진짜 마우스로 누른다(?shot 같은 확인용 길은 안 쓴다)
+//   편의점 길   옛 주소 셋(?item=milk|water|snack) · 수준 층 3(?level=3) · 일과표의 조각 카드 · 선생님 「오늘 할 것」에서 맞춰 띄우기 · 가정 「집에서 같이 하기」로 들어와 끝까지, 끝에서 온 곳으로 돌아가기(only=편의점)
 //   길잡이      말 판이 뜨고 스무 장이 다 소리가 난다 + 길잡이의 관문 도구 g1 … g6 을 그대로 돌린다
 //   몸과 조절   멈춰요 · 따라 해요 · 가리켜요 · 천천히를 누르기 방식(?mouse=1)으로 끝까지
 //   학습        한 판(하나부터 셋까지 세기)을 끝까지
@@ -69,21 +70,65 @@ async function drive(page, { step, key, stuck = 300, max = MAX }) {
 const sceneUrl = (name, more = '') => `${SP}scenes/${name}/?ease=one&q=${QL}${more}`;
 const liveWait = (page, fn) => page.waitForFunction(fn, null, { timeout: 240000 });
 
-// ── 장면: 편의점. 확인용 값이 창에 없어서 화면(순서 띠 · 끝 화면)을 읽는다
-async function store(page) {
-  await page.goto(sceneUrl('store'), { waitUntil: 'domcontentloaded' });
+// ── 장면: 편의점. 확인용 값이 창에 없어서 화면(순서 띠 · 끝 화면 · 할 일 카드의 이름)을 읽는다
+// storeDrive: 장면이 떠 있는 창에서 끝 화면까지 누른다. want 가 있으면 그 판의 살 것 이름(물어보기의 물음 「○○ 어디 있어요?」)이 그것인지 본다
+const storeLabel = (page) => page.evaluate(() => document.getElementById('strip').getAttribute('aria-label') + (document.getElementById('end').classList.contains('on') ? ' · 끝 화면' : ''));
+async function storeDrive(page, { intro = true, want = '' } = {}) {
   await liveWait(page, () => document.body.classList.contains('on') && document.getElementById('veil').classList.contains('off'));
-  await tapWait(page, '#intro [data-m="child"]', '소개 판의 「아이처럼 해 보기」가 안 눌림'); await sleep(1200);
-  const label = () => page.evaluate(() => document.getElementById('strip').getAttribute('aria-label') + (document.getElementById('end').classList.contains('on') ? ' · 끝 화면' : ''));
-  let taps = 0;
-  const sec = await drive(page, { key: label, step: async () => {
+  if (intro) { await tapWait(page, '#intro [data-m="child"]', '소개 판의 「아이처럼 해 보기」가 안 눌림'); await sleep(1200); }
+  let taps = 0, name = '';
+  const sec = await drive(page, { key: () => storeLabel(page), step: async () => {
     if (await page.evaluate(() => { const e = document.getElementById('end'); return !e.hidden && e.classList.contains('on'); })) return 'end';
+    if (!name) name = await page.evaluate(() => { const a = document.getElementById('g-ask'), m = a && /^(.+) 어디 있어요\?$/.exec(a.getAttribute('aria-label') || ''); return m ? m[1] : ''; }).catch(() => '');      // 물어보기 단추에 적힌 물음에서 읽는다(글씨를 꺼도 이름표는 있다)
     if (await tapIf(page, '#g-card.on button')) { await sleep(800); return; }
     await page.mouse.click(...mid()); taps++; await sleep(900);
   } });
-  need(/모두 마침/.test(await label()), '끝 화면은 떴는데 순서 띠가 여덟 단계를 마치지 않음');
+  need(/모두 마침/.test(await storeLabel(page)), '끝 화면은 떴는데 순서 띠가 여덟 단계를 마치지 않음');
   need(await page.locator('#end button').count() === 2, '끝 화면의 단추가 둘이 아님');
-  return `누름 ${taps} · ${sec}초`;
+  if (want) need(name === want, `살 것의 이름이 「${want}」가 아니라 「${name}」`);
+  return `${name ? name + ' · ' : ''}누름 ${taps} · ${sec}초`;
+}
+async function store(page, more = '', o = {}) {
+  await page.goto(sceneUrl('store', more), { waitUntil: 'domcontentloaded' });
+  return storeDrive(page, o);
+}
+// 끝 화면의 「돌아가기」를 눌러 온 곳으로 돌아가는지
+async function storeBack(page, re, why) {
+  await tapWait(page, '#end [data-a="back"]', '끝 화면의 「돌아가기」가 안 눌림', 30);
+  await page.waitForURL(re, { timeout: 60000 }).catch(() => need(false, why + ' (지금 주소 ' + page.url().replace(base, '') + ')'));
+}
+// 편의점으로 들어오는 다른 길 셋(골라 사기 설계 15장의 「되던 것」): 일과표의 조각 카드 · 선생님 「오늘 할 것」에서 맞춰 띄우기 · 가정의 「집에서 같이 하기」
+async function storeFromSchedule(page) {
+  await page.goto(`${SP}tools/schedule/?sense=mid&cards=arrive,study,store,lunch,home&at=2&q=${QL}`, { waitUntil: 'domcontentloaded' });
+  await liveWait(page, () => document.body.classList.contains('on') || !!document.querySelector('canvas'));
+  // 「지금」 카드(편의점)를 누르면 그 조각으로 간다. 카드가 놓인 자리를 화면에서 읽을 수 없어, 판 위를 차례로 눌러 본다(다른 카드는 눌러도 넘어가지 않는다)
+  const t0 = Date.now(); let went = false;
+  while (!went && Date.now() - t0 < 240000) for (const fy of [0.45, 0.55, 0.35, 0.65]) { for (const fx of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8]) { if (/\/scenes\/store\//.test(page.url())) { went = true; break; } await page.mouse.click(Math.round(W * fx), Math.round(H * fy)); await sleep(700); } if (went) break; }
+  need(went || /\/scenes\/store\//.test(page.url()), '일과표에서 편의점 카드를 눌러도 편의점으로 가지 않음');
+  need(/from=schedule/.test(page.url()), '일과표에서 온 표시(from=schedule)가 없음');
+  const r = await storeDrive(page, { intro: false });
+  await storeBack(page, /\/tools\/schedule\//, '끝 화면에서 일과표로 돌아가지 않음');
+  return '일과표 → ' + r + ' → 일과표';
+}
+async function storeFromTeacher(page) {
+  await page.goto(`${SP}teacher/plan/`, { waitUntil: 'domcontentloaded' });
+  await tapWait(page, '#strip .card[data-piece="store"]', '「오늘 할 것」의 편의점 카드가 안 눌림', 30); await sleep(400);
+  await tapWait(page, '.chip[data-k="buy"][data-v="water"]', '살 것 「물」이 안 눌림', 30); await sleep(300);
+  await tapWait(page, '#go', '「띄우기」가 안 눌림', 30);
+  await page.waitForURL(/\/scenes\/store\/.*from=teacher/, { timeout: 60000 }).catch(() => need(false, '「띄우기」를 눌러도 편의점으로 가지 않음'));
+  need(/item=water/.test(page.url()), '맞춘 살 것이 주소에 없음');
+  const r = await storeDrive(page, { intro: false, want: '맑은 물' });
+  await storeBack(page, /\/teacher\//, '끝 화면에서 선생님 화면으로 돌아가지 않음');
+  return '오늘 할 것(물로 맞춤) → ' + r + ' → 선생님';
+}
+async function storeFromFamily(page) {
+  await page.goto(`${SP}family/`, { waitUntil: 'domcontentloaded' });
+  await tapWait(page, 'a[href*="scenes/store/"][href*="with=family"]', '「집에서 같이 하기」가 안 눌림', 30);
+  await page.waitForURL(/\/scenes\/store\/.*with=family/, { timeout: 60000 }).catch(() => need(false, '「집에서 같이 하기」를 눌러도 편의점으로 가지 않음'));
+  const r = await storeDrive(page, { intro: false });
+  need(await page.evaluate(() => { const e = document.getElementById('fam'); return !!e && !e.hidden; }), '보호자를 위한 한 줄이 없음');
+  await storeBack(page, /\/family\//, '끝 화면에서 가정 화면으로 돌아가지 않음');
+  return '같이 하기 → ' + r + ' → 가정';
 }
 // ── 장면: 텃밭(첫날 하루)
 async function garden(page) {
@@ -306,7 +351,10 @@ for (const c of light) await runCheck(c);
 const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고르게 차도록)
   { name: '몸과 조절 따라 해요', run: (p) => move(p, 'copy', ...MOVE.copy) }, { name: '몸과 조절 멈춰요', run: (p) => move(p, 'stop', ...MOVE.stop) },
   { name: '장면 병원', run: (p) => clinicBus(p, 'clinic') }, { name: '장면 버스', run: (p) => clinicBus(p, 'bus') }, { name: '장면 미용실', run: haircut },
-  { name: '장면 횡단보도', run: crossing }, { name: '장면 텃밭', run: garden }, { name: '장면 편의점', run: store },
+  { name: '장면 횡단보도', run: crossing }, { name: '장면 텃밭', run: garden }, { name: '장면 편의점', run: (p) => store(p) },
+  // 편의점의 「되던 것」 다섯(골라 사기 설계 15장): 옛 주소 셋 · 수준 층 3 · 일과표 · 선생님 「오늘 할 것」 · 가정 「같이 하기」
+  { name: '편의점 옛 주소 우유', run: (p) => store(p, '&item=milk', { want: '우유' }) }, { name: '편의점 옛 주소 물', run: (p) => store(p, '&item=water', { want: '맑은 물' }) }, { name: '편의점 옛 주소 과자', run: (p) => store(p, '&item=snack', { want: '초코 쿠키' }) },
+  { name: '편의점 수준 층 3', run: (p) => store(p, '&level=3') }, { name: '편의점 일과표에서', run: storeFromSchedule }, { name: '편의점 선생님에게서', run: storeFromTeacher }, { name: '편의점 가정에서', run: storeFromFamily },
   { name: '몸과 조절 천천히', run: (p) => move(p, 'slow', ...MOVE.slow) }, { name: '몸과 조절 가리켜요', run: (p) => move(p, 'point', ...MOVE.point) },
 ].filter((c) => only(c.name));
 { let i = 0; await Promise.all(Array.from({ length: Math.min(PAR, heavy.length) }, async () => { while (i < heavy.length) await runCheck(heavy[i++]); })); }

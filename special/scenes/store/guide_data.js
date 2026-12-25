@@ -1,34 +1,53 @@
 // 편의점의 표: 할 일 카드 · 단계마다 낱말과 문장 · 물어보기와 대답. 띄우고 읽어 주는 일은 special/js/guide.js 가 한다.
-// 살 것(우유 · 물 · 과자)에 따라 글이 바뀐다. 「를 / 을」은 낱말마다 적어 둔다.
-export const ITEMS = {
-  milk: { w: '우유', o: '우유를', place: '냉장고', where: '저기 냉장고에 있어요', proto: 'milk_white', hand: 1.3, size: [0.075, 0.075, 0.17] },
-  water: { w: '물', o: '물을', place: '냉장고', where: '저기 냉장고에 있어요', proto: 'pet_water', hand: 1.15, size: [0.075, 0.075, 0.21] },
-  snack: { w: '과자', o: '과자를', place: '진열대', where: '가운데 진열대에 있어요', proto: 'box_cookie', hand: 1.1, size: [0.08, 0.16, 0.19] },
-};
-// 말소리 파일로 만들 문장 모두(special/voice/tools/collect_lines.mjs 가 읽는다). role: guide 안내 · child 아이 · adult 대답하는 어른
-// 도움이 「길을 알려 줄」 때 하는 말(flow.js 의 say)은 그 파일에서 따로 읽는다
-export function voiceLines() {
-  const out = [];
-  for (const k of Object.keys(ITEMS)) { const g = guideOf(k); out.push([g.goal.s, 'guide']); for (const e of Object.values(g.steps)) { out.push([e.s, 'guide']); if (e.ask) out.push([e.ask.q, 'child'], [e.ask.a, 'adult']); } }
-  out.push(['감사합니다', 'child'], ['안녕히 계세요', 'child']);
-  return out;
+// 살 것에 따라 글이 바뀐다. 물건의 표는 items.js, 「을 / 를」 같은 토씨는 받침으로 스스로 붙인다(special/js/josa.js).
+// guideOf 는 물건 하나가 아니라 **목록**을 받는다. 하나짜리 목록이면 「우유를 사러 가요」처럼 지금까지와 같은 문장이 나온다.
+import { ITEMS, itemOf } from './items.js?v=1';
+import { eul, ro, join } from '../../js/josa.js?v=1';
+
+// 물어보기의 대답: 틀은 하나다
+export const whereLine = (place) => `저기 ${place}에 있어요`;
+// 도움이 「길을 알려 줄」 때 하는 짧은 말(flow.js 의 도움 2단계)
+export function helpSay(w, place) {
+  const o = eul(w);
+  return { note: '쪽지를 봐요', door: '문을 눌러요', go: `${ro(place)} 가요`, pick: `${o} 집어요`, line: '줄 끝에 서요', put: `${o} 올려놓아요`, card: '카드를 내요', take: `${o} 받아요`, bye: '인사하고 문으로 가요' };
 }
-export function guideOf(item = 'milk') {
-  const it = ITEMS[item] || ITEMS.milk;
+// 목록의 한 칸: 물건 이름(열쇠) 또는 { id, w, place }(어른이 직접 넣은 물건은 표에 없으므로 이름을 들고 온다)
+const entry = (x, spots) => { const d = typeof x === 'string' ? itemOf(x) : x && (itemOf(x.id) || x); if (!d) return null; const id = d.id || (x && x.id); return { id, w: (x && x.w) || d.w, place: (x && x.place) || (spots && spots[id] && spots[id].place) || '냉장고' }; };
+
+// list: 살 것의 목록(열쇠 하나만 줘도 된다) · spots: assets/items.json(자리 이름을 여기서 읽는다) · at: 지금 찾는 것이 목록의 몇째인가
+export function guideOf(list = ['milk_white'], spots = null, at = 0) {
+  let items = (Array.isArray(list) ? list : [list]).map((x) => entry(x, spots)).filter(Boolean);
+  if (!items.length) items = [entry('milk_white', spots)];
+  const names = items.map((x) => x.w), all = eul(join(names)), it = items[Math.min(at, items.length - 1)], o = eul(it.w), one = items.length === 1;
   return {
-    item: ITEMS[item] ? item : 'milk', name: it.w,
-    goal: { w: it.w, s: `${it.o} 사러 가요` },
+    list: items.map((x) => x.id), items, item: items[0].id, name: join(names), at: items.indexOf(it), cur: it,
+    goal: { w: one ? it.w : names.join(' · '), s: `${all} 사러 가요` },
     steps: {
-      1: { w: it.w, s: `${it.o} 사러 가요` },
+      1: { w: one ? it.w : names.join(' · '), s: `${all} 사러 가요` },
       2: { w: '문', s: '문을 열고 들어가요' },
-      3: { w: it.place, s: `${it.o} 찾아요`, ask: { q: `${it.w} 어디 있어요?`, who: 'clerk', a: it.where, point: 3 } },
-      4: { w: it.w, s: `${it.o} 하나 집어요` },
+      3: { w: it.place, s: `${o} 찾아요`, ask: { q: `${it.w} 어디 있어요?`, who: 'clerk', a: whereLine(it.place), point: 3 } },
+      4: { w: it.w, s: `${o} 하나 집어요` },
       5: { w: '줄', s: '줄 끝에 서요', ask: { q: '여기가 줄이에요?', who: 'customer', a: '네, 여기 뒤에 서면 돼요', point: 5 } },
       6: { w: '기다려요', s: '내 차례를 기다려요' },
-      7: { w: '계산대', s: `${it.o} 올려놓아요` },
+      7: { w: '계산대', s: `${one ? o : all} 올려놓아요` },
       8: { w: '카드', s: '카드를 내요' },
     },
+    // 목록의 다른 칸을 찾을 때의 표(3 · 4단계의 글만 바뀐다)
+    of(i) { return guideOf(list, spots, i); },
     // 말소리로 나오는 문장 모두(소리 파일로 바꿀 때 쓴다)
     lines() { const out = [this.goal.s]; for (const e of Object.values(this.steps)) { out.push(e.s); if (e.ask) out.push(e.ask.q, e.ask.a); } out.push('감사합니다', '안녕히 계세요'); return [...new Set(out)]; },
   };
+}
+// 말소리 파일로 만들 문장 모두(special/voice/tools/collect_lines.mjs 가 읽는다). role: guide 안내 · child 아이 · adult 대답하는 어른
+// spots(assets/items.json)에 자리가 있는 물건, 곧 살 수 있는 물건의 것만 모은다
+export function voiceLines(spots = null) {
+  const out = [];
+  for (const d of ITEMS) {
+    if (spots && !spots[d.id]) continue;
+    const g = guideOf([d.id], spots); out.push([g.goal.s, 'guide']);
+    for (const e of Object.values(g.steps)) { out.push([e.s, 'guide']); if (e.ask) out.push([e.ask.q, 'child'], [e.ask.a, 'adult']); }
+    for (const t of Object.values(helpSay(d.w, g.cur.place))) out.push([t, 'guide']);
+  }
+  out.push(['감사합니다', 'child'], ['안녕히 계세요', 'child']);
+  return out;
 }

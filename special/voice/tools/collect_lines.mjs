@@ -1,7 +1,7 @@
 // 말소리가 나는 곳의 표에서 문장을 모아 special/voice/lines.json 을 만든다. 문장을 손으로 옮겨 적지 않는다: 표가 바뀌면 이것을 다시 돌린다.
 //   node special/voice/tools/collect_lines.mjs
 // 모으는 곳(where = 그 문장을 미리 받아 둘 화면)
-//   scenes/store   편의점의 표(guide_data.js voiceLines) + 길을 알려 줄 때의 말(flow.js 의 say: …, 살 것 셋으로 채움)
+//   scenes/store   편의점의 표(guide_data.js voiceLines: 살 수 있는 물건마다의 문장 · 물어보기와 대답 · 길을 알려 줄 때의 말). 물건의 자리 이름은 assets/items.json 에서 읽는다
 //   scenes/garden  텃밭의 표(guide_data.js voiceLines) + 도움 2단계의 말(flow.js 의 SAY)
 //   scenes/clinic  병원의 표(guide_data.js voiceLines: 할 일 · 물어보기 · 사람들의 말 · 길 알려 주는 말)
 //   scenes/crossing 횡단보도의 표(guide_data.js voiceLines: 단계의 문장 · 도움 2단계의 말 · 물어보기와 대답)
@@ -23,9 +23,8 @@ const add = (text, role, where) => { text = String(text || '').trim(); if (!text
 const str = (s, vars = {}) => s.replace(/\$\{([\w.]+)\}/g, (_, k) => k.split('.').reduce((o, x) => (o == null ? o : o[x]), vars) ?? '');
 
 // ── 편의점
-{ const G = await load('scenes/store/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/store');
-  const flow = await src('scenes/store/flow.js');
-  for (const it of Object.values(G.ITEMS)) for (const m of flow.matchAll(/say: (?:'([^']+)'|`([^`]+)`)/g)) add(m[1] || str(m[2], { WORD: it }), 'guide', 'scenes/store'); }
+{ const G = await load('scenes/store/guide_data.js'), spots = JSON.parse(await src('scenes/store/assets/items.json'));      // 살 수 있는 물건(자리가 잡힌 것)마다: 할 일 · 단계의 문장 · 물어보기와 대답 · 길을 알려 줄 때의 짧은 말
+  for (const [t, r] of G.voiceLines(spots)) add(t, r, 'scenes/store'); }
 // ── 텃밭
 { const G = await load('scenes/garden/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/garden');
   const flow = await src('scenes/garden/flow.js'), say = flow.match(/const SAY = \{([\s\S]*?)\};/)[1];

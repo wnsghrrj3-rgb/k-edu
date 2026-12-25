@@ -14,7 +14,11 @@
 | `scenes/store/assets/store.glb` · `store.json` | 가게 모델과 상품 놓인 자리(같은 상품은 한 번에 그린다) |
 | `scenes/store/assets/people.glb` | 아이 · 점원 · 손님. 뼈대와 숨쉬기 · 걷기 |
 | `scenes/store/assets/labels.jpg` · `signs.png` | 지어낸 상품 포장과 간판 · 안내 그림. 실제 상표는 없다 |
-| `scenes/store/tools/` | 다시 만드는 도구. `make_labels.mjs`(포장 · 간판) · `make_store.py`(블렌더, 가게) · `make_people.py`(블렌더, 사람) · `shot.mjs`(화면 캡처) |
+| `scenes/store/tools/` | 다시 만드는 도구. `make_labels.mjs`(포장 · 간판) · `make_store.py`(블렌더, 가게) · `make_people.py`(블렌더, 사람) · `make_items.mjs`(살 것의 자리) · `check_route.mjs`(걷는 길 검사) · `sight.mjs`(잘 보이는 화면 검사) · `shot.mjs`(화면 캡처) |
+| `scenes/store/items.js` | 살 것의 표(서른한 가지): 이름 · 갈래 · 지어낸 값 · 진열 모델의 이름 · 크기. 옛 주소의 `milk` · `water` · `snack` 은 `milk_white` · `pet_water` · `box_cookie` 로 읽는다 |
+| `scenes/store/assets/items.json` | 물건마다의 자리(진열된 것 가운데 하나 · 아이가 서는 자리 · 자리 이름 · 찾을 때와 집을 때의 화면). `tools/make_items.mjs` 가 만든다. 여기에 없는 물건은 살 것에 나오지 않는다 |
+| `scenes/store/guide_data.js` | 길잡이의 글. `guideOf(살 것 목록)` 이 여덟 단계의 문장을 짓는다(목록이 하나면 예전과 같은 문장). 물어보기의 대답은 「저기 ○○에 있어요」 하나, 자리 이름은 다섯(냉장고 · 과자 칸 · 음료 칸 · 라면 칸 · 먹을 것 칸) |
+| `js/josa.js` | 낱말 뒤에 붙는 말(을/를 · 이/가 · 은/는 · 와/과 · 로/으로)과 이름 잇기 |
 | `js/sense.js` | 아이마다의 연출 설정(v1 에서 남김). 기본은 가장 낮은 자극 |
 | `js/record.js` · `js/sound.js` | 기록 · 소리(v1 에서 남김. 아직 이 화면에 잇지 않았다) |
 | `old/` | 12-07 예전 샘플 |
@@ -27,7 +31,19 @@ blender -b --python special/scenes/store/tools/make_store.py -- special/scenes/s
 blender -b --python special/scenes/store/tools/make_people.py -- special/scenes/store/assets
 ```
 
+살 것의 자리를 다시 잡을 때(가게 모델이나 물건의 표를 고친 뒤):
+
+```
+node special/scenes/store/tools/make_items.mjs [only=<물건,물건>] [shots=<찍을 폴더>]   # assets/items.json 과 handoff 의 _STATUS_shop.md 「살 것에서 내린 물건 · 까닭」을 적는다(스물다섯 넘게 통과해야 0)
+node special/scenes/store/tools/check_route.mjs                                     # 서는 자리끼리 오가는 길이 진열대나 서 있는 손님을 뚫지 않는지
+node special/scenes/store/tools/sight.mjs item=all                                  # 물건마다, 장면을 처음부터 돌려 찾기 · 집기 화면에서 물건이 잘 보이는지(세 크기)
+```
+
+`make_items.mjs` 는 물건마다 손이 닿는 높이(0.6~1.4m, 없으면 0.45~1.6m)에 놓인 것을 찾고, 통로 쪽으로 0.5m 나온 곳에 설 자리를 잡고, 집을 때의 화면이 세 크기(1920×1080 · 1366×768 · 1024×768)에서 「잘 보이는 화면」(가운데에서 15% 안 · 높이 12% 넘게 · 가림 없음)을 지나는지 본다. 냉장고의 문은 장면이 뜰 때 여덟 짝으로 나눠 어느 문이든 열린다(가게 모델은 다시 굽지 않는다).
+
 ## 확인
+
+- `scenes/store/?item=<물건>` 살 것을 정해 연다(`milk_choco` · `cup_mild` · `tissue` …, 옛 이름 `milk` · `water` · `snack` 도 된다). 뒤 관문의 `?list=` 는 지금은 첫 물건만 읽는다.
 
 - `scenes/store/?sense=high` 가장 높은 연출 · 붙이지 않으면 가장 낮은 연출. 낮은 쪽은 색의 진하기와 움직임만 줄인다.
 - `scenes/store/?q=low|mid|high` 그림 품질을 고정한다. 붙이지 않으면 기기에 맞춰 스스로 낮춘다.

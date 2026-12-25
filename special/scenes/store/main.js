@@ -1,11 +1,13 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=9';
+import { createScene } from './scene.js?v=11';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=4';
 import { createGuide } from '../../js/guide.js?v=3';
-import { guideOf, ITEMS } from './guide_data.js?v=2';
+import { guideOf } from './guide_data.js?v=3';
+import { itemOf, itemId, LEGACY } from './items.js?v=1';
+import { eul, iga, wa } from '../../js/josa.js?v=1';
 
 const q = new URLSearchParams(location.search);
 const shot = q.has('shot');
@@ -19,13 +21,17 @@ const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devic
 // 수준 층 3(?level=3)은 기억해서 하기: 할 일 카드 없이, 진짜 가게 같은 눈높이 화면으로 연다
 const level3 = q.get('level') === '3', muted = () => q.has('mute') || shot;
 const view = q.get('view') === 'eye' || (level3 && q.get('view') !== 'clear') ? 'eye' : 'clear';
-// 살 것: 주소 ?item=milk|water|snack → 창이 기억한 것 → 우유. 판에서 바꾸면 그 살 것으로 처음부터 다시 연다(가게에 놓인 것이 달라지므로)
-const memItem = (demo.get().guide || {}).item, item = ITEMS[q.get('item')] ? q.get('item') : ITEMS[memItem] ? memItem : 'milk';
-const setItem = (v) => { if (!ITEMS[v] || v === item) return; demo.setGuide({ item: v }); const u = new URL(location.href); u.searchParams.set('item', v); if (mode) u.searchParams.set('mode', mode); location.replace(u.href); };
-let DATA = guideOf(item), s = null, holdSec = 0; const faces = {};
+// 살 것: 주소 ?list=…(없으면 ?item=…) → 창이 기억한 것 → 우유. 표(assets/items.json)에 자리가 있는 물건만 살 수 있다. 옛 열쇠 milk · water · snack 도 그대로 받는다
+// 판에서 바꾸면 그 살 것으로 처음부터 다시 연다(가게에 놓인 것이 달라지므로)
+const SPOTS = await fetch('./assets/items.json?v=1').then((r) => r.json()).catch(() => ({}));
+const can = (k) => (itemId(k) && SPOTS[itemId(k)] ? itemId(k) : '');
+const asked = (q.get('list') || q.get('item') || '').split(',').map((k) => can(k.trim())).filter(Boolean);
+const memItem = can((demo.get().guide || {}).item), LIST = [asked[0] || memItem || 'milk_white'], item = LIST[0];      // 이 관문까지는 하나를 산다
+const setItem = (v) => { if (!can(v) || can(v) === item) return; demo.setGuide({ item: can(v) }); const u = new URL(location.href); u.searchParams.delete('list'); u.searchParams.set('item', v); if (mode) u.searchParams.set('mode', mode); location.replace(u.href); };
+let DATA = guideOf(LIST, SPOTS), s = null, holdSec = 0; const faces = {};
 const toScreen = (v) => { if (!v || !s) return null; const p = v.clone().project(s.camera); if (p.z > 1) return null; const r = canvas.getBoundingClientRect(); return [r.left + (p.x / 2 + 0.5) * r.width, r.top + (0.5 - p.y / 2) * r.height]; };
 const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 'off' } : {},
-  extra: [{ k: 'item', name: '살 것', v: Object.keys(ITEMS).map((k) => [k, ITEMS[k].w]), get: () => item, set: setItem }],
+  extra: [{ k: 'item', name: '살 것', v: Object.keys(LEGACY).filter(can).map((k) => [k, itemOf(k).w]), get: () => Object.keys(LEGACY).find((k) => LEGACY[k] === item) || '', set: setItem }],
   stepImg: (k) => { const im = document.querySelectorAll('#strip img')[k - 1]; return im ? im.src : ''; },
   face: (who) => faces[who] || '',
   under: () => { let u = 0; for (const id of ['cap', 'fam']) { const e = document.getElementById(id); if (e && !e.hidden && e.classList.contains('on') && !e.classList.contains('end')) u = Math.max(u, window.innerHeight - e.getBoundingClientRect().top + 8); } return u; },
@@ -35,11 +41,12 @@ const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 
 });
 // 소개 판에도 같은 스위치를 작게 둔다(들어가기 전에 고를 수 있게)
 { const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); guide.switches(host, true); } }
-document.querySelectorAll('#intro .do li').forEach((li) => { li.textContent = li.textContent.replace('우유를', ITEMS[item].o); });
+const NAME = DATA.name, PLACE = DATA.cur.place, COLD = !!(SPOTS[item] && SPOTS[item].door != null);
+document.querySelectorAll('#intro .do li').forEach((li) => { li.textContent = li.textContent.replace('우유를', eul(NAME)); });
 const layer = { noteName: () => guide.words({ w: DATA.goal.w }), card: () => guide.state.card, span: (t) => guide.span(t), hold: () => holdSec,
   goal(phase, url) { if (phase !== 'dock') guide.goal({ big: false, img: url }); if (phase !== 'show') guide.dock(); },
   bubble: (who, text, at, x = {}) => guide.bubble({ who, text, img: x.img, mark: x.mark, at: () => toScreen(at()) }) };
-s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
+s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, spots: SPOTS, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
 // 물어보기 단추에 넣을 얼굴: 점원과 앞사람을 작게 찍은 것
 { const fc = (x, y, yaw, h) => s.snapshot([x + Math.sin(yaw) * 0.8, y - Math.cos(yaw) * 0.8, h, x, y, h - 0.02], 96, 96, 26);
   faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); faces.customer = fc(s.spots.customer[0], s.spots.customer[1], s.spots.customer[2], 1.6); }
@@ -54,7 +61,7 @@ const REC = Array.from({ length: 8 }, (_, i) => ({ n: i + 1, help: 0, ms: 0, idl
 const recTick = (dt) => { const F = s.flow.state, r = REC[F.step - 1]; if (!r || intro) return; r.ms += dt * 1000; r.help = Math.max(r.help, s.flow.help.level || 0); if (F.idle > 0.5) r.idle += dt * 1000; };
 let rests = 0;
 // asked: 그 단계에서 물어봤다(도움과 따로 남긴다. 물어봐서 한 것은 스스로 한 것이다). guide: 글씨 · 말소리를 무엇으로 했는지
-const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: DATA.item, guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
+const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: DATA.item, list: DATA.list, names: DATA.items.map((x) => x.w), guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
 // 쉬기: 장면이 멈추고 흐려지며 쉬는 자리 카드가 뜬다. 쉬는 동안은 시간이 흐르지 않고(도움도 오르지 않는다), 기록의 걸린 시간에도 들어가지 않는다
 let resting = false;
 { const btn = document.getElementById('rest'), card = document.getElementById('restcard');
@@ -64,7 +71,9 @@ let resting = false;
 // 순서 띠와 쉬기 버튼의 그림은 이 장면을 작게 찍은 것이다
 {
   const strip = document.getElementById('strip');
-  s.spots.thumbs.forEach((v, i) => { const im = new Image(); im.src = s.snapshot(v); im.alt = ''; if (i === 0) im.className = 'now'; strip.append(im); });
+  // 3 찾기 · 4 집기 · 7 올려놓기는 오늘 살 그 물건으로 그 자리에서 찍는다(쪽지 그림과 같은 길)
+  const mine = s.flow.thumbs();
+  s.spots.thumbs.forEach((v, i) => { const im = new Image(); im.src = mine[i + 1] || s.snapshot(v); im.alt = ''; if (i === 0) im.className = 'now'; strip.append(im); });
   const im = new Image(); im.src = s.snapshot(s.spots.rest_view, 200, 150); im.alt = ''; document.getElementById('rest').append(im);
   document.body.classList.add('on');
   // 순서 띠: 지금 단계만 밝고, 끝낸 단계는 채워진다. 끝나면 다음에 할 일 둘을 그림으로 보여 준다
@@ -90,15 +99,15 @@ let resting = false;
 // 보는 사람용 설명. 처음에 소개 판이 뜨고, 「설명과 함께 보기」면 단계마다 아래에 두 줄 자막이 나온다. 「아이처럼 해 보기」면 글이 하나도 없다.
 // 「한 번 더」로 다시 열릴 때는 고른 방식(?mode=)을 그대로 이어 판을 다시 띄우지 않는다.
 const CAPS = [null,
-  ['쪽지를 누르면 오늘 살 것, 우유 그림이 크게 보입니다.', '할 일을 글이 아니라 그림 한 장으로 먼저 보여 줍니다.'],
+  [`쪽지를 누르면 오늘 살 것, ${NAME} 그림이 크게 보입니다.`, '할 일을 글이 아니라 그림 한 장으로 먼저 보여 줍니다.'],
   ['유리문을 누르면 자동문이 열리고 걸어 들어갑니다.', '누를 곳은 문 하나뿐입니다. 가만히 있으면 문 가장자리가 깜빡이지 않고 은은하게 밝아집니다.'],
-  ['냉장고를 누르면 그 앞으로 걸어갑니다.', '막히면 도움이 한 칸씩 늘어납니다. 밝힘, 바닥의 발자국과 짧은 말, 본보기 친구 순서입니다.'],
-  ['쪽지와 같은 우유를 누르면 문이 열리고 우유를 꺼냅니다.', '그림과 진짜 물건을 짝짓습니다. 다른 것을 눌러도 틀림이 아니고, 우유가 밝아질 뿐입니다.'],
+  [`${eul(PLACE)} 누르면 그 앞으로 걸어갑니다.`, '막히면 도움이 한 칸씩 늘어납니다. 밝힘, 바닥의 발자국과 짧은 말, 본보기 친구 순서입니다.'],
+  [COLD ? `쪽지와 같은 ${eul(NAME)} 누르면 문이 열리고 ${eul(NAME)} 꺼냅니다.` : `쪽지와 같은 ${eul(NAME)} 누르면 손을 뻗어 집습니다.`, `그림과 진짜 물건을 짝짓습니다. 다른 것을 눌러도 틀림이 아니고, ${iga(NAME)} 밝아질 뿐입니다.`],
   ['줄 끝의 바닥 표시를 누르면 그 위에 섭니다.', '어디에 서야 하는지를 말이 아니라 바닥의 표시로 알려 줍니다.'],
   ['누르지 않습니다. 앞사람의 물건이 하나씩 계산되면 한 칸 나아갑니다.', '기다리기가 가장 어렵습니다. 남은 시간을 시계가 아니라 앞사람의 물건 개수로 보여 줍니다.'],
-  ['계산대 위를 누르면 우유를 올려놓습니다.', '「이거 주세요」는 말, 그림 카드, 동작 어느 것으로 전해도 되게 설계했습니다. 이 샘플은 누르기만 됩니다.'],
-  ['카드를 건네고, 우유와 카드를 받고, 인사하고 문으로 나갑니다.', '주고받기와 인사까지가 한 묶음입니다. 점수도 시간 제한도 없습니다.'],
-  ['가게 앞으로 돌아와 우유를 들고 섭니다.', '혼자 해낸 단계는 다음번에 도움이 한 칸 낮게 시작합니다.'],
+  [`계산대 위를 누르면 ${eul(NAME)} 올려놓습니다.`, '「이거 주세요」는 말, 그림 카드, 동작 어느 것으로 전해도 되게 설계했습니다. 이 샘플은 누르기만 됩니다.'],
+  [`카드를 건네고, ${wa(NAME)} 카드를 받고, 인사하고 문으로 나갑니다.`, '주고받기와 인사까지가 한 묶음입니다. 점수도 시간 제한도 없습니다.'],
+  [`가게 앞으로 돌아와 ${eul(NAME)} 들고 섭니다.`, '혼자 해낸 단계는 다음번에 도움이 한 칸 낮게 시작합니다.'],
 ];
 let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '', intro = false;
 {
@@ -123,7 +132,7 @@ const famTick = (() => {
   const pick = () => {
     const F = s.flow.state, lv = s.flow.help.level || 0;
     if (window.innerHeight > window.innerWidth * 1.1) return '전화기를 가로로 돌려 주세요.';
-    if (F.step > 8) return '한 것을 그대로 말해 주세요. 「우유를 골랐네.」';
+    if (F.step > 8) return `한 것을 그대로 말해 주세요. 「${eul(NAME)} 골랐네.」`;
     if (lv >= 3) return '친구가 먼저 해 보여요. 같이 봐 주세요.';
     if (F.step === 7 && !F.busy) return '말, 카드, 손짓 어느 것으로 해도 돼요.';
     if (!F.busy && F.idle > 1.5) return '조금 있으면 눌러야 할 곳이 밝아져요. 기다려 주세요.';

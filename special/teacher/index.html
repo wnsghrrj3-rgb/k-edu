@@ -156,8 +156,8 @@
 // 선생님: 우리 반과 오늘 이것만. 예시 아이 세 명. 별이만 시연 기억(이 창이 열려 있는 동안만, 서버로 가지 않는다)과 이어져 있어, 방금 편의점에서 한 것이 그대로 나온다.
 // 화면에 사진, 실명, 학교 이름을 쓰지 않는다. 전문 낱말을 쓰지 않고, 도움은 색이 아니라 모양과 낱말로 보인다. 숫자 · 점수 · 틀림 표시는 없다.
 import { demo } from '../js/demo.js?v=6';
-import { STEPS, HELP, GARDEN_STEP, GARDEN_DAY, GARDEN_HELP, CLINIC_STEP, CLINIC_HELP, CROSSING_STEP, CROSSING_HELP, HAIRCUT_STEP, HAIRCUT_HELP, BUS_STEP, BUS_HELP } from '../js/steps.js?v=5';
-import * as W from '../js/words.js?v=7';
+import { STEPS, HELP, GARDEN_STEP, GARDEN_DAY, GARDEN_HELP, CLINIC_STEP, CLINIC_HELP, CROSSING_STEP, CROSSING_HELP, HAIRCUT_STEP, HAIRCUT_HELP, BUS_STEP, BUS_HELP } from '../js/steps.js?v=6';
+import * as W from '../js/words.js?v=8';
 
 const PIECES = { store: { name: '편의점', img: '../img/piece_store.jpg', go: '../scenes/store/?mode=child', mine: '../scenes/store/?mode=child&ease=one&from=teacher' } };
 const KIDS = [
@@ -258,7 +258,7 @@ function one(id) {
       <p class="sum gbed"><img src="${gBed(run)}" alt="오늘의 화단" style="width:112px;aspect-ratio:4/3;object-fit:cover;object-position:52% 62%;border-radius:10px;vertical-align:middle;margin-right:12px">${esc(W.gardenSummary(run))}</p>` : learn ? `<h3>오늘 한 것 · 방금 학습에서</h3>
       <ol class="strip three">${run.steps.map((s) => `<li><div class="ph"><img src="${learnPic(run)}" alt=""></div><b>${['첫', '둘째', '셋째', '넷째', '다섯째'][s.n - 1]} 번</b><i><span class="mk h${s.help}" role="img" aria-label="${W.LEARN_HELP[s.help]}"></span><br>${W.LEARN_HELP[s.help]}</i></li>`).join('')}</ol>
       <p class="sum">${esc(W.learnSummary(run))}</p>` : `<h3>오늘 한 것 · 방금 편의점에서</h3>
-      <ol class="strip">${run.steps.map((s) => `<li><div class="ph"><img src="../img/steps/s${s.n}.jpg" alt="">${s.asked ? '<span class="askmk" role="img" aria-label="물어봤어요"></span>' : ''}</div><b>${STEPS[s.n - 1].replace('우유', W.itemName(run))}</b><i>${mark(s.help)}<br>${HELP[s.help]}</i></li>`).join('')}</ol>
+      <ol class="strip">${run.steps.map((s) => `<li><div class="ph"><img src="../img/steps/s${s.n}.jpg" alt="">${s.asked ? '<span class="askmk" role="img" aria-label="물어봤어요"></span>' : ''}</div><b>${esc(W.storeStep(run, s.n))}</b><i>${mark(s.help)}<br>${HELP[s.help]}</i></li>`).join('')}</ol>
       <p class="sum">${esc(W.summary(run))}${W.askedLine(run) ? ` ${esc(W.askedLine(run))}` : ''}${run.guide ? `<small class="how">${esc(W.itemName(run))} · ${esc(run.guide)}</small>` : ''}</p>${W.suggest(run, prev) ? `<p class="cmp tip">${esc(W.suggest(run, prev))}</p>` : ''}`) + `${cmp ? `<p class="cmp">${esc(cmp)}</p>` : ''}
       <div class="acts"><a class="btn soft" href="${bs ? bGo : hc ? hGo : cr ? xGo : cl ? cGo : gd ? gGo(run) : learn ? learnGo(run) : PIECES.store.mine}">${bs ? '버스 띄우기' : hc ? '미용실 띄우기' : cl ? '병원 띄우기' : gd ? '텃밭 띄우기' : '한 번 더 띄우기'}</a><button class="btn" id="s-open" type="button">가정에 보내기</button></div>
       <div class="send" id="send">
