@@ -6,6 +6,7 @@ import { eul, ro, join } from '../../js/josa.js?v=1';
 
 // 물어보기의 대답: 틀은 하나다
 export const whereLine = (place) => `저기 ${place}에 있어요`;
+const LINE_CLERK = '네, 거기 서면 돼요';      // 손님이 없는 날 점원의 대답
 // 도움이 「길을 알려 줄」 때 하는 짧은 말(flow.js 의 도움 2단계)
 export function helpSay(w, place) {
   const o = eul(w);
@@ -15,7 +16,8 @@ export function helpSay(w, place) {
 const entry = (x, spots) => { const d = typeof x === 'string' ? itemOf(x) : x && (itemOf(x.id) || x); if (!d) return null; const id = d.id || (x && x.id); return { id, w: (x && x.w) || d.w, place: (x && x.place) || (spots && spots[id] && spots[id].place) || '냉장고' }; };
 
 // list: 살 것의 목록(열쇠 하나만 줘도 된다) · spots: assets/items.json(자리 이름을 여기서 읽는다) · at: 지금 찾는 것이 목록의 몇째인가
-export function guideOf(list = ['milk_white'], spots = null, at = 0) {
+// o.guests: 가게 안의 손님 수. 0 이면 「여기가 줄이에요?」를 물을 앞사람이 없어 점원이 대답한다
+export function guideOf(list = ['milk_white'], spots = null, at = 0, more = {}) {
   let items = (Array.isArray(list) ? list : [list]).map((x) => entry(x, spots)).filter(Boolean);
   if (!items.length) items = [entry('milk_white', spots)];
   const names = items.map((x) => x.w), all = eul(join(names)), it = items[Math.min(at, items.length - 1)], o = eul(it.w), one = items.length === 1;
@@ -27,13 +29,15 @@ export function guideOf(list = ['milk_white'], spots = null, at = 0) {
       2: { w: '문', s: '문을 열고 들어가요' },
       3: { w: it.place, s: `${o} 찾아요`, ask: { q: `${it.w} 어디 있어요?`, who: 'clerk', a: whereLine(it.place), point: 3 } },
       4: { w: it.w, s: `${o} 하나 집어요` },
-      5: { w: '줄', s: '줄 끝에 서요', ask: { q: '여기가 줄이에요?', who: 'customer', a: '네, 여기 뒤에 서면 돼요', point: 5 } },
+      5: { w: '줄', s: '줄 끝에 서요', ask: more.guests === 0 ? { q: '여기가 줄이에요?', who: 'clerk', a: LINE_CLERK, point: 5 } : { q: '여기가 줄이에요?', who: 'customer', a: '네, 여기 뒤에 서면 돼요', point: 5 } },
       6: { w: '기다려요', s: '내 차례를 기다려요' },
       7: { w: '계산대', s: `${one ? o : all} 올려놓아요` },
       8: { w: '카드', s: '카드를 내요' },
+      '8take': { w: it.w, s: `${one ? o : all} 받아요` },      // 8단계 안의 걸음: 받기 · 인사하고 나가기(지금 할 일 줄이 누를 곳과 같은 말을 하게)
+      '8bye': { w: '문', s: '인사하고 문으로 가요' },
     },
     // 목록의 다른 칸을 찾을 때의 표(3 · 4단계의 글만 바뀐다)
-    of(i) { return guideOf(list, spots, i); },
+    of(i) { return guideOf(list, spots, i, more); },
     // 말소리로 나오는 문장 모두(소리 파일로 바꿀 때 쓴다)
     lines() { const out = [this.goal.s]; for (const e of Object.values(this.steps)) { out.push(e.s); if (e.ask) out.push(e.ask.q, e.ask.a); } out.push('감사합니다', '안녕히 계세요'); return [...new Set(out)]; },
   };
@@ -48,6 +52,6 @@ export function voiceLines(spots = null) {
     for (const e of Object.values(g.steps)) { out.push([e.s, 'guide']); if (e.ask) out.push([e.ask.q, 'child'], [e.ask.a, 'adult']); }
     for (const t of Object.values(helpSay(d.w, g.cur.place))) out.push([t, 'guide']);
   }
-  out.push(['감사합니다', 'child'], ['안녕히 계세요', 'child']);
+  out.push(['감사합니다', 'child'], ['안녕히 계세요', 'child'], [LINE_CLERK, 'adult']);
   return out;
 }

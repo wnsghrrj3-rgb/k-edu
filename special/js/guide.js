@@ -52,6 +52,8 @@ const CSS = `
 .g-sw .seg { display: flex; border-radius: 10px; overflow: hidden; border: 1px solid rgba(31, 42, 48, 0.22); }
 .g-sw .seg button { flex: 1 1 0; min-height: 40px; padding: 4px 2px; border: 0; border-left: 1px solid rgba(31, 42, 48, 0.14); background: #fff; color: #1f2a30; font: 600 13.5px system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; word-break: keep-all; }
 .g-sw .seg button:first-child { border-left: 0; }
+.g-sw .g-top { display: block; width: 100%; min-height: 46px; margin: 0 0 12px; padding: 8px 12px; border-radius: 12px; border: 1px solid #2f7f86; background: #2f7f86; color: #fff; font: 700 15.5px system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
+.g-sw .g-top:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
 .g-sw.small { margin: 12px 0 2px; text-align: left; }
 .g-sw.small h3 { font-size: 13px; margin-bottom: 2px; opacity: 0.75; }
 .g-sw.small .row { margin-top: 5px; font-size: 13px; }
@@ -159,7 +161,10 @@ export function createGuide(o) {
   }
   const boxes = [];
   function switches(host, small) {
-    const box = document.createElement('div'); box.className = 'g-any g-sw' + (small ? ' small' : ''); const h = document.createElement('h3'); h.textContent = '보이는 것'; box.append(h);
+    const box = document.createElement('div'); box.className = 'g-any g-sw' + (small ? ' small' : '');
+    // 장면이 판 맨 위에 두는 단추(예: 편의점의 「살 것 정하기」). 소개 판의 작은 스위치에는 넣지 않는다
+    if (!small) for (const t of o.top || []) { const b = document.createElement('button'); b.type = 'button'; b.className = 'g-top'; b.textContent = t.name; b.onclick = () => t.go(); box.append(b); }
+    const h = document.createElement('h3'); h.textContent = '보이는 것'; box.append(h);
     for (const sw of [...SWITCHES, ...extra]) {
       const row = document.createElement('div'); row.className = 'row'; const lab = document.createElement('span'); lab.textContent = sw.name; const seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', sw.name);
       for (const [v, name] of sw.v) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.k = sw.k; b.dataset.v = v; b.onclick = () => { if (sw.set) { sw.set(v); paint(); } else set(sw.k, v); }; seg.append(b); }

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>살 것 정하기 · 편의점에서 물건 사기</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; --line: rgba(31, 42, 48, 0.16);
+    /* 물건 그림 한 칸의 너비: 한 줄에 열넷이 들어가게, 높이가 낮은 화면에서는 두 줄이 한 화면에 들게 */
+    --pw: clamp(54px, min((100vw - 170px) / 14, (100vh - 440px) / 2.6), 132px); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  .page { min-height: 100vh; display: flex; flex-direction: column; gap: clamp(8px, 1.3vh, 14px); padding: max(8px, env(safe-area-inset-top)) 20px max(10px, env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 16px; min-height: 40px; }
+  header .up { padding: 8px 14px 8px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: clamp(15px, 1.8vh, 19px); font-weight: 700; text-decoration: none; color: var(--ink); }
+  header h1 { margin: 0; font-size: clamp(20px, 2.9vh, 28px); letter-spacing: -0.02em; }
+  header .where { font-size: clamp(15px, 1.8vh, 19px); color: rgba(31, 42, 48, 0.7); font-weight: 600; }
+  .card { background: #fff; border-radius: 18px; border: 1px solid rgba(31, 42, 48, 0.1); padding: 10px 14px; }
+  h2 { margin: 0 0 6px; font-size: clamp(14.5px, 1.7vh, 18px); font-weight: 800; color: rgba(31, 42, 48, 0.72); }
+  /* 맨 위 줄: 오늘 살 것(왼쪽) · 묶음 넷(오른쪽) */
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .today { display: flex; flex-direction: column; }
+  .today .now { display: flex; align-items: center; gap: 16px; flex: 1 1 auto; }
+  .today .slot { flex: 0 0 auto; height: clamp(84px, 13.5vh, 150px); aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: #e9eef0; box-shadow: 0 0 0 3px var(--key); }
+  .today .slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .today .name { font-size: clamp(22px, 3.4vh, 34px); font-weight: 800; letter-spacing: -0.02em; word-break: keep-all; }
+  .today .say { margin-top: 4px; font-size: clamp(15px, 2.1vh, 19px); color: rgba(31, 42, 48, 0.78); word-break: keep-all; }
+  .bundles .row { display: flex; gap: 10px; }
+  .bundles button { width: clamp(96px, 10.5vw, 170px); padding: 5px 5px 6px; border-radius: 14px; border: 1px solid var(--line); background: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: clamp(14px, 1.9vh, 16.5px); font-weight: 700; }
+  .bundles img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: #e9eef0; }
+  /* 물건 격자: 갈래마다 한 묶음. 모두 한 화면에 보인다(누르면 「오늘 살 것」으로 올라간다) */
+  .shelf { display: flex; flex-direction: column; gap: 8px; }
+  .shelf .line { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+  .grp { background: #fff; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.1); padding: 6px 8px 8px; }
+  .grp h2 { margin: 0 0 4px 2px; }
+  .grp .items { display: flex; flex-wrap: wrap; gap: 6px 4px; }
+  .it { width: var(--pw); padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .it img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; display: block; background: #e9eef0; }
+  .it span { min-height: 2.4em; font-size: clamp(14px, 1.75vh, 19px); line-height: 1.2; font-weight: 600; text-align: center; word-break: keep-all; }
+  .it[aria-pressed="true"] img, .bundles button[aria-pressed="true"] img { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--key); }
+  .it[aria-pressed="true"] span, .bundles button[aria-pressed="true"] { color: var(--key); font-weight: 800; }
+  .bundles button[aria-pressed="true"] { border-color: var(--key); background: rgba(47, 127, 134, 0.08); }
+  /* 가게 이름 · 손님 · 더 맞추기 */
+  .more { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
+  .more label, .more .lab { font-size: clamp(15px, 1.8vh, 19px); font-weight: 700; }
+  .field { display: flex; align-items: center; gap: 10px; }
+  .field input { width: 12.5em; min-height: clamp(44px, 5.4vh, 58px); padding: 6px 12px; border-radius: 12px; border: 1px solid rgba(31, 42, 48, 0.3); background: #fff; font-size: clamp(16px, 1.9vh, 20px); font-weight: 600; }
+  .seg { display: flex; border-radius: 12px; overflow: hidden; border: 1px solid rgba(31, 42, 48, 0.24); background: #fff; }
+  .seg button { min-height: clamp(44px, 5.4vh, 58px); padding: 4px 14px; border: 0; border-left: 1px solid var(--line); background: #fff; font-size: clamp(15px, 1.8vh, 19px); font-weight: 600; word-break: keep-all; }
+  .seg button:first-child { border-left: 0; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .fold { margin-left: auto; min-height: clamp(44px, 5.4vh, 58px); padding: 6px 16px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: clamp(15px, 1.8vh, 19px); font-weight: 700; }
+  .fold[aria-expanded="true"] { background: var(--ink); color: #fff; }
+  #extra { position: absolute; z-index: 5; right: 0; bottom: calc(100% + 8px); width: min(560px, 100%); padding: 14px 16px; background: #fff; border-radius: 18px; box-shadow: 0 14px 44px rgba(31, 42, 48, 0.3); display: grid; grid-template-columns: 5.4em 1fr; gap: 8px 10px; align-items: center; font-size: 15px; font-weight: 700; }
+  #extra[hidden] { display: none; }
+  #extra .seg button { flex: 1 1 0; padding: 4px 6px; font-size: 14.5px; }
+  /* 맨 아래: 이대로 시작 · 주소 복사 · 큐알 · 이 기기에 간직하기 */
+  .bar { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .bar .go { min-height: clamp(52px, 7.4vh, 68px); padding: 8px clamp(28px, 4vw, 64px); border-radius: 18px; border: 0; background: var(--key); color: #fff; font-size: clamp(18px, 2.6vh, 23px); font-weight: 800; box-shadow: 0 6px 18px rgba(47, 127, 134, 0.35); }
+  .bar .soft { min-height: clamp(48px, 6vh, 62px); padding: 6px 16px; border-radius: 14px; border: 1px solid var(--line); background: #fff; font-size: clamp(15.5px, 1.9vh, 20px); font-weight: 700; }
+  .bar .kept { position: relative; margin-left: auto; }
+  #keptlist { position: absolute; z-index: 5; right: 0; bottom: calc(100% + 8px); width: min(380px, 92vw); padding: 12px; background: #fff; border-radius: 18px; box-shadow: 0 14px 44px rgba(31, 42, 48, 0.3); display: grid; gap: 8px; }
+  #keptlist[hidden] { display: none; }
+  #keptlist .one { display: flex; gap: 8px; }
+  #keptlist .use { flex: 1 1 auto; min-height: 48px; padding: 6px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 16px; font-weight: 700; text-align: left; }
+  #keptlist .del { flex: 0 0 auto; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 14px; font-weight: 600; color: rgba(31, 42, 48, 0.75); }
+  #toast { position: fixed; z-index: 9; left: 50%; bottom: 96px; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 15.5px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+  #toast.on { opacity: 1; }
+  /* 큐알 · 간직하기 판 */
+  .veil { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(31, 42, 48, 0.4); }
+  .veil[hidden] { display: none; }
+  .sheet { width: min(440px, 100%); max-height: 100%; overflow: auto; padding: 20px 22px; border-radius: 22px; background: #fff; box-shadow: 0 20px 60px rgba(31, 42, 48, 0.4); text-align: center; }
+  .sheet h3 { margin: 0 0 4px; font-size: 20px; }
+  .sheet p { margin: 4px 0 10px; font-size: 15px; line-height: 1.5; color: rgba(31, 42, 48, 0.78); word-break: keep-all; }
+  .sheet canvas { width: min(264px, 70vw); height: auto; image-rendering: pixelated; border-radius: 8px; }
+  .sheet .addr { margin: 8px 0 12px; padding: 8px 10px; border-radius: 10px; background: #f1f3f2; font-size: 14px; line-height: 1.4; word-break: break-all; text-align: left; user-select: all; -webkit-user-select: all; max-height: 5.8em; overflow: auto; }
+  .sheet input { width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1px solid rgba(31, 42, 48, 0.3); font-size: 17px; font-weight: 600; text-align: center; }
+  .sheet .btns { display: flex; gap: 10px; margin-top: 12px; }
+  .sheet .btns button { flex: 1 1 0; min-height: 50px; border-radius: 14px; border: 1px solid var(--line); background: #fff; font-size: 16px; font-weight: 700; }
+  .sheet .btns .main { background: var(--key); border-color: var(--key); color: #fff; }
+  @media (max-width: 760px) { .top { grid-template-columns: 1fr; } .bundles .row { flex-wrap: wrap; } .bundles button { flex: 1 1 40%; width: auto; } :root { --pw: clamp(64px, (100vw - 90px) / 4, 110px); } .fold, .bar .kept { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header><a class="up" id="up" href="../">‹ 돌아가기</a><h1>살 것 정하기</h1><span class="where">편의점에서 물건 사기</span></header>
+  <section class="top">
+    <div class="card today"><h2>오늘 살 것</h2><div class="now"><div class="slot"><img id="nowimg" alt=""></div><div><div class="name" id="nowname"></div><div class="say" id="nowsay" aria-live="polite"></div></div></div></div>
+    <div class="card bundles"><h2>묶음으로 고르기</h2><div class="row" id="bundles" role="group" aria-label="묶음"></div></div>
+  </section>
+  <section class="shelf" id="shelf" aria-label="물건. 누르면 오늘 살 것이 됩니다"></section>
+  <section class="more">
+    <div class="field"><label for="shop">가게 이름</label><input id="shop" type="text" maxlength="10" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>
+    <div class="field"><span class="lab" id="guests-l">손님</span><div class="seg" id="guests" role="group" aria-labelledby="guests-l"></div></div>
+    <button type="button" class="fold" id="fold" aria-expanded="false" aria-controls="extra">더 맞추기</button>
+    <div id="extra" hidden></div>
+  </section>
+  <section class="bar">
+    <button type="button" class="go" id="go">이대로 시작</button>
+    <button type="button" class="soft" id="copy">주소 복사</button>
+    <button type="button" class="soft" id="qr">큐알</button>
+    <button type="button" class="soft" id="keep">이 기기에 간직하기</button>
+    <div class="kept" id="kept" hidden><button type="button" class="soft" id="keptbtn" aria-expanded="false" aria-controls="keptlist">간직한 것</button><div id="keptlist" hidden></div></div>
+  </section>
+</div>
+<div id="toast" role="status"></div>
+<div class="veil" id="qrveil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qr-t">
+  <h3 id="qr-t">아이 태블릿에서 열기</h3><p>카메라로 비추면 같은 값으로 열립니다.</p>
+  <canvas id="qrcv" width="264" height="264" aria-label="큐알"></canvas>
+  <div class="addr" id="qraddr"></div>
+  <div class="btns"><button type="button" id="qrcopy">주소 복사</button><button type="button" class="main" data-close>닫기</button></div>
+</div></div>
+<div class="veil" id="keepveil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="keep-t">
+  <h3 id="keep-t">이 기기에 간직하기</h3><p>지금 맞춘 것에 이름을 붙여 이 기기에만 적어 둡니다. 여덟 벌까지 둘 수 있습니다.</p>
+  <input id="keepname" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-label="이름">
+  <div class="btns"><button type="button" data-close>닫기</button><button type="button" class="main" id="keepok">간직하기</button></div>
+</div></div>
+<script type="module" src="set.js?v=1"></script>
+</body>
+</html>

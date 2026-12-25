@@ -45,6 +45,7 @@
   .piece .go { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   .piece .go a { flex: 1 1 150px; text-align: center; padding: 13px 14px; border-radius: 14px; font-size: 16px; font-weight: 700; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; }
   .piece .go a.main { background: var(--key); color: #fff; border-color: var(--key); }
+  .piece .go a.more { flex-basis: 100%; border-color: var(--key); color: var(--key); }      /* 그 장면의 맞추기 한 장으로(편의점: 살 것 정하기) */
   /* 채워 갈 것: 글 목록 */
   .todo { margin: clamp(20px, 3.4vh, 32px) 0 0; }
   .todo h3 { margin: 0 0 6px; font-size: 14px; color: rgba(31, 42, 48, 0.7); }
@@ -79,7 +80,7 @@
 <script>
 // 묶음. 열린 조각만 큰 카드로 보인다(아직 없는 것은 소개 화면의 지도에만 있다)
 const SETS = [
-  { name: '지역사회', open: [{ name: '편의점에서 물건 사기', learn: '찾기 · 기다리기 · 요청하기', pic: '../img/piece_store.jpg', alt: '계산대 앞에 줄을 선 아이', href: 'store/', levels: [true, false, false] },
+  { name: '지역사회', open: [{ name: '편의점에서 물건 사기', learn: '고르기 · 찾기 · 기다리기 · 내기', pic: '../img/piece_store.jpg', alt: '계산대 앞에 줄을 선 아이', href: 'store/', levels: [true, false, false], more: [{ name: '살 것 정하기', href: 'store/set/' }] },
       { name: '횡단보도 건너기', learn: '신호 보기 · 멈추기 · 좌우 살피기', pic: '../img/piece_crossing.jpg', alt: '횡단보도 앞 인도 끝에 선 아이', href: 'crossing/', levels: [true, true, true] },
       { name: '버스 타고 가기', learn: '멈출 때까지 기다리기 · 번호 견주기 · 벨 한 번 누르기 · 「시끄러워요」 말하기', pic: '../img/piece_bus.jpg', alt: '정류장에 멈춘 초록 버스와 노란 선 뒤에 손을 잡고 선 아이와 어른', href: 'bus/', levels: [true, true, true] },
       { name: '미용실에서 머리 자르기', learn: '기다리기 · 도구 미리 만나 보기 · 가만히 앉기 · 「잠깐만요」 말하기', pic: '../img/piece_haircut.jpg', alt: '미용실 거울 앞 의자에 앉은 아이와 미용사', href: 'haircut/', levels: [true, true, true] },
@@ -100,7 +101,7 @@ function show(i) {
     el('div', { className: 'txt' }, [
       el('h2', { textContent: p.name }), el('p', { className: 'learn', textContent: p.learn }),
       !p.levels ? '' : el('ul', { className: 'lv', ariaLabel: '수준 층' }, LV.map((n, k) => el('li', { className: p.levels[k] ? 'on' : '', textContent: n }))),
-      el('div', { className: 'go' }, p.one ? [el('a', { className: 'main', href: p.href + '?mode=child', textContent: '들어가 보기' })] : [el('a', { href: p.href + '?mode=child', textContent: '아이처럼 해 보기' }), el('a', { className: 'main', href: p.href + '?mode=explain', textContent: '설명과 함께 보기' })]),
+      el('div', { className: 'go' }, p.one ? [el('a', { className: 'main', href: p.href + '?mode=child', textContent: '들어가 보기' })] : [el('a', { href: p.href + '?mode=child', textContent: '아이처럼 해 보기' }), el('a', { className: 'main', href: p.href + '?mode=explain', textContent: '설명과 함께 보기' }), ...(p.more || []).map((m) => el('a', { className: 'more', href: m.href, textContent: m.name }))]),
     ]),
   ])));
 }

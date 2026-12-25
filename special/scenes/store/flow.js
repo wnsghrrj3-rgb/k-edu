@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { itemOf } from './items.js?v=1';
-import { helpSay } from './guide_data.js?v=3';
+import { helpSay } from './guide_data.js?v=4';
 
 export function createFlow(c) {
   const { B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam } = c;
@@ -94,8 +94,10 @@ export function createFlow(c) {
     const t = Math.tan(fov * Math.PI / 360), need = flat ? Math.max(sw / (w / h), sd * 0.8 + sh) : Math.max(sh, sw / (w / h)), far = need / (2 * t * fill) + sd / 2;
     const up = flat ? far * 0.75 : 0.035, out = flat ? far * 0.66 : far;
     if (hasDoor()) c.fridge(cur.sp.door, 1);
+    // 그림을 찍는 동안에는 「집을 것」의 밝힘을 낮춘다: 냉장고의 흰 포장이 빛 번짐에 하얗게 날아가 이름이 안 읽혔다
+    const dim = []; if (cur.held) cur.held.traverse((o) => { if (o.isMesh && o.material.emissiveIntensity != null) { dim.push([o.material, o.material.emissiveIntensity]); o.material.emissiveIntensity = Math.min(o.material.emissiveIntensity, hasDoor() ? 0.04 : 0.16); } });
     const url = c.snapshot([x + n[0] * out + 0.02 * Math.abs(n[1]), y + n[1] * out + 0.02 * Math.abs(n[0]), z + sh / 2 + up, x, y, z + sh / 2], w, h, fov);
-    if (hasDoor()) c.fridge(cur.sp.door, fdoor);
+    if (hasDoor()) c.fridge(cur.sp.door, fdoor); for (const [m, v] of dim) m.emissiveIntensity = v;
     return url;
   }
   function shootNote() {
@@ -125,8 +127,17 @@ export function createFlow(c) {
   const at = (p, r = 0.5) => !kid.path && Math.hypot(kid.x - p[0], kid.y - p[1]) < r;
 
   // ── 손님
-  nav.person(SP.customer[0], SP.customer[1]);                       // 손님이 서 있는 자리는 비켜서 걷는다(사람을 뚫고 지나가지 않게)
+  // 손님 수(?guests=0|1|2): 없음이면 줄에 앞사람이 없다(기다리지 않고 한 칸 나아간다). 두 사람이면 한 사람이 창가 자리에 더 서 있다(줄은 서지 않는다). 사람은 지금 있는 손님 모델을 한 번 더 쓴다(옷 색만 다르다)
+  const GUESTS = c.guests ?? 1;
   const cu = { x: SP.customer[0], y: SP.customer[1], yaw: SP.customer[2], path: null, seg: 0, end: null, gone: false, atCounter: false };
+  if (GUESTS === 0) { cu.gone = true; if (actors.customer) actors.customer.holder.visible = false; }
+  else nav.person(SP.customer[0], SP.customer[1]);                  // 손님이 서 있는 자리는 비켜서 걷는다(사람을 뚫고 지나가지 않게)
+  let guest2 = null; const G2 = [-3.4, 1.02, 0];                    // 창가 긴 탁자 앞, 둥근 의자 사이. 창밖을 보고 선다
+  if (GUESTS >= 2 && actors.customer) { const k = actors.customer, root = SkeletonUtils.clone(k.root), holder = new THREE.Group(); holder.add(root); scene.add(holder);
+    const tint = { customer_jacket: 0x3f5f8a, customer_bottom: 0x4a4f57, customer_top: 0xe9d9c4 };
+    root.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const one = (m) => { if (!(m.name in tint)) return m; const n = m.clone(); n.color.set(tint[m.name]); return n; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
+    const mixer = new THREE.AnimationMixer(root); if (k.clips.idle) { mixer.clipAction(k.clips.idle.getClip()).play(); mixer.setTime(3.4); }
+    holder.position.copy(B(G2[0], G2[1], 0)); holder.rotation.y = G2[2]; guest2 = { holder, mixer }; nav.person(G2[0], G2[1], 0.5, 2); }
   function cuGo(pts, end) { cu.path = pts; cu.seg = 0; cu.end = end; play(actors.customer, 'walk', 0.3); }
   function cuTick(dt) {
     const a = actors.customer; if (!a || cu.gone) return;
@@ -138,6 +149,7 @@ export function createFlow(c) {
     a.holder.position.copy(B(cu.x, cu.y, 0)); a.holder.rotation.y = cu.yaw;
   }
   function customerToCounter() {
+    if (GUESTS === 0) return;
     nav.person(null);                                              // 손님이 자리를 뜬다: 그 자리를 다시 지나갈 수 있다
     const from = nav.nearest(cu.x, cu.y, 1.5), to = nav.nearest(LINE1[0], LINE1[1], 1); const p = (from && to && nav.path(from, to)) || [LINE1];
     cuGo(p.length ? p : [LINE1], () => { cu.want = Math.PI / 2; cu.atCounter = true; items.forEach((it, i) => { it.visible = true; it.scale.setScalar(1); it.position.copy(B(2.66, 2.2 + i * 0.2, 0.947)); }); });
@@ -234,7 +246,7 @@ export function createFlow(c) {
     else if (s === 7) ok = spotName === 'counter' || near(CT, nx, ny, 0.22);
     else if (s === 8 && F.sub === 'card') ok = near(card.position, nx, ny, 0.2) || spotName === 'counter' || near(CC, nx, ny, 0.2);
     else if (s === 8 && F.sub === 'take') ok = near(milk.position, nx, ny, 0.22) || spotName === 'counter';
-    else if (s === 8 && F.sub === 'bye') ok = spotName === 'door' || near(DOORC, nx, ny, 0.3);
+    else if (s === 8 && F.sub === 'bye') ok = spotName === 'door' || near(DOORC, nx, ny, 0.3) || near(B(0.6, 0.05, 0.6), nx, ny, 0.25) || near(B(0.6, 0.05, 1.8), nx, ny, 0.25);
     else if (s === 8) return true;
     if (ok) act(); else F.idle = Math.max(F.idle, WAIT);    // 다른 곳을 누르면 기다리지 않고 바로 도와준다
     return s >= 6 || ok || (s === 4 && at(cur.stand, 0.45));
@@ -251,9 +263,24 @@ export function createFlow(c) {
     7: () => ({ view: 'pay', c: [2.84, 2.88, 1.03], s: [0.5, 0.6, 0.3] }),
     8: () => ({ view: 'pay', c: [2.84, 2.88, 1.03], s: [0.5, 0.6, 0.3] }),
   };
+  // 줄 화면: 물건을 집고 돌아서면 줄 끝이 진열대 뒤라 누를 곳이 화면에 없었다. 가게를 위에서 열어, 아이와 줄 끝(바닥 고리)이 한 화면에 들어오게 한다(찾기 화면과 같은 결: 가게를 돌리지 않는다)
+  let lineV = null;
+  function lineView() {
+    if (lineV) return lineV;
+    const K = [kid.x, kid.y], L = LINE2, mx = (K[0] + L[0]) / 2, my = (K[1] + L[1]) / 2, asp = camera.aspect, t = new THREE.PerspectiveCamera(asp >= 1.5 ? 50 : asp >= 1 ? 58 : 72, asp, 0.1, 120);
+    const pts = [[K[0], K[1], 0], [K[0], K[1], 1.75], [L[0], L[1], 0], [L[0] - 0.5, L[1] - 0.5, 0], [L[0] + 0.5, L[1] + 0.5, 0]]; let v = null;
+    for (let h = 4.6; h <= 9; h += 0.3) { const pos = [mx, Math.max(0.2, my - h * 0.5), h], look = [mx, my, 0.6]; t.position.copy(B(...pos)); t.lookAt(B(...look)); t.updateMatrixWorld(true);
+      v = { pos, look, roof: true, open: [[L[0], L[1], 0.05], [K[0], K[1], 0.9], [K[0], K[1], 0.1], [mx, my, 0.1]] };
+      if (pts.every((q) => { const s2 = B(...q).project(t); return Math.abs(s2.x) < 0.7 && s2.y > -0.44 && s2.y < 0.6; })) break; }
+    return (lineV = v);
+  }
+  // 인사 화면: 계산을 마치면 문이 아이 등 뒤라 누를 곳이 화면에 없었다. 문 · 아이 · 점원이 한 화면에 들어오게 가게 안쪽 위에서 문 쪽을 본다
+  const BYE = { pos: [2.6, 5.6, 4.5], look: [1.35, 1.6, 0.8], roof: true, open: [[0.6, 0.05, 1.2], [2.2, 2.86, 1.0], [0.6, 1.15, 0.2], [2.2, 2.86, 0.1]] };
   function clearCam() {
-    const s = F.step;
+    const s = F.step; if (s !== 5) lineV = null;
     if (s === 3) return VIEWS.find;
+    if (s === 5) return lineView();
+    if (s === 8 && F.sub === 'bye' && !kid.path && at(CPAY, 0.7)) return BYE;
     if (s === 4 && at(cur.stand, 0.5)) return M.at === 'hand' ? VIEWS.after : VIEWS.pick;      // 물건이 손에 오면: 돌아선 아이와 든 물건이 다 들어오는 화면으로(집기 화면은 선반에 바짝 붙어 있어 든 것이 화면을 넘친다)
     if ((s === 7 || (s === 8 && F.sub !== 'leave' && F.sub !== 'bye')) && at(CPAY, 0.7)) return VIEWS.pay;
     return null;
@@ -310,7 +337,9 @@ export function createFlow(c) {
         wait(0.9); tw(0.5, (k) => { G.clerk.reach = k * 0.9; }); tw(0.9, (k) => { it.position.lerpVectors(a, b, k); }); tw(0.45, (k) => { it.scale.setScalar(1 - k); G.clerk.reach = 0.9 * (1 - k); }, () => { it.visible = false; }); }
       else { wait(0.7); then(() => { customerLeaves(); }); wait(1.6); then(() => { F.sub = 'step'; c.walkTo(LINE1[0], LINE1[1], Math.PI / 2); }); wi = 99; cu.atCounter = false; }
     }
+    if (F.step === 6 && GUESTS === 0 && !F.busy && wi !== 99) { wait(1.6); then(() => { F.sub = 'step'; c.walkTo(LINE1[0], LINE1[1], Math.PI / 2); }); wi = 99; }      // 손님이 없는 날: 앞에 아무도 없다. 한 박자 서 있다가 계산대 앞으로
     if (F.step === 6 && F.sub === 'step' && at(LINE1, 0.3)) setStep(7);
+    if (guest2) guest2.mixer.update(dt * S.people);
     if (F.step === 8 && F.sub === 'leave' && at(DOORIN, 0.4) && !out) startOut();
     if (out) outTick(dt);
     if (st.door < 0.3 && cu.path && !cu.gone && cu.y < 1.9 && cu.y > -0.6 && !cu.atCounter && wi === 99) st.doorTo = 1;
@@ -431,5 +460,5 @@ export function createFlow(c) {
     friendTick(dt, t);
   }
 
-  return { shoot: shootNote, thumbs: shootThumbs, tick, tap, act, ask, state: F, help: HP, on: (f) => listeners.push(f), gestures: G, redrawNote: () => drawNote(noteImg), noteUrl: () => noteUrl, aims: AIMS, cur, useItem, views: VIEWS };
+  return { shoot: shootNote, shootItem, thumbs: shootThumbs, tick, tap, act, ask, state: F, help: HP, on: (f) => listeners.push(f), gestures: G, redrawNote: () => drawNote(noteImg), noteUrl: () => noteUrl, aims: AIMS, cur, useItem, views: VIEWS, line: LINE2 };
 }

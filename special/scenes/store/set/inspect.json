@@ -1,0 +1,8 @@
+{ "name": "편의점 · 살 것 정하기", "steps": [
+  { "expect": "오늘 살 것" },
+  { "click": "#it-cup_mild" }, { "expect": "순한 라면을 사러 가요" },
+  { "click": "두 사람" },
+  { "click": "#qr" }, { "expect": "아이 태블릿에서 열기" }, { "shot": "큐알" }, { "click": "#qrveil [data-close]" },
+  { "click": "#go" }, { "wait": 4000 },
+  { "eval": "location.pathname.endsWith('/scenes/store/') && /list=cup_mild/.test(location.search) && /guests=2/.test(location.search)" }
+] }

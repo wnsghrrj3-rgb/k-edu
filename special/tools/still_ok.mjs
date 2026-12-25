@@ -6,7 +6,7 @@
 // 보는 것
 //   홈          /special/ 이 열리고, 홈의 문(고리)마다 그 화면이 열린다
 //   장면 여섯   편의점 · 텃밭 · 병원 · 미용실 · 횡단보도 · 버스를 쉬운 누르기(?ease=one)로 처음부터 끝 화면까지. 진짜 마우스로 누른다(?shot 같은 확인용 길은 안 쓴다)
-//   편의점 길   옛 주소 셋(?item=milk|water|snack) · 수준 층 3(?level=3) · 일과표의 조각 카드 · 선생님 「오늘 할 것」에서 맞춰 띄우기 · 가정 「집에서 같이 하기」로 들어와 끝까지, 끝에서 온 곳으로 돌아가기(only=편의점)
+//   편의점 길   옛 주소 셋(?item=milk|water|snack) · 수준 층 3(?level=3) · 일과표의 조각 카드 · 선생님 「오늘 할 것」에서 맞춰 띄우기 · 가정 「집에서 같이 하기」로 들어와 끝까지, 끝에서 온 곳으로 돌아가기 · 맞추기 한 장(살 것 정하기)에서 맞춰 시작하기 · 소개 판의 묶음 그림으로 시작하기(only=편의점)
 //   길잡이      말 판이 뜨고 스무 장이 다 소리가 난다 + 길잡이의 관문 도구 g1 … g6 을 그대로 돌린다
 //   몸과 조절   멈춰요 · 따라 해요 · 가리켜요 · 천천히를 누르기 방식(?mouse=1)으로 끝까지
 //   학습        한 판(하나부터 셋까지 세기)을 끝까지
@@ -347,6 +347,29 @@ const light = [
   { name: '학습 한 판', run: learn, size: { w: 1024, h: 640 }, max: 660 },
 ].filter((c) => only(c.name));
 for (const c of light) await runCheck(c);
+// 편의점의 맞추기 한 장(골라 사기 관문 2): 「살 것 정하기」에서 물건 · 손님 · 누르기를 바꿔 「이대로 시작」으로 끝까지. 「이 기기에 간직하기」를 누르지 않았으니 기기에 적힌 것이 없어야 한다
+async function storeFromSet(page) {
+  await page.goto(`${SP}scenes/store/set/?q=${QL}`, { waitUntil: 'domcontentloaded' });
+  await tapWait(page, '#it-cup_mild', '맞추기 한 장의 물건 그림이 안 눌림', 30); await sleep(300);
+  need((await page.textContent('#nowsay')) === '순한 라면을 사러 가요', '물건을 눌러도 「오늘 살 것」이 안 바뀜');
+  await tapWait(page, '#guests button[data-v="0"]', '손님 「없음」이 안 눌림', 10);
+  await tapWait(page, '#fold', '「더 맞추기」가 안 눌림', 10); await sleep(300); await tapWait(page, '#extra button[data-sw="press"][data-v="one"]', '「쉬운 누르기」가 안 눌림', 10);
+  need(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('kedu-sp:sets')).length === 0), '간직하기를 누르지 않았는데 기기에 적힌 것이 있음');
+  await page.mouse.click(4, 4); await sleep(300); await tapWait(page, '#go', '「이대로 시작」이 안 눌림', 10);
+  await page.waitForURL(/\/scenes\/store\/\?.*list=cup_mild/, { timeout: 60000 }).catch(() => need(false, '「이대로 시작」을 눌러도 편의점으로 가지 않음'));
+  need(/guests=0/.test(page.url()) && /ease=one/.test(page.url()) && /mode=child/.test(page.url()), '맞춘 값이 주소에 없음: ' + page.url().replace(base, ''));
+  return '맞추기 → ' + await storeDrive(page, { intro: false, want: '순한 라면' });
+}
+// 소개 판의 묶음 그림: 누르기 한 번으로 그 묶음이 시작된다
+async function storeFromBundle(page) {
+  await page.goto(`${SP}scenes/store/?q=${QL}`, { waitUntil: 'domcontentloaded' });
+  await liveWait(page, () => document.body.classList.contains('on') && document.getElementById('veil').classList.contains('off'));
+  need(await page.locator('#intro .set').count() === 4, '소개 판의 묶음 그림이 넷이 아님');
+  await tapWait(page, '#intro .set[data-k="milk1"]', '소개 판의 묶음 그림이 안 눌림', 30);
+  await page.waitForURL(/\/scenes\/store\/\?.*list=milk_white/, { timeout: 60000 }).catch(() => need(false, '묶음 그림을 눌러도 그 묶음으로 열리지 않음'));
+  need(/ease=one/.test(page.url()) && /mode=child/.test(page.url()), '묶음의 값이 주소에 없음: ' + page.url().replace(base, ''));
+  return '묶음 「우유 하나」 → ' + await storeDrive(page, { intro: false, want: '우유' });
+}
 // 2) 3D 화면: PAR 개씩 같이
 const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고르게 차도록)
   { name: '몸과 조절 따라 해요', run: (p) => move(p, 'copy', ...MOVE.copy) }, { name: '몸과 조절 멈춰요', run: (p) => move(p, 'stop', ...MOVE.stop) },
@@ -355,6 +378,7 @@ const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고�
   // 편의점의 「되던 것」 다섯(골라 사기 설계 15장): 옛 주소 셋 · 수준 층 3 · 일과표 · 선생님 「오늘 할 것」 · 가정 「같이 하기」
   { name: '편의점 옛 주소 우유', run: (p) => store(p, '&item=milk', { want: '우유' }) }, { name: '편의점 옛 주소 물', run: (p) => store(p, '&item=water', { want: '맑은 물' }) }, { name: '편의점 옛 주소 과자', run: (p) => store(p, '&item=snack', { want: '초코 쿠키' }) },
   { name: '편의점 수준 층 3', run: (p) => store(p, '&level=3') }, { name: '편의점 일과표에서', run: storeFromSchedule }, { name: '편의점 선생님에게서', run: storeFromTeacher }, { name: '편의점 가정에서', run: storeFromFamily },
+  { name: '편의점 맞추기에서', run: storeFromSet }, { name: '편의점 묶음에서', run: storeFromBundle },
   { name: '몸과 조절 천천히', run: (p) => move(p, 'slow', ...MOVE.slow) }, { name: '몸과 조절 가리켜요', run: (p) => move(p, 'point', ...MOVE.point) },
 ].filter((c) => only(c.name));
 { let i = 0; await Promise.all(Array.from({ length: Math.min(PAR, heavy.length) }, async () => { while (i < heavy.length) await runCheck(heavy[i++]); })); }

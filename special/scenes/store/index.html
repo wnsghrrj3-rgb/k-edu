@@ -39,7 +39,7 @@
   /* 보는 사람용 설명: 처음의 소개 판, 「설명과 함께 보기」에서만 나오는 아래 두 줄 자막. 「아이처럼 해 보기」에서는 글이 하나도 없다 */
   #intro { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(31, 42, 48, 0.18); transition: opacity 0.8s ease; font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; user-select: text; -webkit-user-select: text; }
   #intro.off { opacity: 0; pointer-events: none; }
-  #intro .panel { width: min(560px, 100%); max-height: 100%; overflow: auto; padding: clamp(18px, 3.4vh, 32px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.78); }
+  #intro .panel { width: min(860px, 100%); max-height: 100%; overflow: auto; padding: clamp(18px, 3.4vh, 32px) clamp(18px, 3vw, 34px); box-sizing: border-box; background: rgba(255, 255, 255, 0.78); }
   #intro h1 { margin: 0 0 clamp(8px, 1.4vh, 12px); font-size: clamp(20px, 3.2vh, 27px); word-break: keep-all; line-height: 1.25; }
   #intro h2 { margin: clamp(10px, 2vh, 16px) 0 4px; font-size: clamp(13px, 1.9vh, 15px); color: #4d5f68; font-weight: 700; }
   #intro p { margin: 0; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.55; word-break: keep-all; }
@@ -49,6 +49,17 @@
   #intro .go button { flex: 1 1 200px; min-height: 56px; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; color: #1f2a30; font: 700 clamp(16px, 2.3vh, 19px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
   #intro .go button[data-m="explain"] { background: #1f2a30; color: #fff; border-color: #1f2a30; }
   #intro .go button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  /* 소개 판: 왼쪽은 하는 일, 오른쪽은 보이는 것. 그 아래에 묶음 그림 넷(누르면 바로 시작)과 「살 것 정하기」 */
+  #intro .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 28px; align-items: start; }
+  #intro .cols .g-sw.small { margin-top: clamp(10px, 2vh, 16px); }
+  #intro .pickrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: clamp(10px, 2vh, 16px); }
+  #intro .pickrow h2 { margin: 0; }
+  #intro .toset { min-height: 44px; padding: 8px 18px; border-radius: 14px; border: 1px solid #2f7f86; background: #2f7f86; color: #fff; font: 700 clamp(15px, 2.1vh, 17px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  #intro .sets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+  #intro .set { padding: 6px 6px 8px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.18); background: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 5px; align-items: center; font: 700 clamp(14px, 2vh, 16.5px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
+  #intro .set img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 11px; display: block; background: #dfe7ea; }
+  #intro .set:hover, #intro .set:focus-visible, #intro .toset:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  @media (max-width: 700px) { #intro .cols { grid-template-columns: 1fr; } #intro .sets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   #intro small { display: block; margin-top: clamp(12px, 2vh, 18px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; }
   #cap { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(780px, calc(100vw - 2 * (max(11vh, 56px) * 4 / 3 + 34px))); padding: 12px 18px; box-sizing: border-box; background: rgba(255, 255, 255, 0.8); font-family: system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
   #cap.on { opacity: 1; }
@@ -93,13 +104,17 @@
   <h1 id="intro-t">편의점에서 물건 사기</h1>
   <h2>무엇인가</h2>
   <p>가게에서 물건 하나를 사는 차례를 3D 장면으로 미리 겪어 봅니다. 메뉴나 글 없이 장면이 곧 화면입니다.</p>
+  <div class="cols"><div>
   <h2>아이가 하는 일</h2>
   <ol class="do"><li>쪽지를 보고 가게에 들어가 우유를 찾아 집습니다.</li><li>줄을 서서 차례를 기다립니다.</li><li>계산하고 인사하고 나옵니다.</li></ol>
+  </div><div class="sw"></div></div>
+  <div class="pickrow"><h2>바로 시작</h2><button type="button" class="toset" data-a="set">살 것 정하기</button></div>
+  <div class="sets" role="group" aria-label="묶음. 누르면 그 묶음으로 바로 시작합니다"></div>
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
   <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.</small>
 </div></div>
 <div id="cursor"></div>
 <div id="veil"></div>
-<script type="module" src="main.js?v=20"></script>
+<script type="module" src="main.js?v=21"></script>
 </body>
 </html>

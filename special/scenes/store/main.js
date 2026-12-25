@@ -1,12 +1,13 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=13';
+import { createScene } from './scene.js?v=14';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=4';
-import { createGuide } from '../../js/guide.js?v=3';
-import { guideOf } from './guide_data.js?v=3';
-import { itemOf, itemId, LEGACY } from './items.js?v=1';
+import { createGuide } from '../../js/guide.js?v=4';
+import { guideOf } from './guide_data.js?v=4';
+import { itemId } from './items.js?v=1';
+import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleSetup, sameList, SHOP } from './setup.js?v=1';
 import { eul, iga, wa } from '../../js/josa.js?v=1';
 
 const q = new URLSearchParams(location.search);
@@ -25,14 +26,16 @@ const view = q.get('view') === 'eye' || (level3 && q.get('view') !== 'clear') ? 
 // 판에서 바꾸면 그 살 것으로 처음부터 다시 연다(가게에 놓인 것이 달라지므로)
 const SPOTS = await fetch('./assets/items.json?v=3').then((r) => r.json()).catch(() => ({}));
 const can = (k) => (itemId(k) && SPOTS[itemId(k)] ? itemId(k) : '');
-const asked = (q.get('list') || q.get('item') || '').split(',').map((k) => can(k.trim())).filter(Boolean);
-const memItem = can((demo.get().guide || {}).item), LIST = [asked[0] || memItem || 'milk_white'], item = LIST[0];      // 이 관문까지는 하나를 산다
-const setItem = (v) => { if (!can(v) || can(v) === item) return; demo.setGuide({ item: can(v) }); const u = new URL(location.href); u.searchParams.delete('list'); u.searchParams.set('item', v); if (mode) u.searchParams.set('mode', mode); location.replace(u.href); };
-let DATA = guideOf(LIST, SPOTS), s = null, holdSec = 0; const faces = {};
+// 맞춘 값(살 것 · 가게 이름 · 손님)은 주소가 첫째다(setup.js). 주소에 없으면 창이 기억한 것, 그것도 없으면 처음 값. 읽은 값은 창이 기억한다(한 번 더 · 다른 길로 다시 들어올 때 같은 값)
+const SET = readSetup(q, demo.get().guide || {}, (id) => !!can(id)), LIST = SET.list, item = LIST[0];      // 이 관문까지는 하나를 산다
+if (!shot) demo.setGuide({ item, shop: SET.shop, guests: SET.guests });
+// 「살 것 정하기」: 맞추기 한 장(set/)으로 간다. 지금 값과 온 곳을 들고 간다
+const toSet = () => { const p = carry(q, setupParams({ ...SET, guide: guide.state, ease: q.get('ease') === 'one' ? 'one' : '', level: q.get('level') === '3' ? '3' : '' })); location.href = new URL('./set/?' + p.toString(), location.href).href; };
+let DATA = guideOf(LIST, SPOTS, 0, { guests: SET.guests }), s = null, holdSec = 0; const faces = {};
 const toScreen = (v) => { if (!v || !s) return null; const p = v.clone().project(s.camera); if (p.z > 1) return null; const r = canvas.getBoundingClientRect(); return [r.left + (p.x / 2 + 0.5) * r.width, r.top + (0.5 - p.y / 2) * r.height]; };
 const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 'off' } : {},
-  extra: [{ k: 'item', name: '살 것', v: Object.keys(LEGACY).filter(can).map((k) => [k, itemOf(k).w]), get: () => Object.keys(LEGACY).find((k) => LEGACY[k] === item) || '', set: setItem }],
-  stepImg: (k) => { const im = document.querySelectorAll('#strip img')[k - 1]; return im ? im.src : ''; },
+  top: [{ name: '살 것 정하기', go: () => toSet() }],
+  stepImg: (k) => { const im = document.querySelectorAll('#strip img')[parseInt(k, 10) - 1]; return im ? im.src : ''; },
   face: (who) => faces[who] || '',
   under: () => { let u = 0; for (const id of ['cap', 'fam']) { const e = document.getElementById(id); if (e && !e.hidden && e.classList.contains('on') && !e.classList.contains('end')) u = Math.max(u, window.innerHeight - e.getBoundingClientRect().top + 8); } return u; },
   askUp: () => !document.body.classList.contains('easy'),
@@ -40,13 +43,18 @@ const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 
   onChange: (st, k) => { if (k === 'text' && s) s.flow.redrawNote(); },
 });
 // 소개 판에도 같은 스위치를 작게 둔다(들어가기 전에 고를 수 있게)
-{ const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); guide.switches(host, true); } }
+{ const host = document.querySelector('#intro .sw'); if (host) guide.switches(host, true); }
+// 소개 판의 묶음 그림 넷: 누르면 그 묶음으로 바로 시작한다(맞추지 않고 시작하는 길). 그 옆의 「살 것 정하기」는 맞추기 한 장으로
+{ const row = document.querySelector('#intro .sets'), here = new URL('./', location.href).href;
+  if (row) { for (const b of bundlesNow((id) => !!can(id))) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'set'; bt.dataset.k = b.k; const im = new Image(); im.src = `img/sets/${b.k}.jpg`; im.alt = ''; const nm = document.createElement('span'); nm.textContent = b.name; bt.append(im, nm);
+      bt.onclick = () => { location.href = startUrl(bundleSetup(b, { shop: SET.shop, guests: SET.guests, guide: guide.state }), here, q); }; row.append(bt); } }
+  const bt = document.querySelector('#intro [data-a="set"]'); if (bt) bt.onclick = toSet; }
 const NAME = DATA.name, PLACE = DATA.cur.place, COLD = !!(SPOTS[item] && SPOTS[item].door != null);
 document.querySelectorAll('#intro .do li').forEach((li) => { li.textContent = li.textContent.replace('우유를', eul(NAME)); });
 const layer = { noteName: () => guide.words({ w: DATA.goal.w }), card: () => guide.state.card, span: (t) => guide.span(t), hold: () => holdSec,
   goal(phase, url) { if (phase !== 'dock') guide.goal({ big: false, img: url }); if (phase !== 'show') guide.dock(); },
   bubble: (who, text, at, x = {}) => guide.bubble({ who, text, img: x.img, mark: x.mark, at: () => toScreen(at()) }) };
-s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, spots: SPOTS, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
+s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
 // 물어보기 단추에 넣을 얼굴: 점원과 앞사람을 작게 찍은 것
 { const fc = (x, y, yaw, h) => s.snapshot([x + Math.sin(yaw) * 0.8, y - Math.cos(yaw) * 0.8, h, x, y, h - 0.02], 96, 96, 26);
   faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); faces.customer = fc(s.spots.customer[0], s.spots.customer[1], s.spots.customer[2], 1.6); }
@@ -78,10 +86,10 @@ let resting = false;
   document.body.classList.add('on');
   // 순서 띠: 지금 단계만 밝고, 끝낸 단계는 채워진다. 끝나면 다음에 할 일 둘을 그림으로 보여 준다
   const imgs = [...strip.querySelectorAll('img')];
-  s.flow.on((n) => {
+  s.flow.on((n, sub) => {
     imgs.forEach((im, i) => { im.className = i + 1 === n ? 'now' : i + 1 < n ? 'done' : ''; });
     strip.setAttribute('aria-label', n > 8 ? '순서: 여덟 단계를 모두 마침' : `순서: 여덟 단계 가운데 ${n}째 단계`);
-    if (!intro) guide.step(n > 8 ? null : n);
+    if (!intro) guide.step(n > 8 ? null : n === 8 && DATA.steps['8' + sub] ? '8' + sub : n);
     if (n > 8) {
       saveRun(); guide.hide(true);
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
