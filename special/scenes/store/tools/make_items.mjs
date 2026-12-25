@@ -1,5 +1,5 @@
 // 살 것마다 설 자리와 보는 화면을 스스로 찾아 assets/items.json 을 만든다(설계 3.2). 손으로 적지 않는다: 가게가 바뀌면 이것을 다시 돌린다.
-//   node special/scenes/store/tools/make_items.mjs [shots=<찍을 폴더>] [only=milk_choco,tissue] [status=<_STATUS_shop.md 경로>] [write=0]
+//   node special/scenes/store/tools/make_items.mjs [shots=<찍을 폴더>] [only=milk_choco,tissue [merge=1]] [reshoot=1] [status=<_STATUS_shop.md 경로>] [write=0]
 // 물건마다 하는 일
 //   1 가게에 놓인 그 물건의 낱개(assets/store.json) 가운데 높이 0.6~1.4m 의 맨 앞줄 것만 남긴다. 없으면 0.45~1.6m 로 넓힌다
 //   2 그 칸 앞 통로, 진열 면에서 0.5m 바깥에 서는 자리를 잡는다(냉장고는 열리는 문짝을 비켜 손잡이 쪽에). 문 · 줄 끝에서 물건을 뚫지 않고 오갈 수 있어야 한다
@@ -30,7 +30,8 @@ await page.goto('http://sp.test/special/scenes/store/?shot&mode=child&q=low&mute
 await page.waitForFunction(() => document.title === 'ready', null, { timeout: 240000 });
 
 // ── 화면 안에서 도는 찾기
-const res = await page.evaluate(async ({ SIZES, only }) => {
+// reshoot=1: 다시 찾지 않고 지금의 표로 찍기만 한다
+const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), dropped: [], sec: 0 } : await page.evaluate(async ({ SIZES, only }) => {
   const { ITEMS } = await import('./items.js?v=1');
   const S = window.__s.scene, P = S.probe, nav = S.nav, D = P.data, SP = S.spots, r3 = (v) => Math.round(v * 1000) / 1000, R = (a) => a.map(r3);
   const size = ([w, h]) => S.setSize(w, h, 1);
@@ -40,28 +41,51 @@ const res = await page.evaluate(async ({ SIZES, only }) => {
     const s = Math.sin(a[i + 3]), c = -Math.cos(a[i + 3]), n = Math.abs(s) > Math.abs(c) ? [Math.sign(s), 0] : [0, Math.sign(c)];
     ALL.push({ name, cold, idx: i / 4, x: a[i], y: a[i + 1], z: a[i + 2], n, sz: D.size[name] }); }
   const DOOR = P.door, CU = SP.customer, LINE1 = [1.85, 2.55], LINE2 = [1.85, 3.65], CPAY = [2.2, 2.86], DOORIN = [0.6, 1.15];
-  const HEAD = [[-4.3, '과자 칸'], [-2.35, '과자 칸'], [-0.65, '라면 칸'], [9, '음료 칸']];      // 진열대의 머리 간판(x 가 이 값보다 작으면 그 칸): 벽 진열대와 첫 줄은 「과자」, 둘째 줄 「라면」, 셋째 줄 「음료」
   const PREF = { milk: ['냉장고'], drink: ['음료 칸', '냉장고'], bag: ['과자 칸'], box: ['과자 칸'], cup: ['라면 칸'], meal: ['먹을 것 칸', '냉장고'], etc: [] };
   // 길: 걸을 수 있고, 걸음마다 몸 둘레(0.17m)에 가게의 것이 없다
   const walk = (a, b) => { const f = nav.nearest(a[0], a[1], 0.5), t = nav.nearest(b[0], b[1], 0.5); if (!f || !t) return false; const p = nav.path(f, t); if (!p) return false;
     let q = f; for (const w of p) { const L = Math.hypot(w[0] - q[0], w[1] - q[1]), n = Math.max(1, Math.ceil(L / 0.03)); for (let i = 0; i <= n; i++) if (nav.near(q[0] + (w[0] - q[0]) * i / n, q[1] + (w[1] - q[1]) * i / n, 0.17)) return false; q = w; } return true; };
   const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); };
 
+  // 자리 이름(다섯 안에서): 아이 눈에 보이는 것을 따른다. 그 진열대 위의 이름표와, 그 칸에 같이 놓인 물건들의 갈래를 같이 본다
+  const GNAME = { bag: '과자 칸', box: '과자 칸', cup: '라면 칸', drink: '음료 칸', milk: '음료 칸', meal: '먹을 것 칸' }, GOF = Object.fromEntries(ITEMS.map((x) => [x.proto, x.g]));
+  const headOf = (c) => (c.F[0] < -4.3 ? null : c.F[0] < -2.35 ? '과자 칸' : c.F[0] < -0.65 ? '라면 칸' : c.F[0] < 1.1 ? '음료 칸' : null);      // 벽 진열대에는 이름표가 없다
+  function placeOf(c, def) {
+    if (c.cold) return def.g === 'meal' && c.door >= 4 ? '먹을 것 칸' : '냉장고';      // 「김밥 · 도시락」 이름표는 냉장고의 오른쪽 절반 위에 있다
+    const cnt = {}; for (const o of ALL) { if (o.cold || o.name === c.name || o.n[0] !== c.n[0] || o.n[1] !== c.n[1]) continue; const dn = (o.x - c.x) * c.n[0] + (o.y - c.y) * c.n[1], dt = (o.x - c.x) * c.T[0] + (o.y - c.y) * c.T[1];
+      if (Math.abs(dn) < 0.3 && Math.abs(dt) < 0.6 && GNAME[GOF[o.name]]) cnt[GNAME[GOF[o.name]]] = (cnt[GNAME[GOF[o.name]]] || 0) + 1; }
+    const N = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || null, H = headOf(c), O = GNAME[def.g] || null;
+    c.agree = (H && (H === O || H === N)) || (!H && O && O === N) ? 1 : 0;
+    return H && (H === O || H === N) ? H : O && O === N ? O : N || H || O || '과자 칸';
+  }
+  const pr2 = (x, y, z) => { const q = S.B(x, y, z).project(S.camera); return q.z < 1 ? [q.x / 2 + 0.5, 0.5 - q.y / 2] : null; };
+  const inRoom = (x, y) => x > SP.room[0] + 0.3 && x < SP.room[1] - 0.3 && y > SP.room[2] + 0.3 && y < SP.room[3] - 0.3;
+  const MAT = [0.6, 0.52];      // 문 앞 깔개(글씨가 문 밖을 본다): 가게 안에서 내려다보는 화면에는 넣지 않는다
+
   function tryItem(def) {
     const [sw, sd, sh] = def.size, flat = sh < 0.06 && sd > sh * 2; let why = '';
     const mine = ALL.filter((o) => o.name === def.proto);
     let band = [0.6, 1.4], cands = mine.filter((o) => o.z >= 0.6 && o.z + sh <= 1.6 && o.z <= 1.4);
     if (!cands.length) { band = [0.45, 1.6]; cands = mine.filter((o) => o.z >= 0.45 && o.z <= 1.6); }
+    cands = cands.filter((o) => o.cold || o.x < 1.2);      // 진열대와 냉장고의 것만(계산대 옆에 놓인 것은 살 것의 자리로 쓰지 않는다: 줄 서는 곳이고, 자리 이름 다섯에도 없다)
+    if (!cands.length && mine.some((o) => o.z >= 0.45 && o.z <= 1.6)) return { why: '손이 닿는 높이의 것이 계산대 옆에만 놓여 있다' };
     if (!cands.length) return { why: `손이 닿는 높이(0.45~1.6m)에 놓인 것이 없다(놓인 높이 ${[...new Set(mine.map((o) => o.z.toFixed(2)))].sort().join(' · ')}m)` };
     // 맨 앞줄만: 같은 칸에서 통로 쪽으로 더 나와 있는 것이 앞을 막고 있으면 뺀다
     cands = cands.filter((c) => !ALL.some((o) => o !== c && o.cold === c.cold && Math.abs(o.z - c.z) < 0.03 && (o.x - c.x) * c.n[0] + (o.y - c.y) * c.n[1] > 0.02 && Math.abs((o.x - c.x) * c.n[1] - (o.y - c.y) * c.n[0]) < (sw + o.sz[0]) / 2 * 0.9 && Math.hypot(o.x - c.x, o.y - c.y) < 0.5));
+    // 같은 물건이 나란히 놓인 한 줄(덩이)마다 한가운데 것 하나만 남긴다: 화면 가운데에 그 덩이가 온다
+    { const lat = (o, c) => (o.x - c.x) * -c.n[1] + (o.y - c.y) * c.n[0], left = new Set(cands), runs = [];
+      for (const c of cands) { if (!left.has(c)) continue; const row = cands.filter((o) => left.has(o) && o.cold === c.cold && o.n[0] === c.n[0] && o.n[1] === c.n[1] && Math.abs(o.z - c.z) < 0.03 && Math.abs((o.x - c.x) * c.n[0] + (o.y - c.y) * c.n[1]) < 0.2).sort((a, b) => lat(a, c) - lat(b, c));
+        let run = [c]; const at = row.indexOf(c); for (let i = at + 1; i < row.length && lat(row[i], run[run.length - 1]) < sw * 1.7 + 0.06; i++) run.push(row[i]); for (let i = at - 1; i >= 0 && lat(run[0], row[i]) < sw * 1.7 + 0.06; i--) run.unshift(row[i]);
+        for (const o of run) left.delete(o); const m = run[(run.length - 1) >> 1]; m.run = run.length; m.runW = lat(run[run.length - 1], run[0]) + sw; m.runC = (lat(run[0], m) + lat(run[run.length - 1], m)) / 2; runs.push(m); }
+      cands = runs; }
     for (const c of cands) {
       c.T = [-c.n[1], c.n[0]]; c.F = [c.x + c.n[0] * (0.03 + sd / 2), c.y + c.n[1] * (0.03 + sd / 2)];      // 진열 면의 한 점
-      if (c.cold) { c.door = Math.max(0, Math.min(7, Math.floor((c.x - DOOR.x0) / DOOR.w))); c.place = def.g === 'meal' && (c.door === 5 || c.door === 6) ? '먹을 것 칸' : '냉장고';      // 「김밥 · 도시락」 간판 아래의 두 문
-        const even = c.door % 2 === 0, d0 = DOOR.x0 + c.door * DOOR.w; c.free = even ? d0 + DOOR.w - 0.03 : d0 + 0.03; c.side = even ? 1 : -1; c.hinge = even ? d0 + 0.05 : d0 + DOOR.w - 0.05; c.dcx = d0 + DOOR.w / 2; }
-      else { c.door = null; c.place = HEAD.find((h) => c.F[0] < h[0])[1]; }
+      if (c.cold) { c.door = Math.max(0, Math.min(7, Math.floor((c.x - DOOR.x0) / DOOR.w)));
+        const even = c.door % 2 === 0, d0 = DOOR.x0 + c.door * DOOR.w; c.d0 = d0; c.free = even ? d0 + DOOR.w - 0.03 : d0 + 0.03; c.side = even ? 1 : -1; c.hinge = even ? d0 + 0.05 : d0 + DOOR.w - 0.05; c.dcx = d0 + DOOR.w / 2; }
+      else c.door = null;
+      c.place = placeOf(c, def);
       const pr = PREF[def.g].indexOf(c.place);
-      c.score = (pr === 0 ? 10 : pr === 1 ? 5 : 0) - Math.abs(c.z + sh / 2 - 0.95) * 4 - (c.cold ? Math.abs(Math.abs(c.x - c.free) - 0.3) * 2 : 0) + (c.z >= 0.6 && c.z <= 1.4 ? 2 : 0);      // 냉장고: 손잡이 쪽에 선 아이에게서 한 뼘 반 안쪽의 것(카메라가 아이 옆으로 볼 틈)
+      c.score = (pr === 0 ? 10 : pr === 1 ? 5 : 0) + (c.agree ? 3 : 0) - Math.abs(c.z + sh / 2 - 0.95) * 4 - (c.cold ? Math.abs(c.x - (c.dcx + c.side * 0.08)) * 3 : 0) + (c.z >= 0.6 && c.z <= 1.4 ? 2 : 0) + Math.min(c.run, 4) * 0.3;      // 냉장고: 문 한가운데에서 손잡이 쪽으로 조금 간 것(두 문설주가 화면 가장자리로 가고, 손잡이 쪽에 선 아이의 손이 닿는다)
       c.key = c.cold ? `d${c.door}|${c.z}` : `${c.n}|${Math.round(c.F[0] * 2)}|${Math.floor(c.y / 0.9)}|${c.z}`;      // 같은 문 · 같은 칸의 것은 하나만 살펴본다
     }
     cands.sort((a, b) => b.score - a.score);
@@ -71,81 +95,113 @@ const res = await page.evaluate(async ({ SIZES, only }) => {
     for (const c of cands.slice(0, 8)) {
       tried++;
       const cz = c.z + sh / 2, box4 = { c: [c.x, c.y, cz], s: c.n[0] ? [sd, sw, sh] : [sw, sd, sh] };
-      // ── 서는 자리
+      // ── 서는 자리: 진열 면에서 0.5m 나온 통로, 물건에서 옆으로 한 뼘 반 비켜서(몸이 물건 앞을 막지 않게)
       const stands = [];
-      if (c.cold) { const p = nav.nearest(c.free + c.side * 0.14, DOOR.y - 0.5, 0.3); if (p) stands.push({ p, e: c.side }); }
-      else for (const e of [1, -1]) { const want = [c.F[0] + c.n[0] * 0.5 + c.T[0] * 0.3 * e, c.F[1] + c.n[1] * 0.5 + c.T[1] * 0.3 * e], p = nav.nearest(want[0], want[1], 0.2); if (p) stands.push({ p, e }); }
-      let got = null, gotCost = 1e9;
+      if (c.cold) { const lim = c.free + c.side * 0.12, want = c.x + c.side * 0.45, p = nav.nearest(c.side > 0 ? Math.min(lim, want) : Math.max(lim, want), DOOR.y - 0.42, 0.3); /* 손잡이 쪽, 물건에서 한 뼘 반 옆(문짝은 반대쪽으로 열린다) */ if (p) stands.push({ p, e: c.side }); }
+      else for (const e of [1, -1]) for (const off of [0.42, 0.34]) { const want = [c.F[0] + c.n[0] * 0.5 + c.T[0] * off * e, c.F[1] + c.n[1] * 0.5 + c.T[1] * off * e], p = nav.nearest(want[0], want[1], 0.15); if (p) { stands.push({ p, e }); break; } }
       for (const st of stands) {
         const [sx, sy] = st.p;
+        if (Math.hypot(sx - c.x, sy - c.y) > 0.82) { why = '서는 자리에서 손이 닿지 않는다'; if (only) console.log(`# · ${def.id} 손 ${Math.hypot(sx - c.x, sy - c.y).toFixed(2)} 서는 곳 ${R(st.p)} 물건 ${R([c.x, c.y])}`); continue; }
         if (Math.hypot(sx - CU[0], sy - CU[1]) < 0.8) { why = '서는 자리가 손님이 서 있는 곳과 겹친다'; continue; }
         if ([LINE1, LINE2, CPAY].some((q) => Math.hypot(sx - q[0], sy - q[1]) < 0.55)) { why = '서는 자리가 줄 · 계산대 앞과 겹친다'; continue; }
         if (!walk(SP.kid_in, st.p) || !walk(st.p, LINE2) || !walk(st.p, DOORIN)) { why = '문 · 줄 끝에서 그 자리까지 물건을 뚫지 않고 오가는 길이 없다'; continue; }
         const face = Math.atan2(c.x - sx, -(c.y - sy));
         P.kidAt(sx, sy, face); if (c.cold) P.fridge(c.door, 1);
-        // ── 집기 화면: 물건을 가운데에 놓고, 통로 안의 빈 자리에서 본다. 아이는 물건 옆에 서 있어 가리지 않는다
+        const kside = Math.sign((sx - c.x) * c.T[0] + (sy - c.y) * c.T[1]) || 1;
+        // ── 집기 화면: 진열 면을 똑바로 마주 본다. 물건의 덩이가 화면 한가운데에 크게, 옆의 것들은 가장자리로.
+        //   카메라 자리는 통로 안(아이 키 높이)이나, 통로가 좁으면 맞은편 진열대 위(2.05m 위)에서 조금 내려다본다. 아이가 선 쪽의 반대로만 조금 비킨다
         const opts = [];
-        for (const deg of [0, -15, 15, -30, 30, -45, 45, -60, 60]) for (const d of [1.2, 1.35, 1.0, 0.85, 1.6, 0.7, 1.9, 2.2]) for (const dz of [0.42, 0.28, 0.15, 0.55]) {
-          const a = deg * Math.PI / 180, u = [c.n[0] * Math.cos(a) - c.n[1] * Math.sin(a), c.n[0] * Math.sin(a) + c.n[1] * Math.cos(a)], pos = [c.x + u[0] * d, c.y + u[1] * d, Math.min(1.46, cz + dz)];
-          if (!nav.clear(pos[0], pos[1]) || nav.near(pos[0], pos[1], 0.14)) continue;
-          if (segDist(st.p, pos, [c.x, c.y]) < 0.3) continue;                                                // 아이의 몸이 물건 앞에 오지 않게
-          if (flat && pos[2] - cz < 0.35) continue;                                                           // 납작하게 누운 것(도시락)은 위에서 내려다봐야 포장이 보인다
-          const sideT = (pos[0] - c.x) * c.T[0] + (pos[1] - c.y) * c.T[1];
-          opts.push({ pos, cost: Math.abs(d - 1.2) + Math.abs(deg) / 60 * 0.4 + Math.abs(dz - 0.42) * 0.5 + (sideT * st.e > 0.05 ? 0.3 : 0) });
+        for (const lat of [0, 0.15, 0.3]) for (const d of [1.2, 1.45, 0.95, 1.7, 0.8, 2.0]) for (const hz of [cz + 0.3, cz + 0.15, cz + 0.45, 2.08, 2.25]) {
+          const high = hz > 2, pos = [c.x + c.n[0] * d - c.T[0] * lat * kside, c.y + c.n[1] * d - c.T[1] * lat * kside, high ? hz : Math.min(1.55, hz)];
+          if (high ? !inRoom(pos[0], pos[1]) || d < 1.15 : !nav.clear(pos[0], pos[1]) || nav.near(pos[0], pos[1], 0.14)) continue;
+          if (flat && pos[2] - cz < 0.5) continue;                                                           // 납작하게 누운 것(도시락)은 위에서 내려다봐야 포장이 보인다
+          const pitch = Math.atan2(pos[2] - cz, d);
+          opts.push({ pos, cost: lat * 2 + Math.abs(d - 1.3) * 0.4 + (flat ? Math.abs(pitch - 0.9) : Math.max(0, pitch - 0.2) * 1.6) });
         }
         opts.sort((a, b) => a.cost - b.cost);
-        // 아이가 화면에 어떻게 걸리는가(값싼 셈이라 먼저 본다): 머리가 다 보이고 너무 크지 않거나(좋다), 머리가 아예 화면 밖이거나. 머리가 가장자리에 걸치거나 화면을 덮는 것은 버린다.
-        // 몸은 화면의 바깥 3분의 1 띠 안에만 걸칠 수 있다(가운데의 물건 둘레를 덮지 않게)
+        // 아이: 머리가 다 보이고 크지 않거나, 아예 화면 밖이거나. 가장자리에 걸친 머리 · 화면 가운데 띠(24~76%)에 든 몸은 버린다(팔만 들어온다)
         const kidLook = () => {
-          const pr = (x, y, z) => { const q = S.B(x, y, z).project(S.camera); return q.z < 1 ? [q.x / 2 + 0.5, 0.5 - q.y / 2] : null; };
-          for (let k = 0; k < 8; k++) for (const z of [0.45, 0.8, 1.1]) { const q = pr(sx + Math.cos(k * Math.PI / 4) * 0.2, sy + Math.sin(k * Math.PI / 4) * 0.2, z); if (q && q[0] > 0 && q[0] < 1 && q[1] > 0 && q[1] < 1 && q[0] > 0.3 && q[0] < 0.7) return 'bad'; }
-          const hc = pr(sx, sy, 1.22), ht = pr(sx, sy, 1.38); if (!hc || !ht) return 'out';
-          const r = Math.abs(hc[1] - ht[1]) * 1.1, ra = r * S.camera.aspect ** -1, x0 = hc[0] - ra, x1 = hc[0] + ra, y0 = hc[1] - r, y1 = hc[1] + r;
-          if (x1 < 0 || x0 > 1 || y1 < 0 || y0 > 1) return 'out';
-          return x0 > 0.02 && x1 < 0.98 && y0 > 0.1 && y1 < 0.98 && r * 2 <= 0.3 && (x1 < 0.36 || x0 > 0.64) ? 'in' : 'bad';
+          for (let k = 0; k < 8; k++) for (const z of [0.45, 0.8, 1.1, 1.3]) { const q = pr2(sx + Math.cos(k * Math.PI / 4) * 0.19, sy + Math.sin(k * Math.PI / 4) * 0.19, z); if (q && q[1] > 0 && q[1] < 1 && q[0] > 0.24 && q[0] < 0.76) return 'bad'; }
+          const hc = pr2(sx, sy, 1.22), ht = pr2(sx, sy, 1.4); if (!hc || !ht) return 'out';
+          const r = Math.max(Math.abs(hc[1] - ht[1]), 0.02) * 1.1, ra = r / S.camera.aspect, x0 = hc[0] - ra, x1 = hc[0] + ra, y0 = hc[1] - r, y1 = hc[1] + r;
+          if (x1 < -0.01 || x0 > 1.01 || y1 < -0.01 || y0 > 1.01) return 'out';
+          return x0 > 0.02 && x1 < 0.98 && y0 > 0.1 && y1 < 0.98 && r * 2 <= 0.3 ? 'in' : 'bad';
         };
+        // 냉장고: 두 문설주와 열린 문짝이 화면 가운데 60% 안에 들어오지 않는다
+        const posts = () => { if (!c.cold) return true; const dir = c.hinge < c.dcx ? 1 : -1;
+          for (const z of [0.4, 0.8, 1.2, 1.6, 2.0]) { for (const x of [c.d0, c.d0 + DOOR.w]) { const q = pr2(x, DOOR.y, z); if (q && q[1] > 0 && q[1] < 1 && q[0] > 0.2 && q[0] < 0.8) return false; }
+            for (const t of [0.3, 0.6, 0.9]) { const q = pr2(c.hinge + dir * 0.07 * t, DOOR.y - 0.9975 * t, z); if (q && q[1] > 0 && q[1] < 1 && q[0] > 0.2 && q[0] < 0.8) return false; } }
+          return true; };
         const hOf = () => { let lo = 1e9, hi = -1e9; for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) { const q = S.B(box4.c[0] + i * box4.s[0] / 2, box4.c[1] + j * box4.s[1] / 2, box4.c[2] + k * box4.s[2] / 2).project(S.camera); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); } return (hi - lo) / 2; };
-        let best = null, seen = 0;
+        // 덩이(나란히 놓인 같은 물건)의 화면 너비와 가운데
+        const runOn = () => { const a = pr2(c.x + c.T[0] * (c.runC - c.runW / 2), c.y + c.T[1] * (c.runC - c.runW / 2), cz), b = pr2(c.x + c.T[0] * (c.runC + c.runW / 2), c.y + c.T[1] * (c.runC + c.runW / 2), cz); return a && b ? { w: Math.abs(a[0] - b[0]), mid: (a[0] + b[0]) / 2 } : { w: 9, mid: 9 }; };
+        let best = null, seen = 0; const dbg = {}; const D1 = (k) => { dbg[k] = (dbg[k] || 0) + 1; };
         for (const o of opts) {
-          const v = { pos: o.pos, look: [c.x, c.y, cz], zoom: 1 };
-          size(SIZES[0]); P.look(v); const h0 = hOf(); if (h0 <= 0) continue;
-          v.zoom = Math.max(1, Math.min(3.6, Math.ceil(0.135 / h0 * 20) / 20));
-          let ok = true, kidIn = true; for (const sz of SIZES) { size(sz); P.look(v); const k = kidLook(); if (k === 'bad') { ok = false; break; } if (k !== 'in') kidIn = false; }
-          if (!ok) continue;
-          for (const sz of SIZES) { size(sz); P.look(v); if (!pass(S.sight(box4))) { ok = false; break; } }
-          if (!ok) continue;
-          const cost = o.cost + Math.max(0, v.zoom - 1.6) * 0.8 + (kidIn ? 0 : 0.7);
-          if (!best || cost < best.cost) best = { v, cost }; if (++seen >= 4) break;
+          const lookAt = [c.x, c.y, cz];      // 덩이의 한가운데 낱개를 본다
+          let got1 = null;
+          for (const want of [0.22, 0.26, 0.3, 0.35, 0.19]) {      // 낱개 하나의 높이가 화면 높이의 22%(모자라면 더 당겨 26 · 30%, 덩이가 넘치면 19%)
+            const v = { pos: o.pos, look: lookAt, zoom: 1 };
+            size(SIZES[0]); P.look(v); const h0 = hOf(); if (h0 <= 0) break;
+            v.zoom = Math.round(Math.max(1, Math.min(7, want / h0)) * 20) / 20;
+            let ok = true, kidIn = true, wmax = 0;
+            for (const sz of SIZES) { size(sz); P.look(v); const k = kidLook(); if (k === 'bad') { D1('아이'); ok = false; break; } if (!posts()) { D1('문설주'); ok = false; break; } if (k !== 'in') kidIn = false; const ro = runOn(); wmax = Math.max(wmax, ro.w); if (Math.abs(ro.mid - 0.5) > Math.max(0.12, ro.w / c.run * 0.6)) { /* 덩이의 가운데가 화면 가운데에서 12%(작은 물건은 낱개 반 개 남짓) 안 */ D1('덩이'); ok = false; break; } }
+            if (!ok) continue;
+            for (const sz of SIZES) { size(sz); P.look(v); const r = S.sight(box4); if (!(r.off <= 0.1 && r.offY <= 0.14 && r.h >= 0.18 && r.blocked.length === 0 && r.mid)) { D1(r.blocked.length ? '가림 ' + r.blocked[0] : !r.mid ? '가운데' : r.h < 0.18 ? '높이' : '자리'); ok = false; break; } }
+            if (!ok) continue;
+            got1 = { v, cost: o.cost + (want === 0.19 ? 0.3 : 0) + (kidIn ? 0 : 0.15) }; break;
+          }
+          if (!got1) continue;
+          if (!best || got1.cost < best.cost) best = got1; if (++seen >= 3) break;
         }
         if (c.cold) P.fridge(c.door, 0);
-        if (!best) { why = '집기 화면: 통로 안 어느 자리에서도 물건이 가리지 않고 화면 높이의 12% 로 보이지 않는다'; continue; }
-        // ── 찾기 화면: 높이 올라 가게 안을 내려다본다. 그 칸이 화면 가운데 세로줄에 오게, 문 쪽에서
+        if (!best && only) console.log(`# · ${def.id} 문 ${c.door} 높이 ${c.z} 서는 곳 ${R(st.p)} 자리 ${opts.length}: ${JSON.stringify(dbg)}`);
+        if (!best) { why = '집기 화면: 진열 면을 마주 보는 어느 자리에서도 물건이 한가운데에 화면 높이의 18% 넘게, 가림 없이(냉장고는 문설주가 가운데 60% 밖에) 보이지 않는다'; continue; }
+        // ── 찾기 화면: 가게 안을 위에서 똑바로(돌리지 않고) 내려다본다. 아이가 들어온 자리와 그 칸이 한 화면에, 가게 밖이 화면을 채우지 않게
         const aim = c.cold ? { c: [c.dcx, DOOR.y + 0.01, 1.15], s: [DOOR.w, 0.1, 1.9] } : { c: [c.F[0] + c.n[0] * 0.03, c.F[1] + c.n[1] * 0.03, 0.9], s: c.n[0] ? [0.1, 0.9, 1.5] : [0.9, 0.1, 1.5] };
         const ac = aim.c, hw = c.n[0] ? [0, 0.4] : [0.4, 0];
         const open = [[ac[0], ac[1], aim.c[2]], [ac[0] - hw[0], ac[1] - hw[1], 0.3], [ac[0] + hw[0], ac[1] + hw[1], 0.3], [ac[0] - hw[0], ac[1] - hw[1], aim.s[2]], [ac[0] + hw[0], ac[1] + hw[1], aim.s[2]], [sx, sy, 0.9], [SP.kid_in[0], SP.kid_in[1], 0.9], [2.8, 2.9, 1.0], [0.6, 4.5, 0.2], [-3.5, 3, 0.2], [3, 6, 0.2]].map(R);
         P.kidAt(SP.kid_in[0], SP.kid_in[1], Math.PI);
-        // 화면이 덜 돌아가게(가게가 똑바로 보이게) 문 쪽에서 안쪽을 본다. 카메라는 가게 안쪽 위에 둔다(문 밖 위에 두면 간판과 차양이 화면 아래를 덮는다). 옆을 보는 진열 면은 그 면이 보이는 쪽으로 조금 비켜 선다
-        let find = null, fc = 1e9; const fo = [];
-        for (const k of c.n[0] ? [1.2, 1.6, 2.0, 0.9, 2.4] : [0, 0.5, -0.5, 1, -1]) for (const y of [1.2, 0.6, 1.8, 0, -0.8]) for (const z of [8, 7.4, 6.8, 6.2]) for (const t of [0.45, 0.3, 0.12]) {
-          const x = c.n[0] ? ac[0] + c.n[0] * k : ac[0] + k; if (x < -4.3 || x > 3.6 || ac[1] - y < 2.4) continue;
-          const yaw = Math.abs(Math.atan2(ac[0] - x, ac[1] - y)); if (yaw > 0.5) continue;
-          fo.push({ cost: yaw * 3 + (y < -0.5 ? 1.2 : y < 0.5 ? 0.2 : y > 1.5 ? 0.15 : 0) + (8 - z) * 0.2 + (0.45 - t) * 1.2 + (c.n[0] ? Math.abs(k - 1.6) * 0.15 : 0), v: { pos: [x, y, z], look: [ac[0] + (x - ac[0]) * t, ac[1] + (y - ac[1]) * t, 0.9], roof: true, open } });
+        // 화면에서 가게 밖이 차지하는 몫: 화면의 점들을 바닥으로 내려 가게 안인지 센다
+        const outShare = () => { let n = 0, out = 0; const o3 = S.camera.position, cx0 = o3.x, cy0 = -o3.z, cz0 = o3.y, X0 = -5.05, X1 = 4.25, Y0 = -0.1, Y1 = 9.05;
+          for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) { const q = new o3.constructor((i + 0.5) / 9 * 2 - 1, 1 - (j + 0.5) / 7 * 2, 0.5).unproject(S.camera).sub(o3), dx = q.x, dy = -q.z, dz = q.y; n++;
+            // 이 점으로 쏜 선이 가게 테두리(벽의 자리)를 넘는 곳의 높이: 벽 높이(2.9m) 아래면 벽 안쪽 면이나 바닥을 본다(가게 안), 위면 벽을 넘어 밖을 본다
+            let t = 1e9; if (dx > 1e-9) t = Math.min(t, (X1 - cx0) / dx); if (dx < -1e-9) t = Math.min(t, (X0 - cx0) / dx); if (dy > 1e-9) t = Math.min(t, (Y1 - cy0) / dy); if (dy < -1e-9) t = Math.min(t, (Y0 - cy0) / dy);
+            if (cx0 < X0 || cx0 > X1 || cy0 < Y0 || cy0 > Y1 || cz0 + dz * t > 2.9) out++; } return out / n; };
+        let find = null, fc = 1e9; const fo = [], fd = {};
+        for (const s of [1.0, 1.15, 0.85, 1.3, 0.72, 1.45]) for (let lx = -3.5; lx <= 2.51; lx += 0.5) for (let ly = 3.5; ly <= 6.51; ly += 0.5) for (const steep of [0, 1]) {
+          const back = steep ? 2.6 * s : 4.5 * s, up = steep ? 8.2 * s : 7.1 * s; if (ly - back < 0.0) continue;      // 카메라는 가게 안쪽 위(문 밖 위에서는 간판과 차양이 화면 아래를 덮는다)
+          if (c.n[0] && (lx - ac[0]) * c.n[0] < 0.3) continue;                                                // 옆을 보는 진열 면은 그 면이 보이는 쪽에서
+          fo.push({ s, steep, v: { pos: [lx, ly - back, 0.9 + up], look: [lx, ly, 0.9], roof: true, open } });
+        }
+        for (const o of fo) {
+          let ok = true, cost = 0;
+          for (const sz of SIZES) { size(sz); P.look(o.v); const a = pr2(ac[0], ac[1], 0.9), k = pr2(SP.kid_in[0], SP.kid_in[1], 0.7), st2 = pr2(sx, sy, 0.02), m = pr2(MAT[0], MAT[1], 0);
+            if (!a || !k || !st2 || a[0] < 0.1 || a[0] > 0.9 || a[1] < 0.1 || a[1] > 0.8 || k[0] < 0.08 || k[0] > 0.92 || k[1] < 0.2 || k[1] > 0.84 || st2[0] < 0.06 || st2[0] > 0.94 || st2[1] < 0.12 || st2[1] > 0.86) { ok = false; break; }
+            if (m && m[0] > -0.05 && m[0] < 1.05 && m[1] > 0 && m[1] < 0.97) { ok = false; break; }
+            const os = outShare(); if (os > 0.36) { fd.os = (fd.os || 0) + 1; ok = false; break; } cost = Math.max(cost, os * 5 + Math.abs(a[0] - 0.5) * 2 + Math.abs(k[0] - 0.5) * 0.6); }
+          if (ok) o.cost = cost + (o.steep ? 0.25 : 0) + Math.abs(o.s - 1) * 0.3; else o.cost = 1e9;
         }
         fo.sort((a, b) => a.cost - b.cost);
-        for (const o of fo) { let ok = true; for (const sz of SIZES) { size(sz); P.look(o.v); if (!pass(S.sight(aim))) { ok = false; break; } } if (ok) { find = o.v; fc = o.cost; break; } }
-        if (!find) { why = '찾기 화면: 그 칸이 가리지 않고 화면 높이의 12% 로 보이는 자리가 없다'; continue; }
-        // ── 집은 뒤의 화면(같은 자리에서 물러나 아이와 그 칸을 같이) · 눈높이 화면(수준 층 3: 아이 옆 통로에서 어깨 너머로)
-        const after = { pos: best.v.pos, look: [c.x + (sx - c.x) * 0.3, c.y + (sy - c.y) * 0.3, cz], zoom: 1 };
-        const e = Math.sign((sx - c.x) * c.T[0] + (sy - c.y) * c.T[1]) || 1; let eye = null;
-        for (const far of [1.25, 1.0, 0.75]) { const pos = [sx + c.T[0] * e * far + c.n[0] * 0.1, sy + c.T[1] * e * far + c.n[1] * 0.1, 1.32]; if (nav.clear(pos[0], pos[1]) && !nav.near(pos[0], pos[1], 0.14)) { eye = { pos, look: [sx - c.T[0] * e * 0.35 - c.n[0] * 0.48, sy - c.T[1] * e * 0.35 - c.n[1] * 0.48, 0.8] }; break; } }
-        if (!eye) eye = { pos: best.v.pos, look: best.v.look };
-        got = { idx: c.idx, cold: c.cold, pos: R([c.x, c.y, c.z]), n: c.n, door: c.door, stand: R(st.p), face: r3(face), place: c.place,
+        for (const o of fo) { if (o.cost >= 1e9) break; let ok = true; for (const sz of SIZES) { size(sz); P.look(o.v); const r = S.sight(aim); if (!(r.h >= 0.12 && r.blocked.length === 0)) { const k = r.blocked[0] || 'h' + r.h.toFixed(2); fd[k] = (fd[k] || 0) + 1; ok = false; break; } } if (ok) { find = o.v; fc = o.cost; break; } }
+        if (!find && only) console.log(`# · ${def.id} 찾기 ${fo.length} 가운데 ${fo.filter((o) => o.cost < 1e9).length} 이 틀에 듦 ${JSON.stringify(fd)}`);
+        if (!find) { why = '찾기 화면: 가게를 돌리지 않고 내려다봐서 들어온 자리와 그 칸이 같이, 가림 없이 보이는 자리가 없다'; continue; }
+        // ── 집은 뒤의 화면 · 눈높이 화면(수준 층 3: 아이 어깨 너머. 여기서도 물건은 「잘 보이는 화면」을 지난다)
+        const after = { pos: best.v.pos, look: best.v.look, zoom: best.v.zoom };      // 집은 뒤에도 같은 화면에 머문다(물러나면 바로 옆에 선 아이의 머리가 화면을 덮는다)
+        let eye = null; P.kidAt(sx, sy, face); if (c.cold) P.fridge(c.door, 1);
+        for (const far of [0.95, 1.25, 0.7, 1.55]) { for (const outN of [0.15, 0.35, 0.0, 0.55]) { for (const z of [1.38, 1.52]) {
+          const pos = [sx + c.T[0] * kside * far + c.n[0] * outN, sy + c.T[1] * kside * far + c.n[1] * outN, z]; if (!nav.clear(pos[0], pos[1]) || nav.near(pos[0], pos[1], 0.14)) continue;
+          const v = { pos, look: [c.x, c.y, cz], zoom: 1 }; size(SIZES[0]); P.look(v); const h0 = hOf(); if (h0 <= 0) continue; v.zoom = Math.round(Math.max(1, Math.min(2.6, 0.14 / h0)) * 20) / 20;
+          let ok = true; for (const sz of SIZES) { size(sz); P.look(v); const r = S.sight(box4); if (!(r.off <= 0.15 && r.h >= 0.12 && r.blocked.length === 0)) { ok = false; break; } }
+          if (ok) { eye = { pos, look: v.look, zoom: v.zoom }; break; } } if (eye) break; } if (eye) break; }
+        if (c.cold) P.fridge(c.door, 0);
+        const eyeOwn = !!eye; if (!eye) eye = { pos: best.v.pos, look: best.v.look, zoom: best.v.zoom };      // 어깨 너머로 안 보이면 집기 화면을 그대로 쓴다
+        const got = { idx: c.idx, cold: c.cold, pos: R([c.x, c.y, c.z]), n: c.n, door: c.door, stand: R(st.p), face: r3(face), place: c.place,
           at: R(c.cold ? [c.dcx, DOOR.y + 0.01, 1.15] : [c.F[0], c.F[1], 0.9]),
           box: R(c.cold ? [c.dcx, DOOR.y + 0.09, 1.15, DOOR.w, 0.5, 1.9] : c.n[0] ? [c.F[0] - c.n[0] * 0.2, c.F[1], 0.9, 0.5, 0.9, 1.5] : [c.F[0], c.F[1] - c.n[1] * 0.2, 0.9, 0.9, 0.5, 1.5]),
           aim: { c: R(aim.c), s: R(aim.s) },
-          views: { find: { pos: R(find.pos), look: R(find.look), roof: true, open }, pick: { pos: R(best.v.pos), look: R(best.v.look), zoom: best.v.zoom }, after: { pos: R(after.pos), look: R(after.look), zoom: 1 }, eye: { pos: R(eye.pos), look: R(eye.look) } },
-          band };
-        const total = c.score - (best.cost + fc * 0.5) * 2.5; if (total > gotCost || gotCost === 1e9) { gotCost = total; }
+          views: { find: { pos: R(find.pos), look: R(find.look), roof: true, open }, pick: { pos: R(best.v.pos), look: R(best.v.look), zoom: best.v.zoom }, after: { pos: R(after.pos), look: R(after.look), zoom: after.zoom }, eye: { pos: R(eye.pos), look: R(eye.look), zoom: eye.zoom } },
+          band, run: c.run, eyeOwn };
+        const total = c.score - (best.cost + fc * 0.5) * 2.5;
         if (!pickBest || total > pickBest.total) pickBest = { total, spot: got };
       }
     }
@@ -160,22 +216,32 @@ const res = await page.evaluate(async ({ SIZES, only }) => {
 
 console.log(`통과 ${Object.keys(res.out).length} · 내림 ${res.dropped.length} · ${res.sec}초`);
 // ── 찍어 보기(눈으로 한 번 더 본다): 물건마다 찾기 화면과 집기 화면
+const NAMES = Object.fromEntries((await import('../items.js')).ITEMS.map((x) => [x.id, x.w]));
 if (A.shots) { await mkdir(A.shots, { recursive: true });
   for (const [id, sp] of Object.entries(res.out)) for (const k of ['find', 'pick']) {
-    await page.evaluate(([sp, k]) => { const S = window.__s.scene, P = S.probe; for (let i = 0; i < 8; i++) P.fridge(i, 0);
+    await page.evaluate(([sp, k, w]) => { const S = window.__s.scene, P = S.probe; for (let i = 0; i < 8; i++) P.fridge(i, 0);
       if (k === 'pick') { P.kidAt(sp.stand[0], sp.stand[1], sp.face); if (sp.door != null) P.fridge(sp.door, 1); } else P.kidAt(S.spots.kid_in[0], S.spots.kid_in[1], Math.PI);
-      P.look(sp.views[k]); S.render(); }, [sp, k]);
+      P.ring(sp); const b = document.querySelector('#g-now b'); if (b) b.textContent = k === 'find' ? sp.place : w; const im = document.querySelector('#g-now img'); if (im) im.style.display = 'none';      // 이름표: 찾기에는 자리 이름, 집기에는 물건 이름(장면과 같다)
+      for (const q of ['#intro', '#g-mini']) { const e = document.querySelector(q); if (e) e.style.display = 'none'; }
+      P.look(sp.views[k]); S.render(); }, [sp, k, NAMES[id]]);
     await page.screenshot({ path: path.join(A.shots, `${id}_${k}.jpg`), type: 'jpeg', quality: 80 });
   } }
 await browser.close();
 
-if (A.write !== '0' && !A.only) {
-  await writeFile(OUT, JSON.stringify(res.out, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?\s+\]/g, (m, ...v) => '[' + v.slice(0, 6).filter((x) => x != null).join(', ') + ']') + '\n');
-  console.log('적음', path.relative(root, OUT));
+// only= 로 몇 가지만 다시 잡았을 때 merge=1 이면 지금의 표에 그것만 바꿔 넣는다(내린 까닭도 같이)
+if (A.write !== '0' && A.reshoot !== '1' && (!A.only || A.merge === '1')) {
+  const ORDER = (await import('../items.js')).ITEMS, head = '## 살 것에서 내린 물건 · 까닭', st = existsSync(STATUS) ? await readFile(STATUS, 'utf8') : '';
+  let out = res.out, dropped = res.dropped;
+  if (A.only) { const old = JSON.parse(await readFile(OUT, 'utf8')), why = {}; const i = st.indexOf(head), j = i >= 0 ? st.indexOf('\n## ', i + head.length) : -1;
+    for (const m of (i >= 0 ? st.slice(i, j >= 0 ? j : undefined) : '').matchAll(/^- .+?\(`([a-z0-9_]+)`\): (.+)$/gm)) why[m[1]] = m[2];
+    for (const id of A.only.split(',')) { if (res.out[id]) { old[id] = res.out[id]; delete why[id]; } else { delete old[id]; const d = res.dropped.find((x) => x.id === id); if (d) why[id] = d.why; } }
+    out = Object.fromEntries(ORDER.filter((x) => old[x.id]).map((x) => [x.id, old[x.id]])); dropped = ORDER.filter((x) => !old[x.id]).map((x) => ({ id: x.id, w: x.w, why: why[x.id] || '다시 재지 않았다' })); }
+  await writeFile(OUT, JSON.stringify(out, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?\s+\]/g, (m, ...v) => '[' + v.slice(0, 6).filter((x) => x != null).join(', ') + ']') + '\n');
+  console.log('적음', path.relative(root, OUT), `· 살 수 있는 물건 ${Object.keys(out).length}`);
   // 떨어진 물건과 까닭을 상태 파일에 적는다
-  if (existsSync(STATUS)) { const t = await readFile(STATUS, 'utf8'), head = '## 살 것에서 내린 물건 · 까닭', i = t.indexOf(head);
-    if (i >= 0) { const j = t.indexOf('\n## ', i + head.length), tail = j >= 0 ? t.slice(j) : '\n', line = t.slice(i, t.indexOf('\n', i));
-      const body = `\n\n살 수 있는 물건 ${Object.keys(res.out).length}가지 · 내린 물건 ${res.dropped.length}가지 (\`make_items.mjs\` 가 적은 것. 진열은 그대로 두고 살 것에서만 내린다)\n\n` + (res.dropped.length ? res.dropped.map((d) => `- ${d.w}(\`${d.id}\`): ${d.why}`).join('\n') : '- 없음') + '\n';
-      await writeFile(STATUS, t.slice(0, i) + line + body + tail); console.log('적음', STATUS); } }
+  if (st) { const i = st.indexOf(head);
+    if (i >= 0) { const j = st.indexOf('\n## ', i + head.length), tail = j >= 0 ? st.slice(j) : '\n', line = st.slice(i, st.indexOf('\n', i));
+      const body = `\n\n살 수 있는 물건 ${Object.keys(out).length}가지 · 내린 물건 ${dropped.length}가지 (\`make_items.mjs\` 가 적은 것. 진열은 그대로 두고 살 것에서만 내린다)\n\n` + (dropped.length ? dropped.map((d) => `- ${d.w}(\`${d.id}\`): ${d.why}`).join('\n') : '- 없음') + '\n';
+      await writeFile(STATUS, st.slice(0, i) + line + body + tail); console.log('적음', STATUS); } }
 }
 process.exit(Object.keys(res.out).length > 25 || A.only ? 0 : 1);

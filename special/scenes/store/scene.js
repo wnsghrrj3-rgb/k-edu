@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=11';
+import { createFlow } from './flow.js?v=12';
 import { itemId } from './items.js?v=1';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
@@ -40,7 +40,7 @@ export async function createScene(canvas, opt = {}) {
     loader.loadAsync(base + 'store.glb'),
     fetch(base + 'store.json').then((r) => r.json()),
     loader.loadAsync(base + 'people.glb').catch(() => null),
-    opt.spots ? Promise.resolve(opt.spots) : fetch(base + 'items.json?v=1').then((r) => r.json()).catch(() => ({})),      // 살 것마다의 자리 · 서는 곳 · 화면(tools/make_items.mjs 가 만든다)
+    opt.spots ? Promise.resolve(opt.spots) : fetch(base + 'items.json?v=2').then((r) => r.json()).catch(() => ({})),      // 살 것마다의 자리 · 서는 곳 · 화면(tools/make_items.mjs 가 만든다)
   ]);
   const SP = data.spots;
   const tex = makeTextures(renderer);
@@ -131,7 +131,7 @@ export async function createScene(canvas, opt = {}) {
       m.visible = false; m.userData.split = true;
     } }
   // 냉장고 문 i 를 k(0 닫힘 ~ 1 열림)만큼 연다
-  const fridge = (i, k) => { const d = fdoors[i]; if (d) d.g.rotation.y = d.sign * 1.25 * k; };
+  const fridge = (i, k) => { const d = fdoors[i]; if (d) d.g.rotation.y = d.sign * 1.5 * k; };      // 활짝(86도): 문짝이 열린 칸 앞을 가리지 않게
   root.traverse((o) => { if (o.name && o.name.startsWith('proto_')) o.visible = false; });
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -203,6 +203,10 @@ export async function createScene(canvas, opt = {}) {
   const pass = new RenderPass(scene, camera); composer.addPass(pass);
   let sceneBuffer = null; { const r0 = pass.render.bind(pass); pass.render = (r, w, rd, ...rest) => { sceneBuffer = rd; return r0(r, w, rd, ...rest); }; }
   const gtao = new GTAOPass(scene, camera, 4, 4); gtao.output = GTAOPass.OUTPUT.Default;
+  // 빛으로만 그리는 것(밝혀 주는 둥근 빛 · 바닥 고리 — 깊이를 쓰지 않는 반투명)은 그늘 계산에서 뺀다. 넣으면 그 네모만큼 그늘이 지워져 흰 네모가 떠 보인다
+  { const r0 = gtao.render.bind(gtao); let list = null, n = 0; gtao.render = (...a) => {
+      if (!list || n++ % 120 === 0) { list = []; scene.traverse((o) => { if (o.isMesh && o.material && o.material.transparent && o.material.depthWrite === false && !o.material.isShaderMaterial && o.geometry && (o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'RingGeometry' || o.geometry.type === 'CircleGeometry')) list.push(o); }); }
+      const was = list.map((o) => o.visible); for (const o of list) o.visible = false; try { return r0(...a); } finally { list.forEach((o, i) => { o.visible = was[i]; }); } }; }
   gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
   const dof = new ShaderPass({
@@ -348,6 +352,7 @@ export async function createScene(canvas, opt = {}) {
     const d = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 40), glow); d.rotation.x = -Math.PI / 2; d.position.copy(B(sp.x, sp.y, 0.012)); d.renderOrder = 3; scene.add(d);
     sp.parts = [m, f, d];
   }
+  const glowItem = glow.clone(); SPOTS[0].parts[2].material = glowItem;      // 살 것 앞의 바닥 고리는 따로: 멀리서 내려다볼 때(찾기 화면) 크고 또렷하게
   // 살 것이 놓인 칸의 누르는 덩어리 · 서는 자리 · 바닥 고리를 그 물건의 자리로 옮긴다(상자는 1m 짜리를 늘려 쓴다)
   function itemSpot(spec) {
     const sp = SPOTS[0], [m, f, d] = sp.parts, [bx, by, bz, sx, sy, sz] = spec.box; sp.x = spec.stand[0]; sp.y = spec.stand[1]; sp.face = spec.face; sp.box = spec.box;
@@ -375,6 +380,7 @@ export async function createScene(canvas, opt = {}) {
     if (actors.kid) { actors.kid.holder.position.copy(B(kid.x, kid.y, 0)); actors.kid.holder.rotation.y = kid.yaw; }
     goal.material.opacity += (kid.goalOn * 0.5 - goal.material.opacity) * Math.min(1, dt * 4);
     kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' ? 0 : kid.spots * 0.42;
+    { const d = SPOTS[0].parts[2], far = camera.position.distanceTo(d.position), k = Math.max(0, Math.min(1, (far - 3.5) / 3)), on = flow.state.step === 3 ? 1 : 0; d.scale.setScalar(1 + 1.5 * k * on); glowItem.opacity = MOVE === 'free' ? 0 : kid.spots * (0.42 + 0.48 * k * on); const through = k * on > 0.3; if (glowItem.depthTest === through) { glowItem.depthTest = !through; glowItem.needsUpdate = true; } }      // 찾기 화면에서는 진열대 너머로도 보인다(가는 곳이 가려지지 않게)
     // 카메라: 어깨 뒤. 진열대나 벽에 막히면 그 앞까지만 물러난다
     let bx, by, BL; const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), sd = (kid.sideNow = (kid.sideNow ?? 0.36) + ((kid.side ?? 0.36) - (kid.sideNow ?? 0.36)) * Math.min(1, dt * 1.5 * S.pace)); bx = -hx * 2.0 + hy * sd; by = -hy * 2.0 - hx * sd; BL = Math.hypot(bx, by);
     let far = 0.3; for (let t = 0.3; t <= BL + 0.25; t += 0.05) { if (!nav.clear(kid.x + bx / BL * t, kid.y + by / BL * t)) break; far = t; }
@@ -414,8 +420,13 @@ export async function createScene(canvas, opt = {}) {
       for (const h of sray.intersectObjects(scene.children, true)) { const o = h.object, m = o.material; if (!o.visible || !m || m.visible === false || o === sky) continue; let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) vis = false; if (!vis) continue;
         if (m.transparent && !(m.isShaderMaterial) && (m.opacity ?? 1) < 0.5) continue; if (m.isMeshBasicMaterial && m.transparent) continue;
         blocked.push(o.name || (o.parent && o.parent.name) || m.name || o.type); break; } }
+    // 화면 한가운데로 쏜 선이 맨 먼저 닿는 곳이 이 상자 안인가(다른 것이 가운데를 차지하고 있지 않은가)
+    let mid = false; { sray.setFromCamera(new THREE.Vector2(0, 0), camera); sray.far = 60;
+      for (const h of sray.intersectObjects(scene.children, true)) { const o = h.object, m = o.material; if (!o.visible || !m || m.visible === false || o === sky) continue; let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) vis = false; if (!vis) continue;
+        if (m.transparent && !(m.isShaderMaterial) && (m.opacity ?? 1) < 0.5) continue; if (m.isMeshBasicMaterial && m.transparent) continue;
+        const q = h.point; mid = Math.abs(q.x - C.x) <= sx / 2 + 0.05 && Math.abs(q.y - C.y) <= sz / 2 + 0.05 && Math.abs(q.z - C.z) <= sy / 2 + 0.05; break; } sray.far = Infinity; }
     const kp = B(kid.x, kid.y, 0.8).project(camera);
-    return { off: Math.abs((x0 + x1) / 2) / 2, offY: Math.abs((y0 + y1) / 2) / 2, h: (y1 - y0) / 2, w: (x1 - x0) / 2, blocked, kid: [+(kp.x / 2 + 0.5).toFixed(2), +(0.5 - kp.y / 2).toFixed(2)] };
+    return { mid, off: Math.abs((x0 + x1) / 2) / 2, offY: Math.abs((y0 + y1) / 2) / 2, h: (y1 - y0) / 2, w: (x1 - x0) / 2, blocked, kid: [+(kp.x / 2 + 0.5).toFixed(2), +(0.5 - kp.y / 2).toFixed(2)] };
   }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
   const flow = createFlow({ sees, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
@@ -493,6 +504,7 @@ export async function createScene(canvas, opt = {}) {
     hint, flow, sight, B, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam, item: item0, itemSpots,
     // 도구(tools/make_items.mjs · check_route.mjs)가 쓰는 것: 아이를 한 자리에 세우고, 냉장고 문을 열고, 카메라를 한 화면에 바로 놓는다(가리는 것을 옅게 하는 것까지)
     probe: { data, sees, fridge, hideInst, door: { x0: FX0, w: FW, y: FY },
+      ring(spec) { itemSpot(spec); const d = SPOTS[0].parts[2]; d.scale.setScalar(2.5); glowItem.opacity = 0.9; glowItem.depthTest = false; glowItem.needsUpdate = true; },      // 찍어 볼 때: 찾기 화면의 가는 곳 고리
       kidAt(x, y, yaw = 0) { st.phase = 'inside'; kid.x = x; kid.y = y; kid.yaw = kid.want = kid.cam = yaw; kid.path = null; if (actors.kid) { actors.kid.holder.position.copy(B(x, y, 0)); actors.kid.holder.rotation.y = yaw; actors.kid.holder.updateMatrixWorld(true); } },
       look(v) { sightWant = v && v.open ? v : null; sightTick(60); cam.pos.copy(B(...v.pos)); cam.look.copy(B(...v.look)); cam.zoom = cam.zoomTo = v.zoom || 1; setFov(); camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld(true); } },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },

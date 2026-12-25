@@ -327,7 +327,8 @@ export function createFlow(c) {
     pose(actors.kid, G.kid, t); pose(actors.clerk, G.clerk, t); pose(actors.customer, G.customer, t);
     // 손에 든 것
     if (actors.kid) { const h = handOf(actors.kid), f = fwdOf(actors.kid);
-      if (M.at === 'hand') { milk.position.copy(h).addScaledVector(f, 0.035).add(V(0, -0.03, 0)); milk.rotation.y = actors.kid.holder.rotation.y; }
+      if (M.at === 'hand') milk.position.copy(h).addScaledVector(f, 0.035).add(V(0, -0.03, 0));
+      if (milk.visible) milk.rotation.y = Math.atan2(camera.position.x - milk.position.x, camera.position.z - milk.position.z);      // 든 것 · 놓은 것은 늘 앞면(이름이 적힌 쪽)이 화면을 본다. 진열된 것과 같은 모델 · 같은 포장이다
       if (K.at === 'hand') { card.position.copy(h).addScaledVector(f, 0.05).add(V(0, 0.02, 0)); card.rotation.set(0, actors.kid.holder.rotation.y, 0); }
       // 쪽지: 오른손에 들어 올린다. 누르면 카메라 앞으로 커졌다가 돌아간다
       if (F.step === 1 && note.visible) {

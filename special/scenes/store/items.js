@@ -45,6 +45,7 @@ const BY = Object.fromEntries(ITEMS.map((x) => [x.id, x]));
 export const LEGACY = { milk: 'milk_white', water: 'pet_water', snack: 'box_cookie' };
 export const itemId = (key) => { const k = LEGACY[key] || key; return BY[k] ? k : ''; };
 export const itemOf = (key) => BY[LEGACY[key] || key] || null;
-// 물어보기의 대답에 나오는 자리 이름은 이 다섯뿐이다(그 칸 위 머리 간판을 따른다). 대답은 「저기 ○○에 있어요」 하나의 틀이다
+// 물어보기의 대답에 나오는 자리 이름은 이 다섯뿐이다. 대답은 「저기 ○○에 있어요」 하나의 틀이다
+// 이름은 아이 눈에 보이는 것을 따른다(tools/make_items.mjs 의 placeOf): 진열대 위의 이름표가 그 물건의 갈래나 그 칸에 같이 놓인 물건들과 맞으면 이름표대로, 아니면 같이 놓인 물건들의 갈래대로
 export const PLACES = ['냉장고', '과자 칸', '음료 칸', '라면 칸', '먹을 것 칸'];
 export const won = (n) => `${Number(n).toLocaleString('ko-KR')}원`;
