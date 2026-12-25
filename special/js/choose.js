@@ -26,16 +26,19 @@ export function createCycle({ n, easy = false, per = 2.5, wait = 8, lead = 1.4, 
 }
 
 const CSS = `
-#g-pick { position: fixed; z-index: 6; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(31, 42, 48, 0.3); opacity: 0; pointer-events: none; transition: opacity 0.6s ease; font-family: system-ui, 'Malgun Gothic', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#g-pick { position: fixed; z-index: 6; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(31, 42, 48, 0.62); opacity: 0; pointer-events: none; transition: opacity 0.6s ease; font-family: system-ui, 'Malgun Gothic', sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 #g-pick.on { opacity: 1; pointer-events: auto; }
-#g-pick .row { --n: 3; --gap: clamp(10px, 1.6vw, 22px); --pad: clamp(6px, 1vh, 10px); --ph: min(52vh, calc((100vw - 48px - (var(--n) - 1) * var(--gap) - var(--n) * 2 * var(--pad)) / var(--n) * 1.25)); display: grid; grid-template-columns: repeat(var(--n), auto); gap: var(--gap); align-items: start; }
-#g-pick .row.two { --ph: 40.5vh; --gap: clamp(8px, 1.4vh, 14px); grid-template-columns: repeat(2, auto); }
+#g-pick .row { --n: 3; --gap: clamp(10px, 1.6vw, 22px); --pad: clamp(6px, 1vh, 10px); --ph: min(50vh, calc((100vw - 2 * max(5.5vw, 48px) - (var(--n) - 1) * var(--gap) - var(--n) * 2 * var(--pad)) / var(--n) * 1.25)); display: grid; grid-template-columns: repeat(var(--n), auto); gap: var(--gap); align-items: start; }
+#g-pick .row.two { --ph: 32vh; --gap: clamp(8px, 1.4vh, 14px); grid-template-columns: repeat(2, auto); }
 #g-pick button { display: flex; flex-direction: column; align-items: center; gap: 0.8vh; padding: var(--pad); border: 0; border-radius: 2.6vh; background: #fdfcf8; color: #1f2a30; box-shadow: 0 2px 0 #e9e3d6, 0 5px 0 #ddd6c7, 0 18px 44px rgba(60, 50, 30, 0.28); cursor: pointer; transition: transform 0.45s ease, opacity 0.45s ease, box-shadow 0.45s ease, filter 0.45s ease; }
 #g-pick img { display: block; height: var(--ph); aspect-ratio: 4 / 5; object-fit: cover; border-radius: 1.8vh; pointer-events: none; background: #e9eef0; }
 #g-pick b { font-weight: 800; font-size: max(3.6vh, 19px); line-height: 1.15; white-space: nowrap; pointer-events: none; }
 #g-pick b:empty { display: none; }
 #g-pick.scan button { filter: brightness(0.8) saturate(0.85); }
-#g-pick button.peek { transform: scale(1.05); filter: none; }
+#g-pick button.peek { transform: scale(1.07); filter: none; box-shadow: 0 0 0 0.7vh #ffd24d, 0 18px 44px rgba(60, 50, 30, 0.28); z-index: 1; }
+#g-pick.peeking button:not(.peek) { filter: brightness(0.9); }
+#g-pick.slow button { filter: brightness(0.55) saturate(0.6); transform: scale(0.94); }
+#g-pick.slow button.lit { transform: scale(1.1); filter: brightness(1.08); }
 #g-pick button.lit { transform: scale(1.06); filter: brightness(1.05); box-shadow: 0 0 0 0.9vh #f08a1c, 0 0 0 1.3vh #3a2606, 0 0 5vh 1.6vh rgba(255, 190, 80, 0.85); z-index: 1; }
 #g-pick.got button { opacity: 0; pointer-events: none; }
 #g-pick.got button.got { opacity: 1; filter: none; box-shadow: 0 2px 0 #e9e3d6, 0 5px 0 #ddd6c7, 0 26px 60px rgba(60, 50, 30, 0.3); z-index: 2; }
@@ -60,12 +63,12 @@ export function createChooser(o) {
     const btns = list.map((it) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = it.id; b.setAttribute('aria-label', it.w); const im = new Image(); im.alt = ''; im.src = it.img; const t = document.createElement('b'); t.textContent = o.words ? o.words({ w: it.w }) : it.w; b.append(im, t); row.append(b); return b; });
     const cyc = createCycle({ n: list.length, easy, per: o.slow && o.slow() ? 3.5 : 2.5, lead: ask && o.span ? o.span(ask) + 0.5 : 1.4,
       onLit(i, kind) { btns.forEach((b, j) => { b.classList.toggle('lit', kind === 'scan' && j === i); b.classList.toggle('peek', kind === 'peek' && j === i); if (j === i && kind === 'scan') b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-        box.classList.toggle('scan', kind === 'scan'); if (i >= 0 && o.say) o.say(list[i].w); },
+        box.classList.toggle('scan', kind === 'scan'); box.classList.toggle('peeking', kind === 'peek'); box.classList.toggle('slow', cyc.state.rung === 'slow'); if (i >= 0 && o.say) o.say(list[i].w); },
       onPeg(on) { o.peg && o.peg(on); } });
     cur = { items: list, cyc, done: false, btns };
     function pick(i, how) {
       if (cur.done || i < 0) return; cur.done = true; cyc.stop(); const it = list[i], b = btns[i];
-      btns.forEach((x) => { x.classList.remove('lit', 'peek'); x.removeAttribute('aria-current'); }); box.classList.remove('scan'); box.classList.add('got'); b.classList.add('got');
+      btns.forEach((x) => { x.classList.remove('lit', 'peek'); x.removeAttribute('aria-current'); }); box.classList.remove('scan', 'peeking', 'slow'); box.classList.add('got'); b.classList.add('got');
       // 고른 그림이 가운데로 와 커지고 이름을 읽어 준다. 그 뒤 할 일 카드가 되어 왼쪽 위로 간다
       const r = b.getBoundingClientRect(), cx = window.innerWidth / 2 - (r.left + r.width / 2), cy = window.innerHeight / 2 - (r.top + r.height / 2), k = Math.min(1.18, (window.innerHeight * 0.86) / r.height, (window.innerWidth * 0.8) / r.width);
       b.style.transform = `translate(${cx}px, ${cy}px) scale(${k})`;
@@ -83,7 +86,7 @@ export function createChooser(o) {
     return cur;
   }
   box.addEventListener('click', () => { if (cur && !cur.done) cur.pick(cur.cyc.press(), 'scan'); });      // 그림 밖을 눌렀다: 밝혀 주는 중이면 밝은 그림이 골라진다
-  function close(now) { if (!cur) return; clearTimeout(cur.t1); clearTimeout(cur.t2); cur.cyc.stop(); cur = null; box.classList.remove('on', 'got', 'fly', 'scan'); if (now) row.replaceChildren(); }
+  function close(now) { if (!cur) return; clearTimeout(cur.t1); clearTimeout(cur.t2); cur.cyc.stop(); cur = null; box.classList.remove('on', 'got', 'fly', 'scan', 'peeking', 'slow'); if (now) row.replaceChildren(); }
   return {
     open, close,
     get on() { return !!cur; }, get picking() { return !!cur && !cur.done; },

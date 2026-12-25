@@ -18,6 +18,26 @@ const CSS = `
 #g-mini img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 1vh; pointer-events: none; }
 #g-card { position: fixed; z-index: 6; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(31, 42, 48, 0.16); opacity: 0; pointer-events: none; transition: opacity 0.6s ease; }
 #g-card.on { opacity: 1; pointer-events: auto; }
+/* 목록 카드(살 것이 둘 · 셋): 그림이 세로로 한 줄. 지금 찾을 것만 또렷하고 나머지는 옅다. 담은 것은 바구니 그림으로 들어가고 자리에 옅은 그림이 남는다 */
+#g-mini.list { width: max(8.6vh, 56px); display: flex; flex-direction: column; gap: 0.6vh; }
+#g-mini.list > img:first-child { display: none; }
+#g-mini .it, #g-card .it img { transition: opacity 0.6s ease, filter 0.6s ease, box-shadow 0.4s ease; }
+#g-mini .it { opacity: 0.4; filter: saturate(0.55); }
+#g-mini .it.cur { opacity: 1; filter: none; box-shadow: 0 0 0 0.45vh #f08a1c, 0 0 0 0.75vh #3a2606; }
+#g-mini .it.got { opacity: 0.16; filter: grayscale(1); box-shadow: none; }
+#g-mini .bk { aspect-ratio: 4 / 3; margin-top: 0.5vh; background: #efe9db; }
+#g-mini.flash { animation: g-flash 0.9s ease; }
+@keyframes g-flash { 0%, 100% { box-shadow: 0 2px 0 #e9e3d6, 0 8px 20px rgba(60, 50, 30, 0.25); } 35% { box-shadow: 0 0 0 0.7vh #ffd24d, 0 0 4vh 1.4vh rgba(255, 200, 80, 0.9); } }
+.g-fly { position: fixed; z-index: 9; left: 0; top: 0; border-radius: 1vh; object-fit: cover; pointer-events: none; transition: transform 0.9s ease, opacity 0.35s ease 0.6s; }
+#g-card .lrow { display: flex; align-items: flex-end; gap: clamp(8px, 1.6vw, 22px); }
+#g-card .lrow .it { display: flex; flex-direction: column; align-items: center; gap: 1vh; }
+#g-card .lrow img { height: min(38vh, calc((100vw - 96px) / var(--n, 4) * 1.1)); max-width: none; }
+#g-card .lrow .it img { opacity: 0.45; filter: saturate(0.6); }
+#g-card .lrow .it.cur img { opacity: 1; filter: none; box-shadow: 0 0 0 0.7vh #f08a1c, 0 0 0 1.1vh #3a2606; }
+#g-card .lrow .it.got img { opacity: 0.18; filter: grayscale(1); }
+#g-card .lrow .bk img { aspect-ratio: 4 / 3; height: min(30vh, calc((100vw - 96px) / var(--n, 4) * 0.85)); background: #efe9db; }
+#g-card .lrow b { font-size: max(3.6vh, 19px); white-space: nowrap; }
+#g-card.list > button > img, #g-card.list > button > b { display: none; }
 #g-card button { display: flex; flex-direction: column; align-items: center; gap: 1.6vh; padding: 2vh 2vh 2.4vh; border: 0; border-radius: 3vh; background: #fdfcf8; box-shadow: 0 2px 0 #e9e3d6, 0 5px 0 #ddd6c7, 0 26px 60px rgba(60, 50, 30, 0.3); cursor: pointer; transform: scale(0.9); transition: transform 0.6s ease; }
 #g-card.on button { transform: none; }
 #g-card img { display: block; height: 52vh; max-width: 70vw; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 2vh; pointer-events: none; }
@@ -48,6 +68,7 @@ const CSS = `
 #g-tip.on { opacity: 1; }
 #g-panel { position: fixed; z-index: 8; right: max(10px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 52px); width: min(380px, calc(100vw - 20px)); max-height: calc(100vh - 80px); overflow: auto; padding: 14px 16px 16px; box-sizing: border-box; border-radius: 18px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 12px 40px rgba(31, 42, 48, 0.3); opacity: 0; pointer-events: none; transform: translateY(-8px); transition: opacity 0.3s ease, transform 0.3s ease; user-select: none; }
 #g-panel.on { opacity: 1; pointer-events: auto; transform: none; }
+#g-panel .g-close { float: right; min-height: 40px; margin: 0 0 6px 10px; padding: 4px 16px; border-radius: 999px; border: 1px solid rgba(31, 42, 48, 0.3); background: #fff; color: #1f2a30; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
 #g-panel.side { right: calc(max(12px, env(safe-area-inset-right)) + 232px); top: calc(max(10px, env(safe-area-inset-top)) + max(7vh, 44px) + 10px); width: min(380px, calc(100vw - 256px)); }
 .g-sw h3 { margin: 0 0 8px; font-size: 16px; }
 .g-sw .row { display: grid; grid-template-columns: 5.2em 1fr; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; }
@@ -117,8 +138,21 @@ export function createGuide(o) {
   const dock = () => { card.classList.remove('on'); clearTimeout(cardT0); mini.classList.toggle('on', goalOn && st.card === 'on' && !!goalImg && !hidden); };
   function showBig(speak) {
     const g = data && data.goal; if (!g) return;
+    if (L.items) drawList();
     cardImg.src = goalImg || g.img || ''; cardImg.classList.toggle('wide', !!g.wide); cardT.textContent = words({ w: g.w, s: g.w }); cardB.setAttribute('aria-label', g.s || g.w || '할 일');
     card.classList.add('on'); mini.classList.remove('on'); if (speak) sayOnce(g.s); clearTimeout(cardT0); cardT0 = setTimeout(dock, 3000);
+  }
+  // ── 목록 카드: 살 것이 둘 · 셋일 때 할 일 카드 대신 뜬다(같은 자리 · 같은 몸짓). items: [{ img, w, wide }] · 바구니 그림(담긴 것이 보이는 그림)은 장면이 찍어 건넨다
+  const L = { items: null, at: 0, got: [], bk: '' }, lrow = document.createElement('div'); lrow.className = 'lrow'; cardB.append(lrow);
+  function drawList() {
+    const on = !!L.items; mini.classList.toggle('list', on); card.classList.toggle('list', on); mini.querySelectorAll('.it, .bk').forEach((e) => e.remove()); lrow.replaceChildren(); if (!on) return;
+    lrow.style.setProperty('--n', L.items.length + 1);
+    L.items.forEach((it, i) => { const cls = 'it' + (L.got[i] ? ' got' : i === L.at ? ' cur' : '');
+      const m = new Image(); m.alt = ''; m.src = it.img; m.className = cls; mini.append(m);
+      const f = document.createElement('span'); f.className = cls; const im = new Image(); im.alt = ''; im.src = it.img; const t = document.createElement('b'); t.textContent = words({ w: it.w, s: it.w }); f.append(im, t); lrow.append(f); });
+    const mb = new Image(); mb.alt = ''; mb.className = 'bk'; if (L.bk) mb.src = L.bk; mini.append(mb);
+    const fb = document.createElement('span'); fb.className = 'bk'; const ib = new Image(); ib.alt = ''; if (L.bk) ib.src = L.bk; fb.append(ib); lrow.append(fb);
+    mini.setAttribute('aria-label', `살 것 목록 다시 보기. ${L.items.map((it, i) => it.w + (L.got[i] ? '(담음)' : i === L.at ? '(지금 찾을 것)' : '')).join(', ')}`);
   }
   cardB.addEventListener('click', dock); card.addEventListener('click', (e) => { if (e.target === card) dock(); });
   mini.addEventListener('click', () => { lastSaid = ''; showBig(true); });
@@ -183,6 +217,7 @@ export function createGuide(o) {
   } else {
     const peg = el('button', 'g-peg'); peg.type = 'button'; peg.setAttribute('aria-label', '어른 손잡이. 꾹 누르면 보이는 것을 고릅니다');
     const tip = el('div', 'g-tip'); tip.textContent = '어른이 꾹 눌러요'; const panel = el('div', 'g-panel'); switches(panel);
+    { const x = document.createElement('button'); x.type = 'button'; x.className = 'g-close'; x.textContent = '닫기'; x.onclick = () => open(false); panel.prepend(x); }      // 판을 닫는 단추(바깥을 눌러도 닫히지만, 닫는 곳이 보여야 한다)
     let t0 = 0, raf = 0, tipT = 0;
     const open = (on) => { panelOpen = on; if (!on) closedAt = performance.now(); panel.classList.toggle('on', on); peg.style.setProperty('--p', 0); };
     const step = () => { const p = Math.min(1, (performance.now() - t0) / 620); peg.style.setProperty('--p', p); if (p >= 1) { t0 = 0; open(true); return; } raf = requestAnimationFrame(step); };
@@ -205,6 +240,18 @@ export function createGuide(o) {
       if (big) showBig(true); else sayOnce(data.goal.s); return true;
     },
     dock, closeCard: dock,
+    // 목록 카드. list(items, 바구니 그림) 로 켜고(null 이면 끈다), listAt(i) 지금 찾을 것, listGot(i, 바구니 그림) 담았다(그 그림이 바구니 그림 쪽으로 미끄러져 들어간다), listSet(i, { img, w }) 그 칸의 그림을 바꾼다, flash() 한 번 밝아진다
+    list(items, bk = '') { L.items = items && items.length > 1 ? items.map((x) => ({ ...x })) : null; L.at = 0; L.got = []; L.bk = bk; drawList(); },
+    listAt(i) { if (!L.items) return; L.at = i; drawList(); },
+    listSet(i, it) { if (!L.items || !L.items[i]) return; Object.assign(L.items[i], it); drawList(); },
+    listGot(i, bk = '') {
+      if (!L.items || L.got[i]) return; const from = mini.querySelectorAll('.it')[i], to = mini.querySelector('.bk');
+      if (from && to && mini.classList.contains('on')) { const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), f = new Image(); f.alt = ''; f.src = from.src; f.className = 'g-fly'; f.style.width = a.width + 'px'; f.style.height = a.height + 'px'; f.style.transform = `translate(${a.left}px, ${a.top}px)`; document.body.append(f);
+        requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${b.left + b.width / 2 - a.width / 2}px, ${b.top + b.height / 2 - a.height / 2}px) scale(0.45)`; f.style.opacity = '0'; })); setTimeout(() => f.remove(), 1100); }
+      L.got[i] = true; if (bk) L.bk = bk; setTimeout(drawList, from && to ? 650 : 0);
+    },
+    flash() { mini.classList.remove('flash'); void mini.offsetWidth; mini.classList.add('flash'); },
+    get listState() { return L; },
     // 단계가 바뀜
     step(k) { if (k === key) return; key = k; stuck = false; const e = data && data.steps && data.steps[k]; drawNow(true); drawAsk(); if (e) sayOnce(e.s); },
     // 틀마다: 막혔는지(도움 1단계의 기다림이 끝났는지)를 듣고 단추를 띄운다. 단추가 떠 있는 동안 자동 도움이 늦춰질 초를 돌려준다

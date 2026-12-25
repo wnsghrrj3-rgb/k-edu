@@ -43,11 +43,15 @@ const COUNT = ['', '', '둘', '셋', '넷', '다섯'];
 const chosen = (run) => { const c = run && Array.isArray(run.chose) ? run.chose.find((x) => x && (x.at === 'start' || x.at === 'shelf') && x.got) : null; if (!c) return null;
   const at = Array.isArray(run.list) ? run.list.indexOf(c.got) : -1, name = (at >= 0 && Array.isArray(run.names) && run.names[at]) || (Array.isArray(run.names) && run.names.length === 1 ? run.names[0] : ''); return name ? { name: String(name), of: Array.isArray(c.from) ? c.from.length : 0 } : null; };
 // 선생님 한 줄: 「셋 가운데 초코 우유를 스스로 골랐어요.」
+// 장보기 목록(둘 · 셋): 바구니에 담아 온 것. 도움 없이 찾은 것이 몇인지(run.items: 물건마다의 도움)
+export function listLine(run) { const it = run && Array.isArray(run.items) ? run.items : []; if (it.length < 2) return ''; const n = it.length, alone = it.filter((x) => x && !x.help && !x.asked).length;
+  return `목록 ${COUNT[n] || n + '가지'}을 보고 바구니에 차례로 담았어요.` + (alone === n ? ' 모두 혼자 찾았어요.' : alone ? ` ${COUNT2[alone]} 가지는 혼자 찾았어요.` : ''); }
+const COUNT2 = ['', '한', '두', '세'];
 export function choseLine(run) { const c = chosen(run); return c ? `${COUNT[c.of] ? COUNT[c.of] + ' 가운데 ' : ''}${eulOf(c.name)} 스스로 골랐어요.` : ''; }
 // 선생님이 보는 요약
 export function summary(run) { NAME = itemName(run);
   const n = aloneCount(run), slow = slowest(run);
-  return (n === 8 ? '여덟 가지를 모두 혼자 했어요.' : n === 0 ? '여덟 가지를 도움을 받아 끝까지 했어요.' : `여덟 가운데 ${['', '한', '두', '세', '네', '다섯', '여섯', '일곱'][n]} 가지를 혼자 했어요.`) + (slow ? ` ${q(slow.n)}에서 가장 오래 머물렀어요.` : '') + (choseLine(run) ? ' ' + choseLine(run) : '');
+  return (n === 8 ? '여덟 가지를 모두 혼자 했어요.' : n === 0 ? '여덟 가지를 도움을 받아 끝까지 했어요.' : `여덟 가운데 ${['', '한', '두', '세', '네', '다섯', '여섯', '일곱'][n]} 가지를 혼자 했어요.`) + (slow ? ` ${q(slow.n)}에서 가장 오래 머물렀어요.` : '') + (choseLine(run) ? ' ' + choseLine(run) : '') + (listLine(run) ? ' ' + listLine(run) : '');
 }
 export function compare(run, prev) { NAME = itemName(run);
   const b = better(run, prev); if (!b) return '';

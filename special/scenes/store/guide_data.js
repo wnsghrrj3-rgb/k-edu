@@ -6,7 +6,8 @@ import { eul, ro, join } from '../../js/josa.js?v=1';
 
 // 물어보기의 대답: 틀은 하나다
 export const whereLine = (place) => `저기 ${place}에 있어요`;
-const LINE_CLERK = '네, 거기 서면 돼요';      // 손님이 없는 날 점원의 대답
+const LINE_CLERK = '네, 거기 서면 돼요';
+const BASKET_SAY = '바구니를 들어요', BASKET_PUT = '바구니를 올려놓아요', TAKE_ALL = '산 것을 받아요';      // 장보기 목록(둘 · 셋)에서만 나오는 말      // 손님이 없는 날 점원의 대답
 // 도움이 「길을 알려 줄」 때 하는 짧은 말(flow.js 의 도움 2단계)
 export function helpSay(w, place) {
   const o = eul(w);
@@ -28,13 +29,14 @@ export function guideOf(list = ['milk_white'], spots = null, at = 0, more = {}) 
     steps: {
       1: { w: one ? it.w : names.join(' · '), s: `${all} 사러 가요` },
       2: { w: '문', s: '문을 열고 들어가요' },
+      '2basket': { w: '바구니', s: BASKET_SAY },      // 목록이 둘 · 셋일 때만 있는 걸음
       3: { w: it.place, s: `${o} 찾아요`, ask: { q: `${it.w} 어디 있어요?`, who: 'clerk', a: whereLine(it.place), point: 3 } },
       4: it.group ? { w: it.w, s: `${it.w} 가운데 하나를 골라요` } : { w: it.w, s: `${o} 하나 집어요` },
       5: { w: '줄', s: '줄 끝에 서요', ask: more.guests === 0 ? { q: '여기가 줄이에요?', who: 'clerk', a: LINE_CLERK, point: 5 } : { q: '여기가 줄이에요?', who: 'customer', a: '네, 여기 뒤에 서면 돼요', point: 5 } },
       6: { w: '기다려요', s: '내 차례를 기다려요' },
-      7: { w: '계산대', s: `${one ? o : all} 올려놓아요` },
+      7: { w: '계산대', s: one ? `${o} 올려놓아요` : BASKET_PUT },
       8: { w: '카드', s: '카드를 내요' },
-      '8take': { w: it.w, s: `${one ? o : all} 받아요` },      // 8단계 안의 걸음: 받기 · 인사하고 나가기(지금 할 일 줄이 누를 곳과 같은 말을 하게)
+      '8take': one ? { w: it.w, s: `${o} 받아요` } : { w: '산 것', s: TAKE_ALL },      // 8단계 안의 걸음: 받기 · 인사하고 나가기(지금 할 일 줄이 누를 곳과 같은 말을 하게)
       '8bye': { w: '문', s: '인사하고 문으로 가요' },
     },
     // 목록의 다른 칸을 찾을 때의 표(3 · 4단계의 글만 바뀐다)
@@ -45,7 +47,8 @@ export function guideOf(list = ['milk_white'], spots = null, at = 0, more = {}) 
 }
 // 말소리 파일로 만들 문장 모두(special/voice/tools/collect_lines.mjs 가 읽는다). role: guide 안내 · child 아이 · adult 대답하는 어른
 // spots(assets/items.json)에 자리가 있는 물건, 곧 살 수 있는 물건의 것만 모은다
-export const ASK_PICK = '뭘 살까요?';      // 고르기 판이 뜰 때 묻는 말
+export const ASK_PICK = '뭘 살까요?', ASK_MORE = '또 뭘 살까요?';
+export const BOUGHT = (names) => `${eul(join(names))} 샀어요`;      // 끝 화면의 한 줄      // 고르기 판이 뜰 때 묻는 말
 export function voiceLines(spots = null, groups = null) {
   const out = [];
   for (const d of ITEMS) {
@@ -55,10 +58,12 @@ export function voiceLines(spots = null, groups = null) {
     for (const t of Object.values(helpSay(d.w, g.cur.place))) out.push([t, 'guide']);
   }
   // 아이가 고르기(설계 5장): 묻는 말 · 물건의 이름(차례로 밝혀 줄 때 읽어 준다) · 갈래째 넣었을 때의 문장
-  out.push([ASK_PICK, 'guide'], ['하나를 골라요', 'guide']);
+  out.push([ASK_PICK, 'guide'], [ASK_MORE, 'guide'], ['하나를 골라요', 'guide']);
   for (const d of ITEMS) if (!spots || spots[d.id]) out.push([d.w, 'guide']);
   for (const p of PICKS) { if (groups && !groups[p.k]) continue; const g = guideOf(['g:' + p.k], spots, 0, { groups }); out.push([g.goal.s, 'guide'], [p.w, 'guide']);
     for (const k of [3, 4, 7, '8take']) { const e = g.steps[k]; out.push([e.s, 'guide']); if (e.ask) out.push([e.ask.q, 'child'], [e.ask.a, 'adult']); } }
   out.push(['감사합니다', 'child'], ['안녕히 계세요', 'child'], [LINE_CLERK, 'adult']);
+  // 장보기 목록(설계 6장): 바구니 · 계산대 · 받기의 말, 묶음 「심부름 셋」의 첫 문장(그 밖의 목록은 맞추는 대로 달라져 기기 목소리로 읽는다)
+  out.push([BASKET_SAY, 'guide'], [BASKET_PUT, 'guide'], [TAKE_ALL, 'guide'], [guideOf(['milk_white', 'bag_shrimp', 'tissue'], spots).goal.s, 'guide']);
   return out;
 }

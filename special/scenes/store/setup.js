@@ -4,7 +4,7 @@
 import { ITEMS, GROUPS, PICKS, pickOf, itemId, itemOf } from './items.js?v=2';
 
 export const SHOP = '햇살 편의점', SHOP_MAX = 10;
-export const CAN = new Set(['pick', 'group']);                       // 관문이 올 때마다 더한다: 'many'(셋까지) · 'group'(갈래째) · 'pick' · 'pay' · 'price' · 'bag' · 'odd' · 'own' · 'print'
+export const CAN = new Set(['pick', 'group', 'many']);                       // 관문이 올 때마다 더한다: 'many'(셋까지) · 'group'(갈래째) · 'pick' · 'pay' · 'price' · 'bag' · 'odd' · 'own' · 'print'
 export const MAX_LIST = CAN.has('many') ? 3 : 1;
 export const GUIDE_BASE = { card: 'on', text: 'word', voice: '1', ask: 'stuck' };
 const GUIDE_OK = { card: ['on', 'first', 'off'], text: ['0', 'word', 'sentence'], voice: ['0', '1'], ask: ['always', 'stuck', 'off'] };
@@ -17,19 +17,21 @@ const guestsOf = (v) => (v === '0' || v === 0 ? 0 : v === '2' || v === 2 ? 2 : v
 const OF = [2, 3, 4];
 export function readSetup(q, mem = {}, can = (id) => !!itemId(id), canG = () => false) {
   const raw = (q.get('list') || q.get('item') || '').split(',').map((k) => k.trim()).filter(Boolean);
-  const grp = CAN.has('group') && raw[0] && pickOf(raw[0]) && canG(pickOf(raw[0]).k) ? raw[0] : '';
-  const ids = raw.map((k) => itemId(k)).filter((id) => id && can(id));
+  // 목록(셋까지): 낱개와 갈래째(g:…)를 섞어 적을 수 있다. 같은 것은 한 번만. 갈래째와 그 갈래의 낱개가 같이 있으면 낱개를 뺀다(가게 안에서 고를 때 같은 것이 두 번 나오지 않게)
+  const ids = []; for (const k of raw) { const p = CAN.has('group') ? pickOf(k) : null; if (p) { if (canG(p.k) && !ids.includes(k)) ids.push(k); continue; } const id = itemId(k); if (id && can(id) && !ids.includes(id)) ids.push(id); }
+  const inG = new Set(ids.filter((k) => k.startsWith('g:')).flatMap((k) => pickOf(k).ids));
   const memItem = mem && itemId(mem.item) && can(itemId(mem.item)) ? itemId(mem.item) : '';
-  const list = grp ? [grp] : (ids.length ? ids : [memItem || 'milk_white']).slice(0, MAX_LIST);
+  const list = (ids.length ? ids.filter((k) => k.startsWith('g:') || !inG.has(k)) : [memItem || 'milk_white']).slice(0, MAX_LIST), grp = list.length === 1 && list[0].startsWith('g:') ? list[0] : '';
   const shop = cleanShop(q.has('shop') ? q.get('shop') : mem && mem.shop) || SHOP;
   const guests = guestsOf(q.get('guests')) ?? guestsOf(mem && mem.guests) ?? 1;
   const ease = q.get('ease') === 'one' ? 'one' : '', level = q.get('level') === '3' ? '3' : '';
   const guide = {}; for (const k of Object.keys(GUIDE_OK)) { const v = q.get(k) ?? (mem && mem[k] != null ? String(mem[k]) : null); guide[k] = GUIDE_OK[k].includes(v) ? v : GUIDE_BASE[k]; }
   const pick = grp || (CAN.has('pick') && q.get('pick') === 'child') ? 'child' : 'adult', of = OF.includes(+q.get('of')) ? +q.get('of') : 3;
   const cand = [...new Set((q.get('cand') || '').split(',').map((k) => itemId(k.trim())).filter((id) => id && can(id)))].slice(0, 4);
-  return { list, shop, guests, ease, level: ease ? '' : level, guide, pick, of, cand: grp || pick !== 'child' ? [] : cand };
+  return { list, shop, guests, ease, level: ease ? '' : level, guide, pick, of, cand: grp || pick !== 'child' ? [] : cand.filter((id) => !inG.has(id)) };
 }
-export const isGroup = (s) => !!(s.list && s.list[0] && s.list[0].startsWith('g:'));
+export const isGroup = (s) => !!(s.list && s.list.length === 1 && s.list[0].startsWith('g:'));      // 갈래 하나만 넣었다(가게 안에서 고르는 것이 그 판의 전부)
+export const isG = (k) => typeof k === 'string' && k.startsWith('g:');
 // 시작에서 아이가 고를 후보들(설계 5.1): 어른이 넣은 것(둘 넘게)이 있으면 그것, 없으면 살 것과 같은 갈래에서 스스로 채운다(모자라면 표의 다음 것들로)
 export function candsOf(s, can = (id) => !!itemId(id)) {
   if (s.cand && s.cand.length >= 2) return s.cand.slice(0, 4);
@@ -37,10 +39,25 @@ export function candsOf(s, can = (id) => !!itemId(id)) {
   const same = ok.filter((x) => x.g === base.g && x.id !== base.id), rest = [...ok.slice(at + 1), ...ok.slice(0, Math.max(0, at))].filter((x) => x.g !== base.g);
   return [base.id, ...same.map((x) => x.id), ...rest.map((x) => x.id)].slice(0, n);
 }
+// 시작의 고르기 판들(설계 5.1: 목록이 둘 · 셋이면 한 칸씩 차례로 고른다. 앞에서 고른 것은 다음 판에서 빠진다).
+//   slots: 목록에서 아이가 시작에서 고를 칸(갈래째 칸은 가게 안에서 고르므로 뺀다) · next(i, took): 그 칸의 후보들
+//   어른이 후보를 넣었으면(cand) 그것이 모든 판의 후보다(고른 것은 빠진다). 비웠으면 칸마다 그 물건과 같은 갈래에서 스스로 채운다
+export function boardsOf(s, can = (id) => !!itemId(id)) {
+  const slots = s.pick === 'child' ? s.list.map((k, i) => (isG(k) ? -1 : i)).filter((i) => i >= 0) : [], n = OF.includes(s.of) ? s.of : 3;
+  const pool = s.cand && s.cand.length >= 2 ? s.cand.slice(0, 4) : null, fixed = new Set(s.list.filter(isG).flatMap((k) => pickOf(k).ids));
+  function next(i, took = []) {
+    const out = (id) => took.includes(id) || fixed.has(id);
+    if (pool) return pool.filter((id) => !out(id));
+    const later = s.list.filter((k, j) => j !== i && !isG(k) && slots.includes(j) && j > i);      // 뒤 칸의 물건은 그 칸에서 나온다(같은 갈래가 아닐 때)
+    const base = itemOf(s.list[i]), all = candsOf({ list: [s.list[i]], of: 4, cand: [] }, (id) => can(id) && !out(id) && (!later.includes(id) || itemOf(id).g === base.g));
+    const c = all.filter((id) => !out(id)).slice(0, n); return c;
+  }
+  return { slots, next };
+}
 // 맞춘 값을 주소의 값들로. 처음 값과 같은 것은 적지 않는다(주소가 짧게)
 export function setupParams(s) {
   const p = new URLSearchParams(), grp = isGroup(s);
-  p.set('list', grp ? s.list[0] : (s.list && s.list.length ? s.list : ['milk_white']).slice(0, MAX_LIST).join(','));
+  p.set('list', (s.list && s.list.length ? s.list : ['milk_white']).slice(0, MAX_LIST).join(','));
   if (CAN.has('pick') && s.pick === 'child') { p.set('pick', 'child'); if (!grp) { if (s.cand && s.cand.length >= 2) p.set('cand', s.cand.slice(0, 4).join(',')); else if (OF.includes(s.of) && s.of !== 3) p.set('of', String(s.of)); } }
   const shop = cleanShop(s.shop); if (shop && shop !== SHOP) p.set('shop', shop);
   if (guestsOf(s.guests) != null && guestsOf(s.guests) !== 1) p.set('guests', String(guestsOf(s.guests)));
@@ -59,7 +76,7 @@ export function startUrl(s, base, q = null) { const p = setupParams(s); p.set('m
 export const BUNDLES = [
   { k: 'milk1', name: '우유 하나', set: { list: ['milk_white'], ease: 'one' }, needs: [] },
   { k: 'pick1', name: '골라서 하나', set: { list: ['g:drink'], pick: 'child' }, needs: ['group'] },      // 설계는 「우유 가운데 하나」. 우유는 한 화면에 둘만 나란히 보여(도구의 검사), 넷이 나란한 마실 것으로 했다
-  { k: 'three', name: '심부름 셋', set: { list: ['milk_white', 'bag_shrimp', 'tissue'], bag: 1 }, needs: ['many', 'bag'] },
+  { k: 'three', name: '심부름 셋', set: { list: ['milk_white', 'bag_shrimp', 'tissue'], bag: 1 }, needs: ['many'] },      // 봉투 묻기는 그 관문(bag)이 오면 같이 켜진다
   { k: 'cash', name: '돈 내고 사기', set: { list: ['milk_white'], pick: 'child', of: 3, pay: 'cash2', price: 1 }, needs: ['pick', 'pay', 'price'] },
   { k: 'snack1', name: '과자 하나', set: { list: ['bag_shrimp'] }, needs: [], fill: true },
   { k: 'ramen1', name: '라면 하나', set: { list: ['cup_mild'] }, needs: [], fill: true },

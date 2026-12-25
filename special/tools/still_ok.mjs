@@ -73,19 +73,21 @@ const liveWait = (page, fn) => page.waitForFunction(fn, null, { timeout: 240000 
 // ── 장면: 편의점. 확인용 값이 창에 없어서 화면(순서 띠 · 끝 화면 · 할 일 카드의 이름)을 읽는다
 // storeDrive: 장면이 떠 있는 창에서 끝 화면까지 누른다. want 가 있으면 그 판의 살 것 이름(물어보기의 물음 「○○ 어디 있어요?」)이 그것인지 본다
 const storeLabel = (page) => page.evaluate(() => document.getElementById('strip').getAttribute('aria-label') + (document.getElementById('end').classList.contains('on') ? ' · 끝 화면' : ''));
-async function storeDrive(page, { intro = true, want = '', pick = false } = {}) {
+async function storeDrive(page, { intro = true, want = '', pick = false, many = 0 } = {}) {
   await liveWait(page, () => document.body.classList.contains('on') && document.getElementById('veil').classList.contains('off'));
   if (intro) { await tapWait(page, '#intro [data-m="child"]', '소개 판의 「아이처럼 해 보기」가 안 눌림'); await sleep(1200); }
-  let taps = 0, name = '', picked = null;
+  let taps = 0, name = '', picked = null, listSeen = 0, dots = 0, basket = false, rows = 0;      // 장보기 목록(골라 사기 관문 4): 목록 카드의 칸 수 · 순서 띠 아래 점(담은 수) · 「바구니」 걸음
   const sec = await drive(page, { key: () => storeLabel(page), step: async () => {
     if (await page.evaluate(() => { const e = document.getElementById('end'); return !e.hidden && e.classList.contains('on'); })) return 'end';
+    if (many) { const L = await page.evaluate(() => { const m = document.getElementById('g-mini'), s = document.getElementById('strip'), n = document.querySelector('#g-now, .g-now'); return { n: m && m.classList.contains('list') ? m.querySelectorAll('.it').length : 0, got: m ? m.querySelectorAll('.it.got').length : 0, at: +(s.dataset.at || 0), now: n ? n.textContent : '' }; });
+      listSeen = Math.max(listSeen, L.n); dots = Math.max(dots, L.at); rows = Math.max(rows, L.got); if (/바구니/.test(L.now)) basket = true; }
     if (!name) name = await page.evaluate(() => { const a = document.getElementById('g-ask'), m = a && /^(.+) 어디 있어요\?$/.exec(a.getAttribute('aria-label') || ''); return m ? m[1] : ''; }).catch(() => '');      // 물어보기 단추에 적힌 물음에서 읽는다(글씨를 꺼도 이름표는 있다)
     // 아이가 고르기(골라 사기 관문 3): 고르기 판이 떠 있거나 가게 안에서 고르는 중이면 가운데를 누르지 않는다. 그림이 밝아졌을 때 화면 가장자리를 눌러, 밝던 그것이 골라지는지 본다
     const pk = await page.evaluate(() => { const g = document.getElementById('g-pick'), cv = document.getElementById('view'), lab = cv.getAttribute('aria-label') || '';
       if (g && g.classList.contains('on') && !g.classList.contains('got')) { const l = g.querySelector('button.lit'); return { lit: l ? l.getAttribute('aria-label') : '' }; }
       return /고르기/.test(lab) ? { lit: /밝은 것/.test(lab) ? cv.dataset.lit || '' : '' } : null; });
     if (pk) { if (!pk.lit) { await sleep(300); return; } await page.mouse.click(W - 4, Math.round(H * 0.5)); taps++; await sleep(700);
-      const got = await page.evaluate(() => { const b = document.querySelector('#g-pick button.got'), m = /^(.+) 골랐어요$/.exec(document.getElementById('view').getAttribute('aria-label') || ''); return b ? b.getAttribute('aria-label') : m ? m[1] : ''; });
+      const got = await page.evaluate(() => { const g = document.getElementById('g-pick'), b = g && g.classList.contains('on') ? g.querySelector('button.got') : null, m = /^(.+) 골랐어요$/.exec(document.getElementById('view').getAttribute('aria-label') || ''); return b ? b.getAttribute('aria-label') : m ? m[1] : ''; });
       if (got) { picked = { lit: pk.lit, got }; name = ''; } return; }
     if (await tapIf(page, '#g-card.on button')) { await sleep(800); return; }
     await page.mouse.click(...mid()); taps++; await sleep(900);
@@ -93,9 +95,12 @@ async function storeDrive(page, { intro = true, want = '', pick = false } = {}) 
   need(/모두 마침/.test(await storeLabel(page)), '끝 화면은 떴는데 순서 띠가 여덟 단계를 마치지 않음');
   need(await page.locator('#end button').count() === 2, '끝 화면의 단추가 둘이 아님');
   if (want) need(name === want, `살 것의 이름이 「${want}」가 아니라 「${name}」`);
+  if (many) { need(listSeen === many, `목록 카드의 칸이 ${many}이 아니라 ${listSeen}`); need(dots === many, `순서 띠 아래 점이 ${many}까지 차지 않음(${dots})`); need(rows === many, `목록 카드에서 담긴 것이 ${many}이 아니라 ${rows}`);
+    const e = await page.evaluate(() => { const g = document.querySelector('#end .got'); return { got: !!g && !g.hidden && g.naturalWidth > 0, fin: (document.querySelector('#end .fin') || {}).textContent || '' }; });
+    need(e.got, '끝 화면에 산 것 그림이 없음'); need((e.fin.match(/,|와 |과 /g) || []).length >= many - 1, `끝 화면의 글(「${e.fin}」)에 산 것 ${many}가지가 없음`); }
   if (pick) { need(picked, '고르는 자리가 나오지 않음(밝아진 그림을 못 봄)'); need(picked.lit === picked.got, `밝던 것(「${picked.lit}」)과 골라진 것(「${picked.got}」)이 다름`);
     const fin = await page.evaluate(() => (document.querySelector('#end .fin') || {}).textContent || ''); need(fin.includes(picked.got), `끝 화면의 글(「${fin}」)에 고른 것(「${picked.got}」)이 없음`); }
-  return `${picked ? '고름 ' + picked.got + ' · ' : name ? name + ' · ' : ''}누름 ${taps} · ${sec}초`;
+  return `${many ? `목록 ${many} · 담음 ${dots}${basket ? ' · 바구니' : ''} · ` : ''}${picked ? '고름 ' + picked.got + ' · ' : name ? name + ' · ' : ''}누름 ${taps} · ${sec}초`;
 }
 async function store(page, more = '', o = {}) {
   await page.goto(sceneUrl('store', more), { waitUntil: 'domcontentloaded' });
@@ -369,6 +374,20 @@ async function storeFromSet(page) {
   need(/guests=0/.test(page.url()) && /ease=one/.test(page.url()) && /mode=child/.test(page.url()), '맞춘 값이 주소에 없음: ' + page.url().replace(base, ''));
   return '맞추기 → ' + await storeDrive(page, { intro: false, want: '순한 라면' });
 }
+// 맞추기 한 장에서 묶음 「심부름 셋」(골라 사기 관문 4): 누르기 한 번으로 목록 셋이 차려지고, 하나를 빼고 다시 넣어도 셋이 된다. 쉬운 누르기로 바꿔 끝까지
+async function storeListFromSet(page) {
+  await page.goto(`${SP}scenes/store/set/?q=${QL}`, { waitUntil: 'domcontentloaded' });
+  await tapWait(page, '#bundles button[data-k="three"]', '묶음 「심부름 셋」이 안 눌림', 30); await sleep(300);
+  need((await page.textContent('#nowname')) === '우유 · 새우 과자 · 부드러운 휴지', '「심부름 셋」을 눌러도 「오늘 살 것」이 셋이 되지 않음: ' + await page.textContent('#nowname'));
+  await tapWait(page, '[data-out="1"]', '목록 칸의 「빼기」가 안 눌림', 10); await sleep(200); need((await page.textContent('#nowname')) === '우유 · 부드러운 휴지', '「빼기」를 눌러도 목록에서 빠지지 않음');
+  await tapWait(page, '#add', '「더 넣기」가 안 눌림', 10); await tapWait(page, '#it-cup_udon', '물건 그림이 안 눌림', 10); await sleep(200);
+  need((await page.textContent('#nowname')) === '우유 · 부드러운 휴지 · 튀김 우동', '「더 넣기」 뒤에 누른 물건이 목록에 들어가지 않음: ' + await page.textContent('#nowname'));
+  need(await page.locator('#add').count() === 0, '셋이 찼는데 「더 넣기」가 남아 있음');
+  await tapWait(page, '#fold', '「더 맞추기」가 안 눌림', 10); await sleep(300); await tapWait(page, '#extra button[data-sw="press"][data-v="one"]', '「쉬운 누르기」가 안 눌림', 10);
+  await page.mouse.click(4, 4); await sleep(300); await tapWait(page, '#go', '「이대로 시작」이 안 눌림', 10);
+  await page.waitForURL(/\/scenes\/store\/\?.*list=milk_white(%2C|,)tissue(%2C|,)cup_udon/, { timeout: 60000 }).catch(() => need(false, '「이대로 시작」을 눌러도 목록 셋으로 열리지 않음: ' + page.url().replace(base, '')));
+  return '맞추기(셋) → ' + await storeDrive(page, { intro: false, many: 3 });
+}
 // 소개 판의 묶음 그림: 누르기 한 번으로 그 묶음이 시작된다
 async function storeFromBundle(page) {
   await page.goto(`${SP}scenes/store/?q=${QL}`, { waitUntil: 'domcontentloaded' });
@@ -389,6 +408,8 @@ const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고�
   { name: '편의점 수준 층 3', run: (p) => store(p, '&level=3') }, { name: '편의점 일과표에서', run: storeFromSchedule }, { name: '편의점 선생님에게서', run: storeFromTeacher }, { name: '편의점 가정에서', run: storeFromFamily },
   { name: '편의점 맞추기에서', run: storeFromSet }, { name: '편의점 묶음에서', run: storeFromBundle },
   // 아이가 고르기(골라 사기 관문 3): 시작의 고르기 판 · 가게 안 갈래째. 쉬운 누르기에서 밝던 그림이 골라지고, 그것으로 끝까지 간다
+  // 장보기 목록(골라 사기 관문 4): 셋을 바구니에 담아 계산대까지 · 둘을 아이가 골라서(시작의 판 + 가게 안 갈래) · 맞추기 한 장의 「심부름 셋」에서
+  { name: '편의점 목록 셋', run: (p) => store(p, '&list=milk_white,bag_shrimp,tissue', { many: 3 }) }, { name: '편의점 목록 골라서 둘', run: (p) => store(p, '&list=milk_white,g:drink&pick=child', { pick: true, many: 2 }) }, { name: '편의점 맞추기에서 셋', run: storeListFromSet },
   { name: '편의점 아이가 고르기', run: (p) => store(p, '&list=milk_white&pick=child', { pick: true }) }, { name: '편의점 갈래째 고르기', run: (p) => store(p, '&list=g:drink', { pick: true }) },
   { name: '몸과 조절 천천히', run: (p) => move(p, 'slow', ...MOVE.slow) }, { name: '몸과 조절 가리켜요', run: (p) => move(p, 'point', ...MOVE.point) },
 ].filter((c) => only(c.name));
