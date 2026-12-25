@@ -247,10 +247,6 @@ class Person:
         face_mi = {self.mi[k] for k in ('eye', 'shine', 'brow', 'mouth')}
         bm = bmesh.new(); bm.from_mesh(me)
         dead = [f for f in bm.faces if f.material_index in face_mi or (f.material_index == self.mi['skin'] and all(v.index in hand_v for v in f.verts))]
-        # 카드의 아이는 가방을 벗고 있다(허리 위로 자르면 가방끈이 끊긴 띠처럼 보여서)
-        bag_mi = {self.mi[k] for k in ('bag', 'bagtrim') if k in self.mi}
-        dead += [f for f in bm.faces if f.material_index in bag_mi]
-        dead = list(set(dead))
         bmesh.ops.delete(bm, geom=dead, context='FACES')
         loose = [v for v in bm.verts if not v.link_faces]
         bmesh.ops.delete(bm, geom=loose, context='VERTS')
@@ -330,7 +326,7 @@ class Person:
     def palm_to(self, side, pos, fingers, palm, pole=None, **kw):
         """손바닥 한가운데를 pos 에 둔다."""
         sx = 1 if side == 'L' else -1; f = nrm(fingers)
-        return self.reach(side, np.asarray(pos, float) - f * self.dim['hand'] * getattr(self, 'hs', 1.0) * .53, pole=pole if pole is not None else (sx * .7, .25, -1), fingers=fingers, palm=palm, **kw)
+        return self.reach(side, np.asarray(pos, float) - f * self.dim['hand'] * getattr(self, 'hs', 1.0) * .46, pole=pole if pole is not None else (sx * .7, .25, -1), fingers=fingers, palm=palm, **kw)
     def hang(self, side, out=11, fwd=2, flex=11):
         """팔을 편히 내린다."""
         sx = 1 if side == 'L' else -1; ps = None
@@ -469,16 +465,16 @@ def hand_part(L, kind='open'):
     p3 = p2 + d3 * .15 * L
     keys = [(base[0] - d1[0] * .06 * L, base[1] - d1[1] * .06 * L, base[2], .105 * L, .095 * L), (base[0], base[1], base[2], .10 * L, .092 * L),
             (p1[0], p1[1], p1[2], .092 * L, .086 * L), (p2[0], p2[1], p2[2], .088 * L, .082 * L), (p3[0], p3[1], p3[2], .080 * L, .074 * L)]
-    if kind == 'thumb': keys = [(base[0] + (k[0] - base[0]) * .62, base[1] + (k[1] - base[1]) * .62, k[2], k[3] * 1.12, k[4] * 1.12) for k in keys]
+    if kind == 'thumb': keys = [(base[0] + (k[0] - base[0]) * .74, base[1] + (k[1] - base[1]) * .74, k[2], k[3] * 1.12, k[4] * 1.12) for k in keys]
     P.append(loft(keys, sub=3, seg=12, cap0=.4, cap1=1.0, hint=hz))
-    V, F = merge(P); V[:, 0] += .17 * L          # 소매 끝에 손바닥이 걸리지 않게 조금 내밀고, 가는 손목으로 잇는다
-    return merge([(V, F), loft([(-.12 * L, 0, 0, .15 * L, .115 * L, 2.3), (.04 * L, 0, 0, .165 * L, .12 * L, 2.3), (.17 * L, 0, 0, .19 * L, .13 * L, 2.4)], sub=2, seg=16, cap0=.6, cap1=.3, hint=hz)])
+    V, F = merge(P); V[:, 0] += .10 * L          # 소매 끝에 손바닥이 걸리지 않게 조금 내밀고, 가는 손목으로 잇는다
+    return merge([(V, F), loft([(-.12 * L, 0, 0, .15 * L, .115 * L, 2.3), (.0 * L, 0, 0, .165 * L, .12 * L, 2.3), (.10 * L, 0, 0, .19 * L, .13 * L, 2.4)], sub=2, seg=16, cap0=.6, cap1=.3, hint=hz)])
 
 # ───────────────────────── 표정 열 가지
 INK = '#231A17'
 def face_mats(p):
     mat('f_eye', INK, .3); mat('f_shine', '#FFFFFF', .25); mat('f_brow', '#33241D', .6); mat('f_mouth', '#B8695D', .6)
-    mat('f_in', '#7A3530', .7); mat('f_tongue', '#E58E88', .6); mat('f_blush', '#F2A39A', .8); mat('f_tear', '#8FD0F2', .15, coat=.6); mat('f_lid', '#D9A98A', .6); mat('f_plaster', '#EDC79E', .75); mat('f_pad', '#F8E9D2', .8)
+    mat('f_in', '#7A3530', .7); mat('f_tongue', '#E58E88', .6); mat('f_blush', '#F2A39A', .8); mat('f_tear', '#8FD0F2', .15, coat=.6); mat('f_lid', '#D9A98A', .6)
 
 #        눈: kind · 크기 · 위아래 옮김 · 눈빛 자리        눈썹: 높이 · 기울기(+ 안쪽이 올라감) · 굽음 · 굵기       입: kind · 너비 · 굽음/높이
 FACES = {
@@ -493,8 +489,7 @@ FACES = {
     '처짐':     dict(eye=('down', 1.0, -.002, -1),  brow=(.0010, 20, .0008, 1.0), mouth=('line', .95, -.0044)),
     '반쯤 감음': dict(eye=('half', 1.1, 0, 0),      brow=(.0015, 2, .0024, 1.0),  mouth=('yawn', .62, .0125)),
     '더움':     dict(eye=('half', 1.05, 0, 0),      brow=(.0030, 14, .0010, 1.0), mouth=('o', .56, .0050)),
-    '눈부심':   dict(eye=('open', 1.0, 0, 0, .34),  brow=(-.0048, 4, 0, 1.15),   mouth=('line', .95, -.0030)),
-    '겁':       dict(eye=('open', 1.30, .001, 0),   brow=(.0075, 26, .0004, 1.0), mouth=('o', .78, .0070)),
+    '눈부심':   dict(eye=('open', 1.0, 0, 0, .40),  brow=(-.0040, 15, 0, 1.15),   mouth=('line', 1.0, -.0036)),
     '추움':     dict(eye=('wince', 1.2, 0, 0),      brow=(.0015, 19, .0006, 1.0), mouth=('teeth', 1.05, .0052)),
     '감음':     dict(eye=('arc', 1.2, -1, 0),         brow=(.0010, 3, .0020, 1.0),  mouth=('line', .8, .0022)),
 }
@@ -685,11 +680,10 @@ def prop_mats():
     MC['std']()
     M = MC['M']
     M('cush', '#e3a857', 0.85, sheen=0.6, bump=(1400, 0.6, 0.0012)); M('cush_p', '#c98a3a', 0.8)
-    M('bowl', '#8cc9cb', 0.18, coat=0.5); M('bowl_in', '#fbfaf6', 0.25); M('steel', '#dcdee0', 0.26, 1.0)
+    M('bowl', '#f6f5f1', 0.12, coat=0.6); M('bowl_in', '#fbfaf6', 0.25); M('steel', '#dcdee0', 0.26, 1.0)
     M('seat', '#fbfaf7', 0.15, coat=0.5)
     M('house', '#f3ead6', 0.85); M('roof', '#d9634f', 0.6); M('door', '#2f7f86', 0.4, coat=0.2); M('pane', '#bfe0ee', 0.15, coat=0.6); M('trim', '#fbf7ee', 0.6)
     M('sun', '#f7c531', 0.45, emit='#f7c531', estr=0.55); M('sign', '#d93a2f', 0.35, coat=0.3); M('sign_w', '#fbfaf6', 0.4); M('pole', '#c9ccd0', 0.3, 0.95)
-    M('fan', '#8cc9cb', 0.7); M('fan_r', '#2f7f86', 0.5); M('pole_w', '#c99a62', 0.6)
     MC['glass']('cupw', '#eefaff', 1.45, shadow=0.9); M('water', '#58b4ec', 0.10, coat=0.6); M('table', '#d9b98a', 0.45)
 
 def bowl(loc=(0, 0, 0), rot=(0, 0, 0), s=1.0, spoon=False):
@@ -747,13 +741,6 @@ def sun(loc=(0, 0, 0), r=0.07):
             with G((math.cos(a) * r * 1.62, 0, math.sin(a) * r * 1.62), (0, -a + math.pi / 2, 0)):
                 MC['lathe']('sun', [(0, -r * .30), (r * .16, -r * .26), (r * .19, 0), (r * .16, r * .26), (0, r * .30)], seg=20)
 
-def fan(loc=(0, 0, 0), rot=(0, 0, 0), s=1.0):
-    """둥근 부채: 자루 끝이 loc, 부채 낯은 −Y 를 본다."""
-    with G(loc, rot, s):
-        MC['lathe']('pole_w', [(0, -.012), (.0085, -.010), (.0075, .10), (0, .10)], seg=24)
-        MC['lathe']('fan', [(0, -.003), (.082, -.003), (.085, 0), (.082, .003), (0, .003)], (0, 0, .165), seg=64, rot=(math.pi / 2, 0, 0))
-        MC['lathe']('fan_r', [(.079, -.0045), (.086, -.0045), (.0885, 0), (.086, .0045), (.079, .0045)], (0, 0, .165), seg=64, rot=(math.pi / 2, 0, 0))
-
 def stop_sign(loc=(0, 0, 0), rot=(0, 0, 0), s=1.0):
     """글자 없는 빨간 팔각 표지판."""
     prism = MC['prism']
@@ -775,12 +762,12 @@ def the_kid(face_name, L='open', R='open', **fk):
     return p
 
 @card
-def c_help():      # 1 한 손을 높이 들어 부르고 다른 손은 손바닥을 위로 내밀며, 올려다보며 부탁하는 얼굴
-    p = the_kid('부탁', 'cup', 'open', look=(0, 1), mouth=('o', .62, .0056))
-    p.set(spine=RX(D(-3)), neck=RX(D(-6)), head=RX(D(-9)))
-    p.palm_to('L', (.150, -.30, .965), fingers=(.28, -1, .45), palm=(-.25, .2, 1), pole=(.5, .2, -1), shrug=6)
-    p.reach('R', (-.215, -.07, 1.185), pole=(-1, .2, -.4), fingers=(-.08, -.05, 1), palm=(.1, -1, 0), shrug=12)
-    p.apply(); shoot(**W(el=8, target=(-.01, -.05, .985), frame=.80))
+def c_help():      # 1 두 손을 앞으로 내밀어 손바닥을 위로, 올려다보며 부탁하는 얼굴
+    p = the_kid('부탁', 'cup', 'cup', look=(0, 1))
+    p.set(spine=RX(D(-3)), neck=RX(D(-8)), head=RX(D(-12)))
+    for sd, sx in (('L', 1), ('R', -1)):
+        p.palm_to(sd, (sx * .135, -.33, 1.02), fingers=(sx * .28, -1, .55), palm=(-sx * .25, .2, 1), pole=(sx * .5, .2, -1), shrug=6)
+    p.apply(); shoot(**W(el=15, target=(0, -.06, .965), frame=.72))
 
 @card
 def c_stop():      # 2 한 손바닥을 앞으로 쭉 내밀어 막는 몸짓, 단호한 얼굴
@@ -799,7 +786,7 @@ def c_rest():      # 3 방석에 앉아 어깨를 내리고 눈을 감은 채 �
           thigh_R=RY(D(-9)) @ RX(D(-103)), shin_R=RX(D(62)), foot_R=RX(D(40)), shoulder_L=RY(D(7)), shoulder_R=RY(D(-7)))
     for sd, sx in (('L', 1), ('R', -1)):
         p.palm_to(sd, (sx * .115, -.215, .305), fingers=(sx * .1, -1, -.25), palm=(0, -.2, -1), pole=(sx * 1, .6, -.2))
-    p.apply(); shoot(target=(0, -.06, .40), frame=1.04, el=9, az=-16)
+    p.apply(); shoot(target=(0, -.04, .44), frame=1.0, el=9, az=-16)
 
 @card
 def c_give():      # 4 두 손바닥을 나란히 모아 앞으로 내민 받는 손, 기대하는 얼굴
@@ -813,7 +800,7 @@ def c_more():      # 5 한 손에 빈 그릇을 들어 내밀고 다른 손으�
     p = the_kid('웃음', 'cup', 'point')
     prop_mats()
     p.palm_to('L', (.075, -.30, .775), fingers=(-.35, -1, .25), palm=(-.2, -.35, 1), pole=(1, .3, -.6))
-    bowl((.04, -.335, .815), (D(14), D(4), 0), 1.3)
+    bowl((.04, -.335, .803), (D(22), D(4), 0), 1.3)
     p.reach('R', (-.125, -.27, .975), pole=(-1, .3, -.2), fingers=(.62, -.36, -.70), palm=(.4, .3, -1))
     p.apply(); shoot(**W(el=14, az=5, target=(0, -.07, .93), frame=.73))
 
@@ -826,14 +813,12 @@ def c_home():      # 6 아이 옆에 작은 집, 아이가 그 집을 손으로 
     p.apply(); shoot(**Fu(target=(-.02, 0, .66), frame=1.42))
 
 @card
-def c_hurt():      # 7 한 손으로 아픈 머리를 감싸고 찡그린 얼굴, 볼에 반창고, 눈물 한 방울
-    p = the_kid('찡그림', 'open', 'flat', tear=True, mouth=('teeth', .82, .0046))
-    f = p.dim['face']; c = p.dim['H']['c']; x0 = f['eye_x'] + .012; z0 = c[2] + f['eye_z'] - .034
-    p.patch('plaster', oval(x0, z0, .024, .0105, n=28, e=4.5, rot=D(-28)), 'f_plaster', lift=.0016, rings=2, bulge=.0006)
-    p.patch('pad', oval(x0, z0, .0085, .0075, n=16, e=4.0, rot=D(-28)), 'f_pad', lift=.0030, rings=2, bulge=.0003)
-    p.set(spine=RX(D(5)), chest=RX(D(4)), neck=RX(D(2)) @ RY(D(5)), head=RX(D(5)) @ RY(D(9)), shoulder_R=RY(D(12)))
-    p.palm_to('R', (-.086, -.075, 1.175), fingers=(.55, -.05, .85), palm=(.75, .35, -.55), pole=(-1, -.3, -.3))
-    p.apply(); shoot(**W(az=6, target=(0, -.02, .955), frame=.72))
+def c_hurt():      # 7 한 손으로 배를 감싸고 찡그린 얼굴, 눈썹이 처짐
+    p = the_kid('찡그림', 'flat', 'flat')
+    p.set(spine=RX(D(9)), chest=RX(D(8)), neck=RX(D(-6)), head=RX(D(2)) @ RY(D(7)), shoulder_L=RY(D(-8)), shoulder_R=RY(D(8)))
+    p.palm_to('R', (.012, -.145, .70), fingers=(1, -.05, -.12), palm=(0, 1, .1), pole=(-1, -.1, -.3))
+    p.palm_to('L', (-.02, -.150, .655), fingers=(-1, -.05, -.10), palm=(0, 1, .1), pole=(1, -.1, -.3))
+    p.apply(); shoot(**W(az=10, target=(0, -.03, .92), frame=.72))
 
 @card
 def c_toilet():    # 8 변기 옆에 서서 변기를 손으로 가리킴(온몸)
@@ -853,7 +838,7 @@ def c_hungry():    # 9 한 손으로 배를 문지르고, 앞에 빈 그릇과 �
     bowl((.045, -.37, .673), (0, 0, 0), 1.35); spoon_obj((-.125, -.37, .676), (0, 0, D(10)), 1.75)
     p.set(chest=RX(D(5)), neck=RX(D(4)), head=RX(D(9)))
     p.palm_to('L', (-.01, -.150, .775), fingers=(-1, -.05, -.10), palm=(0, 1, .1), pole=(1, -.1, -.3))
-    p.apply(); shoot(**W(el=9, target=(0, -.09, .905), frame=.74))
+    p.apply(); shoot(**W(el=9, target=(0, -.09, .925), frame=.735))
 
 @card
 def c_thirsty():   # 10 물이 든 컵을 두 손으로 들고 마시려는 모습
@@ -861,7 +846,7 @@ def c_thirsty():   # 10 물이 든 컵을 두 손으로 들고 마시려는 모�
     prop_mats()
     cup((0, -.245, .835), (D(-10), 0, 0), 1.3)
     for sd, sx in (('L', 1), ('R', -1)):
-        p.palm_to(sd, (sx * .066, -.240, .872), fingers=(-sx * .55, -1, .12), palm=(-sx, .25, 0), pole=(sx * 1, .2, -.7))
+        p.palm_to(sd, (sx * .060, -.240, .895), fingers=(-sx * .55, -1, .12), palm=(-sx, .25, 0), pole=(sx * 1, .2, -.7))
     p.set(head=RX(D(5)))
     p.apply(); shoot(**W(az=-12, el=8))
 
@@ -875,33 +860,32 @@ def c_sleepy():    # 11 눈을 반쯤 감고 크게 하품하며 한 손으로 �
 @card
 def c_loud():      # 12 두 손으로 두 귀를 꼭 막고 눈을 찡그림
     p = the_kid('찡그림', 'flat', 'flat')
-    p.set(head=RX(D(4)), shoulder_L=RY(D(-12)), shoulder_R=RY(D(12)))
+    p.set(head=RX(D(4)), shoulder_L=RY(D(-10)), shoulder_R=RY(D(10)))
     for sd, sx in (('L', 1), ('R', -1)):
-        p.palm_to(sd, (sx * .142, -.072, 1.100), fingers=(-sx * .10, .05, 1), palm=(-sx, .75, 0), pole=(sx * 1, -.25, -.45))
+        p.palm_to(sd, (sx * .128, -.035, 1.105), fingers=(-sx * .12, .12, 1), palm=(-sx, .12, 0), pole=(sx * 1, -.25, -.45))
     p.apply(); shoot(**W(target=(0, -.02, .955)))
 
 @card
-def c_bright():    # 13 해 쪽으로 한 손을 들어 가리고 고개를 돌려 눈을 가늘게 뜸, 위쪽 구석에 밝은 해
-    p = the_kid('눈부심', 'flat', 'open')
-    prop_mats(); sun((.265, -.05, 1.235), .066)
-    p.set(neck=RZ(D(-8)), head=RZ(D(-13)) @ RX(D(4)) @ RY(D(-6)), shoulder_L=RY(D(-10)))
-    p.palm_to('L', (.118, -.175, 1.150), fingers=(-.55, -.05, .85), palm=(.8, -.35, .5), pole=(1, -.2, -.6))
-    p.apply(); shoot(**W(target=(.02, -.02, .965), frame=.73))
+def c_bright():    # 13 한 손을 눈 위에 대어 가리고 눈을 가늘게 뜸, 위쪽 구석에 밝은 해
+    p = the_kid('눈부심', 'open', 'flat')
+    prop_mats(); sun((.25, -.05, 1.215), .058)
+    p.set(head=RX(D(-3)) @ RY(D(-4)))
+    p.palm_to('R', (-.035, -.165, 1.165), fingers=(1, -.25, .12), palm=(0, .1, -1), pole=(-1, -.2, -.4))
+    p.apply(); shoot(**W(target=(.01, -.02, .96), frame=.72))
 
 @card
-def c_hot():       # 14 이마에 땀방울이 맺히고 한 손에 든 부채로 부채질
-    p = the_kid('더움', 'open', 'grip', sweat=True, blush=True)
-    prop_mats(); fan((-.180, -.262, .835), (D(-6), D(-13), D(-22)), 1.0)
-    p.set(neck=RX(D(-4)), head=RY(D(5)) @ RX(D(-6)))
-    p.palm_to('R', (-.198, -.245, .885), fingers=(.55, -1, .12), palm=(1, .25, 0), pole=(-1, .2, -.7))
-    p.apply(); shoot(**W(az=4, target=(-.03, -.02, .945)))
+def c_hot():       # 14 이마에 땀방울이 맺히고 한 손으로 부채질
+    p = the_kid('더움', 'open', 'flat', sweat=True, blush=True)
+    p.set(neck=RX(D(-3)), head=RY(D(6)) @ RX(D(-6)))
+    p.palm_to('R', (-.170, -.20, 1.075), fingers=(.10, -.15, 1), palm=(1, .25, 0), pole=(-1, .2, -.8))
+    p.apply(); shoot(**W(az=8))
 
 @card
 def c_cold():      # 15 두 팔로 몸을 감싸 안고 어깨를 움츠려 떠는 모습
-    p = the_kid('추움', 'cup', 'cup')
-    p.set(spine=RX(D(6)), chest=RX(D(5)), neck=RX(D(-4)), head=RX(D(3)), shoulder_L=RY(D(-16)), shoulder_R=RY(D(16)))
-    p.palm_to('R', (.118, -.128, .850), fingers=(.8, .5, .3), palm=(-.35, 1, .05), pole=(-.7, -.6, -1))
-    p.palm_to('L', (-.122, -.100, .785), fingers=(-.8, .5, .3), palm=(.35, 1, .05), pole=(.7, -.3, -1))
+    p = the_kid('추움', 'flat', 'flat')
+    p.set(spine=RX(D(6)), chest=RX(D(5)), neck=RX(D(-4)), head=RX(D(3)), shoulder_L=RY(D(-15)), shoulder_R=RY(D(15)))
+    p.palm_to('R', (.115, -.105, .835), fingers=(.8, .25, .55), palm=(-.3, 1, 0), pole=(-.6, -1, -.8))
+    p.palm_to('L', (-.115, -.125, .800), fingers=(-.8, .25, .55), palm=(.3, 1, 0), pole=(.6, -1, -.8))
     p.apply(); shoot(**W())
 
 @card
@@ -915,16 +899,16 @@ def c_good():      # 16 활짝 웃으며 한 손 엄지를 세움
 def c_bad():       # 17 고개를 옆으로 돌리고 두 팔을 가슴 앞에서 엇갈려 엑스 모양
     p = the_kid('찌푸림', 'flat', 'flat', mouth=('line', .9, -.0044))
     p.set(neck=RZ(D(16)), head=RZ(D(22)) @ RX(D(-3)))
-    p.reach('R', (.078, -.275, .950), pole=(-.6, .1, -1), palm=(.25, -1, 0))
-    p.reach('L', (-.078, -.165, .950), pole=(.6, .1, -1), palm=(-.25, -1, 0))
+    p.reach('R', (.070, -.225, .945), pole=(-.6, .1, -1), palm=(.25, -1, 0))
+    p.reach('L', (-.070, -.190, .945), pole=(.6, .1, -1), palm=(-.25, -1, 0))
     p.apply(); shoot(**W())
 
 @card
-def c_scared():    # 18 어깨를 움츠리고 두 손을 볼에 댐, 눈이 커지고 눈썹이 처지고 입이 벌어짐
-    p = the_kid('겁', 'flat', 'flat')
-    p.set(spine=RX(D(-5)), neck=RX(D(2)), head=RX(D(1)), shoulder_L=RY(D(-19)), shoulder_R=RY(D(19)))
+def c_scared():    # 18 어깨를 움츠리고 두 손을 가슴 앞에 모음, 눈이 커지고 입이 작아짐
+    p = the_kid('커진 눈', 'fist', 'fist')
+    p.set(spine=RX(D(-4)), neck=RX(D(3)), head=RX(D(2)), shoulder_L=RY(D(-17)), shoulder_R=RY(D(17)))
     for sd, sx in (('L', 1), ('R', -1)):
-        p.palm_to(sd, (sx * .083, -.118, 1.030), fingers=(sx * .30, .12, 1), palm=(-sx, .62, .1), pole=(sx * .45, -.1, -1))
+        p.reach(sd, (sx * .062, -.165, .885), pole=(sx * .5, .1, -1), fingers=(-sx * .30, -.2, 1), palm=(-sx, .5, 0))
     p.apply(); shoot(**W())
 
 @card
@@ -962,22 +946,22 @@ def adult(x, colors=None):
     return a
 
 @card
-def c_s_wait():    # 23 어른 옆에 조금 떨어져 나란히 서서 두 손을 앞에 모으고 기다리는 모습(온몸)
+def c_s_wait():    # 23 어른의 다리 옆에 나란히 서서 두 손을 앞에 모으고 기다리는 모습(온몸, 어른은 허리 아래만)
     p = the_kid('편안', 'flat', 'flat')
-    a = adult(-.47); a.hang('L', out=4, fwd=-3); a.apply()
-    p.loc = np.array([.15, 0, 0])
-    p.palm_to('R', (.135, -.135, .650), fingers=(.9, -.1, -.45), palm=(0, 1, .1), pole=(-1, .2, -.4))
-    p.palm_to('L', (.155, -.150, .640), fingers=(-.9, -.1, -.45), palm=(0, 1, .1), pole=(1, .2, -.4))
+    a = adult(-.40); a.apply()
+    p.loc = np.array([.10, 0, 0])
+    p.palm_to('R', (.085, -.135, .650), fingers=(.9, -.1, -.45), palm=(0, 1, .1), pole=(-1, .2, -.4))
+    p.palm_to('L', (.105, -.150, .640), fingers=(-.9, -.1, -.45), palm=(0, 1, .1), pole=(1, .2, -.4))
     p.apply(); shoot(target=(-.13, 0, .655), frame=1.40, el=6)
 
 @card
-def c_s_hand():    # 24 아이가 어른의 손을 꼭 잡고 선 모습(무릎 위, 어른은 가슴 아래만)
+def c_s_hand():    # 24 아이가 어른의 손을 꼭 잡고 선 모습(온몸, 어른은 허리 아래만)
     p = the_kid('웃음', 'open', 'grip')
-    a = Person('customer'); face(a, '편안'); a.hands('flat', 'open', scale=1.05); a.loc = np.array([-.40, .02, 0]); a.hang('R', out=9)
-    a.reach('L', (-.40 + .200, -.01, .870), pole=(.15, 1, -.3), fingers=(.15, -.05, -1), palm=(1, -.1, .15)); a.apply()
+    a = Person('customer'); face(a, '편안'); a.hands('grip', 'open', scale=1.05); a.loc = np.array([-.42, .02, 0]); a.hang('R', out=9)
+    a.reach('L', (-.42 + .235, -.02, .835), pole=(1, .6, 0), fingers=(.25, -.1, -1), palm=(.2, -1, 0)); a.apply()
     p.loc = np.array([.10, 0, 0])
-    p.palm_to('R', (-.168, -.030, .800), fingers=(-.25, -.6, -.75), palm=(-1, .1, .2), pole=(-.3, 1, -.6))
-    p.apply(); shoot(target=(-.12, 0, .80), frame=1.0, el=5)
+    p.reach('R', (-.105, -.035, .800), pole=(-.3, 1, -.6), fingers=(-.75, -.05, -.25), palm=(.1, 1, -.3))
+    p.apply(); shoot(target=(-.13, 0, .655), frame=1.40, el=6)
 
 @card
 def c_ask_adult(): # 25 처음 보는 어른 한 사람이 무릎을 굽혀 몸을 낮추고 앞을 보며 다정하게 묻는 모습(허리 위, 웃는 얼굴)

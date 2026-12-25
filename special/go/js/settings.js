@@ -1,6 +1,6 @@
 // 차림(돌보는 사람용). 「더」 안에서 꾹 눌러(1초) 들어온다. 아이 손에는 안 열린다.
 import { CARDS, CARD, STAGES, TWO0, SIX0, CONTACT_MSG0 } from './data.js';
-import { h, esc, cardEl, sheet, artSets, chooseArt } from './ui.js';
+import { h, esc, cardEl, sheet } from './ui.js';
 import { store } from './store.js';
 import { go } from './app.js';
 
@@ -22,13 +22,6 @@ export function screen() {
       <p class="note">처음 쓰는 어른을 돕는 귀띔이에요. 익숙해지면 꺼도 돼요.</p></div>`);
     t.querySelector('[data-t]').onclick = () => store.set({ care: !store.get().care });
     w.append(t);
-    // 그림 벌: 두 벌이 모두 스무 장을 채웠을 때만 고를 수 있다(한 판에 두 그림체를 섞지 않는다)
-    const A = artSets();
-    if (A.both) {
-      const ar = h(`<div class="sec"><h2>그림 벌</h2><div class="seg" style="grid-template-columns:1fr 1fr" role="group" aria-label="그림 벌"><button data-art="raw" aria-pressed="${A.shown === 'raw'}">넣은 그림<small>그림책 느낌</small></button><button data-art="made" aria-pressed="${A.shown === 'made'}">찍은 그림<small>장면의 그 아이</small></button></div></div>`);
-      ar.querySelectorAll('[data-art]').forEach((b) => (b.onclick = () => { chooseArt(b.dataset.art); store.set({ artSet: b.dataset.art }); }));
-      w.append(ar);
-    }
     // 연락 카드(진단 이름을 적는 칸은 없다)
     const c = s.contact || {};
     const ct = h(`<div class="sec"><h2>연락 카드</h2>

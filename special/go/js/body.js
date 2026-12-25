@@ -18,21 +18,7 @@ const FIG = `<svg class="fig" viewBox="0 0 200 360" role="img" aria-label="몸 �
   <g data-part="ear"><ellipse class="sk" cx="64" cy="54" rx="7" ry="11"/><ellipse class="sk" cx="136" cy="54" rx="7" ry="11"/><rect class="hit" x="44" y="34" width="28" height="40"/><rect class="hit" x="128" y="34" width="28" height="40"/></g>
   <g data-part="mouth"><path class="sk mouth" d="M88 62 q12 12 24 0"/><circle class="eye" cx="88" cy="44" r="3.4"/><circle class="eye" cx="112" cy="44" r="3.4"/><rect class="hit" x="78" y="52" width="44" height="28"/></g>
 </svg>`;
-// 몸 그림(cards 의 body)이 있을 때: 그 그림 위에 짚는 자리 일곱을 얹는다. 자리는 그림(512×512)에서 실제로 잰 값이다(PIC).
-// 그림을 다시 찍으면 tools/p3.mjs 가 자리마다 가운데와 가장자리 두 점을 눌러 맞는지 본다. 뒤에 그린 것이 위에 온다(머리 < 귀 < 입)
-export const PIC_BOX = [128, 0, 256, 512];
-export const PIC = [
-  ['arm', [[0, 0, 1, 1], [0, 0, 1, 1]]],
-  ['leg', [[0, 0, 1, 1]]],
-  ['tummy', [[0, 0, 1, 1]]],
-  ['neck', [[0, 0, 1, 1]]],
-  ['head', [[0, 0, 1, 1]]],
-  ['ear', [[0, 0, 1, 1], [0, 0, 1, 1]]],
-  ['mouth', [[0, 0, 1, 1]]],
-];
-const picFig = (src) => `<svg class="fig pic" viewBox="${PIC_BOX.join(' ')}" role="img" aria-label="몸 그림"><image href="${src}" x="0" y="0" width="512" height="512"/>${PIC.map(([k, rs]) => `<g data-part="${k}">${rs.map(([x, y, w, hh]) => `<rect class="hit" x="${x}" y="${y}" width="${w}" height="${hh}" rx="12"/>`).join('')}</g>`).join('')}</svg>`;
 const CSS = `
-.fig.pic g.on .hit { fill: rgba(46,148,87,0.30); stroke: #2E9457; stroke-width: 4; }
 .body-scr .care-zone { flex: 0 0 auto; height: calc(100dvh / 3 + 2px - var(--safe-t)); padding: 12px 16px 8px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
 .body-scr .pane { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(84px, 1fr) minmax(120px, 1.5fr) minmax(84px, 1fr); gap: 8px; padding: 0 10px; align-items: stretch; }
 .body-scr .col { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
@@ -40,6 +26,7 @@ const CSS = `
 .body-scr .col button[aria-pressed="true"] { background: #2E9457; color: #fff; border-color: #2E9457; }
 .body-scr .mid { display: flex; align-items: center; justify-content: center; min-height: 0; }
 .body-scr .fig { width: 100%; height: 100%; max-height: 100%; }
+.body-scr .mid img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .fig .sk { fill: #FFF6EA; stroke: #1E2A31; stroke-width: 3; stroke-linejoin: round; }
 .fig .mouth { fill: none; }
 .fig .eye { fill: #1E2A31; }
@@ -76,8 +63,11 @@ function body() {
     const pane = h('<div class="pane"><div class="col l"></div><div class="mid"></div><div class="col r"></div></div>'); el.append(pane);
     BODY.forEach((b, i) => { const bt = h(`<button data-part="${b.key}" aria-pressed="${chosen === b.key}">${esc(b.w)}</button>`); bt.onclick = (e) => { voice.mark(e.timeStamp); pick(b.key); }; pane.querySelector(i < 4 ? '.l' : '.r').append(bt); });
     const art = artOf('body');
-    const fig = h(art ? picFig(art) : FIG); pane.querySelector('.mid').append(fig);
-    fig.querySelectorAll('g[data-part]').forEach((g) => { g.classList.toggle('on', g.dataset.part === chosen); g.addEventListener('click', (e) => { voice.mark(e.timeStamp); pick(g.dataset.part); }); });
+    if (art) pane.querySelector('.mid').append(h(`<img src="${art}" alt="몸 그림">`));
+    else {
+      const fig = h(FIG); pane.querySelector('.mid').append(fig);
+      fig.querySelectorAll('g[data-part]').forEach((g) => { g.classList.toggle('on', g.dataset.part === chosen); g.addEventListener('click', (e) => { voice.mark(e.timeStamp); pick(g.dataset.part); }); });
+    }
     const foot = h('<div class="foot"><button class="btn wide" data-doc>병원에 보여 주기</button></div>'); el.append(foot);
     foot.querySelector('[data-doc]').onclick = () => go('doctor');
   }

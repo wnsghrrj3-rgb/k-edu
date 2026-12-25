@@ -5,26 +5,13 @@ export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
-// 그림 두 벌(cards/have.json = { made: [...], raw: [...] } — tools/have.mjs 가 만든다). 화면에는 늘 한 벌만 보인다(한 벌 규칙).
-//   made = 스스로 찍은 입체 그림(cards/made/<열쇠>.webp) · raw = 넣어 준 그림(cards/<열쇠>.webp)
-//   raw 가 말해요 스무 장을 모두 채우면 raw 벌, 그전에는 made 벌. 보이는 벌에 없는 열쇠는 다른 벌의 것, 그것도 없으면 글자 카드.
-const TALK_KEYS = ART_KEYS.slice(0, 20);
-let art = { made: new Set(), raw: new Set() }, shown = 'made', choice = null;
-const full = (set) => TALK_KEYS.every((k) => art[set].has(k));
-const settle = () => { shown = full('raw') ? (full('made') && choice === 'made' ? 'made' : 'raw') : 'made'; };
+// 그림이 들어온 카드(cards/have.json — tools/cards_in.mjs 가 만든다). 없는 열쇠는 글자 카드
+let have = new Set();
 export async function loadArt() {
-  try {
-    const r = await fetch(new URL('../cards/have.json', import.meta.url));
-    if (r.ok) { let j = await r.json(); if (Array.isArray(j)) j = { made: [], raw: j }; for (const k of ['made', 'raw']) art[k] = new Set((j[k] || []).filter((x) => ART_KEYS.includes(x))); }
-  } catch {}
-  settle();
-  return art;
+  try { const r = await fetch(new URL('../cards/have.json', import.meta.url)); if (r.ok) have = new Set((await r.json()).filter((k) => ART_KEYS.includes(k))); } catch {}
+  return have;
 }
-// 두 벌이 모두 스무 장을 채웠을 때만 차림에서 고를 수 있다
-export const artSets = () => ({ both: full('made') && full('raw'), shown });
-export function chooseArt(v) { choice = v === 'made' || v === 'raw' ? v : null; settle(); }
-const artUrl = (set, key) => new URL(set === 'made' ? `../cards/made/${key}.webp` : `../cards/${key}.webp`, import.meta.url).href;
-export const artOf = (key) => { const other = shown === 'made' ? 'raw' : 'made'; return art[shown].has(key) ? artUrl(shown, key) : art[other].has(key) ? artUrl(other, key) : null; };
+export const artOf = (key) => (have.has(key) ? new URL(`../cards/${key}.webp`, import.meta.url).href : null);
 
 // 글자 크기를 정할 숫자: --l 가장 긴 덩이의 글자 수 · --n 줄 수(띄어쓰기에서 줄을 바꾼다)
 export function fit(w) { const parts = String(w).split(' '); return `--l:${Math.max(2, ...parts.map((p) => p.length))};--n:${parts.length}`; }
