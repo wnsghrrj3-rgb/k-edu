@@ -1,5 +1,5 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=12';
+import { createScene } from './scene.js?v=13';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
@@ -23,7 +23,7 @@ const level3 = q.get('level') === '3', muted = () => q.has('mute') || shot;
 const view = q.get('view') === 'eye' || (level3 && q.get('view') !== 'clear') ? 'eye' : 'clear';
 // 살 것: 주소 ?list=…(없으면 ?item=…) → 창이 기억한 것 → 우유. 표(assets/items.json)에 자리가 있는 물건만 살 수 있다. 옛 열쇠 milk · water · snack 도 그대로 받는다
 // 판에서 바꾸면 그 살 것으로 처음부터 다시 연다(가게에 놓인 것이 달라지므로)
-const SPOTS = await fetch('./assets/items.json?v=2').then((r) => r.json()).catch(() => ({}));
+const SPOTS = await fetch('./assets/items.json?v=3').then((r) => r.json()).catch(() => ({}));
 const can = (k) => (itemId(k) && SPOTS[itemId(k)] ? itemId(k) : '');
 const asked = (q.get('list') || q.get('item') || '').split(',').map((k) => can(k.trim())).filter(Boolean);
 const memItem = can((demo.get().guide || {}).item), LIST = [asked[0] || memItem || 'milk_white'], item = LIST[0];      // 이 관문까지는 하나를 산다

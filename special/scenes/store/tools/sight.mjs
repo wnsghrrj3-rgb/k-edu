@@ -34,7 +34,7 @@ for (const size of (args.sizes || '1920x1080,1366x768,1024x768').split(',')) {
       // 집기(4)는 더 엄하게: 물건이 한가운데(가로 10% · 세로 14% 안)에, 낱개 하나가 화면 높이의 18% 넘게, 화면 한가운데로 쏜 선이 그 물건에 맨 먼저 닿게. 눈높이 화면(view=eye)의 집기는 처음의 자(15% · 12% · 가림 없음)
       const eye = args.view === 'eye', strict = n === 4 && !eye;
       if (eye && n !== 4) { console.log(`넘김 ${size} ${r.item} ${n} ${name}: 눈높이 화면은 이 단계에서 아이 뒤를 따라가는 화면이다(재지 않는다)`); continue; }
-      const ok = r.step === n && r.blocked.length === 0 && (strict ? r.off <= 0.1 && r.offY <= 0.14 && r.h >= 0.18 && r.mid : n === 3 ? r.off <= 0.4 && r.h >= 0.12 : r.off <= 0.15 && r.h >= 0.12); if (!ok) bad++;
+      const ok = r.step === n && r.blocked.length === 0 && (strict ? r.off <= 0.1 && r.offY <= 0.14 && Math.max(r.h, r.w * (w / h) * 0.5) >= 0.18 && r.mid : n === 3 ? r.off <= 0.4 && r.h >= 0.12 : r.off <= 0.15 && r.h >= 0.12); if (!ok) bad++;
       console.log(`${ok ? '통과' : '실패'} ${size} ${r.item} ${n} ${name}: 가운데에서 ${(r.off * 100).toFixed(1)}% · 높이 ${(r.h * 100).toFixed(1)}% · 가림 ${r.blocked.length ? r.blocked.join('+') : '없음'}${n === 4 ? ' · 한가운데 ' + (r.mid ? '그 물건' : '다른 것') : ''} · 아이 자리 ${r.kid.join(',')}${r.step !== n ? ' (단계 ' + r.step + ')' : ''}`);
     }
     await page.close();

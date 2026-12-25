@@ -10,8 +10,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=12';
-import { itemId } from './items.js?v=1';
+import { createFlow } from './flow.js?v=13';
+import { itemId, ITEMS } from './items.js?v=1';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -40,7 +40,7 @@ export async function createScene(canvas, opt = {}) {
     loader.loadAsync(base + 'store.glb'),
     fetch(base + 'store.json').then((r) => r.json()),
     loader.loadAsync(base + 'people.glb').catch(() => null),
-    opt.spots ? Promise.resolve(opt.spots) : fetch(base + 'items.json?v=2').then((r) => r.json()).catch(() => ({})),      // 살 것마다의 자리 · 서는 곳 · 화면(tools/make_items.mjs 가 만든다)
+    opt.spots ? Promise.resolve(opt.spots) : fetch(base + 'items.json?v=3').then((r) => r.json()).catch(() => ({})),      // 살 것마다의 자리 · 서는 곳 · 화면(tools/make_items.mjs 가 만든다)
   ]);
   const SP = data.spots;
   const tex = makeTextures(renderer);
@@ -103,6 +103,36 @@ export async function createScene(canvas, opt = {}) {
     }
   }
   instances(data.inst, false); instances(data.inst_cold, true);
+  // ── 값표: 가게 모델의 선반 띠에는 물건과 상관없이 900 · 1000 · 1100… 이 차례로 찍혀 있었다(같은 물건 아래에 다른 값). 모델은 다시 굽지 않고,
+  //    띠 그림의 숫자만 지우고(무늬 한 장을 여기서 고쳐 쓴다) 맨 앞줄 낱개마다 그 물건의 값이 적힌 값표를 띠 위에 붙인다. 살 것 하나의 값표만 노랗다
+  const tagAt = {}; let tagHi = null;
+  { const sm = M('signs'), img = sm && sm.map && sm.map.image;
+    if (img) { const cv = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), G = cv.getContext('2d'), k = img.width / 2048; G.drawImage(img, 0, 0);
+      G.fillStyle = '#f4f4f0'; G.fillRect(0, 864 * k, 2048 * k, 64 * k);
+      const t = new THREE.CanvasTexture(cv), o = sm.map; t.flipY = o.flipY; t.colorSpace = o.colorSpace; t.wrapS = o.wrapS; t.wrapT = o.wrapT; t.anisotropy = 8; t.channel = o.channel;
+      for (const n of ['signs', 'signs_lit']) { const m = M(n); if (!m) continue; if (m.map && m.map.image === img) m.map = t; if (m.emissiveMap && m.emissiveMap.image === img) m.emissiveMap = t; m.needsUpdate = true; } }
+    const price = Object.fromEntries(ITEMS.map((x) => [x.proto, x.price])), names = Object.keys(data.inst), COLS = 8, CW = 112, CH = 64, rows = Math.ceil(names.length / COLS);
+    const cv = Object.assign(document.createElement('canvas'), { width: COLS * CW, height: rows * 2 * CH }), G = cv.getContext('2d');
+    names.forEach((n, i) => { for (const hi of [0, 1]) { const x = (i % COLS) * CW, y = (Math.floor(i / COLS) + hi * rows) * CH; G.fillStyle = '#d9d9d2'; G.fillRect(x, y, CW, CH); G.fillStyle = hi ? '#ffd24d' : '#fff'; G.fillRect(x + 3, y + 3, CW - 6, CH - 6);
+      G.fillStyle = '#333'; G.fillRect(x + 10, y + 10, 44, 6); G.fillStyle = '#1d1d1d'; G.font = '800 34px "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif'; G.textAlign = 'center'; G.textBaseline = 'middle'; G.fillText(String(price[n] || 1500), x + CW / 2, y + CH * 0.64); } });
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    // 맨 앞줄 낱개(같은 물건 · 같은 높이 · 같은 쪽을 보는 것 가운데 통로 쪽에 다른 것이 없는 것)와 그 선반의 앞 가장자리
+    const U = []; names.forEach((name, ni) => { const a = data.inst[name], [w, d] = data.size[name], grp = {};
+      for (let i = 0; i < a.length; i += 4) { if (a[i] >= 1.2) continue; const sn = Math.sin(a[i + 3]), cs = -Math.cos(a[i + 3]), n = Math.abs(sn) > Math.abs(cs) ? [Math.sign(sn), 0] : [0, Math.sign(cs)];
+        const u = { name, ni, idx: i / 4, x: a[i], y: a[i + 1], z: a[i + 2], n, f: a[i] * n[0] + a[i + 1] * n[1], l: a[i] * -n[1] + a[i + 1] * n[0], w, v: 0 }; u.v = u.f + d / 2 + 0.03; (grp[n + '|' + u.z.toFixed(2)] ||= []).push(u); }
+      for (const g of Object.values(grp)) for (const u of g) if (!g.some((o) => o !== u && o.f - u.f > 0.02 && o.f - u.f < 0.6 && Math.abs(o.l - u.l) < w * 0.6)) U.push(u); });
+    const edge = {}; for (const u of U) (edge[u.n] ||= []).push(u.v);
+    for (const k of Object.keys(edge)) { const a = edge[k].sort((p, q) => p - q), cl = []; for (const v of a) { const c = cl[cl.length - 1]; if (c && v - c[1] < 0.012) c[1] = v; else cl.push([v, v]); } edge[k] = cl; }
+    const pos = [], uv = [], idx = [], quad = (u, hi, grow, out) => { const P = edge[u.n].find((c) => u.v >= c[0] - 1e-6 && u.v <= c[1] + 1e-6)[1] + out, tw = Math.min(0.06, u.w - 0.008) * grow / 2, th = 0.017 * grow, T = [-u.n[1], u.n[0]], cx = u.n[0] * P + T[0] * u.l, cy = u.n[1] * P + T[1] * u.l, cz = u.z - 0.02;
+      const u0 = (u.ni % COLS) / COLS, v1 = 1 - (Math.floor(u.ni / COLS) + hi * rows) / (rows * 2), u1 = u0 + 1 / COLS, v0 = v1 - 1 / (rows * 2);
+      return { p: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => B(cx + T[0] * tw * i, cy + T[1] * tw * i, cz + th * j)), t: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] }; };
+    for (const u of U) { const q = quad(u, 0, 1, 0.0165), b = pos.length / 3; for (const p of q.p) pos.push(p.x, p.y, p.z); for (const t of q.t) uv.push(t[0], t[1]); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); tagAt[name_idx(u.name, u.idx)] = u; }
+    function name_idx(n, i) { return n + '|' + i; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const tm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, metalness: 0 }); tm.name = 'price_tags'; const tags = new THREE.Mesh(geo, tm); tags.name = 'price_tags'; scene.add(tags);
+    tagHi = new THREE.Mesh(new THREE.BufferGeometry(), tm); tagHi.name = 'price_tag_target'; tagHi.visible = false; tagHi.raycast = () => {}; scene.add(tagHi);
+    tagHi.userData.set = (proto, i) => { const u = tagAt[proto + '|' + i]; tagHi.visible = !!u; if (!u) return; const q = quad(u, 1, 1.3, 0.0185), g = tagHi.geometry; g.setAttribute('position', new THREE.Float32BufferAttribute(q.p.flatMap((p) => [p.x, p.y, p.z]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.t.flat(), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); g.computeBoundingSphere(); };
+  }
   // 상품 한 개를 따로 꺼내 쓸 때(손에 든 우유, 계산대 위 물건)
   function protoGroup(name) { const g = new THREE.Group(), proto = root.getObjectByName('proto_' + name); if (proto) proto.traverse((o) => { if (!o.isMesh) return; const m = new THREE.Mesh(o.geometry, o.material); if (o !== proto) { m.position.copy(o.position); m.quaternion.copy(o.quaternion); } m.castShadow = true; g.add(m); }); return g; }
   function hideInst(name, cold, i) { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (const im of instMap[(cold ? 'c:' : '') + name] || []) { im.setMatrixAt(i, z); im.instanceMatrix.needsUpdate = true; } }
@@ -205,7 +235,7 @@ export async function createScene(canvas, opt = {}) {
   const gtao = new GTAOPass(scene, camera, 4, 4); gtao.output = GTAOPass.OUTPUT.Default;
   // 빛으로만 그리는 것(밝혀 주는 둥근 빛 · 바닥 고리 — 깊이를 쓰지 않는 반투명)은 그늘 계산에서 뺀다. 넣으면 그 네모만큼 그늘이 지워져 흰 네모가 떠 보인다
   { const r0 = gtao.render.bind(gtao); let list = null, n = 0; gtao.render = (...a) => {
-      if (!list || n++ % 120 === 0) { list = []; scene.traverse((o) => { if (o.isMesh && o.material && o.material.transparent && o.material.depthWrite === false && !o.material.isShaderMaterial && o.geometry && (o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'RingGeometry' || o.geometry.type === 'CircleGeometry')) list.push(o); }); }
+      if (!list || n++ % 120 === 0) { list = []; scene.traverse((o) => { if (o.isSprite) list.push(o); if (o.isMesh && o.material && o.material.transparent && o.material.depthWrite === false && !o.material.isShaderMaterial && o.geometry && (o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'RingGeometry' || o.geometry.type === 'CircleGeometry')) list.push(o); }); }
       const was = list.map((o) => o.visible); for (const o of list) o.visible = false; try { return r0(...a); } finally { list.forEach((o, i) => { o.visible = was[i]; }); } }; }
   gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
@@ -352,12 +382,39 @@ export async function createScene(canvas, opt = {}) {
     const d = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 40), glow); d.rotation.x = -Math.PI / 2; d.position.copy(B(sp.x, sp.y, 0.012)); d.renderOrder = 3; scene.add(d);
     sp.parts = [m, f, d];
   }
-  const glowItem = glow.clone(); SPOTS[0].parts[2].material = glowItem;      // 살 것 앞의 바닥 고리는 따로: 멀리서 내려다볼 때(찾기 화면) 크고 또렷하게
-  // 살 것이 놓인 칸의 누르는 덩어리 · 서는 자리 · 바닥 고리를 그 물건의 자리로 옮긴다(상자는 1m 짜리를 늘려 쓴다)
-  function itemSpot(spec) {
-    const sp = SPOTS[0], [m, f, d] = sp.parts, [bx, by, bz, sx, sy, sz] = spec.box; sp.x = spec.stand[0]; sp.y = spec.stand[1]; sp.face = spec.face; sp.box = spec.box;
-    m.position.copy(B(bx, by, bz)); m.scale.set(sx, sz, sy); f.position.copy(B(sp.x, sp.y, 0.03)); d.position.copy(B(sp.x, sp.y, 0.012)); m.updateMatrixWorld(true); f.updateMatrixWorld(true);
+  // 살 것 앞의 바닥 고리는 따로: 밝은 바닥 · 흰 선반 위에서도 읽히게 짙은 주황에 어두운 테두리. 멀리서 내려다볼 때(찾기 화면) 크고 또렷하게
+  const glowItem = glow.clone(); glowItem.color.set(0xf06400); SPOTS[0].parts[2].material = glowItem;
+  const glowEdge = glow.clone(); glowEdge.color.set(0x3a2606);
+  for (const [a, b] of [[0.3, 0.345], [0.155, 0.2]]) { const e = new THREE.Mesh(new THREE.RingGeometry(a, b, 40), glowEdge); e.renderOrder = 3; SPOTS[0].parts[2].add(e); }
+  // 찾기 화면에서 아이 머리 위에 뜨는 이름표 「나」(내려다보면 손님과 아이가 비슷하게 보인다)
+  const me = (() => { const cv = Object.assign(document.createElement('canvas'), { width: 160, height: 112 }), G = cv.getContext('2d');
+    G.fillStyle = '#fff'; G.strokeStyle = '#2b2b2b'; G.lineWidth = 7; G.beginPath(); G.roundRect(6, 6, 148, 100, 50); G.fill(); G.stroke();
+    G.fillStyle = '#1d1d1d'; G.font = '800 68px "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif'; G.textAlign = 'center'; G.textBaseline = 'middle'; G.fillText('나', 80, 60);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false })); sp.scale.set(0.08, 0.056, 1); sp.renderOrder = 6; sp.visible = false; sp.raycast = () => {}; scene.add(sp); return sp; })();
+  // 살 것 하나: 진열된 것들 가운데 그 한 개만 따로 꺼내 조금 앞으로 · 조금 크게 · 조금 밝게 놓는다(「이것을 집는다」가 글 없이 보이게). 집으면 이것이 그대로 손으로 간다
+  const mark = { g: null, keep: null, i: 0, of: {} };
+  function markUnit(spec, proto) {
+    if (mark.keep) { for (const [im, m] of mark.keep) { im.setMatrixAt(mark.i, m); im.instanceMatrix.needsUpdate = true; } mark.keep = null; }
+    if (mark.g) mark.g.visible = false; mark.g = null;
+    if (tagHi) tagHi.userData.set(spec.cold ? '' : proto, spec.idx);
+    if (!proto || !data.size[proto]) return null;
+    const ims = instMap[(spec.cold ? 'c:' : '') + proto] || []; mark.i = spec.idx;
+    mark.keep = ims.map((im) => { const m = new THREE.Matrix4(); im.getMatrixAt(spec.idx, m); return [im, m]; }); hideInst(proto, spec.cold, spec.idx);
+    const g = mark.of[proto] ||= (() => { const g = protoGroup(proto); g.traverse((o) => { if (!o.isMesh) return; const m = o.material.clone(); m.emissive = m.map ? new THREE.Color(0xffffff) : m.color.clone(); m.emissiveMap = m.map || null; o.material = m; }); scene.add(g); return g; })();
+    g.traverse((o) => { if (o.isMesh) o.material.emissiveIntensity = spec.cold ? 0.34 : 0.16; });
+    const [w, , h] = data.size[proto], [x, y, z] = spec.pos, n = spec.n;
+    // 얼마나 키울지: 옆의 것 · 위 선반에 닿지 않는 만큼(위로 쏘아 선반까지의 틈을 잰다)
+    let k = Math.min(1.15, 1 + 0.024 / w); { sray.set(B(x + n[0] * 0.02, y + n[1] * 0.02, z + h * 0.9), new THREE.Vector3(0, 1, 0)); sray.far = 0.4; const hit = sray.intersectObjects(solid, false)[0]; sray.far = Infinity; if (hit) k = Math.min(k, Math.max(1, (h * 0.9 + hit.distance - 0.006) / h)); }
+    g.scale.setScalar(k); g.position.copy(B(x + n[0] * 0.02, y + n[1] * 0.02, z)); g.rotation.set(0, Math.atan2(n[0], -n[1]), 0); g.visible = true; g.updateMatrixWorld(true); mark.g = g; return g;
   }
+  // 살 것이 놓인 칸의 누르는 덩어리 · 서는 자리 · 바닥 고리를 그 물건의 자리로 옮긴다(상자는 1m 짜리를 늘려 쓴다)
+  function itemSpot(spec, proto) {
+    const held = markUnit(spec, proto);
+    const sp = SPOTS[0], [m, f, d] = sp.parts, [bx, by, bz, sx, sy, sz] = spec.box; sp.x = spec.stand[0]; sp.y = spec.stand[1]; sp.face = spec.face; sp.box = spec.box;
+    m.position.copy(B(bx, by, bz)); m.scale.set(sx, sz, sy); f.position.copy(B(sp.x, sp.y, 0.03)); d.position.copy(B(sp.x, sp.y, 0.012)); m.updateMatrixWorld(true); f.updateMatrixWorld(true); return held;
+  }
+  const itemTaken = () => { mark.keep = null; };      // 집었다: 그 자리는 비어 있는 채로 둔다
   // 가는 곳 표시
   const goal = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); goal.rotation.x = -Math.PI / 2; goal.renderOrder = 4; scene.add(goal);
   const kid = { x: SP.kid_in[0], y: SP.kid_in[1], yaw: Math.PI, want: Math.PI, cam: Math.PI, path: null, seg: 0, face: null, goalOn: 0, spots: 0 };
@@ -379,14 +436,16 @@ export async function createScene(canvas, opt = {}) {
     kid.yaw = turn(kid.yaw, kid.want, dt * 4.5); kid.cam = turn(kid.cam, kid.want, dt * 1.5 * S.pace);
     if (actors.kid) { actors.kid.holder.position.copy(B(kid.x, kid.y, 0)); actors.kid.holder.rotation.y = kid.yaw; }
     goal.material.opacity += (kid.goalOn * 0.5 - goal.material.opacity) * Math.min(1, dt * 4);
-    kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' ? 0 : kid.spots * 0.42;
-    { const d = SPOTS[0].parts[2], far = camera.position.distanceTo(d.position), k = Math.max(0, Math.min(1, (far - 3.5) / 3)), on = flow.state.step === 3 ? 1 : 0; d.scale.setScalar(1 + 1.5 * k * on); glowItem.opacity = MOVE === 'free' ? 0 : kid.spots * (0.42 + 0.48 * k * on); const through = k * on > 0.3; if (glowItem.depthTest === through) { glowItem.depthTest = !through; glowItem.needsUpdate = true; } }      // 찾기 화면에서는 진열대 너머로도 보인다(가는 곳이 가려지지 않게)
+    kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' || flow.state.step === 3 || flow.state.step === 4 ? 0 : kid.spots * 0.42;      // 찾고 집는 동안에는 줄 · 계산대의 고리를 끈다(가는 곳 고리와 헷갈린다)
+    { const d = SPOTS[0].parts[2], far = camera.position.distanceTo(d.position), k = Math.max(0, Math.min(1, (far - 3.5) / 3)), on = flow.state.step === 3 ? 1 : 0; d.scale.setScalar(1 + 0.7 * k * on); glowItem.opacity = MOVE === 'free' ? 0 : kid.spots * (0.5 + 0.45 * k * on); glowEdge.opacity = glowItem.opacity; const through = k * on > 0.3; if (glowItem.depthTest === through) { glowItem.depthTest = glowEdge.depthTest = !through; glowItem.needsUpdate = glowEdge.needsUpdate = true; }
+      me.material.opacity = MOVE === 'free' ? 0 : kid.spots * k * on; me.visible = me.material.opacity > 0.02; me.position.copy(B(kid.x, kid.y, 1.72)); }      // 찾기 화면에서는 진열대 너머로도 보인다(가는 곳이 가려지지 않게)
     // 카메라: 어깨 뒤. 진열대나 벽에 막히면 그 앞까지만 물러난다
     let bx, by, BL; const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), sd = (kid.sideNow = (kid.sideNow ?? 0.36) + ((kid.side ?? 0.36) - (kid.sideNow ?? 0.36)) * Math.min(1, dt * 1.5 * S.pace)); bx = -hx * 2.0 + hy * sd; by = -hy * 2.0 - hx * sd; BL = Math.hypot(bx, by);
     let far = 0.3; for (let t = 0.3; t <= BL + 0.25; t += 0.05) { if (!nav.clear(kid.x + bx / BL * t, kid.y + by / BL * t)) break; far = t; }
     if (far < 1.5) { let f2 = 0.3; for (let t = 0.3; t <= 2.25; t += 0.05) { if (!nav.clear(kid.x - hx * t, kid.y - hy * t)) break; f2 = t; } if (f2 > far + 0.2) { bx = -hx * 2.0; by = -hy * 2.0; BL = 2.0; far = f2; } }   // 옆으로 비킨 자리가 막히면 바로 뒤로
     const dist = Math.max(0.55, Math.min(BL, far - 0.22)), k = 1 - Math.exp(-dt * 2.6 * S.pace);
     cam.zoomTo = (kid.camFix && kid.camFix.zoom) || 1; sightWant = kid.camFix && kid.camFix.open ? kid.camFix : null;
+    if (kid.camFix && kid.camCut) { kid.camCut = 0; cam.pos.copy(B(...kid.camFix.pos)); cam.look.copy(B(...kid.camFix.look)); cam.zoom = cam.zoomTo; setFov(); return; }      // 바로 넘어가는 화면(집기 → 집은 뒤): 미끄러져 가면 카메라가 진열대를 뚫고 지나간다
     if (kid.camFix) { cam.pos.lerp(B(...kid.camFix.pos), k); cam.look.lerp(B(...kid.camFix.look), k); return; }   // 단계가 정한 자리(예: 냉장고 앞 옆모습)
     cam.pos.lerp(B(kid.x + bx / BL * dist, kid.y + by / BL * dist, 1.62 + (BL - dist) * 0.14), k);
     cam.look.lerp(B(kid.x + hx * (2.6 - sd) , kid.y + hy * (2.6 - sd), 0.92), k);
@@ -429,7 +488,7 @@ export async function createScene(canvas, opt = {}) {
     return { mid, off: Math.abs((x0 + x1) / 2) / 2, offY: Math.abs((y0 + y1) / 2) / 2, h: (y1 - y0) / 2, w: (x1 - x0) / 2, blocked, kid: [+(kp.x / 2 + 0.5).toFixed(2), +(0.5 - kp.y / 2).toFixed(2)] };
   }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
-  const flow = createFlow({ sees, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, fridge, snapshot, camA, camC, lookA });
+  const flow = createFlow({ sees, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, itemTaken, fridge, snapshot, camA, camC, lookA });
   function tick(dt) {
     st.t += dt;
     for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));
@@ -482,6 +541,11 @@ export async function createScene(canvas, opt = {}) {
     if (st.phase === 'front') { if (flow.tap(nx, ny, null)) return 'flow'; return ray.intersectObject(hit, false).length > 0 && enter() ? 'door' : null; }
     if (st.phase !== 'inside') return null;
     { const sh0 = ray.intersectObjects(spotHits, false)[0]; if (flow.tap(nx, ny, sh0 ? sh0.object.userData.spot.name : null)) return 'flow'; }
+    // 찾기 화면에서는 가는 곳 고리가 진열대 너머로도 보인다. 보이는 그 고리를 누르면(앞에 진열대가 있어도) 그 자리로 간다.
+    //   위에서 내려다보면 걸어가는 아이의 몸이 고리와 겹쳐 보이는 때가 있다: 고리를 먼저 본다(아이를 누른 것으로 치면 그 자리에서 멈춰 돌아선다)
+    if (MOVE !== 'free' && flow.state.step === 3) { const sp = SPOTS[0], c = B(sp.x, sp.y, 0.02).project(camera), k = SPOTS[0].parts[2].scale.x * 0.36;
+      const r = Math.max(0.07, ...[[k, 0], [0, k]].map(([dx, dy]) => { const e = B(sp.x + dx, sp.y + dy, 0.02).project(camera); return Math.hypot((e.x - c.x) * camera.aspect, e.y - c.y); }));
+      if (c.z < 1 && Math.hypot((c.x - nx) * camera.aspect, c.y - ny) < r) return walkTo(sp.x, sp.y, sp.face) ? sp.name : null; }
     const kp = B(kid.x, kid.y, 0.8).project(camera);
     if (kp.z < 1 && Math.hypot((kp.x - nx) * camera.aspect, kp.y - ny) < 0.2) { kid.path = null; kid.goalOn = 0; play(actors.kid, 'idle', 0.3); kid.want += Math.PI; kid.face = null; return 'turn'; }
     const wall = ray.intersectObjects(solid, false)[0], sh = ray.intersectObjects(spotHits, false)[0];
@@ -504,7 +568,7 @@ export async function createScene(canvas, opt = {}) {
     hint, flow, sight, B, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam, item: item0, itemSpots,
     // 도구(tools/make_items.mjs · check_route.mjs)가 쓰는 것: 아이를 한 자리에 세우고, 냉장고 문을 열고, 카메라를 한 화면에 바로 놓는다(가리는 것을 옅게 하는 것까지)
     probe: { data, sees, fridge, hideInst, door: { x0: FX0, w: FW, y: FY },
-      ring(spec) { itemSpot(spec); const d = SPOTS[0].parts[2]; d.scale.setScalar(2.5); glowItem.opacity = 0.9; glowItem.depthTest = false; glowItem.needsUpdate = true; },      // 찍어 볼 때: 찾기 화면의 가는 곳 고리
+      ring(spec, proto, far = true) { itemSpot(spec, proto); const d = SPOTS[0].parts[2]; d.scale.setScalar(far ? 1.7 : 1); glowItem.opacity = glowEdge.opacity = far ? 0.95 : 0.5; glowItem.depthTest = glowEdge.depthTest = !far; glowItem.needsUpdate = glowEdge.needsUpdate = true; me.visible = far; me.material.opacity = far ? 1 : 0; me.position.copy(B(kid.x, kid.y, 1.72)); },      // 찍어 볼 때: 찾기 화면의 가는 곳 고리
       kidAt(x, y, yaw = 0) { st.phase = 'inside'; kid.x = x; kid.y = y; kid.yaw = kid.want = kid.cam = yaw; kid.path = null; if (actors.kid) { actors.kid.holder.position.copy(B(x, y, 0)); actors.kid.holder.rotation.y = yaw; actors.kid.holder.updateMatrixWorld(true); } },
       look(v) { sightWant = v && v.open ? v : null; sightTick(60); cam.pos.copy(B(...v.pos)); cam.look.copy(B(...v.look)); cam.zoom = cam.zoomTo = v.zoom || 1; setFov(); camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld(true); } },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },

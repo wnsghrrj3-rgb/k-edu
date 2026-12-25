@@ -59,7 +59,6 @@ export function createFlow(c) {
   // ── 물건
   // 지금 찾을 것 하나: 표의 줄(def) · 놓인 자리와 화면(sp) · 손에 드는 것(held)
   const cur = { id: '', def: null, sp: null, at: V(), stand: [0, 0], face: 0, size: [0.1, 0.1, 0.1], place: V(), say: {}, held: null };
-  const heldOf = {};
   let milk = null;                                 // 손에 드는 물건(이름은 처음 만든 때의 것. 어떤 물건이든 이 자리에 온다)
   function useItem(id) {
     const def = itemOf(id), sp = c.spots[def.id];
@@ -67,9 +66,9 @@ export function createFlow(c) {
     cur.size = sp.n[0] ? [def.size[1], def.size[0], def.size[2]] : def.size;      // 놓인 방향에 맞춘 크기(가게 좌표)
     cur.say = helpSay(def.w, sp.place);
     if (milk) milk.visible = false;
-    milk = heldOf[def.id] ||= (() => { const g = c.protoGroup(def.proto); g.visible = false; g.scale.setScalar(def.hand); scene.add(g); return g; })();   // 손에 든 것이 보이게 조금 크게
-    cur.held = milk; M.at = 'shelf'; fdoor = 0; c.itemSpot(sp);
+    M.at = 'shelf'; fdoor = 0; milk = c.itemSpot(sp, def.proto); cur.held = milk;      // 손에 드는 것 = 진열대에서 따로 꺼내 둔 그 한 개(같은 모델 · 같은 크기)
   }
+  const heldAt = () => { const h = handOf(actors.kid), d = V(c.camera.position.x - h.x, 0, c.camera.position.z - h.z); if (d.lengthSq() > 1e-6) d.normalize(); return h.addScaledVector(d, 0.05).add(V(0, -0.035, 0)); };      // 든 것의 자리: 손보다 화면 쪽으로 조금(손이 포장의 이름을 덮지 않게)
   const M = { at: 'shelf' };                       // shelf | hand | free
   let fdoor = 0; const hasDoor = () => cur.sp.door != null, setDoor = (k) => { fdoor = k; if (hasDoor()) c.fridge(cur.sp.door, k); };      // 그 칸의 냉장고 문(0 닫힘 ~ 1 열림). 진열대의 물건이면 문이 없다
   const card = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.004, 0.054), new THREE.MeshStandardMaterial({ color: 0x2f7f86, roughness: 0.35 })); card.visible = false; scene.add(card);
@@ -77,7 +76,7 @@ export function createFlow(c) {
   const K = { at: 'none' };                        // none | hand | free
   const items = ['pet_water', 'can_cider', 'tri_tuna'].map((n) => { const g = c.protoGroup(n); g.visible = false; scene.add(g); return g; });
   useItem(c.item);
-  const takeOne = () => c.hideInst(cur.def.proto, cur.sp.cold, cur.sp.idx);
+  const takeOne = () => c.itemTaken();
   // 쪽지: 살 것 그림 하나. 그림은 가게에 놓인 그 물건을 그 자리에서 찍은 것이다
   const noteTex = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 256, height: 320 })); noteTex.colorSpace = THREE.SRGBColorSpace;
   // 글씨를 고르면 그림 아래에 이름이 놓인다(할 일 카드 아래. 글이 놓이는 두 자리 가운데 하나)
@@ -164,9 +163,10 @@ export function createFlow(c) {
     if (s === 4) {
       if (!at(cur.stand, 0.45)) { F.pending = 4; return c.walkTo(cur.stand[0], cur.stand[1], cur.face); }
       kid.want = cur.face; G.kid.T.copy(cur.at).add(V(0, Math.min(0.06, cur.def.size[2] / 2), 0));
-      if (hasDoor()) tw(0.9, (k) => setDoor(Math.max(fdoor, k))); tw(0.7, (k) => { G.kid.reach = k; }, () => { takeOne(); milk.visible = true; milk.position.copy(cur.at); milk.rotation.y = Math.atan2(cur.sp.n[0], -cur.sp.n[1]); M.at = 'free'; });
-      { const p0 = V(); tw(0.6, (k) => { if (k < 0.02) p0.copy(milk.position); milk.position.lerpVectors(p0, handOf(actors.kid), k); }, () => { M.at = 'hand'; }); }
-      tw(0.7, (k) => { G.kid.reach = 1 - k; G.kid.carry = k; }); tw(hasDoor() ? 0.9 : 0.3, (k) => setDoor(1 - k), () => { setStep(5); customerToCounter(); });
+      if (hasDoor()) tw(0.9, (k) => setDoor(Math.max(fdoor, k))); tw(0.7, (k) => { G.kid.reach = k; }, () => { takeOne(); M.at = 'free'; });
+      { const p0 = V(); tw(0.6, (k) => { if (k < 0.02) p0.copy(milk.position); milk.position.lerpVectors(p0, heldAt(), k); }, () => { M.at = 'hand'; }); }
+      then(() => { const a = VIEWS.after.pos; kid.want = Math.atan2(a[0] - kid.x, -(a[1] - kid.y)); });      // 집으면 「집은 뒤 화면」 쪽으로 돌아선다(든 것을 앞에 들고)
+      tw(0.7, (k) => { G.kid.reach = 1 - k; G.kid.carry = k; }); tw(hasDoor() ? 0.9 : 0.3, (k) => setDoor(1 - k)); wait(1.2); then(() => { setStep(5); customerToCounter(); });      // 든 모습을 한 박자 보여 준 뒤, 걸음 이름과 화면이 같이 다음으로 넘어간다
       return true;
     }
     if (s === 5) return c.walkTo(LINE2[0], LINE2[1], 0);
@@ -192,7 +192,7 @@ export function createFlow(c) {
     if (s === 8 && F.sub === 'take') {      // 우유와 카드를 받는다
       G.kid.T.copy(CT).add(V(0, 0.1, 0));
       tw(0.7, (k) => { G.kid.reach = k; }, () => { card.visible = false; K.at = 'none'; });
-      { const p0 = V(); tw(0.5, (k) => { if (k < 0.02) p0.copy(milk.position); milk.position.lerpVectors(p0, handOf(actors.kid), k); }, () => { M.at = 'hand'; }); }
+      { const p0 = V(); tw(0.5, (k) => { if (k < 0.02) p0.copy(milk.position); milk.position.lerpVectors(p0, heldAt(), k); }, () => { M.at = 'hand'; }); }
       tw(0.7, (k) => { G.kid.reach = 1 - k; G.kid.carry = k; }, () => setStep(8, 'bye'));
       return true;
     }
@@ -254,8 +254,7 @@ export function createFlow(c) {
   function clearCam() {
     const s = F.step;
     if (s === 3) return VIEWS.find;
-    if (s === 4 && at(cur.stand, 0.5)) return VIEWS.pick;
-    if (s === 5 && at(cur.stand, 0.3) && !kid.path) return VIEWS.after;       // 집고 나서 걷기 전: 같은 자리에서 조금 물러나 아이와 그 칸을 같이
+    if (s === 4 && at(cur.stand, 0.5)) return M.at === 'hand' ? VIEWS.after : VIEWS.pick;      // 물건이 손에 오면: 돌아선 아이와 든 물건이 다 들어오는 화면으로(집기 화면은 선반에 바짝 붙어 있어 든 것이 화면을 넘친다)
     if ((s === 7 || (s === 8 && F.sub !== 'leave' && F.sub !== 'bye')) && at(CPAY, 0.7)) return VIEWS.pay;
     return null;
   }
@@ -322,13 +321,13 @@ export function createFlow(c) {
     kid.side = F.step === 4 ? 0.15 : F.step >= 7 && F.step <= 8 && F.sub !== 'leave' ? 1.05 : 0.36;
     // 우유를 집을 때는 냉장고 앞 통로에서 옆으로 본다(아이 몸이 우유를 가리지 않게)
     // ?view=clear(기본): 찾고 집고 놓는 단계에는 가게를 잘 보이게 열어 준다. ?view=eye: 지금까지의 눈높이 화면
-    kid.camFix = F.askCam || (CLEAR ? clearCam() : F.step === 4 && at(cur.stand, 0.5) ? VIEWS.eye : null);
+    { const was = kid.camFix; kid.camFix = F.askCam || (CLEAR ? clearCam() : F.step === 4 && at(cur.stand, 0.5) ? (M.at === 'hand' ? VIEWS.after : VIEWS.eye) : null); if (kid.camFix && was && kid.camFix !== was && kid.camFix === VIEWS.after) kid.camCut = 1; }
     // 손짓
     pose(actors.kid, G.kid, t); pose(actors.clerk, G.clerk, t); pose(actors.customer, G.customer, t);
     // 손에 든 것
     if (actors.kid) { const h = handOf(actors.kid), f = fwdOf(actors.kid);
-      if (M.at === 'hand') milk.position.copy(h).addScaledVector(f, 0.035).add(V(0, -0.03, 0));
-      if (milk.visible) milk.rotation.y = Math.atan2(camera.position.x - milk.position.x, camera.position.z - milk.position.z);      // 든 것 · 놓은 것은 늘 앞면(이름이 적힌 쪽)이 화면을 본다. 진열된 것과 같은 모델 · 같은 포장이다
+      if (M.at === 'hand') milk.position.copy(heldAt());
+      if (milk.visible && M.at !== 'shelf') milk.rotation.y = Math.atan2(camera.position.x - milk.position.x, camera.position.z - milk.position.z);      // 든 것 · 놓은 것은 늘 앞면(이름이 적힌 쪽)이 화면을 본다. 진열된 것과 같은 모델 · 같은 포장이다
       if (K.at === 'hand') { card.position.copy(h).addScaledVector(f, 0.05).add(V(0, 0.02, 0)); card.rotation.set(0, actors.kid.holder.rotation.y, 0); }
       // 쪽지: 오른손에 들어 올린다. 누르면 카메라 앞으로 커졌다가 돌아간다
       if (F.step === 1 && note.visible) {
