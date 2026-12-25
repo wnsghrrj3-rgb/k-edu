@@ -65,7 +65,7 @@ async function copy() {
   const ta = el('textarea', { value: t }); ta.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0'; document.body.append(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) { ok = false; } ta.remove();
   if (ok) toast('주소를 복사했어요'); else { showQr(); toast('주소를 길게 눌러 복사해 주세요'); } return ok;
 }
-function showQr() { const t = address(); try { qrDraw($('qrcv'), t, { px: 528 }); } catch (_) { /* 너무 긴 주소: 글로만 보인다 */ } $('qraddr').textContent = t; $('qrveil').hidden = false; }
+function showQr() { const t = address(); try { qrDraw($('qrcv'), t, { px: 528 }); $('qrcv').hidden = false; } catch (_) { $('qrcv').hidden = true; /* 너무 긴 주소: 앞의 그림을 남기지 않고 글로만 보인다 */ } $('qraddr').textContent = t; $('qrveil').hidden = false; }
 $('copy').onclick = copy; $('qr').onclick = showQr; $('qrcopy').onclick = copy;
 document.querySelectorAll('.veil').forEach((v) => { v.addEventListener('click', (e) => { if (e.target === v || e.target.closest('[data-close]')) v.hidden = true; }); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.veil').forEach((v) => { v.hidden = true; }); });
