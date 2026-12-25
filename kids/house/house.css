@@ -2,14 +2,14 @@
 .stage[data-screen=home] #home{display:none}
 /* 첫 화면 */
 .todayb{width:25cqw;display:flex;flex-direction:column;align-items:center;gap:1cqw;background:none!important;color:var(--ink);z-index:820}
-.todayb .ic{width:16cqw;height:16cqw;border-radius:50%;background:var(--coral);box-shadow:0 1cqw 0 #c9523f;display:grid;place-items:center;animation:pulse2b 1.6s ease-in-out infinite}
+.todayb .ic{width:16cqw;height:16cqw;border-radius:50%;background:var(--coral);box-shadow:0 1cqw 0 #c9523f;display:grid;place-items:center;animation:pulse2b 1.6s ease-in-out  2}
 @keyframes pulse2b{50%{box-shadow:0 1cqw 0 #c9523f,0 0 0 1.6cqw rgba(239,111,90,.25)}}
 .todayb .ic svg{width:58%;margin-left:7%}.todayb.done .ic{background:#fff;box-shadow:0 1cqw 0 #e8d3ad;animation:none}.todayb.done .ic .art{width:11cqw}.todayb.done .ic svg{width:100%;margin:0}
 .todayb em{font-style:normal;font-size:3.2cqw;background:#fff;border-radius:99px;padding:.5cqw 2.4cqw;box-shadow:0 .4cqw 0 rgba(120,90,40,.2)}
 .nook{width:10.4cqw;display:flex;flex-direction:column;align-items:center;gap:.5cqw;background:none!important;color:var(--ink);z-index:820}
 .nook .ic{width:8.4cqw;height:8.4cqw;border-radius:2.2cqw;background:#fff;box-shadow:0 .6cqw 0 rgba(120,90,40,.22);display:grid;place-items:center}.nook .ic>svg,.nook .ic .art{width:6.4cqw}
 .nook em{font-style:normal;font-size:max(13px,1.55cqw);background:rgba(255,255,255,.92);border-radius:99px;padding:.1cqw 1cqw;white-space:nowrap}
-.nook.hey .ic{animation:pulse2 1.2s ease-in-out infinite;box-shadow:0 0 0 .5cqw #ffd84d}
+.nook.hey .ic{animation:pulse2 1.2s ease-in-out 2;box-shadow:0 0 0 .5cqw #ffd84d}
 .corner.lockb{left:auto;right:8.6cqw;top:1.4cqw;transform:none;overflow:hidden}.lockb::before{content:"";position:absolute;inset:0;background:#ffe3a3;transform:translateY(100%)}.lockb.hold::before{transform:none;transition:transform 1.25s linear}.lockb svg{position:relative}
 /* 가방 · 스티커 · 카드 */
 .bagcard .where{position:absolute;left:50%;bottom:-3.6cqw;transform:translateX(-50%);font:400 max(14px,1.9cqw) "Jua",sans-serif;background:#fff;border-radius:99px;padding:.2cqw 1.4cqw;white-space:nowrap}.bagcard.later{opacity:.55}
@@ -24,7 +24,7 @@
 #guide b.en{color:var(--en)}
 /* 바구니 · 물건 · 책 */
 .bask{width:30cqw;pointer-events:none}.bask.big{width:34cqw}.bbun{width:9.4cqw;pointer-events:none}
-.slotring{width:11.4cqw;height:11.4cqw;border-radius:50%;border:.6cqw dashed #ffd84d!important;background:rgba(255,248,220,.6);z-index:830;animation:pulse2 1.2s ease-in-out infinite}.slotring .ghost{display:block;width:80%;margin:auto;opacity:.45}
+.slotring{width:11.4cqw;height:11.4cqw;border-radius:50%;border:.6cqw dashed #ffd84d!important;background:rgba(255,248,220,.6);z-index:830;animation:pulse2 1.2s ease-in-out  2}.slotring .ghost{display:block;width:80%;margin:auto;opacity:.45}
 .hintw{width:9cqw;pointer-events:none}.hintg{display:block;background:#fff;border-radius:2cqw;padding:.8cqw;box-shadow:0 .4cqw 0 rgba(120,90,40,.2)}
 .book{width:19cqw;background:none!important;z-index:840}.cov{display:flex;flex-direction:column;border-radius:.8cqw 1.8cqw 1.8cqw .8cqw;overflow:hidden;background:var(--c);border-left:1.4cqw solid rgba(120,70,30,.4);box-shadow:0 .8cqw 0 rgba(120,90,40,.28)}
 .covp{position:relative;display:block;height:15cqw;margin:1cqw 1cqw 0;border-radius:1cqw;overflow:hidden}.covp .art,.covp .art svg,.covp img.art{position:absolute;inset:0;width:100%;height:100%}.covp>img:not(.art){position:absolute;left:50%;bottom:4%;height:70%;transform:translateX(-50%)}
@@ -37,8 +37,8 @@
 .tab{height:5cqw;border-radius:1.4cqw 1.4cqw 0 0;background:#f3e4c8;color:var(--soft);z-index:812;line-height:1.05;overflow:hidden}.tab.on{background:var(--coral);color:#fff}
 /* 이야기 */
 .sp{background:none!important;color:inherit}.sp>svg,.sp>.art{display:block;width:100%;overflow:visible;transform:rotate(var(--r,0deg))}.sp.full{pointer-events:none}.sp.hid{opacity:0;pointer-events:none}.sp.hit>svg{fill:transparent}
-.sp.glow{box-shadow:none!important;filter:drop-shadow(0 0 .5cqw #ffc400) drop-shadow(0 0 1.1cqw #ffd84d)}.sp.hit.glow,.sp.doghit2.glow{filter:none;border-radius:2.4cqw;box-shadow:0 0 0 .55cqw #ffd84d,0 0 2.2cqw .5cqw rgba(255,216,77,.75)!important;animation:tapm 1.2s ease-in-out infinite}
-.sp.tapme:not(.hit):not(.doghit2)>*{animation:tapm 1.2s ease-in-out infinite}@keyframes tapm{50%{transform:scale(1.045) rotate(var(--r,0deg))}}
+.sp.glow{box-shadow:none!important;filter:drop-shadow(0 0 .5cqw #ffc400) drop-shadow(0 0 1.1cqw #ffd84d)}.sp.hit.glow,.sp.doghit2.glow{filter:none;border-radius:2.4cqw;box-shadow:0 0 0 .55cqw #ffd84d,0 0 2.2cqw .5cqw rgba(255,216,77,.75)!important}
+.sp.tapme:not(.hit):not(.doghit2)>*{animation:tapm .8s ease-in-out 1}@keyframes tapm{50%{transform:scale(1.045) rotate(var(--r,0deg))}}
 .doghit2{width:22cqw;height:24cqw;border-radius:50%!important}.doghit2.sm{width:14cqw;height:14cqw}
 .sp.hdoor{transform-origin:2% 50%;transition:transform .7s ease-in-out}.sp.hdoor.ajar{transform:translate(-50%,-50%) skewY(7deg) scaleX(.2)}
 .sp.jumpy>*{animation:pBounce .7s}.puff.d0,.puff.d1,.puff.d2{all:unset}
@@ -52,7 +52,7 @@
 .sp.floaty>*{animation:floaty .9s ease-in-out infinite alternate!important}@keyframes floaty{from{transform:translateY(-14%) rotate(-14deg)}to{transform:translateY(14%) rotate(12deg)}}
 .sp.wag>*{transform-origin:6% 80%;animation:pRing .5s ease-in-out infinite alternate}.sp.mudp{opacity:.62}.sp.flatc>*{transform:scaleY(.42)}
 .shed{width:1.3cqw;height:1.3cqw;border-radius:50%;pointer-events:none;z-index:880;animation:shed .85s ease-out forwards}@keyframes shed{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy)));opacity:0}}
-.who{font-size:.72em;color:#fff;border-radius:99px;padding:.2cqw 1.2cqw;background:#c77b3a}.who.w-hana{background:#e0668f}.who.w-duri{background:#4c8fce}
+.who{margin-right:.7cqw;font-size:.72em;color:#fff;border-radius:99px;padding:.2cqw 1.2cqw;background:#c77b3a}.who.w-hana{background:#e0668f}.who.w-duri{background:#4c8fce}
 /* 부모 글 */
 .pline{width:66cqw;border-radius:2.4cqw;background:#fffdf8;box-shadow:0 .8cqw 0 rgba(120,90,40,.24);padding:2.4cqw 3cqw;z-index:900;color:var(--ink);font-family:"Jua",system-ui,sans-serif}.pline h3{margin:0 0 1.4cqw;font-weight:400;font-size:2.5cqw;color:var(--coral)}
 .pline p{margin:0 0 1.3cqw;font-size:max(15px,1.85cqw);line-height:1.45;display:grid;grid-template-columns:12cqw 1fr;gap:1.4cqw}.pline p b{font-weight:400;color:var(--soft)}
@@ -70,3 +70,5 @@
 /* 이야기를 들려줄 때는 그곳이 또렷하게 보인다. 이야기 소품과 겹치는 것은 숨긴다 */
 .telling .asleep .pbg{opacity:1}.telling #place.asleep::after{display:none}.telling .asleep .ptoy{opacity:1}
 .telling [data-toy="bakery.bell"],.telling [data-toy="walk.post"],.telling [data-toy="yard.laundry"],.telling [data-toy="room.blanket"],.telling [data-toy="living.cushion"],.telling [data-toy="bath.duck"],.telling [data-toy="bath.bubble"]{display:none}
+/* 4-3: 앞에 큰 욕조가 나오면 배경의 욕조는 비운다(욕조가 둘로 보이지 않게) */
+.stage:has(.fronttub) .bgtub{display:none}

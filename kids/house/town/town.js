@@ -23,6 +23,6 @@ export async function town(t, { open = ORDER, isNew = [], onVisit, weather, at }
   F.clearUI(); J.dog.x = -300; Place.show(pick, weather ? { weather } : {}); Place.free = true; Place.wakeToys();
   F.corner(MAP, '동네 지도', () => { Place.free = false; F.run((t2) => town(t2, { open, isNew: isNew.filter((x) => x !== pick), onVisit, weather })); });
   F.guide(PLACES[pick].name); F.say(PLACES[pick].name);
-  await J.place(640, 610, t); await J.wait(1.2, t); F.guide(UI.townTouch); F.say(UI.townTouch); await J.wait(3, t); F.guide('');
+  await J.place(640, 610, t); await J.wait(1.2, t); await F.V.idle(); F.guide(UI.townTouch); F.say(UI.townTouch); await J.wait(3, t); await F.V.idle(); F.guide('');
   for (;;) { await J.wait(9, t); await [() => J.show('wave', .16, 0, t), () => J.show('wink', .12, .08, t), () => J.show('laugh', .12, 0, t)][Math.floor(Math.random() * 3)](); await J.wait(1.3, t); J.setSprite('sit0', .18); }
 }
