@@ -10,8 +10,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=14';
-import { itemId, ITEMS } from './items.js?v=1';
+import { createFlow } from './flow.js?v=15';
+import { itemId, ITEMS } from './items.js?v=2';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -400,31 +400,57 @@ export async function createScene(canvas, opt = {}) {
     G.fillStyle = '#fff'; G.strokeStyle = '#2b2b2b'; G.lineWidth = 7; G.beginPath(); G.roundRect(6, 6, 148, 100, 50); G.fill(); G.stroke();
     G.fillStyle = '#1d1d1d'; G.font = '800 68px "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif'; G.textAlign = 'center'; G.textBaseline = 'middle'; G.fillText('나', 80, 60);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false })); sp.scale.set(0.08, 0.056, 1); sp.renderOrder = 6; sp.visible = false; sp.raycast = () => {}; scene.add(sp); return sp; })();
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false })); sp.scale.set(0.08, 0.056, 1); sp.renderOrder = 6; sp.visible = false; sp.raycast = () => {}; scene.add(sp);
+    // 글자를 몰라도 알아보게: 아이의 얼굴 그림을 넣은 둥근 표로 바꾼다(얼굴은 장면에서 찍어 main 이 건넨다). 아래 꼬리가 아이를 가리킨다
+    sp.userData.face = (url) => { const im = new Image(); im.onload = () => { cv.width = 200; cv.height = 236; const g = cv.getContext('2d'); g.fillStyle = '#f08a1c'; g.strokeStyle = '#3a2606'; g.lineWidth = 8; g.beginPath(); g.moveTo(72, 180); g.lineTo(100, 230); g.lineTo(128, 180); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.arc(100, 100, 92, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.save(); g.beginPath(); g.arc(100, 100, 78, 0, Math.PI * 2); g.clip(); g.drawImage(im, 22, 22, 156, 156); g.restore(); t.dispose(); const t2 = new THREE.CanvasTexture(cv); t2.colorSpace = THREE.SRGBColorSpace; sp.material.map = t2; sp.material.needsUpdate = true; sp.scale.set(0.085, 0.1, 1); sp.center.set(0.5, 0); }; im.src = url; };
+    return sp; })();
   // 살 것 하나: 진열된 것들 가운데 그 한 개만 따로 꺼내 조금 앞으로 · 조금 크게 · 조금 밝게 놓는다(「이것을 집는다」가 글 없이 보이게). 집으면 이것이 그대로 손으로 간다
-  const mark = { g: null, keep: null, i: 0, of: {} };
-  function markUnit(spec, proto) {
-    if (mark.keep) { for (const [im, m] of mark.keep) { im.setMatrixAt(mark.i, m); im.instanceMatrix.needsUpdate = true; } mark.keep = null; }
-    if (mark.g) mark.g.visible = false; mark.g = null;
-    if (tagHi) tagHi.userData.set(spec.cold ? '' : proto, spec.idx);
+  // 꺼내 둔 낱개는 marks 에 모은다. 살 것 하나면 하나, 갈래째 고를 때(설계 5.2)는 그 갈래의 것들이 함께 나와 있다
+  const marks = [], markOf = {};
+  function unmark(keep = null) { for (const m of marks.splice(0)) { if (m === keep) { marks.push(m); continue; } if (m.keep) for (const [im, mat] of m.keep) { im.setMatrixAt(m.i, mat); im.instanceMatrix.needsUpdate = true; } m.g.visible = false; } }
+  function markUnit(spec, proto, o = {}) {
+    if (!o.add) unmark();
+    if (tagHi) tagHi.userData.set(o.add || spec.cold ? '' : proto, spec.idx);
     if (!proto || !data.size[proto]) return null;
-    const ims = instMap[(spec.cold ? 'c:' : '') + proto] || []; mark.i = spec.idx;
-    mark.keep = ims.map((im) => { const m = new THREE.Matrix4(); im.getMatrixAt(spec.idx, m); return [im, m]; }); hideInst(proto, spec.cold, spec.idx);
-    const g = mark.of[proto] ||= (() => { const g = protoGroup(proto); g.traverse((o) => { if (!o.isMesh) return; const m = o.material.clone(); m.emissive = m.map ? new THREE.Color(0xffffff) : m.color.clone(); m.emissiveMap = m.map || null; o.material = m; }); scene.add(g); return g; })();
+    const ims = instMap[(spec.cold ? 'c:' : '') + proto] || [];
+    const keep = ims.map((im) => { const m = new THREE.Matrix4(); im.getMatrixAt(spec.idx, m); return [im, m]; }); hideInst(proto, spec.cold, spec.idx);
+    const g = markOf[proto] ||= (() => { const g = protoGroup(proto); g.traverse((o) => { if (!o.isMesh) return; const m = o.material.clone(); m.emissive = m.map ? new THREE.Color(0xffffff) : m.color.clone(); m.emissiveMap = m.map || null; o.material = m; }); scene.add(g); return g; })();
     g.traverse((o) => { if (o.isMesh) o.material.emissiveIntensity = spec.cold ? 0.34 : 0.16; });
     const [w, , h] = data.size[proto], [x, y, z] = spec.pos, n = spec.n;
-    // 얼마나 키울지: 옆의 것 · 위 선반에 닿지 않는 만큼(위로 쏘아 선반까지의 틈을 잰다)
-    let k = Math.min(1.15, 1 + 0.024 / w); { sray.set(B(x + n[0] * 0.02, y + n[1] * 0.02, z + h * 0.9), new THREE.Vector3(0, 1, 0)); sray.far = 0.4; const hit = sray.intersectObjects(solid, false)[0]; sray.far = Infinity; if (hit) k = Math.min(k, Math.max(1, (h * 0.9 + hit.distance - 0.006) / h)); }
-    g.scale.setScalar(k); g.position.copy(B(x + n[0] * 0.02, y + n[1] * 0.02, z)); g.rotation.set(0, Math.atan2(n[0], -n[1]), 0); g.visible = true; g.updateMatrixWorld(true); mark.g = g; return g;
+    // 얼마나 키울지: 옆의 것 · 위 선반에 닿지 않는 만큼(위로 쏘아 선반까지의 틈을 잰다). 갈래째 고를 때는 o.k 까지(여럿이 한 화면에 들어도 하나하나가 읽히게)
+    let k = o.k || Math.min(1.15, 1 + 0.024 / w); { sray.set(B(x + n[0] * 0.02, y + n[1] * 0.02, z + h * 0.9), new THREE.Vector3(0, 1, 0)); sray.far = 0.4; const hit = sray.intersectObjects(solid, false)[0]; sray.far = Infinity; if (hit) k = Math.min(k, Math.max(1, (h * 0.9 + hit.distance - 0.006) / h)); }
+    const out = o.k ? 0.02 + (k - 1) * data.size[proto][1] * 0.5 : 0.02;
+    g.scale.setScalar(k); g.position.copy(B(x + n[0] * out, y + n[1] * out, z)); g.rotation.set(0, Math.atan2(n[0], -n[1]), 0); g.visible = true; g.updateMatrixWorld(true); g.userData.k = k; g.userData.k0 = k;
+    marks.push({ g, keep, i: spec.idx, proto }); return g;
   }
   // 살 것이 놓인 칸의 누르는 덩어리 · 서는 자리 · 바닥 고리를 그 물건의 자리로 옮긴다(상자는 1m 짜리를 늘려 쓴다)
-  function itemSpot(spec, proto) {
-    const held = markUnit(spec, proto);
+  function spotAt(spec) {
     const sp = SPOTS[0], [m, f, d] = sp.parts, [bx, by, bz, sx, sy, sz] = spec.box; sp.x = spec.stand[0]; sp.y = spec.stand[1]; sp.face = spec.face; sp.box = spec.box;
-    m.position.copy(B(bx, by, bz)); m.scale.set(sx, sz, sy); f.position.copy(B(sp.x, sp.y, 0.03)); d.position.copy(B(sp.x, sp.y, 0.012)); m.updateMatrixWorld(true); f.updateMatrixWorld(true); return held;
+    m.position.copy(B(bx, by, bz)); m.scale.set(sx, sz, sy); f.position.copy(B(sp.x, sp.y, 0.03)); d.position.copy(B(sp.x, sp.y, 0.012)); m.updateMatrixWorld(true); f.updateMatrixWorld(true);
   }
-  const goSpot = () => (flow.state.step === 5 ? SPOTS[2] : SPOTS[0]);      // 지금 가는 곳: 줄 서기에서는 줄 끝, 그 밖에는 살 것 앞
-  const itemTaken = () => { mark.keep = null; };      // 집었다: 그 자리는 비어 있는 채로 둔다
+  // o.keep: 이미 나와 있는 그 낱개를 그대로 쓴다(갈래에서 고른 것: 다른 것들만 제자리로 돌아간다)
+  function itemSpot(spec, proto, o = {}) {
+    let held = null; const was = o.keep && marks.find((m) => m.proto === proto);
+    if (was) { unmark(was); held = was.g; if (tagHi) tagHi.userData.set(spec.cold ? '' : proto, spec.idx); } else held = markUnit(spec, proto);
+    spotAt(spec); return held;
+  }
+  // 갈래째 고르기: 그 갈래의 것들을 함께 꺼내 놓는다. 서는 자리 · 누르는 덩어리 · 바닥 고리는 갈래의 자리로
+  // 갈래째 고를 때: 고를 수 있는 것만 제 빛깔로, 나머지 진열은 한 걸음 물러난 빛으로(무엇을 고르는 화면인지 글 없이 보이게). f(name) → 0~1(1 이면 제 빛깔). null 이면 모두 되돌린다
+  const tintC = new THREE.Color();
+  function tint(f) { for (const [key, ims] of Object.entries(instMap)) { const v = f ? f(key.replace(/^c:/, '')) : 1; for (const im of ims) { if (!f && !im.instanceColor) continue; if (im.userData.tint === v) continue; im.userData.tint = v; tintC.setScalar(v); for (let i = 0; i < im.count; i++) im.setColorAt(i, tintC); im.instanceColor.needsUpdate = true; } } }
+  // 화면의 한 점에 놓인 진열 물건의 이름(맨 앞에 보이는 것). 꺼내 둔 낱개도 본다
+  function hitItem(nx, ny) {
+    ray.setFromCamera(new THREE.Vector2(nx, ny), camera); let best = null;
+    for (const [key, ims] of Object.entries(instMap)) for (const h of ray.intersectObjects(ims, false)) { if (!best || h.distance < best.d) best = { d: h.distance, name: key.replace(/^c:/, '') }; break; }
+    for (const m of marks) { const h = ray.intersectObject(m.g, true)[0]; if (h && (!best || h.distance < best.d + 0.05)) best = { d: h.distance, name: m.proto }; }
+    const wall = ray.intersectObjects(solid, false).find((h) => !/^glass/.test(h.object.material.name || '')); if (best && wall && wall.distance < best.d - 0.02) return '';
+    return best ? best.name : '';
+  }
+  function groupSpot(G) { unmark(); const out = G.ids.map((id) => markUnit(G.spots[id], id, { add: true, k: G.k || 1.15 })); spotAt(G); return out; }
+  const BYE_SPOT = { x: 0.6, y: 1.15 }, bye = () => flow.state.step === 8 && flow.state.sub === 'bye';      // 인사하고 나갈 때: 문 앞 깔개 위에 같은 고리
+  const goSpot = () => (bye() ? BYE_SPOT : flow.state.step === 5 ? SPOTS[2] : SPOTS[0]);      // 지금 가는 곳: 줄 서기에서는 줄 끝, 그 밖에는 살 것 앞
+  const itemTaken = () => { for (const m of marks) m.keep = null; };      // 집었다: 그 자리는 비어 있는 채로 둔다
   // 가는 곳 표시
   const goal = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); goal.rotation.x = -Math.PI / 2; goal.renderOrder = 4; scene.add(goal);
   const kid = { x: SP.kid_in[0], y: SP.kid_in[1], yaw: Math.PI, want: Math.PI, cam: Math.PI, path: null, seg: 0, face: null, goalOn: 0, spots: 0 };
@@ -446,10 +472,10 @@ export async function createScene(canvas, opt = {}) {
     kid.yaw = turn(kid.yaw, kid.want, dt * 4.5); kid.cam = turn(kid.cam, kid.want, dt * 1.5 * S.pace);
     if (actors.kid) { actors.kid.holder.position.copy(B(kid.x, kid.y, 0)); actors.kid.holder.rotation.y = kid.yaw; }
     goal.material.opacity += (kid.goalOn * 0.5 - goal.material.opacity) * Math.min(1, dt * 4);
-    kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' || flow.state.step === 3 || flow.state.step === 4 || flow.state.step === 5 ? 0 : kid.spots * 0.42;      // 찾고 집는 동안에는 줄 · 계산대의 고리를 끈다(가는 곳 고리와 헷갈린다)
+    kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' || flow.state.step === 3 || flow.state.step === 4 || flow.state.step === 5 || bye() ? 0 : kid.spots * 0.42;      // 찾고 집는 동안에는 줄 · 계산대의 고리를 끈다(가는 곳 고리와 헷갈린다)
     // 가는 곳 고리(진한 주황)는 하나다: 찾을 때는 살 것 앞, 줄을 설 때는 줄 끝으로 옮겨 간다(줄 끝이 진열대 뒤여도 누를 곳이 보이게)
-    { const d = SPOTS[0].parts[2], gs = goSpot(), far = camera.position.distanceTo(d.position), k = Math.max(0, Math.min(1, (far - 3.5) / 3)), on = flow.state.step === 3 || flow.state.step === 5 ? 1 : 0; d.position.copy(B(gs.x, gs.y, 0.012)); d.scale.setScalar(1 + 0.7 * k * on); glowItem.opacity = MOVE === 'free' ? 0 : kid.spots * (0.5 + 0.45 * k * on); glowEdge.opacity = glowItem.opacity; const through = k * on > 0.3; if (glowItem.depthTest === through) { glowItem.depthTest = glowEdge.depthTest = !through; glowItem.needsUpdate = glowEdge.needsUpdate = true; }
-      me.material.opacity = MOVE === 'free' ? 0 : kid.spots * k * on; me.visible = me.material.opacity > 0.02; me.position.copy(B(kid.x, kid.y, 1.72)); }      // 찾기 화면에서는 진열대 너머로도 보인다(가는 곳이 가려지지 않게)
+    { const d = SPOTS[0].parts[2], gs = goSpot(), far = camera.position.distanceTo(d.position), k = Math.max(0, Math.min(1, (far - 3.5) / 3)), on = flow.state.step === 3 || flow.state.step === 5 || bye() ? 1 : 0; d.position.copy(B(gs.x, gs.y, bye() ? 0.03 : 0.012)); d.scale.setScalar(1 + 0.7 * k * on); glowItem.opacity = MOVE === 'free' ? 0 : kid.spots * (0.5 + 0.45 * k * on); glowEdge.opacity = glowItem.opacity; const through = k * on > 0.3; if (glowItem.depthTest === through) { glowItem.depthTest = glowEdge.depthTest = !through; glowItem.needsUpdate = glowEdge.needsUpdate = true; }
+      me.material.opacity = MOVE === 'free' ? 0 : kid.spots * k * on; me.visible = me.material.opacity > 0.02; me.position.copy(B(kid.x, kid.y, 1.42)); }      // 찾기 화면에서는 진열대 너머로도 보인다(가는 곳이 가려지지 않게)
     // 카메라: 어깨 뒤. 진열대나 벽에 막히면 그 앞까지만 물러난다
     let bx, by, BL; const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), sd = (kid.sideNow = (kid.sideNow ?? 0.36) + ((kid.side ?? 0.36) - (kid.sideNow ?? 0.36)) * Math.min(1, dt * 1.5 * S.pace)); bx = -hx * 2.0 + hy * sd; by = -hy * 2.0 - hx * sd; BL = Math.hypot(bx, by);
     let far = 0.3; for (let t = 0.3; t <= BL + 0.25; t += 0.05) { if (!nav.clear(kid.x + bx / BL * t, kid.y + by / BL * t)) break; far = t; }
@@ -499,7 +525,7 @@ export async function createScene(canvas, opt = {}) {
     return { mid, off: Math.abs((x0 + x1) / 2) / 2, offY: Math.abs((y0 + y1) / 2) / 2, h: (y1 - y0) / 2, w: (x1 - x0) / 2, blocked, kid: [+(kp.x / 2 + 0.5).toFixed(2), +(0.5 - kp.y / 2).toFixed(2)] };
   }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
-  const flow = createFlow({ sees, guests: opt.guests === 0 ? 0 : opt.guests === 2 ? 2 : 1, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, itemTaken, fridge, snapshot, camA, camC, lookA });
+  const flow = createFlow({ sees, group: opt.group || null, hold: !!opt.hold, groupSpot, tint, hitItem, onChoose: opt.onChoose || null, guests: opt.guests === 0 ? 0 : opt.guests === 2 ? 2 : 1, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, itemTaken, fridge, snapshot, camA, camC, lookA });
   function tick(dt) {
     st.t += dt;
     for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));
@@ -579,7 +605,7 @@ export async function createScene(canvas, opt = {}) {
     hint, flow, sight, B, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam, item: item0, itemSpots,
     // 도구(tools/make_items.mjs · check_route.mjs)가 쓰는 것: 아이를 한 자리에 세우고, 냉장고 문을 열고, 카메라를 한 화면에 바로 놓는다(가리는 것을 옅게 하는 것까지)
     probe: { data, sees, fridge, hideInst, door: { x0: FX0, w: FW, y: FY },
-      ring(spec, proto, far = true) { itemSpot(spec, proto); const d = SPOTS[0].parts[2]; d.scale.setScalar(far ? 1.7 : 1); glowItem.opacity = glowEdge.opacity = far ? 0.95 : 0.5; glowItem.depthTest = glowEdge.depthTest = !far; glowItem.needsUpdate = glowEdge.needsUpdate = true; me.visible = far; me.material.opacity = far ? 1 : 0; me.position.copy(B(kid.x, kid.y, 1.72)); },      // 찍어 볼 때: 찾기 화면의 가는 곳 고리
+      groupSpot, meFace: (url) => me.userData.face(url), ring(spec, proto, far = true) { itemSpot(spec, proto); const d = SPOTS[0].parts[2]; d.scale.setScalar(far ? 1.7 : 1); glowItem.opacity = glowEdge.opacity = far ? 0.95 : 0.5; glowItem.depthTest = glowEdge.depthTest = !far; glowItem.needsUpdate = glowEdge.needsUpdate = true; me.visible = far; me.material.opacity = far ? 1 : 0; me.position.copy(B(kid.x, kid.y, 1.72)); },      // 찍어 볼 때: 찾기 화면의 가는 곳 고리
       kidAt(x, y, yaw = 0) { st.phase = 'inside'; kid.x = x; kid.y = y; kid.yaw = kid.want = kid.cam = yaw; kid.path = null; if (actors.kid) { actors.kid.holder.position.copy(B(x, y, 0)); actors.kid.holder.rotation.y = yaw; actors.kid.holder.updateMatrixWorld(true); } },
       look(v) { sightWant = v && v.open ? v : null; sightTick(60); cam.pos.copy(B(...v.pos)); cam.look.copy(B(...v.look)); cam.zoom = cam.zoomTo = v.zoom || 1; setFov(); camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld(true); } },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },

@@ -11,7 +11,10 @@
   #veil { position: fixed; inset: 0; background: #dfe7ea; transition: opacity 1.2s ease; pointer-events: none; }
   #veil.off { opacity: 0; }
   /* 끝: 다음에 할 일 둘(한 번 더 · 돌아가기)을 그림으로 */
-  #end { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 16px; opacity: 0; transition: opacity 1.2s ease; }
+  #end { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; gap: 12px 16px; opacity: 0; transition: opacity 1.2s ease; }
+  #end .fin { grid-column: 1 / -1; margin: 0; padding: 8px 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 6px 20px rgba(31, 42, 48, 0.2); font: 800 clamp(20px, 3.6vh, 30px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; white-space: nowrap; }
+  #end .toset { grid-column: 1 / -1; padding: 10px 22px; border-radius: 999px; font: 700 clamp(15px, 2.2vh, 18px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; text-decoration: none; cursor: pointer; }
+  #end .toset[hidden] { display: none; }
   #end.on { opacity: 1; }
   #end button { width: min(24vw, 220px); padding: 8px 8px 10px; cursor: pointer; font: 600 clamp(14px, 2.2vh, 18px) system-ui, sans-serif; color: #1f2a30; display: flex; flex-direction: column; gap: 6px; align-items: center; }
   #end img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
@@ -46,6 +49,9 @@
   #intro .eye { font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; font-weight: 700; margin-bottom: 6px; }
   #intro .do { margin: 0; padding: 0 0 0 1.3em; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.7; word-break: keep-all; }
   #intro .go { display: flex; gap: 12px; margin-top: clamp(16px, 3vh, 26px); flex-wrap: wrap; }
+  #intro .out { float: right; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; color: #1f2a30; font-size: clamp(14px, 2vh, 16px); font-weight: 700; text-decoration: none; }
+  #intro .go button[data-m="explain"] { flex: 2 1 280px; min-height: 64px; font-size: clamp(18px, 2.7vh, 22px); }
+  #intro .go button[data-m="child"] { flex: 1 1 200px; font-weight: 600; }
   #intro .go button { flex: 1 1 200px; min-height: 56px; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; color: #1f2a30; font: 700 clamp(16px, 2.3vh, 19px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
   #intro .go button[data-m="explain"] { background: #1f2a30; color: #fff; border-color: #1f2a30; }
   #intro .go button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
@@ -54,10 +60,11 @@
   #intro .cols .g-sw.small { margin-top: clamp(10px, 2vh, 16px); }
   #intro .pickrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: clamp(10px, 2vh, 16px); }
   #intro .pickrow h2 { margin: 0; }
-  #intro .toset { min-height: 44px; padding: 8px 18px; border-radius: 14px; border: 1px solid #2f7f86; background: #2f7f86; color: #fff; font: 700 clamp(15px, 2.1vh, 17px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  #intro .toset { min-height: 44px; padding: 8px 18px; border-radius: 14px; border: 1px solid #2f7f86; background: #fff; color: #23666c; font: 700 clamp(15px, 2.1vh, 17px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
   #intro .sets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-  #intro .set { padding: 6px 6px 8px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.18); background: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 5px; align-items: center; font: 700 clamp(14px, 2vh, 16.5px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
-  #intro .set img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 11px; display: block; background: #dfe7ea; }
+  #intro .pickrow { border-top: 1px solid rgba(31, 42, 48, 0.14); padding-top: clamp(10px, 1.8vh, 14px); }
+  #intro .set { padding: 5px 10px 5px 5px; border-radius: 14px; border: 1px solid rgba(31, 42, 48, 0.18); background: #fff; cursor: pointer; display: flex; flex-direction: row; gap: 8px; align-items: center; font: 600 clamp(13.5px, 1.9vh, 16px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
+  #intro .set img { width: clamp(44px, 7.5vh, 64px); flex: 0 0 auto; aspect-ratio: 1; object-fit: cover; border-radius: 11px; display: block; background: #dfe7ea; }
   #intro .set:hover, #intro .set:focus-visible, #intro .toset:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
   @media (max-width: 700px) { #intro .cols { grid-template-columns: 1fr; } #intro .sets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   #intro small { display: block; margin-top: clamp(12px, 2vh, 18px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; }
@@ -74,7 +81,6 @@
   #fam.on { opacity: 1; }
   @media (orientation: portrait) { #fam:not(.end) { max-width: calc(100vw - 32px); bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 12px); } #fam.end { max-width: calc(100vw - 32px); } }
   #fam.end { bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + min(max(8vh, 44px), 76px) + 10px); }
-  .child #end button { font-size: 0; gap: 0; padding-bottom: 8px; }
   /* 쉬기: 장면이 멈추고 흐려지며, 가운데에 쉬는 자리 카드가 크게 뜬다. 카드나 밝아진 쉬기 단추를 누르면 돌아온다 */
   canvas#view { transition: filter 1.3s ease; }
   .resting canvas#view { filter: blur(22px) brightness(1.06) saturate(0.8); }
@@ -96,10 +102,11 @@
 <button id="restcard" type="button" aria-label="쉬는 자리. 누르면 가게로 돌아갑니다" tabindex="-1"><img src="../../cards/img/rest.jpg" alt=""></button>
 <button id="hand" class="glass" type="button" aria-label="손으로 하기" aria-pressed="false">✋</button>
 <div id="handbox" class="glass" hidden><canvas width="320" height="240" aria-label="손 윤곽"></canvas><p class="note" hidden></p></div>
-<div id="end" hidden><button class="glass" type="button" data-a="again">한 번 더</button><button class="glass" type="button" data-a="back">돌아가기</button></div>
+<div id="end" hidden><p class="fin" role="status"></p><button class="glass" type="button" data-a="again">한 번 더</button><button class="glass" type="button" data-a="back">돌아가기</button><a class="glass toset" href="./set/" data-a="set" hidden>‹ 살 것 정하기로</a></div>
 <div id="fam" hidden aria-live="polite"></div>
 <div id="cap" class="glass" hidden aria-live="polite"><p><b>지금 하는 일</b><span data-k="do"></span></p><p><b>이렇게 만든 이유</b><span data-k="why"></span></p></div>
 <div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
+  <a class="out" href="../" data-a="out">‹ 돌아가기</a>
   <p class="eye">장면 · 지역사회</p>
   <h1 id="intro-t">편의점에서 물건 사기</h1>
   <h2>무엇인가</h2>
@@ -108,13 +115,13 @@
   <h2>아이가 하는 일</h2>
   <ol class="do"><li>쪽지를 보고 가게에 들어가 우유를 찾아 집습니다.</li><li>줄을 서서 차례를 기다립니다.</li><li>계산하고 인사하고 나옵니다.</li></ol>
   </div><div class="sw"></div></div>
-  <div class="pickrow"><h2>바로 시작</h2><button type="button" class="toset" data-a="set">살 것 정하기</button></div>
-  <div class="sets" role="group" aria-label="묶음. 누르면 그 묶음으로 바로 시작합니다"></div>
-  <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
+  <div class="go"><button type="button" data-m="explain">시작 · 설명과 함께 보기</button><button type="button" data-m="child">설명 없이 아이처럼 해 보기</button></div>
+  <div class="pickrow"><h2>다른 것을 사 보려면 (누르면 그것으로 바로 시작합니다)</h2><button type="button" class="toset" data-a="set">살 것 직접 정하기</button></div>
+  <div class="sets" role="group" aria-label="차려 둔 것. 누르면 그것으로 바로 시작합니다"></div>
   <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.</small>
 </div></div>
 <div id="cursor"></div>
 <div id="veil"></div>
-<script type="module" src="main.js?v=21"></script>
+<script type="module" src="main.js?v=22"></script>
 </body>
 </html>

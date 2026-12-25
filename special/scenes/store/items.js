@@ -41,6 +41,18 @@ export const ITEMS = [
   T('tissue', '부드러운 휴지', 'etc', 1000, 1.0, [0.22, 0.11, 0.125]),
 ];
 const BY = Object.fromEntries(ITEMS.map((x) => [x.id, x]));
+// 갈래 묶음(골라 사기 설계 5.2): 「우유 가운데 하나」처럼 갈래째 넣으면 가게 안에서 아이가 고른다. 주소에는 g:milk 처럼 적는다.
+// 가게에서 나란히 보이는 것만 고를 수 있다: 어느 것이 한 화면에 드는지는 tools/make_items.mjs groups=1 이 찾아 assets/groups.json 에 적는다(큰 우유는 넣지 않는다)
+export const PICKS = [
+  { k: 'milk', w: '우유', ids: ['milk_white', 'milk_choco', 'milk_straw', 'milk_banana'] },
+  { k: 'drink', w: '마실 것', ids: ['pet_water', 'pet_tea', 'pet_juice', 'pet_sport'] },
+  { k: 'soda', w: '탄산 음료', ids: ['can_cider', 'can_orange'] },
+  { k: 'bag', w: '봉지 과자', ids: ['bag_shrimp', 'bag_potato', 'bag_corn', 'bag_honey', 'bag_onion'] },
+  { k: 'box', w: '상자 과자', ids: ['box_cookie', 'box_cracker', 'box_pie'] },
+  { k: 'cup', w: '라면', ids: ['cup_red', 'cup_mild', 'cup_udon'] },
+  { k: 'tri', w: '삼각김밥', ids: ['tri_tuna', 'tri_kimchi', 'tri_bulgogi'] },
+];
+export const pickOf = (key) => PICKS.find((x) => 'g:' + x.k === key) || null;
 // 옛 열쇠(주소 ?item=milk|water|snack · 예전 기록)는 새 이름으로 넘긴다
 export const LEGACY = { milk: 'milk_white', water: 'pet_water', snack: 'box_cookie' };
 export const itemId = (key) => { const k = LEGACY[key] || key; return BY[k] ? k : ''; };

@@ -1,13 +1,14 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=14';
+import { createScene } from './scene.js?v=15';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=4';
-import { createGuide } from '../../js/guide.js?v=4';
-import { guideOf } from './guide_data.js?v=4';
-import { itemId } from './items.js?v=1';
-import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleSetup, sameList, SHOP } from './setup.js?v=1';
+import { createGuide } from '../../js/guide.js?v=5';
+import { guideOf, ASK_PICK } from './guide_data.js?v=5';
+import { createChooser } from '../../js/choose.js?v=1';
+import { itemId, itemOf } from './items.js?v=2';
+import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleSetup, isGroup, candsOf, SHOP } from './setup.js?v=2';
 import { eul, iga, wa } from '../../js/josa.js?v=1';
 
 const q = new URLSearchParams(location.search);
@@ -17,6 +18,7 @@ const canvas = document.getElementById('view');
 // 연출 설정: 아이 고르기(들어오기)는 뒤 관문에서 만든다. 그때까지는 가장 낮은 자극으로 열리고, 확인할 때만 ?sense=high 로 가장 높은 값을 본다.
 if (q.get('sense') === 'high') sense.set(sense.HIGH); else if (q.get('sense') === 'mid') sense.set({ sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 0 }); else sense.set(sense.LOW);
 
+const easy = q.get('ease') === 'one'; document.body.classList.toggle('easy', easy);
 const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2)];
 // ── 얹는 층: 할 일 카드 · 지금 할 일 줄 · 말소리 · 물어보기 · 「보이는 것」 판(special/js/guide.js). 넷을 모두 끄면 지금까지와 같다
 // 수준 층 3(?level=3)은 기억해서 하기: 할 일 카드 없이, 진짜 가게 같은 눈높이 화면으로 연다
@@ -27,15 +29,27 @@ const view = q.get('view') === 'eye' || (level3 && q.get('view') !== 'clear') ? 
 const SPOTS = await fetch('./assets/items.json?v=3').then((r) => r.json()).catch(() => ({}));
 const can = (k) => (itemId(k) && SPOTS[itemId(k)] ? itemId(k) : '');
 // 맞춘 값(살 것 · 가게 이름 · 손님)은 주소가 첫째다(setup.js). 주소에 없으면 창이 기억한 것, 그것도 없으면 처음 값. 읽은 값은 창이 기억한다(한 번 더 · 다른 길로 다시 들어올 때 같은 값)
-const SET = readSetup(q, demo.get().guide || {}, (id) => !!can(id)), LIST = SET.list, item = LIST[0];      // 이 관문까지는 하나를 산다
-if (!shot) demo.setGuide({ item, shop: SET.shop, guests: SET.guests });
+// 갈래 묶음(assets/groups.json): 갈래째 넣으면(?list=g:milk) 가게 안, 그 갈래의 것들이 나란히 보이는 화면에서 아이가 고른다
+const GROUPS = await fetch('./assets/groups.json?v=1').then((r) => r.json()).catch(() => ({}));
+const SET = readSetup(q, demo.get().guide || {}, (id) => !!can(id), (k) => !!GROUPS[k]), LIST = SET.list;      // 이 관문까지는 하나를 산다
+// 누가 고르나: 갈래째면 가게 안에서(GRP), 「아이가 고름」이면 시작의 고르기 판에서(CANDS 가운데 하나). 그 밖에는 어른이 정한 그것
+const GRP = isGroup(SET) ? { ...GROUPS[LIST[0].slice(2)], key: LIST[0].slice(2) } : null, CANDS = !GRP && SET.pick === 'child' ? candsOf(SET, (id) => !!can(id)) : [];
+const item = GRP ? GRP.ids[0] : LIST[0], CHOSE = [];      // CHOSE: 아이가 고른 것(기록에 남긴다. 무엇 가운데 무엇을, 눌러서인지 밝을 때 눌러서인지)
+let picking = CANDS.length > 1;                            // 시작의 고르기 판이 끝나기 전
+if (!shot) demo.setGuide(GRP ? { shop: SET.shop, guests: SET.guests } : { item, shop: SET.shop, guests: SET.guests });
 // 「살 것 정하기」: 맞추기 한 장(set/)으로 간다. 지금 값과 온 곳을 들고 간다
 const toSet = () => { const p = carry(q, setupParams({ ...SET, guide: guide.state, ease: q.get('ease') === 'one' ? 'one' : '', level: q.get('level') === '3' ? '3' : '' })); location.href = new URL('./set/?' + p.toString(), location.href).href; };
-let DATA = guideOf(LIST, SPOTS, 0, { guests: SET.guests }), s = null, holdSec = 0; const faces = {};
-const toScreen = (v) => { if (!v || !s) return null; const p = v.clone().project(s.camera); if (p.z > 1) return null; const r = canvas.getBoundingClientRect(); return [r.left + (p.x / 2 + 0.5) * r.width, r.top + (0.5 - p.y / 2) * r.height]; };
+const MORE = { guests: SET.guests, groups: GROUPS };
+let DATA = guideOf(LIST, SPOTS, 0, MORE), s = null, holdSec = 0; const faces = {};
+if (GRP) DATA.goal.wide = true;      // 갈래 그림은 가로로 길다
+const toScreen = (v) => { if (!v || !s) return null; const p = v.clone().project(s.camera); if (p.z > 1) return null; const r = canvas.getBoundingClientRect(); return [r.left + (p.x / 2 + 0.5) * r.width, r.top + (0.5 - p.y / 2) * r.height];
+  if (CANDS.length > 1) out[1] = [`큰 그림 ${COUNT[CANDS.length]} 가운데 하나를 누르면 그것이 오늘 살 것이 됩니다.`, '고르는 자리에는 틀린 것이 없습니다. 기다려도 대신 골라 주지 않고, 그림을 하나씩 읽어 주며 기다립니다.'];
+  if (it.group) out[4] = [`${GRP.w} 가운데 하나를 누르면 그것을 집습니다.`, '어느 것을 골라도 됩니다. 고른 것으로 할 일 카드와 뒤의 말이 바뀝니다.'];
+  return out; };
 const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 'off' } : {},
-  top: [{ name: '살 것 정하기', go: () => toSet() }],
-  stepImg: (k) => { const im = document.querySelectorAll('#strip img')[parseInt(k, 10) - 1]; return im ? im.src : ''; },
+  top: [{ name: '살 것 정하기', go: () => toSet() }, ...(GRP || CANDS.length > 1 ? [{ name: '다시 고르기', go: () => restart() }] : [])],      // 다시 고르는 길은 아이 화면에 없다. 어른 손잡이의 판에만 있다
+  stepImg: (k) => { if (parseInt(k, 10) === 1 && s && s.flow.noteUrl()) return s.flow.noteUrl();      // 첫 단계(살 것 보기)의 글은 살 것의 이름이다: 그 옆 그림도 가게 앞이 아니라 살 것
+    const im = document.querySelectorAll('#strip img')[parseInt(k, 10) - 1]; return im ? im.src : ''; },
   face: (who) => faces[who] || '',
   under: () => { let u = 0; for (const id of ['cap', 'fam']) { const e = document.getElementById(id); if (e && !e.hidden && e.classList.contains('on') && !e.classList.contains('end')) u = Math.max(u, window.innerHeight - e.getBoundingClientRect().top + 8); } return u; },
   askUp: () => !document.body.classList.contains('easy'),
@@ -46,18 +60,34 @@ const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 
 { const host = document.querySelector('#intro .sw'); if (host) guide.switches(host, true); }
 // 소개 판의 묶음 그림 넷: 누르면 그 묶음으로 바로 시작한다(맞추지 않고 시작하는 길). 그 옆의 「살 것 정하기」는 맞추기 한 장으로
 { const row = document.querySelector('#intro .sets'), here = new URL('./', location.href).href;
-  if (row) { for (const b of bundlesNow((id) => !!can(id))) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'set'; bt.dataset.k = b.k; const im = new Image(); im.src = `img/sets/${b.k}.jpg`; im.alt = ''; const nm = document.createElement('span'); nm.textContent = b.name; bt.append(im, nm);
+  if (row) { for (const b of bundlesNow((id) => !!can(id), (k) => !!GROUPS[k])) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'set'; bt.dataset.k = b.k; const im = new Image(); im.src = b.set.list[0].startsWith('g:') ? `img/groups/${b.set.list[0].slice(2)}.jpg` : `img/items/${b.set.list[0]}.jpg`; im.alt = ''; const nm = document.createElement('span'); nm.textContent = b.name; bt.append(im, nm);
       bt.onclick = () => { location.href = startUrl(bundleSetup(b, { shop: SET.shop, guests: SET.guests, guide: guide.state }), here, q); }; row.append(bt); } }
   const bt = document.querySelector('#intro [data-a="set"]'); if (bt) bt.onclick = toSet; }
-const NAME = DATA.name, PLACE = DATA.cur.place, COLD = !!(SPOTS[item] && SPOTS[item].door != null);
-document.querySelectorAll('#intro .do li').forEach((li) => { li.textContent = li.textContent.replace('우유를', eul(NAME)); });
+// 돌아가기(끝 화면 · 소개 판): 온 곳으로
+const goBack = () => {
+        // 끝 화면의 길: 일과표에서 왔으면 일과표로(그 카드가 주머니로 들어간다), 선생님에게서 왔으면 별이 카드로, 집에서 같이 했으면 오늘의 소식으로. 이 셋은 같은 틀 안에서 넘어간다
+        const from = q.get('from'), b = demo.get().board, inside = family || from === 'schedule' || from === 'teacher';
+        const to = family ? '../../family/' : from === 'schedule' ? '../../tools/schedule/' + ((b && b.back) || '?sense=mid&cards=arrive,study,store,lunch,home&at=2&back=store') : from === 'teacher' ? '../../teacher/#byeol' : from === 'tour' ? '../../' : from === 'set' ? './' : '../';
+        const up = new URL(to, location.href).href; if (inside) { location.href = up; return; } try { window.top.location.href = up; } catch (_) { location.href = up; } };
+{ const out = document.querySelector('#intro [data-a="out"]'); if (out) out.onclick = (e) => { e.preventDefault(); goBack(); }; }
+// 같은 값으로 처음부터(한 번 더 · 다시 고르기): 고른 방식(?mode=)을 이어 소개 판을 다시 띄우지 않는다. 고르기 판은 자리를 섞어 다시 뜬다
+const restart = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; };
+const COUNT = ['', '', '둘', '셋', '넷', '다섯'];
+{ const li = document.querySelector('#intro .do li'); if (li) li.textContent = CANDS.length > 1 ? `${COUNT[CANDS.length]} 가운데 살 것 하나를 고르고, 가게에 들어가 찾아 집습니다.` : GRP ? `쪽지를 보고 가게에 들어가 ${GRP.w} 가운데 하나를 골라 집습니다.` : li.textContent.replace('우유를', eul(DATA.name)); }
 const layer = { noteName: () => guide.words({ w: DATA.goal.w }), card: () => guide.state.card, span: (t) => guide.span(t), hold: () => holdSec,
   goal(phase, url) { if (phase !== 'dock') guide.goal({ big: false, img: url }); if (phase !== 'show') guide.dock(); },
-  bubble: (who, text, at, x = {}) => guide.bubble({ who, text, img: x.img, mark: x.mark, at: () => toScreen(at()) }) };
-s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
+  bubble: (who, text, at, x = {}) => guide.bubble({ who, text, img: x.img, mark: x.mark, at: () => toScreen(at()) }),
+  // 가게 안에서 고를 때(갈래째): 쉬운 누르기인가 · 빠르기가 느림인가 · 지금 밝은 것의 이름(화면 읽기와 확인에 쓴다) · 어른 손잡이 밝히기
+  easy: () => easy, slow: () => sense.get().speed === 0, peg: (on) => guide.peg(on),
+  lit: (name) => { canvas.setAttribute('aria-label', name ? `${GRP.w} 고르기. 지금 밝은 것: ${name}` : `${GRP.w} 고르기`); canvas.dataset.lit = name; } };
+// 가게 안에서 골랐다: 그 물건으로 글 · 할 일 카드 · 순서 띠의 그림이 바뀐다
+const onChoose = (c) => { CHOSE.push(c); canvas.dataset.lit = ''; canvas.setAttribute('aria-label', `${itemOf(c.got).w} 골랐어요`); useData([c.got]); guide.goal({ big: false, img: s.flow.shootItem(220, 260) }); guide.dock(); setThumbs(); };
+s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, group: GRP, hold: picking, onChoose, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
 // 물어보기 단추에 넣을 얼굴: 점원과 앞사람을 작게 찍은 것
 { const fc = (x, y, yaw, h) => s.snapshot([x + Math.sin(yaw) * 0.8, y - Math.cos(yaw) * 0.8, h, x, y, h - 0.02], 96, 96, 26);
-  faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); faces.customer = fc(s.spots.customer[0], s.spots.customer[1], s.spots.customer[2], 1.6); }
+  faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); faces.customer = fc(s.spots.customer[0], s.spots.customer[1], s.spots.customer[2], 1.6);
+  // 위에서 내려다보는 화면(찾기 · 줄)에서 아이 머리 위에 뜨는 표: 글자 「나」 대신 아이의 얼굴
+  { const k = s.kid, yaw = s.actors.kid.holder.rotation.y, h = 1.2; faces.kid = s.snapshot([s.spots.kid[0] + Math.sin(yaw) * 0.8, s.spots.kid[1] - Math.cos(yaw) * 0.8, h, s.spots.kid[0], s.spots.kid[1], h - 0.02], 96, 96, 30); void k; s.probe.meFace(faces.kid); } }
 s.applySense(sense.get());
 sense.on((v) => s.applySense(v));
 window.addEventListener('resize', () => s.setSize(...size()));
@@ -69,7 +99,7 @@ const REC = Array.from({ length: 8 }, (_, i) => ({ n: i + 1, help: 0, ms: 0, idl
 const recTick = (dt) => { const F = s.flow.state, r = REC[F.step - 1]; if (!r || intro) return; r.ms += dt * 1000; r.help = Math.max(r.help, s.flow.help.level || 0); if (F.idle > 0.5) r.idle += dt * 1000; };
 let rests = 0;
 // asked: 그 단계에서 물어봤다(도움과 따로 남긴다. 물어봐서 한 것은 스스로 한 것이다). guide: 글씨 · 말소리를 무엇으로 했는지
-const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: DATA.item, list: DATA.list, names: DATA.items.map((x) => x.w), guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
+const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: DATA.item, list: DATA.list, names: DATA.items.map((x) => x.w), ...(CHOSE.length ? { chose: CHOSE.map((c) => ({ ...c })) } : {}), guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
 // 쉬기: 장면이 멈추고 흐려지며 쉬는 자리 카드가 뜬다. 쉬는 동안은 시간이 흐르지 않고(도움도 오르지 않는다), 기록의 걸린 시간에도 들어가지 않는다
 let resting = false;
 { const btn = document.getElementById('rest'), card = document.getElementById('restcard');
@@ -77,11 +107,14 @@ let resting = false;
   btn.addEventListener('click', () => setRest(!resting)); card.addEventListener('click', () => setRest(false)); }
 
 // 순서 띠와 쉬기 버튼의 그림은 이 장면을 작게 찍은 것이다
+let setThumbs = () => {};
+const useData = (list) => { DATA = guideOf(list, SPOTS, 0, MORE); guide.setData(DATA); };
 {
   const strip = document.getElementById('strip');
   // 3 찾기 · 4 집기 · 7 올려놓기는 오늘 살 그 물건으로 그 자리에서 찍는다(쪽지 그림과 같은 길)
   const mine = s.flow.thumbs();
   s.spots.thumbs.forEach((v, i) => { const im = new Image(); im.src = mine[i + 1] || s.snapshot(v); im.alt = ''; if (i === 0) im.className = 'now'; strip.append(im); });
+  setThumbs = () => { const m = s.flow.thumbs(), ims = strip.querySelectorAll('img'); for (const k of Object.keys(m)) if (ims[k - 1] && m[k]) ims[k - 1].src = m[k]; };      // 아이가 고른 뒤: 그 물건으로 다시 찍는다
   const im = new Image(); im.src = s.snapshot(s.spots.rest_view, 200, 150); im.alt = ''; document.getElementById('rest').append(im);
   document.body.classList.add('on');
   // 순서 띠: 지금 단계만 밝고, 끝낸 단계는 채워진다. 끝나면 다음에 할 일 둘을 그림으로 보여 준다
@@ -89,16 +122,13 @@ let resting = false;
   s.flow.on((n, sub) => {
     imgs.forEach((im, i) => { im.className = i + 1 === n ? 'now' : i + 1 < n ? 'done' : ''; });
     strip.setAttribute('aria-label', n > 8 ? '순서: 여덟 단계를 모두 마침' : `순서: 여덟 단계 가운데 ${n}째 단계`);
-    if (!intro) guide.step(n > 8 ? null : n === 8 && DATA.steps['8' + sub] ? '8' + sub : n);
+    if (!intro && !picking) guide.step(n > 8 ? null : n === 8 && DATA.steps['8' + sub] ? '8' + sub : n);
     if (n > 8) {
       saveRun(); guide.hide(true);
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
       again.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.thumbs[0], 240, 180), alt: '' })); back.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.rest_view, 240, 180), alt: '' }));
-      again.onclick = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }; back.onclick = () => {
-        // 끝 화면의 길: 일과표에서 왔으면 일과표로(그 카드가 주머니로 들어간다), 선생님에게서 왔으면 별이 카드로, 집에서 같이 했으면 오늘의 소식으로. 이 셋은 같은 틀 안에서 넘어간다
-        const from = q.get('from'), b = demo.get().board, inside = family || from === 'schedule' || from === 'teacher';
-        const to = family ? '../../family/' : from === 'schedule' ? '../../tools/schedule/' + ((b && b.back) || '?sense=mid&cards=arrive,study,store,lunch,home&at=2&back=store') : from === 'teacher' ? '../../teacher/#byeol' : from === 'tour' ? '../../' : '../';
-        const up = new URL(to, location.href).href; if (inside) { location.href = up; return; } try { window.top.location.href = up; } catch (_) { location.href = up; } };
+      { const fin = end.querySelector('.fin'); if (fin) fin.textContent = `다 했어요. ${eul(DATA.name)} 샀어요`; const ts = end.querySelector('[data-a="set"]'); if (ts && q.get('from') === 'set') { ts.hidden = false; ts.onclick = (e) => { e.preventDefault(); toSet(); }; } }
+      again.onclick = restart; back.onclick = goBack;
       end.hidden = false; requestAnimationFrame(() => end.classList.add('on'));
     }
   });
@@ -106,7 +136,7 @@ let resting = false;
 
 // 보는 사람용 설명. 처음에 소개 판이 뜨고, 「설명과 함께 보기」면 단계마다 아래에 두 줄 자막이 나온다. 「아이처럼 해 보기」면 글이 하나도 없다.
 // 「한 번 더」로 다시 열릴 때는 고른 방식(?mode=)을 그대로 이어 판을 다시 띄우지 않는다.
-const CAPS = [null,
+const caps = () => { const NAME = DATA.name, PLACE = DATA.cur.place, it = DATA.items[0], sp = GRP && it.group ? GRP : SPOTS[it.id], COLD = !!(sp && sp.door != null); const out = [null,
   [`쪽지를 누르면 오늘 살 것, ${NAME} 그림이 크게 보입니다.`, '할 일을 글이 아니라 그림 한 장으로 먼저 보여 줍니다.'],
   ['유리문을 누르면 자동문이 열리고 걸어 들어갑니다.', '누를 곳은 문 하나뿐입니다. 가만히 있으면 문 가장자리가 깜빡이지 않고 은은하게 밝아집니다.'],
   [`${eul(PLACE)} 누르면 그 앞으로 걸어갑니다.`, '막히면 도움이 한 칸씩 늘어납니다. 밝힘, 바닥의 발자국과 짧은 말, 본보기 친구 순서입니다.'],
@@ -116,22 +146,31 @@ const CAPS = [null,
   [`계산대 위를 누르면 ${eul(NAME)} 올려놓습니다.`, '「이거 주세요」는 말, 그림 카드, 동작 어느 것으로 전해도 되게 설계했습니다. 이 샘플은 누르기만 됩니다.'],
   [`카드를 건네고, ${wa(NAME)} 카드를 받고, 인사하고 문으로 나갑니다.`, '주고받기와 인사까지가 한 묶음입니다. 점수도 시간 제한도 없습니다.'],
   [`가게 앞으로 돌아와 ${eul(NAME)} 들고 섭니다.`, '혼자 해낸 단계는 다음번에 도움이 한 칸 낮게 시작합니다.'],
-];
+]; };
+// ── 시작에서 고르기(설계 5.1): 할 일 카드 자리에 고르기 판이 뜬다. 고른 그림이 할 일 카드가 되어 왼쪽 위로 가고, 바로 2단계로 이어진다
+const chooser = createChooser({ words: (x) => guide.words(x), say: (t) => { guide.talk(t, 'guide'); }, span: (t) => guide.span(t), slow: () => sense.get().speed === 0, peg: (on) => guide.peg(on),
+  dock: () => { const w = Math.max(window.innerHeight * 0.1, 60); return [10, 8, w]; } });
+function openBoard() {
+  if (!picking || chooser.on) return;
+  chooser.open({ items: CANDS.map((id) => ({ id, w: itemOf(id).w, img: `img/items/${id}.jpg` })), ask: ASK_PICK, easy,
+    onPick: (c) => { CHOSE.push({ at: 'start', from: c.from, got: c.id, how: c.how, ms: c.ms }); },
+    onDone: (id) => { useData([id]); picking = false; s.flow.begin(id); setThumbs(); } });
+}
 let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '', intro = false;
 {
   const panel = document.getElementById('intro'), cap = document.getElementById('cap'), line = { do: cap.querySelector('[data-k="do"]'), why: cap.querySelector('[data-k="why"]') };
   let shown = 0, timer = 0;
   const caption = (n) => {
     if (mode !== 'explain') return; n = Math.min(9, Math.max(1, n)); if (n === shown) return;
-    const put = () => { cap.classList.toggle('end', n === 9); line.do.textContent = CAPS[n][0]; line.why.textContent = CAPS[n][1]; cap.classList.remove('swap'); cap.classList.add('on'); };
+    const put = () => { cap.classList.toggle('end', n === 9); const C = caps(); line.do.textContent = C[n][0]; line.why.textContent = C[n][1]; cap.classList.remove('swap'); cap.classList.add('on'); };
     clearTimeout(timer); if (shown) { cap.classList.add('swap'); timer = setTimeout(put, 260); } else { cap.hidden = false; requestAnimationFrame(put); } shown = n;
   };
-  const pick = (m) => { mode = m; intro = false; document.body.classList.toggle('child', m === 'child'); document.body.classList.toggle('explain', m === 'explain'); panel.classList.add('off'); setTimeout(() => { panel.hidden = true; }, 900); caption(s.flow.state.step); guide.step(s.flow.state.step); };
+  const pick = (m) => { mode = m; intro = false; document.body.classList.toggle('child', m === 'child'); document.body.classList.toggle('explain', m === 'explain'); panel.classList.add('off'); setTimeout(() => { panel.hidden = true; }, 900); caption(s.flow.state.step); if (picking) openBoard(); else guide.step(s.flow.state.step); };
   s.flow.on((n) => caption(n));
   if (mode) pick(mode);
   else if (!shot || q.has('intro')) { intro = true; panel.hidden = false; panel.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => pick(b.dataset.m); }); panel.querySelector('[data-m="explain"]').focus({ preventScroll: true }); }
 }
-if (!intro && !mode) guide.step(s.flow.state.step);
+if (!intro && !mode) { if (picking) openBoard(); else guide.step(s.flow.state.step); }
 // 집에서 같이 하기(?with=family): 아래 가운데에 보호자를 위한 작은 한 줄. 아이의 화면을 가리지 않고, 누를 수 없다.
 // 학교와 집에서 어른이 같은 방식으로 돕게 하려는 줄이다. 재촉하지 않기, 대신해 주지 않기, 한 것을 그대로 말해 주기.
 const famTick = (() => {
@@ -140,7 +179,8 @@ const famTick = (() => {
   const pick = () => {
     const F = s.flow.state, lv = s.flow.help.level || 0;
     if (window.innerHeight > window.innerWidth * 1.1) return '전화기를 가로로 돌려 주세요.';
-    if (F.step > 8) return `한 것을 그대로 말해 주세요. 「${eul(NAME)} 골랐네.」`;
+    if (F.step > 8) return `한 것을 그대로 말해 주세요. 「${eul(DATA.name)} 골랐네.」`;
+    if (picking || s.flow.choosing()) return '고르는 것은 아이의 일이에요. 어느 것이든 돼요. 기다려 주세요.';
     if (lv >= 3) return '친구가 먼저 해 보여요. 같이 봐 주세요.';
     if (F.step === 7 && !F.busy) return '말, 카드, 손짓 어느 것으로 해도 돼요.';
     if (!F.busy && F.idle > 1.5) return '조금 있으면 눌러야 할 곳이 밝아져요. 기다려 주세요.';
@@ -150,23 +190,23 @@ const famTick = (() => {
   return (dt) => { acc += dt; if (acc < 0.4) return; acc = 0; const t = pick(); if (t === cur) return; cur = t; el.classList.toggle('end', s.flow.state.step > 8); el.classList.remove('on'); setTimeout(() => { if (cur !== t) return; el.textContent = t; el.classList.toggle('on', !!t); }, 280); };
 })();
 
-const guideTick = (dt) => { const F = s.flow.state; holdSec = guide.tick(dt, { stuck: F.stuck && !intro, busy: F.busy || !!s.kid.path || intro || F.done }); };
+const guideTick = (dt) => { chooser.tick(dt); const F = s.flow.state; holdSec = guide.tick(dt, { stuck: F.stuck && !intro, busy: F.busy || !!s.kid.path || intro || F.done }); };
 // 소개 판이 떠 있는 동안에는 장면이 기다린다(도움이 먼저 나오지 않게)
 const hold = () => { if (intro) s.flow.state.idle = 0; };
 
 // 누르기: 손가락이든, 케이모션의 손이든 같은 길로 들어온다
 // 쉬운 누르기(?ease=one): 화면 어디를 눌러도 지금 단계가 나아간다. 걸어갈 곳을 찾아 누르지 않아도 별이가 스스로 가서 한다.
 // 가만히 있으면 도움은 지금처럼 차례로 오른다(그래서 기다렸다 누르면 그 도움으로 해낸 것으로 남는다).
-const easy = q.get('ease') === 'one'; document.body.classList.toggle('easy', easy);
 const easeTap = () => { const F = s.flow.state; if (F.done || F.busy || s.kid.path) return 'busy'; if (F.step === 6) { F.poke = 3; return 'wait'; } return s.flow.act() ? 'act' : null; };
-const tapAt = (x, y) => { if (intro || resting || guide.blocking()) return false; if (easy) return easeTap(); const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); };
+const tapAt = (x, y) => { if (intro || resting || picking || guide.blocking()) return false; if (easy && !s.flow.choosing()) return easeTap();      // 쉬운 누르기에서도 고르기만은 아무 곳 누르기로 넘어가지 않는다(가게 안에서 고를 때: 밝아져 있는 것이 골라진다)
+  const r = canvas.getBoundingClientRect(); return s.tap(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); };
 canvas.addEventListener('pointerup', (e) => tapAt(e.clientX, e.clientY));
 const motion = createMotion({ button: document.getElementById('hand'), box: document.getElementById('handbox'), cursor: document.getElementById('cursor'), tapAt, calm: () => sense.get().motion === 0 });
 if (q.has('hand')) motion.start();
 
 if (shot) {
   // 확인용: 시간을 손으로 돌린다
-  window.__s = { scene: s, motion, rec: REC, easeTap, guide, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); s.tick(step); recTick(step); famTick(step); guideTick(step); } s.render(); }, sense };
+  window.__s = { scene: s, motion, rec: REC, easeTap, guide, chooser, chose: CHOSE, openBoard, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); s.tick(step); recTick(step); famTick(step); guideTick(step); } s.render(); }, sense };
   window.__s.run(0.1);
 } else {
   let last = performance.now(), slow = 0, frames = 0, acc = 0;

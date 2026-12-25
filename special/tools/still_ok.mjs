@@ -73,20 +73,29 @@ const liveWait = (page, fn) => page.waitForFunction(fn, null, { timeout: 240000 
 // ── 장면: 편의점. 확인용 값이 창에 없어서 화면(순서 띠 · 끝 화면 · 할 일 카드의 이름)을 읽는다
 // storeDrive: 장면이 떠 있는 창에서 끝 화면까지 누른다. want 가 있으면 그 판의 살 것 이름(물어보기의 물음 「○○ 어디 있어요?」)이 그것인지 본다
 const storeLabel = (page) => page.evaluate(() => document.getElementById('strip').getAttribute('aria-label') + (document.getElementById('end').classList.contains('on') ? ' · 끝 화면' : ''));
-async function storeDrive(page, { intro = true, want = '' } = {}) {
+async function storeDrive(page, { intro = true, want = '', pick = false } = {}) {
   await liveWait(page, () => document.body.classList.contains('on') && document.getElementById('veil').classList.contains('off'));
   if (intro) { await tapWait(page, '#intro [data-m="child"]', '소개 판의 「아이처럼 해 보기」가 안 눌림'); await sleep(1200); }
-  let taps = 0, name = '';
+  let taps = 0, name = '', picked = null;
   const sec = await drive(page, { key: () => storeLabel(page), step: async () => {
     if (await page.evaluate(() => { const e = document.getElementById('end'); return !e.hidden && e.classList.contains('on'); })) return 'end';
     if (!name) name = await page.evaluate(() => { const a = document.getElementById('g-ask'), m = a && /^(.+) 어디 있어요\?$/.exec(a.getAttribute('aria-label') || ''); return m ? m[1] : ''; }).catch(() => '');      // 물어보기 단추에 적힌 물음에서 읽는다(글씨를 꺼도 이름표는 있다)
+    // 아이가 고르기(골라 사기 관문 3): 고르기 판이 떠 있거나 가게 안에서 고르는 중이면 가운데를 누르지 않는다. 그림이 밝아졌을 때 화면 가장자리를 눌러, 밝던 그것이 골라지는지 본다
+    const pk = await page.evaluate(() => { const g = document.getElementById('g-pick'), cv = document.getElementById('view'), lab = cv.getAttribute('aria-label') || '';
+      if (g && g.classList.contains('on') && !g.classList.contains('got')) { const l = g.querySelector('button.lit'); return { lit: l ? l.getAttribute('aria-label') : '' }; }
+      return /고르기/.test(lab) ? { lit: /밝은 것/.test(lab) ? cv.dataset.lit || '' : '' } : null; });
+    if (pk) { if (!pk.lit) { await sleep(300); return; } await page.mouse.click(W - 4, Math.round(H * 0.5)); taps++; await sleep(700);
+      const got = await page.evaluate(() => { const b = document.querySelector('#g-pick button.got'), m = /^(.+) 골랐어요$/.exec(document.getElementById('view').getAttribute('aria-label') || ''); return b ? b.getAttribute('aria-label') : m ? m[1] : ''; });
+      if (got) { picked = { lit: pk.lit, got }; name = ''; } return; }
     if (await tapIf(page, '#g-card.on button')) { await sleep(800); return; }
     await page.mouse.click(...mid()); taps++; await sleep(900);
   } });
   need(/모두 마침/.test(await storeLabel(page)), '끝 화면은 떴는데 순서 띠가 여덟 단계를 마치지 않음');
   need(await page.locator('#end button').count() === 2, '끝 화면의 단추가 둘이 아님');
   if (want) need(name === want, `살 것의 이름이 「${want}」가 아니라 「${name}」`);
-  return `${name ? name + ' · ' : ''}누름 ${taps} · ${sec}초`;
+  if (pick) { need(picked, '고르는 자리가 나오지 않음(밝아진 그림을 못 봄)'); need(picked.lit === picked.got, `밝던 것(「${picked.lit}」)과 골라진 것(「${picked.got}」)이 다름`);
+    const fin = await page.evaluate(() => (document.querySelector('#end .fin') || {}).textContent || ''); need(fin.includes(picked.got), `끝 화면의 글(「${fin}」)에 고른 것(「${picked.got}」)이 없음`); }
+  return `${picked ? '고름 ' + picked.got + ' · ' : name ? name + ' · ' : ''}누름 ${taps} · ${sec}초`;
 }
 async function store(page, more = '', o = {}) {
   await page.goto(sceneUrl('store', more), { waitUntil: 'domcontentloaded' });
@@ -379,6 +388,8 @@ const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고�
   { name: '편의점 옛 주소 우유', run: (p) => store(p, '&item=milk', { want: '우유' }) }, { name: '편의점 옛 주소 물', run: (p) => store(p, '&item=water', { want: '맑은 물' }) }, { name: '편의점 옛 주소 과자', run: (p) => store(p, '&item=snack', { want: '초코 쿠키' }) },
   { name: '편의점 수준 층 3', run: (p) => store(p, '&level=3') }, { name: '편의점 일과표에서', run: storeFromSchedule }, { name: '편의점 선생님에게서', run: storeFromTeacher }, { name: '편의점 가정에서', run: storeFromFamily },
   { name: '편의점 맞추기에서', run: storeFromSet }, { name: '편의점 묶음에서', run: storeFromBundle },
+  // 아이가 고르기(골라 사기 관문 3): 시작의 고르기 판 · 가게 안 갈래째. 쉬운 누르기에서 밝던 그림이 골라지고, 그것으로 끝까지 간다
+  { name: '편의점 아이가 고르기', run: (p) => store(p, '&list=milk_white&pick=child', { pick: true }) }, { name: '편의점 갈래째 고르기', run: (p) => store(p, '&list=g:drink', { pick: true }) },
   { name: '몸과 조절 천천히', run: (p) => move(p, 'slow', ...MOVE.slow) }, { name: '몸과 조절 가리켜요', run: (p) => move(p, 'point', ...MOVE.point) },
 ].filter((c) => only(c.name));
 { let i = 0; await Promise.all(Array.from({ length: Math.min(PAR, heavy.length) }, async () => { while (i < heavy.length) await runCheck(heavy[i++]); })); }

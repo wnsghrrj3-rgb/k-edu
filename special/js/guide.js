@@ -42,6 +42,8 @@ const CSS = `
 .g-bub img { height: 9vh; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 1.4vh; }
 #g-peg { position: fixed; z-index: 7; right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: conic-gradient(rgba(255, 233, 176, 0.95) calc(var(--p, 0) * 360deg), rgba(255, 255, 255, 0.42) 0); box-shadow: 0 4px 12px rgba(31, 42, 48, 0.18); touch-action: none; opacity: 0.85; }
 #g-peg::after { content: ''; position: absolute; inset: 15px; border-radius: 50%; background: rgba(31, 42, 48, 0.42); }
+#g-peg.glow { opacity: 1; box-shadow: 0 0 0 5px rgba(255, 233, 176, 0.95), 0 0 26px 10px rgba(255, 208, 96, 0.8); }
+#g-peg { transition: box-shadow 1.6s ease, opacity 1.6s ease; }
 #g-tip { position: fixed; z-index: 7; right: max(10px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 52px); padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.92); font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
 #g-tip.on { opacity: 1; }
 #g-panel { position: fixed; z-index: 8; right: max(10px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 52px); width: min(380px, calc(100vw - 20px)); max-height: calc(100vh - 80px); overflow: auto; padding: 14px 16px 16px; box-sizing: border-box; border-radius: 18px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 12px 40px rgba(31, 42, 48, 0.3); opacity: 0; pointer-events: none; transform: translateY(-8px); transition: opacity 0.3s ease, transform 0.3s ease; user-select: none; }
@@ -215,6 +217,8 @@ export function createGuide(o) {
       const e = data && data.steps && data.steps[key]; return askOn || (st.ask !== 'off' && e && e.ask) ? 3 : 0;      // 물어볼 것이 있는 단계에서는 처음부터 한 박자 늦춘다(단추가 뜨는 틀에 도움이 깜빡 올랐다 내리지 않게)
     },
     bubble,
+    // 어른 손잡이를 은은히 밝힌다(고르기에서 오래 기다릴 때: 어른이 볼 차례라는 것. 대신 골라 주지는 않는다)
+    peg(on) { const p = document.getElementById('g-peg'); if (p) p.classList.toggle('glow', !!on); },
     asked: (k) => !!asked[k], askCount: (k) => askN[k] || 0,
     // 끝 화면 · 쉬기처럼 얹은 것을 치울 때
     hide(on) { hidden = on; drawNow(false); dock(); drawAsk(); if (on) card.classList.remove('on'); },

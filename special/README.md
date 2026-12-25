@@ -17,10 +17,12 @@
 | `scenes/store/tools/` | 다시 만드는 도구. `make_labels.mjs`(포장 · 간판) · `make_store.py`(블렌더, 가게) · `make_people.py`(블렌더, 사람) · `make_items.mjs`(살 것의 자리) · `check_route.mjs`(걷는 길 검사) · `sight.mjs`(잘 보이는 화면 검사) · `shot_items.mjs`(물건 · 묶음 그림) · `shot.mjs`(화면 캡처) |
 | `scenes/store/items.js` | 살 것의 표(서른한 가지): 이름 · 갈래 · 지어낸 값 · 진열 모델의 이름 · 크기. 옛 주소의 `milk` · `water` · `snack` 은 `milk_white` · `pet_water` · `box_cookie` 로 읽는다 |
 | `scenes/store/assets/items.json` | 물건마다의 자리(진열된 것 가운데 하나 · 아이가 서는 자리 · 자리 이름 · 찾을 때와 집을 때의 화면). `tools/make_items.mjs` 가 만든다. 여기에 없는 물건은 살 것에 나오지 않는다 |
+| `scenes/store/assets/groups.json` | 갈래 묶음(가게 안에서 아이가 고르기): 갈래마다 한 화면에 나란히 보이는 물건들 · 서는 자리 · 그 화면. `tools/make_items.mjs groups=1` 이 만든다(물건마다 화면 높이의 12% 이상 · 서로 가리지 않음을 세 크기에서 잰다). 여기에 없는 갈래는 「○○ 가운데 하나」로 나오지 않는다 |
 | `scenes/store/guide_data.js` | 길잡이의 글. `guideOf(살 것 목록)` 이 여덟 단계의 문장을 짓는다(목록이 하나면 예전과 같은 문장). 물어보기의 대답은 「저기 ○○에 있어요」 하나, 자리 이름은 다섯(냉장고 · 과자 칸 · 음료 칸 · 라면 칸 · 먹을 것 칸) |
 | `scenes/store/setup.js` | 맞춘 값과 주소: `readSetup` · `setupParams` · `startUrl`(살 것 `?list=` · 가게 이름 `?shop=` · 손님 `?guests=0\|1\|2` · 누르기 · 보이는 것), 묶음 넷(`BUNDLES`), 이 기기에 간직하기(`kedu-sp:sets:v1`). 뒤 관문의 것은 `CAN` 에 이름이 들어올 때까지 화면에 나오지 않는다 |
 | `scenes/store/set/` | 맞추기 한 장 「살 것 정하기」. 장면을 띄우지 않는 가벼운 화면: 오늘 살 것 · 묶음 넷 · 물건 그림 격자 · 가게 이름 · 손님 · 더 맞추기(누르기 · 보이는 것) · 이대로 시작 · 주소 복사 · 큐알 · 이 기기에 간직하기 |
-| `scenes/store/img/items/` · `img/sets/` | 물건 그림(4:5) · 묶음 그림(4:3). 가게에서 그 물건 · 그 묶음을 찍은 것(`tools/shot_items.mjs`) |
+| `scenes/store/img/items/` · `img/groups/` · `img/sets/` | 물건 그림(4:5, 값표 없이 물건만 크게) · 갈래 그림(4:3, 그 갈래가 나란한 자리) · 묶음 그림(4:3, 지금은 화면에서 쓰지 않는다). 가게에서 찍은 것(`tools/shot_items.mjs`) |
+| `js/choose.js` | 고르기(아이가 고르기): 고르기 판(`createChooser`: 큰 그림 둘 · 셋 · 넷, 자리를 섞는다) · 차례로 밝혀 주기와 도움 사다리(`createCycle`: 8초 → 한 바퀴 읽어 주기 → 8초 → 차례로 밝혀 주기 세 바퀴 → 어른 손잡이 밝히기. 대신 골라 주지 않는다). 가게 안 갈래 고르기도 같은 차례를 쓴다 |
 | `js/qr.js` | 큐알을 그 자리에서 그린다(주소를 밖으로 보내지 않는다) |
 | `js/josa.js` | 낱말 뒤에 붙는 말(을/를 · 이/가 · 은/는 · 와/과 · 로/으로)과 이름 잇기 |
 | `js/sense.js` | 아이마다의 연출 설정(v1 에서 남김). 기본은 가장 낮은 자극 |
@@ -58,8 +60,10 @@ node special/scenes/store/tools/sight.mjs item=all                              
 
 - `scenes/store/?item=<물건>` 살 것을 정해 연다(`milk_choco` · `cup_mild` · `tissue` …, 옛 이름 `milk` · `water` · `snack` 도 된다). 뒤 관문의 `?list=` 는 지금은 첫 물건만 읽는다.
 - `scenes/store/set/` 살 것 정하기(맞추기 한 장). 「이대로 시작」은 `scenes/store/?list=…&shop=…&guests=…&mode=child` 로 간다. 주소가 곧 맞춘 값이다.
+- 아이가 고르기: `?pick=child`(시작의 고르기 판) · `?of=2|3|4`(몇 가운데) · `?cand=<물건,물건>`(어른이 넣은 후보. 비우면 살 것과 같은 갈래에서 스스로) · `?list=g:<갈래>`(갈래째: 가게 안에서 고른다. `g:milk` `g:drink` `g:soda` `g:bag` `g:box` `g:cup`). 쉬운 누르기(`?ease=one`)에서는 그림이 차례로 밝아지고(2.5초, 빠르기 느림이면 3.5초) 밝을 때 어디든 누르면 그것이 골라진다. 고른 것은 기록 한 줄의 `chose` 에 남는다(창이 열린 동안만)
+- 갈래 묶음 · 갈래 그림을 다시 만들 때: `node special/scenes/store/tools/make_items.mjs groups=1`(10분쯤) → `node special/scenes/store/tools/shot_items.mjs only=groups`
 - `scenes/store/?shop=<가게 이름>` 간판과 계산대 화면의 이름을 바꾼다(열 글자까지) · `?guests=0|1|2` 손님 없음 · 한 사람 · 두 사람(둘째 손님은 창가 자리에 서 있고 줄은 서지 않는다. 없음이면 기다리지 않고 한 칸 나아간다)
-- 물건 · 묶음 그림을 다시 찍을 때: `node special/scenes/store/tools/shot_items.mjs [only=items|sets] [ids=<물건,물건>]`(서버를 띄운 뒤)
+- 물건 · 묶음 그림을 다시 찍을 때: `node special/scenes/store/tools/shot_items.mjs [only=items|sets|groups] [ids=<물건,물건>]`(서버를 띄운 뒤)
 - 줄 화면 · 인사 화면: 5단계 「줄」에서는 가게를 위에서 열어 아이와 줄 끝의 주황 고리가 한 화면에 들고, 8단계 「인사」에서는 문 · 아이 · 점원이 한 화면에 든다(누를 곳이 화면에 보이게)
 
 - `scenes/store/?sense=high` 가장 높은 연출 · 붙이지 않으면 가장 낮은 연출. 낮은 쪽은 색의 진하기와 움직임만 줄인다.

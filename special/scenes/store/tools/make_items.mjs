@@ -20,6 +20,7 @@ const OUT = A.out || path.join(here, '../assets/items.json'), STATUS = A.status 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.css': 'text/css' };
 const SIZES = [[1024, 768], [1366, 768], [1920, 1080]];
 
+const FMT = (o) => JSON.stringify(o, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?\s+\]/g, (m, ...v) => '[' + v.slice(0, 6).filter((x) => x != null).join(', ') + ']') + '\n';
 const browser = await pw.chromium.launch({ headless: true, args: process.env.GPU ? ['--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
 await page.route('http://sp.test/**', async (route) => { let p = decodeURIComponent(new URL(route.request().url()).pathname); if (p.endsWith('/')) p += 'index.html';
@@ -32,8 +33,8 @@ await page.waitForFunction(() => document.title === 'ready', null, { timeout: 24
 
 // ── 화면 안에서 도는 찾기
 // reshoot=1: 다시 찾지 않고 지금의 표로 찍기만 한다
-const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), dropped: [], sec: 0 } : await page.evaluate(async ({ SIZES, only, redo }) => {
-  const { ITEMS } = await import('./items.js?v=1');
+const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), dropped: [], sec: 0 } : await page.evaluate(async ({ SIZES, only, redo, groups, table }) => {
+  const { ITEMS } = await import('./items.js?v=2');
   const S = window.__s.scene, P = S.probe, nav = S.nav, D = P.data, SP = S.spots, r3 = (v) => Math.round(v * 1000) / 1000, R = (a) => a.map(r3);
   let BAND = [0.1, 0.87];
   const size = (sz) => { S.setSize(sz[0], sz[1], 1); BAND = bandOf(sz); };
@@ -98,7 +99,7 @@ const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), 
     return after;
   }
 
-  function tryItem(def) {
+  function tryItem(def, o = {}) {
     const [sw, sd, sh] = def.size, flat = sh < 0.06 && sd > sh * 2; let why = '';
     const mine = ALL.filter((o) => o.name === def.proto);
     let band = [0.6, 1.4], cands = mine.filter((o) => o.z >= 0.6 && o.z + sh <= 1.6 && o.z <= 1.4);
@@ -114,6 +115,8 @@ const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), 
         let run = [c]; const at = row.indexOf(c); for (let i = at + 1; i < row.length && lat(row[i], run[run.length - 1]) < (sw + 0.012) * 1.6; i++) run.push(row[i]); for (let i = at - 1; i >= 0 && lat(run[0], row[i]) < (sw + 0.012) * 1.6; i--) run.unshift(row[i]);
         for (const o of run) left.delete(o); const m = run[(run.length - 1) >> 1]; m.run = run.length; m.runW = lat(run[run.length - 1], run[0]) + sw; m.runC = (lat(run[0], m) + lat(run[run.length - 1], m)) / 2; runs.push(m); }
       cands = runs; }
+    if (o.peek) return cands;                              // 갈래 묶음을 찾을 때: 살펴볼 낱개들만 돌려준다
+    if (o.pin) cands = cands.filter((c) => c === o.pin);   // 갈래 묶음의 그 낱개만 본다
     for (const c of cands) {
       c.T = [-c.n[1], c.n[0]]; c.F = [c.x + c.n[0] * (0.03 + sd / 2), c.y + c.n[1] * (0.03 + sd / 2)];      // 진열 면의 한 점
       if (c.cold) { c.door = Math.max(0, Math.min(7, Math.floor((c.x - DOOR.x0) / DOOR.w)));
@@ -273,6 +276,65 @@ const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), 
       const kside = Math.sign((sp.stand[0] - c.x) * T[0] + (sp.stand[1] - c.y) * T[1]) || 1, a = afterOf(c, sp.stand[0], sp.stand[1], kside);
       if (a) { sp.views.after = a; console.log(`# 집은 뒤 ${id} ${JSON.stringify(a)}`); } else { bad.push(id); console.log(`# 집은 뒤 화면 없음 ${id}`); } }
     size([1366, 768]); return { out, dropped: [], sec: 0, bad }; }
+  // ── 갈래 묶음(설계 5.2): 그 갈래의 물건들이 한 진열 면에 나란히 놓여, 한 화면에서 하나하나가 화면 높이의 12% 넘게 · 서로 가리지 않고 · 위아래 띠 밖에 보이는 자리를 찾는다.
+  //    다 안 들어오면 들어오는 것만으로(둘 넘게) 묶는다. 한 화면에 둘도 안 들어오는 갈래는 내린다. 냉장고는 문 한 짝 안에서만 묶는다(문 하나만 열린다)
+  if (groups) {
+    const byId = Object.fromEntries(ITEMS.map((x) => [x.id, x])), gout = {}, gdrop = [], t0 = performance.now(), specOf = new Map();
+    const lat = (o, n) => o.x * -n[1] + o.y * n[0];
+    const faceOf = (c) => (c.cold ? 'c' + Math.max(0, Math.min(7, Math.floor((c.x - DOOR.x0) / DOOR.w))) : `s${c.n}|${Math.floor((c.n[0] ? c.x : c.y) + 0.3)}`);
+    const spec = (def, c) => { if (!specOf.has(c)) { const t = table[def.id]; specOf.set(c, t && t.idx === c.idx && !!t.cold === !!c.cold ? t : (tryItem(def, { pin: c }).spot || null)); } return specOf.get(c); };
+    const subsets = (a) => { const out = []; for (let m = (1 << a.length) - 1; m > 0; m--) { const s = a.filter((_, i) => m & (1 << i)); if (s.length >= 2) out.push(s); } return out.sort((x, y) => y.length - x.length); };
+    for (const G of groups) {
+      const defs = G.ids.map((id) => byId[id]).filter((d) => d && table[d.id]); let done = null, why = defs.length < 2 ? '살 수 있는 것이 둘이 안 된다' : '한 진열 면에 나란히 놓인 자리가 없다', tried = 0;
+      const runs = {}; for (const d of defs) { const r = tryItem(d, { peek: true }); runs[d.id] = Array.isArray(r) ? r : []; }
+      for (const sub of subsets(defs)) { if (done) break; tried = 0; const note = (t) => { why = t; if (only) console.log(`# · ${G.k} [${sub.map((d) => d.w).join(' ')}] ${t}`); };
+        // 이 물건들이 다 있는 진열 면마다, 한 낱개를 닻으로 가장 가까운 것들을 모은다
+        const clusters = [], faces = new Set(runs[sub[0].id].map(faceOf));
+        for (const f of faces) { if (!sub.every((d) => runs[d.id].some((c) => faceOf(c) === f))) continue;
+          for (const a of runs[sub[0].id].filter((c) => faceOf(c) === f)) { const mem = [a];
+            for (const d of sub.slice(1)) { let b = null, bd = 1e9; for (const c of runs[d.id]) { if (faceOf(c) !== f) continue; const dd = Math.abs(lat(c, a.n) - lat(a, a.n)) + 1.5 * Math.abs(c.z - a.z); if (dd < bd) { bd = dd; b = c; } } mem.push(b); }
+            const ls = mem.map((c) => lat(c, a.n)), zs = mem.map((c) => c.z); clusters.push({ mem, span: (Math.max(...ls) - Math.min(...ls)) + 1.5 * (Math.max(...zs) - Math.min(...zs)) }); } }
+        clusters.sort((x, y) => x.span - y.span);
+        const seen = new Set();
+        for (const cl of clusters) { const key = cl.mem.map((c) => c.idx + (c.cold ? 'c' : 's')).join(','); if (seen.has(key)) continue; seen.add(key); if (seen.size > 4 || tried > 14) break; tried++;
+          const specs = cl.mem.map((c, i) => spec(sub[i], c)); if (specs.some((x) => !x)) { note('나란히 놓인 것 가운데 서는 자리 · 집기 화면이 안 나오는 것이 있다: ' + sub.filter((_, i) => !specs[i]).map((d) => d.w).join(' ')); continue; }
+          const n = cl.mem[0].n, T = [-n[1], n[0]], cold = cl.mem[0].cold, door = cold ? specs[0].door : null;
+          const Gs = { ids: sub.map((d) => d.id), spots: Object.fromEntries(sub.map((d, i) => [d.id, specs[i]])) };
+          let got = null;
+          for (const gk of [1.15, 1.25, 1.35, 1.5]) { if (got) break;
+            for (const sp of specs) { if (got) break;                                   // 서는 자리: 묶인 것들의 서는 자리 가운데, 아이 몸이 어느 것도 가리지 않는 곳
+              Object.assign(Gs, { k: gk, stand: sp.stand, face: sp.face, box: sp.box }); for (let i = 0; i < 8; i++) P.fridge(i, 0);
+              const units = P.groupSpot(Gs); P.kidAt(sp.stand[0], sp.stand[1], sp.face); if (cold) P.fridge(door, 1);
+              const boxes = cl.mem.map((c, i) => { const [sw, sd, sh] = sub[i].size, k = units[i].userData.k, out = 0.02 + (k - 1) * sd * 0.5; return { c: [c.x + n[0] * out, c.y + n[1] * out, c.z + sh * k / 2], s: n[0] ? [sd * k, sw * k, sh * k] : [sw * k, sd * k, sh * k], z0: c.z - (cold ? 0.01 : 0.05) }; });
+              const l0 = Math.min(...boxes.map((b, i) => lat({ x: b.c[0], y: b.c[1] }, n) - sub[i].size[0] * 0.6)), l1 = Math.max(...boxes.map((b, i) => lat({ x: b.c[0], y: b.c[1] }, n) + sub[i].size[0] * 0.6)), z0 = Math.min(...boxes.map((b) => b.z0)), z1 = Math.max(...boxes.map((b) => b.c[2] + b.s[2] / 2));
+              const c0 = cl.mem[0], F0 = [c0.x + n[0] * (0.03 + sub[0].size[1] / 2), c0.y + n[1] * (0.03 + sub[0].size[1] / 2)], lf = lat({ x: F0[0], y: F0[1] }, n), cx = F0[0] + T[0] * ((l0 + l1) / 2 - lf), cy = F0[1] + T[1] * ((l0 + l1) / 2 - lf), zc = (z0 + z1) / 2;
+              const rect = (b) => { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const i of [-1, 1]) for (const j of [-1, 1]) for (const z of [b.z0, b.c[2] + b.s[2] / 2]) { const q = pr2(b.c[0] + i * b.s[0] / 2, b.c[1] + j * b.s[1] / 2, z); if (!q) return null; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } return [x0, x1, y0, y1]; };
+              const fits = () => { const rs = boxes.map(rect); if (rs.some((r) => !r || r[0] < 0.07 || r[1] > 0.93 || r[2] < BAND[0] + 0.01 || r[3] > BAND[1] - 0.01)) return null;
+                for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) if (rs[i][0] < rs[j][1] && rs[j][0] < rs[i][1] && rs[i][2] < rs[j][3] && rs[j][2] < rs[i][3] - 0.012) return null;      // 서로 겹쳐 보이지 않는다(위아래 칸은 값표 띠만큼 닿아도 된다)
+                // 아이의 몸이 어느 것 앞에도 서 있지 않다
+                for (let k = 0; k < 8; k++) for (const z of [0.45, 0.8, 1.1, 1.3, 1.42]) { const q = pr2(sp.stand[0] + Math.cos(k * Math.PI / 4) * 0.2, sp.stand[1] + Math.sin(k * Math.PI / 4) * 0.2, z); if (q && rs.some((r) => q[0] > r[0] - 0.03 && q[0] < r[1] + 0.03 && q[1] > r[2] - 0.03 && q[1] < r[3] + 0.03)) return null; }
+                return rs; };
+              const opts = [];
+              for (const d of [1.2, 1.45, 0.95, 1.7, 2.0, 0.8]) for (const hz of [zc + 0.12, zc + 0.3, zc, 2.08, 2.25]) { const high = hz > 2, pos = [cx + n[0] * d, cy + n[1] * d, high ? hz : Math.min(1.55, hz)];
+                if (high ? !inRoom(pos[0], pos[1]) || d < 1.15 : !nav.clear(pos[0], pos[1]) || nav.near(pos[0], pos[1], 0.14)) continue; opts.push({ pos, cost: Math.abs(d - 1.3) * 0.4 + Math.max(0, Math.atan2(pos[2] - zc, d) - 0.2) * 1.6 }); }
+              opts.sort((a, b) => a.cost - b.cost);
+              for (const o of opts.slice(0, 8)) { const v = { pos: o.pos, look: [cx, cy, zc], zoom: 7 }; let ok = false;
+                for (; v.zoom >= 1; v.zoom = Math.round(v.zoom * 0.97 * 100) / 100) { ok = SIZES.every((sz) => { size(sz); P.look(v); return !!fits(); }); if (ok) break; }
+                if (!ok) { note('한 화면에 다 들어오게 잡으면 아이가 앞을 가리거나 서로 겹친다'); continue; }
+                let hmin = 9, bad = '';
+                for (const sz of SIZES) { size(sz); P.look(v); boxes.forEach((b, i) => { const r = S.sight({ c: b.c, s: b.s }), h = Math.max(r.h, r.w * S.camera.aspect * 0.5); hmin = Math.min(hmin, h); if (r.blocked.length) bad = sub[i].w + ' 가림: ' + r.blocked[0]; }); }
+                if (bad) { note(bad); continue; }
+                if (hmin < 0.12) { note(`한 화면에 다 넣으면 하나가 화면 높이의 ${(hmin * 100).toFixed(0)}%뿐이다(12%가 안 된다) 키움 ${gk}`); continue; }
+                got = { k: gk, stand: R(sp.stand), face: sp.face, place: sp.place, at: sp.at, box: sp.box, aim: sp.aim, door, c: R([cx, cy, zc]), find: sp.views.find, view: { pos: R(v.pos), look: R(v.look), zoom: v.zoom }, h: r3(hmin) }; break; }
+            } }
+          if (got) { done = { ids: Gs.ids, w: G.w, ...got, spots: Gs.spots }; break; }
+        } }
+      for (let i = 0; i < 8; i++) P.fridge(i, 0);
+      if (done) { gout[G.k] = done; console.log(`# 갈래 ${G.w}(${G.k}) · ${done.ids.length}가지 ${done.ids.join(' ')} · 가장 작은 것 ${(done.h * 100).toFixed(0)}% · 키움 ${done.k}` + (done.ids.length < defs.length ? ` · 빠진 것 ${defs.filter((d) => !done.ids.includes(d.id)).map((d) => d.w).join(' ')}` : '')); }
+      else { gdrop.push({ k: G.k, w: G.w, why }); console.log(`# 갈래 내림 ${G.w}(${G.k}) — ${why}`); }
+    }
+    size([1366, 768]); return { groups: gout, gdrop, sec: Math.round((performance.now() - t0) / 1000) };
+  }
   const out = {}, dropped = [], t0 = performance.now();
   for (const def of ITEMS) { if (only && !only.includes(def.id)) continue; const r = tryItem(def); if (r.spot) { out[def.id] = r.spot; console.log(`# 통과 ${def.w}(${def.id}) · ${r.spot.place} · 높이 ${r.spot.pos[2]}m · 살펴본 자리 ${r.tried}`); } else { dropped.push({ id: def.id, w: def.w, why: r.why }); console.log(`# 내림 ${def.w}(${def.id}) — ${r.why}`); } }
   if (only && only.length === 1 && out[only[0]] && out[only[0]].cold) { const sp = out[only[0]]; P.fridge(sp.door, 1); size([1366, 768]); P.look(sp.views.pick); S.scene.updateMatrixWorld(true);      // 한 가지만 볼 때: 열린 문짝들이 화면 어디에 오는지 적어 본다
@@ -280,7 +342,25 @@ const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), 
     console.log('# 문 ' + sp.door + ' 집기 화면 ' + JSON.stringify(sp.views.pick) + ' 서는 곳 ' + sp.stand + ' 물건 ' + sp.pos); P.fridge(sp.door, 0); }
   size([1366, 768]);
   return { out, dropped, sec: Math.round((performance.now() - t0) / 1000) };
-}, { SIZES, only: A.only ? A.only.split(',') : null, redo: A.redo === 'after' ? JSON.parse(await readFile(OUT, 'utf8')) : null });
+}, { SIZES, only: A.only ? A.only.split(',') : null, redo: A.redo === 'after' ? JSON.parse(await readFile(OUT, 'utf8')) : null,
+  groups: A.groups === '1' ? (await import('../items.js')).PICKS.filter((g) => !A.only || A.only.split(',').includes(g.k)) : null, table: A.groups === '1' ? JSON.parse(await readFile(OUT, 'utf8')) : null });
+
+// ── 갈래 묶음: assets/groups.json 에 적고, 갈래마다 고르는 화면을 찍어 본다
+if (A.groups === '1') {
+  console.log(`갈래 ${Object.keys(res.groups).length} · 내림 ${res.gdrop.length} · ${res.sec}초`); for (const d of res.gdrop) console.log(`  내림 ${d.w}: ${d.why}`);
+  const GOUT = path.join(here, '../assets/groups.json');
+  let outG = res.groups; if (A.only && existsSync(GOUT)) { outG = JSON.parse(await readFile(GOUT, 'utf8')); for (const k of A.only.split(',')) { if (res.groups[k]) outG[k] = res.groups[k]; else delete outG[k]; } }
+  if (A.shots) { await mkdir(A.shots, { recursive: true });
+    for (const [k, g] of Object.entries(res.groups)) for (const sz of SIZES) { await page.setViewportSize({ width: sz[0], height: sz[1] });
+      await page.evaluate(([g, sz]) => { const S = window.__s.scene, P = S.probe; S.setSize(sz[0], sz[1], 1); for (let i = 0; i < 8; i++) P.fridge(i, 0); P.groupSpot(g); P.kidAt(g.stand[0], g.stand[1], g.face); if (g.door != null) P.fridge(g.door, 1);
+        const b = document.querySelector('#g-now b'); if (b) b.textContent = g.w; const im = document.querySelector('#g-now img'); if (im) im.style.display = 'none'; for (const q of ['#intro', '#g-mini']) { const e = document.querySelector(q); if (e) e.style.display = 'none'; }
+        P.look(g.view); S.render(); }, [g, sz]);
+      await page.screenshot({ path: path.join(A.shots, `group_${k}_${sz[0]}.jpg`), type: 'jpeg', quality: 80 }); } }
+  await browser.close();
+  if (A.write !== '0') { await writeFile(GOUT, FMT(outG)); console.log('적음', path.relative(root, GOUT)); }
+  process.exit(0);
+}
+
 
 console.log(`통과 ${Object.keys(res.out).length} · 내림 ${res.dropped.length} · ${res.sec}초`);
 // ── 찍어 보기(눈으로 한 번 더 본다): 물건마다 찾기 화면과 집기 화면
@@ -297,7 +377,6 @@ if (A.shots) { await mkdir(A.shots, { recursive: true });
 await browser.close();
 
 // only= 로 몇 가지만 다시 잡았을 때 merge=1 이면 지금의 표에 그것만 바꿔 넣는다(내린 까닭도 같이)
-const FMT = (o) => JSON.stringify(o, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?(?:,\s+(-?[\d.]+))?\s+\]/g, (m, ...v) => '[' + v.slice(0, 6).filter((x) => x != null).join(', ') + ']') + '\n';
 if (A.redo === 'after') { if (A.write !== '0') { await writeFile(OUT, FMT(res.out)); console.log('적음(집은 뒤 화면만)', path.relative(root, OUT), res.bad.length ? '· 못 찾은 것 ' + res.bad.join(',') : ''); } process.exit(res.bad.length ? 1 : 0); }
 if (A.write !== '0' && A.reshoot !== '1' && (!A.only || A.merge === '1')) {
   const ORDER = (await import('../items.js')).ITEMS, head = '## 살 것에서 내린 물건 · 까닭', st = existsSync(STATUS) ? await readFile(STATUS, 'utf8') : '';

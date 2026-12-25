@@ -1,7 +1,7 @@
 // 편의점의 표: 할 일 카드 · 단계마다 낱말과 문장 · 물어보기와 대답. 띄우고 읽어 주는 일은 special/js/guide.js 가 한다.
 // 살 것에 따라 글이 바뀐다. 물건의 표는 items.js, 「을 / 를」 같은 토씨는 받침으로 스스로 붙인다(special/js/josa.js).
 // guideOf 는 물건 하나가 아니라 **목록**을 받는다. 하나짜리 목록이면 「우유를 사러 가요」처럼 지금까지와 같은 문장이 나온다.
-import { ITEMS, itemOf } from './items.js?v=1';
+import { ITEMS, PICKS, itemOf, pickOf } from './items.js?v=2';
 import { eul, ro, join } from '../../js/josa.js?v=1';
 
 // 물어보기의 대답: 틀은 하나다
@@ -13,12 +13,13 @@ export function helpSay(w, place) {
   return { note: '쪽지를 봐요', door: '문을 눌러요', go: `${ro(place)} 가요`, pick: `${o} 집어요`, line: '줄 끝에 서요', put: `${o} 올려놓아요`, card: '카드를 내요', take: `${o} 받아요`, bye: '인사하고 문으로 가요' };
 }
 // 목록의 한 칸: 물건 이름(열쇠) 또는 { id, w, place }(어른이 직접 넣은 물건은 표에 없으므로 이름을 들고 온다)
-const entry = (x, spots) => { const d = typeof x === 'string' ? itemOf(x) : x && (itemOf(x.id) || x); if (!d) return null; const id = d.id || (x && x.id); return { id, w: (x && x.w) || d.w, place: (x && x.place) || (spots && spots[id] && spots[id].place) || '냉장고' }; };
+// 갈래째(g:milk): 가게 안에서 고르기 전까지는 갈래 이름으로 말한다. 자리 이름은 그 갈래의 묶음(assets/groups.json)에서
+const entry = (x, spots, groups) => { if (typeof x === 'string' && pickOf(x)) { const p = pickOf(x); return { id: x, w: p.w, place: (groups && groups[p.k] && groups[p.k].place) || '냉장고', group: true }; } const d = typeof x === 'string' ? itemOf(x) : x && (itemOf(x.id) || x); if (!d) return null; const id = d.id || (x && x.id); return { id, w: (x && x.w) || d.w, place: (x && x.place) || (spots && spots[id] && spots[id].place) || '냉장고' }; };
 
 // list: 살 것의 목록(열쇠 하나만 줘도 된다) · spots: assets/items.json(자리 이름을 여기서 읽는다) · at: 지금 찾는 것이 목록의 몇째인가
 // o.guests: 가게 안의 손님 수. 0 이면 「여기가 줄이에요?」를 물을 앞사람이 없어 점원이 대답한다
 export function guideOf(list = ['milk_white'], spots = null, at = 0, more = {}) {
-  let items = (Array.isArray(list) ? list : [list]).map((x) => entry(x, spots)).filter(Boolean);
+  let items = (Array.isArray(list) ? list : [list]).map((x) => entry(x, spots, more.groups)).filter(Boolean);
   if (!items.length) items = [entry('milk_white', spots)];
   const names = items.map((x) => x.w), all = eul(join(names)), it = items[Math.min(at, items.length - 1)], o = eul(it.w), one = items.length === 1;
   return {
@@ -28,7 +29,7 @@ export function guideOf(list = ['milk_white'], spots = null, at = 0, more = {}) 
       1: { w: one ? it.w : names.join(' · '), s: `${all} 사러 가요` },
       2: { w: '문', s: '문을 열고 들어가요' },
       3: { w: it.place, s: `${o} 찾아요`, ask: { q: `${it.w} 어디 있어요?`, who: 'clerk', a: whereLine(it.place), point: 3 } },
-      4: { w: it.w, s: `${o} 하나 집어요` },
+      4: it.group ? { w: it.w, s: `${it.w} 가운데 하나를 골라요` } : { w: it.w, s: `${o} 하나 집어요` },
       5: { w: '줄', s: '줄 끝에 서요', ask: more.guests === 0 ? { q: '여기가 줄이에요?', who: 'clerk', a: LINE_CLERK, point: 5 } : { q: '여기가 줄이에요?', who: 'customer', a: '네, 여기 뒤에 서면 돼요', point: 5 } },
       6: { w: '기다려요', s: '내 차례를 기다려요' },
       7: { w: '계산대', s: `${one ? o : all} 올려놓아요` },
@@ -44,7 +45,8 @@ export function guideOf(list = ['milk_white'], spots = null, at = 0, more = {}) 
 }
 // 말소리 파일로 만들 문장 모두(special/voice/tools/collect_lines.mjs 가 읽는다). role: guide 안내 · child 아이 · adult 대답하는 어른
 // spots(assets/items.json)에 자리가 있는 물건, 곧 살 수 있는 물건의 것만 모은다
-export function voiceLines(spots = null) {
+export const ASK_PICK = '뭘 살까요?';      // 고르기 판이 뜰 때 묻는 말
+export function voiceLines(spots = null, groups = null) {
   const out = [];
   for (const d of ITEMS) {
     if (spots && !spots[d.id]) continue;
@@ -52,6 +54,11 @@ export function voiceLines(spots = null) {
     for (const e of Object.values(g.steps)) { out.push([e.s, 'guide']); if (e.ask) out.push([e.ask.q, 'child'], [e.ask.a, 'adult']); }
     for (const t of Object.values(helpSay(d.w, g.cur.place))) out.push([t, 'guide']);
   }
+  // 아이가 고르기(설계 5장): 묻는 말 · 물건의 이름(차례로 밝혀 줄 때 읽어 준다) · 갈래째 넣었을 때의 문장
+  out.push([ASK_PICK, 'guide'], ['하나를 골라요', 'guide']);
+  for (const d of ITEMS) if (!spots || spots[d.id]) out.push([d.w, 'guide']);
+  for (const p of PICKS) { if (groups && !groups[p.k]) continue; const g = guideOf(['g:' + p.k], spots, 0, { groups }); out.push([g.goal.s, 'guide'], [p.w, 'guide']);
+    for (const k of [3, 4, 7, '8take']) { const e = g.steps[k]; out.push([e.s, 'guide']); if (e.ask) out.push([e.ask.q, 'child'], [e.ask.a, 'adult']); } }
   out.push(['감사합니다', 'child'], ['안녕히 계세요', 'child'], [LINE_CLERK, 'adult']);
   return out;
 }

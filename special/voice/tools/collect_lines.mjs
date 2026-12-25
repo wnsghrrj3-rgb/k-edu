@@ -24,7 +24,8 @@ const str = (s, vars = {}) => s.replace(/\$\{([\w.]+)\}/g, (_, k) => k.split('.'
 
 // ── 편의점
 { const G = await load('scenes/store/guide_data.js'), spots = JSON.parse(await src('scenes/store/assets/items.json'));      // 살 수 있는 물건(자리가 잡힌 것)마다: 할 일 · 단계의 문장 · 물어보기와 대답 · 길을 알려 줄 때의 짧은 말
-  for (const [t, r] of G.voiceLines(spots)) add(t, r, 'scenes/store'); }
+  const groups = JSON.parse(await src('scenes/store/assets/groups.json').catch(() => '{}'));      // 갈래 묶음(가게 안에서 고르기)
+  for (const [t, r] of G.voiceLines(spots, groups)) add(t, r, 'scenes/store'); }
 // ── 텃밭
 { const G = await load('scenes/garden/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/garden');
   const flow = await src('scenes/garden/flow.js'), say = flow.match(/const SAY = \{([\s\S]*?)\};/)[1];
