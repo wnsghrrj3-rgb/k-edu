@@ -164,6 +164,9 @@ async function garden(page) {
 // ── 장면: 병원 · 버스(같은 틀: window.__cl). 쉬운 누르기라 화면 가운데를 누른다. 단추(소개 판 · 할 일 카드 · 「이제 해도 돼요」 · 고르기)는 그 단추를 누른다
 async function clinicBus(page, name) {
   await page.goto(sceneUrl(name), { waitUntil: 'domcontentloaded' });
+  return clinicBusDrive(page);
+}
+async function clinicBusDrive(page) {
   await liveWait(page, () => window.__cl && window.__cl().live);
   const cl = () => page.evaluate(() => window.__cl());
   let taps = 0, other = false;
@@ -183,6 +186,22 @@ async function clinicBus(page, name) {
   } });
   const s = await cl(); need(s.done, '끝 화면은 떴는데 다 한 것으로 남지 않음');
   return `누름 ${taps} · ${sec}초`;
+}
+// 버스 맞추기(골라 사기 관문 8): 「버스 정하기」 한 장에서 파랑 12번 · 내릴 곳 「시장 앞」으로 맞춰 「이대로 시작」 → 끝까지. 번호 카드 · 안내 말이 그 값으로 바뀌어야 한다. 간직하기를 누르지 않으면 기기에 적히는 것이 없다
+async function busFromSet(page) {
+  await page.goto(`${SP}scenes/bus/set/?q=${QL}`, { waitUntil: 'domcontentloaded' });
+  await tapWait(page, '#color button[data-v="blue"]', '버스 정하기의 색 그림이 안 눌림', 30);
+  await page.fill('#num', '12'); await page.fill('#to', '시장 앞'); await page.keyboard.press('Enter'); await sleep(300);
+  need(/파랑 12번/.test(await page.textContent('.su-hero .name')) && /시장 앞에서 내려요/.test(await page.textContent('.su-hero .say')), '맞춰도 「오늘 탈 버스」가 안 바뀜');
+  need(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('kedu-sp:sets')).length === 0), '간직하기를 누르지 않았는데 기기에 적힌 것이 있음');
+  await tapWait(page, '#go', '「이대로 시작」이 안 눌림', 10);
+  await page.waitForURL(/\/scenes\/bus\/\?.*num=12/, { timeout: 60000 }).catch(() => need(false, '「이대로 시작」을 눌러도 버스로 가지 않음'));
+  const u = new URL(page.url()); need(u.searchParams.get('color') === 'blue' && u.searchParams.get('to') === '시장 앞' && u.searchParams.get('mode') === 'child', '맞춘 값이 주소에 없음: ' + page.url().replace(base, ''));
+  const out = await clinicBusDrive(page), s = await page.evaluate(() => ({ ...window.__cl(), card: document.getElementById('numcard').getAttribute('aria-label'), back: !document.getElementById('toset').hidden }));
+  need(s.bus === '파랑 12번' && /파랑 12번/.test(s.card), '번호 카드가 맞춘 버스가 아님: ' + s.card);
+  need(s.ann.includes('이번 정류장은 시장 앞입니다'), '내릴 곳의 안내 말이 맞춘 이름이 아님: ' + s.ann.join(' / '));
+  need(s.back, '끝 화면에 「버스 정하기로」가 없음');
+  return '맞추기(파랑 12번 · 시장 앞) → ' + out;
 }
 // ── 장면: 미용실(window.__hc)
 async function haircut(page) {
@@ -431,7 +450,7 @@ async function storeFromBundle(page) {
 // 2) 3D 화면: PAR 개씩 같이
 const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고르게 차도록)
   { name: '몸과 조절 따라 해요', run: (p) => move(p, 'copy', ...MOVE.copy) }, { name: '몸과 조절 멈춰요', run: (p) => move(p, 'stop', ...MOVE.stop) },
-  { name: '장면 병원', run: (p) => clinicBus(p, 'clinic') }, { name: '장면 버스', run: (p) => clinicBus(p, 'bus') }, { name: '장면 미용실', run: haircut },
+  { name: '장면 병원', run: (p) => clinicBus(p, 'clinic') }, { name: '장면 버스', run: (p) => clinicBus(p, 'bus') }, { name: '버스 맞추기에서', run: busFromSet }, { name: '장면 미용실', run: haircut },
   { name: '장면 횡단보도', run: crossing }, { name: '장면 텃밭', run: garden }, { name: '장면 편의점', run: (p) => store(p) },
   // 편의점의 「되던 것」 다섯(골라 사기 설계 15장): 옛 주소 셋 · 수준 층 3 · 일과표 · 선생님 「오늘 할 것」 · 가정 「같이 하기」
   { name: '편의점 옛 주소 우유', run: (p) => store(p, '&item=milk', { want: '우유' }) }, { name: '편의점 옛 주소 물', run: (p) => store(p, '&item=water', { want: '맑은 물' }) }, { name: '편의점 옛 주소 과자', run: (p) => store(p, '&item=snack', { want: '초코 쿠키' }) },

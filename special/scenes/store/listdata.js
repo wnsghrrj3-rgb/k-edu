@@ -1,6 +1,6 @@
 // 그림 목록(list/)과 진짜 가게로 한 장(real/)이 같이 쓰는 것: 주소의 맞춘 값을 읽어 「살 것의 칸들」로 내놓는다. 맞추기 한 장 · 장면과 같은 그림이다.
 // 내가 넣은 것은 이 기기에 있는 사진을 그대로 쓴다(밖으로 보내지 않는다). 다른 기기에서 열면 그 칸은 빠진다.
-import { readSetup, setupParams, carry, boardsOf, isG, pickOf, itemOf } from './setup.js?v=6';
+import { readSetup, setupParams, carry, boardsOf, isG, pickOf, itemOf } from './setup.js?v=7';
 import { addOwn } from './items.js?v=3';
 import { ownAll } from '../../js/ownitems.js?v=1';
 

@@ -1,7 +1,7 @@
 // 맞추기 한 장(골라 사기 설계 4장): 어른이 오늘의 심부름을 차린다. 장면을 띄우지 않는 가벼운 화면이다.
 // 맞춘 것은 모두 주소에 담긴다(../setup.js). 기기에 적는 것은 「이 기기에 간직하기」를 누를 때뿐이다(kedu-sp:sets:v1). 주소도 그림도 밖으로 보내지 않는다(큐알은 여기서 그린다).
 // 이 관문에서 장면에 닿는 것만 보인다: 살 것(셋까지. 둘부터는 바구니에 담는다) · 누가 고르나(정해 줌 / 아이가 고름 · 둘 셋 넷 가운데 · 갈래째) · 가게 이름 · 손님 · 누르기와 보이는 것. 뒤 관문의 스위치는 그 관문이 올 때 여기에 생긴다.
-import { ITEMS, GROUPS, PICKS, pickOf, itemOf, readSetup, startUrl, carry, bundlesNow, bundleImg, bundleSetup, sameList, isGroup, isG, candsOf, boardsOf, MAX_LIST, moreOk, loadSets, keepSet, dropSet, SHOP, SHOP_MAX, soldPlan } from '../setup.js?v=6';
+import { ITEMS, GROUPS, PICKS, pickOf, itemOf, readSetup, startUrl, carry, bundlesNow, bundleImg, bundleSetup, sameList, isGroup, isG, candsOf, boardsOf, MAX_LIST, moreOk, loadSets, keepSet, dropSet, SHOP, SHOP_MAX, soldPlan } from '../setup.js?v=7';
 import { guideOf } from '../guide_data.js?v=9';
 import { demo } from '../../../js/demo.js?v=7';
 import { qrDraw } from '../../../js/qr.js?v=1';

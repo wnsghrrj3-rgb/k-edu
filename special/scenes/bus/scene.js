@@ -15,7 +15,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from '../store/textures.js';
-import { plateDraw, stripDraw, signDraw } from './draw.js?v=1';
+import { plateDraw, stripDraw, signDraw } from './draw.js?v=3';
+import { BASE_LOOK } from './setup.js?v=1';
 import { LANE_Y, CURB_Y, LINE_Y, STOP_A, STOP_D, POLE_A, POLE_D, POLE_Y } from './route.js?v=1';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
@@ -211,7 +212,9 @@ export async function createScene(canvas, opt = {}) {
   { const p = bm.get('bus_paint'); if (p) { p.roughness = 0.36; p.metalness = 0.2; p.envMapIntensity = 1.3; } for (const n of ['bus_light']) { const m = bm.get(n); if (m) m.emissiveIntensity = 2.2; } { const m = bm.get('bus_head'); if (m) m.emissiveIntensity = 0.15; }
     for (const n of ['bus_seat']) { const m = bm.get(n); if (m) m.roughness = 0.9; } }
   const plateTex = (num) => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { c, t, num }; };
-  function makeBus(src, num, paint) {
+  const LOOK = opt.look || BASE_LOOK;      // 우리 버스 · 다른 버스의 번호와 색, 정류장 이름(맞추기 한 장에서 온다). 버스 파일은 다시 굽지 않고 여기서 다시 칠한다
+  function makeBus(src, look, paint) {
+    const num = look.num;
     const o = src; scene.add(o);
     const b = { o, num, x: -60, v: 0, door: { f: 0, fw: 0, r: 0, rw: 0 }, leaves: {}, wheels: [], hits: {}, lamp: {}, plates: {} };
     o.traverse((c) => {
@@ -223,13 +226,13 @@ export async function createScene(canvas, opt = {}) {
     });
     // 번호 판 셋: 색 · 숫자 · 그림이 같이 있다. 그늘에서도 읽히게 스스로 조금 빛난다
     for (const n of ['plate_front', 'plate_side', 'plate_rear']) { const c = o.getObjectByName(n); if (!c) continue; const mesh = c.isMesh ? c : c.children.find((k) => k.isMesh); if (!mesh) continue;
-      const pt = plateTex(num); pt.c.width = n === 'plate_side' ? 384 : 640; pt.c.height = n === 'plate_side' ? 256 : 140; plateDraw(pt.c, num, n === 'plate_side' ? 'tall' : 'wide'); pt.t.needsUpdate = true;
-      if (n === 'plate_side') pt.t.flipY = false;
+      const pt = plateTex(num); pt.c.width = n === 'plate_side' ? 384 : 640; pt.c.height = n === 'plate_side' ? 256 : 140; plateDraw(pt.c, look, n === 'plate_side' ? 'tall' : 'wide'); pt.t.needsUpdate = true;
+      pt.t.flipY = false;      // 모델의 그림 자리 그대로(앞 · 뒤 판은 거꾸로 서 있었다. 3은 뒤집혀도 3이라 드러나지 않았고, 두 자리 번호에서 드러난다)
       mesh.material = new THREE.MeshStandardMaterial({ map: pt.t, emissive: 0xffffff, emissiveMap: pt.t, emissiveIntensity: 0.55, roughness: 0.6 }); mesh.castShadow = false; b.plates[n] = mesh; }
     return b;
   }
   const bus7src = busProto.clone(true);
-  const bus3 = makeBus(busProto, 3, null), bus7 = makeBus(bus7src, 7, { color: 0xf08a2a });
+  const bus3 = makeBus(busProto, LOOK.ours, LOOK.ours.paint == null ? null : { color: LOOK.ours.paint }), bus7 = makeBus(bus7src, LOOK.other, LOOK.other.paint == null ? null : { color: LOOK.other.paint });
   // 주황 버스는 겉만 쓰인다: 안의 작은 것들은 그리지 않는다
   for (const n of ['strip_panel', 'bell', 'bell_lamp', 'card_reader', 'card_lamp']) { const c = bus7.o.getObjectByName(n); if (c) c.visible = false; }
   bus7.o.visible = false;
@@ -262,11 +265,11 @@ export async function createScene(canvas, opt = {}) {
   const proto = (n) => busG.scene.getObjectByName(n);
   function stopPole(kind) {
     const o = proto('stop_pole').clone(true); o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
-    const sg = o.getObjectByName('stop_sign'), cv = document.createElement('canvas'); cv.width = cv.height = 256; signDraw(cv, kind); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const sg = o.getObjectByName('stop_sign'), cv = document.createElement('canvas'); cv.width = cv.height = 256; signDraw(cv, kind, LOOK); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false;      // 판의 그림이 거꾸로 서 있었다(버스가 뒤집혀 보였다). 번호가 두 자리가 되면 바로 드러나므로 바로 세운다
     if (sg) sg.traverse((c) => { if (c.isMesh) { c.material = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.25 }); c.castShadow = false; } });
     scene.add(o); return o;
   }
-  const poles = { a: stopPole('start'), bakery: stopPole('bakery'), play: stopPole('play'), d: stopPole('library') };
+  const poles = { a: stopPole('start'), bakery: stopPole('via1'), play: stopPole('via2'), d: stopPole('to') };
   poles.a.position.copy(B(STOP_A + POLE_A, POLE_Y, 0)); poles.d.position.copy(B(STOP_D + POLE_D, POLE_Y, 0)); poles.bakery.position.copy(B(0, POLE_Y, 0)); poles.play.position.copy(B(0, POLE_Y, 0)); poles.bakery.visible = poles.play.visible = false;
   const benches = [];
   for (const [x, y] of [[STOP_A - 3.3, -14.62], [STOP_D + 3.4, -14.62]]) { const o = proto('stop_bench').clone(true); o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); o.position.copy(B(x, y, 0)); town.add(o); benches.push(o); }
@@ -528,7 +531,7 @@ export async function createScene(canvas, opt = {}) {
     { bellDot.position.copy(bellAt).add(bus3.o.position); bellDot.material.color.set(fxs.bell > 0.1 ? 0xff5a3a : 0xffc070); bellDot.material.opacity = Math.max(fxs.bell * 0.8, fxs.bellGlow * (0.45 + 0.2 * Math.sin(st.t * 2.2))); bellDot.scale.setScalar(fxs.bell > 0.1 ? 0.16 : 0.34); bellDot.visible = bellDot.material.opacity > 0.01;
       cardDot.position.copy(PB(BD.card[0], BD.card[1], BD.card[2] + 0.04)); cardDot.material.opacity = fxs.card * 0.9; cardDot.visible = fxs.card > 0.01; }
     fxs.stripGlow += (fxs.stripWant - fxs.stripGlow) * Math.min(1, dt * 3);
-    if (strip.mesh && (Math.abs(strip.pos - strip.drawn) > 0.004 || Math.abs(fxs.stripGlow - strip.glowDrawn) > 0.02)) { strip.drawn = strip.pos; strip.glowDrawn = fxs.stripGlow; stripDraw(strip.c, strip.pos, fxs.stripGlow); strip.t.needsUpdate = true; strip.mesh.material.emissiveIntensity = 0.5 + 0.5 * fxs.stripGlow; }
+    if (strip.mesh && (Math.abs(strip.pos - strip.drawn) > 0.004 || Math.abs(fxs.stripGlow - strip.glowDrawn) > 0.02)) { strip.drawn = strip.pos; strip.glowDrawn = fxs.stripGlow; stripDraw(strip.c, strip.pos, fxs.stripGlow, LOOK); strip.t.needsUpdate = true; strip.mesh.material.emissiveIntensity = 0.5 + 0.5 * fxs.stripGlow; }
     fxs.lineGlow += (fxs.lineWant - fxs.lineGlow) * Math.min(1, dt * 4); lineGlow.material.opacity = 0.85 * fxs.lineGlow; lineGlow.visible = fxs.lineGlow > 0.01;
     hint.k += (hint.want - hint.k) * Math.min(1, dt * 1.6); halo.material.opacity = (0.86 + 0.14 * Math.sin(st.t * 2.4)) * hint.k; halo.visible = hint.k > 0.01;
     if (hint.name && HIT[hint.name]) { const m = HIT[hint.name], sz = m.userData.size; m.getWorldPosition(halo.position); halo.scale.set(Math.max(sz[0], sz[1]) * 1.7 + 0.3, sz[2] * 1.4 + 0.3, 1); }

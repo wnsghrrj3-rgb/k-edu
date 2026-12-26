@@ -1,14 +1,15 @@
 // 버스 타고 가기: 화면 위에 얹는 것(순서 띠 · 쉬기 · 어른 손잡이 · 번호 카드 · 「이 버스 아니에요」 · 「시끄러워요」 · 카드 띠 · 끝 화면 · 설명)과 기록.
 // 장면은 scene.js, 차례는 flow.js, 말과 글의 표는 guide_data.js, 소리는 sfx.js
-import { createScene } from './scene.js?v=1';
-import { createFlow, STEP_NAME, TODAY, TODAY_NAME } from './flow.js?v=1';
-import { plateDraw, BUS } from './draw.js?v=1';
+import { createScene } from './scene.js?v=3';
+import { createFlow, STEP_NAME, TODAY, TODAY_NAME, sayOf } from './flow.js?v=2';
+import { plateDraw } from './draw.js?v=3';
+import { readSetup, setupParams, lookOf, KEEP } from './setup.js?v=1';
 import { sfx } from './sfx.js?v=1';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=5';
-import { createGuide } from '../../js/guide.js?v=3';
-import { guideOf, LOUD, NOT_THIS } from './guide_data.js?v=1';
+import { createGuide } from '../../js/guide.js?v=8';
+import { guideOf, LOUD, NOT_THIS } from './guide_data.js?v=2';
 
 const GATE0 = 5;      // 올린 관문. 1 그림 두 장 · 2 화면 넷과 버스의 움직임 · 3 여덟 단계와 얹는 것 · 4 지키는 것 여섯 · 5 말과 글 · 잇기
 const q = new URLSearchParams(location.search), shot = q.has('shot'), GATE = shot && q.get('gate') ? +q.get('gate') : GATE0, canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
@@ -20,7 +21,9 @@ const muted = () => q.has('mute') || shot;
 const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2)];
 const still = GATE < 2 ? (q.get('still') === 'in' ? 'in' : 'stop') : ['stop', 'in'].includes(q.get('still')) ? q.get('still') : '';
 const noSeat = q.get('seat') === 'none';
-const s = await createScene(canvas, { quality: q.get('q') || 'high', shot, width: size()[0], height: size()[1], dpr: size()[2], full: noSeat, pano: q.get('pano') !== '0' });
+// 맞춘 값(버스 번호 · 색 · 내릴 곳과 지나는 곳의 이름). 주소에 없으면 초록 3번 · 빵집 · 놀이터 · 도서관(예전 그대로)
+const SET = readSetup(q, demo.get().guide || {}), LOOK = lookOf(SET), SAYS = sayOf(SET);
+const s = await createScene(canvas, { quality: q.get('q') || 'high', shot, width: size()[0], height: size()[1], dpr: size()[2], full: noSeat, pano: q.get('pano') !== '0', look: LOOK });
 s.applySense(sense.get()); sense.on((v) => s.applySense(v));
 window.addEventListener('resize', () => s.setSize(...size()));
 
@@ -33,22 +36,25 @@ let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '', in
 const px = (v) => { const p = s.screenOf(v); if (!p) return null; const r = canvas.getBoundingClientRect(); return [r.left + p[0] * r.width, r.top + p[1] * r.height]; };
 const headOf = (who) => () => (s.actors[who] ? px(s.actors[who].head.clone().add(s.V(0, 0.24, 0))) : null);
 const soundOn = () => !muted() && sense.get().sound >= 1;
+const ANN = [];      // 버스가 한 안내 말(확인용)
 const bubble = (who, text) => {
   if (!guide) return 1.2;
-  if (who === 'bus') return guide.bubble({ text, who: 'adult', edge: 'left', mark: '♪' });      // 버스의 안내 소리: 한 번, 낮게
+  if (who === 'bus') { ANN.push(text); return guide.bubble({ text, who: 'adult', edge: 'left', mark: '♪' }); }      // 버스의 안내 소리: 한 번, 낮게
   return guide.bubble({ text, who: who === 'kid' ? 'kid' : 'adult', at: headOf(who), mark: who === 'kid' ? '…' : '!' });
 };
-const flow = createFlow(s, { level, do: todayKey, noSeat, wait: +q.get('wait') || (level === 1 ? 5 : 6), waitLen: +q.get('waitlen') || (sense.get().speed === 0 ? 9 : 6), rideLen: +q.get('ride') || (sense.get().speed === 0 ? 12 : 10), bellWait: +q.get('bellwait') || 0, otherWait: +q.get('other') || 0, hold: () => holdSec,
+const flow = createFlow(s, { says: SAYS, level, do: todayKey, noSeat, wait: +q.get('wait') || (level === 1 ? 5 : 6), waitLen: +q.get('waitlen') || (sense.get().speed === 0 ? 9 : 6), rideLen: +q.get('ride') || (sense.get().speed === 0 ? 12 : 10), bellWait: +q.get('bellwait') || 0, otherWait: +q.get('other') || 0, hold: () => holdSec,
   fx: (n) => { if (n === 'door' || n === 'bell') { if (soundOn()) sfx[n](); else sfx.log.push(n + ':off'); } else if (soundOn()) sound.fx(n); }, say: (t) => { if (guide) guide.talk(t, 'guide'); }, bubble });
 const F = flow.state;
 window.__cl = () => ({ step: F.step, id: F.id, busy: F.busy, done: F.done, level: F.level, wait: flow.target(), ready: flow.ready(), live: document.body.classList.contains('live'), view: s.cam.name, at: (() => { const t = flow.target(), h = t && s.HIT[t]; return h ? px(h.getWorldPosition(s.V())) : null; })(),
-  end: end.classList.contains('on'), intro, card: !!(guide && guide.cardOpen), resting, shelf, gate: GATE, other: F.other, cardOn: F.cardOn, cardK: +F.cardK.toFixed(2), lineBad: F.lineBad, road: F.roadSteps, unseated: F.movedUnseated, earlyDoor: F.earlyDoor, earlyOff: F.earlyOff, bellRings: F.bellRings, bellAt: F.bellAt, bellEarly: F.bellEarly, bellAfter: F.bellAfter,
+  end: end.classList.contains('on'), bus: LOOK.ours.name, other7: LOOK.other.name, to: SET.to, ann: ANN.slice(), thumbs: Object.keys(THUMB).length, intro, card: !!(guide && guide.cardOpen), resting, shelf, gate: GATE, other: F.other, cardOn: F.cardOn, cardK: +F.cardK.toFixed(2), lineBad: F.lineBad, road: F.roadSteps, unseated: F.movedUnseated, earlyDoor: F.earlyDoor, earlyOff: F.earlyOff, bellRings: F.bellRings, bellAt: F.bellAt, bellEarly: F.bellEarly, bellAfter: F.bellAfter,
   busV: +(s.bus3.v + s.tr.v).toFixed(2), u: +s.tr.u.toFixed(1), pos: +s.strip.pos.toFixed(2), kidWy: F.kidWy, sfx: sfx.log.slice(), loud: F.loud, phase: F.ridePhase });
 
 window.__atOf = (name) => { const h = s.HIT[name]; return h ? px(h.getWorldPosition(s.V())) : null; }; window.__at7 = () => window.__atOf('door7');
 flow.start(still || 'run');
 for (let i = 0; i < 3; i++) { flow.tick(0.02); s.tick(0.02); }
 s.bakeEnv();
+const THUMB = {};      // 번호나 색을 맞춘 판: 우리 버스가 보이는 그림 셋을 그 자리에서 찍은 것
+if (!still && !(SET.num === 3 && SET.color === 'green')) { try { s.render(); Object.assign(THUMB, flow.thumbs()); } catch (_) { /* 못 찍으면 있던 그림을 쓴다 */ } }
 // 물어보기 단추에 넣을 얼굴
 const faces = {};
 if (!still) { s.render(); faces.guard = s.faceShot(s.guard, 96); faces.driver = s.faceShot(s.driver, 96); }
@@ -62,7 +68,7 @@ const saveRun = () => { if (saved || shot) return; saved = true;
 
 // ── 순서 띠
 const strip = $('strip'); let imgs = [];
-const stepImg = (id) => `img/step_${id === 'seat' && noSeat ? 'hold' : id}.jpg`;
+const stepImg = (id) => THUMB[id] || `img/step_${id === 'seat' && noSeat ? 'hold' : id}.jpg`;
 function buildStrip() { strip.textContent = ''; imgs = F.steps.map((id) => { const im = new Image(); im.src = stepImg(id); im.alt = ''; strip.append(im); return im; }); markStrip(); }
 function markStrip() { const n = F.step; imgs.forEach((im, i) => { im.className = i === n ? 'now' : i < n ? 'done' : ''; });
   strip.setAttribute('aria-label', n >= F.steps.length ? '순서: 모두 마침' : `순서: ${F.steps.length}단계 가운데 ${n + 1}째 「${STEP_NAME[F.steps[n]]}」`); }
@@ -99,16 +105,19 @@ function showEnd() {
   const btn = (label, src, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'glass ' + cls; b.setAttribute('aria-label', label); const im = new Image(); im.src = src; im.alt = ''; b.append(im, label); b.onclick = fn; end.append(b); return b; };
   btn('한 번 더', stepImg(F.steps[0]), again); btn('돌아가기', '../../cards/img/study.jpg', goBack);
   if (GATE >= 5) btn('길 건너기 하러 가기', '../crossing/img/goal.jpg', () => { const u = keepQ(new URL('../crossing/', location.href)); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }, 'door');
+  if (q.get('from') === 'set') { const a = $('toset'); a.hidden = false; a.onclick = (e) => { e.preventDefault(); toSet(); }; requestAnimationFrame(() => a.classList.add('on')); }
   end.hidden = false; $('real').hidden = GATE < 5; requestAnimationFrame(() => { end.classList.add('on'); $('real').classList.add('on'); }); caption('end'); if (guide) guide.hide(true); paintUi();
 }
 
 // ── 할 일 카드 · 글씨 · 말소리 · 물어보기(js/guide.js)
-const DATA = guideOf(); let goalDue = GATE >= 5;
+const DATA = guideOf(SET); if (THUMB.goal) { DATA.goal.img = THUMB.goal; for (const k of ['num', 'wait7']) DATA.steps[k].img = THUMB.num; DATA.steps.board.img = THUMB.board; } let goalDue = GATE >= 5;
+// 「버스 정하기」: 맞추기 한 장(set/)으로 간다. 지금 값과 온 곳을 들고 간다
+const toSet = () => { const p = setupParams(SET); for (const k of KEEP) if (q.has(k)) p.set(k, q.get(k)); location.href = new URL('set/', location.href).href.split('?')[0] + (p.toString() ? '?' + p.toString() : ''); };
 const setDo = (v) => { if (!TODAY[v] || v === todayKey) return; demo.setGuide({ busdo: v }); const u = new URL(location.href); u.searchParams.set('do', v); if (mode) u.searchParams.set('mode', mode); location.replace(u.href); };
 const setSeat = (v) => { const u = new URL(location.href); if (v === 'none') u.searchParams.set('seat', 'none'); else u.searchParams.delete('seat'); if (mode) u.searchParams.set('mode', mode); location.replace(u.href); };
 if (GATE >= 5 && !still) {
   const first = shot ? { card: 'off', text: '0', ask: 'off', voice: '0' } : {};
-  guide = createGuide({ q, demo, data: DATA, muted, first, hasPeg: true,
+  guide = createGuide({ q, demo, data: DATA, muted, first, hasPeg: true, top: [{ name: '버스 정하기', go: () => toSet() }],
     extra: [{ k: 'do', name: '오늘 하는 것', v: Object.keys(TODAY).map((k) => [k, TODAY_NAME[k]]), get: () => todayKey, set: setDo }, { k: 'seat', name: '자리', v: [['', '자리 있는 날'], ['none', '자리 없는 날']], get: () => (noSeat ? 'none' : ''), set: setSeat }],
     face: (who) => faces[who] || '', under: () => (cap.classList.contains('on') && !cap.hidden && !cap.classList.contains('end') ? cap.offsetHeight + 28 : 0),
     // 물어보기: 아이가 묻고(머리 위 말풍선), 그 사람이 대답한다. 가리킨 곳이 한 번 밝아진다. 물어봐서 한 것은 스스로 한 것이다
@@ -116,6 +125,8 @@ if (GATE >= 5 && !still) {
       asking = [[0, () => guide.bubble({ text: a.q, who: 'kid', at: headOf('kid'), mark: a.tell ? '…' : '?' })], [guide.span(a.q) + 0.5, () => { guide.bubble({ text: a.a, who: n > 1 ? 'slow' : 'adult', at: headOf(a.who), mark: '!' }); if (a.point) flow.point(a.point); }], [guide.span(a.a) * (n > 1 ? 1.25 : 1) + 0.8, () => {}]]; },
     onChange: () => paintUi() });
   { const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); guide.switches(host, true); } }
+  // 소개 판: 오늘 탈 버스 한 줄과 「버스 정하기」
+  { const row = $('intro-bus'); if (row) { plateDraw(row.querySelector('canvas'), LOOK.ours, 'card'); row.querySelector('b').textContent = LOOK.ours.name; row.querySelector('span').textContent = `${SET.via[0]} · ${SET.via[1]} 지나 ${SET.to}에서 내려요`; row.querySelector('button').onclick = toSet; row.hidden = false; } }
 }
 const guideKey = () => (F.done ? null : F.id === 'wait' && F.other ? 'wait7' : F.id === 'seat' && noSeat ? 'hold' : F.id === 'ride' && noSeat ? 'ride_hold' : F.id === 'bell' && F.bellAt ? 'bell_on' : F.id);
 const guideTick = (dt) => {
@@ -130,7 +141,9 @@ const blocked = () => intro || resting || shelf || (guide && guide.blocking());
 
 // ── 번호 카드(화면 아래 구석에 늘) · 번호 견주기(버스가 오면 카드와 번호 판이 나란히) · 「이 버스 아니에요」 · 「시끄러워요」 · 카드 띠
 const numcard = $('numcard'), match = $('match'), notours = $('notours'), loudBtn = $('loud'), band = $('band');
-plateDraw(numcard.querySelector('canvas'), 3, 'card'); plateDraw(match.querySelector('.mine'), 3, 'card');
+plateDraw(numcard.querySelector('canvas'), LOOK.ours, 'card'); plateDraw(match.querySelector('.mine'), LOOK.ours, 'card');
+numcard.setAttribute('aria-label', `내 번호 카드: ${LOOK.ours.name}, 나무 그림`); notours.querySelector('b').textContent = String(LOOK.other.num); notours.querySelector('b').style.background = LOOK.other.bg;
+canvas.setAttribute('aria-label', `동네의 버스 정류장과 ${LOOK.ours.w} 시내버스. 버스를 기다리고, 타고, 가다가, 내립니다.`);
 function paintUi() {
   const t = textOn(); notours.querySelector('span').textContent = t ? NOT_THIS : ''; notours.classList.toggle('pic', !t); loudBtn.querySelector('span').textContent = t ? LOUD.q : ''; loudBtn.classList.toggle('pic', !t);
   const showCard = GATE >= 3 && !still && !F.done && ['wait', 'num', 'board'].includes(F.id); numcard.classList.toggle('on', showCard);
@@ -145,7 +158,7 @@ loudBtn.addEventListener('click', () => {
 flow.on((ev, a) => {
   if (ev === 'with') { const r = REC[F.step]; if (r) r.with = true; }
   if (ev === 'step') { markStrip(); caption(F.done ? 'end' : F.id); paintUi(); }
-  if (ev === 'match') { if (a) plateDraw(match.querySelector('.theirs'), a, 'card'); match.classList.toggle('same', a === 3); match.classList.toggle('on', !!a && GATE >= 4); match.setAttribute('aria-label', a ? `내 번호 카드는 ${BUS[3].name}, 온 버스는 ${BUS[a].name}` : ''); }
+  if (ev === 'match') { if (a) plateDraw(match.querySelector('.theirs'), LOOK[a], 'card'); match.classList.toggle('same', a === 'ours'); match.classList.toggle('on', !!a && GATE >= 4); match.setAttribute('aria-label', a ? `내 번호 카드는 ${LOOK.ours.name}, 온 버스는 ${LOOK[a].name}` : ''); }
   if (ev === 'other') { notours.classList.toggle('on', !!a && GATE >= 5); paintUi(); }
   if (ev === 'cardglow') { numcard.classList.add('glow'); match.classList.add('glow'); setTimeout(() => { numcard.classList.remove('glow'); match.classList.remove('glow'); }, 2600); }
   if (ev === 'cardband') { band.hidden = false; band.classList.toggle('on', !!a && GATE >= 3); }

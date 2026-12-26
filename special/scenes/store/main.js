@@ -10,7 +10,7 @@ import { won } from './pay.js?v=1';
 import { createChooser } from '../../js/choose.js?v=4';
 import { itemId, itemOf, addOwn, isOwn } from './items.js?v=3';
 import { ownAll } from '../../js/ownitems.js?v=1';
-import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleImg, bundleSetup, isGroup, isG, boardsOf, soldPlan, SHOP } from './setup.js?v=6';
+import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleImg, bundleSetup, isGroup, isG, boardsOf, soldPlan, SHOP } from './setup.js?v=7';
 import { eul, iga, wa, join } from '../../js/josa.js?v=1';
 
 const q = new URLSearchParams(location.search);

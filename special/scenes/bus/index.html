@@ -90,6 +90,14 @@
   #intro .go button[data-m="explain"] { background: #1f2a30; color: #fff; border-color: #1f2a30; }
   #intro .go button:focus-visible, #shelf button:focus-visible, #end button:focus-visible, #notours:focus-visible, #loud:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
   #intro small { display: block; margin-top: clamp(12px, 2vh, 18px); font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; line-height: 1.5; }
+  /* 소개 판의 오늘 탈 버스: 번호 카드 · 이름 · 「버스 정하기」(맞추기 한 장으로) */
+  #intro-bus { display: flex; align-items: center; gap: 12px; margin-top: clamp(12px, 2.2vh, 18px); padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(31, 42, 48, 0.14); }
+  #intro-bus canvas { flex: 0 0 auto; height: clamp(56px, 9vh, 76px); width: auto; aspect-ratio: 3 / 4; border-radius: 8px; box-shadow: 0 2px 8px rgba(31, 42, 48, 0.25); }
+  #intro-bus p { flex: 1 1 auto; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; } #intro-bus b { font-size: clamp(17px, 2.5vh, 21px); } #intro-bus span { font-size: clamp(13px, 1.8vh, 15.5px); color: #3b4a52; }
+  #intro-bus button { flex: 0 0 auto; min-height: 48px; padding: 8px 16px; border-radius: 14px; border: 1px solid #2f7f86; background: #fff; color: #2f7f86; font: 800 clamp(15px, 2.1vh, 17px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
+  /* 끝 화면: 맞추기 한 장에서 시작한 판에만 나오는 어른 문 */
+  #toset { position: fixed; z-index: 4; left: max(16px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + min(max(8vh, 44px), 76px) + 14px); padding: 10px 16px; border-radius: 999px; font: 700 clamp(14px, 2vh, 16px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; text-decoration: none; opacity: 0; transition: opacity 1.2s ease; }
+  #toset.on { opacity: 1; } .resting #toset { opacity: 0 !important; pointer-events: none; }
   #cap { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(800px, calc(100vw - 2 * (max(11vh, 56px) * 4 / 3 + 34px))); padding: 12px 18px; box-sizing: border-box; background: rgba(255, 255, 255, 0.84); pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
   #cap.on { opacity: 1; }
   #cap.swap { opacity: 0; transition-duration: 0.25s; }
@@ -120,6 +128,7 @@
 <button id="notours" type="button" aria-label="이 버스 아니에요"><b aria-hidden="true">7</b><span></span></button>
 <button id="loud" type="button" aria-label="시끄러워요"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="13" fill="#ffe7a8" stroke="#c9a14a" stroke-width="1.5"/><path d="M7 21a13 13 0 0 1 26 0" fill="none" stroke="#5b7fb8" stroke-width="3" stroke-linecap="round"/><rect x="3.5" y="17" width="6" height="11" rx="3" fill="#5b7fb8"/><rect x="30.5" y="17" width="6" height="11" rx="3" fill="#5b7fb8"/><circle cx="15.5" cy="20" r="1.8" fill="#3b4a52"/><circle cx="24.5" cy="20" r="1.8" fill="#3b4a52"/><path d="M15 27q5-2.6 10 0" stroke="#3b4a52" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span></span></button>
 <div id="end" hidden></div>
+<a id="toset" class="glass" href="set/" hidden>‹ 버스 정하기로</a>
 <div id="real" hidden>진짜 버스는 화면과 다릅니다. <a href="real/">버스 타러 갈 때 꺼내 보는 한 장 ›</a></div>
 <div id="cap" class="glass" hidden aria-live="polite"><p><b>지금 하는 일</b><span data-k="do"></span></p><p><b>이렇게 만든 이유</b><span data-k="why"></span></p></div>
 <div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
@@ -129,9 +138,10 @@
   <p>보호자와 둘이 시내버스를 타고 세 정류장을 가는 날을 미리 겪어 보는 장면입니다. 무엇이 어떤 차례로 일어나는지, 언제 내리는지를 먼저 알고 타는 것이 이 장면의 전부입니다.</p>
   <h2>아이가 하는 일</h2>
   <ol class="do"><li>노란 선 뒤에서 기다리다가, 번호를 보고, 버스가 멈추면 탑니다.</li><li>카드를 대고, 자리에 앉아서 갑니다. 창 위의 그림 띠가 어디쯤인지 알려 줍니다.</li><li>내릴 곳 앞에서 벨을 한 번 누르고, 버스가 멈추면 내립니다.</li></ol>
+  <div id="intro-bus" hidden><canvas width="120" height="160" aria-hidden="true"></canvas><p><b></b><span></span></p><button type="button">버스 정하기</button></div>
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
   <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.<br>카드 찍는 법과 내리는 문은 동네마다 다릅니다. 이 장면은 흔한 한 가지를 보인 것입니다.<br><a href="real/" style="color:inherit;font-weight:700">진짜 버스를 타러 갈 때 꺼내 보는 한 장 ›</a></small>
 </div></div>
-<script type="module" src="main.js?v=1"></script>
+<script type="module" src="main.js?v=3"></script>
 </body>
 </html>

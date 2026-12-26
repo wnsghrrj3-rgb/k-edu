@@ -1,0 +1,15 @@
+{ "name": "버스 · 버스 정하기", "steps": [
+  { "expect": "오늘 탈 버스" }, { "expect": "초록 3번 · 내릴 곳 도서관" },
+  { "click": "#color button[data-v=\"blue\"]" }, { "expect": "파랑 3번" },
+  { "click": "#num ~ button[data-d=\"1\"]" }, { "expect": "파랑 4번" },
+  { "eval": "(() => { const i = document.getElementById('num'); i.value = '12'; i.dispatchEvent(new Event('input')); return true; })()" }, { "expect": "파랑 12번" },
+  { "eval": "(() => { const i = document.getElementById('to'); i.value = '시장 앞'; i.dispatchEvent(new Event('input')); return true; })()" }, { "expect": "시장 앞에서 내려요" }, { "shot": "파랑 12번 시장 앞" },
+  { "click": "#other button[data-v=\"1\"]" }, { "click": "#seat button[data-v=\"none\"]" }, { "click": "#today button[data-v=\"on\"]" }, { "shot": "오늘 하는 것" },
+  { "click": "#today button[data-v=\"all\"]" }, { "click": "#seat button[data-v=\"\"]" }, { "click": "#other button[data-v=\"0\"]" },
+  { "click": "#fold" }, { "expect": "누르는 방법" }, { "shot": "더 맞추기" }, { "click": "#foldveil [data-close]" },
+  { "click": "#qr" }, { "expect": "탈 버스: 파랑 12번" }, { "shot": "아이 태블릿에서 열기" }, { "click": "#qrveil [data-close]" },
+  { "click": "#keep" }, { "expect": "이 기기에만 적어 둡니다" }, { "click": "#keepveil [data-close]" },
+  { "eval": "Object.keys(localStorage).filter((k) => k.startsWith('kedu-sp:sets')).length === 0" },
+  { "click": "#go" }, { "wait": 4000 },
+  { "eval": "location.pathname.endsWith('/scenes/bus/') && /num=12/.test(location.search) && /color=blue/.test(location.search) && new URLSearchParams(location.search).get('to') === '시장 앞' && /mode=child/.test(location.search)" }
+] }

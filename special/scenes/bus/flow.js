@@ -4,19 +4,22 @@
 //   지키는 것: 아이는 늘 노란 선 뒤에 선다 · 버스가 다 멈추고 문이 다 열린 뒤에야 문이 눌린다 · 앉은(잡은) 뒤에야 버스가 떠난다 · 벨은 한 번.
 // 버스 안의 자리와 정류장의 자리는 모두 버스 좌표(route.js)로 적는다. 버스 밖에 선 사람은 세계 좌표로 움직인다(버스가 와도 따라 움직이지 않게).
 import { makeRouter, spotsOf, LANE_Y, LINE_Y, STOP_A, STOP_D, POLE_D } from './route.js?v=1';
+import { BASE, lookOf, annOf } from './setup.js?v=1';
 
 export const STEP_NAME = { wait: '기다리기', num: '번호 보기', board: '멈추면 타기', card: '카드 찍기', seat: '자리에 앉기', ride: '타고 가기', bell: '벨 누르기', off: '멈추면 내리기' };
 export const TODAY = { on: ['wait', 'num', 'board', 'card', 'seat'], off: ['ride', 'bell', 'off'], all: ['wait', 'num', 'board', 'card', 'seat', 'ride', 'bell', 'off'] };
 export const TODAY_NAME = { on: '타기까지', off: '내리기만', all: '처음부터 끝까지' };
 export const NAME = '별이';
 // 사람들이 하는 말(말풍선 · 말소리). 소리 파일로 만들 때 이 표를 읽는다. who: kid 아이 · guard 보호자 · bus 버스의 안내 소리
-export const SAY = {
+//   우리 버스의 이름 · 정류장 이름이 든 말은 맞춘 값(setup.js)으로 짓는다. 처음 값이면 예전 문장 그대로다(녹음된 말소리가 그대로 쓰인다)
+export const sayOf = (st = BASE) => { const L = lookOf(st); return {
   pre_door: ['guard', '문이 치익 하고 열려요'], back: ['guard', '한 걸음 뒤로'], ours: ['guard', '우리 버스예요'], wait: ['guard', '기다려요'],
-  not_ours: ['guard', '우리는 초록 3번이에요'], not_this: ['kid', '이 버스 아니에요'],
-  not_yet: ['guard', '우리는 아직이에요'], bell_early: ['guard', '아직이에요. 놀이터 다음이에요'], bell_done: ['guard', '눌렀어요. 이제 기다려요'], next_off: ['guard', '다음에 내려요'],
-  ann_bakery: ['bus', '이번 정류장은 빵집 앞입니다'], ann_play: ['bus', '이번 정류장은 놀이터 앞입니다'], ann_library: ['bus', '이번 정류장은 도서관 앞입니다'],
+  not_ours: ['guard', `우리는 ${L.ours.name}이에요`], not_this: ['kid', '이 버스 아니에요'],
+  not_yet: ['guard', '우리는 아직이에요'], bell_early: ['guard', `아직이에요. ${st.via[1]} 다음이에요`], bell_done: ['guard', '눌렀어요. 이제 기다려요'], next_off: ['guard', '다음에 내려요'],
+  ann_bakery: ['bus', annOf(st.via[0])], ann_play: ['bus', annOf(st.via[1])], ann_library: ['bus', annOf(st.to)],
   muff: ['guard', '귀 덮개를 써요'], arrived: ['guard', '다 왔어요'],
-};
+}; };
+export const SAY = sayOf(BASE);
 // 도움이 길을 알려 줄 때의 짧은 말
 export const NUDGE = { plate: '번호를 봐요', door: '문으로 타요', card: '카드를 대요', seat: '자리에 앉아요', pole: '기둥을 잡아요', bell: '벨을 눌러요', rdoor: '문으로 내려요' };
 
@@ -60,7 +63,8 @@ export function createFlow(s, opt = {}) {
   const bg = []; const spawn = (g) => { g.next(); bg.push(g); };      // 뒤에서 함께 도는 일(버스가 와서 서는 것 · 다른 손님이 타고 내리는 것)
   const go = (a, to, face = null, then = null, direct = false) => { const path = direct ? [to] : route(here(a), to); s.walk(a, a.ride ? path : path.map(L2W), face, then); };
   function* walkTo(a, to, face = null, direct = false) { let ok = false; go(a, to, face, () => { ok = true; }, direct); yield* until(() => ok, 40); }
-  const say = (key) => { const [who, text] = SAY[key]; return opt.bubble ? opt.bubble(who, text) : 1.2; };
+  const SAYS = opt.says || SAY;
+  const say = (key) => { const [who, text] = SAYS[key]; return opt.bubble ? opt.bubble(who, text) : 1.2; };
   function* talk(key, extra = 0.35) { yield* secs(Math.max(0.9, say(key)) + extra); }
   function* sitDown(a, seat) { s.sit(a, seat); yield* until(() => a.sitK >= 1, 6); }
   function* standUp(a, at) { s.stand(a, at[0], at[1]); yield* until(() => a.sitK <= 0, 6); a.seat = null; }
@@ -186,7 +190,7 @@ export function createFlow(s, opt = {}) {
       yield* still(T * 0.35); F.hold = {}; F.busy = false; s.lookAt(guard, kid.head); yield* talk('pre_door', 0.4); s.lookAt(guard, null); yield* still(T * 0.3);
       // (수준 층 3) 주황 7번이 먼저 온다. 타지 않고 보낸다
       if (level === 3) {
-        spawn(arriveA(bus7)); F.watch = bus7; yield* stillUntil(() => XA - bus7.x < 17, null, 40); s.camTo('come'); yield* stepBack(); emit('match', 7);
+        spawn(arriveA(bus7)); F.watch = bus7; yield* stillUntil(() => XA - bus7.x < 17, null, 40); s.camTo('come'); yield* stepBack(); emit('match', 'other');
         F.other = true; F.notOurs = false; emit('other', true);
         const poke = (names) => { if (names.includes('door7') && !F.notOurs) { F.wrongDoor++; emit('cardglow'); say('not_ours'); } };
         yield* stillUntil(() => F.notOurs || !!F.door7, poke, 40); let t = 0; F.hold = { poke }; F.busy = false; while (!F.notOurs && t < (opt.otherWait || 12)) t += (yield) || 0; F.hold = null; F.busy = true;
@@ -195,7 +199,7 @@ export function createFlow(s, opt = {}) {
         kid.keep = guard.keep = pal.keep = true; go(guard, P.wait_g, PI, null, true); go(pal, P.wait_p, PI, null, true); yield* walkTo(kid, P.wait_k, PI, true); yield* stillUntil(() => bus7.x > XA + 26, null, 30); bus7.o.visible = bus7.x < 45;
       }
       // 2 번호 보기: 멀리서 버스가 보이면 넘어간다. 다가오면 보호자가 손을 잡고 한 걸음 뒤로 물러난다
-      spawn(arriveA(bus3)); F.watch = bus3; setStep('num'); s.camTo('come'); emit('match', 3);
+      spawn(arriveA(bus3)); F.watch = bus3; setStep('num'); s.camTo('come'); emit('match', 'ours');
       spawn((function* () { yield* until(() => XA - bus3.x < 17, 40); yield* stepBack(); })());
       yield* tapOn('plate', { point: true, ready: () => XA - bus3.x < 11 });
       s.lookAt(kid, hitPos('plate')); guard.nod = 0.14; yield* talk('ours', 0.1); guard.nod = 0; emit('match', 0);
@@ -286,6 +290,16 @@ export function createFlow(s, opt = {}) {
     clearHelp(); F.wait = null; F.auto = false; F.busy = true; F.pressing = false; emit('wait', null); F.cardK = 1; fx('beep'); fxs.cardWant = 1; yield* secs(0.9); emit('cardband', false); F.cardOn = false; s.reach(kid, 'R', null); s.reach(guard, 'R', null); yield* secs(0.5); fxs.cardWant = 0;
   }
 
+  // 우리 버스가 정류장에 서 있는 그림 셋(할 일 카드 · 번호 보기 · 멈추면 타기)을 그 자리에서 찍는다. 번호나 색을 맞춘 판에서만 부른다(순서 띠의 그림이 그 버스로 보이게)
+  function thumbs() {
+    const keep = { x: bus3.x, vis: bus3.o.visible, f: bus3.door.f, fw: bus3.door.fw }, c = BD.plates.side.c, ka = XA + P.wait_k[0], out = {};
+    bus3.o.visible = true; bus3.x = XA; bus3.door.f = bus3.door.fw = 1; s.tickBus(bus3, 0);
+    out.goal = s.snapshot([ka + 1.75, -14.5, 1.78, ka - 2.3, -10.6, 1.12], 480, 270, 62);
+    out.num = s.snapshot([XA + c[0] + 0.5, -14.2, 1.75, XA + c[0], LANE_Y + c[1], c[2]], 240, 180, 26);
+    out.board = s.snapshot([STOP_A + 2.35, -14.6, 1.7, STOP_A - 0.5, -11.3, 1.25], 240, 180, 52);
+    bus3.x = keep.x; bus3.o.visible = keep.vis; bus3.door.f = keep.f; bus3.door.fw = keep.fw; s.tickBus(bus3, 0);
+    return out;
+  }
   let gen = null;
   function start(mode = 'run') { if (mode !== 'run') { pose(mode); gen = null; F.busy = true; return; } setup(); gen = script(); gen.next(); }
   function tick(dt) {
@@ -332,5 +346,5 @@ export function createFlow(s, opt = {}) {
   // 「시끄러워요」: 보호자가 귀 덮개를 씌워 준다. 소리가 낮아진다
   function loud() { if (F.loud || !s.muff) return false; F.loud = true; spawn((function* () { s.lookAt(guard, kid.head); s.reach(guard, 'L', kid.head.clone().add(V(0, 0.1, 0)), 0.2); yield* secs(1.0); s.muff.visible = true; emit('loud', true); yield* secs(0.6); s.reach(guard, 'L', null); s.lookAt(guard, null); })()); return true; }
   function pointTo(name) { if (name === 'strip') { fxs.stripWant = 1; stripT = 2.8; if (kid.ride && F.seated) { pointAt(hitPos('strip'), 'L'); pointT = 2.4; } } else if (name === 'card3') emit('cardglow'); else if (name === 'driver') { driver.nod = 0.14; s.lookAt(driver, kid.head); setTimeout(() => { driver.nod = 0; }, 1200); } }
-  return { state: F, P, SEAT, XA, XD, U1, U2, on: (fn) => { listeners.push(fn); }, start, tick, tap, press, notOurs, loud, point: pointTo, target: () => (F.wait && !F.busy ? F.wait.target : null), ready: () => !!(F.wait && !F.busy && (!F.wait.ready || F.wait.ready())), drive, stopped };
+  return { thumbs, state: F, P, SEAT, XA, XD, U1, U2, on: (fn) => { listeners.push(fn); }, start, tick, tap, press, notOurs, loud, point: pointTo, target: () => (F.wait && !F.busy ? F.wait.target : null), ready: () => !!(F.wait && !F.busy && (!F.wait.ready || F.wait.ready())), drive, stopped };
 }

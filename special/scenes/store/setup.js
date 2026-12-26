@@ -5,6 +5,7 @@
 // 뒤 관문에서 여는 것(여럿 사기 · 내는 것 · 값 · 봉투 · 뜻밖의 일)은 CAN 에 이름이 들어올 때까지 화면에 나오지 않는다(눌렀는데 아무 일 없는 것을 두지 않는다).
 import { ITEMS, GROUPS, PICKS, pickOf, itemId, itemOf } from './items.js?v=3';
 import { canMore, MAX_TOTAL } from './pay.js?v=1';
+import { carry as carryAll, keptStore } from '../../js/setup.js?v=1';      // 들고 가는 값 · 이 기기에 간직하기는 모든 장면의 맞추기가 같이 쓴다(골라 사기 설계 11장)
 
 export const SHOP = '햇살 편의점', SHOP_MAX = 10;
 export const CAN = new Set(['pick', 'group', 'many', 'pay', 'price', 'bag', 'odd', 'own', 'print']);                       // 관문이 올 때마다 더한다: 'many'(셋까지) · 'group'(갈래째) · 'pick' · 'pay' · 'price' · 'bag' · 'odd' · 'own' · 'print'
@@ -93,8 +94,7 @@ export function setupParams(s) {
   return p;
 }
 // 온 곳(일과표 · 선생님 · 가정)과 확인할 때 붙이는 값은 맞춰도 그대로 들고 간다
-const KEEP = ['from', 'with', 'sense', 'q', 'mute'];
-export function carry(q, p = new URLSearchParams()) { for (const k of KEEP) if (q.has(k)) p.set(k, q.get(k)); return p; }
+export const carry = (q, p = new URLSearchParams()) => carryAll(q, p);
 // 장면을 여는 주소(아이처럼 해 보기로 바로). base = 장면 폴더의 주소
 export function startUrl(s, base, q = null) { const p = setupParams(s); p.set('mode', 'child'); if (q) carry(q, p); const u = new URL(base); u.search = p.toString(); return u.href; }
 
@@ -129,13 +129,9 @@ export { MAX_TOTAL };
 export const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 // ── 이 기기에 간직하기: 어른이 누를 때만, 이름을 붙여 기기에 적는다(여덟 벌까지). 아이의 이름 · 기록은 담지 않는다. 밖으로 보내지 않는다
-const SETS_KEY = 'kedu-sp:sets:v1', SETS_MAX = 8;
-export function loadSets() { try { const a = JSON.parse(localStorage.getItem(SETS_KEY)); return Array.isArray(a) ? a.filter((x) => x && typeof x.name === 'string' && typeof x.q === 'string').slice(0, SETS_MAX) : []; } catch (_) { return []; } }
-export function keepSet(name, s) {
-  const n = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) || '심부름', rest = loadSets().filter((x) => x.name !== n);
-  const out = [{ name: n, q: setupParams(s).toString() }, ...rest].slice(0, SETS_MAX);
-  try { localStorage.setItem(SETS_KEY, JSON.stringify(out)); return out; } catch (_) { return null; }
-}
-export function dropSet(name) { const out = loadSets().filter((x) => x.name !== name); try { if (out.length) localStorage.setItem(SETS_KEY, JSON.stringify(out)); else localStorage.removeItem(SETS_KEY); } catch (_) { /* 못 적는 기기 */ } return out; }
+const KEPT = keptStore('kedu-sp:sets:v1', 8, '심부름');
+export const loadSets = () => KEPT.load();
+export const keepSet = (name, s) => KEPT.keep(name, setupParams(s).toString());
+export const dropSet = (name) => KEPT.drop(name);
 
 export { ITEMS, GROUPS, PICKS, pickOf, itemOf, itemId };
