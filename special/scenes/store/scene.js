@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=21';
+import { createFlow } from './flow.js?v=22';
 import { itemId, ITEMS } from './items.js?v=3';
 import { buildOwn } from './ownmesh.js?v=2';
 

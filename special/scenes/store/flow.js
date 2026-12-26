@@ -698,7 +698,7 @@ export function createFlow(c) {
   // 찾기 화면을 지금 서 있는 아이와 가는 곳(바닥 고리)에 맞춘다: 도구가 잡아 둔 자리는 그대로 두고, 보는 쪽과 당겨 보는 정도만 고쳐 아이와 고리가 위의 순서 띠 · 왼쪽 목록 카드 · 아래의 글 줄과 귀퉁이 단추 밖에 다 들어오게 한다
   let findV = null, findK = '';
   function findView() { const v0 = VIEWS.find; if (!v0 || !cur.stand) return v0; const key = LST.i + '|' + cur.id + '|' + camera.aspect.toFixed(2); if (findV && findK === key) return findV;
-    const tc = fitCam, base = camera.aspect >= 1.5 ? 50 : camera.aspect >= 1 ? 58 : 72, X0 = -0.7, X1 = 0.7, Y0 = -0.4, Y1 = 0.36, st = cur.stand, R = 0.42;
+    const tc = fitCam, base = camera.aspect >= 1.5 ? 50 : camera.aspect >= 1 ? 58 : 72, X0 = -0.72, X1 = 0.74, Y0 = -0.4, Y1 = 0.56, st = cur.stand, R = 0.42;
     const pts = [[kid.x, kid.y, 0], [kid.x, kid.y, 1.5], [kid.x - 0.25, kid.y, 0.7], [kid.x + 0.25, kid.y, 0.7], [st[0] - R, st[1], 0], [st[0] + R, st[1], 0], [st[0], st[1] - R, 0], [st[0], st[1] + R, 0]].map((q) => B(...q));
     const look = B(...v0.look), z0 = v0.zoom || 1; let zoom = z0; tc.aspect = camera.aspect; tc.position.copy(B(...v0.pos));
     // 먼저 아이와 고리를 같이(조금만 물러난다: 많이 물러나면 가게가 작아지고 고리가 안 보인다), 그다음 고리만 한 번 더(고리가 띠 밖에 있는 것이 먼저다)
