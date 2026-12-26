@@ -1,15 +1,15 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=19';
+import { createScene } from './scene.js?v=20';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
-import { demo } from '../../js/demo.js?v=4';
-import { createGuide } from '../../js/guide.js?v=7';
-import { guideOf, ASK_PICK, ASK_MORE, PAY_SAY } from './guide_data.js?v=7';
+import { demo } from '../../js/demo.js?v=7';
+import { createGuide } from '../../js/guide.js?v=8';
+import { guideOf, ASK_PICK, ASK_MORE, PAY_SAY, SOLD_SAY, BOUGHT } from './guide_data.js?v=8';
 import { won } from './pay.js?v=1';
 import { createChooser } from '../../js/choose.js?v=4';
 import { itemId, itemOf } from './items.js?v=2';
-import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleImg, bundleSetup, isGroup, isG, boardsOf, SHOP } from './setup.js?v=4';
+import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleImg, bundleSetup, isGroup, isG, boardsOf, soldPlan, SHOP } from './setup.js?v=5';
 import { eul, iga, wa, join } from '../../js/josa.js?v=1';
 
 const q = new URLSearchParams(location.search);
@@ -57,9 +57,10 @@ const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 
   face: (who) => faces[who] || '',
   under: () => { let u = 0; for (const id of ['cap', 'fam']) { const e = document.getElementById(id); if (e && !e.hidden && e.classList.contains('on') && !e.classList.contains('end')) u = Math.max(u, window.innerHeight - e.getBoundingClientRect().top + 8); } return u; },
   askUp: () => !document.body.classList.contains('easy'),
-  onAsk: (a, n) => { if (s.flow.ask(a, n)) { const r = REC[s.flow.state.step - 1]; if (r) { r.asked = true; r.q = a.q; } const ri = RECI[s.flow.list.i]; if (ri && s.flow.state.step === 3) ri.asked = true; } },
+  onAsk: (a, n) => doAsk(a, n),
   onChange: (st, k) => { if (k === 'text' && s) s.flow.redrawNote(); },
 });
+const doAsk = (a, n = 1) => { if (!s.flow.ask(a, n)) return false; const r = REC[s.flow.state.step - 1]; if (r) { r.asked = true; r.q = a.q; } const ri = RECI[s.flow.list.i]; if (ri && (s.flow.state.step === 3 || a.must)) ri.asked = true; return true; };
 // 소개 판에도 같은 스위치를 작게 둔다(들어가기 전에 고를 수 있게)
 { const host = document.querySelector('#intro .sw'); if (host) guide.switches(host, true); }
 // 소개 판의 묶음 그림 넷: 누르면 그 묶음으로 바로 시작한다(맞추지 않고 시작하는 길). 그 옆의 「살 것 정하기」는 맞추기 한 장으로
@@ -87,13 +88,20 @@ const layer = { noteName: () => guide.words({ w: DATA.goal.w }), card: () => gui
   flash: () => guide.flash() };
 // 가게 안에서 골랐다: 그 물건으로 글 · 할 일 카드 · 순서 띠의 그림이 바뀐다
 const onChoose = (c) => { CHOSE.push({ at: c.at, from: c.from, got: c.got, how: c.how, ms: c.ms }); canvas.dataset.lit = ''; canvas.setAttribute('aria-label', `${itemOf(c.got).w} 골랐어요`); NOW[c.i || 0] = c.got; useData(NOW, c.i || 0);
-  if (MANY) { loadPics([c.got]); guide.listSet(c.i, { img: picUrl(c.got), w: itemOf(c.got).w }); } else { guide.goal({ big: false, img: s.flow.shootItem(220, 260) }); guide.dock(); } setThumbs(); };
+  if (MANY) { loadPics([c.got]); guide.listSet(c.i, { img: picUrl(c.got), w: itemOf(c.got).w, price: SET.price ? won(itemOf(c.got).price) : '' }); } else { guide.goal({ big: false, img: s.flow.shootItem(220, 260) }); guide.dock(); } setThumbs(); };
 // 장보기 목록(설계 6장): 담을 때마다 목록 카드의 그 그림이 바구니 그림으로 들어가고, 다음 것이 또렷해진다. 계산대에서 찍을 때마다 「삑」
 let BKPIC = '', setDots = () => {};
 const gotIds = () => s.flow.list.got.map((r) => r.id);
 const onGot = (i) => { guide.listGot(i, s.shootSet(gotIds(), { basket: true, w: 240, h: 180 })); setDots(); };
 const onNext = (i) => { useData(NOW, i); guide.listAt(i); setThumbs(); setDots(); if (s.flow.state.step === 3) { guide.step(''); guide.step(3); } };
 // ── 돈 내기(설계 7장): 내는 것을 아이가 고르는 판(카드 그림 · 돈 그림) · 봉투를 묻는 판(봉투에 담기 · 그냥 들고 가기). 시작의 고르기 판과 같은 판이다(틀린 것이 없다 · 대신 골라 주지 않는다)
+// ── 뜻밖의 일(설계 8장) 「다 팔렸어요」: 물어본 뒤 고르기 판(같은 갈래의 다른 것 둘)이 뜬다. 고른 것이 그 칸의 살 것이 된다. 대신할 것이 없으면 그 칸은 오늘 사지 않는다(GONE)
+const GONE = new Set(), live = () => NOW.filter((k, i) => !GONE.has(i));
+const armSold = () => { if (SET.odd !== 'sold') return; const p = soldPlan(NOW, (id) => !!can(id)); if (p) s.flow.setSold(p); };
+const onSold = (p) => { loadPics(p.alts).then(() => chooser.open({ items: p.alts.map((id) => ({ id, w: itemOf(id).w, img: picUrl(id), sub: SET.price ? won(itemOf(id).price) : '' })), ask: SOLD_SAY.pick, easy,
+  onPick: (c) => { CHOSE.push({ at: 'sold', from: c.from, got: c.id, how: c.how, ms: c.ms }); },
+  onDone: (id) => { NOW[p.i] = id; if (MANY) guide.listSet(p.i, { img: picUrl(id), w: itemOf(id).w, price: SET.price ? won(itemOf(id).price) : '' }); s.flow.soldPick(id); if (!MANY) { guide.goal({ big: false, img: s.flow.shootItem(220, 260) }); guide.dock(); } canvas.setAttribute('aria-label', `${itemOf(id).w} 골랐어요`); } })); };
+const onSoldDrop = (i) => { GONE.add(i); guide.listDrop(i); CHOSE.push({ at: 'sold', from: [], got: '' }); };
 let PAID = null, HEYS = 0; const payMore = SET.pay === 'cash2' || SET.pay === 'ask2';
 const onPayAsk = () => { const P = s.flow.payPics(); chooser.open({ items: [{ id: 'card', w: PAY_SAY.card, img: P.card }, { id: 'cash', w: PAY_SAY.cash, img: P.cash }], ask: PAY_SAY.ask, easy,
   onPick: (c) => { CHOSE.push({ at: 'pay', from: c.from, got: c.id, how: c.how, ms: c.ms }); }, onDone: (id) => { s.flow.payWith(id); } }); };
@@ -101,25 +109,29 @@ const onBagAsk = () => { const P = s.flow.payPics(); chooser.open({ items: [{ id
   onPick: (c) => { CHOSE.push({ at: 'bag', from: c.from, got: c.id, how: c.how, ms: c.ms }); }, onDone: (id) => { s.flow.bagWith(id === 'bag'); } }); };
 const onPaid = (p) => { PAID = p; canvas.setAttribute('aria-label', p.pay === 'card' ? '카드로 냈어요' : `천 원 ${p.bills}장을 냈어요`); }, onHey = () => { HEYS++; };
 const onBill = (n) => { canvas.setAttribute('aria-label', `천 원 ${n}장을 올렸어요`); };      // 화면을 읽어 주는 도구에도 올린 장수를 알린다
-s = await createScene(canvas, { pay: { mode: SET.pay, price: !!SET.price, bag: !!SET.bag && MANY, sum: shot ? Number(q.get('sum')) || 0 : 0 }, price: !!SET.price, onPayAsk, onBagAsk, onPaid, onHey, onBill, quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, list: LIST, groups: GROUPS, anyOrder: level3, pics: PICS, beep: () => sound.fx('beep'), onGot, onNext, hold: picking, onChoose, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
+s = await createScene(canvas, { odd: SET.odd, vary: shot ? Number(q.get('vary')) || 0 : demo.shop().n, askSold: () => doAsk(DATA.steps['4sold'].ask), onSold, onSoldDrop, pay: { mode: SET.pay, price: !!SET.price, bag: !!SET.bag && MANY, sum: shot ? Number(q.get('sum')) || 0 : 0 }, price: !!SET.price, onPayAsk, onBagAsk, onPaid, onHey, onBill, quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, list: LIST, groups: GROUPS, anyOrder: level3, pics: PICS, beep: () => sound.fx('beep'), onGot, onNext, hold: picking, onChoose, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.odd === 'line' ? Math.max(1, SET.guests) : SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
 // 물어보기 단추에 넣을 얼굴: 점원과 앞사람을 작게 찍은 것
 { const fc = (x, y, yaw, h) => s.snapshot([x + Math.sin(yaw) * 0.8, y - Math.cos(yaw) * 0.8, h, x, y, h - 0.02], 96, 96, 26);
-  faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); faces.customer = fc(s.spots.customer[0], s.spots.customer[1], s.spots.customer[2], 1.6);
+  faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); { const cA = s.flow.customerAt(); faces.customer = fc(cA[0], cA[1], cA[2], 1.6); }
   // 위에서 내려다보는 화면(찾기 · 줄)에서 아이 머리 위에 뜨는 표: 글자 「나」 대신 아이의 얼굴
   { const k = s.kid, yaw = s.actors.kid.holder.rotation.y, h = 1.22; faces.kid = s.snapshot([s.spots.kid[0] + Math.sin(yaw) * 1.5, s.spots.kid[1] - Math.cos(yaw) * 1.5, h, s.spots.kid[0], s.spots.kid[1], 1.06], 160, 160, 28); /* 머리와 어깨까지(노란 옷이 같이 보여야 화면 속 그 아이로 읽힌다) */ void k; s.probe.meFace(faces.kid); } }
+// 「손으로 하기」 단추의 그림: 글자 그림(✋) 대신 이 장면의 아이가 든 손을 찍은 것
+{ const G = s.flow.gestures.kid, was = G.wave; G.wave = 1; const h = s.flow.handAt(), yaw = s.actors.kid.holder.rotation.y, fx = Math.sin(yaw), fy = -Math.cos(yaw);
+  const url = s.snapshot([h[0] + fx * 0.62 - fy * 0.1, h[1] + fy * 0.62 + fx * 0.1, h[2] + 0.02, h[0], h[1], h[2] - 0.03], 132, 132, 30); G.wave = was; s.flow.handAt();
+  const bt = document.getElementById('hand'); bt.textContent = ''; bt.append(Object.assign(new Image(), { src: url, alt: '' })); }
 s.applySense(sense.get());
 // 목록 카드: 살 것이 둘 · 셋이면 할 일 카드 대신 목록(그림 세로 한 줄 + 바구니 그림). 바구니 그림은 이 장면의 바구니를 찍은 것이다
-const listCard = () => { if (!MANY) return; BKPIC = BKPIC || s.shootSet([], { basket: true, w: 240, h: 180 }); guide.list(NOW.map((k) => ({ img: picUrl(k), w: isG(k) ? GROUPS[k.slice(2)].w : itemOf(k).w })), BKPIC); };
-if (!picking) listCard();
+const listCard = () => { if (!MANY) return; BKPIC = BKPIC || s.shootSet([], { basket: true, w: 240, h: 180 }); guide.list(NOW.map((k) => ({ img: picUrl(k), w: isG(k) ? GROUPS[k.slice(2)].w : itemOf(k).w, price: SET.price && !isG(k) ? won(itemOf(k).price) : '' })), BKPIC); };      // 값 보이기: 목록 카드의 그림마다 값(설계 7.1)
+if (!picking) { listCard(); armSold(); }
 // 가게 안에서 고를 때: 고를 수 있는 것마다 화면에 반듯한 주황 테(바닥 고리 · 고르기 판과 같은 주황. 조용한 화면에서도 같은 빛깔). 테는 속이 비어 물건과 값표를 가리지 않는다
 { const host = document.createElement('div'); host.id = 'frames'; host.setAttribute('aria-hidden', 'true'); document.body.append(host); let was = 0;
   const loop = () => { requestAnimationFrame(loop); const fr = s.flow.frames(); if (!fr) { if (was) { host.replaceChildren(); was = 0; } return; }
     while (host.children.length < fr.length) host.append(document.createElement('i')); while (host.children.length > fr.length) host.lastChild.remove(); was = fr.length;
     const r = canvas.getBoundingClientRect(), pad = Math.max(6, r.height * 0.012);
     fr.forEach((f, i) => { const e = host.children[i], x = r.left + (f.x0 / 2 + 0.5) * r.width - pad, y = r.top + (0.5 - f.y1 / 2) * r.height - pad, w = (f.x1 - f.x0) / 2 * r.width + pad * 2, h = (f.y1 - f.y0) / 2 * r.height + pad * 1.3;
-      e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; e.style.width = w.toFixed(1) + 'px'; e.style.height = h.toFixed(1) + 'px'; e.className = f.kind === 'scan' ? (f.lit ? 'lit' : 'off') : f.kind === 'peek' && f.lit ? 'lit' : ''; }); };
+      e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; e.style.width = w.toFixed(1) + 'px'; e.style.height = h.toFixed(1) + 'px'; e.className = (f.kind === 'scan' ? (f.lit ? 'lit' : 'off') : f.kind === 'peek' && f.lit ? 'lit' : '') + (f.slow ? ' slow' : ''); }); };
   if (!shot) requestAnimationFrame(loop); else window.__frames = () => { const fr = s.flow.frames(); host.replaceChildren(); if (!fr) return; const r = canvas.getBoundingClientRect(), pad = Math.max(6, r.height * 0.012);
-    for (const f of fr) { const e = document.createElement('i'); e.style.transform = `translate(${r.left + (f.x0 / 2 + 0.5) * r.width - pad}px, ${r.top + (0.5 - f.y1 / 2) * r.height - pad}px)`; e.style.width = (f.x1 - f.x0) / 2 * r.width + pad * 2 + 'px'; e.style.height = (f.y1 - f.y0) / 2 * r.height + pad * 1.3 + 'px'; e.className = f.kind === 'scan' ? (f.lit ? 'lit' : 'off') : f.kind === 'peek' && f.lit ? 'lit' : ''; host.append(e); } }; }
+    for (const f of fr) { const e = document.createElement('i'); e.style.transform = `translate(${r.left + (f.x0 / 2 + 0.5) * r.width - pad}px, ${r.top + (0.5 - f.y1 / 2) * r.height - pad}px)`; e.style.width = (f.x1 - f.x0) / 2 * r.width + pad * 2 + 'px'; e.style.height = (f.y1 - f.y0) / 2 * r.height + pad * 1.3 + 'px'; e.className = (f.kind === 'scan' ? (f.lit ? 'lit' : 'off') : f.kind === 'peek' && f.lit ? 'lit' : '') + (f.slow ? ' slow' : ''); host.append(e); } }; }
 sense.on((v) => s.applySense(v));
 window.addEventListener('resize', () => s.setSize(...size()));
 
@@ -133,7 +145,8 @@ const recTick = (dt) => { const F = s.flow.state, r = REC[F.step - 1]; if (!r ||
   if (F.step === 3 || F.step === 4) { const ri = RECI[s.flow.list.i]; if (ri) { ri.ms += dt * 1000; ri.help = Math.max(ri.help, s.flow.help.level || 0); } } };
 let rests = 0;
 // asked: 그 단계에서 물어봤다(도움과 따로 남긴다. 물어봐서 한 것은 스스로 한 것이다). guide: 글씨 · 말소리를 무엇으로 했는지
-const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: DATA.item, list: DATA.list, names: DATA.items.map((x) => x.w), ...(MANY ? { items: RECI.map((r, i) => ({ id: NOW[i], help: r.help, ms: Math.round(r.ms), ...(r.asked ? { asked: true } : {}) })) } : {}), ...(CHOSE.length ? { chose: CHOSE.map((c) => ({ ...c })) } : {}), ...(PAID ? { pay: PAID.pay, total: PAID.total, ...(PAID.pay !== 'card' ? { bills: PAID.bills } : {}) } : {}), guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
+const finData = () => (GONE.size ? guideOf(live(), SPOTS, 0, MORE) : DATA);      // 끝에 남기는 이름들: 다 팔려 사지 않은 칸은 빠진다
+const saveRun = () => { if (saved || shot) return; saved = true; const D = finData(); demo.addBought(live().filter((k) => !isG(k))); demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: D.item, list: D.list, names: D.items.map((x) => x.w), ...(SET.odd ? { odd: SET.odd } : {}), ...(MANY ? { items: RECI.map((r, i) => ({ id: NOW[i], help: r.help, ms: Math.round(r.ms), ...(r.asked ? { asked: true } : {}) })).filter((_, i) => !GONE.has(i)) } : {}), ...(CHOSE.length ? { chose: CHOSE.map((c) => ({ ...c })) } : {}), ...(PAID ? { pay: PAID.pay, total: PAID.total, ...(PAID.pay !== 'card' ? { bills: PAID.bills } : {}) } : {}), guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
 // 쉬기: 장면이 멈추고 흐려지며 쉬는 자리 카드가 뜬다. 쉬는 동안은 시간이 흐르지 않고(도움도 오르지 않는다), 기록의 걸린 시간에도 들어가지 않는다
 let resting = false;
 { const btn = document.getElementById('rest'), card = document.getElementById('restcard');
@@ -161,13 +174,14 @@ const useData = (list, at = 0) => { DATA = guideOf(list, SPOTS, at, MORE); guide
   s.flow.on((n, sub) => {
     imgs.forEach((im, i) => { im.className = i + 1 === n ? 'now' : i + 1 < n ? 'done' : ''; });
     strip.setAttribute('aria-label', n > 8 ? '순서: 여덟 단계를 모두 마침' : `순서: 여덟 단계 가운데 ${n}째 단계`);
-    setDots(); if (!intro && !picking) guide.step(n > 8 ? null : DATA.steps[n + sub] ? n + sub : n);
+    setDots(); if (!intro && !picking) { const sb = sub === 'change' && !s.flow.pay.coins.length ? 'receipt' : sub; guide.step(n > 8 ? null : DATA.steps[n + sb] ? n + sb : n); }
     if (n > 8) {
+      const SHELF = shot ? (q.get('shelf') || '').split(',').map((k) => can(k.trim())).filter(Boolean) : demo.shop().shelf;      // 선반: 이 창에서 앞 판들에 산 것(오늘 것은 식탁 위에 있다)
       saveRun(); guide.hide(true);
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
       again.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.thumbs[0], 240, 180), alt: '' })); back.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.rest_view, 240, 180), alt: '' }));
-      { const got = end.querySelector('.got'); if (got) { got.src = s.shootSet(NOW.filter((k) => !isG(k)), { w: 720, h: 300, spin: -0.5, el: 0.34, even: true }); got.hidden = false; }      // 오늘 산 것을 크게: 산 물건들을 나란히 놓고 찍은 그림
-        const fin = end.querySelector('.fin'); if (fin) fin.textContent = `다 했어요. ${eul(DATA.name)} 샀어요`; const ts = end.querySelector('[data-a="set"]'); if (ts && q.get('from') === 'set') { ts.hidden = false; ts.onclick = (e) => { e.preventDefault(); toSet(); }; } }
+      { const got = end.querySelector('.got'); if (got) { got.src = s.shootHome(live().filter((k) => !isG(k)), SHELF, { w: 960, h: 480, bag: s.flow.pay.bagged ? s.flow.homeBag() : null }); got.hidden = false; got.alt = `오늘 산 것: ${finData().name}`; }      // 오늘 산 것을 크게: 산 물건들을 나란히 놓고 찍은 그림
+        const fin = end.querySelector('.fin'), D9 = finData(); if (fin) fin.textContent = `다 했어요. ${eul(D9.name)} 샀어요`; guide.talk(BOUGHT(D9.items.map((x) => x.w)), 'guide'); const ts = end.querySelector('[data-a="set"]'); if (ts && q.get('from') === 'set') { ts.hidden = false; ts.onclick = (e) => { e.preventDefault(); toSet(); }; } }
       again.onclick = restart; back.onclick = goBack;
       end.hidden = false; requestAnimationFrame(() => end.classList.add('on'));
     }
@@ -199,7 +213,7 @@ const chooser = createChooser({ words: (x) => guide.words(x), say: (t) => { guid
 function openBoard() {
   if (!picking || chooser.on) return;
   let cands = []; while (SLOTS.length && (cands = BOARDS.next(SLOTS[0], TOOK)).length < 2) { if (cands[0]) { NOW[SLOTS[0]] = cands[0]; TOOK.push(cands[0]); } SLOTS.shift(); }
-  if (!SLOTS.length) { loadPics(NOW).then(() => { useData(NOW); picking = false; listCard(); s.flow.begin(MANY ? NOW : NOW[0]); s.flow.auto1(); setThumbs(); setDots(); }); return; }
+  if (!SLOTS.length) { loadPics(NOW).then(() => { useData(NOW); picking = false; listCard(); armSold(); s.flow.begin(MANY ? NOW : NOW[0]); s.flow.auto1(); setThumbs(); setDots(); }); return; }
   const slot = SLOTS[0];
   chooser.open({ items: cands.map((id) => ({ id, w: itemOf(id).w, img: `img/items/${id}.jpg`, sub: SET.price ? won(itemOf(id).price) : '' })), ask: TOOK.length ? ASK_MORE : ASK_PICK, easy,
     onPick: (c) => { CHOSE.push({ at: 'start', from: c.from, got: c.id, how: c.how, ms: c.ms }); },

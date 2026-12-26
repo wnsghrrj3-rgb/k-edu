@@ -1,12 +1,13 @@
 // 맞춘 값과 주소. 「주소가 곧 맞춘 값이다」(골라 사기 설계 4.4): 맞추기 한 장(set/)과 장면(main.js)이 이 파일 하나로 주소를 읽고 쓴다.
 //   내는 것 ?pay=card|cash(그냥 내기)|cash2(넉넉히 내기)|ask(아이가 고름. 돈이면 그냥 내기)|ask2(아이가 고름. 돈이면 넉넉히 내기) · 값 보이기 ?price=0|1 · 봉투 묻기 ?bag=0|1
+//   뜻밖의 일 ?odd=sold(목록의 한 물건이 다 팔렸다) | line(줄이 길다). 한 판에 하나만. 처음 값은 없음
 //   살 것 ?list=milk_choco(옛 ?item= 도 읽는다. 갈래째는 g:milk) · 누가 고르나 ?pick=adult|child · 후보 수 ?of=2|3|4 · 후보 ?cand=…(비우면 서로 다른 갈래에서 스스로: 우유 · 마실 것 · 과자 · 라면처럼) · 가게 이름 ?shop=… · 손님 ?guests=0|1|2 · 누르기 ?ease=one · ?level=3 · 보이는 것 ?card= ?text= ?voice= ?ask=
 // 뒤 관문에서 여는 것(여럿 사기 · 내는 것 · 값 · 봉투 · 뜻밖의 일)은 CAN 에 이름이 들어올 때까지 화면에 나오지 않는다(눌렀는데 아무 일 없는 것을 두지 않는다).
 import { ITEMS, GROUPS, PICKS, pickOf, itemId, itemOf } from './items.js?v=2';
 import { canMore, MAX_TOTAL } from './pay.js?v=1';
 
 export const SHOP = '햇살 편의점', SHOP_MAX = 10;
-export const CAN = new Set(['pick', 'group', 'many', 'pay', 'price', 'bag']);                       // 관문이 올 때마다 더한다: 'many'(셋까지) · 'group'(갈래째) · 'pick' · 'pay' · 'price' · 'bag' · 'odd' · 'own' · 'print'
+export const CAN = new Set(['pick', 'group', 'many', 'pay', 'price', 'bag', 'odd']);                       // 관문이 올 때마다 더한다: 'many'(셋까지) · 'group'(갈래째) · 'pick' · 'pay' · 'price' · 'bag' · 'odd' · 'own' · 'print'
 export const MAX_LIST = CAN.has('many') ? 3 : 1;
 export const GUIDE_BASE = { card: 'on', text: 'word', voice: '1', ask: 'stuck' };
 const GUIDE_OK = { card: ['on', 'first', 'off'], text: ['0', 'word', 'sentence'], voice: ['0', '1'], ask: ['always', 'stuck', 'off'] };
@@ -18,6 +19,17 @@ const guestsOf = (v) => (v === '0' || v === 0 ? 0 : v === '2' || v === 2 ? 2 : v
 // 누가 고르나 · 후보는 주소에서만 읽는다(창이 기억하지 않는다: 옛 주소로 들어오면 늘 지금까지와 같게)
 const OF = [2, 3, 4];
 export const PAYS = ['card', 'cash', 'cash2', 'ask', 'ask2'];
+export const ODDS = ['sold', 'line'];
+// 「다 팔렸어요」(설계 8장): 목록의 첫 낱개 칸이 비어 있다. 같은 갈래의 다른 것 둘(목록에 없는 것) 가운데 아이가 고른다. 그런 것이 없는 갈래(휴지 · 샌드위치)는 「다음에 와요」 하고 목록에서 빠진다
+//   돌려주는 것: { i: 그 칸, id, alts: [둘까지] } 또는 null(쓸 수 없다: 갈래째 칸뿐이거나, 하나뿐인 살 것이 바꿀 것 없는 갈래다)
+export function soldPlan(list, can = (id) => !!itemId(id)) {
+  const i = list.findIndex((k) => !isG(k)); if (i < 0) return null;
+  const d = itemOf(list[i]); if (!d) return null;
+  const inG = new Set(list.filter(isG).flatMap((k) => (pickOf(k) || { ids: [] }).ids));
+  const alts = ITEMS.filter((x) => x.g === d.g && x.id !== d.id && !x.solo && can(x.id) && !list.includes(x.id) && !inG.has(x.id)).slice(0, 2).map((x) => x.id);
+  if (!alts.length && list.length < 2) return null;
+  return { i, id: d.id, alts };
+}
 // 넉넉히 내기(cash2 · ask2)는 합이 보여야 하는 방식이다: 값 보이기가 같이 켜진다
 export const payMore = (pay) => pay === 'cash2' || pay === 'ask2';
 export function readSetup(q, mem = {}, can = (id) => !!itemId(id), canG = () => false) {
@@ -34,7 +46,8 @@ export function readSetup(q, mem = {}, can = (id) => !!itemId(id), canG = () => 
   const pick = grp || (CAN.has('pick') && q.get('pick') === 'child') ? 'child' : 'adult', of = OF.includes(+q.get('of')) ? +q.get('of') : 3;
   const cand = [...new Set((q.get('cand') || '').split(',').map((k) => itemId(k.trim())).filter((id) => id && can(id)))].slice(0, 4);
   const pay = CAN.has('pay') && PAYS.includes(q.get('pay')) ? q.get('pay') : 'card', price = CAN.has('price') && (q.get('price') === '1' || payMore(pay)) ? 1 : 0, bag = CAN.has('bag') && q.get('bag') === '1' ? 1 : 0;
-  return { list, shop, guests, ease, level: ease ? '' : level, guide, pick, of, cand: grp || pick !== 'child' ? [] : cand.filter((id) => !inG.has(id)), pay, price, bag };
+  const odd = CAN.has('odd') && ODDS.includes(q.get('odd')) ? q.get('odd') : '';
+  return { list, shop, guests, ease, level: ease ? '' : level, guide, pick, of, cand: grp || pick !== 'child' ? [] : cand.filter((id) => !inG.has(id)), pay, price, bag, odd };
 }
 export const isGroup = (s) => !!(s.list && s.list.length === 1 && s.list[0].startsWith('g:'));      // 갈래 하나만 넣었다(가게 안에서 고르는 것이 그 판의 전부)
 export const isG = (k) => typeof k === 'string' && k.startsWith('g:');
@@ -76,6 +89,7 @@ export function setupParams(s) {
   if (CAN.has('pay') && PAYS.includes(s.pay) && s.pay !== 'card') p.set('pay', s.pay);
   if (CAN.has('price') && (s.price || payMore(s.pay))) p.set('price', '1');
   if (CAN.has('bag') && s.bag && (s.list || []).length > 1) p.set('bag', '1');
+  if (CAN.has('odd') && ODDS.includes(s.odd)) p.set('odd', s.odd);
   return p;
 }
 // 온 곳(일과표 · 선생님 · 가정)과 확인할 때 붙이는 값은 맞춰도 그대로 들고 간다
@@ -102,7 +116,7 @@ export function bundlesNow(can = () => true, canG = () => true) {
   return [...ok.filter((b) => !b.fill), ...ok.filter((b) => b.fill)].slice(0, 4);
 }
 // 묶음의 값(나머지는 처음 값)
-export const bundleSetup = (b, keep = {}) => ({ list: b.set.list.slice(), shop: keep.shop || SHOP, guests: keep.guests ?? 1, ease: b.set.ease || '', level: '', guide: { ...GUIDE_BASE, ...(keep.guide || {}) }, pick: b.set.pick || 'adult', of: b.set.of || 3, cand: (b.set.cand || []).slice(), pay: b.set.pay || 'card', price: b.set.price || payMore(b.set.pay) ? 1 : 0, bag: b.set.bag ? 1 : 0 });
+export const bundleSetup = (b, keep = {}) => ({ list: b.set.list.slice(), shop: keep.shop || SHOP, guests: keep.guests ?? 1, ease: b.set.ease || '', level: '', guide: { ...GUIDE_BASE, ...(keep.guide || {}) }, pick: b.set.pick || 'adult', of: b.set.of || 3, cand: (b.set.cand || []).slice(), pay: b.set.pay || 'card', price: b.set.price || payMore(b.set.pay) ? 1 : 0, bag: b.set.bag ? 1 : 0, odd: '' });
 // 맞춘 값으로 나올 수 있는 가장 큰 합(아이가 고르는 칸은 후보 가운데 가장 비싼 것으로 친다). 넉넉히 내기는 이 합이 9,000원을 넘으면 고를 수 없다(천 원이 아홉 장 넘게 든다)
 const priceOf = (id) => (itemOf(id) || {}).price || 0;
 export function maxTotal(s, can = (id) => !!itemId(id), groupIds = (k) => (pickOf('g:' + k) || { ids: [] }).ids.filter(can)) {

@@ -23,7 +23,7 @@ await page.waitForFunction(() => document.title === 'ready', null, { timeout: 24
 const GROUPS = JSON.parse(await readFile(path.join(root, 'special/scenes/store/assets/groups.json'), 'utf8').catch(() => '{}'));      // 갈래째 고를 때 서는 자리(가게 안에서 고르기)
 const r = await page.evaluate((GROUPS) => {
   const S = window.__s.scene, nav = S.nav, SP = S.spots, BODY = 0.17;
-  const spots = { 들어온_자리: [SP.kid_in[0], SP.kid_in[1]], 문_안쪽: [0.6, 1.15], 줄_끝: [1.85, 3.65], 줄_앞: [1.85, 2.55], 계산대_앞: [2.2, 2.86] };
+  const spots = { 들어온_자리: [SP.kid_in[0], SP.kid_in[1]], 문_안쪽: [0.6, 1.15], 줄_끝: [1.85, 3.65], 줄_앞: [1.85, 2.55], 계산대_앞: [2.2, 2.86], 긴_줄_끝: [1.85, 4.75], 카드_단말기_앞: [2.2, 2.05] };      // 긴 줄 끝(뜻밖의 일) · 카드 단말기 앞(카드를 대는 자리)
   for (const [id, sp] of Object.entries(S.itemSpots)) spots[id] = sp.stand;
   for (const [k, g] of Object.entries(GROUPS)) spots['갈래_' + k] = g.stand;
   if (S.basket) spots['바구니_앞'] = S.basket.stand;      // 바구니 더미 앞(장보기 목록이 둘 · 셋일 때 먼저 가는 곳)

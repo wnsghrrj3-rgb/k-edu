@@ -1,9 +1,9 @@
 // 맞추기 한 장(골라 사기 설계 4장): 어른이 오늘의 심부름을 차린다. 장면을 띄우지 않는 가벼운 화면이다.
 // 맞춘 것은 모두 주소에 담긴다(../setup.js). 기기에 적는 것은 「이 기기에 간직하기」를 누를 때뿐이다(kedu-sp:sets:v1). 주소도 그림도 밖으로 보내지 않는다(큐알은 여기서 그린다).
 // 이 관문에서 장면에 닿는 것만 보인다: 살 것(셋까지. 둘부터는 바구니에 담는다) · 누가 고르나(정해 줌 / 아이가 고름 · 둘 셋 넷 가운데 · 갈래째) · 가게 이름 · 손님 · 누르기와 보이는 것. 뒤 관문의 스위치는 그 관문이 올 때 여기에 생긴다.
-import { ITEMS, GROUPS, PICKS, pickOf, itemOf, readSetup, startUrl, carry, bundlesNow, bundleImg, bundleSetup, sameList, isGroup, isG, candsOf, boardsOf, MAX_LIST, moreOk, loadSets, keepSet, dropSet, SHOP, SHOP_MAX } from '../setup.js?v=4';
-import { guideOf } from '../guide_data.js?v=7';
-import { demo } from '../../../js/demo.js?v=4';
+import { ITEMS, GROUPS, PICKS, pickOf, itemOf, readSetup, startUrl, carry, bundlesNow, bundleImg, bundleSetup, sameList, isGroup, isG, candsOf, boardsOf, MAX_LIST, moreOk, loadSets, keepSet, dropSet, SHOP, SHOP_MAX, soldPlan } from '../setup.js?v=5';
+import { guideOf } from '../guide_data.js?v=8';
+import { demo } from '../../../js/demo.js?v=7';
 import { qrDraw } from '../../../js/qr.js?v=1';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
@@ -57,7 +57,7 @@ function paint() {
   const press = S.ease === 'one' ? 'one' : S.level === '3' ? '3' : 'find';
   $('nowname').textContent = name; $('nowsay').textContent = line;
   $('nownote').textContent = adding ? '아래에서 더 넣을 것을 눌러 주세요(셋까지).' : many() ? '주황 테두리 칸이 아래에서 누른 것으로 바뀌어요.' : cs.length ? (cs.length >= 4 ? '넷이 다 찼어요. 바꾸려면 먼저 「빼기」를 눌러 주세요.' : '아래 그림을 누르면 고를 것에 더 들어가요(넷까지).') : '';
-  $('fold').textContent = PRESS_NAME[press] ? `더 맞추기(누르는 방법: ${PRESS_NAME[press]})` : '더 맞추기';      // 누르는 방법을 바꿔 두었으면 그 버튼에 적는다
+  $('fold').textContent = PRESS_NAME[press] ? `더 맞추기: 누르는 방법(${PRESS_NAME[press]}) · 글씨 · 말소리` : '더 맞추기: 누르는 방법 · 글씨 · 말소리';      // 누르는 방법을 바꿔 두었으면 그 버튼에 적는다
   const lit = g ? GJ[g.k].ids : cs.length ? cs : L.flatMap((k) => (isG(k) ? pickOf(k).ids : [k]));
   document.querySelectorAll('.it').forEach((b) => { const on = lit.includes(b.dataset.id); b.setAttribute('aria-pressed', String(on)); });
   document.querySelectorAll('.grp .one').forEach((b) => b.setAttribute('aria-pressed', String(L.includes('g:' + b.dataset.k))));
@@ -67,17 +67,27 @@ function paint() {
   document.querySelectorAll('#extra .what').forEach((p) => { p.textContent = WHAT[p.dataset.k][valOf(p.dataset.k)] || ''; });
   // 내는 것: 돈이 아니면 「돈 내기」가 들어가고, 목록이 아니면 「봉투」가 들어간다. 넉넉히 내기는 값이 보여야 해서 「값 보이기」가 같이 켜진다
   { const way = payWay(), ok = moreOk(S, can, groupIds); if (payMore() && !ok) setPay(way, false);
-    $('paymore-f').hidden = way === 'card'; $('bag-f').hidden = !many(); if (!many()) S.bag = 0;
-    const mb = document.querySelector('[data-sw="paymore"][data-v="1"]'); if (mb) { mb.disabled = !ok; mb.title = ok ? '' : '천 원이 아홉 장 넘게 들어요'; }
-    const p0 = document.querySelector('[data-sw="price"][data-v="0"]'); if (p0) { p0.disabled = payMore(); p0.title = payMore() ? '넉넉히 내기는 값이 보여야 해요' : ''; }
-    document.querySelectorAll('[data-sw]').forEach((b) => b.setAttribute('aria-pressed', String(valOf(b.dataset.sw) === b.dataset.v)));
-    $('paysay').textContent = way === 'card' ? PAY_WHAT.card : (way === 'ask' ? PAY_WHAT.ask + ' ' : '') + (payMore() ? '돈은 천 원을 한 장씩, 모자라지 않을 때까지 내요.' : '돈은 손에 든 것을 한 번에 내요.') + (!ok && way !== 'card' ? ' 넉넉히 내기는 쓸 수 없어요(천 원이 아홉 장 넘게 들어요).' : ''); }
+    if (!many()) S.bag = 0;      // 쓸 수 없는 줄은 감추지 않고 흐리게 두고, 그 까닭을 줄 아래에 적는다
+    document.querySelectorAll('[data-sw="paymore"]').forEach((b) => { b.disabled = way === 'card' || (b.dataset.v === '1' && !ok); });
+    const p0 = document.querySelector('[data-sw="price"][data-v="0"]'); if (p0) p0.disabled = payMore();
+    document.querySelectorAll('[data-sw="bag"]').forEach((b) => { b.disabled = !many(); });
+    document.querySelectorAll('[data-sw]').forEach((b) => b.setAttribute('aria-pressed', String(!b.disabled || b.dataset.sw === 'price' ? valOf(b.dataset.sw) === b.dataset.v : false)));
+    $('payway-w').textContent = PAY_WHAT[way];
+    $('paymore-w').textContent = way === 'card' ? '카드로 낼 때는 쓰지 않아요. 「내는 것」을 돈으로 바꾸면 고를 수 있어요.' : (payMore() ? '넉넉히 내기: 천 원을 한 장씩 접시에 올려요. 모자라지 않게 되면 점원이 받아요. 셈을 시키지 않아요.' : '그냥 내기: 손에 든 돈을 한 번에 내요.') + (!ok ? ' 넉넉히 내기는 지금 쓸 수 없어요(천 원이 아홉 장 넘게 들어요).' : '');
+    $('price-w').textContent = payMore() ? '넉넉히 내기에서는 값이 늘 보여요. 얼마인지 보여야 한 장씩 낼 수 있어요.' : S.price ? '값표 · 살 것 그림 · 계산대 화면에 값이 보여요.' : '값을 적지 않아요. 그림만 보여요.';
+    $('bag-w').textContent = !many() ? '살 것이 둘 · 셋일 때만 물어봐요. 하나는 손에 들고 가요.' : S.bag ? '점원이 「봉투에 담아 드릴까요?」 하고 물어요. 아이가 골라요.' : '묻지 않아요. 산 것을 그대로 들고 가요.';
+    $('payfold').textContent = '계산 맞추기: ' + [{ card: '카드', cash: '돈', ask: '아이가 고름' }[way], ...(way !== 'card' ? [payMore() ? '넉넉히 내기' : '그냥 내기'] : []), ...(S.price ? ['값 보임'] : []), ...(S.bag && many() ? ['봉투 물어봄'] : [])].join(' · '); }
+  // 뜻밖의 일(설계 8장): 한 판에 하나만. 「다 팔림」은 낱개로 넣은 첫 물건의 자리가 비어 있다. 쓸 수 없으면 흐리게 두고 까닭을 적는다
+  { const sp = soldPlan(S.list, can), b = document.querySelector('[data-sw="odd"][data-v="sold"]'), boards = boardsOf(S, can).slots.length > 0; if (!sp && !boards && S.odd === 'sold') S.odd = ''; if (b) b.disabled = !sp && !boards;
+    document.querySelectorAll('[data-sw="odd"]').forEach((x) => x.setAttribute('aria-pressed', String((S.odd || '0') === x.dataset.v)));
+    $('oddsay').textContent = S.odd === 'sold' ? (boards ? '다 팔림: 아이가 고른 것 가운데 하나의 자리가 비어 있어요. 점원에게 묻고, 다른 것을 골라요.' : sp.alts.length ? `다 팔림: ${nameOf(sp.id)} 자리가 비어 있어요. 아이가 점원에게 묻고, ${sp.alts.map(nameOf).join(' · ')} 가운데 골라요.` : `다 팔림: ${nameOf(sp.id)} 자리가 비어 있어요. 아이가 묻고, 점원이 「다음에 와요」 해요. 오늘은 나머지만 사요.`)
+      : S.odd === 'line' ? '긴 줄: 앞에 손님이 둘 있어요. 기다리는 동안 계산대 화면의 물건 그림이 하나씩 줄어들어요.' : !sp && !boards ? '「다 팔림」은 지금 쓸 수 없어요: 낱개로 넣은 물건이 없거나, 하나뿐인 살 것을 대신할 것이 없어요.' : ''; }
   refit();      // 줄이 바뀌었을 수 있다(「둘 · 셋 · 넷」이 나오고 들어가면)
 }
 let refit = () => {};
-const valOf = (k) => (k === 'payway' ? payWay() : k === 'paymore' ? (payMore() ? '1' : '0') : k === 'price' ? String(S.price ? 1 : 0) : k === 'bag' ? String(S.bag ? 1 : 0) : k === 'guests' ? String(S.guests) : k === 'pick' ? S.pick : k === 'of' ? String(many() ? S.of : cands().length || S.of) : k === 'press' ? (S.ease === 'one' ? 'one' : S.level === '3' ? '3' : 'find') : S.guide[k]);
+const valOf = (k) => (k === 'payway' ? payWay() : k === 'paymore' ? (payMore() ? '1' : '0') : k === 'price' ? String(S.price ? 1 : 0) : k === 'bag' ? String(S.bag ? 1 : 0) : k === 'odd' ? S.odd || '0' : k === 'guests' ? String(S.guests) : k === 'pick' ? S.pick : k === 'of' ? String(many() ? S.of : cands().length || S.of) : k === 'press' ? (S.ease === 'one' ? 'one' : S.level === '3' ? '3' : 'find') : S.guide[k]);
 function setVal(k, v) {
-  if (k === 'payway') setPay(v, payMore()); else if (k === 'paymore') setPay(payWay(), v === '1'); else if (k === 'price') S.price = v === '1' || payMore() ? 1 : 0; else if (k === 'bag') S.bag = v === '1' ? 1 : 0;
+  if (k === 'payway') setPay(v, payMore()); else if (k === 'paymore') setPay(payWay(), v === '1'); else if (k === 'price') S.price = v === '1' || payMore() ? 1 : 0; else if (k === 'bag') S.bag = v === '1' ? 1 : 0; else if (k === 'odd') S.odd = v === '0' ? '' : v;
   else if (k === 'guests') S.guests = +v;
   else if (k === 'pick') { const g = grpOf(); if (v === 'adult') { if (g) S.list = [GJ[g.k].ids[0]]; else if (many()) S.list = S.list.map((x) => (isG(x) ? pickOf(x).ids.find((id) => !S.list.includes(id)) || pickOf(x).ids[0] : x)); else if (S.cand.length) S.list = [S.cand[0]]; S.pick = 'adult'; S.cand = []; } else if (!g) { S.pick = 'child'; S.cand = []; } }
   else if (k === 'of') { S.of = +v; S.cand = []; }
@@ -117,7 +127,7 @@ for (const b of BUN) { const src = '../' + bundleImg(b);
         for (const p of PICKS) { if (!canG(p.k) || (itemOf(p.ids[0]) || {}).g !== g) continue; const one = el('button', { type: 'button', className: 'one', textContent: `${p.w} 가운데 하나`, title: '가게 안에서 아이가 고릅니다', onclick: () => { const k = 'g:' + p.k; if (S.list.includes(k)) { sel = S.list.indexOf(k); paint(); return; } if (sel >= S.list.length && S.list.length < MAX_LIST) { S.list.push(k); sel = S.list.length; } else if (many()) S.list[sel] = k; else { S.list = [k]; S.pick = 'child'; S.cand = []; } tidy(); if (sel >= MAX_LIST) sel = MAX_LIST - 1; paint(); } }); one.dataset.k = p.k; head.append(one); }
         line.append(el('div', { className: 'grp' }, [head, box])); }
       $('shelf').append(line); }
-    const mb = el('div', { className: 'morebelow', id: 'morebelow', textContent: '아래로 넘기면 더 있어요' }); $('shelf').append(mb); const sh = $('shelf'), chk = () => mb.classList.toggle('end', sh.scrollTop + sh.clientHeight >= sh.scrollHeight - 30); sh.onscroll = chk; requestAnimationFrame(chk); };
+    const old = $('morebelow'); if (old) old.remove(); const mb = el('div', { className: 'morebelow', id: 'morebelow', textContent: '물건 칸을 아래로 넘기면 더 있어요' }); $('shelf').after(mb); const sh = $('shelf'), chk = () => mb.classList.toggle('end', sh.scrollTop + sh.clientHeight >= sh.scrollHeight - 30); sh.onscroll = chk; requestAnimationFrame(chk); };
   let mode = '';
   const fit = () => { const W = window.innerWidth, H = window.innerHeight, m = W < 760 ? 'small' : W < 1200 ? 'mid' : 'wide';
     if (m !== mode) { mode = m; document.querySelector('.page').classList.toggle('mid', m === 'mid'); build(m === 'mid' ? MID : WIDE); paint(); }
@@ -134,6 +144,10 @@ for (const b of BUN) { const src = '../' + bundleImg(b);
     if (m === 'wide' && tall() - H > 0) { page.classList.add('tight'); const over = tall() - H; if (over > 0) root.style.setProperty('--th', Math.max(108, 170 - over - 2) + 'px');
       let p2 = parseFloat(root.style.getPropertyValue('--pw')) || 60; for (let i = 0; i < 4; i++) { const o2 = tall() - H; if (o2 <= 0) break; p2 = Math.max(48, p2 - o2 / LINES.length * 0.8 - 1); root.style.setProperty('--pw', Math.floor(p2) + 'px'); } }
     const spare = H - tall(); if (m === 'wide' && spare > 0 && !page.classList.contains('tight')) root.style.setProperty('--th', Math.min(170 + spare, H * 0.34) + 'px');
+    // 가운데 너비: 물건 칸에 줄이 통째로 들어가게 맞춘다(줄이 가운데서 잘리지 않게). 한 줄이 다 들어갈 때까지 그림을 줄이고, 남는 높이는 맨 윗줄에 준다
+    if (m === 'mid') { const sh = $('shelf'), line = sh.querySelector('.grp'); if (line) { let p3 = parseFloat(root.style.getPropertyValue('--pw')) || 100, th = 186; root.style.setProperty('--th', th + 'px');
+        for (let i = 0; i < 8 && line.offsetHeight > sh.clientHeight; i++) { if (th > 132) { th = Math.max(132, th - (line.offsetHeight - sh.clientHeight) - 2); root.style.setProperty('--th', th + 'px'); } else { p3 = Math.max(60, p3 - (line.offsetHeight - sh.clientHeight) / 1.25 - 1); root.style.setProperty('--pw', Math.floor(p3) + 'px'); } }
+        const LH = line.offsetHeight, A = sh.clientHeight, k = Math.max(1, Math.floor((A + 8) / (LH + 8))), spare = A - (k * LH + (k - 1) * 8); if (spare > 1 && spare < LH) root.style.setProperty('--th', (th + spare - 1) + 'px'); } }
     fitSlots(); };
   // 「오늘 살 것」의 그림 칸: 칸 수가 늘어도 이름과 설명이 눌리지 않게, 카드 너비의 절반 남짓 안에서 칸 크기를 정한다
   const fitSlots = () => { const card = document.querySelector('.today'), box = $('nowimgs'), n = box.children.length || 1, wide = box.querySelectorAll('.wide').length, h0 = card.clientHeight - 62 - (box.querySelector('.out') ? 30 : 0);
@@ -143,7 +157,7 @@ for (const b of BUN) { const src = '../' + bundleImg(b);
 { seg($('pick'), 'pick', [['adult', '정해 줌'], ['child', '아이가 고름']]); seg($('of'), 'of', [['2', '둘'], ['3', '셋'], ['4', '넷']]); $('of').after(el('span', { className: 'lab tailw', id: 'oftail', textContent: '가운데 하나', hidden: true }));      // 「둘 · 셋 · 넷」 뒤에 붙는 말(누르는 칸이 아니라 글이다)
   const inp = $('shop'); inp.maxLength = SHOP_MAX; inp.value = S.shop; inp.placeholder = SHOP; inp.oninput = () => { S.shop = inp.value.trim() || SHOP; }; inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
   seg($('guests'), 'guests', [['0', '없음'], ['1', '한 사람'], ['2', '두 사람']]);
-  seg($('payway'), 'payway', [['card', '카드'], ['cash', '돈'], ['ask', '아이가 고름']]); seg($('paymore'), 'paymore', [['0', '그냥 내기'], ['1', '넉넉히 내기']]); seg($('price'), 'price', [['0', '끔'], ['1', '켬']]); seg($('bag'), 'bag', [['0', '안 물음'], ['1', '물어봄']]); }
+  seg($('payway'), 'payway', [['card', '카드'], ['cash', '돈'], ['ask', '아이가 고름']]); seg($('paymore'), 'paymore', [['0', '그냥 내기'], ['1', '넉넉히 내기']]); seg($('price'), 'price', [['0', '끔'], ['1', '켬']]); seg($('bag'), 'bag', [['0', '안 물음'], ['1', '물어봄']]); seg($('odd'), 'odd', [['0', '없음'], ['sold', '다 팔림'], ['line', '긴 줄']]); $('payfold').onclick = () => { $('payveil').hidden = false; }; }
 // 더 맞추기(가운데에 뜨는 판): 누르는 방법과 화면에 보이는 것 넷. 줄마다 지금 고른 것이 무슨 뜻인지 한 줄로 적는다
 { const box = $('extra'), row = (name, k, opts) => { const s = el('div', { className: 'seg', role: 'group', ariaLabel: name }); seg(s, k, opts); const w = el('p', { className: 'what' }); w.dataset.k = k; box.append(el('div', { className: 'rowx' }, [el('span', { textContent: name }), s, w])); };
   row('누르는 방법', 'press', [['one', '어디든 눌러도 됨'], ['find', '찾아서 누르기'], ['3', '아이 눈높이로']]);
@@ -167,7 +181,7 @@ async function copy() {
 function showQr(raw = false) { const t = address(), g = grpOf(), cs = cands(); let ok = true; try { qrDraw($('qrcv'), t, { px: 528 }); $('qrcv').hidden = false; } catch (_) { $('qrcv').hidden = true; ok = false; /* 너무 긴 주소: 앞의 그림을 남기지 않는다 */ }
   const what = many() ? S.list.map(entName).join(' · ') : g ? `${g.w} 가운데 하나` : cs.length ? `${cs.map(nameOf).join(' · ')} 가운데 하나` : nameOf(S.list[0]);
   const B = boardsOf(S, can), who = g ? '가게 안에서 아이가 골라요' : B.slots.length ? (many() ? `시작할 때 아이가 칸마다 골라요(${B.slots.map((i) => B.next(i, []).map(nameOf).join(' · ')).join(' / ')})` : '시작할 때 아이가 골라요') : S.list.some(isG) ? '어른이 정해 줌 · 갈래째 넣은 칸은 가게 안에서 아이가 골라요' : '어른이 정해 줌';
-  $('qrsum').replaceChildren(...[`살 것: ${what}`, `누가 고르나: ${who}`, `가게 이름: ${S.shop}`, `가게 안 다른 손님: ${['없음', '한 사람', '두 사람'][S.guests]}`, `내는 것: ${{ card: '카드', cash: '돈', ask: '아이가 고름(카드 · 돈)' }[payWay()]}${payWay() !== 'card' ? (payMore() ? ' · 넉넉히 내기' : ' · 그냥 내기') : ''}`, ...(S.price ? ['값을 보여 줘요'] : []), ...(S.bag && many() ? ['봉투를 물어봐요'] : []), ...(ok ? [] : ['주소가 길어 큐알로 그릴 수 없어요. 「주소 복사」를 눌러 주세요.'])].map((x) => el('div', { textContent: x })));
+  $('qrsum').replaceChildren(...[`살 것: ${what}`, `누가 고르나: ${who}`, `가게 이름: ${S.shop}`, `가게 안 다른 손님: ${['없음', '한 사람', '두 사람'][S.guests]}`, `내는 것: ${{ card: '카드', cash: '돈', ask: '아이가 고름(카드 · 돈)' }[payWay()]}${payWay() !== 'card' ? (payMore() ? ' · 넉넉히 내기' : ' · 그냥 내기') : ''}`, ...(S.price ? ['값을 보여 줘요'] : []), ...(S.bag && many() ? ['봉투를 물어봐요'] : []), ...(S.odd === 'sold' ? ['뜻밖의 일: 한 물건이 다 팔려 있어요'] : S.odd === 'line' ? ['뜻밖의 일: 줄이 길어요'] : []), ...(ok ? [] : ['주소가 길어 큐알로 그릴 수 없어요. 「주소 복사」를 눌러 주세요.'])].map((x) => el('div', { textContent: x })));
   $('qraddr').hidden = !raw; $('qraddr').value = raw ? t : ''; $('qrveil').hidden = false; }
 $('copy').onclick = copy; $('qr').onclick = () => showQr(); $('qrcopy').onclick = copy;
 document.querySelectorAll('.veil').forEach((v) => { v.addEventListener('click', (e) => { if (e.target === v || e.target.closest('[data-close]')) v.hidden = true; }); });

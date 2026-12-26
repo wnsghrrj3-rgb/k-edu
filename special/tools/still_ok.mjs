@@ -412,6 +412,8 @@ const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고�
   { name: '편의점 목록 셋', run: (p) => store(p, '&list=milk_white,bag_shrimp,tissue', { many: 3 }) }, { name: '편의점 목록 골라서 둘', run: (p) => store(p, '&list=milk_white,g:drink&pick=child', { pick: true, many: 2 }) }, { name: '편의점 맞추기에서 셋', run: storeListFromSet },
   // 돈 내기(골라 사기 관문 5): 넉넉히 내기(천 원을 한 장씩) · 카드와 돈 가운데 아이가 고르고 봉투도 고르기 · 그냥 내기와 값 보이기. 쉬운 누르기로 끝까지
   { name: '편의점 돈 넉넉히 내기', run: (p) => store(p, '&list=bag_shrimp&pay=cash2') }, { name: '편의점 내는 것 고르기 봉투', run: (p) => store(p, '&list=milk_white,bag_shrimp&pay=ask2&bag=1', { many: 2 }) }, { name: '편의점 돈 그냥 내기', run: (p) => store(p, '&list=cup_mild&pay=cash&price=1') },
+  // 뜻밖의 일(골라 사기 관문 6): 다 팔린 것을 묻고 다른 것을 골라 끝까지(고른 것이 끝 화면의 글에 있어야 한다) · 줄이 긴 날 끝까지
+  { name: '편의점 다 팔렸어요', run: (p) => store(p, '&list=bag_shrimp&odd=sold', { pick: true }) }, { name: '편의점 줄이 길어요', run: (p) => store(p, '&list=milk_white&odd=line') },
   { name: '편의점 아이가 고르기', run: (p) => store(p, '&list=milk_white&pick=child', { pick: true }) }, { name: '편의점 갈래째 고르기', run: (p) => store(p, '&list=g:drink', { pick: true }) },
   { name: '몸과 조절 천천히', run: (p) => move(p, 'slow', ...MOVE.slow) }, { name: '몸과 조절 가리켜요', run: (p) => move(p, 'point', ...MOVE.point) },
 ].filter((c) => only(c.name));

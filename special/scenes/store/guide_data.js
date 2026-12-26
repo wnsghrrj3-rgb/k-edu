@@ -2,7 +2,7 @@
 // 살 것에 따라 글이 바뀐다. 물건의 표는 items.js, 「을 / 를」 같은 토씨는 받침으로 스스로 붙인다(special/js/josa.js).
 // guideOf 는 물건 하나가 아니라 **목록**을 받는다. 하나짜리 목록이면 「우유를 사러 가요」처럼 지금까지와 같은 문장이 나온다.
 import { ITEMS, PICKS, itemOf, pickOf } from './items.js?v=2';
-import { eul, ro, join } from '../../js/josa.js?v=1';
+import { eul, ro, join, iga, eun } from '../../js/josa.js?v=1';
 import { won, billsFor, changeOf } from './pay.js?v=1';
 
 // 물어보기의 대답: 틀은 하나다
@@ -11,6 +11,9 @@ const LINE_CLERK = '네, 거기 서면 돼요';
 const BASKET_SAY = '바구니를 들어요', BASKET_PUT = '바구니를 올려놓아요', TAKE_ALL = '산 것을 받아요';      // 장보기 목록(둘 · 셋)에서만 나오는 말      // 손님이 없는 날 점원의 대답
 // 돈 내기(설계 7장)의 말. 점원: 「조금 더 주세요」 「잠깐만요」 「봉투 드릴까요?」
 export const PAY_SAY = { ask: '무엇으로 낼까요?', card: '카드', cash: '돈', cashGo: '돈을 내요', more: '천 원을 한 장씩 내요', one: '천 원, 한 장 더', short: '조금 더 주세요', change: '거스름돈과 영수증을 받아요', receipt: '영수증을 받아요', hey: '잠깐만요', bagAsk: '봉투 드릴까요?', bagYes: '봉투에 담기', bagNo: '그냥 들고 가기', bagTake: '봉투를 받아요' };
+// 뜻밖의 일(설계 8장) 「다 팔렸어요」: 자리가 비어 있다 → 아이가 묻는다 → 점원 「○○는 다 팔렸어요」 → 다른 것 둘 가운데 고른다(없으면 「다음에 와요」)
+export const SOLD_SAY = { pick: '다른 것을 골라요', next: '다음에 와요', help: '점원에게 물어봐요' };
+export const soldSay = (w) => ({ w: '없어요', s: `${iga(w)} 없어요. 물어봐요`, q: `${w} 어디 있어요?`, a: `${eun(w)} 다 팔렸어요` });
 // 도움이 「길을 알려 줄」 때 하는 짧은 말(flow.js 의 도움 2단계)
 export function helpSay(w, place) {
   const o = eul(w);
@@ -38,6 +41,7 @@ export function guideOf(list = ['milk_white'], spots = null, at = 0, more = {}) 
       2: { w: '문', s: '문을 열고 들어가요' },
       '2basket': { w: '바구니', s: BASKET_SAY },      // 목록이 둘 · 셋일 때만 있는 걸음
       3: { w: it.place, s: `${o} 찾아요`, ask: { q: `${it.w} 어디 있어요?`, who: 'clerk', a: whereLine(it.place), point: 3 } },
+      '4sold': (() => { const t = soldSay(it.w); return { w: t.w, s: t.s, ask: { q: t.q, who: 'clerk', a: t.a, must: true } }; })(),      // 자리가 비어 있다(다 팔렸어요): 물어보기 단추가 스스로 나온다
       4: it.group ? { w: it.w, s: `${it.w} 가운데 하나를 골라요` } : { w: it.w, s: `${o} 하나 집어요` },
       5: { w: '줄', s: '줄 끝에 서요', ask: more.guests === 0 ? { q: '여기가 줄이에요?', who: 'clerk', a: LINE_CLERK, point: 5 } : { q: '여기가 줄이에요?', who: 'customer', a: '네, 여기 뒤에 서면 돼요', point: 5 } },
       6: { w: '기다려요', s: '내 차례를 기다려요' },
@@ -46,6 +50,7 @@ export function guideOf(list = ['milk_white'], spots = null, at = 0, more = {}) 
       '8payask': { w: '카드 · 돈', s: PAY_SAY.ask },      // 내는 것을 아이가 고른다(카드 그림 · 돈 그림)
       '8cash': payS('돈', PAY_SAY.cashGo),
       '8cash2': payS('천 원', PAY_SAY.more),
+      '8receipt': { w: '영수증', s: PAY_SAY.receipt },      // 카드로 낸 날 · 거스름돈이 없는 날: 받을 것은 영수증뿐이다
       '8change': noChange ? { w: '영수증', s: PAY_SAY.receipt } : { w: '거스름돈', s: PAY_SAY.change },
       '8bag': { w: '봉투', s: PAY_SAY.bagAsk },
       '8takebag': { w: '봉투', s: PAY_SAY.bagTake },
@@ -79,6 +84,8 @@ export function voiceLines(spots = null, groups = null) {
   // 장보기 목록(설계 6장): 바구니 · 계산대 · 받기의 말, 묶음 「심부름 셋」의 첫 문장(그 밖의 목록은 맞추는 대로 달라져 기기 목소리로 읽는다)
   // 돈 내기(설계 7장): 값이 들어가는 문장(「2,700원이에요. …」)은 합마다 달라 기기 목소리로 읽는다
   for (const [k, t] of Object.entries(PAY_SAY)) out.push([t, k === 'short' || k === 'hey' || k === 'bagAsk' ? 'adult' : 'guide']);
+  for (const d of ITEMS) if (!spots || spots[d.id]) { const t = soldSay(d.w); out.push([t.s, 'guide'], [t.a, 'adult']); }      // 뜻밖의 일: 다 팔렸어요
+  out.push([SOLD_SAY.pick, 'guide'], [SOLD_SAY.next, 'adult'], [SOLD_SAY.help, 'guide']);
   out.push([BASKET_SAY, 'guide'], [BASKET_PUT, 'guide'], [TAKE_ALL, 'guide'], [guideOf(['milk_white', 'bag_shrimp', 'tissue'], spots).goal.s, 'guide']);
   return out;
 }

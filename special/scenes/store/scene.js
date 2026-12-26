@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=18';
+import { createFlow } from './flow.js?v=19';
 import { itemId, ITEMS } from './items.js?v=2';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
@@ -413,6 +413,9 @@ export async function createScene(canvas, opt = {}) {
   const glowItem = glow.clone(); glowItem.color.set(0xf06400); SPOTS[0].parts[2].material = glowItem;
   const glowEdge = glow.clone(); glowEdge.color.set(0x3a2606);
   for (const [a, b] of [[0.3, 0.345], [0.155, 0.2]]) { const e = new THREE.Mesh(new THREE.RingGeometry(a, b, 40), glowEdge); e.renderOrder = 3; SPOTS[0].parts[2].add(e); }
+  // 진열대에 가려진 고리의 부분은 옅은 그림자 고리로만 비친다(고리가 진열대를 뚫고 위에 떠 보이지 않게: 바닥에 놓인 것으로 읽힌다)
+  const glowGhost = new THREE.MeshBasicMaterial({ color: 0xf08a1c, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, depthFunc: THREE.GreaterDepth });
+  { const e = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 40), glowGhost); e.renderOrder = 3; e.raycast = () => {}; SPOTS[0].parts[2].add(e); }
   // 찾기 화면에서 아이 머리 위에 뜨는 이름표 「나」(내려다보면 손님과 아이가 비슷하게 보인다)
   const me = (() => { const cv = Object.assign(document.createElement('canvas'), { width: 160, height: 112 }), G = cv.getContext('2d');
     G.fillStyle = '#fff'; G.strokeStyle = '#2b2b2b'; G.lineWidth = 7; G.beginPath(); G.roundRect(6, 6, 148, 100, 50); G.fill(); G.stroke();
@@ -474,7 +477,7 @@ export async function createScene(canvas, opt = {}) {
     sray.far = Infinity; return () => { for (const im of hid) im.visible = true; }; }
   const BYE_SPOT = { x: 0.6, y: 1.15 }, bye = () => flow.state.step === 8 && flow.state.sub === 'bye';      // 인사하고 나갈 때: 문 앞 깔개 위에 같은 고리
   const BSK_SPOT = { x: BSK.stand[0], y: BSK.stand[1] }, bsk = () => flow.state.step === 2 && flow.state.sub === 'basket';      // 바구니를 들 때: 더미 앞에 같은 고리
-  const goSpot = () => (bye() ? BYE_SPOT : bsk() ? BSK_SPOT : flow.state.step === 5 ? SPOTS[2] : SPOTS[0]);      // 지금 가는 곳: 줄 서기에서는 줄 끝, 그 밖에는 살 것 앞
+  const goSpot = () => (bye() ? BYE_SPOT : bsk() ? BSK_SPOT : flow.state.step === 5 ? (opt.odd === 'line' ? SPOTS[3] : SPOTS[2]) : SPOTS[0]);      // 지금 가는 곳: 줄 서기에서는 줄 끝, 그 밖에는 살 것 앞
   const itemTaken = () => { for (const m of marks) m.keep = null; };
   const itemKept = (g) => { const i = marks.findIndex((m) => m.g === g); if (i >= 0) { delete markOf[marks[i].proto]; marks.splice(i, 1); } };      // 바구니에 담았다: 다음 것을 꺼낼 때 이것이 숨겨지지 않게 꺼내 둔 것 모음에서 뺀다      // 집었다: 그 자리는 비어 있는 채로 둔다
   // 가는 곳 표시
@@ -500,7 +503,7 @@ export async function createScene(canvas, opt = {}) {
     goal.material.opacity += (kid.goalOn * 0.5 - goal.material.opacity) * Math.min(1, dt * 4);
     kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' || flow.state.step === 3 || flow.state.step === 4 || flow.state.step === 5 || bye() || bsk() ? 0 : kid.spots * 0.42;      // 찾고 집는 동안에는 줄 · 계산대의 고리를 끈다(가는 곳 고리와 헷갈린다)
     // 가는 곳 고리(진한 주황)는 하나다: 찾을 때는 살 것 앞, 줄을 설 때는 줄 끝으로 옮겨 간다(줄 끝이 진열대 뒤여도 누를 곳이 보이게)
-    { const d = SPOTS[0].parts[2], gs = goSpot(), far = camera.position.distanceTo(d.position), k = Math.max(0, Math.min(1, (far - 3.5) / 3)), on = flow.state.step === 3 || flow.state.step === 5 || bye() || bsk() ? 1 : 0; d.position.copy(B(gs.x, gs.y, bye() ? 0.03 : 0.012)); d.scale.setScalar(1 + 0.7 * k * on); glowItem.opacity = MOVE === 'free' ? 0 : kid.spots * (0.5 + 0.45 * (bsk() || bye() ? 1 : k * on)); glowEdge.opacity = glowItem.opacity; const through = k * on > 0.3; if (glowItem.depthTest === through) { glowItem.depthTest = glowEdge.depthTest = !through; glowItem.needsUpdate = glowEdge.needsUpdate = true; }      // 바구니 앞 · 나가는 문 앞의 고리는 가까이에서도 또렷하게(그 걸음에 누를 곳이 그것뿐이다)
+    { const d = SPOTS[0].parts[2], gs = goSpot(), far = camera.position.distanceTo(d.position), k = Math.max(0, Math.min(1, (far - 3.5) / 3)), on = flow.state.step === 3 || flow.state.step === 5 || bye() || bsk() ? 1 : 0; d.position.copy(B(gs.x, gs.y, bye() ? 0.03 : 0.012)); d.scale.setScalar(1 + 0.7 * k * on); glowItem.opacity = MOVE === 'free' ? 0 : kid.spots * (0.5 + 0.45 * (bsk() || bye() ? 1 : k * on)); glowEdge.opacity = glowItem.opacity; const through = k * on > 0.3; glowGhost.opacity = through ? glowItem.opacity * 0.3 : 0;      // 바구니 앞 · 나가는 문 앞의 고리는 가까이에서도 또렷하게(그 걸음에 누를 곳이 그것뿐이다)
       me.material.opacity = MOVE === 'free' ? 0 : kid.spots * k * on; me.visible = me.material.opacity > 0.02; me.position.copy(B(kid.x, kid.y, 1.42)); }      // 찾기 화면에서는 진열대 너머로도 보인다(가는 곳이 가려지지 않게)
     // 카메라: 어깨 뒤. 진열대나 벽에 막히면 그 앞까지만 물러난다
     let bx, by, BL; const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), sd = (kid.sideNow = (kid.sideNow ?? 0.36) + ((kid.side ?? 0.36) - (kid.sideNow ?? 0.36)) * Math.min(1, dt * 1.5 * S.pace)); bx = -hx * 2.0 + hy * sd; by = -hy * 2.0 - hx * sd; BL = Math.hypot(bx, by);
@@ -553,9 +556,13 @@ export async function createScene(canvas, opt = {}) {
   // ── 계산대의 손님 쪽 화면(설계 6.5): 가게 파일에 구운 작은 그림(「어서 오세요」) 자리를, 그 자리에서 그리는 판으로 바꾼다. 찍을 때마다 그 물건의 그림이 한 줄씩 쌓인다
   const pics = opt.pics || {};
   const screen = (() => { const cv = Object.assign(document.createElement('canvas'), { width: 512, height: 384 }), G = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const F = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif', rows = [], PR = !!opt.price; let greet = true, sum = 0;
+    const F = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif', rows = [], PR = !!opt.price; let greet = true, sum = 0, que = null; const qpic = {};
     // 값 보이기(설계 7.1): 줄마다 값이 붙고, 다 찍으면 아래에 합이 크게 뜬다. 끄면 숫자가 없다
     function draw() { G.fillStyle = '#0f2a33'; G.fillRect(0, 0, 512, 384); G.textBaseline = 'middle'; const RH = PR ? 92 : 122;
+      if (que && !rows.length) {      // 줄이 긴 날: 앞 손님의 남은 물건이 그림 띠로 보인다. 하나 찍힐 때마다 하나씩 줄어든다(언제 끝나는지가 숫자 없이 보인다)
+        const n = que.length, cols = 3, cw = 160, chh = 178; for (let i = 0; i < 6; i++) { const x = 16 + (i % cols) * cw, y = 10 + Math.floor(i / cols) * (chh + 8), on = i < n; G.fillStyle = on ? '#f4f1e8' : '#17414b'; G.beginPath(); G.roundRect(x, y, cw - 10, chh, 14); G.fill();
+          const im = on && qpic[que[i]]; if (im && im.complete && im.width) { G.save(); G.beginPath(); G.roundRect(x + 4, y + 4, cw - 18, chh - 8, 10); G.clip(); const k = Math.max((cw - 18) / im.width, (chh - 8) / im.height), w = im.width * k, h = im.height * k; G.drawImage(im, x + 4 + (cw - 18 - w) / 2, y + 4 + (chh - 8 - h) / 2, w, h); G.restore(); } }
+        tex.needsUpdate = true; return; }
       if (!rows.length) { if (greet) { G.textAlign = 'center'; G.font = `900 76px ${F}`; G.fillStyle = '#9fe3d8'; G.fillText('어서 오세요', 256, 160); G.font = `700 44px ${F}`; G.fillStyle = '#5fb7ab'; G.fillText(opt.shop || '햇살 편의점', 256, 250, 460); } }
       else rows.forEach((id, i) => { const y = (PR ? 8 : 12) + i * RH, im = pics[id], it = ITEMS.find((x) => x.id === id) || {}, ph = RH - 22, pw = ph * 0.86; G.fillStyle = '#17414b'; G.beginPath(); G.roundRect(10, y, 492, RH - 8, 16); G.fill();
         if (im) { const sw = Math.min(im.width, im.height * 0.86), sh = sw / 0.86; G.save(); G.beginPath(); G.roundRect(18, y + 7, pw, ph, 10); G.clip(); G.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, 18, y + 7, pw, ph); G.restore(); }
@@ -566,7 +573,12 @@ export async function createScene(canvas, opt = {}) {
     const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.35, 0.47), M('plastic_dark') || new THREE.MeshStandardMaterial({ color: 0x26292c, roughness: 0.4 })); body.castShadow = true;
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.33), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.95, roughness: 0.3 })); face.rotation.y = -Math.PI / 2; face.position.x = -0.0115; face.name = 'pos_screen';
     g.add(body, face); g.position.copy(B(2.89, 2.35, 1.375)); scene.add(g); draw();
-    return { add(id) { if (rows.length >= 3) rows.shift(); rows.push(id); draw(); }, reset(blank = false) { rows.length = 0; sum = 0; greet = !blank; draw(); }, pay(total) { sum = total; draw(); }, rows, redraw: draw, mesh: g }; })();
+    return { queue(ids) { que = ids && ids.length ? ids.slice() : null; for (const id of que || []) if (!qpic[id]) { const im = new Image(); im.onload = draw; im.src = shootSet([id], { w: 150, h: 170, el: 0.25 }); qpic[id] = im; } draw(); }, add(id) { que = null; if (rows.length >= 3) rows.shift(); rows.push(id); draw(); }, reset(blank = false) { que = null; rows.length = 0; sum = 0; greet = !blank; draw(); }, pay(total) { sum = total; draw(); }, rows, redraw: draw, mesh: g }; })();
+  // 「다 팔렸어요」: 그 칸의 그 물건만 치운다(같은 물건이 나란히 놓인 그 자리의 것들. 값표는 그대로 남아 빈 자리가 무엇의 자리인지 보인다)
+  const soldIdx = {};
+  function soldOut(id) { const sp = itemSpots[id]; if (!sp) return; const key = (sp.cold ? 'c:' : '') + id, ims = instMap[key] || []; if (!ims.length) return;
+    if (!soldIdx[id]) soldIdx[id] = Array.from({ length: ims[0].count }, (_, i) => i);      // 다 팔렸다: 가게 안의 그 물건을 모두 치운다(다른 줄에 같은 것이 남아 있으면 「다 팔렸어요」가 거짓이 된다)
+    for (const i of soldIdx[id]) hideInst(id, sp.cold, i); }
   // 진열된 물건 하나를 살짝 흔든다(목록에 없는 것을 눌렀을 때. 틀림 표시가 아니다: 그 물건이 「나는 아니야」 하듯 한 번 흔들릴 뿐)
   const wig = { ims: null, i: 0, m0: [], t: 0 };
   function wiggle(nx, ny) {
@@ -601,10 +613,35 @@ export async function createScene(canvas, opt = {}) {
     const url = snapshot([SX, SY - d * Math.cos(el), SZ + cy + d * Math.sin(el), SX, SY, SZ + cy], w, h, fov);
     scene.remove(g); return url;
   }
+  // 오늘 산 것(설계 9장): 산 물건을 식탁 위에 꺼내 놓은 그림. 뒤쪽 선반에는 이 창에서 지금까지 산 물건이 종류마다 하나씩 놓여 있다. 봉투를 골랐으면 봉투가 옆에. 숫자 · 별 · 등수가 없다
+  //   ids: 오늘 산 것 · shelf: 선반에 놓을 것(앞 판들에서 산 것) · o.bag: 봉투(장면의 그 봉투)
+  function shootHome(ids, shelf = [], o = {}) {
+    const g = new THREE.Group(), SX = 0, SY = -60, SZ = -40, w = o.w || 960, h = o.h || 480; g.position.copy(B(SX, SY, SZ)); scene.add(g);
+    { const bm = new THREE.MeshBasicMaterial({ color: 0xefe7d8 }), back = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), bm); bm.side = THREE.BackSide; bm.fog = false; g.add(back); }
+    const wood = new THREE.MeshStandardMaterial({ color: 0xc89a62, roughness: 0.72 }), wood2 = new THREE.MeshStandardMaterial({ color: 0xa97c48, roughness: 0.75 }), wall = new THREE.MeshBasicMaterial({ color: 0xf2e8d5 });
+    const box = (sx, sy, sz, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; g.add(b); return b; };
+    const TZ = 0.45, WZ = -0.8, BY = [0.62, 0.92], BW2 = 2.7;
+    box(7, 3.2, 0.04, wall, 0, 1.2, WZ - 0.13);                                                  // 벽
+    box(3.2, 0.05, 1.0, wood, 0, -0.025, TZ); box(3.2, 0.09, 0.04, wood2, 0, -0.07, TZ + 0.5);      // 식탁
+    for (const y of BY) { box(BW2, 0.03, 0.24, wood, 0, y - 0.015, WZ); for (const x of [-1.05, 1.05]) box(0.03, 0.12, 0.18, wood2, x, y - 0.09, WZ - 0.03); }      // 선반 둘(받침 달린 나무 판)
+    // 선반: 종류마다 하나씩. 아래 판부터 채우고, 넘치면 조금 줄여 두 판에 다 놓는다
+    { const kinds = [...new Set(shelf)].filter((id) => data.size[id]), big = (id, k) => Math.min(1.5, Math.max(1, 0.2 / data.size[id][2])) * k; let k = 1, rows = [];
+      for (; k > 0.35; k -= 0.05) { rows = [[]]; let x = 0; for (const id of kinds) { const ww = data.size[id][0] * big(id, k) + 0.045; if (x + ww > BW2 - 0.16) { rows.push([]); x = 0; } rows[rows.length - 1].push(id); x += ww; } if (rows.length <= 2 && kinds.every((id) => data.size[id][2] * big(id, k) < 0.27)) break; }
+      rows.slice(0, 2).forEach((row, r) => { const tot = row.reduce((a, id) => a + data.size[id][0] * big(id, k) + 0.045, 0); let x = -tot / 2; for (const id of row) { const kk = big(id, k), ww = data.size[id][0] * kk, it = protoGroup(id); it.scale.setScalar(kk); it.position.set(x + ww / 2, BY[r], WZ + 0.02); it.rotation.y = -0.18; x += ww + 0.045; g.add(it); } }); }
+    // 식탁: 오늘 산 것을 나란히(작은 것은 조금 키워 키를 비슷하게). 봉투는 그 옆에
+    { const n = ids.length, ks = ids.map((id) => Math.min(2.2, Math.max(1.2, 0.27 / (data.size[id] || [0, 0, 0.2])[2]))), ws = ids.map((id, i) => (data.size[id] || [0.1])[0] * ks[i]), bagW = o.bag ? 0.3 : 0, tot = ws.reduce((a, b) => a + b, 0) + 0.07 * (n - 1) + (bagW ? bagW + 0.13 : 0); let x = -tot / 2;
+      if (o.bag) { o.bag.position.set(x + bagW / 2, 0, TZ - 0.05); o.bag.rotation.y = 0.35; o.bag.scale.setScalar(0.95); g.add(o.bag); x += bagW + 0.13; }
+      ids.forEach((id, i) => { const it = protoGroup(id); it.position.set(x + ws[i] / 2, 0, TZ); it.scale.setScalar(ks[i]); it.rotation.y = -0.4; x += ws[i] + 0.07; g.add(it); }); }
+    g.updateMatrixWorld(true);
+    // 식탁이 앞에 크게, 선반은 뒤에 작게 보이는 자리. 그림의 가로세로에 맞춰 세로 보는 각을 잡는다(찍는 틀이 좁은 창에서도 같은 그림이 나오게)
+    const cvs = renderer.domElement, a = w / h, fov = 2 * Math.atan(Math.tan(38 * Math.PI / 360) * Math.max(1, a / (cvs.width / cvs.height))) * 180 / Math.PI;
+    const url = snapshot([SX, SY - 1.75, SZ + 0.5, SX, SY, SZ + 0.345], w, h, fov);
+    scene.remove(g); return url;
+  }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
   const basket = handBasket ? { hand: handBasket, at: BSK.at, stand: BSK.stand, face: Math.atan2(BSK.at[0] - BSK.stand[0], -(BSK.at[1] - BSK.stand[1])), top: BSK.base + (BSK.n - 1) * BSK.rise + BSK.h, h: BSK.h, grip: 0.369 * BSK.k,
     view: { pos: [0.55, 3.3, 2.05], look: [2.0, 0.85, 0.45], zoom: 1 }, take() { const b = stackOf.pop(); if (b) b.visible = false; basket.top -= BSK.rise; } } : null;
-  const flow = createFlow({ pay: opt.pay || null, shop: opt.shop || '', shootObj, onPayAsk: opt.onPayAsk || null, onBagAsk: opt.onBagAsk || null, onPaid: opt.onPaid || null, onBill: opt.onBill || null, onEnough: opt.onEnough || null, onHey: opt.onHey || null, itemKept, clearView, list: opt.list || null, groups: opt.groups || {}, anyOrder: !!opt.anyOrder, pics, basket, screen, wiggle, beep: opt.beep || null, onGot: opt.onGot || null, onNext: opt.onNext || null, onScan: opt.onScan || null, pickDoor: (nx, ny) => pick(nx, ny) === 'door', sees, group: opt.group || null, hold: !!opt.hold, groupSpot, tint, hitItem, onChoose: opt.onChoose || null, guests: opt.guests === 0 ? 0 : opt.guests === 2 ? 2 : 1, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, itemTaken, fridge, snapshot, camA, camC, lookA });
+  const flow = createFlow({ odd: opt.odd || '', sold: opt.sold || null, vary: opt.vary | 0, soldOut, askSold: opt.askSold || null, onSold: opt.onSold || null, onSoldDrop: opt.onSoldDrop || null, pay: opt.pay || null, shop: opt.shop || '', shootObj, onPayAsk: opt.onPayAsk || null, onBagAsk: opt.onBagAsk || null, onPaid: opt.onPaid || null, onBill: opt.onBill || null, onEnough: opt.onEnough || null, onHey: opt.onHey || null, itemKept, clearView, list: opt.list || null, groups: opt.groups || {}, anyOrder: !!opt.anyOrder, pics, basket, screen, wiggle, beep: opt.beep || null, onGot: opt.onGot || null, onNext: opt.onNext || null, onScan: opt.onScan || null, pickDoor: (nx, ny) => pick(nx, ny) === 'door', sees, group: opt.group || null, hold: !!opt.hold, groupSpot, tint, hitItem, onChoose: opt.onChoose || null, guests: opt.guests === 0 ? 0 : opt.guests === 2 ? 2 : 1, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, itemTaken, fridge, snapshot, camA, camC, lookA });
   // 냉장고 물건을 집는 화면: 유리에 비친 빛을 걷어 낸다(유리 너머가 바래 보이지 않고, 살 것이 제 빛깔로 보이게)
   let coldK = 0;
   function tick(dt) {
@@ -684,7 +721,7 @@ export async function createScene(canvas, opt = {}) {
   }
   return {
     scene, camera, renderer, tick, render, resize, pick, tap, walkTo, nav, kid, move: MOVE, enter, applySense, lower, actors, spots: SP, snapshot,
-    hint, flow, sight, B, shootSet, screen, basket, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam, item: item0, itemSpots,
+    hint, flow, sight, B, shootSet, shootHome, screen, basket, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam, item: item0, itemSpots,
     // 도구(tools/make_items.mjs · check_route.mjs)가 쓰는 것: 아이를 한 자리에 세우고, 냉장고 문을 열고, 카메라를 한 화면에 바로 놓는다(가리는 것을 옅게 하는 것까지)
     probe: { data, sees, fridge, hideInst, door: { x0: FX0, w: FW, y: FY },
       shootObj, groupSpot, meFace: (url) => me.userData.face(url), ring(spec, proto, far = true) { itemSpot(spec, proto); const d = SPOTS[0].parts[2]; d.scale.setScalar(far ? 1.7 : 1); glowItem.opacity = glowEdge.opacity = far ? 0.95 : 0.5; glowItem.depthTest = glowEdge.depthTest = !far; glowItem.needsUpdate = glowEdge.needsUpdate = true; me.visible = far; me.material.opacity = far ? 1 : 0; me.position.copy(B(kid.x, kid.y, 1.72)); },      // 찍어 볼 때: 찾기 화면의 가는 곳 고리

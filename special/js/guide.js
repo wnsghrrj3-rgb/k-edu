@@ -152,7 +152,7 @@ export function createGuide(o) {
   function drawList() {
     const on = !!L.items; mini.classList.toggle('list', on); card.classList.toggle('list', on); mini.querySelectorAll('.it, .bk, .pr:not(.one)').forEach((e) => e.remove()); miniP.textContent = on ? '' : (data && data.goal && data.goal.price) || ''; lrow.replaceChildren(); if (!on) return;
     lrow.style.setProperty('--n', L.items.length + 1);
-    L.items.forEach((it, i) => { const cls = 'it' + (L.got[i] ? ' got' : i === L.at ? ' cur' : '');
+    L.items.forEach((it, i) => { const cls = 'it' + (it.gone ? ' got gone' : L.got[i] ? ' got' : i === L.at ? ' cur' : '');
       const m = new Image(); m.alt = ''; m.src = it.img; m.className = cls; mini.append(m); if (it.price) { const pr = document.createElement('i'); pr.className = 'pr'; pr.textContent = it.price; mini.append(pr); }
       const f = document.createElement('span'); f.className = cls; const im = new Image(); im.alt = ''; im.src = it.img; const t = document.createElement('b'); t.textContent = words({ w: it.w, s: it.w }); f.append(im, t); if (it.price) { const pr = document.createElement('i'); pr.className = 'pr'; pr.textContent = it.price; f.append(pr); } lrow.append(f); });
     const mb = new Image(); mb.alt = ''; mb.className = 'bk'; if (L.bk) mb.src = L.bk; mini.append(mb);
@@ -164,7 +164,7 @@ export function createGuide(o) {
 
   // ── 물어보기 단추
   function drawAsk() {
-    const e = data && data.steps && data.steps[key], a = e && e.ask, on = !!a && !busy && !hidden && st.ask !== 'off' && (st.ask === 'always' || stuck || a.always);
+    const e = data && data.steps && data.steps[key], a = e && e.ask, on = !!a && !busy && !hidden && (a.must || (st.ask !== 'off' && (st.ask === 'always' || stuck || a.always)));      // a.must: 물어봐야만 나아가는 걸음(편의점의 「다 팔렸어요」). 물어보기를 꺼 두었어도 단추가 스스로 나온다
     askOn = on; ask.classList.toggle('on', on); if (!a) return;
     const t = st.text === '0' ? '' : a.q; askT.textContent = t; askQ.textContent = t ? '' : '?'; ask.classList.toggle('pic', !t); ask.setAttribute('aria-label', a.q);
     const f = (o.face && o.face(a.who)) || ''; face.style.backgroundImage = f ? `url("${f}")` : FACE;
@@ -248,6 +248,7 @@ export function createGuide(o) {
     // 목록 카드. list(items, 바구니 그림) 로 켜고(null 이면 끈다), listAt(i) 지금 찾을 것, listGot(i, 바구니 그림) 담았다(그 그림이 바구니 그림 쪽으로 미끄러져 들어간다), listSet(i, { img, w }) 그 칸의 그림을 바꾼다, flash() 한 번 밝아진다
     list(items, bk = '') { L.items = items && items.length > 1 ? items.map((x) => ({ ...x })) : null; L.at = 0; L.got = []; L.bk = bk; drawList(); },
     listAt(i) { if (!L.items) return; L.at = i; drawList(); },
+    listDrop(i) { if (!L.items || !L.items[i]) return; L.got[i] = true; L.items[i].gone = true; drawList(); },      // 그 칸은 오늘 사지 않는다(다 팔려서 다음에): 옅어진 채 남는다
     listSet(i, it) { if (!L.items || !L.items[i]) return; Object.assign(L.items[i], it); drawList(); },
     listGot(i, bk = '') {
       if (!L.items || L.got[i]) return; const from = mini.querySelectorAll('.it')[i], to = mini.querySelector('.bk');

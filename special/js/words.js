@@ -50,12 +50,14 @@ const COUNT2 = ['', '한', '두', '세'];
 export function choseLine(run) { const c = chosen(run); return c ? `${COUNT[c.of] ? COUNT[c.of] + ' 가운데 ' : ''}${eulOf(c.name)} 스스로 골랐어요.` : ''; }
 // 돈으로 낸 판(run.pay · run.bills): 「천 원 석 장으로 넉넉히 냈어요.」 카드로 낸 판은 적지 않는다. 셈이 맞았는지는 적지 않는다(셈을 시키지 않았다)
 const SHEETS = ['', '한', '두', '석', '넉', '다섯', '여섯', '일곱', '여덟', '아홉'];
+// 뜻밖의 일(다 팔렸어요): 물어보고 다른 것을 골랐다. 대신할 것이 없어 다음으로 미룬 판도 물어본 것은 적는다. 줄이 길었던 판은 기다린 것만 적는다
+export function oddLine(run) { if (!run || !run.odd) return ''; if (run.odd === 'line') return '줄이 길었는데 끝까지 기다렸어요.'; const c = Array.isArray(run.chose) ? run.chose.find((x) => x && x.at === 'sold') : null; return !c ? '' : c.got ? '다 팔린 것을 물어보고 다른 것을 골랐어요.' : '다 팔린 것을 물어봤어요. 그것은 다음에 사기로 했어요.'; }
 export function payLine(run) { if (!run || !run.pay || run.pay === 'card') return ''; const n = Number(run.bills) || 0, c = Array.isArray(run.chose) && run.chose.some((x) => x && x.at === 'pay');
   return (c ? '카드와 돈 가운데 돈을 골랐어요. ' : '') + (n && SHEETS[n] ? `천 원 ${SHEETS[n]} 장${run.pay === 'cash2' ? '으로 넉넉히 냈어요.' : '을 냈어요.'}` : '돈으로 냈어요.'); }
 // 선생님이 보는 요약
 export function summary(run) { NAME = itemName(run);
   const n = aloneCount(run), slow = slowest(run);
-  return (n === 8 ? '여덟 가지를 모두 혼자 했어요.' : n === 0 ? '여덟 가지를 도움을 받아 끝까지 했어요.' : `여덟 가운데 ${['', '한', '두', '세', '네', '다섯', '여섯', '일곱'][n]} 가지를 혼자 했어요.`) + (slow ? ` ${q(slow.n)}에서 가장 오래 머물렀어요.` : '') + (choseLine(run) ? ' ' + choseLine(run) : '') + (listLine(run) ? ' ' + listLine(run) : '') + (payLine(run) ? ' ' + payLine(run) : '');
+  return (n === 8 ? '여덟 가지를 모두 혼자 했어요.' : n === 0 ? '여덟 가지를 도움을 받아 끝까지 했어요.' : `여덟 가운데 ${['', '한', '두', '세', '네', '다섯', '여섯', '일곱'][n]} 가지를 혼자 했어요.`) + (slow ? ` ${q(slow.n)}에서 가장 오래 머물렀어요.` : '') + (choseLine(run) ? ' ' + choseLine(run) : '') + (listLine(run) ? ' ' + listLine(run) : '') + (payLine(run) ? ' ' + payLine(run) : '') + (oddLine(run) ? ' ' + oddLine(run) : '');
 }
 export function compare(run, prev) { NAME = itemName(run);
   const b = better(run, prev); if (!b) return '';

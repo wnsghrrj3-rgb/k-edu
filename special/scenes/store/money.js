@@ -43,7 +43,7 @@ export function makeCoin(v) {
 }
 // 영수증: 흰 종이 한 장. 가게 이름 · 산 것의 이름 줄. 값 보이기를 켰을 때만 값과 합이 적힌다
 export const RW = 0.075, RH = 0.16;
-export function makeReceipt(shop, rows, total, price) {
+export function makeReceipt(shop, rows, total, price, paid = 0) {
   const cv = Object.assign(document.createElement('canvas'), { width: 300, height: 640 }), G = cv.getContext('2d');
   G.fillStyle = '#fdfdf8'; G.fillRect(0, 0, 300, 640); G.fillStyle = '#2f7f86'; G.fillRect(0, 0, 300, 84); G.fillStyle = '#fff'; G.textAlign = 'center'; G.textBaseline = 'middle'; G.font = `800 38px ${F}`; G.fillText(shop || '햇살 편의점', 150, 44, 280);
   G.fillStyle = '#2b3338'; G.font = `800 34px ${F}`; G.fillText('영수증', 150, 126);
@@ -52,13 +52,15 @@ export function makeReceipt(shop, rows, total, price) {
   G.beginPath(); G.moveTo(20, 462); G.lineTo(280, 462); G.stroke(); G.setLineDash([]);
   if (price) { G.textAlign = 'left'; G.font = `800 34px ${F}`; G.fillStyle = '#2b3338'; G.fillText('합', 22, 516); G.textAlign = 'right'; G.font = `900 44px ${F}`; G.fillText(Number(total).toLocaleString('ko-KR') + '원', 280, 516); }
   else { G.fillStyle = '#d5dade'; G.fillRect(22, 500, 256, 10); G.fillRect(22, 530, 170, 10); }
-  sun(G, 150, 590, 16, '#f2b530');
+  if (price && paid > total) { G.textAlign = 'left'; G.font = `700 27px ${F}`; G.fillStyle = '#2b3338'; G.fillText('낸 돈', 22, 562); G.fillText('거스름돈', 22, 604); G.textAlign = 'right'; G.fillText(Number(paid).toLocaleString('ko-KR') + '원', 280, 562); G.font = `900 30px ${F}`; G.fillText(Number(paid - total).toLocaleString('ko-KR') + '원', 280, 604); }      // 영수증에 낸 돈과 거스름돈(값 보이기를 켠 날. 받은 동전과 맞아떨어진다)
+  else sun(G, 150, 590, 16, '#f2b530');
   const mat = new THREE.MeshStandardMaterial({ map: texOf(cv), roughness: 0.85, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 });
   const geo = new THREE.PlaneGeometry(RW, RH, 1, 8), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getY(i) / RH + 0.5) * Math.PI) * 0.004);      // 종이가 살짝 휘어 있다
   geo.computeVertexNormals(); geo.rotateX(-Math.PI / 2); const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.name = 'receipt'; return m;
 }
 // 돈 접시: 계산대 위의 얕은 접시. 돈을 여기에 올린다. slots(n): 올릴 자리 n 칸의 자리와, 옅은 테두리(도움 「자리와 짧은 말」에서만 보인다)
 export const TRAY = { w: 0.34, d: 0.25, h: 0.014 };
+export const slotK = (n) => (n > 3 ? 1.0 : 1.22);      // 접시 위의 돈 한 장의 크기(장수가 적으면 조금 크게)
 export function makeTray() {
   const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: 0x2f7f86, roughness: 0.5 }), inner = new THREE.MeshStandardMaterial({ color: 0x3f9299, roughness: 0.7 }), { w, d, h } = TRAY, t = 0.012;
   const box = (sx, sy, sz, x, y, z, m = mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; g.add(b); };
@@ -66,9 +68,14 @@ export function makeTray() {
   const lineM = new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }), slotsG = new THREE.Group(); g.add(slotsG);
   g.userData.lineM = lineM;
   // 칸 i 의 자리(접시 안, 접시의 좌표): 계단처럼 조금씩 어긋나게 겹친다. 뒤에 올린 것이 앞(이쪽)으로 온다
-  g.userData.slot = (i, n) => { const K = 1.3, dx = n > 1 ? Math.min(0.026, (w - BW * K - 0.02) / (n - 1)) : 0, dz = n > 1 ? Math.min(0.036, (d - BH * K - 0.02) / (n - 1)) : 0, k = i - (n - 1) / 2; return new THREE.Vector3(k * dx, 0.0055 + i * 0.0014, k * dz); };
+  // 올린 돈은 한 장 한 장이 다 보이게 놓인다(몇 장을 올렸는지 셀 수 있게): 석 장까지는 한 줄로 크게, 넉 장부터는 두 줄로. 뒤에 올린 것이 앞(이쪽)으로 온다
+  const lay = (n) => { const cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols), K = slotK(n), pitch = rows > 1 ? Math.min(BH * K + 0.006, (d - 0.016 - BH * K) / (rows - 1)) : 0; return { cols, rows, K, pitch }; };
+  g.userData.slot = (i, n) => { const L = lay(n), col = L.cols === 2 ? i % 2 : 0, row = Math.floor(i / L.cols); return new THREE.Vector3(L.cols === 2 ? (col ? 0.081 : -0.081) : 0, 0.0055 + i * 0.0014, -(L.rows - 1) / 2 * L.pitch + row * L.pitch); };
+  const nextM = new THREE.MeshBasicMaterial({ color: 0xf08a1c, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, depthTest: false }), nextG = new THREE.Group(); g.add(nextG); g.userData.nextM = nextM;
+  // 다음에 올릴 자리 하나: 굵은 주황 테(도움 「자리와 짧은 말」). 바닥 고리 · 고르기 테와 같은 주황
+  g.userData.setNext = (i, n) => { nextG.clear(); if (i < 0 || i >= n) return; const p = g.userData.slot(i, n), K = slotK(n), e = 0.011; for (const [sx, sz, x, z] of [[BW * K + e, e, 0, -BH * K / 2], [BW * K + e, e, 0, BH * K / 2], [e, BH * K + e, -BW * K / 2, 0], [e, BH * K + e, BW * K / 2, 0]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), nextM); b.rotation.x = -Math.PI / 2; b.position.set(p.x + x, 0.0052 + i * 0.0014, p.z + z); b.renderOrder = 4; b.raycast = () => {}; nextG.add(b); } };
   g.userData.setSlots = (n) => { slotsG.clear(); for (let i = 0; i < n; i++) { const p = g.userData.slot(i, n), e = 0.004;
-    const K = 1.3, e2 = e * 1.5; for (const [sx, sz, x, z] of [[BW * K, e2, 0, -BH * K / 2], [BW * K, e2, 0, BH * K / 2], [e2, BH * K, -BW * K / 2, 0], [e2, BH * K, BW * K / 2, 0]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), lineM); b.rotation.x = -Math.PI / 2; b.position.set(p.x + x, 0.0046 + i * 0.0003, p.z + z); b.renderOrder = 3; b.raycast = () => {}; slotsG.add(b); } } };
+    const K = slotK(n), e2 = e * 1.5; for (const [sx, sz, x, z] of [[BW * K, e2, 0, -BH * K / 2], [BW * K, e2, 0, BH * K / 2], [e2, BH * K, -BW * K / 2, 0], [e2, BH * K, BW * K / 2, 0]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), lineM); b.rotation.x = -Math.PI / 2; b.position.set(p.x + x, 0.0046 + i * 0.0003, p.z + z); b.renderOrder = 3; b.raycast = () => {}; slotsG.add(b); } } };
   g.name = 'money_tray'; return g;
 }
 // 봉투: 가게 이름이 적힌 종이 봉투(손잡이 둘). 산 것이 위로 조금 보인다

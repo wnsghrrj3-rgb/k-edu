@@ -21,8 +21,9 @@
   #frames i { position: absolute; left: 0; top: 0; box-sizing: border-box; border: max(0.7vh, 5px) solid #f08a1c; border-radius: 1.8vh; box-shadow: 0 0 0 max(0.3vh, 2px) #3a2606, inset 0 0 0 max(0.3vh, 2px) #3a2606; }
   #frames i.lit { border-width: max(1.2vh, 9px); box-shadow: 0 0 0 max(0.4vh, 3px) #3a2606, inset 0 0 0 max(0.3vh, 2px) #3a2606, 0 0 3vh 0.6vh rgba(255, 200, 80, 0.75); }
   #frames i.off { opacity: 0.35; }
+  #frames i.off.slow { opacity: 0.08; } #frames i.lit.slow { border-width: max(1.8vh, 13px); }
   /* 오늘 산 것: 산 물건들을 나란히 놓고 찍은 그림을 크게 */
-  #end .got { grid-column: 1 / -1; width: min(62vw, 86vh, 760px); aspect-ratio: 12 / 5; object-fit: cover; border-radius: 18px; background: #f3ece0; box-shadow: 0 2px 0 #e9e3d6, 0 12px 34px rgba(60, 50, 30, 0.3); border: 5px solid #fdfcf8; box-sizing: border-box; }
+  #end .got { grid-column: 1 / -1; width: min(66vw, 92vh, 820px); aspect-ratio: 2 / 1; object-fit: cover; border-radius: 18px; background: #f3ece0; box-shadow: 0 2px 0 #e9e3d6, 0 12px 34px rgba(60, 50, 30, 0.3); border: 5px solid #fdfcf8; box-sizing: border-box; }
   #end .got[hidden] { display: none; }
   /* 목록: 순서 띠의 3 · 4번 칸 아래 작은 점(몇 번째 물건인지) */
   #strip { overflow: visible; }
@@ -44,7 +45,8 @@
   #rest { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); height: 11vh; min-height: 56px; aspect-ratio: 4 / 3; padding: 6px; box-sizing: border-box; cursor: pointer; font: inherit; }
   #rest img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; display: block; }
   /* 손으로 하기(케이모션): 오른쪽 아래의 작은 버튼, 켜면 그 위에 손 윤곽만 보이는 작은 창 */
-  #hand { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); height: 11vh; min-height: 56px; aspect-ratio: 1; cursor: pointer; font-size: min(6vh, 34px); line-height: 1; padding: 0; }
+  #hand { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); height: 11vh; min-height: 56px; aspect-ratio: 1; cursor: pointer; font-size: min(6vh, 34px); line-height: 1; padding: 0; overflow: hidden; }
+  #hand img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
   #hand.on { background: rgba(255, 246, 214, 0.82); }
   #handbox { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 10px); width: min(22vw, 200px); padding: 6px; box-sizing: border-box; }
   #handbox canvas { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 14px; background: #22323a; }
@@ -117,7 +119,7 @@
 <div id="strip" class="glass" role="img" aria-label="순서: 여덟 단계 가운데 첫 단계"></div>
 <button id="rest" class="glass" type="button" aria-label="쉬기" aria-pressed="false"></button>
 <button id="restcard" type="button" aria-label="쉬는 자리. 누르면 가게로 돌아갑니다" tabindex="-1"><img src="../../cards/img/rest.jpg" alt=""></button>
-<button id="hand" class="glass" type="button" aria-label="손으로 하기" aria-pressed="false">✋</button>
+<button id="hand" class="glass" type="button" aria-label="손으로 하기" aria-pressed="false"></button>
 <div id="handbox" class="glass" hidden><canvas width="320" height="240" aria-label="손 윤곽"></canvas><p class="note" hidden></p></div>
 <div id="end" hidden><img class="got" alt="" hidden><p class="fin" role="status"></p><button class="glass" type="button" data-a="again">한 번 더</button><button class="glass" type="button" data-a="back">돌아가기</button><a class="glass toset" href="./set/" data-a="set" hidden>‹ 살 것 정하기로</a></div>
 <div id="fam" hidden aria-live="polite"></div>
@@ -139,6 +141,6 @@
 </div></div>
 <div id="cursor"></div>
 <div id="veil"></div>
-<script type="module" src="main.js?v=26"></script>
+<script type="module" src="main.js?v=27"></script>
 </body>
 </html>

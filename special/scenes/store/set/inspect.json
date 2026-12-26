@@ -11,7 +11,8 @@
   { "click": "#bundles button[data-k=\"milk1\"]" }, { "click": "#it-cup_mild" },
   { "click": "#fold" }, { "expect": "누르는 방법" }, { "shot": "더 맞추기" }, { "click": "#extraveil [data-close]" },
   { "click": "#qr" }, { "expect": "아이 태블릿에서 열기" }, { "shot": "큐알" }, { "click": "#qrveil [data-close]" },
-  { "click": "#payway button[data-v=\"cash\"]" }, { "click": "#paymore button[data-v=\"1\"]" }, { "expect": "넉넉히 내기" }, { "shot": "돈 내기" },
+  { "click": "#payfold" }, { "expect": "계산대에서 무엇으로" }, { "click": "#payway button[data-v=\"cash\"]" }, { "click": "#paymore button[data-v=\"1\"]" }, { "expect": "넉넉히 내기" }, { "shot": "계산 맞추기" }, { "click": "#payveil [data-close]" },
+  { "click": "#odd button[data-v=\"line\"]" }, { "expect": "앞에 손님이 둘" }, { "shot": "뜻밖의 일" },
   { "click": "#go" }, { "wait": 4000 },
-  { "eval": "location.pathname.endsWith('/scenes/store/') && /list=cup_mild/.test(location.search) && /guests=2/.test(location.search) && /pay=cash2/.test(location.search) && /price=1/.test(location.search)" }
+  { "eval": "location.pathname.endsWith('/scenes/store/') && /list=cup_mild/.test(location.search) && /guests=2/.test(location.search) && /pay=cash2/.test(location.search) && /price=1/.test(location.search) && /odd=line/.test(location.search)" }
 ] }
