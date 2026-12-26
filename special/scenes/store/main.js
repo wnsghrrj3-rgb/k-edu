@@ -1,10 +1,10 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=21';
+import { createScene } from './scene.js?v=22';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=7';
-import { createGuide } from '../../js/guide.js?v=8';
+import { createGuide } from '../../js/guide.js?v=9';
 import { guideOf, ASK_PICK, ASK_MORE, PAY_SAY, SOLD_SAY, BOUGHT } from './guide_data.js?v=9';
 import { won } from './pay.js?v=1';
 import { createChooser } from '../../js/choose.js?v=4';
@@ -86,7 +86,9 @@ const COUNT = ['', '', '둘', '셋', '넷', '다섯'];
 { const li = document.querySelector('#intro .do li'); if (li) li.textContent = MANY ? `쪽지를 보고 가게에 들어가 바구니를 들고, ${CANDS.length > 1 ? '고른 것' : eul(DATA.name)} 차례로 찾아 담습니다.` : CANDS.length > 1 ? `${COUNT[CANDS.length]} 가운데 살 것 하나를 고르고, 가게에 들어가 찾아 집습니다.` : GRP ? `쪽지를 보고 가게에 들어가 ${GRP.w} 가운데 하나를 골라 집습니다.` : li.textContent.replace('우유를', eul(DATA.name)); }
 const layer = { noteName: () => guide.words({ w: DATA.goal.w }), card: () => guide.state.card, span: (t) => guide.span(t), hold: () => holdSec,
   goal(phase, url) { if (phase !== 'dock') guide.goal({ big: false, img: url }); if (phase !== 'show') guide.dock(); },
-  bubble: (who, text, at, x = {}) => guide.bubble({ who, text, img: x.img, mark: x.mark, at: () => toScreen(at()) }),
+  // 말풍선의 자리: 머리 꼭대기의 화면 자리와 머리의 크기(픽셀). 머리 위에 자리가 없으면 안내 층이 얼굴 옆에 띄운다
+  bubble: (who, text, at, x = {}) => guide.bubble({ who, text, img: x.img, mark: x.mark, at: () => { const v = at(), p = toScreen(v); if (!p || !v) return p; const q = toScreen(v.clone().setY(v.y - 0.3)); return q ? [p[0], p[1], Math.abs(q[1] - p[1])] : p; } }),
+  bubbleOff: (who) => guide.bubbleOff(who),
   // 가게 안에서 고를 때(갈래째): 쉬운 누르기인가 · 빠르기가 느림인가 · 지금 밝은 것의 이름(화면 읽기와 확인에 쓴다) · 어른 손잡이 밝히기
   easy: () => easy, slow: () => sense.get().speed === 0, peg: (on) => guide.peg(on),
   lit: (name) => { canvas.setAttribute('aria-label', name ? `${grpNow().w} 고르기. 지금 밝은 것: ${name}` : `${grpNow().w} 고르기`); canvas.dataset.lit = name; },
@@ -121,10 +123,12 @@ s = await createScene(canvas, { own: OWN.some((o) => OWNPIC[o.id]) ? { cell: OWN
   // 위에서 내려다보는 화면(찾기 · 줄)에서 아이 머리 위에 뜨는 표: 글자 「나」 대신 아이의 얼굴
   { const k = s.kid, yaw = s.actors.kid.holder.rotation.y, h = 1.22; faces.kid = s.snapshot([s.spots.kid[0] + Math.sin(yaw) * 1.5, s.spots.kid[1] - Math.cos(yaw) * 1.5, h, s.spots.kid[0], s.spots.kid[1], 1.06], 160, 160, 28); /* 머리와 어깨까지(노란 옷이 같이 보여야 화면 속 그 아이로 읽힌다) */ void k; s.probe.meFace(faces.kid); } }
 // 「손으로 하기」 단추의 그림: 글자 그림(✋) 대신 이 장면의 아이가 든 손을 찍은 것
-{ const G = s.flow.gestures.kid, was = G.wave; G.wave = 1; const h = s.flow.handAt(), yaw = s.actors.kid.holder.rotation.y, fx = Math.sin(yaw), fy = -Math.cos(yaw);
-  // 손이 크게, 밝은 바탕 위에: 가게 앞의 어두운 유리가 뒤에 깔리면 손이 묻힌다. 찍는 동안만 밝은 둥근 바탕을 아이 둘레에 두른다
-  const T3 = s.three, back = T3 ? new T3.Mesh(new T3.SphereGeometry(1.5, 20, 14), new T3.MeshBasicMaterial({ color: 0xf6ecd6, side: T3.BackSide, fog: false })) : null; if (back) { back.position.copy(s.B(h[0], h[1], h[2])); s.scene.add(back); }
-  const url = s.snapshot([h[0] + fx * 0.5 - fy * 0.06, h[1] + fy * 0.5 + fx * 0.06, h[2] - 0.02, h[0], h[1], h[2] - 0.07], 264, 264, 30); G.wave = was; s.flow.handAt(); if (back) s.scene.remove(back);
+{ const G = s.flow.gestures.kid, was = G.wave; G.wave = 1; const h = s.flow.handAt(), kp = s.actors.kid.holder.position, kx = kp.x, ky = -kp.z, yaw = s.actors.kid.holder.rotation.y, fx = Math.sin(yaw), fy = -Math.cos(yaw);
+  // 손만 가까이 찍으면 소매 기둥으로 보인다(손가락이 없는 손이다): 얼굴과 든 팔이 같이 들어오게 앞에서 찍는다 — 「손을 든 아이」로 읽힌다. 찍는 동안만 밝은 둥근 바탕을 아이 둘레에 두르고 손에 든 쪽지는 감춘다
+  const T3 = s.three, back = T3 ? new T3.Mesh(new T3.SphereGeometry(2.2, 20, 14), new T3.MeshBasicMaterial({ color: 0xf6ecd6, side: T3.BackSide, fog: false })) : null; if (back) { back.position.copy(kp); s.scene.add(back); }
+  const nt = s.flow.noteMesh, nv = nt && nt.visible; if (nt) nt.visible = false;
+  const cx = (kx + h[0]) / 2, cy = (ky + h[1]) / 2, cz = h[2] - 0.06;
+  const url = s.snapshot([cx + fx * 1.0 - fy * 0.1, cy + fy * 1.0 + fx * 0.1, cz + 0.05, cx, cy, cz], 264, 264, 36); G.wave = was; s.flow.handAt(); if (back) s.scene.remove(back); if (nt) nt.visible = nv;
   const bt = document.getElementById('hand'); bt.textContent = ''; bt.append(Object.assign(new Image(), { src: url, alt: '' })); }
 s.applySense(sense.get());
 // 목록 카드: 살 것이 둘 · 셋이면 할 일 카드 대신 목록(그림 세로 한 줄 + 바구니 그림). 바구니 그림은 이 장면의 바구니를 찍은 것이다
@@ -188,10 +192,15 @@ const useData = (list, at = 0) => { DATA = guideOf(list, SPOTS, at, MORE); guide
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
       // 두 단추의 그림이 서로 달라 보이게: 「한 번 더」는 가게 앞에 살 것의 쪽지가 다시 떠 있는 그림(처음 장면), 「돌아가기」는 가게 안에서 나가는 문을 본 그림
       { const im = Object.assign(new Image(), { alt: '' }), base = new Image(), cv = Object.assign(document.createElement('canvas'), { width: 480, height: 360 }), G = cv.getContext('2d'); again.prepend(im); im.src = s.snapshot(s.spots.thumbs[0], 240, 180);
-        const first = live().filter((k) => !isG(k))[0] || LIST[0], note = new Image(); let n = 0; const done = () => { if (++n < 2) return; G.drawImage(base, 0, 0, 480, 360); G.fillStyle = 'rgba(31,42,48,0.22)'; G.fillRect(0, 0, 480, 360); const w = 190, h = 236, x = 145, y = 62; G.save(); G.translate(x + w / 2, y + h / 2); G.rotate(-0.05); G.shadowColor = 'rgba(0,0,0,0.35)'; G.shadowBlur = 18; G.shadowOffsetY = 6; G.fillStyle = '#fffdf6'; G.beginPath(); G.roundRect(-w / 2, -h / 2, w, h, 12); G.fill(); G.shadowColor = 'transparent';
-          const k = Math.max((w - 20) / note.width, (h - 20) / note.height), nw = note.width * k, nh = note.height * k; G.beginPath(); G.roundRect(-w / 2 + 10, -h / 2 + 10, w - 20, h - 20, 8); G.clip(); G.drawImage(note, -nw / 2, -nh / 2, nw, nh); G.restore(); try { im.src = cv.toDataURL('image/jpeg', 0.86); } catch (_) { /* 그대로 둔다 */ } };
-        base.onload = done; note.onload = done; base.src = s.snapshot(s.spots.thumbs[0], 480, 360); note.src = isG(first) ? `./img/groups/${first.slice(2)}.jpg` : picUrl(first); }
-      back.prepend(Object.assign(new Image(), { src: s.snapshot([0.6, 3.6, 1.45, 0.6, 0.2, 1.05], 240, 240), alt: '' }));
+        // 산 것이 여럿이면 쪽지에도 여럿(셋까지): 「한 번 더」가 하나만 다시 사는 것으로 읽히지 않게
+        const firsts = live().filter((k) => !isG(k)).slice(0, 3); if (!firsts.length) firsts.push(LIST[0]); const notes = firsts.map(() => new Image()); let n = 0;
+        const done = () => { if (++n < notes.length + 1) return; G.drawImage(base, 0, 0, 480, 360); G.fillStyle = 'rgba(31,42,48,0.22)'; G.fillRect(0, 0, 480, 360);
+          const m = notes.length, w = m === 1 ? 190 : m === 2 ? 168 : 134, h = m === 1 ? 236 : m === 2 ? 208 : 168, gap = m === 3 ? 12 : 16, x0 = 240 - (m * w + (m - 1) * gap) / 2;
+          notes.forEach((note, i) => { const x = x0 + i * (w + gap), y = 180 - h / 2; G.save(); G.translate(x + w / 2, y + h / 2); G.rotate(m === 1 ? -0.05 : (i - (m - 1) / 2) * 0.05); G.shadowColor = 'rgba(0,0,0,0.35)'; G.shadowBlur = 18; G.shadowOffsetY = 6; G.fillStyle = '#fffdf6'; G.beginPath(); G.roundRect(-w / 2, -h / 2, w, h, 12); G.fill(); G.shadowColor = 'transparent';
+            const k = Math.max((w - 16) / note.width, (h - 16) / note.height), nw = note.width * k, nh = note.height * k; G.beginPath(); G.roundRect(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 8); G.clip(); G.drawImage(note, -nw / 2, -nh / 2, nw, nh); G.restore(); });
+          try { im.src = cv.toDataURL('image/jpeg', 0.86); } catch (_) { /* 그대로 둔다 */ } };
+        base.onload = done; base.src = s.snapshot(s.spots.thumbs[0], 480, 360); notes.forEach((note, i) => { note.onload = done; note.onerror = done; note.src = isG(firsts[i]) ? `./img/groups/${firsts[i].slice(2)}.jpg` : picUrl(firsts[i]); }); }
+      back.prepend(Object.assign(new Image(), { src: s.snapshot([0.9, 2.4, 1.5, 0.5, -0.5, 1.0], 240, 240), alt: '' }));      // 가게 안에서 본 나가는 문(유리문 두 짝과 문 앞 깔개. 예전 자리는 진열대 옆면이 그림을 반쯤 덮었다)
       { const got = end.querySelector('.got'); if (got) { got.src = s.shootHome(live().filter((k) => !isG(k)), SHELF, { w: 960, h: 480, bag: s.flow.pay.bagged ? s.flow.homeBag() : null }); got.hidden = false; got.alt = `오늘 산 것: ${finData().name}`; }      // 오늘 산 것을 크게: 산 물건들을 나란히 놓고 찍은 그림
         const fin = end.querySelector('.fin'), D9 = finData(); if (fin) fin.textContent = SET.shop && SET.shop !== '햇살 편의점' && D9.items.length < 2 ? `다 했어요. ${SET.shop}에서 ${eul(D9.name)} 샀어요` : `다 했어요. ${eul(D9.name)} 샀어요`; guide.talk(BOUGHT(D9.items.map((x) => x.w)), 'guide'); const ts = end.querySelector('[data-a="set"]'); if (ts && q.get('from') === 'set') { ts.hidden = false; ts.onclick = (e) => { e.preventDefault(); toSet(); }; } }
       { const tr = end.querySelector('[data-a="real"]'); if (tr) { const p = carry(q, setupParams(SET)); p.delete('mode'); p.delete('from'); tr.href = './real/' + (p.toString() ? '?' + p.toString() : ''); tr.onclick = (e) => { e.preventDefault(); const up = new URL(tr.getAttribute('href'), location.href).href; try { window.top.location.href = up; } catch (_) { location.href = up; } }; } }

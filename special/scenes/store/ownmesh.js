@@ -36,7 +36,11 @@ export function buildOwn(id, shape, size, img) {
   else if (shape === 'bag') {      // 가운데가 불룩하고 위아래가 눌린 봉지
     const bulge = (t) => 0.12 + 0.88 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.6);
     const geo = new THREE.BoxGeometry(w, h, d, 6, 10, 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getY(i) + h / 2) / h, side = 1 - Math.pow(Math.abs(p.getX(i)) / (w / 2), 4) * 0.35; p.setZ(i, p.getZ(i) * bulge(t) * side); } geo.computeVertexNormals(); add(up(geo, h / 2), body);
-    const fw = w * 0.9, fh = h * 0.78, f = new THREE.PlaneGeometry(fw, fh, 6, 8), q = f.attributes.position; for (let i = 0; i < q.count; i++) { const t = (q.getY(i) + h * 0.5) / h, side = 1 - Math.pow(Math.abs(q.getX(i)) / (w / 2), 4) * 0.35; q.setZ(i, d / 2 * bulge(t) * side + E); } f.computeVertexNormals(); add(up(f, h / 2), lab(fw / fh)); }
+    const fw = w * 0.84, fh = h * 0.62, f = new THREE.PlaneGeometry(fw, fh, 6, 8), q = f.attributes.position; for (let i = 0; i < q.count; i++) { const t = (q.getY(i) + h * 0.5) / h, side = 1 - Math.pow(Math.abs(q.getX(i)) / (w / 2), 4) * 0.35; q.setZ(i, d / 2 * bulge(t) * side + E); } f.computeVertexNormals(); add(up(f, h / 2), lab(fw / fh));
+    // 위아래의 눌러 붙인 자리(세로 골이 촘촘한 띠): 앞에서 보아도 납작한 판이 아니라 봉지로 읽히게
+    { const cv = Object.assign(document.createElement('canvas'), { width: 128, height: 16 }), c2 = cv.getContext('2d'), k = col.clone().convertLinearToSRGB(), dk = k.clone().multiplyScalar(0.62), lt = k.clone().lerp(new THREE.Color(1, 1, 1), 0.25); for (let x = 0; x < 128; x += 4) { c2.fillStyle = '#' + (x % 8 ? dk : lt).getHexString(); c2.fillRect(x, 0, 4, 16); }
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const seam = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6 }); seam.name = 'own_seam_' + id;
+      for (const y of [h * 0.045, h * 0.955]) { const sg = new THREE.BoxGeometry(w * 1.02, h * 0.09, d * 0.16); sg.translate(0, y, 0); add(sg, seam); } } }
   else if (shape === 'pack') {      // 지붕 달린 팩
     const bh = h * 0.78; add(up(new THREE.BoxGeometry(w, bh, d), bh / 2), body);
     const roof = new THREE.BufferGeometry(), x = w / 2, z = d / 2, y0 = bh, y1 = h * 0.95; roof.setAttribute('position', new THREE.Float32BufferAttribute([-x, y0, z, x, y0, z, x, y1, 0, -x, y0, z, x, y1, 0, -x, y1, 0, x, y0, -z, -x, y0, -z, -x, y1, 0, x, y0, -z, -x, y1, 0, x, y1, 0, -x, y0, -z, -x, y0, z, -x, y1, 0, x, y0, z, x, y0, -z, x, y1, 0], 3)); roof.computeVertexNormals(); add(roof, pale);

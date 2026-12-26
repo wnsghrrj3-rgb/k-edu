@@ -62,7 +62,8 @@ export function lookOf(s) {
 }
 export const BASE_LOOK = lookOf(BASE);
 // 버스의 안내 말: 처음의 세 곳은 녹음된 문장 그대로(「○○ 앞입니다」), 직접 넣은 이름은 「이번 정류장은 ○○입니다」(기기 목소리)
-export const annOf = (name) => (PIC[name] ? `이번 정류장은 ${name} 앞입니다` : `이번 정류장은 ${name}입니다`);
+//   base: 그 자리의 처음 이름. 처음 이름 그대로인 자리만 녹음된 문장이고, 어른이 적어 넣은 이름은(처음 이름과 같은 낱말을 다른 자리에 적었어도) 적은 그대로 읽는다 — 「앞」을 덧붙이지 않는다
+export const annOf = (name, base = name) => (PIC[name] && name === base ? `이번 정류장은 ${name} 앞입니다` : `이번 정류장은 ${name}입니다`);
 // 한 줄 미리 보기
 export const sayOf = (s) => { const L = lookOf(s); return `${L.ours.name}을 타고 ${s.via[0]}, ${s.via[1]}${endsWithJong(s.via[1]) ? '을' : '를'} 지나 ${s.to}에서 내려요`; };
 function endsWithJong(w) { const ch = String(w).trim().slice(-1).charCodeAt(0); return ch >= 0xac00 && ch <= 0xd7a3 ? (ch - 0xac00) % 28 !== 0 : false; }

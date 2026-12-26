@@ -26,6 +26,8 @@ const CSS = `
 #g-mini .it { opacity: 0.4; filter: saturate(0.55); }
 #g-mini .it.cur { opacity: 1; filter: none; box-shadow: 0 0 0 0.45vh #f08a1c, 0 0 0 0.75vh #3a2606; }
 #g-mini .it.got { opacity: 0.16; filter: grayscale(1); box-shadow: none; }
+#g-mini .it.going, #g-mini .pr.going, #g-card .lrow .it.going { opacity: 0 !important; transform: scale(0.5); box-shadow: none !important; transition: opacity 0.6s ease, transform 0.6s ease; }
+#g-card .lrow .it.going img { box-shadow: none; }
 #g-mini .bk { aspect-ratio: 4 / 3; margin-top: 0.5vh; background: #efe9db; }
 #g-mini.flash { animation: g-flash 0.9s ease; }
 @keyframes g-flash { 0%, 100% { box-shadow: 0 2px 0 #e9e3d6, 0 8px 20px rgba(60, 50, 30, 0.25); } 35% { box-shadow: 0 0 0 0.7vh #ffd24d, 0 0 4vh 1.4vh rgba(255, 200, 80, 0.9); } }
@@ -63,6 +65,8 @@ const CSS = `
 .g-bub.on { opacity: 1; }
 .g-bub::after { content: ''; position: absolute; left: var(--tail, 50%); bottom: -1.5vh; width: 3vh; height: 3vh; margin-left: -1.5vh; background: inherit; transform: rotate(45deg); border-radius: 0.4vh; z-index: -1; }
 .g-bub.edge::after { display: none; }
+.g-bub.side::after { left: auto; right: -1.5vh; bottom: auto; top: var(--tailY, 50%); margin: -1.5vh 0 0 0; }
+.g-bub.side.sl::after { right: auto; left: -1.5vh; }
 .g-bub.adult { background: rgba(255, 249, 228, 0.98); }
 .g-bub img { height: 9vh; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 1.4vh; }
 #g-peg { position: fixed; z-index: 7; right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: conic-gradient(rgba(255, 233, 176, 0.95) calc(var(--p, 0) * 360deg), rgba(255, 255, 255, 0.42) 0); box-shadow: 0 4px 12px rgba(31, 42, 48, 0.18); touch-action: none; opacity: 0.85; }
@@ -152,12 +156,13 @@ export function createGuide(o) {
   function drawList() {
     const on = !!L.items; mini.classList.toggle('list', on); card.classList.toggle('list', on); mini.querySelectorAll('.it, .bk, .pr:not(.one)').forEach((e) => e.remove()); miniP.textContent = on ? '' : (data && data.goal && data.goal.price) || ''; lrow.replaceChildren(); if (!on) return;
     lrow.style.setProperty('--n', L.items.length + 1);
-    L.items.forEach((it, i) => { const cls = 'it' + (it.gone ? ' got gone' : L.got[i] ? ' got' : i === L.at ? ' cur' : '');
+    L.items.forEach((it, i) => { if (it.gone) return;      /* 오늘 사지 않게 된 칸은 목록에서 빠진다(자리도 남지 않는다) */
+      const cls = 'it' + (L.got[i] ? ' got' : i === L.at ? ' cur' : '');
       const m = new Image(); m.alt = ''; m.src = it.img; m.className = cls; mini.append(m); if (it.price) { const pr = document.createElement('i'); pr.className = 'pr'; pr.textContent = it.price; mini.append(pr); }
       const f = document.createElement('span'); f.className = cls; const im = new Image(); im.alt = ''; im.src = it.img; const t = document.createElement('b'); t.textContent = words({ w: it.w, s: it.w }); f.append(im, t); if (it.price) { const pr = document.createElement('i'); pr.className = 'pr'; pr.textContent = it.price; f.append(pr); } lrow.append(f); });
     const mb = new Image(); mb.alt = ''; mb.className = 'bk'; if (L.bk) mb.src = L.bk; mini.append(mb);
     const fb = document.createElement('span'); fb.className = 'bk'; const ib = new Image(); ib.alt = ''; if (L.bk) ib.src = L.bk; fb.append(ib); lrow.append(fb);
-    mini.setAttribute('aria-label', `살 것 목록 다시 보기. ${L.items.map((it, i) => it.w + (L.got[i] ? '(담음)' : i === L.at ? '(지금 찾을 것)' : '')).join(', ')}`);
+    mini.setAttribute('aria-label', `살 것 목록 다시 보기. ${L.items.map((it, i) => (it.gone ? '' : it.w + (L.got[i] ? '(담음)' : i === L.at ? '(지금 찾을 것)' : ''))).filter(Boolean).join(', ')}`);
   }
   cardB.addEventListener('click', dock); card.addEventListener('click', (e) => { if (e.target === card) dock(); });
   mini.addEventListener('click', () => { lastSaid = ''; showBig(true); });
@@ -184,10 +189,16 @@ export function createGuide(o) {
     talk(b.text, b.who || 'guide').then((ok) => { if (ok) it.life = Math.min(it.life, it.t + 2); });
     return sound.span(b.text);
   }
+  // 앞의 말이 지금 화면과 맞지 않게 되었을 때(장면이 부른다): 떠 있는 말풍선을 곧 거둔다
+  function bubbleOff(who) { for (const it of bubs) if (it.live && (!who || it.b.who === who)) it.life = Math.min(it.life, it.t + 0.2); }
   function place(it) {
     const { e, b } = it, w = e.offsetWidth, h = e.offsetHeight, W = window.innerWidth, H = window.innerHeight;
     if (b.edge) { e.style.transform = `translate(${b.edge === 'left' ? 16 : W - w - 16}px, ${Math.round(H * 0.3)}px)`; return; }
     const p = b.at && b.at(); if (!p) return; const top = H * 0.13;
+    // 머리 위에 자리가 없으면(머리가 화면 위쪽에 닿아 있으면) 얼굴을 덮지 않게 머리 옆에 뜬다. 장면이 머리의 크기(p[2], 화면 픽셀)를 알려 줄 때만
+    if (p[2] > 0 && p[1] - h - H * 0.03 < top) { const r = p[2], left = p[0] - r * 0.75 - H * 0.03 - w >= 12, sx = left ? p[0] - r * 0.75 - H * 0.03 - w : Math.min(W - w - 12, p[0] + r * 0.75 + H * 0.03), sy = Math.max(top, Math.min(H - h - 12, p[1] + r * 0.55 - h / 2));
+      e.classList.add('side'); e.classList.toggle('sl', !left); e.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px)`; e.style.setProperty('--tailY', Math.max(18, Math.min(82, ((p[1] + r * 0.55 - sy) / h) * 100)) + '%'); return; }
+    e.classList.remove('side', 'sl');
     const x = Math.max(12, Math.min(W - w - 12, p[0] - w / 2)), y = Math.max(top, Math.min(H - h - 12, p[1] - h - H * 0.03));
     e.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; e.style.setProperty('--tail', Math.max(14, Math.min(86, ((p[0] - x) / w) * 100)) + '%');
   }
@@ -248,10 +259,11 @@ export function createGuide(o) {
     // 목록 카드. list(items, 바구니 그림) 로 켜고(null 이면 끈다), listAt(i) 지금 찾을 것, listGot(i, 바구니 그림) 담았다(그 그림이 바구니 그림 쪽으로 미끄러져 들어간다), listSet(i, { img, w }) 그 칸의 그림을 바꾼다, flash() 한 번 밝아진다
     list(items, bk = '') { L.items = items && items.length > 1 ? items.map((x) => ({ ...x })) : null; L.at = 0; L.got = []; L.bk = bk; drawList(); },
     listAt(i) { if (!L.items) return; L.at = i; drawList(); },
-    listDrop(i) { if (!L.items || !L.items[i]) return; L.got[i] = true; L.items[i].gone = true; drawList(); },      // 그 칸은 오늘 사지 않는다(다 팔려서 다음에): 옅어진 채 남는다
+    // 그 칸은 오늘 사지 않는다(다 팔려서 다음에): 테가 걷히고 옅어지며 줄어든 뒤 목록에서 빠진다
+    listDrop(i) { if (!L.items || !L.items[i] || L.items[i].gone) return; L.got[i] = true; const k = L.items.slice(0, i).filter((x) => !x.gone).length; for (const box of [mini, lrow]) { const e = box.querySelectorAll('.it')[k]; if (e) { e.classList.remove('cur'); e.classList.add('going'); const pr = e.nextElementSibling; if (pr && pr.classList.contains('pr')) pr.classList.add('going'); } } L.items[i].gone = true; setTimeout(drawList, 750); },
     listSet(i, it) { if (!L.items || !L.items[i]) return; Object.assign(L.items[i], it); drawList(); },
     listGot(i, bk = '') {
-      if (!L.items || L.got[i]) return; const from = mini.querySelectorAll('.it')[i], to = mini.querySelector('.bk');
+      if (!L.items || L.got[i]) return; const from = mini.querySelectorAll('.it')[L.items.slice(0, i).filter((x) => !x.gone).length], to = mini.querySelector('.bk');
       if (from && to && mini.classList.contains('on')) { const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), f = new Image(); f.alt = ''; f.src = from.src; f.className = 'g-fly'; f.style.width = a.width + 'px'; f.style.height = a.height + 'px'; f.style.transform = `translate(${a.left}px, ${a.top}px)`; document.body.append(f);
         requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${b.left + b.width / 2 - a.width / 2}px, ${b.top + b.height / 2 - a.height / 2}px) scale(0.45)`; f.style.opacity = '0'; })); setTimeout(() => f.remove(), 1100); }
       L.got[i] = true; if (bk) L.bk = bk; setTimeout(drawList, from && to ? 650 : 0);
@@ -269,7 +281,7 @@ export function createGuide(o) {
       const u = o.under ? o.under() : 0; now.style.bottom = u > 0 ? `${Math.round(u)}px` : ''; ask.classList.toggle('up', !!(o.askUp && o.askUp()));
       const e = data && data.steps && data.steps[key]; return askOn || (st.ask !== 'off' && e && e.ask) ? 3 : 0;      // 물어볼 것이 있는 단계에서는 처음부터 한 박자 늦춘다(단추가 뜨는 틀에 도움이 깜빡 올랐다 내리지 않게)
     },
-    bubble,
+    bubble, bubbleOff,
     // 어른 손잡이를 은은히 밝힌다(고르기에서 오래 기다릴 때: 어른이 볼 차례라는 것. 대신 골라 주지는 않는다)
     peg(on) { const p = document.getElementById('g-peg'); if (p) p.classList.toggle('glow', !!on); },
     asked: (k) => !!asked[k], askCount: (k) => askN[k] || 0,

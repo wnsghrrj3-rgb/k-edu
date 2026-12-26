@@ -1,7 +1,7 @@
 // 버스 타고 가기의 표: 할 일 카드 · 단계마다 낱말과 문장 · 물어보기와 대답. 띄우고 읽어 주는 일은 special/js/guide.js 가 한다.
 // 같은 단계라도 때에 따라 말이 다른 곳은 열쇠를 나눈다: wait7(주황 7번이 와 있을 때) · hold(자리가 없는 날) · bell_on(벨을 누른 뒤).
-import { SAY, NUDGE, sayOf } from './flow.js?v=2';
-import { BASE, lookOf } from './setup.js?v=1';
+import { SAY, NUDGE, sayOf } from './flow.js?v=3';
+import { BASE, lookOf } from './setup.js?v=2';
 
 export const GOAL = { w: '버스', s: '버스를 타고 가요', img: 'img/goal.jpg', wide: true };
 // st: 맞춘 값(버스 번호 · 색 · 정류장 이름). 처음 값이면 예전 문장 그대로다

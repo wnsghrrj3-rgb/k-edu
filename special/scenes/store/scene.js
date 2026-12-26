@@ -10,9 +10,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=20';
+import { createFlow } from './flow.js?v=21';
 import { itemId, ITEMS } from './items.js?v=3';
-import { buildOwn } from './ownmesh.js?v=1';
+import { buildOwn } from './ownmesh.js?v=2';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -553,7 +553,7 @@ export async function createScene(canvas, opt = {}) {
       if (sightWant.roof) for (const o of solid) { if (o.userData.lowY == null) { o.geometry.computeBoundingBox(); o.userData.lowY = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).min.y; } if (o.userData.lowY > 2.25 && o.material.isMeshStandardMaterial) { occ.add(o); o.userData.roof = true; } }
       sightWant._occ = occ; }
     const occ = sightWant ? sightWant._occ : null; if (occ) for (const o of occ) faded.add(o);
-    for (const o of faded) { const to = occ && occ.has(o) ? 1 : 0, u = o.userData; u.fade = (u.fade || 0) + Math.sign(to - (u.fade || 0)) * Math.min(Math.abs(to - (u.fade || 0)), dt * 1.1 * S.pace);
+    for (const o of faded) { const to = occ && occ.has(o) ? 1 : 0, u = o.userData; u.fade = (u.fade || 0) + Math.sign(to - (u.fade || 0)) * Math.min(Math.abs(to - (u.fade || 0)), dt * (to ? 1.1 : 4.5) * S.pace);      /* 되돌아올 때는 빨리: 화면이 그 진열대 앞으로 미끄러져 가는 동안 반쯤 비치는 채로 남으면 뒤판에 물건 모양의 얼룩이 비친다 */
       if (u.fade > 0.004) { if (!u.m1) { u.m0 = o.material; u.m1 = o.material.clone(); u.m1.transparent = true; u.m1.depthWrite = false; } o.material = u.m1; u.m1.opacity = 1 - (u.roof ? 1 : 0.86) * ease(u.fade); o.visible = u.m1.opacity > 0.01; o.renderOrder = 2; }
       else { if (u.m0) o.material = u.m0; o.renderOrder = 0; o.visible = true; if (!to) faded.delete(o); } }
   }
@@ -612,7 +612,9 @@ export async function createScene(canvas, opt = {}) {
     if (!soldIdx['~' + id]) { soldIdx['~' + id] = true; const m4 = new THREE.Matrix4(), at = B(sp.pos[0], sp.pos[1], sp.pos[2]), sc = new THREE.Vector3(), ps = new THREE.Vector3(), qt = new THREE.Quaternion();
       // 그 자리의 낱개는 이미 치워져 있을 수 있다(앞으로 나오는 낱개로 바뀌어 있다): 남아 있는 같은 물건 하나의 놓임새를 빌려 그 자리에 세운다
       let src = -1, best = 1e9; for (let i = 0; i < ims[0].count; i++) { ims[0].getMatrixAt(i, m4); m4.decompose(ps, qt, sc); const d = ps.distanceTo(at); if (sc.x > 0.01 && d < best) { best = d; src = i; } }      // 가장 가까운 것(같은 줄의 것이라 보는 쪽이 같다)
-      if (src >= 0) for (const im of ims) { im.getMatrixAt(src, m4); m4.premultiply(im.matrixWorld); m4.decompose(ps, qt, sc); const mm = im.material.clone(); mm.transparent = true; mm.opacity = 0.3; mm.depthWrite = false; const gm = new THREE.Mesh(im.geometry, mm); m4.setPosition(at); gm.matrixAutoUpdate = false; gm.matrix.copy(m4); gm.renderOrder = 3; gm.raycast = () => {}; scene.add(gm); } }
+      if (src >= 0) for (const im of ims) { im.getMatrixAt(src, m4); m4.premultiply(im.matrixWorld); m4.decompose(ps, qt, sc); const mm = im.material.clone(); mm.transparent = true; mm.opacity = 0.3; mm.depthWrite = false; mm.side = THREE.FrontSide; const gm = new THREE.Mesh(im.geometry, mm); m4.setPosition(at); gm.matrixAutoUpdate = false; gm.matrix.copy(m4); gm.renderOrder = 3; gm.raycast = () => {}; scene.add(gm);
+        // 옅은 그림자는 앞면만: 먼저 깊이만 적어 두어 뒷면(뒤집힌 글씨)이 앞면 너머로 겹쳐 비치지 않게 한다
+        const dm = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.FrontSide, transparent: true }), dz = new THREE.Mesh(im.geometry, dm); dz.matrixAutoUpdate = false; dz.matrix.copy(m4); dz.renderOrder = 2.5; dz.raycast = () => {}; dz.castShadow = false; scene.add(dz); } }
     for (const i of soldIdx[id]) hideInst(id, sp.cold, i); }
   // 진열된 물건 하나를 살짝 흔든다(목록에 없는 것을 눌렀을 때. 틀림 표시가 아니다: 그 물건이 「나는 아니야」 하듯 한 번 흔들릴 뿐)
   const wig = { ims: null, i: 0, m0: [], t: 0 };
@@ -671,7 +673,7 @@ export async function createScene(canvas, opt = {}) {
     g.updateMatrixWorld(true);
     // 식탁이 앞에 크게, 선반은 뒤에 작게 보이는 자리. 그림의 가로세로에 맞춰 세로 보는 각을 잡는다(찍는 틀이 좁은 창에서도 같은 그림이 나오게)
     const cvs = renderer.domElement, a = w / h, fov = 2 * Math.atan(Math.tan(38 * Math.PI / 360) * Math.max(1, a / (cvs.width / cvs.height))) * 180 / Math.PI;
-    const url = kinds0.length ? snapshot([SX, SY - 1.9, SZ + 0.62, SX, SY, SZ + 0.43], w, h, fov) : snapshot([SX, SY - 1.3, SZ + 0.46, SX, SY, SZ + 0.19], w, h, fov);
+    const url = kinds0.length ? snapshot([SX, SY - 2.0, SZ + 0.62, SX, SY, SZ + 0.4], w, h, fov) : snapshot([SX, SY - 1.45, SZ + 0.36, SX, SY, SZ + 0.12], w, h, fov);      // 식탁 위의 것의 앞쪽 밑이 그림 아래에서 잘리지 않게 조금 물러나 낮게 본다
     scene.remove(g); return url;
   }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };

@@ -70,7 +70,7 @@
   #loud { position: fixed; z-index: 5; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 12px); display: flex; align-items: center; gap: 1.2vh; min-height: max(9vh, 48px); padding: 0.8vh 2vh 0.8vh 0.8vh; border: 0; border-radius: 4vh 4vh 0.8vh 4vh; background: rgba(255, 255, 255, 0.94); box-shadow: 0 8px 24px rgba(31, 42, 48, 0.22); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.9s ease; font: 800 max(3.2vh, 17px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
   @media (max-aspect-ratio: 3/2) { #loud { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 2 * (max(11vh, 56px) + 12px)); } }
   #loud.on { opacity: 1; pointer-events: auto; }
-  #loud svg { width: max(7.4vh, 40px); height: max(7.4vh, 40px); display: block; flex: 0 0 auto; } #loud.pic { padding-right: 0.8vh; }
+  #loud svg, #loud img { width: max(7.4vh, 40px); height: max(7.4vh, 40px); display: block; flex: 0 0 auto; } #loud img { border-radius: 50%; object-fit: cover; } #loud.pic { padding-right: 0.8vh; }
   /* 카드 띠: 카드를 대고 기다리는 1초. 숫자 없이 띠가 찬다 */
   #band { position: fixed; z-index: 4; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + min(max(8vh, 44px), 76px) + 14px); transform: translateX(-50%); width: min(52vw, 560px); height: max(3.4vh, 18px); border-radius: 999px; background: rgba(255, 255, 255, 0.72); box-shadow: 0 4px 14px rgba(31, 42, 48, 0.18); opacity: 0; transition: opacity 0.6s ease, box-shadow 0.5s ease; pointer-events: none; }
   #band.on { opacity: 1; } #band.poke { box-shadow: 0 0 0 5px rgba(255, 233, 160, 0.9), 0 4px 14px rgba(31, 42, 48, 0.18); }
@@ -142,6 +142,6 @@
   <div class="go"><button type="button" data-m="explain">설명과 함께 보기</button><button type="button" data-m="child">아이처럼 해 보기</button></div>
   <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.<br>카드 찍는 법과 내리는 문은 동네마다 다릅니다. 이 장면은 흔한 한 가지를 보인 것입니다.<br><a href="real/" style="color:inherit;font-weight:700">진짜 버스를 타러 갈 때 꺼내 보는 한 장 ›</a></small>
 </div></div>
-<script type="module" src="main.js?v=3"></script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>

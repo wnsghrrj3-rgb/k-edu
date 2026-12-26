@@ -15,8 +15,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from '../store/textures.js';
-import { plateDraw, stripDraw, signDraw } from './draw.js?v=3';
-import { BASE_LOOK } from './setup.js?v=1';
+import { plateDraw, stripDraw, signDraw } from './draw.js?v=4';
+import { BASE_LOOK } from './setup.js?v=2';
 import { LANE_Y, CURB_Y, LINE_Y, STOP_A, STOP_D, POLE_A, POLE_D, POLE_Y } from './route.js?v=1';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
@@ -259,7 +259,14 @@ export async function createScene(canvas, opt = {}) {
   const strip = { c: document.createElement('canvas'), pos: 0, drawn: -1, glowDrawn: -1, mesh: null };
   { strip.c.width = 1024; strip.c.height = 128; const t = new THREE.CanvasTexture(strip.c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; strip.t = t;
     const c = bus3.o.getObjectByName('strip_panel'), mesh = c && (c.isMesh ? c : c.children.find((k) => k.isMesh));
-    if (mesh) { mesh.material = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.5, roughness: 0.7 }); mesh.castShadow = false; strip.mesh = mesh; } }
+    if (mesh) { mesh.material = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.5, roughness: 0.7 }); mesh.castShadow = false; strip.mesh = mesh; }
+    // 띠의 뒷면(버스 밖에서 창 너머로 보이는 쪽)은 글씨가 뒤집혀 보이므로 민판으로 덮는다
+    { const st = BD.strip, back = new THREE.Mesh(new THREE.PlaneGeometry(st.x1 - st.x0 + 0.04, st.z1 - st.z0 + 0.04), new THREE.MeshStandardMaterial({ color: 0xe9ecee, roughness: 0.8 })); back.rotation.y = Math.PI; back.position.copy(B((st.x0 + st.x1) / 2, st.y + 0.035, (st.z0 + st.z1) / 2)); bus3.o.add(back); }
+    // 같은 띠를 통로 위에 한 장 더 건다(천장에 매단 안내판): 창 위의 띠는 앉은 자리 바로 위라 화면에서 누워 보이고 내릴 곳 칸이 화면 밖으로 나간다. 이 판은 아이 뒤쪽 통로 위에서 앞을 보고 있어 내릴 곳 이름이 바로 읽힌다
+    { const w = 1.6, h = w / 8, g = new THREE.Group(), face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3, roughness: 0.7 })), frame = new THREE.MeshStandardMaterial({ color: 0x59646b, roughness: 0.6 });
+      face.position.x = 0.021; face.rotation.y = Math.PI / 2; g.add(face, new THREE.Mesh(new THREE.BoxGeometry(0.04, h + 0.05, w + 0.05), frame));
+      for (const z of [-w * 0.36, w * 0.36]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 8), frame); rod.position.set(0, h / 2 + 0.15, z); g.add(rod); }
+      g.position.copy(B(0.3, 0.36, BD.ceil - 0.25 - h / 2)); bus3.o.add(g); strip.board = face; strip.boardAt = g; } }
 
   // ── 정류장: 기둥(위의 판에 버스 그림과 번호) · 긴 의자. 타는 곳과 내리는 곳은 동네에 서 있고, 지나가는 정류장의 기둥은 길과 함께 흐른다
   const proto = (n) => busG.scene.getObjectByName(n);
@@ -531,7 +538,7 @@ export async function createScene(canvas, opt = {}) {
     { bellDot.position.copy(bellAt).add(bus3.o.position); bellDot.material.color.set(fxs.bell > 0.1 ? 0xff5a3a : 0xffc070); bellDot.material.opacity = Math.max(fxs.bell * 0.8, fxs.bellGlow * (0.45 + 0.2 * Math.sin(st.t * 2.2))); bellDot.scale.setScalar(fxs.bell > 0.1 ? 0.16 : 0.34); bellDot.visible = bellDot.material.opacity > 0.01;
       cardDot.position.copy(PB(BD.card[0], BD.card[1], BD.card[2] + 0.04)); cardDot.material.opacity = fxs.card * 0.9; cardDot.visible = fxs.card > 0.01; }
     fxs.stripGlow += (fxs.stripWant - fxs.stripGlow) * Math.min(1, dt * 3);
-    if (strip.mesh && (Math.abs(strip.pos - strip.drawn) > 0.004 || Math.abs(fxs.stripGlow - strip.glowDrawn) > 0.02)) { strip.drawn = strip.pos; strip.glowDrawn = fxs.stripGlow; stripDraw(strip.c, strip.pos, fxs.stripGlow, LOOK); strip.t.needsUpdate = true; strip.mesh.material.emissiveIntensity = 0.5 + 0.5 * fxs.stripGlow; }
+    if (strip.mesh && (Math.abs(strip.pos - strip.drawn) > 0.004 || Math.abs(fxs.stripGlow - strip.glowDrawn) > 0.02)) { strip.drawn = strip.pos; strip.glowDrawn = fxs.stripGlow; stripDraw(strip.c, strip.pos, fxs.stripGlow, LOOK); strip.t.needsUpdate = true; strip.mesh.material.emissiveIntensity = 0.5 + 0.5 * fxs.stripGlow; if (strip.board) strip.board.material.emissiveIntensity = 0.3 + 0.4 * fxs.stripGlow; }
     fxs.lineGlow += (fxs.lineWant - fxs.lineGlow) * Math.min(1, dt * 4); lineGlow.material.opacity = 0.85 * fxs.lineGlow; lineGlow.visible = fxs.lineGlow > 0.01;
     hint.k += (hint.want - hint.k) * Math.min(1, dt * 1.6); halo.material.opacity = (0.86 + 0.14 * Math.sin(st.t * 2.4)) * hint.k; halo.visible = hint.k > 0.01;
     if (hint.name && HIT[hint.name]) { const m = HIT[hint.name], sz = m.userData.size; m.getWorldPosition(halo.position); halo.scale.set(Math.max(sz[0], sz[1]) * 1.7 + 0.3, sz[2] * 1.4 + 0.3, 1); }

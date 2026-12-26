@@ -1,7 +1,7 @@
 // 버스의 그림들: 번호 판(색 · 숫자 · 그림이 같이) · 손에 든 번호 카드 · 정류장 띠 · 정류장 기둥의 판. 글자 없이 그림으로 그린다.
 // 번호는 색 · 숫자 · 그림 셋이 같이 있다: 초록 바탕에 3 과 나무(우리 버스) / 주황 바탕에 7 과 해(다른 버스). 숫자를 못 읽어도 색과 그림으로 짝을 맞춘다.
 // 우리 버스의 번호 · 색 · 정류장 이름은 맞출 수 있다(setup.js 의 lookOf). 아무것도 맞추지 않았으면 초록 3번 · 빵집 · 놀이터 · 도서관이고, 그때의 그림은 예전과 한 점도 다르지 않다.
-import { BASE_LOOK } from './setup.js?v=1';
+import { BASE_LOOK } from './setup.js?v=2';
 export const BUS = { 3: BASE_LOOK.ours, 7: BASE_LOOK.other };
 // 정류장 넷: 타는 곳 → 빵집 → 놀이터 → 도서관(내릴 곳)
 export const STOPS = BASE_LOOK.stops;
@@ -30,8 +30,8 @@ export function plateDraw(c, bus, shape = 'wide') {
   const g = c.getContext('2d'), W = c.width, H = c.height, b = busOf(bus), num = b.num;
   g.clearRect(0, 0, W, H); g.fillStyle = shape === 'card' ? '#fff' : '#14181b'; rr(g, 0, 0, W, H, shape === 'card' ? H * 0.12 : 0); g.fill();
   const p = Math.round(Math.min(W, H) * (shape === 'card' ? 0.07 : 0.08)); g.fillStyle = b.bg; rr(g, p, p, W - 2 * p, H - 2 * p, Math.min(W, H) * 0.14); g.fill();
-  if (shape === 'tall' && String(num).length > 1) { icon(g, b.icon, W * 0.22, H * 0.5, H * 0.27, b.ink); digit(g, num, W * 0.7, H * 0.5, H * 0.5, b.ink); }      // 옆 판의 두 자리 번호: 열린 문짝의 기둥이 판의 왼쪽 가운데를 지나므로, 번호를 기둥 오른쪽에 모아 둘 다 보이게 한다
-  else if (shape === 'tall' || shape === 'card') { digit(g, num, W * 0.5, H * 0.36, numH(num, H * 0.52), b.ink); icon(g, b.icon, W * 0.5, H * 0.74, H * 0.17, b.ink); }
+  if (shape === 'tall') { icon(g, b.icon, W * 0.22, H * 0.5, H * 0.27, b.ink); digit(g, num, W * 0.7, H * 0.5, H * (String(num).length > 1 ? 0.5 : 0.62), b.ink); }      // 옆 판의 두 자리 번호: 열린 문짝의 기둥이 판의 왼쪽 가운데를 지나므로, 번호를 기둥 오른쪽에 모아 둘 다 보이게 한다
+  else if (shape === 'card') { digit(g, num, W * 0.5, H * 0.36, numH(num, H * 0.52), b.ink); icon(g, b.icon, W * 0.5, H * 0.74, H * 0.17, b.ink); }
   else { digit(g, num, W * 0.36, H * 0.5, numH(num, H * 0.74), b.ink); icon(g, b.icon, W * (String(num).length > 1 ? 0.69 : 0.64), H * 0.5, H * 0.3, b.ink); }
 }
 // 이름 한 줄: 너비 w 안에 들게 글자를 줄여 적는다

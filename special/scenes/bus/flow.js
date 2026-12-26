@@ -4,7 +4,7 @@
 //   지키는 것: 아이는 늘 노란 선 뒤에 선다 · 버스가 다 멈추고 문이 다 열린 뒤에야 문이 눌린다 · 앉은(잡은) 뒤에야 버스가 떠난다 · 벨은 한 번.
 // 버스 안의 자리와 정류장의 자리는 모두 버스 좌표(route.js)로 적는다. 버스 밖에 선 사람은 세계 좌표로 움직인다(버스가 와도 따라 움직이지 않게).
 import { makeRouter, spotsOf, LANE_Y, LINE_Y, STOP_A, STOP_D, POLE_D } from './route.js?v=1';
-import { BASE, lookOf, annOf } from './setup.js?v=1';
+import { BASE, lookOf, annOf } from './setup.js?v=2';
 
 export const STEP_NAME = { wait: '기다리기', num: '번호 보기', board: '멈추면 타기', card: '카드 찍기', seat: '자리에 앉기', ride: '타고 가기', bell: '벨 누르기', off: '멈추면 내리기' };
 export const TODAY = { on: ['wait', 'num', 'board', 'card', 'seat'], off: ['ride', 'bell', 'off'], all: ['wait', 'num', 'board', 'card', 'seat', 'ride', 'bell', 'off'] };
@@ -16,7 +16,7 @@ export const sayOf = (st = BASE) => { const L = lookOf(st); return {
   pre_door: ['guard', '문이 치익 하고 열려요'], back: ['guard', '한 걸음 뒤로'], ours: ['guard', '우리 버스예요'], wait: ['guard', '기다려요'],
   not_ours: ['guard', `우리는 ${L.ours.name}이에요`], not_this: ['kid', '이 버스 아니에요'],
   not_yet: ['guard', '우리는 아직이에요'], bell_early: ['guard', `아직이에요. ${st.via[1]} 다음이에요`], bell_done: ['guard', '눌렀어요. 이제 기다려요'], next_off: ['guard', '다음에 내려요'],
-  ann_bakery: ['bus', annOf(st.via[0])], ann_play: ['bus', annOf(st.via[1])], ann_library: ['bus', annOf(st.to)],
+  ann_bakery: ['bus', annOf(st.via[0], BASE.via[0])], ann_play: ['bus', annOf(st.via[1], BASE.via[1])], ann_library: ['bus', annOf(st.to, BASE.to)],
   muff: ['guard', '귀 덮개를 써요'], arrived: ['guard', '다 왔어요'],
 }; };
 export const SAY = sayOf(BASE);
@@ -46,7 +46,7 @@ export function createFlow(s, opt = {}) {
   { const ka = XA + P.wait_k[0], kd = XD + P.off_k[0];
     Object.assign(s.VIEWS, {
       stop: { v: [ka + 1.75, -14.5, 1.78, ka - 2.3, -10.6, 1.12, 1.16] },                       // 가: 아이 어깨 뒤에서 찻길 쪽
-      come: { v: [ka + 1.75, -14.5, 1.78, ka - 3.4, -10.7, 1.2, 1.16] },
+      come: { v: [ka + 2.47, -13.54, 1.78, ka - 3.01, -10.19, 1.2, 1.16] },                       // 번호 보기: 「가」에서 오른쪽으로 1.2m 옮긴 자리. 정류장 기둥의 판이 버스 앞 번호 판을 가리지 않고, 보호자의 말풍선도 번호 판 왼쪽에 놓인다
       door: { v: [STOP_A + 2.35, -14.6, 1.7, STOP_A - 0.5, -11.3, 1.25, 0.92] },          // 나: 앞문 · 계단 두 칸 · 번호 판
       card: { bus: true, v: [2.3, -0.7, FL + 1.5, 3.3, 0.05, FL + 0.85, 1.05] },
       aisle: { bus: true, v: [3.0, -0.95, FL + 1.7, K[0], 0.75, FL + 0.55, 1.2] },   // 다: 통로 쪽에서 자리들

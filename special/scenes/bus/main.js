@@ -1,15 +1,15 @@
 // 버스 타고 가기: 화면 위에 얹는 것(순서 띠 · 쉬기 · 어른 손잡이 · 번호 카드 · 「이 버스 아니에요」 · 「시끄러워요」 · 카드 띠 · 끝 화면 · 설명)과 기록.
 // 장면은 scene.js, 차례는 flow.js, 말과 글의 표는 guide_data.js, 소리는 sfx.js
-import { createScene } from './scene.js?v=3';
-import { createFlow, STEP_NAME, TODAY, TODAY_NAME, sayOf } from './flow.js?v=2';
-import { plateDraw } from './draw.js?v=3';
-import { readSetup, setupParams, lookOf, KEEP } from './setup.js?v=1';
+import { createScene } from './scene.js?v=4';
+import { createFlow, STEP_NAME, TODAY, TODAY_NAME, sayOf } from './flow.js?v=3';
+import { plateDraw } from './draw.js?v=4';
+import { readSetup, setupParams, lookOf, KEEP } from './setup.js?v=2';
 import { sfx } from './sfx.js?v=1';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=5';
-import { createGuide } from '../../js/guide.js?v=8';
-import { guideOf, LOUD, NOT_THIS } from './guide_data.js?v=2';
+import { createGuide } from '../../js/guide.js?v=9';
+import { guideOf, LOUD, NOT_THIS } from './guide_data.js?v=3';
 
 const GATE0 = 5;      // 올린 관문. 1 그림 두 장 · 2 화면 넷과 버스의 움직임 · 3 여덟 단계와 얹는 것 · 4 지키는 것 여섯 · 5 말과 글 · 잇기
 const q = new URLSearchParams(location.search), shot = q.has('shot'), GATE = shot && q.get('gate') ? +q.get('gate') : GATE0, canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
@@ -58,6 +58,9 @@ if (!still && !(SET.num === 3 && SET.color === 'green')) { try { s.render(); Obj
 // 물어보기 단추에 넣을 얼굴
 const faces = {};
 if (!still) { s.render(); faces.guard = s.faceShot(s.guard, 96); faces.driver = s.faceShot(s.driver, 96); }
+// 「시끄러워요」 단추의 그림: 귀 덮개를 쓴 아이의 얼굴을 장면에서 찍는다(납작하게 그린 얼굴 대신)
+if (!still && s.muff) { const was = s.muff.visible; s.muff.visible = true; s.render(); faces.loud = s.faceShot(s.kid, 128); s.muff.visible = was; s.render();
+  const sv = document.querySelector('#loud svg'); if (sv && faces.loud) sv.replaceWith(Object.assign(new Image(), { src: faces.loud, alt: '' })); }
 
 // ── 기록 한 줄: 단계마다 그 단계에서 실제로 나온 가장 높은 도움과 걸린 시간. 물어본 것은 스스로 한 것으로 따로 남긴다
 let REC = F.steps.map((id) => ({ id, help: 0, ms: 0, idle: 0 }));
