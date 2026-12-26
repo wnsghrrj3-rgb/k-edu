@@ -13,7 +13,7 @@ const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.cr
 // 맨 위 카드의 그림: 정류장에 선 우리 버스(장면에서 찍은 그림, 색마다 한 장) 위에 지금 번호의 판을 그 자리에 겹쳐 그리고, 옆에 손에 드는 번호 카드, 아래에 버스 안의 정류장 띠
 const bus = el('img', { alt: '' }), plate = el('canvas', { width: 384, height: 256, className: 'plate' }), card = el('canvas', { width: 240, height: 320, className: 'card' }), strip = el('canvas', { width: 1024, height: 128, className: 'strip' });
 const shot = el('div', { className: 'shot' }, [bus, plate]), wrap = el('div', { className: 'busview' }, [el('div', { className: 'row' }, [shot, el('figure', {}, [card, el('figcaption', { textContent: '손에 드는 번호 카드' })])]), el('figure', { className: 'st' }, [strip, el('figcaption', { textContent: '버스 안 창 위의 정류장 띠' })])]);
-Object.assign(plate.style, { left: PLATE.x * 100 + '%', top: PLATE.y * 100 + '%', width: PLATE.w * 100 + '%', height: PLATE.h * 100 + '%' });
+Object.assign(plate.style, { left: (PLATE.x - PLATE.w * 0.03) * 100 + '%', top: (PLATE.y - PLATE.h * 0.04) * 100 + '%', width: PLATE.w * 1.06 * 100 + '%', height: PLATE.h * 1.26 * 100 + '%' });      // 찍힌 판을 넉넉히 덮는다(판의 틀까지)
 function draw(box, s) {
   if (!wrap.parentNode) box.append(wrap);
   const L = lookOf(s), src = `../img/set/bus_${s.color}.jpg`; if (!bus.src.endsWith(src.slice(2))) bus.src = src;
@@ -52,13 +52,13 @@ createSetup({
   css: `
 .busview { width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.2vh, 12px); justify-content: center; }
 .busview .row { flex: 1 1 auto; min-height: 0; display: flex; gap: clamp(10px, 1.4vw, 20px); align-items: center; justify-content: center; }
-.busview .shot { position: relative; flex: 0 1 auto; height: 100%; max-height: min(36vh, 330px); aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #dfe5e8; }
+.busview .shot { position: relative; flex: 0 1 auto; height: 100%; max-height: min(40vh, 470px); aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #dfe5e8; }
 .busview .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .busview .plate { position: absolute; display: block; box-shadow: 0 0 0 2px rgba(20, 24, 27, 0.9); }
 .busview figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; }
 .busview figcaption { font-size: clamp(13.5px, 1.6vh, 15.5px); font-weight: 600; color: rgba(31, 42, 48, 0.68); white-space: nowrap; }
-.busview .card { height: clamp(96px, 20vh, 190px); width: auto; aspect-ratio: 3 / 4; border-radius: 10px; box-shadow: 0 4px 14px rgba(31, 42, 48, 0.28); }
-.busview .st { flex: 0 0 auto; } .busview .strip { width: min(100%, 620px); height: auto; aspect-ratio: 8 / 1; border-radius: 10px; border: 1px solid rgba(31, 42, 48, 0.16); }
+.busview .card { height: clamp(96px, 22vh, 250px); width: auto; aspect-ratio: 3 / 4; border-radius: 10px; box-shadow: 0 4px 14px rgba(31, 42, 48, 0.28); }
+.busview .st { flex: 0 0 auto; } .busview .strip { width: min(100%, 780px); height: auto; aspect-ratio: 8 / 1; border-radius: 10px; border: 1px solid rgba(31, 42, 48, 0.16); }
 @media (max-width: 760px) { .busview .shot { max-height: none; height: auto; width: 62%; } }
 `,
 });

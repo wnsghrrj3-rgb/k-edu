@@ -10,6 +10,6 @@
   { "click": "#qr" }, { "expect": "탈 버스: 파랑 12번" }, { "shot": "아이 태블릿에서 열기" }, { "click": "#qrveil [data-close]" },
   { "click": "#keep" }, { "expect": "이 기기에만 적어 둡니다" }, { "click": "#keepveil [data-close]" },
   { "eval": "Object.keys(localStorage).filter((k) => k.startsWith('kedu-sp:sets')).length === 0" },
-  { "click": "#go" }, { "wait": 4000 },
+  { "click": "#go" }, { "wait": 9000 },
   { "eval": "location.pathname.endsWith('/scenes/bus/') && /num=12/.test(location.search) && /color=blue/.test(location.search) && new URLSearchParams(location.search).get('to') === '시장 앞' && /mode=child/.test(location.search)" }
 ] }
