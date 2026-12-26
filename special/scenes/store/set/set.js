@@ -1,22 +1,29 @@
 // 맞추기 한 장(골라 사기 설계 4장): 어른이 오늘의 심부름을 차린다. 장면을 띄우지 않는 가벼운 화면이다.
 // 맞춘 것은 모두 주소에 담긴다(../setup.js). 기기에 적는 것은 「이 기기에 간직하기」를 누를 때뿐이다(kedu-sp:sets:v1). 주소도 그림도 밖으로 보내지 않는다(큐알은 여기서 그린다).
 // 이 관문에서 장면에 닿는 것만 보인다: 살 것(셋까지. 둘부터는 바구니에 담는다) · 누가 고르나(정해 줌 / 아이가 고름 · 둘 셋 넷 가운데 · 갈래째) · 가게 이름 · 손님 · 누르기와 보이는 것. 뒤 관문의 스위치는 그 관문이 올 때 여기에 생긴다.
-import { ITEMS, GROUPS, PICKS, pickOf, itemOf, readSetup, startUrl, carry, bundlesNow, bundleImg, bundleSetup, sameList, isGroup, isG, candsOf, boardsOf, MAX_LIST, moreOk, loadSets, keepSet, dropSet, SHOP, SHOP_MAX, soldPlan } from '../setup.js?v=5';
-import { guideOf } from '../guide_data.js?v=8';
+import { ITEMS, GROUPS, PICKS, pickOf, itemOf, readSetup, startUrl, carry, bundlesNow, bundleImg, bundleSetup, sameList, isGroup, isG, candsOf, boardsOf, MAX_LIST, moreOk, loadSets, keepSet, dropSet, SHOP, SHOP_MAX, soldPlan } from '../setup.js?v=6';
+import { guideOf } from '../guide_data.js?v=9';
 import { demo } from '../../../js/demo.js?v=7';
 import { qrDraw } from '../../../js/qr.js?v=1';
+import { addOwn, dropOwn, isOwn, OWN_SHAPES } from '../items.js?v=3';
+import { ownAll, ownAdd, ownDrop, OWN_MAX, OWN_NAME, OWN_WHY } from '../../../js/ownitems.js?v=1';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
 const SPOTS = await fetch('../assets/items.json?v=3').then((r) => r.json()).catch(() => ({}));
 const GJ = await fetch('../assets/groups.json?v=1').then((r) => r.json()).catch(() => ({}));      // 가게 안에서 고를 수 있는 갈래 묶음
+// 내가 넣은 것(설계 10.1): 이 기기에 있는 것을 살 것의 표에 올린다. 사진은 기기에서 꺼내 그대로 보인다(밖으로 보내지 않는다 · 주소에는 `my…` 열쇠만 담긴다)
+const OWNCELL = await fetch('../assets/own.json?v=1').then((r) => (r.ok ? r.json() : null)).catch(() => null), OWNPIC = {};
+const putOwn = (o) => { addOwn(o); if (OWNPIC[o.id]) URL.revokeObjectURL(OWNPIC[o.id]); OWNPIC[o.id] = URL.createObjectURL(o.blob); SPOTS[o.id] = { ...OWNCELL }; };
+let OWN = OWNCELL ? await ownAll() : []; OWN.forEach(putOwn);
+const pic = (id) => OWNPIC[id] || `../img/items/${id}.jpg`;
 const can = (id) => !!SPOTS[id], canG = (k) => !!GJ[k];
 const S = readSetup(q, demo.get().guide || {}, can, canG);      // 주소 → 창이 기억한 것 → 처음 값
 const SCENE = new URL('../', location.href).href, BUN = bundlesNow(can, canG);
 const nameOf = (id) => (itemOf(id) || {}).w || '', COUNT = ['', '', '둘', '셋', '넷'];
 const many = () => S.list.length > 1, grpOf = () => (isGroup(S) ? pickOf(S.list[0]) : null), cands = () => (S.pick === 'child' && !many() && !grpOf() ? candsOf(S, can) : []);
 let sel = 0;      // 「오늘 살 것」에서 지금 바꾸는 칸. 목록 길이와 같으면 「더 넣기」를 누른 뒤(다음에 누르는 물건이 새 칸에 들어간다)
-const entName = (k) => (isG(k) ? `${pickOf(k).w} 가운데 하나` : nameOf(k)), entImg = (k) => (isG(k) ? `../img/groups/${k.slice(2)}.jpg` : `../img/items/${k}.jpg`);
+const entName = (k) => (isG(k) ? `${pickOf(k).w} 가운데 하나` : nameOf(k)), entImg = (k) => (isG(k) ? `../img/groups/${k.slice(2)}.jpg` : pic(k));
 const tidy = () => { const inG = new Set(S.list.filter(isG).flatMap((k) => pickOf(k).ids)); S.list = S.list.filter((k, i) => (isG(k) || !inG.has(k)) && S.list.indexOf(k) === i).slice(0, MAX_LIST); if (isGroup(S)) S.pick = 'child'; if (many() || isGroup(S)) S.cand = []; sel = Math.min(sel, S.list.length); };
 
 // ── 그리기
@@ -48,16 +55,16 @@ function paint() {
   }
   else if (g) { slot(`../img/groups/${g.k}.jpg`, true); name = `${g.w} 가운데 하나`; line = `${say()}. 가게 안에서 아이가 골라요: ${GJ[g.k].ids.map(nameOf).join(' · ')}`; }
   else if (cs.length) {      // 아이가 고를 것들: 칸마다 「빼기」(둘은 남는다). 넣는 것은 아래 그림을 눌러서(넷까지). 몇 가운데인지는 이 칸의 수가 곧 그 수다
-    cs.forEach((id) => { const pic = el('div', { className: 'slot cand' }, [el('img', { src: `../img/items/${id}.jpg`, alt: '' })]), kids = [pic];
+    cs.forEach((id) => { const pic0 = el('div', { className: 'slot cand' }, [el('img', { src: pic(id), alt: '' })]), kids = [pic0];
       if (cs.length > 2) { const out = el('button', { type: 'button', className: 'out', textContent: '빼기', ariaLabel: `${nameOf(id)} 빼기`, onclick: () => tapItem(id) }); out.dataset.out = id; kids.push(out); }
       box.append(el('div', { className: 'cell' }, kids)); });
     name = `${COUNT[cs.length]} 가운데 하나`; line = `아이가 골라요: ${cs.map(nameOf).join(' · ')}`; }
-  else { slot(`../img/items/${L[0]}.jpg`); name = nameOf(L[0]); line = say(); }
+  else { slot(pic(L[0])); name = nameOf(L[0]); line = say(); }
   if (L.length < MAX_LIST && !cs.length) { const add = el('button', { type: 'button', className: 'slot add' + (adding ? ' sel' : ''), id: 'add', textContent: '더 넣기', ariaLabel: '살 것 더 넣기(셋까지)', onclick: () => { sel = adding ? 0 : L.length; paint(); } }); add.setAttribute('aria-pressed', String(adding)); box.append(many() ? el('div', { className: 'cell' }, [add]) : add); }
   const press = S.ease === 'one' ? 'one' : S.level === '3' ? '3' : 'find';
   $('nowname').textContent = name; $('nowsay').textContent = line;
   $('nownote').textContent = adding ? '아래에서 더 넣을 것을 눌러 주세요(셋까지).' : many() ? '주황 테두리 칸이 아래에서 누른 것으로 바뀌어요.' : cs.length ? (cs.length >= 4 ? '넷이 다 찼어요. 바꾸려면 먼저 「빼기」를 눌러 주세요.' : '아래 그림을 누르면 고를 것에 더 들어가요(넷까지).') : '';
-  $('fold').textContent = PRESS_NAME[press] ? `더 맞추기: 누르는 방법(${PRESS_NAME[press]}) · 글씨 · 말소리` : '더 맞추기: 누르는 방법 · 글씨 · 말소리';      // 누르는 방법을 바꿔 두었으면 그 버튼에 적는다
+  $('fold').textContent = '누르기 · 글씨 맞추기: ' + [{ one: '어디든 눌러도 됨', find: '찾아서 누르기', 3: '아이 눈높이로' }[press], { 0: '글씨 없음', word: '낱말', sentence: '문장' }[S.guide.text], S.guide.voice === '1' ? '말소리 켬' : '말소리 끔'].join(' · ');      // 두 단추가 같은 꼴: 「무엇 맞추기: 지금 값들」      // 누르는 방법을 바꿔 두었으면 그 버튼에 적는다
   const lit = g ? GJ[g.k].ids : cs.length ? cs : L.flatMap((k) => (isG(k) ? pickOf(k).ids : [k]));
   document.querySelectorAll('.it').forEach((b) => { const on = lit.includes(b.dataset.id); b.setAttribute('aria-pressed', String(on)); });
   document.querySelectorAll('.grp .one').forEach((b) => b.setAttribute('aria-pressed', String(L.includes('g:' + b.dataset.k))));
@@ -84,7 +91,7 @@ function paint() {
       : S.odd === 'line' ? '긴 줄: 앞에 손님이 둘 있어요. 기다리는 동안 계산대 화면의 물건 그림이 하나씩 줄어들어요.' : !sp && !boards ? '「다 팔림」은 지금 쓸 수 없어요: 낱개로 넣은 물건이 없거나, 하나뿐인 살 것을 대신할 것이 없어요.' : ''; }
   refit();      // 줄이 바뀌었을 수 있다(「둘 · 셋 · 넷」이 나오고 들어가면)
 }
-let refit = () => {};
+let refit = () => {}, rebuild = () => {};
 const valOf = (k) => (k === 'payway' ? payWay() : k === 'paymore' ? (payMore() ? '1' : '0') : k === 'price' ? String(S.price ? 1 : 0) : k === 'bag' ? String(S.bag ? 1 : 0) : k === 'odd' ? S.odd || '0' : k === 'guests' ? String(S.guests) : k === 'pick' ? S.pick : k === 'of' ? String(many() ? S.of : cands().length || S.of) : k === 'press' ? (S.ease === 'one' ? 'one' : S.level === '3' ? '3' : 'find') : S.guide[k]);
 function setVal(k, v) {
   if (k === 'payway') setPay(v, payMore()); else if (k === 'paymore') setPay(payWay(), v === '1'); else if (k === 'price') S.price = v === '1' || payMore() ? 1 : 0; else if (k === 'bag') S.bag = v === '1' ? 1 : 0; else if (k === 'odd') S.odd = v === '0' ? '' : v;
@@ -117,23 +124,27 @@ const seg = (host, k, opts) => { for (const [v, name] of opts) host.append(el('b
 for (const b of BUN) { const src = '../' + bundleImg(b);
   const bt = el('button', { type: 'button', onclick: () => { Object.assign(S, bundleSetup(b, { shop: S.shop, guests: S.guests, guide: S.guide })); sel = 0; paint(); } }, [el('img', { src, alt: '' }), el('span', { textContent: b.name })]); bt.dataset.k = b.k; $('bundles').append(bt); }
 // 물건 격자: 넓은 화면은 두 줄, 좁은 화면은 세 줄(그림이 화면 너비를 채우게). 갈래 이름 옆의 「○○ 가운데 하나」는 갈래째 넣기(가게 안에서 아이가 고른다)
-{ const WIDE = [['milk', 'box', 'cup', 'meal'], ['drink', 'bag', 'etc']], MID = [['milk', 'bag'], ['drink', 'meal', 'etc'], ['box', 'cup']];
+{ const WIDE = [['milk', 'box', 'cup', 'meal', 'etc'], ['drink', 'bag', 'own']], MID = [['milk', 'bag'], ['drink', 'meal', 'etc'], ['box', 'cup', 'own']];
   const have = (g) => ITEMS.filter((x) => x.g === g && can(x.id));
+  const tiles = (g) => have(g).length + (g === 'own' && OWNCELL && have(g).length < OWN_MAX ? 1 : 0);      // 내가 넣은 것: 「넣기」 칸까지 센다
   const build = (LINES) => { $('shelf').replaceChildren();
     for (const gs of LINES) { const line = el('div', { className: 'line' });
-      for (const g of gs) { const items = have(g); if (!items.length) continue; const box = el('div', { className: 'items' });
-        for (const it of items) { const b = el('button', { type: 'button', className: 'it', id: 'it-' + it.id, onclick: () => tapItem(it.id) }, [el('img', { src: `../img/items/${it.id}.jpg`, alt: '', loading: 'eager' }), el('span', { textContent: it.w })]); b.dataset.id = it.id; box.append(b); }
-        const head = el('div', { className: 'head' }, [el('h2', { textContent: GROUPS.find((x) => x.g === g).w })]);
+      for (const g of gs) { const items = have(g); if (!tiles(g)) continue; const box = el('div', { className: 'items' });
+        for (const it of items) { const b = el('button', { type: 'button', className: 'it', id: 'it-' + it.id, onclick: () => tapItem(it.id) }, [el('img', { src: pic(it.id), alt: '', loading: 'eager' }), el('span', { textContent: it.w })]); b.dataset.id = it.id;
+          if (g === 'own') { const del = el('button', { type: 'button', className: 'del', textContent: '지우기', ariaLabel: `${it.w} 지우기`, onclick: () => { if (del.dataset.sure) { removeOwn(it.id); return; } del.dataset.sure = '1'; del.textContent = '정말 지우기'; setTimeout(() => { delete del.dataset.sure; del.textContent = '지우기'; }, 3500); } }); del.dataset.del = it.id; box.append(el('div', { className: 'mine' }, [b, del])); } else box.append(b); }
+        if (g === 'own' && items.length < OWN_MAX) { const add = el('button', { type: 'button', className: 'it addown', id: 'ownadd', ariaLabel: '물건 직접 넣기', onclick: () => openOwn() }, [el('span', { className: 'plus', textContent: '사진으로 넣기' })]); box.append(add); }
+        const head = el('div', { className: 'head' }, [el('h2', { textContent: GROUPS.find((x) => x.g === g).w })]); if (g === 'own') head.append(el('span', { className: 'only', textContent: '이 사진은 이 기기에만 있습니다' }));
         for (const p of PICKS) { if (!canG(p.k) || (itemOf(p.ids[0]) || {}).g !== g) continue; const one = el('button', { type: 'button', className: 'one', textContent: `${p.w} 가운데 하나`, title: '가게 안에서 아이가 고릅니다', onclick: () => { const k = 'g:' + p.k; if (S.list.includes(k)) { sel = S.list.indexOf(k); paint(); return; } if (sel >= S.list.length && S.list.length < MAX_LIST) { S.list.push(k); sel = S.list.length; } else if (many()) S.list[sel] = k; else { S.list = [k]; S.pick = 'child'; S.cand = []; } tidy(); if (sel >= MAX_LIST) sel = MAX_LIST - 1; paint(); } }); one.dataset.k = p.k; head.append(one); }
         line.append(el('div', { className: 'grp' }, [head, box])); }
       $('shelf').append(line); }
     const old = $('morebelow'); if (old) old.remove(); const mb = el('div', { className: 'morebelow', id: 'morebelow', textContent: '물건 칸을 아래로 넘기면 더 있어요' }); $('shelf').after(mb); const sh = $('shelf'), chk = () => mb.classList.toggle('end', sh.scrollTop + sh.clientHeight >= sh.scrollHeight - 30); sh.onscroll = chk; requestAnimationFrame(chk); };
   let mode = '';
+  rebuild = () => { mode = ''; fit(); };
   const fit = () => { const W = window.innerWidth, H = window.innerHeight, m = W < 760 ? 'small' : W < 1200 ? 'mid' : 'wide';
     if (m !== mode) { mode = m; document.querySelector('.page').classList.toggle('mid', m === 'mid'); build(m === 'mid' ? MID : WIDE); paint(); }
     if (m === 'small') { document.documentElement.style.removeProperty('--pw'); return; }
     const LINES = m === 'mid' ? MID : WIDE;
-    let pw = Infinity; for (const gs of LINES) { const ns = gs.map((g) => have(g).length).filter(Boolean), n = ns.reduce((a, b) => a + b, 0), fixed = ns.length * 24 + (ns.length - 1) * 10 + ns.reduce((a, b) => a + (b - 1) * 10, 0); if (n) pw = Math.min(pw, (W - 40 - fixed - 2) / n); }
+    let pw = Infinity; for (const gs of LINES) { const ns = gs.map((g) => tiles(g)).filter(Boolean), n = ns.reduce((a, b) => a + b, 0), fixed = ns.length * 24 + (ns.length - 1) * 10 + ns.reduce((a, b) => a + (b - 1) * 10, 0); if (n) pw = Math.min(pw, (W - 40 - fixed - 2) / n); }
     // 넓은 화면: 한 화면에 들 때까지 그림을 줄이고, 남는 높이는 맨 윗줄(오늘 살 것 · 차려 둔 것)이 쓴다. 좁은 화면(세 줄)은 아래로 조금 길어진다
     const root = document.documentElement, set = (v) => root.style.setProperty('--pw', Math.max(60, Math.min(170, Math.floor(v))) + 'px');
     root.style.setProperty('--th', m === 'mid' ? '186px' : '170px'); set(pw);
@@ -151,7 +162,7 @@ for (const b of BUN) { const src = '../' + bundleImg(b);
     fitSlots(); };
   // 「오늘 살 것」의 그림 칸: 칸 수가 늘어도 이름과 설명이 눌리지 않게, 카드 너비의 절반 남짓 안에서 칸 크기를 정한다
   const fitSlots = () => { const card = document.querySelector('.today'), box = $('nowimgs'), n = box.children.length || 1, wide = box.querySelectorAll('.wide').length, h0 = card.clientHeight - 62 - (box.querySelector('.out') ? 30 : 0);
-    const w = Math.min(h0 * 0.8, (card.clientWidth * 0.56 - (n - 1) * 10) / (n + wide * 0.67)); box.style.setProperty('--sw', Math.max(44, Math.floor(w)) + 'px'); };
+    const w = Math.min(h0 * 0.8, (card.clientWidth * (n >= 3 ? 0.44 : 0.56) - (n - 1) * 10) / (n + wide * 0.67)); box.style.setProperty('--sw', Math.max(44, Math.floor(w)) + 'px'); };
   window.addEventListener('resize', fit); fit(); let busy = false; refit = () => { if (busy) return; busy = true; fit(); busy = false; }; }
 // 누가 고르나 · 가게 이름 · 손님
 { seg($('pick'), 'pick', [['adult', '정해 줌'], ['child', '아이가 고름']]); seg($('of'), 'of', [['2', '둘'], ['3', '셋'], ['4', '넷']]); $('of').after(el('span', { className: 'lab tailw', id: 'oftail', textContent: '가운데 하나', hidden: true }));      // 「둘 · 셋 · 넷」 뒤에 붙는 말(누르는 칸이 아니라 글이다)
@@ -167,22 +178,42 @@ for (const b of BUN) { const src = '../' + bundleImg(b);
   row('물어보는 버튼', 'ask', [['always', '늘 보이기'], ['stuck', '막힐 때만'], ['off', '없음']]);
   $('fold').onclick = () => { $('extraveil').hidden = false; }; }
 
+// ── 내가 넣은 것(설계 10.1): 이름 · 사진 · 값 · 모양. 사진은 기기에서 고르거나 그 자리에서 찍는다. 긴 쪽 512픽셀로 줄여 이 기기 안에만 둔다. 세 가지까지
+const NEW = { file: null, url: '', price: 1000, shape: 'box', busy: false };
+const paintOwn = () => { $('ownprice').textContent = `${NEW.price.toLocaleString('ko-KR')}원`; document.querySelectorAll('#ownshape button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === NEW.shape))); const im = $('ownpic'); im.hidden = !NEW.url; if (NEW.url) im.src = NEW.url; $('ownnone').hidden = !!NEW.url; $('ownok').disabled = NEW.busy; };
+const ownSay = (t) => { $('ownsay').textContent = t || ''; };
+function openOwn() { if (!OWNCELL) return; if (OWN.length >= OWN_MAX) { toast(OWN_WHY.count); return; } if (NEW.url) URL.revokeObjectURL(NEW.url); Object.assign(NEW, { file: null, url: '', price: 1000, shape: 'box', busy: false }); $('ownname').value = ''; $('ownname').maxLength = OWN_NAME; ownSay(''); paintOwn(); $('ownveil').hidden = false; }
+{ const host = $('ownshape'); for (const sh of OWN_SHAPES) { const b = el('button', { type: 'button', textContent: sh.w, onclick: () => { NEW.shape = sh.k; paintOwn(); } }); b.dataset.v = sh.k; host.append(b); }
+  const take = (inp) => { const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; if ((f.type && !/^image\//.test(f.type)) || !f.size) { NEW.bad = true; ownSay(OWN_WHY.bad); return; } if (NEW.url) URL.revokeObjectURL(NEW.url); NEW.file = f; NEW.bad = false; NEW.url = URL.createObjectURL(f); ownSay(''); paintOwn(); };
+  $('ownfile').onchange = () => take($('ownfile')); $('owncam').onchange = () => take($('owncam')); $('ownpick').onclick = () => $('ownfile').click(); $('ownshoot').onclick = () => $('owncam').click();
+  $('ownpic').onerror = () => { if (!NEW.url) return; URL.revokeObjectURL(NEW.url); NEW.url = ''; NEW.file = null; NEW.bad = true; ownSay(OWN_WHY.bad); paintOwn(); };
+  $('ownless').onclick = () => { NEW.price = Math.max(100, NEW.price - 100); paintOwn(); }; $('ownmore').onclick = () => { NEW.price = Math.min(9000, NEW.price + 100); paintOwn(); };
+  $('ownok').onclick = async () => { if (NEW.busy) return; if (!$('ownname').value.trim()) { ownSay(OWN_WHY.name); $('ownname').focus(); return; } if (!NEW.file) { ownSay(NEW.bad ? OWN_WHY.bad : '사진을 골라 주세요'); return; }
+    NEW.busy = true; paintOwn(); ownSay('넣는 중…'); const r = await ownAdd({ w: $('ownname').value, price: NEW.price, shape: NEW.shape, file: NEW.file }); NEW.busy = false; paintOwn();
+    if (!r.ok) { ownSay(OWN_WHY[r.why] || OWN_WHY.store); if (r.why === 'bad') { URL.revokeObjectURL(NEW.url); NEW.url = ''; NEW.file = null; paintOwn(); } return; }
+    OWN.push(r.item); putOwn(r.item); $('ownveil').hidden = true; rebuild(); tapItem(r.item.id); toast(`「${r.item.w}」 넣었어요. 이 기기에만 있어요`); }; }
+async function removeOwn(id) { const d = OWN.find((x) => x.id === id); await ownDrop(id); OWN = OWN.filter((x) => x.id !== id); dropOwn(id); delete SPOTS[id]; if (OWNPIC[id]) { URL.revokeObjectURL(OWNPIC[id]); delete OWNPIC[id]; }
+  S.list = S.list.filter((k) => k !== id); if (!S.list.length) S.list = ['milk_white']; S.cand = (S.cand || []).filter((k) => k !== id); if (S.cand.length < 2) S.cand = []; sel = 0; tidy(); rebuild(); paint(); toast(d ? `「${d.w}」 지웠어요` : '지웠어요'); }
+const hasOwn = () => [...S.list, ...cands()].some((k) => isOwn(k));
+
 // ── 시작 · 주소 · 큐알 · 간직하기
 const address = () => { const u = new URL(startUrl(S, SCENE, q)); if (u.searchParams.get('from') === 'set') u.searchParams.delete('from'); return u.href; };
 const toast = (t) => { const b = $('toast'); b.textContent = t; b.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => b.classList.remove('on'), 2200); };
 $('go').onclick = () => { const u = new URL(address()); u.searchParams.set('from', 'set'); location.href = u.href; };      // 여기서 시작한 판은 끝 화면에 「살 것 정하기로」가 나온다(복사한 주소 · 큐알에는 넣지 않는다: 아이 태블릿에는 그 길이 없다)
 async function copy() {
   const t = address();
-  try { await navigator.clipboard.writeText(t); toast('주소를 복사했어요'); return true; } catch (_) { /* 막힌 곳에서는 아래 길로 */ }
+  const done = hasOwn() ? '주소를 복사했어요. 내가 넣은 것은 이 기기에서만 나와요' : '주소를 복사했어요';
+  try { await navigator.clipboard.writeText(t); toast(done); return true; } catch (_) { /* 막힌 곳에서는 아래 길로 */ }
   const ta = el('textarea', { value: t }); ta.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0'; document.body.append(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) { ok = false; } ta.remove();
-  if (ok) toast('주소를 복사했어요'); else { showQr(true); toast('아래 칸의 주소를 길게 눌러 복사해 주세요'); } return ok;
+  if (ok) toast(done); else { showQr(true); toast('아래 칸의 주소를 길게 눌러 복사해 주세요'); } return ok;
 }
 // 큐알 판: 주소 글은 보이지 않는다(어른 화면에도 기호 같은 글을 내놓지 않는다). 무엇이 열리는지 말로 적는다. 복사가 막힌 기기에서만 주소 칸이 나온다
 function showQr(raw = false) { const t = address(), g = grpOf(), cs = cands(); let ok = true; try { qrDraw($('qrcv'), t, { px: 528 }); $('qrcv').hidden = false; } catch (_) { $('qrcv').hidden = true; ok = false; /* 너무 긴 주소: 앞의 그림을 남기지 않는다 */ }
   const what = many() ? S.list.map(entName).join(' · ') : g ? `${g.w} 가운데 하나` : cs.length ? `${cs.map(nameOf).join(' · ')} 가운데 하나` : nameOf(S.list[0]);
   const B = boardsOf(S, can), who = g ? '가게 안에서 아이가 골라요' : B.slots.length ? (many() ? `시작할 때 아이가 칸마다 골라요(${B.slots.map((i) => B.next(i, []).map(nameOf).join(' · ')).join(' / ')})` : '시작할 때 아이가 골라요') : S.list.some(isG) ? '어른이 정해 줌 · 갈래째 넣은 칸은 가게 안에서 아이가 골라요' : '어른이 정해 줌';
-  $('qrsum').replaceChildren(...[`살 것: ${what}`, `누가 고르나: ${who}`, `가게 이름: ${S.shop}`, `가게 안 다른 손님: ${['없음', '한 사람', '두 사람'][S.guests]}`, `내는 것: ${{ card: '카드', cash: '돈', ask: '아이가 고름(카드 · 돈)' }[payWay()]}${payWay() !== 'card' ? (payMore() ? ' · 넉넉히 내기' : ' · 그냥 내기') : ''}`, ...(S.price ? ['값을 보여 줘요'] : []), ...(S.bag && many() ? ['봉투를 물어봐요'] : []), ...(S.odd === 'sold' ? ['뜻밖의 일: 한 물건이 다 팔려 있어요'] : S.odd === 'line' ? ['뜻밖의 일: 줄이 길어요'] : []), ...(ok ? [] : ['주소가 길어 큐알로 그릴 수 없어요. 「주소 복사」를 눌러 주세요.'])].map((x) => el('div', { textContent: x })));
+  $('qrsum').replaceChildren(...[`살 것: ${what}`, `누가 고르나: ${who}`, `가게 이름: ${S.shop}`, `가게 안 다른 손님: ${['없음', '한 사람', '두 사람'][S.guests]}`, `내는 것: ${{ card: '카드', cash: '돈', ask: '아이가 고름(카드 · 돈)' }[payWay()]}${payWay() !== 'card' ? (payMore() ? ' · 넉넉히 내기' : ' · 그냥 내기') : ''}`, ...(S.price ? ['값을 보여 줘요'] : []), ...(S.bag && many() ? ['봉투를 물어봐요'] : []), ...(S.odd === 'sold' ? ['뜻밖의 일: 한 물건이 다 팔려 있어요'] : S.odd === 'line' ? ['뜻밖의 일: 줄이 길어요'] : []), ...(hasOwn() ? ['내가 넣은 것은 사진이 이 기기에만 있어요. 다른 기기에서는 그 칸이 빠지고 나머지만 열려요.'] : []), ...(ok ? [] : ['주소가 길어 큐알로 그릴 수 없어요. 「주소 복사」를 눌러 주세요.'])].map((x) => el('div', { textContent: x })));
   $('qraddr').hidden = !raw; $('qraddr').value = raw ? t : ''; $('qrveil').hidden = false; }
+$('print').onclick = () => { const u = new URL(address()); u.pathname = new URL('../list/', location.href).pathname; u.searchParams.delete('mode'); location.href = u.href; };
 $('copy').onclick = copy; $('qr').onclick = () => showQr(); $('qrcopy').onclick = copy;
 document.querySelectorAll('.veil').forEach((v) => { v.addEventListener('click', (e) => { if (e.target === v || e.target.closest('[data-close]')) v.hidden = true; }); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.veil').forEach((v) => { v.hidden = true; }); });

@@ -3,11 +3,11 @@
 //   뜻밖의 일 ?odd=sold(목록의 한 물건이 다 팔렸다) | line(줄이 길다). 한 판에 하나만. 처음 값은 없음
 //   살 것 ?list=milk_choco(옛 ?item= 도 읽는다. 갈래째는 g:milk) · 누가 고르나 ?pick=adult|child · 후보 수 ?of=2|3|4 · 후보 ?cand=…(비우면 서로 다른 갈래에서 스스로: 우유 · 마실 것 · 과자 · 라면처럼) · 가게 이름 ?shop=… · 손님 ?guests=0|1|2 · 누르기 ?ease=one · ?level=3 · 보이는 것 ?card= ?text= ?voice= ?ask=
 // 뒤 관문에서 여는 것(여럿 사기 · 내는 것 · 값 · 봉투 · 뜻밖의 일)은 CAN 에 이름이 들어올 때까지 화면에 나오지 않는다(눌렀는데 아무 일 없는 것을 두지 않는다).
-import { ITEMS, GROUPS, PICKS, pickOf, itemId, itemOf } from './items.js?v=2';
+import { ITEMS, GROUPS, PICKS, pickOf, itemId, itemOf } from './items.js?v=3';
 import { canMore, MAX_TOTAL } from './pay.js?v=1';
 
 export const SHOP = '햇살 편의점', SHOP_MAX = 10;
-export const CAN = new Set(['pick', 'group', 'many', 'pay', 'price', 'bag', 'odd']);                       // 관문이 올 때마다 더한다: 'many'(셋까지) · 'group'(갈래째) · 'pick' · 'pay' · 'price' · 'bag' · 'odd' · 'own' · 'print'
+export const CAN = new Set(['pick', 'group', 'many', 'pay', 'price', 'bag', 'odd', 'own', 'print']);                       // 관문이 올 때마다 더한다: 'many'(셋까지) · 'group'(갈래째) · 'pick' · 'pay' · 'price' · 'bag' · 'odd' · 'own' · 'print'
 export const MAX_LIST = CAN.has('many') ? 3 : 1;
 export const GUIDE_BASE = { card: 'on', text: 'word', voice: '1', ask: 'stuck' };
 const GUIDE_OK = { card: ['on', 'first', 'off'], text: ['0', 'word', 'sentence'], voice: ['0', '1'], ask: ['always', 'stuck', 'off'] };

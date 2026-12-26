@@ -13,8 +13,12 @@
   /* 끝: 다음에 할 일 둘(한 번 더 · 돌아가기)을 그림으로 */
   #end { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; gap: 12px 16px; opacity: 0; transition: opacity 1.2s ease; }
   #end .fin { grid-column: 1 / -1; margin: 0; padding: 8px 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 6px 20px rgba(31, 42, 48, 0.2); font: 800 clamp(20px, 3.6vh, 30px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; white-space: nowrap; }
-  #end .toset { grid-column: 1 / -1; padding: 10px 22px; border-radius: 999px; font: 700 clamp(15px, 2.2vh, 18px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; text-decoration: none; cursor: pointer; }
+  #end .foot { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; justify-content: center; }
+  #end .toset { padding: 6px 18px; white-space: nowrap; border-radius: 999px; font: 700 clamp(15px, 2.2vh, 18px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; text-decoration: none; cursor: pointer; }
   #end .toset[hidden] { display: none; }
+  /* 장면 틀 19번: 끝에 한 줄과, 진짜 가게로 한 장(real/)으로 가는 작은 문 */
+  #end .toreal { display: flex; gap: 12px; align-items: baseline; padding: 6px 18px; border-radius: 999px; font: 600 clamp(14px, 1.9vh, 16px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; text-decoration: none; cursor: pointer; white-space: nowrap; } #end .toreal b { font-weight: 800; color: #1d6168; }
+  #end:not(.on) { pointer-events: none; }      /* 끝 화면이 다 떠오르기 전에는 눌리지 않는다(장면을 누르던 손이 막 뜬 단추를 누르지 않게) */
   #end.on { opacity: 1; }
   /* 가게 안에서 고를 때의 테: 고를 수 있는 것마다 화면에 반듯한 주황 테(속이 비어 있다) */
   #frames { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
@@ -23,7 +27,7 @@
   #frames i.off { opacity: 0.35; }
   #frames i.off.slow { opacity: 0.08; } #frames i.lit.slow { border-width: max(1.8vh, 13px); }
   /* 오늘 산 것: 산 물건들을 나란히 놓고 찍은 그림을 크게 */
-  #end .got { grid-column: 1 / -1; width: min(66vw, 92vh, 820px); aspect-ratio: 2 / 1; object-fit: cover; border-radius: 18px; background: #f3ece0; box-shadow: 0 2px 0 #e9e3d6, 0 12px 34px rgba(60, 50, 30, 0.3); border: 5px solid #fdfcf8; box-sizing: border-box; }
+  #end .got { grid-column: 1 / -1; width: min(66vw, 84vh, 820px); aspect-ratio: 2 / 1; object-fit: cover; border-radius: 18px; background: #f3ece0; box-shadow: 0 2px 0 #e9e3d6, 0 12px 34px rgba(60, 50, 30, 0.3); border: 5px solid #fdfcf8; box-sizing: border-box; }
   #end .got[hidden] { display: none; }
   /* 목록: 순서 띠의 3 · 4번 칸 아래 작은 점(몇 번째 물건인지) */
   #strip { overflow: visible; }
@@ -31,10 +35,10 @@
   #strip .dots i { width: 11px; height: 11px; border-radius: 50%; box-sizing: border-box; border: 2.5px solid #5d6b72; background: transparent; }
   #strip .dots i.cur { border-color: #3a2606; background: #f08a1c; }
   #strip .dots i.got { border-color: #5d6b72; background: #5d6b72; }
-  #end button { width: min(24vw, 220px); padding: 8px 8px 10px; cursor: pointer; font: 600 clamp(14px, 2.2vh, 18px) system-ui, sans-serif; color: #1f2a30; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  #end button { width: min(24vw, 32vh, 220px); padding: 8px 8px 10px; cursor: pointer; font: 600 clamp(14px, 2.2vh, 18px) system-ui, sans-serif; color: #1f2a30; display: flex; flex-direction: column; gap: 6px; align-items: center; }
   #end img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
   /* 두 단추가 글 없이도 달라 보이게: 「한 번 더」는 크고 주황 테(가게 문), 「돌아가기」는 작고 둥근 그림(가게 밖 긴 의자) */
-  #end [data-a="again"] { width: min(27vw, 250px); box-shadow: 0 0 0 5px #f08a1c, 0 0 0 7px #3a2606, 0 10px 26px rgba(31, 42, 48, 0.3); }
+  #end [data-a="again"] { width: min(27vw, 36vh, 250px); box-shadow: 0 0 0 5px #f08a1c, 0 0 0 7px #3a2606, 0 10px 26px rgba(31, 42, 48, 0.3); }
   #end [data-a="back"] { width: min(17vw, 150px); align-self: end; } #end [data-a="back"] img { aspect-ratio: 1; border-radius: 50%; filter: saturate(0.75); }
   /* 장면 위에 얹는 것: 위 가운데의 순서 띠, 왼쪽 아래의 쉬기. 모두 반투명 유리 판 위에 놓는다 */
   .glass { background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px; box-shadow: 0 8px 24px rgba(31, 42, 48, 0.16); }
@@ -82,7 +86,7 @@
   #intro .toset { min-height: 44px; padding: 8px 18px; border-radius: 14px; border: 1px solid #2f7f86; background: #fff; color: #23666c; font: 700 clamp(15px, 2.1vh, 17px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
   #intro .sets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
   #intro .pickrow { border-top: 1px solid rgba(31, 42, 48, 0.14); padding-top: clamp(10px, 1.8vh, 14px); }
-  #intro .set { padding: 5px 10px 5px 5px; border-radius: 14px; border: 1px solid rgba(31, 42, 48, 0.18); background: #fff; cursor: pointer; display: flex; flex-direction: row; gap: 8px; align-items: center; font: 600 clamp(13.5px, 1.9vh, 16px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
+  #intro .set { padding: 5px 10px 5px 5px; border-radius: 14px; border: 1px solid rgba(31, 42, 48, 0.18); background: #fff; cursor: pointer; display: flex; flex-direction: row; gap: 8px; align-items: center; font: 600 clamp(14px, 1.9vh, 16px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; }
   #intro .set img { width: clamp(44px, 7.5vh, 64px); flex: 0 0 auto; aspect-ratio: 1; object-fit: cover; border-radius: 11px; display: block; background: #dfe7ea; }
   #intro .set:hover, #intro .set:focus-visible, #intro .toset:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
   @media (max-width: 700px) { #intro .cols { grid-template-columns: 1fr; } #intro .sets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -121,7 +125,7 @@
 <button id="restcard" type="button" aria-label="쉬는 자리. 누르면 가게로 돌아갑니다" tabindex="-1"><img src="../../cards/img/rest.jpg" alt=""></button>
 <button id="hand" class="glass" type="button" aria-label="손으로 하기" aria-pressed="false"></button>
 <div id="handbox" class="glass" hidden><canvas width="320" height="240" aria-label="손 윤곽"></canvas><p class="note" hidden></p></div>
-<div id="end" hidden><img class="got" alt="" hidden><p class="fin" role="status"></p><button class="glass" type="button" data-a="again">한 번 더</button><button class="glass" type="button" data-a="back">돌아가기</button><a class="glass toset" href="./set/" data-a="set" hidden>‹ 살 것 정하기로</a></div>
+<div id="end" hidden><img class="got" alt="" hidden><p class="fin" role="status"></p><button class="glass" type="button" data-a="again">한 번 더</button><button class="glass" type="button" data-a="back">돌아가기</button><div class="foot"><a class="glass toset" href="./set/" data-a="set" hidden>‹ 살 것 정하기로</a><a class="glass toreal" href="./real/" data-a="real"><span>진짜 가게는 화면과 다릅니다</span><b>진짜 가게로 ›</b></a></div></div>
 <div id="fam" hidden aria-live="polite"></div>
 <div id="cap" class="glass" hidden aria-live="polite"><p><b>지금 하는 일</b><span data-k="do"></span></p><p><b>이렇게 만든 이유</b><span data-k="why"></span></p></div>
 <div id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-t"><div class="panel glass">
@@ -141,6 +145,6 @@
 </div></div>
 <div id="cursor"></div>
 <div id="veil"></div>
-<script type="module" src="main.js?v=27"></script>
+<script type="module" src="main.js?v=28"></script>
 </body>
 </html>

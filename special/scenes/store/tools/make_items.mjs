@@ -33,8 +33,10 @@ await page.waitForFunction(() => document.title === 'ready', null, { timeout: 24
 
 // ── 화면 안에서 도는 찾기
 // reshoot=1: 다시 찾지 않고 지금의 표로 찍기만 한다
-const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), dropped: [], sec: 0 } : await page.evaluate(async ({ SIZES, only, redo, groups, table }) => {
-  const { ITEMS } = await import('./items.js?v=2');
+const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), dropped: [], sec: 0 } : await page.evaluate(async ({ SIZES, only, redo, groups, table, own }) => {
+  const { ITEMS: ITEMS0 } = await import('./items.js?v=3');
+  // own=1: 「오늘의 물건」 칸(설계 10.1)을 찾는다. 어른이 직접 넣은 물건(셋까지)이 나란히 설 눈높이 한 칸: 살 것이 아닌 진열(라떼 커피)의 칸 가운데 문에서 가까운 곳. 넣는 물건의 가장 큰 크기로 잰다
+  const ITEMS = own ? [{ id: 'own', w: '오늘의 물건', g: 'etc', proto: 'can_coffee', size: own.size, near: true }] : ITEMS0;
   const S = window.__s.scene, P = S.probe, nav = S.nav, D = P.data, SP = S.spots, r3 = (v) => Math.round(v * 1000) / 1000, R = (a) => a.map(r3);
   let BAND = [0.1, 0.87];
   const size = (sz) => { S.setSize(sz[0], sz[1], 1); BAND = bandOf(sz); };
@@ -124,7 +126,7 @@ const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), 
       else c.door = null;
       c.place = placeOf(c, def);
       const pr = PREF[def.g].indexOf(c.place);
-      c.score = (pr === 0 ? 10 : pr === 1 ? 5 : 0) + (c.agree ? 3 : 0) - Math.abs(c.z + sh / 2 - 0.95) * 4 - (c.cold ? Math.abs(c.x - (c.dcx + c.side * 0.08)) * 3 : 0) + (c.z >= 0.6 && c.z <= 1.4 ? 2 : 0) + Math.min(c.run, 4) * 0.3;      // 냉장고: 문 한가운데에서 손잡이 쪽으로 조금 간 것(두 문설주가 화면 가장자리로 가고, 손잡이 쪽에 선 아이의 손이 닿는다)
+      c.score = (pr === 0 ? 10 : pr === 1 ? 5 : 0) + (c.agree ? 3 : 0) - Math.abs(c.z + sh / 2 - 0.95) * 4 - (c.cold ? Math.abs(c.x - (c.dcx + c.side * 0.08)) * 3 : 0) + (c.z >= 0.6 && c.z <= 1.4 ? 2 : 0) + Math.min(c.run, 4) * 0.3 - (def.near ? Math.hypot(c.x - DOORIN[0], c.y - DOORIN[1]) * 3 : 0);      // 냉장고: 문 한가운데에서 손잡이 쪽으로 조금 간 것(두 문설주가 화면 가장자리로 가고, 손잡이 쪽에 선 아이의 손이 닿는다)
       c.key = c.cold ? `d${c.door}|${c.z}` : `${c.n}|${Math.round(c.F[0] * 2)}|${Math.floor(c.y / 0.9)}|${c.z}`;      // 같은 문 · 같은 칸의 것은 하나만 살펴본다
     }
     cands.sort((a, b) => b.score - a.score);
@@ -263,7 +265,7 @@ const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), 
           box: R(c.cold ? [c.dcx, DOOR.y + 0.09, 1.15, DOOR.w, 0.5, 1.9] : c.n[0] ? [c.F[0] - c.n[0] * 0.2, c.F[1], 0.9, 0.5, 0.9, 1.5] : [c.F[0], c.F[1] - c.n[1] * 0.2, 0.9, 0.9, 0.5, 1.5]),
           aim: { c: R(aim.c), s: R(aim.s) },
           views: { find: { pos: R(find.pos), look: R(find.look), roof: true, open }, pick: { pos: R(best.v.pos), look: R(best.v.look), zoom: best.v.zoom }, after, eye: { pos: R(eye.pos), look: R(eye.look), zoom: eye.zoom } },
-          band, run: c.run, eyeOwn };
+          band, run: c.run, eyeOwn, ...(def.near ? { runW: r3(c.runW), runC: r3(c.runC) } : {}) };
         const total = c.score - (best.cost + fc * 0.5) * 2.5;
         if (!pickBest || total > pickBest.total) pickBest = { total, spot: got };
       }
@@ -343,6 +345,7 @@ const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), 
   size([1366, 768]);
   return { out, dropped, sec: Math.round((performance.now() - t0) / 1000) };
 }, { SIZES, only: A.only ? A.only.split(',') : null, redo: A.redo === 'after' ? JSON.parse(await readFile(OUT, 'utf8')) : null,
+  own: A.own === '1' ? { size: [0.16, 0.08, 0.21] } : null,
   groups: A.groups === '1' ? (await import('../items.js')).PICKS.filter((g) => !g.off).filter((g) => !A.only || A.only.split(',').includes(g.k)) : null, table: A.groups === '1' ? JSON.parse(await readFile(OUT, 'utf8')) : null });
 
 // ── 갈래 묶음: assets/groups.json 에 적고, 갈래마다 고르는 화면을 찍어 본다
@@ -363,6 +366,14 @@ if (A.groups === '1') {
 
 
 console.log(`통과 ${Object.keys(res.out).length} · 내림 ${res.dropped.length} · ${res.sec}초`);
+// ── 「오늘의 물건」 칸: assets/own.json 에 적는다(살 것의 표와 따로다)
+if (A.own === '1') {
+  const sp = res.out.own; if (!sp) { console.log('오늘의 물건 칸을 찾지 못했다:', res.dropped.map((d) => d.why).join(' / ')); await browser.close(); process.exit(1); }
+  if (A.shots) { await mkdir(A.shots, { recursive: true }); for (const k of ['find', 'pick', 'after']) { await page.evaluate(([sp, k]) => { const S = window.__s.scene, P = S.probe; P.kidAt(sp.stand[0], sp.stand[1], sp.face); P.ring(sp, '', k === 'find'); for (const q of ['#intro', '#g-mini']) { const e = document.querySelector(q); if (e) e.style.display = 'none'; } P.look(sp.views[k]); S.render(); }, [sp, k]); await page.screenshot({ path: path.join(A.shots, `own_${k}.jpg`), type: 'jpeg', quality: 80 }); } }
+  await browser.close();
+  if (A.write !== '0') { const OWN = path.join(here, '../assets/own.json'); await writeFile(OWN, FMT({ host: 'can_coffee', ...sp })); console.log('적음', path.relative(root, OWN), '·', sp.place, '· 자리', sp.pos.join(', ')); }
+  process.exit(0);
+}
 // ── 찍어 보기(눈으로 한 번 더 본다): 물건마다 찾기 화면과 집기 화면
 const NAMES = Object.fromEntries((await import('../items.js')).ITEMS.map((x) => [x.id, x.w]));
 if (A.shots) { await mkdir(A.shots, { recursive: true });

@@ -4,7 +4,7 @@
 // 어디에 놓였고 어디에 서서 어떻게 보는지는 여기에 적지 않는다: tools/make_items.mjs 가 찾아 assets/items.json 에 적는다.
 export const GROUPS = [
   { g: 'milk', w: '우유' }, { g: 'drink', w: '마실 것' }, { g: 'bag', w: '봉지 과자' }, { g: 'box', w: '상자 과자' },
-  { g: 'cup', w: '라면' }, { g: 'meal', w: '먹을 것' }, { g: 'etc', w: '그 밖' },
+  { g: 'cup', w: '라면' }, { g: 'meal', w: '먹을 것' }, { g: 'etc', w: '그 밖' }, { g: 'own', w: '내가 넣은 것' },
 ];
 const T = (id, w, g, price, hand, size, more = {}) => ({ id, w, g, price, proto: id, hand, size, ...more });
 export const ITEMS = [
@@ -60,4 +60,15 @@ export const itemOf = (key) => BY[LEGACY[key] || key] || null;
 // 물어보기의 대답에 나오는 자리 이름은 이 여섯뿐이다. 대답은 「저기 ○○에 있어요」 하나의 틀이다
 // 이름은 아이 눈에 보이는 것을 따른다(tools/make_items.mjs 의 placeOf): 진열대 위의 이름표가 그 물건의 갈래나 그 칸에 같이 놓인 물건들과 맞으면 이름표대로, 아니면 같이 놓인 물건들의 갈래대로
 export const PLACES = ['냉장고', '과자 칸', '음료 칸', '라면 칸', '먹을 것 칸', '벽 선반'];      // 「벽 선반」: 이름표가 없는 벽 진열대(그 칸의 갈래와 물건의 갈래가 다를 때 본 그대로 부른다)
+// ── 내가 넣은 것(골라 사기 설계 10.1): 어른이 직접 넣은 물건(세 가지까지). 사진은 그 기기 안에만 있고(special/js/ownitems.js), 여기에는 그 창이 열린 동안의 줄만 든다
+//    모양 여덟: 가게 안에서 그 모양의 물건에 사진을 포장 앞면으로 입힌다(ownmesh.js). 크기는 「오늘의 물건」 칸(assets/own.json)에 셋이 나란히 설 수 있게 잡았다
+export const OWN_G = 'own', OWN_W = '내가 넣은 것';
+export const OWN_SHAPES = [
+  { k: 'pack', w: '팩', size: [0.095, 0.07, 0.17], hand: 1.1 }, { k: 'bottle', w: '병', size: [0.08, 0.08, 0.21], hand: 1.05 }, { k: 'can', w: '캔', size: [0.08, 0.08, 0.13], hand: 1.2 }, { k: 'bag', w: '봉지', size: [0.16, 0.05, 0.21], hand: 1.0 },
+  { k: 'box', w: '상자', size: [0.15, 0.05, 0.19], hand: 1.05 }, { k: 'cup', w: '컵', size: [0.12, 0.12, 0.115], hand: 1.15 }, { k: 'tri', w: '삼각', size: [0.13, 0.045, 0.115], hand: 1.2 }, { k: 'etc', w: '그 밖', size: [0.14, 0.08, 0.14], hand: 1.1 },
+];
+export const isOwn = (id) => !!(BY[id] && BY[id].own);
+export function addOwn(o) { const sh = OWN_SHAPES.find((x) => x.k === o.shape) || OWN_SHAPES[OWN_SHAPES.length - 1], d = { id: o.id, w: o.w, g: OWN_G, price: o.price, proto: o.id, hand: sh.hand, size: sh.size.slice(), own: true, shape: sh.k };
+  const at = ITEMS.findIndex((x) => x.id === d.id); if (at >= 0) ITEMS[at] = d; else ITEMS.push(d); BY[d.id] = d; return d; }
+export function dropOwn(id) { if (!isOwn(id)) return; ITEMS.splice(ITEMS.findIndex((x) => x.id === id), 1); delete BY[id]; }
 export const won = (n) => `${Number(n).toLocaleString('ko-KR')}원`;

@@ -10,8 +10,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=19';
-import { itemId, ITEMS } from './items.js?v=2';
+import { createFlow } from './flow.js?v=20';
+import { itemId, ITEMS } from './items.js?v=3';
+import { buildOwn } from './ownmesh.js?v=1';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -103,13 +104,39 @@ export async function createScene(canvas, opt = {}) {
       }
     }
   }
+  // ── 「오늘의 물건」 칸(설계 10.1): 어른이 직접 넣은 물건(셋까지)을 눈높이 한 칸에 나란히 세운다. 칸의 자리 · 서는 곳 · 화면은 도구가 미리 정해 둔 것(assets/own.json, tools/make_items.mjs own=1)
+  //    그 칸에 놓여 있던 것(살 것이 아닌 라떼 커피, 모자라면 옆의 것)을 치우고, 고른 모양의 물건에 사진을 입혀(ownmesh.js) 가게의 다른 물건과 같은 길(본 · 진열 표 · 자리 표)에 올린다. 가게 파일은 그대로다
+  if (opt.own && opt.own.cell && opt.own.items && opt.own.items.length) {
+    const C = opt.own.cell, n = C.n, T = [-n[1], n[0]], yaw = Math.atan2(n[0], -n[1]), lat = (x, y) => (x - C.pos[0]) * T[0] + (y - C.pos[1]) * T[1], dep = (x, y) => (x - C.pos[0]) * n[0] + (y - C.pos[1]) * n[1];
+    const defs = opt.own.items.map((o) => ({ ...o, def: ITEMS.find((x) => x.id === o.id) })).filter((o) => o.def && o.img).slice(0, 3), gap = 0.04, tot = defs.reduce((a, o) => a + o.def.size[0], 0) + gap * (defs.length - 1);
+    const hostD = (data.size[C.host] || [0.05, 0.05])[1], c0 = C.runC || 0, facing = (a) => { const s = Math.sin(a), c = -Math.cos(a), m = Math.abs(s) > Math.abs(c) ? [Math.sign(s), 0] : [0, Math.sign(c)]; return m[0] === n[0] && m[1] === n[1]; };
+    // 라떼 커피의 그 덩이는 표에서 뺀다(살 것이 아니라 번호를 쓰는 곳이 없다)
+    { const a = data.inst[C.host] || [], keep = [], run = (C.runW || 0.4) / 2 + 0.05; for (let i = 0; i < a.length; i += 4) if (!(facing(a[i + 3]) && Math.abs(a[i + 2] - C.pos[2]) < 0.03 && Math.abs(lat(a[i], a[i + 1]) - c0) < run && Math.abs(dep(a[i], a[i + 1])) < 0.35)) keep.push(a[i], a[i + 1], a[i + 2], a[i + 3]); data.inst[C.host] = keep; }
+    // 넣은 것이 덩이보다 넓으면 옆의 것을 가린다(다른 물건의 번호는 그대로 둔다. 살 것의 자리로 잡힌 낱개는 건드리지 않는다)
+    opt.own.hide = []; { const used = new Set(Object.entries(itemSpots).filter(([, sp]) => sp && !sp.cold).map(([id, sp]) => id + '|' + sp.idx)); for (const G of Object.values(opt.groups || {})) for (const [id, sp] of Object.entries(G.spots || {})) if (!sp.cold) used.add(id + '|' + sp.idx);
+      for (const [name, a] of Object.entries(data.inst)) { if (name === C.host) continue; const hw = (data.size[name] || [0.1])[0] / 2; for (let i = 0; i < a.length; i += 4) if (facing(a[i + 3]) && Math.abs(a[i + 2] - C.pos[2]) < 0.03 && Math.abs(lat(a[i], a[i + 1]) - c0) < tot / 2 + 0.03 + hw && Math.abs(dep(a[i], a[i + 1])) < 0.35 && !used.has(name + '|' + i / 4)) opt.own.hide.push([name, i / 4]); } }
+    let x = c0 - tot / 2;
+    for (const o of defs) { const [w, d] = o.def.size, l = x + w / 2, back = hostD / 2 - d / 2, px = C.pos[0] + T[0] * l + n[0] * back, py = C.pos[1] + T[1] * l + n[1] * back; x += w + gap;
+      root.add(buildOwn(o.id, o.def.shape, o.def.size, o.img)); data.size[o.id] = o.def.size.slice(); data.inst[o.id] = [px, py, C.pos[2], yaw];
+      // 그 물건의 자리: 칸의 자리를 옆으로 그만큼 옮긴 것(서는 곳 · 집기 화면 · 집은 뒤 화면이 같이 옮겨 간다. 찾기 화면은 칸의 것 그대로)
+      const sh = (p) => [p[0] + T[0] * l, p[1] + T[1] * l, ...p.slice(2)], r3 = (p) => p.map((v) => Math.round(v * 1000) / 1000), mv = (v) => ({ ...v, pos: r3(sh(v.pos)), look: r3(sh(v.look)) });
+      itemSpots[o.id] = { ...C, idx: 0, pos: r3([px, py, C.pos[2]]), stand: r3(sh(C.stand)), at: r3(sh(C.at)), box: r3(sh(C.box)), aim: { c: r3(sh(C.aim.c)), s: C.aim.s }, views: { find: C.views.find, pick: mv(C.views.pick), after: mv(C.views.after), eye: mv(C.views.eye) }, run: 1 }; }
+  }
   instances(data.inst, false); instances(data.inst_cold, true);
+  if (opt.own && opt.own.hide) for (const [name, i] of opt.own.hide) hideInst(name, false, i);
   // ── 값표: 가게 모델의 선반 띠에는 물건과 상관없이 900 · 1000 · 1100… 이 차례로 찍혀 있었다(같은 물건 아래에 다른 값). 모델은 다시 굽지 않고,
   //    띠 그림의 숫자만 지우고(무늬 한 장을 여기서 고쳐 쓴다) 맨 앞줄 낱개마다 그 물건의 값이 적힌 값표를 띠 위에 붙인다. 살 것 하나의 값표만 노랗다
   const tagAt = {}; let tagHi = null;
   { const sm = M('signs'), img = sm && sm.map && sm.map.image;
     if (img) { const cv = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), G = cv.getContext('2d'), k = img.width / 2048; G.drawImage(img, 0, 0);
       G.fillStyle = '#f4f4f0'; G.fillRect(0, 864 * k, 2048 * k, 64 * k);
+      // 창의 포스터 셋: 가게 모델에 구워진 그림에는 납작한 그림 표시(물방울 · 세모 · 과자 조각)가 있었다. 모델은 다시 굽지 않고 여기서 글씨만으로 다시 그린다(tools/labels.html 의 poster 와 같은 그림. assets/signs.png 도 같이 고쳐 두었다)
+      { const F = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; G.save(); G.scale(k, k); G.textAlign = 'center'; G.textBaseline = 'middle';
+        for (const [x, bg, bg2, title, sub, band, ink] of [[0, '#dcecfb', '#a9cdef', '신선한 우유', '아침마다 들어와요', '#2d6fb8', '#1f4f8c'], [384, '#f4f1e8', '#d9d2bd', '삼각김밥', '든든한 한 끼', '#1e2a25', '#2d6b55'], [768, '#fbe3a1', '#f3c458', '새 과자', '바삭바삭', '#e08a1e', '#7a3d12']]) { const y = 352, w = 384, h = 512;
+          const gr = G.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, bg); gr.addColorStop(1, bg2); G.fillStyle = gr; G.fillRect(x, y, w, h); G.fillStyle = band; G.fillRect(x, y, w, 96); G.font = `800 48px ${F}`; G.fillStyle = '#fff'; G.fillText('오늘', x + w / 2, y + 50);
+          G.fillStyle = 'rgba(255,255,255,.55)'; G.beginPath(); G.roundRect(x + 28, y + 128, w - 56, h * 0.46, 26); G.fill(); const ws = title.split(' '), two = ws.length > 1 ? [ws[0], ws.slice(1).join(' ')] : [title]; G.fillStyle = ink; G.font = `900 ${two.length > 1 ? 84 : 70}px ${F}`;
+          two.forEach((t, i) => G.fillText(t, x + w / 2, y + 128 + h * 0.23 + (i - (two.length - 1) / 2) * 96, w - 70)); G.fillStyle = band; G.fillRect(x + w / 2 - 60, y + h * 0.76, 120, 8); G.fillStyle = ink; G.font = `700 36px ${F}`; G.fillText(sub, x + w / 2, y + h * 0.87, w - 40); }
+        G.restore(); }
       // 가게 이름(?shop=…): 간판과 계산대 화면의 이름을 그 자리에서 다시 그린다. 처음 간판과 같은 글씨 · 같은 색 띠 · 같은 해 그림(tools/labels.html 의 그리는 법 그대로). 긴 이름은 글씨를 줄여 해와 오른쪽 작은 글 사이에 넣는다
       if (opt.shop) { const F = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif', CREAM = '#FFF6E0', SUN = '#F6B93B', name = String(opt.shop);
         G.save(); G.scale(k, k); const gr = G.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#348b92'); gr.addColorStop(1, '#27727a'); G.fillStyle = gr; G.fillRect(0, 0, 2048, 256); G.fillStyle = CREAM; G.fillRect(0, 230, 2048, 26); G.fillStyle = SUN; G.fillRect(0, 230, 2048, 6);
@@ -504,7 +531,7 @@ export async function createScene(canvas, opt = {}) {
     kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' || flow.state.step === 3 || flow.state.step === 4 || flow.state.step === 5 || bye() || bsk() ? 0 : kid.spots * 0.42;      // 찾고 집는 동안에는 줄 · 계산대의 고리를 끈다(가는 곳 고리와 헷갈린다)
     // 가는 곳 고리(진한 주황)는 하나다: 찾을 때는 살 것 앞, 줄을 설 때는 줄 끝으로 옮겨 간다(줄 끝이 진열대 뒤여도 누를 곳이 보이게)
     { const d = SPOTS[0].parts[2], gs = goSpot(), far = camera.position.distanceTo(d.position), k = Math.max(0, Math.min(1, (far - 3.5) / 3)), on = flow.state.step === 3 || flow.state.step === 5 || bye() || bsk() ? 1 : 0; d.position.copy(B(gs.x, gs.y, bye() ? 0.03 : 0.012)); d.scale.setScalar(1 + 0.7 * k * on); glowItem.opacity = MOVE === 'free' ? 0 : kid.spots * (0.5 + 0.45 * (bsk() || bye() ? 1 : k * on)); glowEdge.opacity = glowItem.opacity; const through = k * on > 0.3; glowGhost.opacity = through ? glowItem.opacity * 0.3 : 0;      // 바구니 앞 · 나가는 문 앞의 고리는 가까이에서도 또렷하게(그 걸음에 누를 곳이 그것뿐이다)
-      me.material.opacity = MOVE === 'free' ? 0 : kid.spots * k * on; me.visible = me.material.opacity > 0.02; me.position.copy(B(kid.x, kid.y, 1.42)); }      // 찾기 화면에서는 진열대 너머로도 보인다(가는 곳이 가려지지 않게)
+      me.material.opacity = MOVE === 'free' || bye() ? 0 : kid.spots * k * on; /* 인사 화면에서는 아이가 그대로 보인다: 머리 위 표를 띄우지 않는다 */ me.visible = me.material.opacity > 0.02; me.position.copy(B(kid.x, kid.y, 1.42)); }      // 찾기 화면에서는 진열대 너머로도 보인다(가는 곳이 가려지지 않게)
     // 카메라: 어깨 뒤. 진열대나 벽에 막히면 그 앞까지만 물러난다
     let bx, by, BL; const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), sd = (kid.sideNow = (kid.sideNow ?? 0.36) + ((kid.side ?? 0.36) - (kid.sideNow ?? 0.36)) * Math.min(1, dt * 1.5 * S.pace)); bx = -hx * 2.0 + hy * sd; by = -hy * 2.0 - hx * sd; BL = Math.hypot(bx, by);
     let far = 0.3; for (let t = 0.3; t <= BL + 0.25; t += 0.05) { if (!nav.clear(kid.x + bx / BL * t, kid.y + by / BL * t)) break; far = t; }
@@ -561,7 +588,7 @@ export async function createScene(canvas, opt = {}) {
     function draw() { G.fillStyle = '#0f2a33'; G.fillRect(0, 0, 512, 384); G.textBaseline = 'middle'; const RH = PR ? 92 : 122;
       if (que && !rows.length) {      // 줄이 긴 날: 앞 손님의 남은 물건이 그림 띠로 보인다. 하나 찍힐 때마다 하나씩 줄어든다(언제 끝나는지가 숫자 없이 보인다)
         const n = que.length, cols = 3, cw = 160, chh = 178; for (let i = 0; i < 6; i++) { const x = 16 + (i % cols) * cw, y = 10 + Math.floor(i / cols) * (chh + 8), on = i < n; G.fillStyle = on ? '#f4f1e8' : '#17414b'; G.beginPath(); G.roundRect(x, y, cw - 10, chh, 14); G.fill();
-          const im = on && qpic[que[i]]; if (im && im.complete && im.width) { G.save(); G.beginPath(); G.roundRect(x + 4, y + 4, cw - 18, chh - 8, 10); G.clip(); const k = Math.max((cw - 18) / im.width, (chh - 8) / im.height), w = im.width * k, h = im.height * k; G.drawImage(im, x + 4 + (cw - 18 - w) / 2, y + 4 + (chh - 8 - h) / 2, w, h); G.restore(); } }
+          const im = on && qpic[que[i]]; if (im && im.complete && im.width) { G.save(); G.beginPath(); G.roundRect(x + 4, y + 4, cw - 18, chh - 8, 10); G.clip(); const k = Math.max((cw - 18) / im.width, (chh - 8) / im.height) * 1.3, w = im.width * k, h = im.height * k;      /* 그림을 칸에 꽉 차게(둘레의 빈 바탕을 잘라 낸다): 멀리서도 무엇인지 보이게 */ G.drawImage(im, x + 4 + (cw - 18 - w) / 2, y + 4 + (chh - 8 - h) / 2, w, h); G.restore(); } }
         tex.needsUpdate = true; return; }
       if (!rows.length) { if (greet) { G.textAlign = 'center'; G.font = `900 76px ${F}`; G.fillStyle = '#9fe3d8'; G.fillText('어서 오세요', 256, 160); G.font = `700 44px ${F}`; G.fillStyle = '#5fb7ab'; G.fillText(opt.shop || '햇살 편의점', 256, 250, 460); } }
       else rows.forEach((id, i) => { const y = (PR ? 8 : 12) + i * RH, im = pics[id], it = ITEMS.find((x) => x.id === id) || {}, ph = RH - 22, pw = ph * 0.86; G.fillStyle = '#17414b'; G.beginPath(); G.roundRect(10, y, 492, RH - 8, 16); G.fill();
@@ -573,11 +600,19 @@ export async function createScene(canvas, opt = {}) {
     const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.35, 0.47), M('plastic_dark') || new THREE.MeshStandardMaterial({ color: 0x26292c, roughness: 0.4 })); body.castShadow = true;
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.33), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.95, roughness: 0.3 })); face.rotation.y = -Math.PI / 2; face.position.x = -0.0115; face.name = 'pos_screen';
     g.add(body, face); g.position.copy(B(2.89, 2.35, 1.375)); scene.add(g); draw();
-    return { queue(ids) { que = ids && ids.length ? ids.slice() : null; for (const id of que || []) if (!qpic[id]) { const im = new Image(); im.onload = draw; im.src = shootSet([id], { w: 150, h: 170, el: 0.25 }); qpic[id] = im; } draw(); }, add(id) { que = null; if (rows.length >= 3) rows.shift(); rows.push(id); draw(); }, reset(blank = false) { que = null; rows.length = 0; sum = 0; greet = !blank; draw(); }, pay(total) { sum = total; draw(); }, rows, redraw: draw, mesh: g }; })();
+    // 그림 띠의 그림: 장면이 뜨기 전(그리는 판이 아직 제 크기가 아닐 때)에 찍으면 흐릿하다. 그때 찍은 것은 판이 제 크기가 된 뒤 다시 찍는다(처음 보일 때부터 또렷하게)
+    const qshoot = (id) => { const im = qpic[id] || (qpic[id] = new Image()); im.onload = draw; im.src = shootSet([id], { w: 300, h: 340, el: 0.25 }); qsize[id] = renderer.domElement.width; }, qsize = {};
+    const qfresh = () => { if (!que) return; const W = renderer.domElement.width; if (W < 640 || !document.body.classList.contains('on')) { setTimeout(qfresh, 700); return; } for (const id of new Set(que)) if ((qsize[id] || 0) < W * 0.8) qshoot(id); };
+    return { queue(ids) { que = ids && ids.length ? ids.slice() : null; for (const id of que || []) if (!qpic[id]) qshoot(id); if (que) setTimeout(qfresh, 300); draw(); }, add(id) { que = null; if (rows.length >= 3) rows.shift(); rows.push(id); draw(); }, reset(blank = false) { que = null; rows.length = 0; sum = 0; greet = !blank; draw(); }, pay(total) { sum = total; draw(); }, rows, redraw: draw, mesh: g }; })();
   // 「다 팔렸어요」: 그 칸의 그 물건만 치운다(같은 물건이 나란히 놓인 그 자리의 것들. 값표는 그대로 남아 빈 자리가 무엇의 자리인지 보인다)
   const soldIdx = {};
   function soldOut(id) { const sp = itemSpots[id]; if (!sp) return; const key = (sp.cold ? 'c:' : '') + id, ims = instMap[key] || []; if (!ims.length) return;
     if (!soldIdx[id]) soldIdx[id] = Array.from({ length: ims[0].count }, (_, i) => i);      // 다 팔렸다: 가게 안의 그 물건을 모두 치운다(다른 줄에 같은 것이 남아 있으면 「다 팔렸어요」가 거짓이 된다)
+    // 빈 자리의 임자: 그 물건의 옅은 그림자 하나를 제자리에 남긴다(무엇의 자리인지 보이게. 누르는 것이 아니라 표시다)
+    if (!soldIdx['~' + id]) { soldIdx['~' + id] = true; const m4 = new THREE.Matrix4(), at = B(sp.pos[0], sp.pos[1], sp.pos[2]), sc = new THREE.Vector3(), ps = new THREE.Vector3(), qt = new THREE.Quaternion();
+      // 그 자리의 낱개는 이미 치워져 있을 수 있다(앞으로 나오는 낱개로 바뀌어 있다): 남아 있는 같은 물건 하나의 놓임새를 빌려 그 자리에 세운다
+      let src = -1, best = 1e9; for (let i = 0; i < ims[0].count; i++) { ims[0].getMatrixAt(i, m4); m4.decompose(ps, qt, sc); const d = ps.distanceTo(at); if (sc.x > 0.01 && d < best) { best = d; src = i; } }      // 가장 가까운 것(같은 줄의 것이라 보는 쪽이 같다)
+      if (src >= 0) for (const im of ims) { im.getMatrixAt(src, m4); m4.premultiply(im.matrixWorld); m4.decompose(ps, qt, sc); const mm = im.material.clone(); mm.transparent = true; mm.opacity = 0.3; mm.depthWrite = false; const gm = new THREE.Mesh(im.geometry, mm); m4.setPosition(at); gm.matrixAutoUpdate = false; gm.matrix.copy(m4); gm.renderOrder = 3; gm.raycast = () => {}; scene.add(gm); } }
     for (const i of soldIdx[id]) hideInst(id, sp.cold, i); }
   // 진열된 물건 하나를 살짝 흔든다(목록에 없는 것을 눌렀을 때. 틀림 표시가 아니다: 그 물건이 「나는 아니야」 하듯 한 번 흔들릴 뿐)
   const wig = { ims: null, i: 0, m0: [], t: 0 };
@@ -623,9 +658,10 @@ export async function createScene(canvas, opt = {}) {
     const TZ = 0.45, WZ = -0.8, BY = [0.62, 0.92], BW2 = 2.7;
     box(7, 3.2, 0.04, wall, 0, 1.2, WZ - 0.13);                                                  // 벽
     box(3.2, 0.05, 1.0, wood, 0, -0.025, TZ); box(3.2, 0.09, 0.04, wood2, 0, -0.07, TZ + 0.5);      // 식탁
-    for (const y of BY) { box(BW2, 0.03, 0.24, wood, 0, y - 0.015, WZ); for (const x of [-1.05, 1.05]) box(0.03, 0.12, 0.18, wood2, x, y - 0.09, WZ - 0.03); }      // 선반 둘(받침 달린 나무 판)
+    const kinds0 = [...new Set(shelf)].filter((id) => data.size[id]);      // 선반에 놓을 것이 아직 없으면(첫 판) 빈 선반을 그리지 않는다: 식탁 위의 오늘 산 것을 크게 보인다
+    if (kinds0.length) for (const y of BY) { box(BW2, 0.03, 0.24, wood, 0, y - 0.015, WZ); for (const x of [-1.05, 1.05]) box(0.03, 0.12, 0.18, wood2, x, y - 0.09, WZ - 0.03); }      // 선반 둘(받침 달린 나무 판)
     // 선반: 종류마다 하나씩. 아래 판부터 채우고, 넘치면 조금 줄여 두 판에 다 놓는다
-    { const kinds = [...new Set(shelf)].filter((id) => data.size[id]), big = (id, k) => Math.min(1.5, Math.max(1, 0.2 / data.size[id][2])) * k; let k = 1, rows = [];
+    { const kinds = [...new Set(shelf)].filter((id) => data.size[id]), big = (id, k) => Math.min(1.9, Math.max(1.25, 0.25 / data.size[id][2])) * k; let k = 1, rows = [];
       for (; k > 0.35; k -= 0.05) { rows = [[]]; let x = 0; for (const id of kinds) { const ww = data.size[id][0] * big(id, k) + 0.045; if (x + ww > BW2 - 0.16) { rows.push([]); x = 0; } rows[rows.length - 1].push(id); x += ww; } if (rows.length <= 2 && kinds.every((id) => data.size[id][2] * big(id, k) < 0.27)) break; }
       rows.slice(0, 2).forEach((row, r) => { const tot = row.reduce((a, id) => a + data.size[id][0] * big(id, k) + 0.045, 0); let x = -tot / 2; for (const id of row) { const kk = big(id, k), ww = data.size[id][0] * kk, it = protoGroup(id); it.scale.setScalar(kk); it.position.set(x + ww / 2, BY[r], WZ + 0.02); it.rotation.y = -0.18; x += ww + 0.045; g.add(it); } }); }
     // 식탁: 오늘 산 것을 나란히(작은 것은 조금 키워 키를 비슷하게). 봉투는 그 옆에
@@ -635,7 +671,7 @@ export async function createScene(canvas, opt = {}) {
     g.updateMatrixWorld(true);
     // 식탁이 앞에 크게, 선반은 뒤에 작게 보이는 자리. 그림의 가로세로에 맞춰 세로 보는 각을 잡는다(찍는 틀이 좁은 창에서도 같은 그림이 나오게)
     const cvs = renderer.domElement, a = w / h, fov = 2 * Math.atan(Math.tan(38 * Math.PI / 360) * Math.max(1, a / (cvs.width / cvs.height))) * 180 / Math.PI;
-    const url = snapshot([SX, SY - 1.75, SZ + 0.5, SX, SY, SZ + 0.345], w, h, fov);
+    const url = kinds0.length ? snapshot([SX, SY - 1.9, SZ + 0.62, SX, SY, SZ + 0.43], w, h, fov) : snapshot([SX, SY - 1.3, SZ + 0.46, SX, SY, SZ + 0.19], w, h, fov);
     scene.remove(g); return url;
   }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
@@ -721,7 +757,7 @@ export async function createScene(canvas, opt = {}) {
   }
   return {
     scene, camera, renderer, tick, render, resize, pick, tap, walkTo, nav, kid, move: MOVE, enter, applySense, lower, actors, spots: SP, snapshot,
-    hint, flow, sight, B, shootSet, shootHome, screen, basket, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam, item: item0, itemSpots,
+    hint, flow, sight, B, three: THREE, shootSet, shootHome, screen, basket, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam, item: item0, itemSpots,
     // 도구(tools/make_items.mjs · check_route.mjs)가 쓰는 것: 아이를 한 자리에 세우고, 냉장고 문을 열고, 카메라를 한 화면에 바로 놓는다(가리는 것을 옅게 하는 것까지)
     probe: { data, sees, fridge, hideInst, door: { x0: FX0, w: FW, y: FY },
       shootObj, groupSpot, meFace: (url) => me.userData.face(url), ring(spec, proto, far = true) { itemSpot(spec, proto); const d = SPOTS[0].parts[2]; d.scale.setScalar(far ? 1.7 : 1); glowItem.opacity = glowEdge.opacity = far ? 0.95 : 0.5; glowItem.depthTest = glowEdge.depthTest = !far; glowItem.needsUpdate = glowEdge.needsUpdate = true; me.visible = far; me.material.opacity = far ? 1 : 0; me.position.copy(B(kid.x, kid.y, 1.72)); },      // 찍어 볼 때: 찾기 화면의 가는 곳 고리

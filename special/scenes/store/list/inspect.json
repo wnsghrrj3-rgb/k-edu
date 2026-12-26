@@ -1,0 +1,6 @@
+{ "name": "편의점 · 그림 목록", "steps": [
+  { "expect": "그림 목록" }, { "expect": "햇살 편의점" }, { "expect": "우유 어디 있어요?" }, { "expect": "가게에서" }, { "shot": "종이 한 장" },
+  { "eval": "document.querySelectorAll('#rows .row').length === 1 && document.querySelector('#rows img').naturalWidth > 0" },
+  { "eval": "(() => { const b = document.querySelector('#pitems .item'); b.click(); return b.getAttribute('aria-pressed') === 'true' && localStorage.length === 0; })()" },
+  { "click": "#up" }, { "wait": 1500 }, { "expect": "살 것 정하기" }
+] }

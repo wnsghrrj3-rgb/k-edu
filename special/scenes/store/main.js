@@ -1,15 +1,16 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=20';
+import { createScene } from './scene.js?v=21';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=7';
 import { createGuide } from '../../js/guide.js?v=8';
-import { guideOf, ASK_PICK, ASK_MORE, PAY_SAY, SOLD_SAY, BOUGHT } from './guide_data.js?v=8';
+import { guideOf, ASK_PICK, ASK_MORE, PAY_SAY, SOLD_SAY, BOUGHT } from './guide_data.js?v=9';
 import { won } from './pay.js?v=1';
 import { createChooser } from '../../js/choose.js?v=4';
-import { itemId, itemOf } from './items.js?v=2';
-import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleImg, bundleSetup, isGroup, isG, boardsOf, soldPlan, SHOP } from './setup.js?v=5';
+import { itemId, itemOf, addOwn, isOwn } from './items.js?v=3';
+import { ownAll } from '../../js/ownitems.js?v=1';
+import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleImg, bundleSetup, isGroup, isG, boardsOf, soldPlan, SHOP } from './setup.js?v=6';
 import { eul, iga, wa, join } from '../../js/josa.js?v=1';
 
 const q = new URLSearchParams(location.search);
@@ -28,6 +29,9 @@ const view = q.get('view') === 'eye' || (level3 && q.get('view') !== 'clear') ? 
 // 살 것: 주소 ?list=…(없으면 ?item=…) → 창이 기억한 것 → 우유. 표(assets/items.json)에 자리가 있는 물건만 살 수 있다. 옛 열쇠 milk · water · snack 도 그대로 받는다
 // 판에서 바꾸면 그 살 것으로 처음부터 다시 연다(가게에 놓인 것이 달라지므로)
 const SPOTS = await fetch('./assets/items.json?v=3').then((r) => r.json()).catch(() => ({}));
+// 내가 넣은 것(설계 10.1): 이 기기에 있는 것(셋까지)을 살 것의 표에 올린다. 사진은 기기 안에서 꺼내 그대로 쓴다(밖으로 나가지 않는다). 다른 기기에서 연 주소의 `my…` 는 그 기기에 없으므로 목록에서 빠진다
+const OWNCELL = await fetch('./assets/own.json?v=1').then((r) => (r.ok ? r.json() : null)).catch(() => null), OWN = OWNCELL ? await ownAll() : [], OWNPIC = {};
+for (const o of OWN) { o.url = URL.createObjectURL(o.blob); o.img = await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = o.url; }); if (!o.img) continue; addOwn(o); OWNPIC[o.id] = o.url; SPOTS[o.id] = { ...OWNCELL }; }
 const can = (k) => (itemId(k) && SPOTS[itemId(k)] ? itemId(k) : '');
 // 맞춘 값(살 것 · 가게 이름 · 손님)은 주소가 첫째다(setup.js). 주소에 없으면 창이 기억한 것, 그것도 없으면 처음 값. 읽은 값은 창이 기억한다(한 번 더 · 다른 길로 다시 들어올 때 같은 값)
 // 갈래 묶음(assets/groups.json): 갈래째 넣으면(?list=g:milk) 가게 안, 그 갈래의 것들이 나란히 보이는 화면에서 아이가 고른다
@@ -40,7 +44,7 @@ const item = isG(LIST[0]) ? GROUPS[LIST[0].slice(2)].ids[0] : LIST[0], CHOSE = [
 let picking = SLOTS.length > 0;                             // 시작의 고르기 판(들)이 끝나기 전
 if (!shot) demo.setGuide(MANY || isG(LIST[0]) ? { shop: SET.shop, guests: SET.guests } : { item, shop: SET.shop, guests: SET.guests });
 // 살 것의 그림(맞추기 한 장 · 고르기 판과 같은 그림): 목록 카드 · 쪽지 · 계산대 화면이 쓴다. 갈래째 칸은 그 갈래가 나란한 자리의 그림
-const PICS = {}, picUrl = (k) => (isG(k) ? `img/groups/${k.slice(2)}.jpg` : `img/items/${k}.jpg`);
+const PICS = {}, picUrl = (k) => (isG(k) ? `img/groups/${k.slice(2)}.jpg` : OWNPIC[k] || `img/items/${k}.jpg`);
 const loadPics = (ids) => Promise.all(ids.filter((k) => !PICS[k]).map((k) => new Promise((ok) => { const im = new Image(); im.onload = () => { PICS[k] = im; ok(); }; im.onerror = () => ok(); im.src = picUrl(k); })));
 await loadPics([...LIST, ...LIST.filter(isG).flatMap((k) => GROUPS[k.slice(2)].ids)]);
 // 「살 것 정하기」: 맞추기 한 장(set/)으로 간다. 지금 값과 온 곳을 들고 간다
@@ -72,8 +76,9 @@ const doAsk = (a, n = 1) => { if (!s.flow.ask(a, n)) return false; const r = REC
 const goBack = () => {
         // 끝 화면의 길: 일과표에서 왔으면 일과표로(그 카드가 주머니로 들어간다), 선생님에게서 왔으면 별이 카드로, 집에서 같이 했으면 오늘의 소식으로. 이 셋은 같은 틀 안에서 넘어간다
         const from = q.get('from'), b = demo.get().board, inside = family || from === 'schedule' || from === 'teacher';
-        const to = family ? '../../family/' : from === 'schedule' ? '../../tools/schedule/' + ((b && b.back) || '?sense=mid&cards=arrive,study,store,lunch,home&at=2&back=store') : from === 'teacher' ? '../../teacher/#byeol' : from === 'tour' ? '../../' : from === 'set' ? './' : '../';
+        const to = family ? '../../family/' : from === 'schedule' ? '../../tools/schedule/' + ((b && b.back) || '?sense=mid&cards=arrive,study,store,lunch,home&at=2&back=store') : from === 'teacher' ? '../../teacher/#byeol' : from === 'tour' ? '../../' : from === 'set' ? './' : from === 'real' ? './real/?' + (() => { const p = carry(q, setupParams(SET)); p.delete('mode'); p.delete('from'); return p.toString(); })() : '../';
         const up = new URL(to, location.href).href; if (inside) { location.href = up; return; } try { window.top.location.href = up; } catch (_) { location.href = up; } };
+{ const t = document.getElementById('intro-t'); if (t && SET.shop && SET.shop !== '햇살 편의점') t.textContent = `${SET.shop}에서 물건 사기`; }      // 가게 이름(설계 10.2): 소개 판의 이름도 같이 바뀐다
 { const out = document.querySelector('#intro [data-a="out"]'); if (out) out.onclick = (e) => { e.preventDefault(); goBack(); }; }
 // 같은 값으로 처음부터(한 번 더 · 다시 고르기): 고른 방식(?mode=)을 이어 소개 판을 다시 띄우지 않는다. 고르기 판은 자리를 섞어 다시 뜬다
 const restart = () => { const u = new URL(location.href); if (mode) u.searchParams.set('mode', mode); location.href = u.href; };
@@ -109,7 +114,7 @@ const onBagAsk = () => { const P = s.flow.payPics(); chooser.open({ items: [{ id
   onPick: (c) => { CHOSE.push({ at: 'bag', from: c.from, got: c.id, how: c.how, ms: c.ms }); }, onDone: (id) => { s.flow.bagWith(id === 'bag'); } }); };
 const onPaid = (p) => { PAID = p; canvas.setAttribute('aria-label', p.pay === 'card' ? '카드로 냈어요' : `천 원 ${p.bills}장을 냈어요`); }, onHey = () => { HEYS++; };
 const onBill = (n) => { canvas.setAttribute('aria-label', `천 원 ${n}장을 올렸어요`); };      // 화면을 읽어 주는 도구에도 올린 장수를 알린다
-s = await createScene(canvas, { odd: SET.odd, vary: shot ? Number(q.get('vary')) || 0 : demo.shop().n, askSold: () => doAsk(DATA.steps['4sold'].ask), onSold, onSoldDrop, pay: { mode: SET.pay, price: !!SET.price, bag: !!SET.bag && MANY, sum: shot ? Number(q.get('sum')) || 0 : 0 }, price: !!SET.price, onPayAsk, onBagAsk, onPaid, onHey, onBill, quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, list: LIST, groups: GROUPS, anyOrder: level3, pics: PICS, beep: () => sound.fx('beep'), onGot, onNext, hold: picking, onChoose, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.odd === 'line' ? Math.max(1, SET.guests) : SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
+s = await createScene(canvas, { own: OWN.some((o) => OWNPIC[o.id]) ? { cell: OWNCELL, items: OWN.filter((o) => OWNPIC[o.id]) } : null, odd: SET.odd, vary: shot ? Number(q.get('vary')) || 0 : demo.shop().n, askSold: () => doAsk(DATA.steps['4sold'].ask), onSold, onSoldDrop, pay: { mode: SET.pay, price: !!SET.price, bag: !!SET.bag && MANY, sum: shot ? Number(q.get('sum')) || 0 : 0 }, price: !!SET.price, onPayAsk, onBagAsk, onPaid, onHey, onBill, quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, list: LIST, groups: GROUPS, anyOrder: level3, pics: PICS, beep: () => sound.fx('beep'), onGot, onNext, hold: picking, onChoose, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.odd === 'line' ? Math.max(1, SET.guests) : SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
 // 물어보기 단추에 넣을 얼굴: 점원과 앞사람을 작게 찍은 것
 { const fc = (x, y, yaw, h) => s.snapshot([x + Math.sin(yaw) * 0.8, y - Math.cos(yaw) * 0.8, h, x, y, h - 0.02], 96, 96, 26);
   faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); { const cA = s.flow.customerAt(); faces.customer = fc(cA[0], cA[1], cA[2], 1.6); }
@@ -117,7 +122,9 @@ s = await createScene(canvas, { odd: SET.odd, vary: shot ? Number(q.get('vary'))
   { const k = s.kid, yaw = s.actors.kid.holder.rotation.y, h = 1.22; faces.kid = s.snapshot([s.spots.kid[0] + Math.sin(yaw) * 1.5, s.spots.kid[1] - Math.cos(yaw) * 1.5, h, s.spots.kid[0], s.spots.kid[1], 1.06], 160, 160, 28); /* 머리와 어깨까지(노란 옷이 같이 보여야 화면 속 그 아이로 읽힌다) */ void k; s.probe.meFace(faces.kid); } }
 // 「손으로 하기」 단추의 그림: 글자 그림(✋) 대신 이 장면의 아이가 든 손을 찍은 것
 { const G = s.flow.gestures.kid, was = G.wave; G.wave = 1; const h = s.flow.handAt(), yaw = s.actors.kid.holder.rotation.y, fx = Math.sin(yaw), fy = -Math.cos(yaw);
-  const url = s.snapshot([h[0] + fx * 0.62 - fy * 0.1, h[1] + fy * 0.62 + fx * 0.1, h[2] + 0.02, h[0], h[1], h[2] - 0.03], 132, 132, 30); G.wave = was; s.flow.handAt();
+  // 손이 크게, 밝은 바탕 위에: 가게 앞의 어두운 유리가 뒤에 깔리면 손이 묻힌다. 찍는 동안만 밝은 둥근 바탕을 아이 둘레에 두른다
+  const T3 = s.three, back = T3 ? new T3.Mesh(new T3.SphereGeometry(1.5, 20, 14), new T3.MeshBasicMaterial({ color: 0xf6ecd6, side: T3.BackSide, fog: false })) : null; if (back) { back.position.copy(s.B(h[0], h[1], h[2])); s.scene.add(back); }
+  const url = s.snapshot([h[0] + fx * 0.5 - fy * 0.06, h[1] + fy * 0.5 + fx * 0.06, h[2] - 0.02, h[0], h[1], h[2] - 0.07], 264, 264, 30); G.wave = was; s.flow.handAt(); if (back) s.scene.remove(back);
   const bt = document.getElementById('hand'); bt.textContent = ''; bt.append(Object.assign(new Image(), { src: url, alt: '' })); }
 s.applySense(sense.get());
 // 목록 카드: 살 것이 둘 · 셋이면 할 일 카드 대신 목록(그림 세로 한 줄 + 바구니 그림). 바구니 그림은 이 장면의 바구니를 찍은 것이다
@@ -179,9 +186,15 @@ const useData = (list, at = 0) => { DATA = guideOf(list, SPOTS, at, MORE); guide
       const SHELF = shot ? (q.get('shelf') || '').split(',').map((k) => can(k.trim())).filter(Boolean) : demo.shop().shelf;      // 선반: 이 창에서 앞 판들에 산 것(오늘 것은 식탁 위에 있다)
       saveRun(); guide.hide(true);
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
-      again.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.thumbs[0], 240, 180), alt: '' })); back.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.rest_view, 240, 180), alt: '' }));
+      // 두 단추의 그림이 서로 달라 보이게: 「한 번 더」는 가게 앞에 살 것의 쪽지가 다시 떠 있는 그림(처음 장면), 「돌아가기」는 가게 안에서 나가는 문을 본 그림
+      { const im = Object.assign(new Image(), { alt: '' }), base = new Image(), cv = Object.assign(document.createElement('canvas'), { width: 480, height: 360 }), G = cv.getContext('2d'); again.prepend(im); im.src = s.snapshot(s.spots.thumbs[0], 240, 180);
+        const first = live().filter((k) => !isG(k))[0] || LIST[0], note = new Image(); let n = 0; const done = () => { if (++n < 2) return; G.drawImage(base, 0, 0, 480, 360); G.fillStyle = 'rgba(31,42,48,0.22)'; G.fillRect(0, 0, 480, 360); const w = 190, h = 236, x = 145, y = 62; G.save(); G.translate(x + w / 2, y + h / 2); G.rotate(-0.05); G.shadowColor = 'rgba(0,0,0,0.35)'; G.shadowBlur = 18; G.shadowOffsetY = 6; G.fillStyle = '#fffdf6'; G.beginPath(); G.roundRect(-w / 2, -h / 2, w, h, 12); G.fill(); G.shadowColor = 'transparent';
+          const k = Math.max((w - 20) / note.width, (h - 20) / note.height), nw = note.width * k, nh = note.height * k; G.beginPath(); G.roundRect(-w / 2 + 10, -h / 2 + 10, w - 20, h - 20, 8); G.clip(); G.drawImage(note, -nw / 2, -nh / 2, nw, nh); G.restore(); try { im.src = cv.toDataURL('image/jpeg', 0.86); } catch (_) { /* 그대로 둔다 */ } };
+        base.onload = done; note.onload = done; base.src = s.snapshot(s.spots.thumbs[0], 480, 360); note.src = isG(first) ? `./img/groups/${first.slice(2)}.jpg` : picUrl(first); }
+      back.prepend(Object.assign(new Image(), { src: s.snapshot([0.6, 3.6, 1.45, 0.6, 0.2, 1.05], 240, 240), alt: '' }));
       { const got = end.querySelector('.got'); if (got) { got.src = s.shootHome(live().filter((k) => !isG(k)), SHELF, { w: 960, h: 480, bag: s.flow.pay.bagged ? s.flow.homeBag() : null }); got.hidden = false; got.alt = `오늘 산 것: ${finData().name}`; }      // 오늘 산 것을 크게: 산 물건들을 나란히 놓고 찍은 그림
-        const fin = end.querySelector('.fin'), D9 = finData(); if (fin) fin.textContent = `다 했어요. ${eul(D9.name)} 샀어요`; guide.talk(BOUGHT(D9.items.map((x) => x.w)), 'guide'); const ts = end.querySelector('[data-a="set"]'); if (ts && q.get('from') === 'set') { ts.hidden = false; ts.onclick = (e) => { e.preventDefault(); toSet(); }; } }
+        const fin = end.querySelector('.fin'), D9 = finData(); if (fin) fin.textContent = SET.shop && SET.shop !== '햇살 편의점' && D9.items.length < 2 ? `다 했어요. ${SET.shop}에서 ${eul(D9.name)} 샀어요` : `다 했어요. ${eul(D9.name)} 샀어요`; guide.talk(BOUGHT(D9.items.map((x) => x.w)), 'guide'); const ts = end.querySelector('[data-a="set"]'); if (ts && q.get('from') === 'set') { ts.hidden = false; ts.onclick = (e) => { e.preventDefault(); toSet(); }; } }
+      { const tr = end.querySelector('[data-a="real"]'); if (tr) { const p = carry(q, setupParams(SET)); p.delete('mode'); p.delete('from'); tr.href = './real/' + (p.toString() ? '?' + p.toString() : ''); tr.onclick = (e) => { e.preventDefault(); const up = new URL(tr.getAttribute('href'), location.href).href; try { window.top.location.href = up; } catch (_) { location.href = up; } }; } }
       again.onclick = restart; back.onclick = goBack;
       end.hidden = false; requestAnimationFrame(() => end.classList.add('on'));
     }
@@ -215,7 +228,7 @@ function openBoard() {
   let cands = []; while (SLOTS.length && (cands = BOARDS.next(SLOTS[0], TOOK)).length < 2) { if (cands[0]) { NOW[SLOTS[0]] = cands[0]; TOOK.push(cands[0]); } SLOTS.shift(); }
   if (!SLOTS.length) { loadPics(NOW).then(() => { useData(NOW); picking = false; listCard(); armSold(); s.flow.begin(MANY ? NOW : NOW[0]); s.flow.auto1(); setThumbs(); setDots(); }); return; }
   const slot = SLOTS[0];
-  chooser.open({ items: cands.map((id) => ({ id, w: itemOf(id).w, img: `img/items/${id}.jpg`, sub: SET.price ? won(itemOf(id).price) : '' })), ask: TOOK.length ? ASK_MORE : ASK_PICK, easy,
+  chooser.open({ items: cands.map((id) => ({ id, w: itemOf(id).w, img: picUrl(id), sub: SET.price ? won(itemOf(id).price) : '' })), ask: TOOK.length ? ASK_MORE : ASK_PICK, easy,
     onPick: (c) => { CHOSE.push({ at: 'start', from: c.from, got: c.id, how: c.how, ms: c.ms }); },
     onDone: (id) => { NOW[slot] = id; TOOK.push(id); SLOTS.shift(); openBoard(); } });
 }

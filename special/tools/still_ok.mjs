@@ -53,7 +53,8 @@ const shot = async (page, name) => { if (!A.shots) return; await mkdir(A.shots, 
 const tapIf = async (page, sel) => {
   const at = await page.evaluate((sel) => { for (const e of document.querySelectorAll(sel)) { if (e.hidden) continue; const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (!(r.width > 4 && r.height > 4) || c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.5 || c.pointerEvents === 'none') continue;
     let x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) { e.scrollIntoView({ block: 'center', inline: 'center' }); const q = e.getBoundingClientRect(); x = q.left + q.width / 2; y = q.top + q.height / 2; }      // 작은 창에서는 판 안을 내려야 보이는 단추가 있다
-    const top = document.elementFromPoint(x, y); if (top && (top === e || e.contains(top))) return [x, y]; } return null; }, sel).catch(() => null);
+    let top = document.elementFromPoint(x, y); if (top && (top === e || e.contains(top))) return [x, y];
+    e.scrollIntoView({ block: 'center', inline: 'center' }); const q = e.getBoundingClientRect(); x = q.left + q.width / 2; y = q.top + q.height / 2; top = document.elementFromPoint(x, y); if (top && (top === e || e.contains(top))) return [x, y]; } return null; }, sel).catch(() => null);      // 화면 안에 있어도 아래 붙박이 줄에 가려 있으면 가운데로 올려서 누른다(사람이 화면을 올리듯)
   if (!at) return false; await page.mouse.click(at[0], at[1]); return true; };
 const tapWait = async (page, sel, why, sec = 60) => { for (let t = 0; t < sec * 2; t++) { if (await tapIf(page, sel)) return; await sleep(500); } need(false, why); };
 const mid = () => [Math.round(W * 0.5), Math.round(H * 0.46)];
@@ -374,6 +375,35 @@ async function storeFromSet(page) {
   need(/guests=0/.test(page.url()) && /ease=one/.test(page.url()) && /mode=child/.test(page.url()), '맞춘 값이 주소에 없음: ' + page.url().replace(base, ''));
   return '맞추기 → ' + await storeDrive(page, { intro: false, want: '순한 라면' });
 }
+// 물건 직접 넣기(골라 사기 관문 7): 맞추기 한 장에서 사진으로 물건을 넣고(이 자리에서 그린 그림 파일 — 사람 사진이 아니다) 「이대로 시작」으로 끝까지 산다. 끝 화면의 작은 문으로 「진짜 가게로」 한 장 → 그림 목록까지 가 보고, 돌아와 지운다.
+// 그동안 오간 요청을 모두 적어, 같은 곳에서 가져오기(GET)만 있었는지 본다(사진은 기기 밖으로 나가지 않는다)
+async function storeOwn(page) {
+  const net = []; page.on('request', (r) => { const u = r.url(); if (!(r.method() === 'GET' && (u.startsWith(new URL(base).origin + '/') || u.startsWith('blob:') || u.startsWith('data:')))) net.push(r.method() + ' ' + u.slice(0, 100)); });
+  await page.goto(`${SP}scenes/store/set/?q=${QL}`, { waitUntil: 'domcontentloaded' });
+  await tapWait(page, '#ownadd', '맞추기 한 장의 「사진으로 넣기」가 안 눌림', 30); await sleep(300);
+  const png = await page.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 600, height: 800 }), g = c.getContext('2d'); g.fillStyle = '#f2e6cf'; g.fillRect(0, 0, 600, 800); g.fillStyle = '#e8891c'; g.fillRect(170, 150, 260, 500); g.fillStyle = '#fff'; g.beginPath(); g.arc(300, 330, 80, 0, 7); g.fill(); return c.toDataURL('image/png').split(',')[1]; });
+  await page.setInputFiles('#ownfile', { name: 'thing.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await page.fill('#ownname', '귤 젤리'); await tapWait(page, '#ownshape button[data-v="bag"]', '모양 「봉지」가 안 눌림', 10); await tapWait(page, '#ownok', '「넣기」가 안 눌림', 10);
+  await page.waitForSelector('.mine .it', { timeout: 30000 }).catch(() => need(false, '넣었는데 「내가 넣은 것」에 안 나옴'));
+  need((await page.textContent('#nowsay')) === '귤 젤리를 사러 가요', '넣은 것이 「오늘 살 것」이 되지 않음');
+  need(await page.evaluate(() => Object.keys(localStorage).every((k) => !/item|own/.test(k))), '사진 말고 다른 곳(localStorage)에 넣은 것이 적힘');
+  await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('.mine .it', { timeout: 30000 }).catch(() => need(false, '다시 열었더니 넣은 것이 없음'));
+  const id = await page.evaluate(() => document.querySelector('.mine .it').dataset.id); await tapWait(page, `.mine .it[data-id="${id}"]`, '넣은 것이 안 눌림', 10);
+  await tapWait(page, '#fold', '「누르기 · 글씨 맞추기」가 안 눌림', 10); await sleep(300); await tapWait(page, '#extra button[data-sw="press"][data-v="one"]', '「쉬운 누르기」가 안 눌림', 10); await page.mouse.click(4, 4); await sleep(300);
+  await tapWait(page, '#go', '「이대로 시작」이 안 눌림', 10);
+  await page.waitForURL(new RegExp('/scenes/store/\\?.*list=' + id), { timeout: 60000 }).catch(() => need(false, '「이대로 시작」을 눌러도 넣은 것으로 편의점이 열리지 않음'));
+  const run = await storeDrive(page, { intro: false, want: '귤 젤리' });
+  need(/귤 젤리/.test(await page.textContent('#end .fin')), '끝 화면의 글에 넣은 것의 이름이 없음'); need(/진짜 가게는 화면과 다릅니다/.test(await page.textContent('#end')), '끝 화면에 「진짜 가게는 화면과 다릅니다」가 없음');
+  await tapWait(page, '#end [data-a="real"]', '끝 화면의 「진짜 가게로」가 안 눌림', 30); await page.waitForURL(/\/scenes\/store\/real\//, { timeout: 60000 }).catch(() => need(false, '「진짜 가게로」를 눌러도 그 장으로 가지 않음'));
+  await page.waitForSelector('body[data-ready]'); need(/귤 젤리/.test(await page.textContent('#b-list')), '「진짜 가게로」 한 장에 넣은 것이 없음');
+  await tapWait(page, '#b-print', '「그림 목록 뽑기」가 안 눌림', 10); await page.waitForURL(/\/scenes\/store\/list\//, { timeout: 60000 }).catch(() => need(false, '그림 목록으로 가지 않음')); await page.waitForSelector('body[data-ready]');
+  need(/귤 젤리 어디 있어요\?/.test(await page.textContent('#rows')), '그림 목록에 넣은 것과 물어보기 한 마디가 없음');
+  need(await page.evaluate(() => { const im = document.querySelector('#rows img'); return !!im && im.src.startsWith('blob:') && im.naturalWidth > 0; }), '그림 목록의 그림이 기기 안의 사진이 아님');
+  await page.goto(`${SP}scenes/store/set/?q=${QL}&list=${id}`, { waitUntil: 'domcontentloaded' }); await tapWait(page, `.mine .del[data-del="${id}"]`, '「지우기」가 안 눌림', 30); await sleep(300); await tapWait(page, `.mine .del[data-del="${id}"]`, '「정말 지우기」가 안 눌림', 10); await sleep(800);
+  need(await page.locator('.mine').count() === 0, '지웠는데 「내가 넣은 것」에 남아 있음'); need((await page.textContent('#nowname')) === '우유', '지운 것이 「오늘 살 것」에 남아 있음');
+  need(await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('kedu-sp-items'); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('items')) return res(true); const c = db.transaction('items').objectStore('items').count(); c.onsuccess = () => res(c.result === 0); c.onerror = () => res(false); }; r.onerror = () => res(false); })), '지웠는데 기기에 사진이 남아 있음');
+  need(!net.length, '같은 곳에서 가져오기 말고 다른 요청이 있었음: ' + net.slice(0, 3).join(' | '));
+  return '넣기 → ' + run + ' → 진짜 가게로 → 그림 목록 → 지움 · 밖으로 나간 요청 0';
+}
 // 맞추기 한 장에서 묶음 「심부름 셋」(골라 사기 관문 4): 누르기 한 번으로 목록 셋이 차려지고, 하나를 빼고 다시 넣어도 셋이 된다. 쉬운 누르기로 바꿔 끝까지
 async function storeListFromSet(page) {
   await page.goto(`${SP}scenes/store/set/?q=${QL}`, { waitUntil: 'domcontentloaded' });
@@ -413,6 +443,7 @@ const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고�
   // 돈 내기(골라 사기 관문 5): 넉넉히 내기(천 원을 한 장씩) · 카드와 돈 가운데 아이가 고르고 봉투도 고르기 · 그냥 내기와 값 보이기. 쉬운 누르기로 끝까지
   { name: '편의점 돈 넉넉히 내기', run: (p) => store(p, '&list=bag_shrimp&pay=cash2') }, { name: '편의점 내는 것 고르기 봉투', run: (p) => store(p, '&list=milk_white,bag_shrimp&pay=ask2&bag=1', { many: 2 }) }, { name: '편의점 돈 그냥 내기', run: (p) => store(p, '&list=cup_mild&pay=cash&price=1') },
   // 뜻밖의 일(골라 사기 관문 6): 다 팔린 것을 묻고 다른 것을 골라 끝까지(고른 것이 끝 화면의 글에 있어야 한다) · 줄이 긴 날 끝까지
+  { name: '편의점 내가 넣은 것', run: storeOwn },
   { name: '편의점 다 팔렸어요', run: (p) => store(p, '&list=bag_shrimp&odd=sold', { pick: true }) }, { name: '편의점 줄이 길어요', run: (p) => store(p, '&list=milk_white&odd=line') },
   { name: '편의점 아이가 고르기', run: (p) => store(p, '&list=milk_white&pick=child', { pick: true }) }, { name: '편의점 갈래째 고르기', run: (p) => store(p, '&list=g:drink', { pick: true }) },
   { name: '몸과 조절 천천히', run: (p) => move(p, 'slow', ...MOVE.slow) }, { name: '몸과 조절 가리켜요', run: (p) => move(p, 'point', ...MOVE.point) },

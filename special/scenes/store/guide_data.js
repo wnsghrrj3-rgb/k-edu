@@ -1,7 +1,7 @@
 // 편의점의 표: 할 일 카드 · 단계마다 낱말과 문장 · 물어보기와 대답. 띄우고 읽어 주는 일은 special/js/guide.js 가 한다.
 // 살 것에 따라 글이 바뀐다. 물건의 표는 items.js, 「을 / 를」 같은 토씨는 받침으로 스스로 붙인다(special/js/josa.js).
 // guideOf 는 물건 하나가 아니라 **목록**을 받는다. 하나짜리 목록이면 「우유를 사러 가요」처럼 지금까지와 같은 문장이 나온다.
-import { ITEMS, PICKS, itemOf, pickOf } from './items.js?v=2';
+import { ITEMS, PICKS, itemOf, pickOf } from './items.js?v=3';
 import { eul, ro, join, iga, eun } from '../../js/josa.js?v=1';
 import { won, billsFor, changeOf } from './pay.js?v=1';
 

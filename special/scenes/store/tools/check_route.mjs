@@ -21,11 +21,13 @@ page.on('pageerror', (e) => console.log('  [오류]', e.message.slice(0, 300)));
 await page.goto('http://sp.test/special/scenes/store/?shot&mode=child&q=low&mute');
 await page.waitForFunction(() => document.title === 'ready', null, { timeout: 240000 });
 const GROUPS = JSON.parse(await readFile(path.join(root, 'special/scenes/store/assets/groups.json'), 'utf8').catch(() => '{}'));      // 갈래째 고를 때 서는 자리(가게 안에서 고르기)
-const r = await page.evaluate((GROUPS) => {
+const OWN = JSON.parse(await readFile(path.join(root, 'special/scenes/store/assets/own.json'), 'utf8').catch(() => 'null'));      // 「오늘의 물건」 칸(내가 넣은 것 셋까지가 나란히 서는 칸)의 서는 자리: 가운데와 양옆
+const r = await page.evaluate(([GROUPS, OWN]) => {
   const S = window.__s.scene, nav = S.nav, SP = S.spots, BODY = 0.17;
   const spots = { 들어온_자리: [SP.kid_in[0], SP.kid_in[1]], 문_안쪽: [0.6, 1.15], 줄_끝: [1.85, 3.65], 줄_앞: [1.85, 2.55], 계산대_앞: [2.2, 2.86], 긴_줄_끝: [1.85, 4.75], 카드_단말기_앞: [2.2, 2.05] };      // 긴 줄 끝(뜻밖의 일) · 카드 단말기 앞(카드를 대는 자리)
   for (const [id, sp] of Object.entries(S.itemSpots)) spots[id] = sp.stand;
   for (const [k, g] of Object.entries(GROUPS)) spots['갈래_' + k] = g.stand;
+  if (OWN) for (const [n, d] of [['가운데', 0], ['왼쪽', -0.2], ['오른쪽', 0.2]]) spots['오늘의_물건_' + n] = [OWN.stand[0] - OWN.n[1] * d, OWN.stand[1] + OWN.n[0] * d];
   if (S.basket) spots['바구니_앞'] = S.basket.stand;      // 바구니 더미 앞(장보기 목록이 둘 · 셋일 때 먼저 가는 곳)
   const people = { 손님: [SP.customer[0], SP.customer[1]], 점원: [SP.clerk[0], SP.clerk[1]] };
   const out = { pairs: 0, bad: [], inside: [], nopath: [], near: [], worst: 0, spots: Object.keys(spots).length, stack: S.basket ? (nav.near(S.basket.at[0], S.basket.at[1], 0.08) && !nav.free(S.basket.at[0], S.basket.at[1]) ? '막힘' : '뚫림') : '없음' };      // 바구니 더미 자리는 걷는 길에서 막혀 있어야 한다(더미를 뚫고 걷지 않게)
@@ -44,7 +46,7 @@ const r = await page.evaluate((GROUPS) => {
     out.worst = Math.max(out.worst, len / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1));
   }
   return out;
-}, GROUPS);
+}, [GROUPS, OWN]);
 await browser.close();
 console.log(`서는 자리 ${r.spots} · 오간 쌍 ${r.pairs} · 뚫고 지나간 쌍 ${r.bad.length} · 길이 없는 쌍 ${r.nopath.length} · 가게의 것 안에 선 자리 ${r.inside.length} · 서 있는 사람을 스친 쌍 ${r.near.length} · 가장 많이 돌아간 비율 ${r.worst.toFixed(2)} · 바구니 더미 자리 ${r.stack}`);
 for (const [k, v] of [['뚫고 지나감', r.bad], ['길이 없음', r.nopath], ['가게의 것 안에 섬', r.inside], ['사람을 스침', r.near]]) if (v.length) console.log(`  ${k}: ${v.slice(0, 12).join(' · ')}${v.length > 12 ? ` … 모두 ${v.length}` : ''}`);
