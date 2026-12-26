@@ -13,6 +13,7 @@ const CSS = `
 #g-now img { height: 8vh; min-height: 40px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 999px; display: block; flex: 0 0 auto; }
 #g-now b { font-weight: 800; font-size: max(6.6vh, 30px); line-height: 1.15; white-space: nowrap; letter-spacing: -0.01em; }
 #g-now.sent b { font-size: max(4.8vh, 24px); white-space: normal; word-break: keep-all; }
+#g-now.long b { font-size: max(4.2vh, 22px); white-space: normal; word-break: keep-all; }
 #g-mini { position: fixed; z-index: 5; left: max(10px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); width: max(10vh, 60px); padding: 0.7vh; border: 0; border-radius: 1.6vh; background: #fdfcf8; box-shadow: 0 2px 0 #e9e3d6, 0 8px 20px rgba(60, 50, 30, 0.25); cursor: pointer; opacity: 0; transform: scale(0.7); transform-origin: 0 0; transition: opacity 0.6s ease, transform 0.6s ease; pointer-events: none; }
 #g-mini.on { opacity: 1; transform: none; pointer-events: auto; }
 #g-mini img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 1vh; pointer-events: none; }
@@ -44,6 +45,10 @@ const CSS = `
 #g-card img.wide { aspect-ratio: 4 / 3; }
 #g-card b { font-weight: 800; font-size: max(8vh, 34px); line-height: 1.1; }
 #g-card b:empty { display: none; }
+/* 값(값 보이기를 켰을 때만): 할 일 카드의 그림 아래. 글씨 설정과 따로다 */
+#g-mini .pr, #g-card .pr { display: block; font-style: normal; font-weight: 800; text-align: center; white-space: nowrap; pointer-events: none; }
+#g-mini .pr { font-size: max(1.75vh, 11px); line-height: 1.1; margin-top: 0.3vh; } #g-mini .pr:empty, #g-card .pr:empty { display: none; }
+#g-card .pr { font-size: max(5vh, 24px); color: #2f5f66; } #g-card .lrow .pr { font-size: max(3vh, 17px); }
 #g-ask { position: fixed; z-index: 5; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 1.4vh; min-height: max(11vh, 56px); padding: 1vh 2.4vh 1vh 1vh; border: 0; border-radius: 4vh 4vh 0.8vh 4vh; background: rgba(255, 255, 255, 0.96); box-shadow: 0 8px 24px rgba(31, 42, 48, 0.25); cursor: pointer; opacity: 0; transform: translateY(1.5vh); pointer-events: none; transition: opacity 0.9s ease, transform 0.9s ease, bottom 0.3s ease; max-width: 46vw; }
 #g-ask.on { opacity: 1; transform: none; pointer-events: auto; }
 #g-ask.up { bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(11vh, 56px) + 12px); }
@@ -62,8 +67,8 @@ const CSS = `
 .g-bub img { height: 9vh; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 1.4vh; }
 #g-peg { position: fixed; z-index: 7; right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: conic-gradient(rgba(255, 233, 176, 0.95) calc(var(--p, 0) * 360deg), rgba(255, 255, 255, 0.42) 0); box-shadow: 0 4px 12px rgba(31, 42, 48, 0.18); touch-action: none; opacity: 0.85; }
 #g-peg::after { content: ''; position: absolute; inset: 15px; border-radius: 50%; background: rgba(31, 42, 48, 0.42); }
-#g-peg.glow { opacity: 1; box-shadow: 0 0 0 5px rgba(255, 233, 176, 0.95), 0 0 26px 10px rgba(255, 208, 96, 0.8); }
-#g-peg { transition: box-shadow 1.6s ease, opacity 1.6s ease; }
+#g-peg.glow { opacity: 1; transform: scale(1.7); transform-origin: 100% 0; box-shadow: 0 0 0 5px #f08a1c, 0 0 0 8px #3a2606, 0 0 30px 14px rgba(255, 190, 80, 0.9); }      /* 어른 손잡이가 밝아질 때는 크게, 누를 곳의 주황 테로(앞 칸의 도움과 한눈에 다르게) */
+#g-peg { transition: box-shadow 1.6s ease, opacity 1.6s ease, transform 1.2s ease; }
 #g-tip { position: fixed; z-index: 7; right: max(10px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 52px); padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.92); font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
 #g-tip.on { opacity: 1; }
 #g-panel { position: fixed; z-index: 8; right: max(10px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 52px); width: min(380px, calc(100vw - 20px)); max-height: calc(100vh - 80px); overflow: auto; padding: 14px 16px 16px; box-sizing: border-box; border-radius: 18px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 12px 40px rgba(31, 42, 48, 0.3); opacity: 0; pointer-events: none; transform: translateY(-8px); transition: opacity 0.3s ease, transform 0.3s ease; user-select: none; }
@@ -111,8 +116,8 @@ export function createGuide(o) {
   if (!document.getElementById('g-css')) { const s = document.createElement('style'); s.id = 'g-css'; s.textContent = CSS; document.head.append(s); }
   const el = (tag, id, cls = '') => { const e = document.createElement(tag); if (id) e.id = id; e.className = ('g-any ' + cls).trim(); document.body.append(e); return e; };
   const now = el('div', 'g-now'); now.setAttribute('aria-live', 'polite'); const nowImg = new Image(); nowImg.alt = ''; const nowT = document.createElement('b'); now.append(nowImg, nowT);
-  const mini = el('button', 'g-mini'); mini.type = 'button'; mini.setAttribute('aria-label', '할 일 다시 보기'); const miniImg = new Image(); miniImg.alt = ''; mini.append(miniImg);
-  const card = el('div', 'g-card'); const cardB = document.createElement('button'); cardB.type = 'button'; const cardImg = new Image(); cardImg.alt = ''; const cardT = document.createElement('b'); cardB.append(cardImg, cardT); card.append(cardB);
+  const mini = el('button', 'g-mini'); mini.type = 'button'; mini.setAttribute('aria-label', '할 일 다시 보기'); const miniImg = new Image(); miniImg.alt = ''; const miniP = document.createElement('i'); miniP.className = 'pr one'; mini.append(miniImg, miniP);
+  const card = el('div', 'g-card'); const cardB = document.createElement('button'); cardB.type = 'button'; const cardImg = new Image(); cardImg.alt = ''; const cardT = document.createElement('b'); const cardP = document.createElement('i'); cardP.className = 'pr'; cardB.append(cardImg, cardT, cardP); card.append(cardB);
   const ask = el('button', 'g-ask'); ask.type = 'button'; const face = document.createElement('span'); face.className = 'face'; const askT = document.createElement('b'); const askQ = document.createElement('i'); ask.append(face, askT, askQ);
 
   // ── 글씨 · 말소리는 연출 설정의 값이다
@@ -130,7 +135,7 @@ export function createGuide(o) {
     const e = data && data.steps && data.steps[key], t = words(e);
     if (!e || !t || hidden) { now.classList.remove('on'); return; }
     const src = e.img || (o.stepImg && o.stepImg(key)) || ''; if (src) { nowImg.src = src; nowImg.hidden = false; } else nowImg.hidden = true;
-    nowT.textContent = t; now.classList.toggle('sent', st.text === 'sentence'); now.classList.add('on');
+    nowT.textContent = t; now.classList.toggle('sent', st.text === 'sentence'); now.classList.add('on'); now.classList.remove('long'); if (now.scrollWidth > now.clientWidth + 1) now.classList.add('long');      // 이름 셋처럼 긴 것은 작게 두 줄로(옆 단추를 덮지 않게)
     if (fresh) { now.classList.remove('rest'); clearTimeout(restT); restT = setTimeout(() => now.classList.add('rest'), 2600); }
   }
   // ── 할 일 카드
@@ -139,17 +144,17 @@ export function createGuide(o) {
   function showBig(speak) {
     const g = data && data.goal; if (!g) return;
     if (L.items) drawList();
-    cardImg.src = goalImg || g.img || ''; cardImg.classList.toggle('wide', !!g.wide); cardT.textContent = words({ w: g.w, s: g.w }); cardB.setAttribute('aria-label', g.s || g.w || '할 일');
+    cardImg.src = goalImg || g.img || ''; cardImg.classList.toggle('wide', !!g.wide); cardT.textContent = words({ w: g.w, s: g.w }); cardP.textContent = L.items ? '' : g.price || ''; miniP.textContent = L.items ? '' : g.price || ''; cardB.setAttribute('aria-label', g.s || g.w || '할 일');
     card.classList.add('on'); mini.classList.remove('on'); if (speak) sayOnce(g.s); clearTimeout(cardT0); cardT0 = setTimeout(dock, 3000);
   }
   // ── 목록 카드: 살 것이 둘 · 셋일 때 할 일 카드 대신 뜬다(같은 자리 · 같은 몸짓). items: [{ img, w, wide }] · 바구니 그림(담긴 것이 보이는 그림)은 장면이 찍어 건넨다
   const L = { items: null, at: 0, got: [], bk: '' }, lrow = document.createElement('div'); lrow.className = 'lrow'; cardB.append(lrow);
   function drawList() {
-    const on = !!L.items; mini.classList.toggle('list', on); card.classList.toggle('list', on); mini.querySelectorAll('.it, .bk').forEach((e) => e.remove()); lrow.replaceChildren(); if (!on) return;
+    const on = !!L.items; mini.classList.toggle('list', on); card.classList.toggle('list', on); mini.querySelectorAll('.it, .bk, .pr:not(.one)').forEach((e) => e.remove()); miniP.textContent = on ? '' : (data && data.goal && data.goal.price) || ''; lrow.replaceChildren(); if (!on) return;
     lrow.style.setProperty('--n', L.items.length + 1);
     L.items.forEach((it, i) => { const cls = 'it' + (L.got[i] ? ' got' : i === L.at ? ' cur' : '');
-      const m = new Image(); m.alt = ''; m.src = it.img; m.className = cls; mini.append(m);
-      const f = document.createElement('span'); f.className = cls; const im = new Image(); im.alt = ''; im.src = it.img; const t = document.createElement('b'); t.textContent = words({ w: it.w, s: it.w }); f.append(im, t); lrow.append(f); });
+      const m = new Image(); m.alt = ''; m.src = it.img; m.className = cls; mini.append(m); if (it.price) { const pr = document.createElement('i'); pr.className = 'pr'; pr.textContent = it.price; mini.append(pr); }
+      const f = document.createElement('span'); f.className = cls; const im = new Image(); im.alt = ''; im.src = it.img; const t = document.createElement('b'); t.textContent = words({ w: it.w, s: it.w }); f.append(im, t); if (it.price) { const pr = document.createElement('i'); pr.className = 'pr'; pr.textContent = it.price; f.append(pr); } lrow.append(f); });
     const mb = new Image(); mb.alt = ''; mb.className = 'bk'; if (L.bk) mb.src = L.bk; mini.append(mb);
     const fb = document.createElement('span'); fb.className = 'bk'; const ib = new Image(); ib.alt = ''; if (L.bk) ib.src = L.bk; fb.append(ib); lrow.append(fb);
     mini.setAttribute('aria-label', `살 것 목록 다시 보기. ${L.items.map((it, i) => it.w + (L.got[i] ? '(담음)' : i === L.at ? '(지금 찾을 것)' : '')).join(', ')}`);
@@ -232,11 +237,11 @@ export function createGuide(o) {
     state: st, set, switches, paint, openPanel: (on) => openPanel(on),
     get panelOpen() { return panelOpen; }, blocking: () => panelOpen || card.classList.contains('on') || performance.now() - closedAt < 450, get askOn() { return askOn; }, get cardOpen() { return card.classList.contains('on'); },
     words, sentence: (x) => (x ? x.s || x.w || '' : ''), span: (t) => sound.span(t), talk,
-    setData(d) { data = d; drawNow(false); drawAsk(); if (goalOn) { goalImg = (d.goal && d.goal.img) || goalImg; miniImg.src = goalImg; } },
+    setData(d) { data = d; drawNow(false); drawAsk(); if (!L.items) miniP.textContent = (d.goal && d.goal.price) || ''; if (goalOn) { goalImg = (d.goal && d.goal.img) || goalImg; miniImg.src = goalImg; } },
     // 할 일 카드. big 이면 이 층이 가운데에 크게 띄운다(장면이 스스로 크게 보여 주면 big 없이 부르고, 끝나면 dock 을 부른다)
     goal({ big = true, img = '' } = {}) {
       if (st.card === 'off' || !data || !data.goal) return false;
-      goalOn = true; goalImg = img || data.goal.img || ''; miniImg.src = goalImg;
+      goalOn = true; goalImg = img || data.goal.img || ''; miniImg.src = goalImg; if (!L.items) miniP.textContent = data.goal.price || '';
       if (big) showBig(true); else sayOnce(data.goal.s); return true;
     },
     dock, closeCard: dock,

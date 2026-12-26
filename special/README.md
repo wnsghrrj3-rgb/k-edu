@@ -21,6 +21,7 @@
 | `scenes/store/assets/groups.json` | 갈래 묶음(가게 안에서 아이가 고르기): 갈래마다 한 화면에 나란히 보이는 물건들 · 서는 자리 · 그 화면. `tools/make_items.mjs groups=1` 이 만든다(물건마다 화면 높이의 12% 이상 · 서로 가리지 않음을 세 크기에서 잰다). 여기에 없는 갈래는 「○○ 가운데 하나」로 나오지 않는다 |
 | `scenes/store/guide_data.js` | 길잡이의 글. `guideOf(살 것 목록)` 이 여덟 단계의 문장을 짓는다(목록이 하나면 예전과 같은 문장). 물어보기의 대답은 「저기 ○○에 있어요」 하나, 자리 이름은 다섯(냉장고 · 과자 칸 · 음료 칸 · 라면 칸 · 먹을 것 칸) |
 | `scenes/store/setup.js` | 맞춘 값과 주소: `readSetup` · `setupParams` · `startUrl`(살 것 `?list=` · 가게 이름 `?shop=` · 손님 `?guests=0\|1\|2` · 누르기 · 보이는 것), 묶음 넷(`BUNDLES`), 이 기기에 간직하기(`kedu-sp:sets:v1`). 뒤 관문의 것은 `CAN` 에 이름이 들어올 때까지 화면에 나오지 않는다 |
+| `scenes/store/pay.js` · `money.js` | 돈 내기. `pay.js` 는 셈만 한다(천 원의 장수 · 거스름돈 · 동전. 화면도 장면도 모른다 — 맞추기 한 장 · 장면 · `tools/check_pay.mjs` 가 같이 쓴다). `money.js` 는 장면에 놓이는 물건: 연습용 돈(푸른 천 원, 귀퉁이에 「연습용」. 진짜 돈의 그림이 아니다) · 동전(오백 원 · 백 원) · 영수증 · 돈 접시 · 봉투. 가게 파일은 다시 굽지 않는다 |
 | `scenes/store/set/` | 맞추기 한 장 「살 것 정하기」. 장면을 띄우지 않는 가벼운 화면: 오늘 살 것 · 묶음 넷 · 물건 그림 격자 · 가게 이름 · 손님 · 더 맞추기(누르기 · 보이는 것) · 이대로 시작 · 주소 복사 · 큐알 · 이 기기에 간직하기 |
 | `scenes/store/img/items/` · `img/groups/` · `img/sets/` | 물건 그림(4:5) · 갈래 그림(4:3, 그 갈래의 것들을 나란히) · 묶음 그림(4:3). 물건 · 갈래 그림과 묶음 「심부름 셋」은 장면의 「찍어 두는 자리」(`scene.shootSet`: 가게의 그 모델을 같은 빛 아래 빈 판 위에 놓고)에서 찍는다. 납작한 기호 그림이 아니다 |
 | `js/choose.js` | 고르기(아이가 고르기): 고르기 판(`createChooser`: 큰 그림 둘 · 셋 · 넷, 자리를 섞는다) · 차례로 밝혀 주기와 도움 사다리(`createCycle`: 8초 → 한 바퀴 읽어 주기 → 8초 → 차례로 밝혀 주기 세 바퀴 → 어른 손잡이 밝히기. 대신 골라 주지 않는다). 가게 안 갈래 고르기도 같은 차례를 쓴다 |
@@ -43,6 +44,7 @@ blender -b --python special/scenes/store/tools/make_basket.py -- special/scenes/
 
 ```
 node special/scenes/store/tools/make_items.mjs [only=<물건,물건>] [shots=<찍을 폴더>]   # assets/items.json 과 handoff 의 _STATUS_shop.md 「살 것에서 내린 물건 · 까닭」을 적는다(스물다섯 넘게 통과해야 0)
+node special/scenes/store/tools/check_pay.mjs                                       # 돈 내기의 셈: 물건 하나 · 둘 · 셋의 모든 짝과 100~9,900원의 모든 합에서 장수 · 거스름돈 · 동전(「틀린 셈 0」)
 node special/scenes/store/tools/check_route.mjs                                     # 서는 자리끼리 오가는 길이 진열대나 서 있는 손님을 뚫지 않는지
 node special/scenes/store/tools/sight.mjs item=all                                  # 물건마다, 장면을 처음부터 돌려 찾기 · 집기 화면에서 물건이 잘 보이는지(세 크기)
 ```
@@ -62,8 +64,9 @@ node special/scenes/store/tools/sight.mjs item=all                              
 
 - `scenes/store/?item=<물건>` 살 것을 정해 연다(`milk_choco` · `cup_mild` · `tissue` …, 옛 이름 `milk` · `water` · `snack` 도 된다).
 - `scenes/store/?list=<물건,물건,물건>` 장보기 목록(셋까지. 낱개와 갈래째 `g:drink` 를 섞을 수 있다). 둘부터는 바구니를 들고 차례로 담아, 계산대에 바구니째 올린다(점원이 하나씩 찍을 때마다 「삑」과 함께 계산대 화면에 그림이 쌓인다). `&pick=child` 면 낱개 칸마다 시작에서 고르기 판이 차례로 뜬다(앞에서 고른 것은 다음 판에서 빠진다). `&level=3` 이면 목록의 다른 것 앞에 서거나 그것을 눌러 차례를 바꿀 수 있다. 기록에는 여덟 단계는 그대로이고 물건마다의 도움이 `items` 로 더해진다.
+- `scenes/store/?pay=card|cash|cash2|ask|ask2` 내는 것: 카드(처음 값) · 돈 그냥 내기(든 돈을 한 번에) · 돈 넉넉히 내기(천 원을 한 장씩, 합과 같거나 넘으면 점원이 받는다. 합 9,000원까지) · 아이가 고름(카드 그림 · 돈 그림. `ask2` 는 돈이면 넉넉히 내기). `?price=1` 값 보이기(선반 값표 · 할 일 카드 · 계산대 화면의 합. 넉넉히 내기는 같이 켜진다. 끄면 화면에 숫자가 없다) · `?bag=1` 봉투 묻기(목록이 둘 · 셋일 때. 「봉투에 담기」 / 「그냥 들고 가기」)
 - `scenes/store/set/` 살 것 정하기(맞추기 한 장). 「이대로 시작」은 `scenes/store/?list=…&shop=…&guests=…&mode=child` 로 간다. 주소가 곧 맞춘 값이다.
-- 아이가 고르기: `?pick=child`(시작의 고르기 판) · `?of=2|3|4`(몇 가운데) · `?cand=<물건,물건>`(어른이 넣은 후보. 비우면 살 것과 같은 갈래에서 스스로) · `?list=g:<갈래>`(갈래째: 가게 안에서 고른다. `g:milk` `g:drink` `g:soda` `g:bag` `g:box` `g:cup`). 쉬운 누르기(`?ease=one`)에서는 그림이 차례로 밝아지고(2.5초, 빠르기 느림이면 3.5초) 밝을 때 어디든 누르면 그것이 골라진다. 고른 것은 기록 한 줄의 `chose` 에 남는다(창이 열린 동안만)
+- 아이가 고르기: `?pick=child`(시작의 고르기 판) · `?of=2|3|4`(몇 가운데) · `?cand=<물건,물건>`(어른이 넣은 후보. 비우면 서로 다른 갈래에서 스스로) · `?list=g:<갈래>`(갈래째: 가게 안에서 고른다. `g:drink` `g:soda` `g:bag` `g:box` `g:cup`). 쉬운 누르기(`?ease=one`)에서는 그림이 차례로 밝아지고(2.5초, 빠르기 느림이면 3.5초) 밝을 때 어디든 누르면 그것이 골라진다. 고른 것은 기록 한 줄의 `chose` 에 남는다(창이 열린 동안만)
 - 갈래 묶음 · 갈래 그림을 다시 만들 때: `node special/scenes/store/tools/make_items.mjs groups=1`(10분쯤) → `node special/scenes/store/tools/shot_items.mjs only=groups`
 - `scenes/store/?shop=<가게 이름>` 간판과 계산대 화면의 이름을 바꾼다(열 글자까지) · `?guests=0|1|2` 손님 없음 · 한 사람 · 두 사람(둘째 손님은 창가 자리에 서 있고 줄은 서지 않는다. 없음이면 기다리지 않고 한 칸 나아간다)
 - 물건 · 묶음 그림을 다시 찍을 때: `node special/scenes/store/tools/shot_items.mjs [only=items|sets|groups] [ids=<물건,물건>]`(서버를 띄운 뒤)

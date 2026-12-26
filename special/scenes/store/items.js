@@ -44,7 +44,7 @@ const BY = Object.fromEntries(ITEMS.map((x) => [x.id, x]));
 // 갈래 묶음(골라 사기 설계 5.2): 「우유 가운데 하나」처럼 갈래째 넣으면 가게 안에서 아이가 고른다. 주소에는 g:milk 처럼 적는다.
 // 가게에서 나란히 보이는 것만 고를 수 있다: 어느 것이 한 화면에 드는지는 tools/make_items.mjs groups=1 이 찾아 assets/groups.json 에 적는다(큰 우유는 넣지 않는다)
 export const PICKS = [
-  { k: 'milk', w: '우유', ids: ['milk_white', 'milk_choco', 'milk_straw', 'milk_banana'] },
+  { k: 'milk', w: '우유', ids: ['milk_white', 'milk_choco', 'milk_straw', 'milk_banana'], off: true },      // off: 가게 안에서 갈래째 고르지 않는다(냉장고 유리 너머로 둘만 나란히 보이고 빛이 바래 보인다). 우유는 시작의 고르기 판에서 고른다
   { k: 'drink', w: '마실 것', ids: ['pet_water', 'pet_tea', 'pet_juice', 'pet_sport'] },
   { k: 'soda', w: '탄산 음료', ids: ['can_cider', 'can_orange'] },
   { k: 'bag', w: '봉지 과자', ids: ['bag_shrimp', 'bag_potato', 'bag_corn', 'bag_honey', 'bag_onion'] },

@@ -1,14 +1,15 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=18';
+import { createScene } from './scene.js?v=19';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=4';
-import { createGuide } from '../../js/guide.js?v=6';
-import { guideOf, ASK_PICK, ASK_MORE } from './guide_data.js?v=6';
-import { createChooser } from '../../js/choose.js?v=3';
+import { createGuide } from '../../js/guide.js?v=7';
+import { guideOf, ASK_PICK, ASK_MORE, PAY_SAY } from './guide_data.js?v=7';
+import { won } from './pay.js?v=1';
+import { createChooser } from '../../js/choose.js?v=4';
 import { itemId, itemOf } from './items.js?v=2';
-import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleSetup, isGroup, isG, boardsOf, SHOP } from './setup.js?v=3';
+import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleImg, bundleSetup, isGroup, isG, boardsOf, SHOP } from './setup.js?v=4';
 import { eul, iga, wa, join } from '../../js/josa.js?v=1';
 
 const q = new URLSearchParams(location.search);
@@ -44,7 +45,7 @@ const loadPics = (ids) => Promise.all(ids.filter((k) => !PICS[k]).map((k) => new
 await loadPics([...LIST, ...LIST.filter(isG).flatMap((k) => GROUPS[k.slice(2)].ids)]);
 // 「살 것 정하기」: 맞추기 한 장(set/)으로 간다. 지금 값과 온 곳을 들고 간다
 const toSet = () => { const p = carry(q, setupParams({ ...SET, guide: guide.state, ease: q.get('ease') === 'one' ? 'one' : '', level: q.get('level') === '3' ? '3' : '' })); location.href = new URL('./set/?' + p.toString(), location.href).href; };
-const MORE = { guests: SET.guests, groups: GROUPS };
+const MORE = { guests: SET.guests, groups: GROUPS, price: !!SET.price };
 let DATA = guideOf(LIST, SPOTS, 0, MORE), s = null, holdSec = 0; const faces = {};
 if (GRP) DATA.goal.wide = true;      // 갈래 그림은 가로로 길다
 const grpNow = () => (s && s.flow.group) || GRP || { w: '' };      // 지금 가게 안에서 고르는 갈래
@@ -63,7 +64,7 @@ const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 
 { const host = document.querySelector('#intro .sw'); if (host) guide.switches(host, true); }
 // 소개 판의 묶음 그림 넷: 누르면 그 묶음으로 바로 시작한다(맞추지 않고 시작하는 길). 그 옆의 「살 것 정하기」는 맞추기 한 장으로
 { const row = document.querySelector('#intro .sets'), here = new URL('./', location.href).href;
-  if (row) { for (const b of bundlesNow((id) => !!can(id), (k) => !!GROUPS[k])) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'set'; bt.dataset.k = b.k; const im = new Image(); im.src = b.set.list[0].startsWith('g:') ? `img/groups/${b.set.list[0].slice(2)}.jpg` : `img/items/${b.set.list[0]}.jpg`; im.alt = ''; const nm = document.createElement('span'); nm.textContent = b.name; bt.append(im, nm);
+  if (row) { for (const b of bundlesNow((id) => !!can(id), (k) => !!GROUPS[k])) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'set'; bt.dataset.k = b.k; const im = new Image(); im.src = bundleImg(b); im.alt = ''; const nm = document.createElement('span'); nm.textContent = b.name; bt.append(im, nm);
       bt.onclick = () => { location.href = startUrl(bundleSetup(b, { shop: SET.shop, guests: SET.guests, guide: guide.state }), here, q); }; row.append(bt); } }
   const bt = document.querySelector('#intro [data-a="set"]'); if (bt) bt.onclick = toSet; }
 // 돌아가기(끝 화면 · 소개 판): 온 곳으로
@@ -92,12 +93,20 @@ let BKPIC = '', setDots = () => {};
 const gotIds = () => s.flow.list.got.map((r) => r.id);
 const onGot = (i) => { guide.listGot(i, s.shootSet(gotIds(), { basket: true, w: 240, h: 180 })); setDots(); };
 const onNext = (i) => { useData(NOW, i); guide.listAt(i); setThumbs(); setDots(); if (s.flow.state.step === 3) { guide.step(''); guide.step(3); } };
-s = await createScene(canvas, { quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, list: LIST, groups: GROUPS, anyOrder: level3, pics: PICS, beep: () => sound.fx('beep'), onGot, onNext, hold: picking, onChoose, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
+// ── 돈 내기(설계 7장): 내는 것을 아이가 고르는 판(카드 그림 · 돈 그림) · 봉투를 묻는 판(봉투에 담기 · 그냥 들고 가기). 시작의 고르기 판과 같은 판이다(틀린 것이 없다 · 대신 골라 주지 않는다)
+let PAID = null, HEYS = 0; const payMore = SET.pay === 'cash2' || SET.pay === 'ask2';
+const onPayAsk = () => { const P = s.flow.payPics(); chooser.open({ items: [{ id: 'card', w: PAY_SAY.card, img: P.card }, { id: 'cash', w: PAY_SAY.cash, img: P.cash }], ask: PAY_SAY.ask, easy,
+  onPick: (c) => { CHOSE.push({ at: 'pay', from: c.from, got: c.id, how: c.how, ms: c.ms }); }, onDone: (id) => { s.flow.payWith(id); } }); };
+const onBagAsk = () => { const P = s.flow.payPics(); chooser.open({ items: [{ id: 'bag', w: PAY_SAY.bagYes, img: P.bagYes }, { id: 'hand', w: PAY_SAY.bagNo, img: P.bagNo }], ask: PAY_SAY.bagAsk, easy,
+  onPick: (c) => { CHOSE.push({ at: 'bag', from: c.from, got: c.id, how: c.how, ms: c.ms }); }, onDone: (id) => { s.flow.bagWith(id === 'bag'); } }); };
+const onPaid = (p) => { PAID = p; canvas.setAttribute('aria-label', p.pay === 'card' ? '카드로 냈어요' : `천 원 ${p.bills}장을 냈어요`); }, onHey = () => { HEYS++; };
+const onBill = (n) => { canvas.setAttribute('aria-label', `천 원 ${n}장을 올렸어요`); };      // 화면을 읽어 주는 도구에도 올린 장수를 알린다
+s = await createScene(canvas, { pay: { mode: SET.pay, price: !!SET.price, bag: !!SET.bag && MANY, sum: shot ? Number(q.get('sum')) || 0 : 0 }, price: !!SET.price, onPayAsk, onBagAsk, onPaid, onHey, onBill, quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, list: LIST, groups: GROUPS, anyOrder: level3, pics: PICS, beep: () => sound.fx('beep'), onGot, onNext, hold: picking, onChoose, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
 // 물어보기 단추에 넣을 얼굴: 점원과 앞사람을 작게 찍은 것
 { const fc = (x, y, yaw, h) => s.snapshot([x + Math.sin(yaw) * 0.8, y - Math.cos(yaw) * 0.8, h, x, y, h - 0.02], 96, 96, 26);
   faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); faces.customer = fc(s.spots.customer[0], s.spots.customer[1], s.spots.customer[2], 1.6);
   // 위에서 내려다보는 화면(찾기 · 줄)에서 아이 머리 위에 뜨는 표: 글자 「나」 대신 아이의 얼굴
-  { const k = s.kid, yaw = s.actors.kid.holder.rotation.y, h = 1.2; faces.kid = s.snapshot([s.spots.kid[0] + Math.sin(yaw) * 0.8, s.spots.kid[1] - Math.cos(yaw) * 0.8, h, s.spots.kid[0], s.spots.kid[1], h - 0.02], 96, 96, 30); void k; s.probe.meFace(faces.kid); } }
+  { const k = s.kid, yaw = s.actors.kid.holder.rotation.y, h = 1.22; faces.kid = s.snapshot([s.spots.kid[0] + Math.sin(yaw) * 1.5, s.spots.kid[1] - Math.cos(yaw) * 1.5, h, s.spots.kid[0], s.spots.kid[1], 1.06], 160, 160, 28); /* 머리와 어깨까지(노란 옷이 같이 보여야 화면 속 그 아이로 읽힌다) */ void k; s.probe.meFace(faces.kid); } }
 s.applySense(sense.get());
 // 목록 카드: 살 것이 둘 · 셋이면 할 일 카드 대신 목록(그림 세로 한 줄 + 바구니 그림). 바구니 그림은 이 장면의 바구니를 찍은 것이다
 const listCard = () => { if (!MANY) return; BKPIC = BKPIC || s.shootSet([], { basket: true, w: 240, h: 180 }); guide.list(NOW.map((k) => ({ img: picUrl(k), w: isG(k) ? GROUPS[k.slice(2)].w : itemOf(k).w })), BKPIC); };
@@ -124,7 +133,7 @@ const recTick = (dt) => { const F = s.flow.state, r = REC[F.step - 1]; if (!r ||
   if (F.step === 3 || F.step === 4) { const ri = RECI[s.flow.list.i]; if (ri) { ri.ms += dt * 1000; ri.help = Math.max(ri.help, s.flow.help.level || 0); } } };
 let rests = 0;
 // asked: 그 단계에서 물어봤다(도움과 따로 남긴다. 물어봐서 한 것은 스스로 한 것이다). guide: 글씨 · 말소리를 무엇으로 했는지
-const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: DATA.item, list: DATA.list, names: DATA.items.map((x) => x.w), ...(MANY ? { items: RECI.map((r, i) => ({ id: NOW[i], help: r.help, ms: Math.round(r.ms), ...(r.asked ? { asked: true } : {}) })) } : {}), ...(CHOSE.length ? { chose: CHOSE.map((c) => ({ ...c })) } : {}), guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
+const saveRun = () => { if (saved || shot) return; saved = true; demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: DATA.item, list: DATA.list, names: DATA.items.map((x) => x.w), ...(MANY ? { items: RECI.map((r, i) => ({ id: NOW[i], help: r.help, ms: Math.round(r.ms), ...(r.asked ? { asked: true } : {}) })) } : {}), ...(CHOSE.length ? { chose: CHOSE.map((c) => ({ ...c })) } : {}), ...(PAID ? { pay: PAID.pay, total: PAID.total, ...(PAID.pay !== 'card' ? { bills: PAID.bills } : {}) } : {}), guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
 // 쉬기: 장면이 멈추고 흐려지며 쉬는 자리 카드가 뜬다. 쉬는 동안은 시간이 흐르지 않고(도움도 오르지 않는다), 기록의 걸린 시간에도 들어가지 않는다
 let resting = false;
 { const btn = document.getElementById('rest'), card = document.getElementById('restcard');
@@ -157,7 +166,7 @@ const useData = (list, at = 0) => { DATA = guideOf(list, SPOTS, at, MORE); guide
       saveRun(); guide.hide(true);
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
       again.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.thumbs[0], 240, 180), alt: '' })); back.prepend(Object.assign(new Image(), { src: s.snapshot(s.spots.rest_view, 240, 180), alt: '' }));
-      { const got = end.querySelector('.got'); if (got) { got.src = s.shootSet(NOW.filter((k) => !isG(k)), { w: 720, h: 300 }); got.hidden = false; }      // 오늘 산 것을 크게: 산 물건들을 나란히 놓고 찍은 그림
+      { const got = end.querySelector('.got'); if (got) { got.src = s.shootSet(NOW.filter((k) => !isG(k)), { w: 720, h: 300, spin: -0.5, el: 0.34, even: true }); got.hidden = false; }      // 오늘 산 것을 크게: 산 물건들을 나란히 놓고 찍은 그림
         const fin = end.querySelector('.fin'); if (fin) fin.textContent = `다 했어요. ${eul(DATA.name)} 샀어요`; const ts = end.querySelector('[data-a="set"]'); if (ts && q.get('from') === 'set') { ts.hidden = false; ts.onclick = (e) => { e.preventDefault(); toSet(); }; } }
       again.onclick = restart; back.onclick = goBack;
       end.hidden = false; requestAnimationFrame(() => end.classList.add('on'));
@@ -178,6 +187,8 @@ const caps = () => { const NAME = DATA.name, PLACE = DATA.cur.place, it = DATA.c
   [MANY ? '카드를 건네고, 산 것과 카드를 받고, 인사하고 문으로 나갑니다.' : `카드를 건네고, ${wa(NAME)} 카드를 받고, 인사하고 문으로 나갑니다.`, '주고받기와 인사까지가 한 묶음입니다. 점수도 시간 제한도 없습니다.'],
   [MANY ? '가게 앞으로 돌아와 산 것을 들고 섭니다.' : `가게 앞으로 돌아와 ${eul(NAME)} 들고 섭니다.`, '혼자 해낸 단계는 다음번에 도움이 한 칸 낮게 시작합니다.'],
 ];
+  if (SET.pay !== 'card') { const more = payMore ? '천 원을 한 장씩 접시에 올립니다. 모자라지 않게 되면 점원이 받고, 거스름돈과 영수증을 내밉니다.' : '손에 든 돈을 누르면 접시에 올려 냅니다. 점원이 거스름돈과 영수증을 내밉니다.';
+    out[8] = [(SET.pay === 'ask' || SET.pay === 'ask2' ? '카드 그림과 돈 그림 가운데 낼 것을 고릅니다. ' : '') + more, '돈은 연습용 돈이고 천 원만 씁니다. 셈을 시키지 않습니다. 「모자라지 않게 한 장 더」만 익힙니다. 넘치게 낼 수도, 틀릴 수도 없습니다.']; }
   if (CANDS.length > 1) out[1] = [`큰 그림 ${COUNT[CANDS.length]} 가운데 하나를 누르면 그것이 오늘 살 것이 됩니다.`, '고르는 자리에는 틀린 것이 없습니다. 기다려도 대신 골라 주지 않고, 그림을 하나씩 읽어 주며 기다립니다.'];
   if (DATA.cur.group) out[4] = [`${DATA.cur.w} 가운데 하나를 누르면 그것을 집습니다.`, '어느 것을 골라도 됩니다. 고른 것으로 할 일 카드와 뒤의 말이 바뀝니다.'];
   return out; };
@@ -188,9 +199,9 @@ const chooser = createChooser({ words: (x) => guide.words(x), say: (t) => { guid
 function openBoard() {
   if (!picking || chooser.on) return;
   let cands = []; while (SLOTS.length && (cands = BOARDS.next(SLOTS[0], TOOK)).length < 2) { if (cands[0]) { NOW[SLOTS[0]] = cands[0]; TOOK.push(cands[0]); } SLOTS.shift(); }
-  if (!SLOTS.length) { loadPics(NOW).then(() => { useData(NOW); picking = false; listCard(); s.flow.begin(MANY ? NOW : NOW[0]); setThumbs(); setDots(); }); return; }
+  if (!SLOTS.length) { loadPics(NOW).then(() => { useData(NOW); picking = false; listCard(); s.flow.begin(MANY ? NOW : NOW[0]); s.flow.auto1(); setThumbs(); setDots(); }); return; }
   const slot = SLOTS[0];
-  chooser.open({ items: cands.map((id) => ({ id, w: itemOf(id).w, img: `img/items/${id}.jpg` })), ask: TOOK.length ? ASK_MORE : ASK_PICK, easy,
+  chooser.open({ items: cands.map((id) => ({ id, w: itemOf(id).w, img: `img/items/${id}.jpg`, sub: SET.price ? won(itemOf(id).price) : '' })), ask: TOOK.length ? ASK_MORE : ASK_PICK, easy,
     onPick: (c) => { CHOSE.push({ at: 'start', from: c.from, got: c.id, how: c.how, ms: c.ms }); },
     onDone: (id) => { NOW[slot] = id; TOOK.push(id); SLOTS.shift(); openBoard(); } });
 }
@@ -203,12 +214,12 @@ let mode = ['explain', 'child'].includes(q.get('mode')) ? q.get('mode') : '', in
     const put = () => { cap.classList.toggle('end', n === 9); const C = caps(); line.do.textContent = C[n][0]; line.why.textContent = C[n][1]; cap.classList.remove('swap'); cap.classList.add('on'); };
     clearTimeout(timer); if (shown) { cap.classList.add('swap'); timer = setTimeout(put, 260); } else { cap.hidden = false; requestAnimationFrame(put); } shown = n;
   };
-  const pick = (m) => { mode = m; intro = false; document.body.classList.toggle('child', m === 'child'); document.body.classList.toggle('explain', m === 'explain'); panel.classList.add('off'); setTimeout(() => { panel.hidden = true; }, 900); caption(s.flow.state.step); if (picking) openBoard(); else guide.step(s.flow.state.step); };
+  const pick = (m) => { mode = m; intro = false; document.body.classList.toggle('child', m === 'child'); document.body.classList.toggle('explain', m === 'explain'); panel.classList.add('off'); setTimeout(() => { panel.hidden = true; }, 900); caption(s.flow.state.step); if (picking) openBoard(); else { guide.step(s.flow.state.step); s.flow.auto1(); } };
   s.flow.on((n) => caption(n));
   if (mode) pick(mode);
   else if (!shot || q.has('intro')) { intro = true; panel.hidden = false; panel.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => pick(b.dataset.m); }); panel.querySelector('[data-m="explain"]').focus({ preventScroll: true }); }
 }
-if (!intro && !mode) { if (picking) openBoard(); else guide.step(s.flow.state.step); }
+if (!intro && !mode) { if (picking) openBoard(); else { guide.step(s.flow.state.step); s.flow.auto1(); } }
 // 집에서 같이 하기(?with=family): 아래 가운데에 보호자를 위한 작은 한 줄. 아이의 화면을 가리지 않고, 누를 수 없다.
 // 학교와 집에서 어른이 같은 방식으로 돕게 하려는 줄이다. 재촉하지 않기, 대신해 주지 않기, 한 것을 그대로 말해 주기.
 const famTick = (() => {
@@ -244,7 +255,7 @@ if (q.has('hand')) motion.start();
 
 if (shot) {
   // 확인용: 시간을 손으로 돌린다
-  window.__s = { scene: s, motion, rec: REC, easeTap, guide, chooser, chose: CHOSE, openBoard, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); s.tick(step); recTick(step); famTick(step); guideTick(step); } s.render(); }, sense };
+  window.__s = { get paid() { return PAID; }, scene: s, motion, rec: REC, easeTap, guide, chooser, chose: CHOSE, openBoard, run(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) { hold(); s.tick(step); recTick(step); famTick(step); guideTick(step); } s.render(); }, sense };
   window.__s.run(0.1);
 } else {
   let last = performance.now(), slow = 0, frames = 0, acc = 0;

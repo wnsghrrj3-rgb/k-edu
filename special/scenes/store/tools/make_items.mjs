@@ -343,7 +343,7 @@ const res = A.reshoot === '1' ? { out: JSON.parse(await readFile(OUT, 'utf8')), 
   size([1366, 768]);
   return { out, dropped, sec: Math.round((performance.now() - t0) / 1000) };
 }, { SIZES, only: A.only ? A.only.split(',') : null, redo: A.redo === 'after' ? JSON.parse(await readFile(OUT, 'utf8')) : null,
-  groups: A.groups === '1' ? (await import('../items.js')).PICKS.filter((g) => !A.only || A.only.split(',').includes(g.k)) : null, table: A.groups === '1' ? JSON.parse(await readFile(OUT, 'utf8')) : null });
+  groups: A.groups === '1' ? (await import('../items.js')).PICKS.filter((g) => !g.off).filter((g) => !A.only || A.only.split(',').includes(g.k)) : null, table: A.groups === '1' ? JSON.parse(await readFile(OUT, 'utf8')) : null });
 
 // ── 갈래 묶음: assets/groups.json 에 적고, 갈래마다 고르는 화면을 찍어 본다
 if (A.groups === '1') {

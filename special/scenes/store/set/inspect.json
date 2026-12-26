@@ -3,7 +3,7 @@
   { "click": "#it-cup_mild" }, { "expect": "순한 라면을 사러 가요" },
   { "click": "두 사람" },
   { "click": "아이가 고름" }, { "expect": "셋 가운데 하나" }, { "shot": "아이가 고름" },
-  { "click": "#of button[data-v=\"4\"]" }, { "expect": "넷 가운데 하나" },
+  { "click": "#it-milk_white" }, { "expect": "넷 가운데 하나" }, { "click": "[data-out=\"milk_white\"]" }, { "expect": "셋 가운데 하나" },
   { "click": "마실 것 가운데 하나" }, { "expect": "가게 안에서 아이가 골라요" }, { "shot": "갈래째" },
   { "click": "정해 줌" }, { "click": "#it-cup_mild" },
   { "click": "#bundles button[data-k=\"three\"]" }, { "expect": "우유 · 새우 과자 · 부드러운 휴지" }, { "shot": "심부름 셋" },
@@ -11,6 +11,7 @@
   { "click": "#bundles button[data-k=\"milk1\"]" }, { "click": "#it-cup_mild" },
   { "click": "#fold" }, { "expect": "누르는 방법" }, { "shot": "더 맞추기" }, { "click": "#extraveil [data-close]" },
   { "click": "#qr" }, { "expect": "아이 태블릿에서 열기" }, { "shot": "큐알" }, { "click": "#qrveil [data-close]" },
+  { "click": "#payway button[data-v=\"cash\"]" }, { "click": "#paymore button[data-v=\"1\"]" }, { "expect": "넉넉히 내기" }, { "shot": "돈 내기" },
   { "click": "#go" }, { "wait": 4000 },
-  { "eval": "location.pathname.endsWith('/scenes/store/') && /list=cup_mild/.test(location.search) && /guests=2/.test(location.search)" }
+  { "eval": "location.pathname.endsWith('/scenes/store/') && /list=cup_mild/.test(location.search) && /guests=2/.test(location.search) && /pay=cash2/.test(location.search) && /price=1/.test(location.search)" }
 ] }

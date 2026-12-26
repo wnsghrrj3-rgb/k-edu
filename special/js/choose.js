@@ -34,6 +34,7 @@ const CSS = `
 #g-pick img { display: block; height: var(--ph); aspect-ratio: 4 / 5; object-fit: cover; border-radius: 1.8vh; pointer-events: none; background: #e9eef0; }
 #g-pick b { font-weight: 800; font-size: max(3.6vh, 19px); line-height: 1.15; white-space: nowrap; pointer-events: none; }
 #g-pick b:empty { display: none; }
+#g-pick i { font-style: normal; font-weight: 800; font-size: max(3vh, 17px); line-height: 1.1; color: #2f5f66; pointer-events: none; } #g-pick i:empty { display: none; }
 #g-pick.scan button { filter: brightness(0.8) saturate(0.85); }
 #g-pick button.peek { transform: scale(1.07); filter: none; box-shadow: 0 0 0 0.7vh #ffd24d, 0 18px 44px rgba(60, 50, 30, 0.28); z-index: 1; }
 #g-pick.peeking button:not(.peek) { filter: brightness(0.9); }
@@ -60,7 +61,7 @@ export function createChooser(o) {
     close(true);
     const list = mix && items.length > 1 ? shuffle(items) : items.slice(), t0 = performance.now(), from = list.map((x) => x.id);
     row.replaceChildren(); box.setAttribute('aria-label', ask || '고르기');
-    const btns = list.map((it) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = it.id; b.setAttribute('aria-label', it.w); const im = new Image(); im.alt = ''; im.src = it.img; const t = document.createElement('b'); t.textContent = o.words ? o.words({ w: it.w }) : it.w; b.append(im, t); row.append(b); return b; });
+    const btns = list.map((it) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = it.id; b.setAttribute('aria-label', it.w); const im = new Image(); im.alt = ''; im.src = it.img; const t = document.createElement('b'); t.textContent = o.words ? o.words({ w: it.w }) : it.w; const sub = document.createElement('i'); sub.textContent = it.sub || ''; b.append(im, t, sub); row.append(b); return b; });      // it.sub: 그림 아래 한 줄 더(값 보이기를 켰을 때의 값)
     const cyc = createCycle({ n: list.length, easy, per: o.slow && o.slow() ? 3.5 : 2.5, lead: ask && o.span ? o.span(ask) + 0.5 : 1.4,
       onLit(i, kind) { btns.forEach((b, j) => { b.classList.toggle('lit', kind === 'scan' && j === i); b.classList.toggle('peek', kind === 'peek' && j === i); if (j === i && kind === 'scan') b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
         box.classList.toggle('scan', kind === 'scan'); box.classList.toggle('peeking', kind === 'peek'); box.classList.toggle('slow', cyc.state.rung === 'slow'); if (i >= 0 && o.say) o.say(list[i].w); },

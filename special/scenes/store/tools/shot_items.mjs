@@ -1,6 +1,6 @@
 // 물건 그림과 묶음 그림을 한 번에 찍는다(골라 사기 설계 4.2 · 4.3). 납작한 기호 그림이 아니라 가게에서 그 물건을 찍은 그림이다.
 //   node special/scenes/store/tools/shot_items.mjs [base=http://localhost:8790] [only=items|sets|groups] [ids=<물건,물건>]
-//   img/items/<id>.jpg  4:5(320×400). 살 수 있는 물건(assets/items.json)마다, 그 모델을 빈 판 위에 놓고 크게 찍는다(scene.shootSet)
+//   img/items/<id>.jpg  4:5(320×400). 살 수 있는 물건(assets/items.json)마다, 그 모델을 빈 판 위에 놓고 크게 찍는다(scene.shootSet). 정면이 아니라 비스듬히(앞 · 옆 · 위가 같이 보이게): 납작한 그림이 아니라 물건으로 읽힌다
 //   img/groups/<k>.jpg  4:3(480×360). 그 갈래의 것들을 나란히
 //   img/sets/<k>.jpg    4:3(480×360). 묶음마다 그 묶음으로 찍은 장면 한 장: 첫 물건을 집어 든 아이(「집은 뒤 화면」을 작은 그림에서도 든 것이 보이게 당겨 찍는다)
 // 장면의 확인용 손잡이(?shot)로 연다. 먼저 서버를 띄운다: node special/go/tools/serve.mjs 8790
@@ -23,17 +23,20 @@ const open = async (w, h, more) => { const page = await (await browser.newContex
 // 물건 그림 · 갈래 그림은 「찍어 두는 자리」에서 찍는다(scene.shootSet): 가게의 그 모델을 같은 빛 아래 빈 판 위에 놓고 크게. 선반 · 옆 물건 · 간판이 끼어들지 않아 작은 그림에서도 무엇인지 보인다
 if (!only || only === 'items') {
   const page = await open(640, 800, '');
-  for (const id of Object.keys(spots).filter((id) => !A.ids || A.ids.split(',').includes(id))) { const url = await page.evaluate((id) => window.__s.scene.shootSet([id], { w: 320, h: 400 }), id); await save(path.join(store, 'img/items', id + '.jpg'), url); console.log('물건', id); }
+  for (const id of Object.keys(spots).filter((id) => !A.ids || A.ids.split(',').includes(id))) { const url = await page.evaluate((id) => window.__s.scene.shootSet([id], { w: 320, h: 400, spin: -0.55, el: 0.36 }), id); await save(path.join(store, 'img/items', id + '.jpg'), url); console.log('물건', id); }
   await page.close();
 }
 // 갈래 그림(img/groups/<k>.jpg, 4:3): 그 갈래의 것들을 나란히 놓고 찍는다. 「○○ 가운데 하나」의 그림
 if (!only || only === 'groups') {
   const groups = JSON.parse(await readFile(path.join(store, 'assets/groups.json'), 'utf8').catch(() => '{}')), page = await open(640, 480, '');
-  for (const k of Object.keys(groups)) { const url = await page.evaluate((ids) => window.__s.scene.shootSet(ids, { w: 480, h: 360 }), groups[k].ids); await save(path.join(store, 'img/groups', k + '.jpg'), url); console.log('갈래', k); }
+  for (const k of Object.keys(groups)) { const url = await page.evaluate((ids) => window.__s.scene.shootSet(ids, { w: 480, h: 360, spin: -0.5, el: 0.36 }), groups[k].ids); await save(path.join(store, 'img/groups', k + '.jpg'), url); console.log('갈래', k); }
   await page.close();
 }
 if (!only || only === 'sets') {
   for (const b of BUNDLES) { const id = b.set.list.find((x) => spots[x]);
+    if (b.set.cand && b.needs.every((n) => CAN.has(n))) {      // 고를 것들이 있는 묶음: 그것들을 나란히(돈으로 내는 묶음은 그 앞에 연습용 돈 석 장)
+      const page = await open(640, 480, ''), url = await page.evaluate(([ids, cash]) => window.__s.scene.flow.bundlePic(ids, cash), [b.set.cand.filter((x) => spots[x]), !!b.set.pay && b.set.pay !== 'card']);
+      await save(path.join(store, 'img/sets', b.k + '.jpg'), url); console.log('묶음', b.k, '고를 것들'); await page.close(); continue; }
     if (b.set.list.length > 1 && b.needs.every((n) => CAN.has(n))) { const page = await open(640, 480, ''), url = await page.evaluate((ids) => window.__s.scene.shootSet(ids, { basket: true, w: 480, h: 360 }), b.set.list.filter((x) => spots[x]));      // 목록 묶음: 바구니에 그 셋이 담긴 그림
       await save(path.join(store, 'img/sets', b.k + '.jpg'), url); console.log('묶음', b.k, '바구니'); await page.close(); continue; } if (b.set.list[0].startsWith('g:')) { console.log('묶음', b.k, '— 갈래 그림(img/groups)을 쓴다'); continue; } if (!id || !b.needs.every((n) => CAN.has(n))) { console.log('묶음', b.k, '— 그 관문에서 찍는다'); continue; }
     const page = await open(960, 720, '&item=' + id);

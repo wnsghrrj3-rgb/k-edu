@@ -410,6 +410,8 @@ const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고�
   // 아이가 고르기(골라 사기 관문 3): 시작의 고르기 판 · 가게 안 갈래째. 쉬운 누르기에서 밝던 그림이 골라지고, 그것으로 끝까지 간다
   // 장보기 목록(골라 사기 관문 4): 셋을 바구니에 담아 계산대까지 · 둘을 아이가 골라서(시작의 판 + 가게 안 갈래) · 맞추기 한 장의 「심부름 셋」에서
   { name: '편의점 목록 셋', run: (p) => store(p, '&list=milk_white,bag_shrimp,tissue', { many: 3 }) }, { name: '편의점 목록 골라서 둘', run: (p) => store(p, '&list=milk_white,g:drink&pick=child', { pick: true, many: 2 }) }, { name: '편의점 맞추기에서 셋', run: storeListFromSet },
+  // 돈 내기(골라 사기 관문 5): 넉넉히 내기(천 원을 한 장씩) · 카드와 돈 가운데 아이가 고르고 봉투도 고르기 · 그냥 내기와 값 보이기. 쉬운 누르기로 끝까지
+  { name: '편의점 돈 넉넉히 내기', run: (p) => store(p, '&list=bag_shrimp&pay=cash2') }, { name: '편의점 내는 것 고르기 봉투', run: (p) => store(p, '&list=milk_white,bag_shrimp&pay=ask2&bag=1', { many: 2 }) }, { name: '편의점 돈 그냥 내기', run: (p) => store(p, '&list=cup_mild&pay=cash&price=1') },
   { name: '편의점 아이가 고르기', run: (p) => store(p, '&list=milk_white&pick=child', { pick: true }) }, { name: '편의점 갈래째 고르기', run: (p) => store(p, '&list=g:drink', { pick: true }) },
   { name: '몸과 조절 천천히', run: (p) => move(p, 'slow', ...MOVE.slow) }, { name: '몸과 조절 가리켜요', run: (p) => move(p, 'point', ...MOVE.point) },
 ].filter((c) => only(c.name));

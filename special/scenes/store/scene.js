@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=17';
+import { createFlow } from './flow.js?v=18';
 import { itemId, ITEMS } from './items.js?v=2';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
@@ -122,7 +122,7 @@ export async function createScene(canvas, opt = {}) {
     const price = Object.fromEntries(ITEMS.map((x) => [x.proto, x.price])), names = Object.keys(data.inst), COLS = 8, CW = 112, CH = 64, rows = Math.ceil(names.length / COLS);
     const cv = Object.assign(document.createElement('canvas'), { width: COLS * CW, height: rows * 2 * CH }), G = cv.getContext('2d');
     names.forEach((n, i) => { for (const hi of [0, 1]) { const x = (i % COLS) * CW, y = (Math.floor(i / COLS) + hi * rows) * CH; G.fillStyle = '#d9d9d2'; G.fillRect(x, y, CW, CH); G.fillStyle = hi ? '#ffd24d' : '#fff'; G.fillRect(x + 3, y + 3, CW - 6, CH - 6);
-      G.fillStyle = '#333'; G.fillRect(x + 10, y + 10, 44, 6); G.fillStyle = '#1d1d1d'; G.font = '800 34px "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif'; G.textAlign = 'center'; G.textBaseline = 'middle'; G.fillText(String(price[n] || 1500), x + CW / 2, y + CH * 0.64); } });
+      G.fillStyle = '#333'; G.fillRect(x + 10, y + 10, 44, 6); G.fillStyle = '#1d1d1d'; G.font = '800 34px "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif'; G.textAlign = 'center'; G.textBaseline = 'middle'; if (opt.price) G.fillText(String(price[n] || 1500), x + CW / 2, y + CH * 0.64); else { G.fillStyle = '#c9c9c2'; G.fillRect(x + 22, y + CH * 0.5, CW - 44, 8); G.fillRect(x + 34, y + CH * 0.72, CW - 68, 6); } } });      // 값 보이기를 끄면 값표에 숫자가 없다(빈 줄만)
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     // 맨 앞줄 낱개(같은 물건 · 같은 높이 · 같은 쪽을 보는 것 가운데 통로 쪽에 다른 것이 없는 것)와 그 선반의 앞 가장자리
     const U = []; names.forEach((name, ni) => { const a = data.inst[name], [w, d] = data.size[name], grp = {};
@@ -230,7 +230,7 @@ export async function createScene(canvas, opt = {}) {
   const rim = new THREE.Group(); scene.add(rim);
   { const rm = new THREE.MeshBasicMaterial({ color: 0xf08a1c, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });      // 누를 곳의 주황(바닥 고리 · 고르기 테와 같은 빛깔)
     const bar = (x0, x1, z0, z1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0), 0.02), rm); m.position.copy(B((x0 + x1) / 2, -0.17, (z0 + z1) / 2)); rim.add(m); };
-    bar(-0.31, -0.275, 0.0, 2.33); bar(1.475, 1.51, 0.0, 2.33); bar(-0.31, 1.51, 2.3, 2.335); rim.userData.mat = rm; }
+    bar(-0.36, -0.26, 0.0, 2.4); bar(1.46, 1.56, 0.0, 2.4); bar(-0.36, 1.56, 2.3, 2.4); rim.userData.mat = rm; }      // 굵은 테(멀리서도 「여기를 누른다」가 보이게)
 
   // ── 사람
   const actors = {};
@@ -434,7 +434,7 @@ export async function createScene(canvas, opt = {}) {
     const ims = instMap[(spec.cold ? 'c:' : '') + proto] || [];
     const keep = ims.map((im) => { const m = new THREE.Matrix4(); im.getMatrixAt(spec.idx, m); return [im, m]; }); hideInst(proto, spec.cold, spec.idx);
     const g = markOf[proto] ||= (() => { const g = protoGroup(proto); g.traverse((o) => { if (!o.isMesh) return; const m = o.material.clone(); m.emissive = m.map ? new THREE.Color(0xffffff) : m.color.clone(); m.emissiveMap = m.map || null; o.material = m; }); scene.add(g); return g; })();
-    g.traverse((o) => { if (o.isMesh) o.material.emissiveIntensity = spec.cold ? 0.34 : 0.16; });
+    g.traverse((o) => { if (o.isMesh) o.material.emissiveIntensity = spec.cold ? 0.14 : 0.16; });
     const [w, , h] = data.size[proto], [x, y, z] = spec.pos, n = spec.n;
     // 얼마나 키울지: 옆의 것 · 위 선반에 닿지 않는 만큼(위로 쏘아 선반까지의 틈을 잰다). 갈래째 고를 때는 o.k 까지(여럿이 한 화면에 들어도 하나하나가 읽히게)
     let k = o.k || Math.min(1.15, 1 + 0.024 / w); if (!o.k) { sray.set(B(x + n[0] * 0.02, y + n[1] * 0.02, z + h * 0.9), new THREE.Vector3(0, 1, 0)); sray.far = 0.4; const hit = sray.intersectObjects(solid, false)[0]; sray.far = Infinity; if (hit) k = Math.min(k, Math.max(1, (h * 0.9 + hit.distance - 0.006) / h)); }
@@ -553,17 +553,20 @@ export async function createScene(canvas, opt = {}) {
   // ── 계산대의 손님 쪽 화면(설계 6.5): 가게 파일에 구운 작은 그림(「어서 오세요」) 자리를, 그 자리에서 그리는 판으로 바꾼다. 찍을 때마다 그 물건의 그림이 한 줄씩 쌓인다
   const pics = opt.pics || {};
   const screen = (() => { const cv = Object.assign(document.createElement('canvas'), { width: 512, height: 384 }), G = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const F = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif', rows = []; let greet = true;
-    function draw() { G.fillStyle = '#0f2a33'; G.fillRect(0, 0, 512, 384); G.textBaseline = 'middle';
+    const F = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif', rows = [], PR = !!opt.price; let greet = true, sum = 0;
+    // 값 보이기(설계 7.1): 줄마다 값이 붙고, 다 찍으면 아래에 합이 크게 뜬다. 끄면 숫자가 없다
+    function draw() { G.fillStyle = '#0f2a33'; G.fillRect(0, 0, 512, 384); G.textBaseline = 'middle'; const RH = PR ? 92 : 122;
       if (!rows.length) { if (greet) { G.textAlign = 'center'; G.font = `900 76px ${F}`; G.fillStyle = '#9fe3d8'; G.fillText('어서 오세요', 256, 160); G.font = `700 44px ${F}`; G.fillStyle = '#5fb7ab'; G.fillText(opt.shop || '햇살 편의점', 256, 250, 460); } }
-      else rows.forEach((id, i) => { const y = 12 + i * 122, im = pics[id]; G.fillStyle = '#17414b'; G.beginPath(); G.roundRect(10, y, 492, 114, 16); G.fill();
-        if (im) { const sw = Math.min(im.width, im.height * 0.86), sh = sw / 0.86; G.save(); G.beginPath(); G.roundRect(18, y + 7, 86, 100, 10); G.clip(); G.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, 18, y + 7, 86, 100); G.restore(); }
-        G.textAlign = 'left'; G.font = `800 50px ${F}`; G.fillStyle = '#e8fff9'; G.fillText((ITEMS.find((x) => x.id === id) || {}).w || '', 122, y + 59, 370); });
+      else rows.forEach((id, i) => { const y = (PR ? 8 : 12) + i * RH, im = pics[id], it = ITEMS.find((x) => x.id === id) || {}, ph = RH - 22, pw = ph * 0.86; G.fillStyle = '#17414b'; G.beginPath(); G.roundRect(10, y, 492, RH - 8, 16); G.fill();
+        if (im) { const sw = Math.min(im.width, im.height * 0.86), sh = sw / 0.86; G.save(); G.beginPath(); G.roundRect(18, y + 7, pw, ph, 10); G.clip(); G.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, 18, y + 7, pw, ph); G.restore(); }
+        G.textAlign = 'left'; G.font = `800 ${PR ? 40 : 50}px ${F}`; G.fillStyle = '#e8fff9'; G.fillText(it.w || '', 30 + pw, y + (RH - 8) / 2 + 2, PR ? 250 : 370);
+        if (PR && it.price) { G.textAlign = 'right'; G.font = `800 40px ${F}`; G.fillStyle = '#ffe9a8'; G.fillText(it.price.toLocaleString('ko-KR'), 490, y + (RH - 8) / 2 + 2); } });
+      if (PR && sum) { G.fillStyle = '#ffd24d'; G.beginPath(); G.roundRect(10, 288, 492, 88, 16); G.fill(); G.fillStyle = '#1d2a30'; G.textAlign = 'right'; G.font = `900 68px ${F}`; G.fillText(sum.toLocaleString('ko-KR') + '원', 488, 334); }
       tex.needsUpdate = true; }
     const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.35, 0.47), M('plastic_dark') || new THREE.MeshStandardMaterial({ color: 0x26292c, roughness: 0.4 })); body.castShadow = true;
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.33), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.95, roughness: 0.3 })); face.rotation.y = -Math.PI / 2; face.position.x = -0.0115; face.name = 'pos_screen';
     g.add(body, face); g.position.copy(B(2.89, 2.35, 1.375)); scene.add(g); draw();
-    return { add(id) { if (rows.length >= 3) rows.shift(); rows.push(id); draw(); }, reset(blank = false) { rows.length = 0; greet = !blank; draw(); }, rows, redraw: draw, mesh: g }; })();
+    return { add(id) { if (rows.length >= 3) rows.shift(); rows.push(id); draw(); }, reset(blank = false) { rows.length = 0; sum = 0; greet = !blank; draw(); }, pay(total) { sum = total; draw(); }, rows, redraw: draw, mesh: g }; })();
   // 진열된 물건 하나를 살짝 흔든다(목록에 없는 것을 눌렀을 때. 틀림 표시가 아니다: 그 물건이 「나는 아니야」 하듯 한 번 흔들릴 뿐)
   const wig = { ims: null, i: 0, m0: [], t: 0 };
   function wiggle(nx, ny) {
@@ -574,26 +577,39 @@ export async function createScene(canvas, opt = {}) {
   function wiggleTick(dt) { if (!wig.ims) return; wig.t += dt; const k = Math.min(1, wig.t / 0.7), a = Math.sin(wig.t * 20) * 0.16 * (1 - k), r = new THREE.Matrix4().makeRotationY(a);
     wig.ims.forEach((im, j) => { im.setMatrixAt(wig.i, wig.m0[j].clone().multiply(r)); im.instanceMatrix.needsUpdate = true; }); if (k >= 1) wig.ims = null; }
   // 찍어 두는 자리: 가게에서 멀리 떨어진 빈 곳에 바구니와 물건만 놓고 찍는다(목록 카드의 바구니 그림 · 끝 화면의 「산 것」 · 묶음 그림). 장면과 같은 모델 · 같은 빛이다
-  //   ids: 물건들 · o.basket: 바구니에 담아서 · o.w, o.h
+  //   ids: 물건들 · o.basket: 바구니에 담아서 · o.w, o.h · o.spin, o.el: 비스듬히(물건을 돌려 놓고, 조금 위에서)
   function shootSet(ids, o = {}) {
     const g = new THREE.Group(), SX = 0, SY = -60, SZ = -40, w = o.w || 320, h = o.h || 240; g.position.copy(B(SX, SY, SZ)); scene.add(g);
     const n = ids.length; let span = 0.44, tall = 0.42;
     { const bm = new THREE.MeshBasicMaterial({ color: 0xe6e2da }), back = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), bm); bm.side = THREE.BackSide; bm.fog = false; g.add(back); }      // 둘레는 한 가지 밝은 빛깔
     if (o.basket) { const b = basketOne(true); if (b) g.add(b); ids.forEach((id, i) => { const it = protoGroup(id); it.position.set((i - (n - 1) / 2) * 0.105 / 0.9, 0.016, 0); it.rotation.y = Math.PI / 2; g.add(it); }); g.rotation.y = -0.5; }
-    else { const ws = ids.map((id) => (data.size[id] || [0.1])[0]), tot = ws.reduce((a, b) => a + b, 0) + 0.05 * (n - 1); let x = -tot / 2; span = tot + 0.05; tall = Math.max(...ids.map((id) => (data.size[id] || [0, 0, 0.2])[2])) + 0.04; if (o.turn) g.rotation.y = o.turn;
+    else { const ks = ids.map((id) => (o.even ? Math.min(1.9, Math.max(1, 0.2 / (data.size[id] || [0, 0, 0.2])[2])) : 1)), ws = ids.map((id, i) => (data.size[id] || [0.1])[0] * ks[i]), tot = ws.reduce((a, b) => a + b, 0) + 0.05 * (n - 1); let x = -tot / 2; span = tot + 0.05; tall = Math.max(...ids.map((id, i) => (data.size[id] || [0, 0, 0.2])[2] * ks[i])) + 0.04; /* o.even: 작은 것을 조금 키워 키를 비슷하게(작은 우유가 점처럼 보이지 않게) */ if (o.turn) g.rotation.y = o.turn;
       const slab = new THREE.Mesh(new THREE.BoxGeometry(5, 0.03, 3), (M('counter_top') || new THREE.MeshStandardMaterial({ color: 0xf2f0ea })).clone()); slab.position.y = -0.015; g.add(slab);
-      ids.forEach((id, i) => { const it = protoGroup(id); it.position.set(x + ws[i] / 2, 0, 0); x += ws[i] + 0.05; g.add(it); }); }
+      ids.forEach((id, i) => { const it = protoGroup(id); it.position.set(x + ws[i] / 2, 0, 0); it.scale.setScalar(ks[i]); if (o.spin) it.rotation.y = o.spin; x += ws[i] + 0.05; g.add(it); }); }      // o.spin: 물건마다 제자리에서 조금 돌려 놓는다(앞과 옆이 같이 보여 입체로 읽힌다)
     g.updateMatrixWorld(true);
-    const fov = 30, cv = renderer.domElement, d = Math.max(span / (w / h), tall) * Math.max(1, (w / h) / (cv.width / cv.height)) / (2 * Math.tan(fov * Math.PI / 360)) * (o.basket ? 1.25 : 1.12), cy = o.basket ? 0.2 : tall / 2 - 0.02, el = o.basket ? 0.62 : 0.2;
+    const fov = 30, cv = renderer.domElement, d = Math.max(span / (w / h), tall) * Math.max(1, (w / h) / (cv.width / cv.height)) / (2 * Math.tan(fov * Math.PI / 360)) * (o.basket ? 1.25 : 1.12), cy = o.basket ? 0.2 : tall / 2 - 0.02, el = o.basket ? 0.62 : o.el == null ? 0.2 : o.el;
+    const url = snapshot([SX, SY - d * Math.cos(el), SZ + cy + d * Math.sin(el), SX, SY, SZ + cy], w, h, fov);
+    scene.remove(g); return url;
+  }
+  // 물건 하나(카드 · 연습용 돈 · 봉투 같은, 가게 파일에 없는 것)를 같은 자리 · 같은 빛에서 찍는다. obj 는 눕혀 놓은 대로 찍힌다. o.el: 내려다보는 각 · o.span, o.tall: 물건의 너비와 높이
+  function shootObj(obj, o = {}) {
+    const g = new THREE.Group(), SX = 0, SY = -60, SZ = -40, w = o.w || 300, h = o.h || 300; g.position.copy(B(SX, SY, SZ)); scene.add(g);
+    { const bm = new THREE.MeshBasicMaterial({ color: 0xe6e2da }), back = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), bm); bm.side = THREE.BackSide; bm.fog = false; g.add(back); }
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(5, 0.03, 3), (M('counter_top') || new THREE.MeshStandardMaterial({ color: 0xf2f0ea })).clone()); slab.position.y = -0.015; slab.receiveShadow = true; g.add(slab);
+    g.add(obj); if (o.turn) obj.rotation.y = o.turn; g.updateMatrixWorld(true);
+    const fov = 30, span = o.span || 0.3, tall = o.tall || 0.2, el = o.el == null ? 0.9 : o.el, d = Math.max(span / (w / h), tall) / (2 * Math.tan(fov * Math.PI / 360)) * 1.18, cy = o.cy || 0;
     const url = snapshot([SX, SY - d * Math.cos(el), SZ + cy + d * Math.sin(el), SX, SY, SZ + cy], w, h, fov);
     scene.remove(g); return url;
   }
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
   const basket = handBasket ? { hand: handBasket, at: BSK.at, stand: BSK.stand, face: Math.atan2(BSK.at[0] - BSK.stand[0], -(BSK.at[1] - BSK.stand[1])), top: BSK.base + (BSK.n - 1) * BSK.rise + BSK.h, h: BSK.h, grip: 0.369 * BSK.k,
     view: { pos: [0.55, 3.3, 2.05], look: [2.0, 0.85, 0.45], zoom: 1 }, take() { const b = stackOf.pop(); if (b) b.visible = false; basket.top -= BSK.rise; } } : null;
-  const flow = createFlow({ itemKept, clearView, list: opt.list || null, groups: opt.groups || {}, anyOrder: !!opt.anyOrder, pics, basket, screen, wiggle, beep: opt.beep || null, onGot: opt.onGot || null, onNext: opt.onNext || null, onScan: opt.onScan || null, pickDoor: (nx, ny) => pick(nx, ny) === 'door', sees, group: opt.group || null, hold: !!opt.hold, groupSpot, tint, hitItem, onChoose: opt.onChoose || null, guests: opt.guests === 0 ? 0 : opt.guests === 2 ? 2 : 1, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, itemTaken, fridge, snapshot, camA, camC, lookA });
+  const flow = createFlow({ pay: opt.pay || null, shop: opt.shop || '', shootObj, onPayAsk: opt.onPayAsk || null, onBagAsk: opt.onBagAsk || null, onPaid: opt.onPaid || null, onBill: opt.onBill || null, onEnough: opt.onEnough || null, onHey: opt.onHey || null, itemKept, clearView, list: opt.list || null, groups: opt.groups || {}, anyOrder: !!opt.anyOrder, pics, basket, screen, wiggle, beep: opt.beep || null, onGot: opt.onGot || null, onNext: opt.onNext || null, onScan: opt.onScan || null, pickDoor: (nx, ny) => pick(nx, ny) === 'door', sees, group: opt.group || null, hold: !!opt.hold, groupSpot, tint, hitItem, onChoose: opt.onChoose || null, guests: opt.guests === 0 ? 0 : opt.guests === 2 ? 2 : 1, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, itemTaken, fridge, snapshot, camA, camC, lookA });
+  // 냉장고 물건을 집는 화면: 유리에 비친 빛을 걷어 낸다(유리 너머가 바래 보이지 않고, 살 것이 제 빛깔로 보이게)
+  let coldK = 0;
   function tick(dt) {
     st.t += dt;
+    { const want = flow.coldOn() ? 1 : 0; if (Math.abs(want - coldK) > 0.001) { coldK += (want - coldK) * Math.min(1, dt * 3); glassC.uniforms.k.value = 0.6 * (1 - 0.9 * coldK); glassC.uniforms.baseA.value = 0.04 * (1 - coldK); } }
     for (const a of Object.values(actors)) a.mixer.update(dt * (a === actors.kid && a.now === 'walk' ? S.pace : S.people));
     // 문 가장자리 빛: 천천히 밝아지고 그대로 있다
     st.hint += ((st.hintOn ? 1 : 0) - st.hint) * Math.min(1, dt * 1.2);
@@ -671,7 +687,7 @@ export async function createScene(canvas, opt = {}) {
     hint, flow, sight, B, shootSet, screen, basket, get phase() { return st.phase; }, get quality() { return qName; }, state: st, cam, item: item0, itemSpots,
     // 도구(tools/make_items.mjs · check_route.mjs)가 쓰는 것: 아이를 한 자리에 세우고, 냉장고 문을 열고, 카메라를 한 화면에 바로 놓는다(가리는 것을 옅게 하는 것까지)
     probe: { data, sees, fridge, hideInst, door: { x0: FX0, w: FW, y: FY },
-      groupSpot, meFace: (url) => me.userData.face(url), ring(spec, proto, far = true) { itemSpot(spec, proto); const d = SPOTS[0].parts[2]; d.scale.setScalar(far ? 1.7 : 1); glowItem.opacity = glowEdge.opacity = far ? 0.95 : 0.5; glowItem.depthTest = glowEdge.depthTest = !far; glowItem.needsUpdate = glowEdge.needsUpdate = true; me.visible = far; me.material.opacity = far ? 1 : 0; me.position.copy(B(kid.x, kid.y, 1.72)); },      // 찍어 볼 때: 찾기 화면의 가는 곳 고리
+      shootObj, groupSpot, meFace: (url) => me.userData.face(url), ring(spec, proto, far = true) { itemSpot(spec, proto); const d = SPOTS[0].parts[2]; d.scale.setScalar(far ? 1.7 : 1); glowItem.opacity = glowEdge.opacity = far ? 0.95 : 0.5; glowItem.depthTest = glowEdge.depthTest = !far; glowItem.needsUpdate = glowEdge.needsUpdate = true; me.visible = far; me.material.opacity = far ? 1 : 0; me.position.copy(B(kid.x, kid.y, 1.72)); },      // 찍어 볼 때: 찾기 화면의 가는 곳 고리
       kidAt(x, y, yaw = 0) { st.phase = 'inside'; kid.x = x; kid.y = y; kid.yaw = kid.want = kid.cam = yaw; kid.path = null; if (actors.kid) { actors.kid.holder.position.copy(B(x, y, 0)); actors.kid.holder.rotation.y = yaw; actors.kid.holder.updateMatrixWorld(true); } },
       look(v) { sightWant = v && v.open ? v : null; sightTick(60); cam.pos.copy(B(...v.pos)); cam.look.copy(B(...v.look)); cam.zoom = cam.zoomTo = v.zoom || 1; setFov(); camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld(true); } },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
