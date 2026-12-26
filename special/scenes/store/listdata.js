@@ -15,5 +15,6 @@ export async function loadList(q, base = '../') {
     if (B.slots.includes(i)) { const c = B.next(i, []); if (c.length > 1) return { k, name: `${COUNT[c.length]} 가운데 하나`, img: '', ask: '○○ 어디 있어요?', pick: c.map(one) }; }      // 아이가 시작에서 고르는 칸: 고를 것들을 나란히
     return { k, ...one(k), ask: `${itemOf(k).w} 어디 있어요?`, pick: [] }; });
   const p = carry(q, setupParams(S));
-  return { S, shop: S.shop, rows, query: p.toString(), names: rows.map((r) => r.name) };
+  const gone = [...new Set(String(q.get('list') || q.get('item') || '').split(','))].filter((k) => /^my[a-z0-9]{5}$/.test(k) && !can(k)).length;      // 다른 기기에서 넣은 물건: 이 기기에는 사진이 없어 그 칸이 빠진다(어른에게 한 줄로 알린다)
+  return { S, shop: S.shop, rows, gone, query: p.toString(), names: rows.map((r) => r.name) };
 }

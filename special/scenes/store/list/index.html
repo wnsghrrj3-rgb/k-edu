@@ -63,21 +63,26 @@
     html, body { background: #fff; } .bar, .phone { display: none !important; } .stage { display: block !important; padding: 0; } .paper { box-shadow: none; transform: none !important; margin: 0 !important; page-break-inside: avoid; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
+.gone { margin: 6px auto 0; width: fit-content; max-width: calc(100% - 32px); padding: 8px 16px; border-radius: 10px; background: #FFF1C2; border: 1px solid #E5C766; color: #1F2A30; font-size: 15.5px; font-weight: 700; line-height: 1.4; word-break: keep-all; text-align: center; }
+.gone[hidden] { display: none; }
+@media print { .gone { display: none !important; } }
 </style>
 </head>
 <body>
 <div class="bar"><a class="up" id="up" href="../set/">‹ 돌아가기</a><h1>그림 목록</h1><span class="say">종이 한 장으로 뽑아 반으로 접어 진짜 가게에 들고 가요. 폰에서 열면 누르는 목록이 돼요.</span><button type="button" class="print" id="print">뽑기</button></div>
+<p class="gone" id="gone" role="status" hidden></p>
 <div class="stage"><div class="paper" id="paper">
   <section class="half"><div class="shop"><b id="shop"></b><span>에서 살 것</span></div><div class="rows" id="rows"></div><p class="foot">담으면 동그라미에 표시해요.</p></section>
   <section class="half"><h2>가게에서</h2><div class="steps" id="steps"></div></section>
 </div></div>
 <div class="phone" id="phone"><div class="shopname" id="pshop"></div><div class="items" id="pitems"></div><p class="hint">담으면 그림을 눌러요. 옅어져요.</p></div>
 <script type="module">
-import { loadList } from '../listdata.js?v=1';
+import { loadList } from '../listdata.js?v=2';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
 const L = await loadList(q, '../');
 const pics = (r) => el('div', { className: 'pic' }, (r.pick.length ? r.pick.map((x) => x.img) : [r.img]).map((src) => el('img', { src, alt: '' })));
+if (L.gone) { $('gone').textContent = `직접 넣은 물건 ${L.gone === 1 ? '하나가' : L.gone === 2 ? '둘이' : '셋이'} 이 기기에 없어서 목록에서 빠졌어요. 사진을 넣은 기기에서 열면 다 보여요.`; $('gone').hidden = false; }
 $('shop').textContent = L.shop; $('pshop').textContent = `${L.shop}에서 살 것`;
 document.documentElement.style.setProperty('--ph', L.rows.length >= 3 ? '40mm' : L.rows.length === 2 ? '52mm' : '70mm');
 for (const r of L.rows) {
@@ -88,7 +93,7 @@ for (const r of L.rows) {
 // 오른쪽 반: 가게에서 하는 일 넷(화면에서 연습한 것과 같은 그림)
 for (const [n, t] of [[3, '가게에 들어가요'], [7, '못 찾으면 물어봐요'], [5, '줄 끝에 서요'], [8, '내고 인사해요']]) $('steps').append(el('figure', {}, [el('img', { src: `../../../img/steps/s${n}.jpg`, alt: '' }), el('figcaption', { textContent: t })]));
 // 화면에서는 종이를 창에 맞춰 줄여 보인다(뽑을 때는 제 크기)
-const fit = () => { const p = $('paper'), k = Math.min(1, (innerWidth - 36) / p.offsetWidth, (innerHeight - 112) / p.offsetHeight); p.style.transform = `scale(${k})`; p.style.marginBottom = `${-(1 - k) * p.offsetHeight}px`; p.parentElement.style.height = `${p.offsetHeight * k + 32}px`; };
+const fit = () => { const p = $('paper'), k = Math.min(1, (innerWidth - 36) / p.offsetWidth, (innerHeight - (L.gone ? 160 : 112)) / p.offsetHeight); p.style.transform = `scale(${k})`; p.style.marginBottom = `${-(1 - k) * p.offsetHeight}px`; p.parentElement.style.height = `${p.offsetHeight * k + 32}px`; };
 addEventListener('resize', fit); fit();
 $('print').onclick = () => window.print();
 $('up').href = '../set/?' + L.query;
