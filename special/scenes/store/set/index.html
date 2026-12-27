@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>살 것 정하기 · 편의점에서 물건 사기</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; --line: rgba(31, 42, 48, 0.16);
+    /* 물건 그림 한 칸의 너비: set.js 가 화면에 맞춰 정한다(넓으면 두 줄 · 좁으면 세 줄. 그림이 화면 너비를 채우게) */
+    --pw: 90px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  .page { min-height: 100vh; display: flex; flex-direction: column; gap: clamp(8px, 1.3vh, 14px); padding: max(8px, env(safe-area-inset-top)) 20px max(10px, env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 16px; min-height: 40px; }
+  header .up { padding: 8px 14px 8px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: clamp(15px, 1.8vh, 19px); font-weight: 700; text-decoration: none; color: var(--ink); }
+  header h1 { margin: 0; font-size: clamp(20px, 2.9vh, 28px); letter-spacing: -0.02em; }
+  header .where { font-size: clamp(15px, 1.8vh, 19px); color: rgba(31, 42, 48, 0.7); font-weight: 600; }
+  .card { background: #fff; border-radius: 18px; border: 1px solid rgba(31, 42, 48, 0.1); padding: 10px 14px; }
+  h2 { margin: 0 0 6px; font-size: clamp(14.5px, 1.7vh, 18px); font-weight: 800; color: rgba(31, 42, 48, 0.72); }
+  /* 맨 위 줄: 오늘 살 것(왼쪽) · 묶음 넷(오른쪽) */
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; flex: 0 0 auto; height: var(--th, 170px); }
+  .top .card { min-height: 0; overflow: hidden; }
+  .today { display: flex; flex-direction: column; }
+  .today .now { display: flex; align-items: center; gap: 18px; flex: 1 1 auto; min-height: 0; }
+  .today .slots { display: flex; gap: 10px; align-items: center; min-height: 0; padding: 4px; flex: 0 0 auto; }
+  .today .now > div:last-child { flex: 1 1 0; min-width: 0; }
+  .today .slot { flex: 0 0 auto; width: var(--sw, 110px); aspect-ratio: 4 / 5; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #e9eef0; box-shadow: 0 0 0 3px var(--key); }
+  .today .slot.wide { width: calc(var(--sw, 110px) * 1.67); aspect-ratio: 4 / 3; }
+  /* 목록(둘 · 셋): 칸을 누르면 그 칸을 바꾼다(주황 테두리가 지금 바꾸는 칸). 칸 아래 「빼기」. 끝의 점선 칸이 「더 넣기」 */
+  .today .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .today button.slot { box-shadow: 0 0 0 2px rgba(31, 42, 48, 0.25); }
+  .today button.slot.sel { box-shadow: 0 0 0 4px #f08a1c; }
+  .today .slot.add { background: #fff; box-shadow: none; border: 3px dashed rgba(31, 42, 48, 0.4); font-size: clamp(14px, 1.8vh, 17px); font-weight: 800; color: rgba(31, 42, 48, 0.8); word-break: keep-all; }
+  .today .slot.add.sel { border: 3px solid #f08a1c; box-shadow: 0 0 0 2px #f08a1c; color: var(--ink); background: #fff6ea; }
+  .today .out { min-height: 26px; padding: 1px 12px; border-radius: 999px; border: 1px solid rgba(31, 42, 48, 0.3); background: #fff; font-size: 14px; font-weight: 700; }
+  .tailw[hidden] { display: none; }
+  /* 가운데 너비(태블릿 가로): 한 화면 틀. 맞추는 줄(가게 이름 · 누가 고르나 · 손님)을 물건 위로 올리고, 물건 칸만 그 안에서 넘긴다(아래 버튼 줄에 가려지지 않게) */
+  .page.mid { height: 100vh; height: 100dvh; min-height: 0; }
+  .page.mid header { order: -3; } .page.mid .top { order: -2; } .page.mid .more { order: -1; gap: 8px 14px; }
+  .page.mid .more .field input { width: 8.5em; }
+  .page.mid .shelf { flex: 1 1 0; min-height: 0; overflow-y: scroll; padding: 2px 6px 2px 0; border-radius: 14px; }
+  .page.mid .shelf::-webkit-scrollbar { width: 14px; } .page.mid .shelf::-webkit-scrollbar-track { background: rgba(31, 42, 48, 0.08); border-radius: 7px; } .page.mid .shelf::-webkit-scrollbar-thumb { background: rgba(31, 42, 48, 0.45); border-radius: 7px; }
+  .page.mid .bar { position: static; }
+  .page.mid .today .name { font-size: 19px; } .page.mid .today .say { font-size: 14.5px; margin-top: 3px; line-height: 1.3; } .page.mid .today .now { gap: 12px; }
+  .page.mid .bundles button { width: 92px; font-size: 14px; } .page.mid .bundles .row { gap: 6px; } .page.mid .card { padding: 8px 10px; }
+  .today .slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .today .name { font-size: clamp(20px, 3.1vh, 30px); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; word-break: keep-all; }
+  .today .say { margin-top: 4px; font-size: clamp(15px, 2.1vh, 19px); color: rgba(31, 42, 48, 0.78); word-break: keep-all; }
+  .bundles { display: flex; flex-direction: column; min-height: 0; }
+  .bundles .row { display: flex; gap: 10px; flex: 1 1 auto; min-height: 0; }
+  .bundles button { width: clamp(104px, 10.5vw, 190px); padding: 5px 5px 6px; border-radius: 14px; border: 1px solid var(--line); background: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: clamp(14px, 1.9vh, 16.5px); font-weight: 700; }
+  .bundles img { width: 100%; flex: 1 1 0; min-height: 0; object-fit: contain; border-radius: 10px; display: block; background: #e4e0d8; }      /* 줄이 낮아져도 그림이 잘리지 않게: 통째로 줄여 보인다(바탕은 그림의 바탕 빛깔) */
+  /* 물건 격자: 갈래마다 한 묶음. 모두 한 화면에 보인다(누르면 「오늘 살 것」으로 올라간다) */
+  .shelf { display: flex; flex-direction: column; gap: 8px; }
+  .shelf .line { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+  .grp .head { display: flex; align-items: center; gap: 8px; min-height: 30px; margin-bottom: 4px; }
+  .grp .head h2 { margin: 0 0 0 2px; white-space: nowrap; }
+  .grp .one { padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(31, 42, 48, 0.3); background: #fff; font-size: clamp(13.5px, 1.6vh, 16px); font-weight: 700; white-space: nowrap; }
+  .grp .one[aria-pressed="true"] { background: var(--key); border-color: var(--key); color: #fff; }
+  .grp { background: #fff; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.1); padding: 6px 8px 8px; }
+  .grp h2 { margin: 0 0 4px 2px; }
+  .grp .items { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 3px; }
+  .it { width: var(--pw); padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .it img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; display: block; background: #e9eef0; }
+  .it span { min-height: 2.4em; font-size: clamp(13.5px, calc(var(--pw) * 0.185), 19px); letter-spacing: -0.03em; line-height: 1.2; font-weight: 600; text-align: center; word-break: keep-all; }
+  .it[aria-pressed="true"] img { box-shadow: 0 0 0 3px var(--key); }      /* 고른 표시는 제 칸 안에서(옆 그림에 번지지 않게 칸 사이를 띄웠다) */
+  .it.in img { box-shadow: 0 0 0 3px rgba(47, 127, 134, 0.45); }
+  .it[aria-pressed="true"] span, .bundles button[aria-pressed="true"] { color: var(--key); font-weight: 800; }
+  .bundles button[aria-pressed="true"] { border-color: var(--key); background: rgba(47, 127, 134, 0.08); }
+  /* 가게 이름 · 손님 · 더 맞추기 */
+  .more { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .more label, .more .lab { font-size: clamp(15px, 1.8vh, 19px); font-weight: 700; }
+  .field { display: flex; align-items: center; gap: 10px; }
+  .field input { width: 8em; min-height: clamp(44px, 5.4vh, 58px); padding: 6px 12px; border-radius: 12px; border: 1px solid rgba(31, 42, 48, 0.3); background: #fff; font-size: clamp(16px, 1.9vh, 20px); font-weight: 600; }
+  .seg { display: flex; border-radius: 12px; overflow: hidden; border: 1px solid rgba(31, 42, 48, 0.24); background: #fff; }
+  .seg button { min-height: clamp(44px, 5.4vh, 58px); padding: 4px 14px; border: 0; border-left: 1px solid var(--line); background: #fff; font-size: clamp(15px, 1.8vh, 19px); font-weight: 600; word-break: keep-all; }
+  .seg button:first-child { border-left: 0; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  /* 맞추는 것 하나하나가 한 덩이로 읽히게(이름과 그 칸들이 한 테 안에) */
+  .more .field { padding: 4px 6px 4px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(31, 42, 48, 0.12); }
+  .field[hidden] { display: none; }
+  .seg button:disabled { color: rgba(31, 42, 48, 0.35); background: #f1f3f2; }
+  .paysay { flex: 1 1 100%; margin-top: -4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .paysay:empty { display: none; }
+  .fold { margin-left: 0; }
+  .page.tight { gap: 8px; } .page.tight .more { gap: 6px 10px; } .page.tight .seg button, .page.tight .field input, .page.tight .fold { min-height: 40px; }
+  .today .slot.cand { box-shadow: 0 0 0 2px rgba(31, 42, 48, 0.25); }
+  .today .slot:not(.cand):not(button) { box-shadow: 0 0 0 4px #f08a1c; }      /* 하나를 살 때의 그 칸도 목록의 「지금 바꾸는 칸」과 같은 주황 테 */
+  /* 가운데 너비: 물건 칸 아래에 더 있다는 것을 알린다(끝까지 넘기면 사라진다) */
+  /* 물건 칸은 줄 하나씩 넘어간다(줄이 가운데서 잘리지 않게). 알림은 물건 칸 아래에 따로 놓인다(다음 줄을 덮지 않게) */
+  .page.mid .shelf { scroll-snap-type: y mandatory; } .page.mid .shelf .line { flex: 0 0 auto; } .page.mid .shelf .grp { scroll-snap-align: start; }
+  .morebelow { display: none; } .page.mid .morebelow { display: block; flex: 0 0 auto; margin: -4px auto; width: max-content; padding: 3px 16px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14.5px; font-weight: 700; pointer-events: none; transition: opacity 0.3s ease; } .morebelow.end { visibility: hidden; }
+  .fold { margin-left: auto; min-height: clamp(44px, 5.4vh, 58px); padding: 6px 16px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: clamp(15px, 1.8vh, 19px); font-weight: 700; }
+  .folds { margin-left: auto; display: flex; gap: 10px; flex: 0 0 auto; } .folds .fold { margin-left: 0; white-space: nowrap; }
+  .hint { font-size: clamp(14px, 1.7vh, 17px); font-weight: 600; color: rgba(31, 42, 48, 0.72); }
+  #of[hidden] { display: none; }
+  .today .note { color: var(--key); font-weight: 700; }
+  .today .note:empty { display: none; }
+  /* 더 맞추기 판: 가운데에 뜬다(물건 그림을 가리지 않게 흐린 막 위에). 줄마다 지금 고른 것이 무슨 뜻인지 한 줄 */
+  #extra, .rows { display: grid; gap: 12px; text-align: left; }
+  #extra .rowx, .rows .rowx { display: grid; grid-template-columns: 6.6em 1fr; gap: 4px 10px; align-items: center; font-size: 16px; font-weight: 700; }
+  #extra .seg button, .rows .seg button { flex: 1 1 0; padding: 4px 6px; font-size: 15px; min-height: 46px; }
+  #extra .what, .rows .what { grid-column: 2; margin: 0; font-size: 14.5px; font-weight: 500; color: rgba(31, 42, 48, 0.78); line-height: 1.35; }
+  /* 맨 아래: 이대로 시작 · 주소 복사 · 큐알 · 이 기기에 간직하기 */
+  .bar { position: sticky; bottom: 0; z-index: 4; margin: 0 -20px; padding: 8px 20px max(8px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid rgba(31, 42, 48, 0.1); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .bar .go { min-height: clamp(52px, 7.4vh, 68px); padding: 8px clamp(28px, 4vw, 64px); border-radius: 18px; border: 0; background: var(--key); color: #fff; font-size: clamp(18px, 2.6vh, 23px); font-weight: 800; box-shadow: 0 6px 18px rgba(47, 127, 134, 0.35); }
+  .bar .soft { min-height: clamp(48px, 6vh, 62px); padding: 6px 16px; border-radius: 14px; border: 1px solid var(--line); background: #fff; font-size: clamp(15.5px, 1.9vh, 20px); font-weight: 700; }
+  .bar .kept { position: relative; margin-left: auto; }
+  #keptlist { display: grid; gap: 8px; }
+  #keptlist .one { display: flex; gap: 8px; }
+  #keptlist .use { flex: 1 1 auto; min-height: 48px; padding: 6px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 16px; font-weight: 700; text-align: left; }
+  #keptlist .del { flex: 0 0 auto; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 14px; font-weight: 600; color: rgba(31, 42, 48, 0.75); }
+  /* 알림 한 줄: 맨 위 가운데, 버튼과 다른 모양(연한 바탕 · 네모)으로 */
+  #toast { position: fixed; z-index: 9; left: 50%; top: auto; bottom: 86px; max-width: calc(100vw - 32px); box-sizing: border-box; /* 아래 단추 줄 바로 위: 맨 위에 뜨면 화면 이름 옆의 글을 덮었다 */ transform: translateX(-50%); padding: 9px 18px; border-radius: 10px; background: #FFF1C2; border: 1px solid #E5C766; color: var(--ink); font-size: 16px; font-weight: 700; box-shadow: 0 6px 18px rgba(31, 42, 48, 0.18); opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+  #toast.on { opacity: 1; }
+  /* 큐알 · 간직하기 판 */
+  .veil { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(31, 42, 48, 0.4); }
+  .veil[hidden] { display: none; }
+  .sheet { width: min(440px, 100%); max-height: 100%; overflow: auto; padding: 20px 22px; border-radius: 22px; background: #fff; box-shadow: 0 20px 60px rgba(31, 42, 48, 0.4); text-align: center; }
+  .sheet h3 { margin: 0 0 4px; font-size: 20px; }
+  .sheet p { margin: 4px 0 10px; font-size: 15px; line-height: 1.5; color: rgba(31, 42, 48, 0.78); word-break: keep-all; }
+  .sheet canvas { width: min(264px, 70vw); height: auto; image-rendering: pixelated; border-radius: 8px; }
+  .sheet .sum { margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; background: #f1f3f2; font-size: 15.5px; line-height: 1.5; font-weight: 600; text-align: left; word-break: keep-all; }
+  .sheet.wide { width: min(600px, 100%); }
+  .sheet textarea { width: 100%; height: 5.2em; margin-bottom: 8px; padding: 8px; border-radius: 10px; border: 1px solid rgba(31, 42, 48, 0.3); font-size: 13px; }
+  .sheet textarea[hidden] { display: none; }
+  .sheet input { width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1px solid rgba(31, 42, 48, 0.3); font-size: 17px; font-weight: 600; text-align: center; }
+  .sheet .btns { display: flex; gap: 10px; margin-top: 12px; }
+  .sheet .btns button { flex: 1 1 0; min-height: 50px; border-radius: 14px; border: 1px solid var(--line); background: #fff; font-size: 16px; font-weight: 700; }
+  .sheet .btns .main { background: var(--key); border-color: var(--key); color: #fff; }
+  /* 내가 넣은 것: 사진 칸 아래 「지우기」, 끝에 「사진으로 넣기」 칸. 넣는 판 */
+  .grp .only { font-size: clamp(14px, 1.5vh, 15px); font-weight: 600; color: rgba(31, 42, 48, 0.66); white-space: nowrap; }
+  .mine { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .mine .it span { min-height: 1.2em; }
+  .mine .del { min-height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(31, 42, 48, 0.3); background: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .mine .del[data-sure] { background: #b3402a; border-color: #b3402a; color: #fff; }
+  .it.addown { aspect-ratio: 4 / 5; height: auto; align-self: flex-start; border: 3px dashed rgba(31, 42, 48, 0.4); border-radius: 12px; background: #fff; justify-content: center; }
+  .it.addown .plus { min-height: 0; padding: 0 4px; font-size: clamp(14px, calc(var(--pw) * 0.19), 17px); font-weight: 800; color: rgba(31, 42, 48, 0.82); }
+  .ownrow { display: grid; grid-template-columns: 150px 1fr; gap: 14px; text-align: left; align-items: start; }
+  .ownphoto { width: 150px; aspect-ratio: 4 / 5; border-radius: 12px; background: #e9eef0; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: rgba(31, 42, 48, 0.6); text-align: center; padding: 6px; }
+  .ownphoto img { width: calc(100% + 12px); height: calc(100% + 12px); margin: -6px; object-fit: cover; display: block; } .ownphoto img[hidden] { display: none; }
+  .ownf { display: grid; gap: 8px; } .ownf label, .ownf .lab { font-size: 15px; font-weight: 700; }
+  .ownf .two { display: flex; gap: 8px; } .ownf .two button { flex: 1 1 0; min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 15px; font-weight: 700; }
+  .ownf .price { display: flex; align-items: center; gap: 8px; } .ownf .price button { width: 46px; min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 22px; font-weight: 800; } .ownf .price b { min-width: 5.2em; text-align: center; font-size: 19px; }
+  #ownshape { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } #ownshape button { min-height: 42px; border-radius: 10px; border: 1px solid rgba(31, 42, 48, 0.24); background: #fff; font-size: 15px; font-weight: 600; } #ownshape button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  #ownsay { min-height: 1.4em; margin: 8px 0 0; color: #b3402a; font-weight: 700; }
+  .sheet .ownf input { text-align: left; }
+  @media (max-width: 760px) { .top { grid-template-columns: 1fr; } .bundles .row { flex-wrap: wrap; } .bundles button { flex: 1 1 40%; width: auto; } :root { --pw: clamp(64px, (100vw - 90px) / 4, 110px); } .fold, .bar .kept { margin-left: 0; } .top { height: auto; } .today .slots { --sw: 84px !important; flex-wrap: wrap; } .today .now { flex-wrap: wrap; } .bundles img { flex: none; aspect-ratio: 4 / 3; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header><a class="up" id="up" href="../">‹ 돌아가기</a><h1>살 것 정하기</h1><span class="where">편의점에서 물건 사기</span></header>
+  <section class="top">
+    <div class="card today"><h2>오늘 살 것</h2><div class="now"><div class="slots" id="nowimgs"></div><div><div class="name" id="nowname"></div><div class="say" id="nowsay" aria-live="polite"></div><div class="say note" id="nownote"></div></div></div></div>
+    <div class="card bundles"><h2>차려 둔 것으로 바로 맞추기</h2><div class="row" id="bundles" role="group" aria-label="묶음"></div></div>
+  </section>
+  <section class="shelf" id="shelf" aria-label="물건. 누르면 오늘 살 것이 됩니다"></section>
+  <section class="more">
+    <div class="field"><label for="shop">가게 이름</label><input id="shop" type="text" maxlength="10" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>
+    <div class="field"><span class="lab" id="pick-l">누가 고르나</span><div class="seg" id="pick" role="group" aria-labelledby="pick-l"></div><div class="seg" id="of" role="group" aria-label="몇 가운데" hidden></div></div>
+    <div class="field"><span class="lab" id="guests-l">가게 안 다른 손님</span><div class="seg" id="guests" role="group" aria-labelledby="guests-l"></div></div>
+    <div class="field" id="odd-f"><span class="lab" id="odd-l">뜻밖의 일</span><div class="seg" id="odd" role="group" aria-labelledby="odd-l"></div></div>
+    <div class="folds"><button type="button" class="fold" id="fold" aria-haspopup="dialog">더 맞추기</button><button type="button" class="fold" id="payfold" aria-haspopup="dialog">계산 맞추기</button></div>
+    <div class="hint paysay" id="oddsay" aria-live="polite"></div>
+  </section>
+  <section class="bar">
+    <button type="button" class="go" id="go">이대로 시작</button>
+    <button type="button" class="soft" id="copy">주소 복사</button>
+    <button type="button" class="soft" id="qr">아이 태블릿에서 열기</button>
+    <button type="button" class="soft" id="print">그림 목록 뽑기</button>
+    <button type="button" class="soft" id="keep">이 기기에 간직하기</button>
+    <div class="kept" id="kept" hidden><button type="button" class="soft" id="keptbtn" aria-haspopup="dialog">간직한 것</button></div>
+  </section>
+</div>
+<div id="toast" role="status"></div>
+<div class="veil" id="qrveil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qr-t">
+  <h3 id="qr-t">아이 태블릿에서 열기</h3><p>카메라로 비추면 같은 값으로 열립니다.</p>
+  <canvas id="qrcv" width="264" height="264" aria-label="큐알"></canvas>
+  <div class="sum" id="qrsum"></div>
+  <textarea id="qraddr" readonly hidden aria-label="주소"></textarea>
+  <div class="btns"><button type="button" id="qrcopy">주소 복사</button><button type="button" class="main" data-close>닫기</button></div>
+</div></div>
+<div class="veil" id="keepveil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="keep-t">
+  <h3 id="keep-t">이 기기에 간직하기</h3><p>지금 맞춘 것에 이름을 붙여 이 기기에만 적어 둡니다. 여덟 벌까지 둘 수 있습니다.</p>
+  <input id="keepname" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-label="이름">
+  <div class="btns"><button type="button" data-close>닫기</button><button type="button" class="main" id="keepok">간직하기</button></div>
+</div></div>
+<div class="veil" id="extraveil" hidden><div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="extra-t">
+  <h3 id="extra-t">더 맞추기</h3><p>아이에게 맞게 누르는 방법과 화면에 보이는 것을 바꿉니다.</p>
+  <div id="extra"></div>
+  <div class="btns"><button type="button" class="main" data-close>닫기</button></div>
+</div></div>
+<div class="veil" id="payveil" hidden><div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="pay-t">
+  <h3 id="pay-t">계산 맞추기</h3><p>계산대에서 무엇으로 어떻게 낼지 맞춥니다. 돈은 연습용 돈이고 천 원만 씁니다.</p>
+  <div id="payx" class="rows">
+    <div class="rowx"><span id="payway-l">내는 것</span><div class="seg" id="payway" role="group" aria-labelledby="payway-l"></div><p class="what" id="payway-w"></p></div>
+    <div class="rowx" id="paymore-f"><span id="paymore-l">돈 내기</span><div class="seg" id="paymore" role="group" aria-labelledby="paymore-l"></div><p class="what" id="paymore-w"></p></div>
+    <div class="rowx"><span id="price-l">값 보이기</span><div class="seg" id="price" role="group" aria-labelledby="price-l"></div><p class="what" id="price-w"></p></div>
+    <div class="rowx" id="bag-f"><span id="bag-l">봉투</span><div class="seg" id="bag" role="group" aria-labelledby="bag-l"></div><p class="what" id="bag-w"></p></div>
+  </div>
+  <div class="btns"><button type="button" class="main" data-close>닫기</button></div>
+</div></div>
+<div class="veil" id="ownveil" hidden><div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="own-t">
+  <h3 id="own-t">물건 직접 넣기</h3><p>아이가 진짜로 사는 물건을 사진으로 넣습니다. <b>이 사진은 이 기기에만 있습니다.</b> 밖으로 보내지 않습니다.</p>
+  <div class="ownrow">
+    <div class="ownphoto"><span id="ownnone">사진을 고르면 여기에 보여요</span><img id="ownpic" alt="고른 사진" hidden></div>
+    <div class="ownf">
+      <div class="two"><button type="button" id="ownpick">사진 고르기</button><button type="button" id="ownshoot">지금 찍기</button></div>
+      <input type="file" id="ownfile" accept="image/*" hidden><input type="file" id="owncam" accept="image/*" capture="environment" hidden>
+      <label for="ownname">이름</label><input id="ownname" type="text" maxlength="8" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="귤 젤리">
+      <span class="lab">값</span><div class="price"><button type="button" id="ownless" aria-label="백 원 내리기">−</button><b id="ownprice" aria-live="polite"></b><button type="button" id="ownmore" aria-label="백 원 올리기">+</button></div>
+      <span class="lab" id="ownshape-l">모양</span><div id="ownshape" role="group" aria-labelledby="ownshape-l"></div>
+    </div>
+  </div>
+  <p id="ownsay" role="status"></p>
+  <div class="btns"><button type="button" data-close>닫기</button><button type="button" class="main" id="ownok">넣기</button></div>
+</div></div>
+<div class="veil" id="keptveil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kept-t">
+  <h3 id="kept-t">간직한 것</h3><p>이름을 누르면 그때 맞춘 값으로 바뀝니다.</p>
+  <div id="keptlist"></div>
+  <div class="btns"><button type="button" class="main" data-close>닫기</button></div>
+</div></div>
+<script type="module" src="set.js?v=7"></script>
+</body>
+</html>
