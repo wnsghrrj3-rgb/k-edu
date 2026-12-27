@@ -115,6 +115,10 @@
   #restcard.on { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
   /* 쉬운 누르기에서는 손으로 하기(카메라) 단추를 두지 않는다 */
   .easy #hand, .easy #handbox { display: none; }
+  /* 「다음」 단추: 누를 곳을 찾지 못해도 이것만 누르면 지금 할 일이 한 번 나아간다(어느 누르기 방식에서든) */
+  #next { position: fixed; z-index: 5; right: max(16px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); min-height: max(13vh, 64px); padding: 0 3.4vh; border: 0; border-radius: 999px; background: #fff8e6; color: #3a2606; box-shadow: 0 0 0 0.6vh #f08a1c, 0 0 0 1vh #3a2606, 0 10px 28px rgba(31, 42, 48, 0.3); font: 800 max(5.4vh, 26px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #next.on { opacity: 1; pointer-events: auto; } #next.on.wait { opacity: 0.3; }
+  #next:active { transform: translateY(-50%) scale(0.95); }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
 </head>
@@ -143,8 +147,9 @@
   <div class="sets" role="group" aria-label="차려 둔 것. 누르면 그것으로 바로 시작합니다"></div>
   <small>아이의 영상과 소리는 저장하거나 보내지 않습니다.</small>
 </div></div>
+<button id="next" type="button" aria-label="다음. 누르면 지금 할 일을 해요">다음 ›</button>
 <div id="cursor"></div>
 <div id="veil"></div>
-<script type="module" src="main.js?v=30"></script>
+<script type="module" src="main.js?v=31"></script>
 </body>
 </html>

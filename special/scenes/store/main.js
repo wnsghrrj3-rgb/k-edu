@@ -275,7 +275,7 @@ const famTick = (() => {
   return (dt) => { acc += dt; if (acc < 0.4) return; acc = 0; const t = pick(); if (t === cur) return; cur = t; el.classList.toggle('end', s.flow.state.step > 8); el.classList.remove('on'); setTimeout(() => { if (cur !== t) return; el.textContent = t; el.classList.toggle('on', !!t); }, 280); };
 })();
 
-const guideTick = (dt) => { chooser.tick(dt); const F = s.flow.state; holdSec = guide.tick(dt, { stuck: F.stuck && !intro, busy: F.busy || !!s.kid.path || intro || F.done }); };
+const guideTick = (dt) => { nextTick(); chooser.tick(dt); const F = s.flow.state; holdSec = guide.tick(dt, { stuck: F.stuck && !intro, busy: F.busy || !!s.kid.path || intro || F.done }); };
 // 소개 판이 떠 있는 동안에는 장면이 기다린다(도움이 먼저 나오지 않게)
 const hold = () => { if (intro) s.flow.state.idle = 0; };
 
@@ -288,6 +288,12 @@ const tapAt = (x, y) => { if (intro || resting || picking || guide.blocking()) r
 canvas.addEventListener('pointerup', (e) => tapAt(e.clientX, e.clientY));
 const motion = createMotion({ button: document.getElementById('hand'), box: document.getElementById('handbox'), cursor: document.getElementById('cursor'), tapAt, calm: () => sense.get().motion === 0 });
 if (q.has('hand')) motion.start();
+// 「다음」 단추: 바닥의 고리를 찾아 누르지 않아도, 이것을 누르면 별이가 스스로 가서 지금 할 일을 한다(쉬운 누르기와 같은 길).
+// 고르는 일만은 대신 해 주지 않는다 — 그때는 단추가 숨는다.
+const nextB = document.getElementById('next'); let nextDead = '';
+const nextKey = () => { const F = s.flow.state; return F.step + ':' + (F.sub || '') + ':' + s.flow.list.i; };
+nextB.addEventListener('click', () => { if (intro || resting || picking || guide.blocking()) return; if (!easeTap()) nextDead = nextKey(); });
+const nextTick = () => { const F = s.flow.state, off = shot || intro || resting || picking || F.done || guide.blocking() || nextDead === nextKey(); nextB.classList.toggle('on', !off); nextB.classList.toggle('wait', !off && (F.busy || !!s.kid.path)); };
 
 if (shot) {
   // 확인용: 시간을 손으로 돌린다

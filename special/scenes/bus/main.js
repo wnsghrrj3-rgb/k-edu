@@ -197,13 +197,17 @@ const tapAt = (x, y) => { if (still || blocked()) return false; sfx.unlock(); re
 canvas.addEventListener('pointerdown', (e) => { if (still || blocked() || easy) return; flow.press(true, namesAt(e.clientX, e.clientY)); });
 const lift = () => flow.press(false); canvas.addEventListener('pointercancel', lift); canvas.addEventListener('pointerleave', lift);
 canvas.addEventListener('pointerup', (e) => { lift(); tapAt(e.clientX, e.clientY); });
+// 「다음」 단추: 누를 곳을 찾지 못해도 이것만 누르면 지금 일이 한 번 나아간다(쉬운 누르기와 같은 길)
+const nextB = $('next');
+nextB.addEventListener('click', () => { if (still || blocked()) return; sfx.unlock(); flow.tap([], true); });
+const nextTick = () => { const off = shot || still || intro || blocked() || F.done; nextB.classList.toggle('on', !off); nextB.classList.toggle('wait', !off && !!F.busy); };
 
 document.body.classList.add('on');
 const hold = () => { if (intro || (guide && guide.cardOpen)) F.idle = 0; };
 let uiT = 0;
 const uiTick = (dt) => { if (F.cardOn) band.style.setProperty('--k', F.cardK.toFixed(3)); uiT += dt; if (uiT > 0.4) { uiT = 0; paintUi(); }
   if (!shot) sfx.hum(soundOn() && !resting && s.S.motion >= 1 && !F.done && !intro ? F.noise : 0); };
-const frame = (dt) => { hold(); flow.tick(dt); s.tick(dt); recTick(dt); guideTick(dt); uiTick(dt); };
+const frame = (dt) => { nextTick(); hold(); flow.tick(dt); s.tick(dt); recTick(dt); guideTick(dt); uiTick(dt); };
 if (shot) {
   window.__s = { scene: s, flow, rec: () => REC, run(sec, step = 1 / 30, draw = true) { for (let t = 0; t < sec; t += step) frame(step); if (draw) s.render(); }, lost: () => s.renderer.getContext().isContextLost(), rest: () => new Promise((r) => setTimeout(r, 30)), sense, tapAt, guide, faces, sfx, cl: window.__cl };
   window.__s.run(0.1); document.body.classList.add('live'); document.title = 'ready';
