@@ -3,6 +3,7 @@
                                node gate_walk.js --selftest [차시]     일부러 망가뜨린 판을 모두 잡는지
    바탕 = handoff gate_solo.js 의 24가지(G01~G24)를 학생 화면에 실제로 뜨는 펼친 장 기준으로 옮기고, 더 본다:
    G25 꼴마다 사다리 규칙 · G26 장 종류마다 틀 · G27 낱말 뒤 조사 · G28 읽는 글 · G29 밝히기 낱말이 화면에 있나 · G30 되묻기 간격 · G31 준호에게 보이는 글의 약어 · G32 화면과 어긋나는 가리킴말 · G33 두 뜻으로 읽히는 말 · G34 짚은 카드가 틀린 보기를 보여 줌
+   G36 쓰는 문제의 물음에 쓰라는 말이 있나
    기계로 가릴 수 있는 것만 본다. 말투와 물음의 깊이는 읽는 이(walk-reader)가 본다. 검사는 더하기만 한다(고쳐서 통과시키지 않는다). */
 'use strict';
 const fs = require('fs'), path = require('path'), L = require('./_lib'), R = require('./_read');
@@ -103,6 +104,7 @@ function gate(w, o) {
     const srcQ = String(s.lv ? (s.data.levels[k.split('|')[1]] || {}).q || '' : s.data.question || s.data.challenge || ''), m = /^\s*(\d+)\s*([+\-−×÷])\s*(\d+)\s*(?:은|는|의 값은)?\s*얼마(?:일까요|인가요|예요)\??\s*$/.exec(srcQ); if (m && kind === 'num') { const a = +m[1], b = +m[3], v = { '+': a + b, '-': a - b, '−': a - b, '×': a * b, '÷': a / b }[m[2]]; if (v !== ansN[0]) { if (!p.srcIssue) F('G18', at0, '원문 물음 「' + srcQ + '」의 값(' + v + ')과 정답(' + ansN[0] + ')이 어긋남 — srcIssue 에 적고 본 물음을 정답에 맞게 고쳐 씀'); if (norm(p.q) === norm(srcQ)) F('G18', at0, '어긋난 원문 물음을 그대로 씀'); } }
     if (p.srcIssue !== undefined && String(p.srcIssue).length < 10) F('G18', at0, 'srcIssue 에 무엇이 어긋났는지 적음'); if (p.srcIssue) human(at0 + ' srcIssue', p.srcIssue);
     // 사다리
+    if (kind === 'self' && /쓰기/.test(k) && !/(써|적어) (볼까요|봐요|보세요)|쓸까요|공책|종이|그어 볼까요/.test(p.q || '')) F('G36', at0, '쓰는 문제인데 물음에 쓰라는 말이 없음 — 「…을 써 볼까요?」(그래야 「공책에 다 썼으면」으로 이어짐): 「' + p.q + '」');
     if (lad.length < 2) F('G19', at0, '사다리는 두 단 이상(지금 ' + lad.length + ')'); if (lad.length > 6) F('G19', at0, '사다리가 여섯 단을 넘음'); const qs = [];
     lad.forEach((r, i) => { const at = at0 + ' 사다리 ' + (i + 1) + '단'; if (!r.label) F('G19', at, '교사 기록에 쓸 이름(label)이 없음'); else human(at + ' label', r.label); point(at, r.point, s, k);
       if (r.type === 'ask') { keys(at, r, KEYS.rungA); if (!r.name) F('G19', at, '작은 물음 이름(name)이 없음'); text(at + ' 물음', r.q, { max: 1 }); if (r.pre) text(at + ' 앞말', r.pre, { max: 1, noQ: true }); if (norm(r.q) === norm(p.q)) F('G07', at, '작은 물음이 본 물음과 똑같음'); if (qs.includes(norm(r.q))) F('G07', at, '앞 단과 같은 물음'); qs.push(norm(r.q)); ask(at, r.q, r, s, main);

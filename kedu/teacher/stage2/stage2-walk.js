@@ -115,6 +115,7 @@
     const solid = (el, cs) => /^(svg|img|canvas|input|button|table)$/i.test(el.tagName) || (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0;
     const go = (el, d) => { if (el.nodeType !== 1 || !seen(el)) return; const cs = global.getComputedStyle(el); if (cs.visibility === 'hidden') return;
       if (solid(el, cs) || d >= 8) return put(el.getBoundingClientRect());
+      if (el.classList.contains('mv2-w') || el.classList.contains('mv2-r')) put(el.getBoundingClientRect()); // 오개념 장의 두 칸은 짚으면 틀에 테두리가 둘러진다 — 글만 재면 테두리 오른쪽이 화면 밖으로 나간다
       [].forEach.call(el.childNodes, n => { if (n.nodeType === 1) go(n, d + 1); else if (n.nodeType === 3 && n.nodeValue.trim()) { const rg = doc.createRange(); rg.selectNodeContents(n); [].forEach.call(rg.getClientRects(), put); } }); };
     paper.querySelectorAll('.kt2-sub,.kt2-body > *,.co2').forEach(el => go(el, 0));
     return x1 < x0 ? null : { x0, y0, x1, y1 };
