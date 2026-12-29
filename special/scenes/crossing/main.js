@@ -3,12 +3,13 @@
 import { createScene } from './scene.js?v=5';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
-import { demo } from '../../js/demo.js?v=4';
+import { demo } from '../../js/demo.js?v=8';
+import { useStair, stairIntro, STAIRS_COMMON } from '../../js/stairs.js?v=1';
 import { createGuide } from '../../js/guide.js?v=3';
 import { guideOf, ASK, CHOOSE, STEP_ID, STEP_NAME } from './guide_data.js?v=1';
 import { sfx } from './sfx.js?v=1';
 
-const q = new URLSearchParams(location.search);
+const q = useStair(STAIRS_COMMON);
 const shot = q.has('shot');
 const canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
 if (shot) canvas.style.transition = 'none';
@@ -65,7 +66,7 @@ guide = createGuide({ q, demo, data: guideOf(), muted, first: shot ? { card: 'of
       [guide.span(ans) + 0.6, () => {}]];
   } });
 document.body.classList.toggle('notext', guide.state.text === '0');
-{ const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); const box = guide.switches(host, true); box.querySelectorAll('button[data-k="zoom"], button[data-k="leave"]').forEach((b) => { const row = b.closest('.row'); if (row) row.remove(); }); } }      // 소개 판에도 같은 스위치를 작게
+{ const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); stairIntro(host, STAIRS_COMMON); const box = guide.switches(host, true); box.querySelectorAll('button[data-k="zoom"], button[data-k="leave"]').forEach((b) => { const row = b.closest('.row'); if (row) row.remove(); }); } }      // 소개 판에도 같은 스위치를 작게
 
 // 「무서워요」: 어느 때나. 옆의 어른이 손을 잡아 준다(쉬기는 따로 있다)
 const scaredBtn = $('scared');

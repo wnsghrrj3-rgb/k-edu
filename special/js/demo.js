@@ -20,7 +20,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 
 export const demo = {
   get: read,
-  addRun(run) { const o = read(); o.runs = [...o.runs, { scene: 'store', at: new Date().toISOString(), where: 'school', rest: 0, ...run }].slice(-6); return write(o); },
+  addRun(run) { const o = read(); o.runs = [...o.runs, { scene: 'store', at: new Date().toISOString(), where: 'school', rest: 0, stair: (window.__kStair && window.__kStair.n) || 0, ...run }].slice(-12); return write(o); },      // stair: 그 판의 계단(1 쉬움 · 2 보통 · 3 스스로, js/stairs.js). 창이 열린 동안만
   setBoard(board) { const o = read(); o.board = board; return write(o); },
   setWord(word) { const o = read(); o.word = String(word || '').slice(0, 120); return write(o); },
   setPlan(plan) { const o = read(); o.plan = plan; return write(o); },

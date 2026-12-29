@@ -3,11 +3,12 @@ import { createScene } from './scene.js?v=3';
 import { createFlow, STEP_NAME, DAY_NAME } from './flow.js?v=2';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
-import { demo } from '../../js/demo.js?v=4';
+import { demo } from '../../js/demo.js?v=8';
+import { useStair, stairIntro, STAIRS_COMMON } from '../../js/stairs.js?v=1';
 import { createGuide } from '../../js/guide.js?v=3';
 import { guideOf, keyOf } from './guide_data.js?v=1';
 
-const q = new URLSearchParams(location.search);
+const q = useStair(STAIRS_COMMON);
 const shot = q.has('shot');
 const canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
 if (shot) canvas.style.transition = 'none';
@@ -42,7 +43,7 @@ guide = createGuide({ q, demo, data: DATA, muted, first, hasPeg: true,
     const head = () => s.screenOf(s.kid.holder.position.clone().add(s.V(0, 1.22, 0)));
     asking = [[0, () => guide.bubble({ text: a.q, who: 'kid', at: head, mark: '?' })], [guide.span(a.q) + 0.5, () => { guide.bubble({ text: a.a, who: n > 1 ? 'slow' : 'adult', edge: 'right', mark: '!' }); point(a.point); }], [guide.span(a.a) * (n > 1 ? 1.25 : 1) + 0.6, () => point(a.point)], [1.2, () => {}]];
   } });
-{ const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); guide.switches(host, true); } }      // 소개 판에도 같은 스위치를 작게
+{ const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); stairIntro(host, STAIRS_COMMON); guide.switches(host, true); } }      // 소개 판에도 같은 스위치를 작게
 // 가리킨 곳을 밝힌다: 따는 날의 「빨간 것」은 아직 남은 빨간 열매 가운데 하나
 const point = (t) => { if (!t) return; if (t === 'fruit') { const nx = flow.nextSub(); t = nx && /^fruit/.test(nx.t) ? nx.t : 'bed'; } flow.point(t); };
 const showGoal = () => { goalDue = false; if (F.done || F.night) return; guide.goal({ big: true, img: flow.thumb(DATA.goal.thumb, 480, 360) }); };

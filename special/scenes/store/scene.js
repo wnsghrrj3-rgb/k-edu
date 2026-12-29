@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=23';
+import { createFlow } from './flow.js?v=27';
 import { itemId, ITEMS } from './items.js?v=3';
 import { buildOwn } from './ownmesh.js?v=2';
 
@@ -679,7 +679,7 @@ export async function createScene(canvas, opt = {}) {
   const hint = (on) => { st.hintOn = on && st.phase === 'front'; };
   const basket = handBasket ? { hand: handBasket, at: BSK.at, stand: BSK.stand, face: Math.atan2(BSK.at[0] - BSK.stand[0], -(BSK.at[1] - BSK.stand[1])), top: BSK.base + (BSK.n - 1) * BSK.rise + BSK.h, h: BSK.h, grip: 0.369 * BSK.k,
     view: { pos: [0.55, 3.3, 2.05], look: [2.0, 0.85, 0.45], zoom: 1 }, take() { const b = stackOf.pop(); if (b) b.visible = false; basket.top -= BSK.rise; } } : null;
-  const flow = createFlow({ odd: opt.odd || '', sold: opt.sold || null, vary: opt.vary | 0, soldOut, askSold: opt.askSold || null, onSold: opt.onSold || null, onSoldDrop: opt.onSoldDrop || null, pay: opt.pay || null, shop: opt.shop || '', shootObj, onPayAsk: opt.onPayAsk || null, onBagAsk: opt.onBagAsk || null, onPaid: opt.onPaid || null, onBill: opt.onBill || null, onEnough: opt.onEnough || null, onHey: opt.onHey || null, itemKept, clearView, list: opt.list || null, groups: opt.groups || {}, anyOrder: !!opt.anyOrder, pics, basket, screen, wiggle, beep: opt.beep || null, onGot: opt.onGot || null, onNext: opt.onNext || null, onScan: opt.onScan || null, pickDoor: (nx, ny) => pick(nx, ny) === 'door', sees, group: opt.group || null, hold: !!opt.hold, groupSpot, tint, hitItem, onChoose: opt.onChoose || null, guests: opt.guests === 0 ? 0 : opt.guests === 2 ? 2 : 1, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, itemTaken, fridge, snapshot, camA, camC, lookA });
+  const flow = createFlow({ wait: opt.wait || 0, nonext: !!opt.nonext, odd: opt.odd || '', sold: opt.sold || null, vary: opt.vary | 0, soldOut, askSold: opt.askSold || null, onSold: opt.onSold || null, onSoldDrop: opt.onSoldDrop || null, pay: opt.pay || null, shop: opt.shop || '', shootObj, onPayAsk: opt.onPayAsk || null, onBagAsk: opt.onBagAsk || null, onPaid: opt.onPaid || null, onBill: opt.onBill || null, onEnough: opt.onEnough || null, onHey: opt.onHey || null, itemKept, clearView, list: opt.list || null, groups: opt.groups || {}, anyOrder: !!opt.anyOrder, pics, basket, screen, wiggle, beep: opt.beep || null, onGot: opt.onGot || null, onNext: opt.onNext || null, onScan: opt.onScan || null, pickDoor: (nx, ny) => pick(nx, ny) === 'door', sees, group: opt.group || null, hold: !!opt.hold, groupSpot, tint, hitItem, onChoose: opt.onChoose || null, guests: opt.guests === 0 ? 0 : opt.guests === 2 ? 2 : 1, item: item0, spots: itemSpots, itemSpot, guide: opt.guide || null, view: opt.view === 'eye' ? 'eye' : 'clear', say: opt.say, B, scene, camera, SP, data, actors, play, nav, kid, st, S, cam, turn, walkTo, enter, hint, protoGroup, hideInst, itemTaken, fridge, snapshot, camA, camC, lookA });
   // 냉장고 물건을 집는 화면: 유리에 비친 빛을 걷어 낸다(유리 너머가 바래 보이지 않고, 살 것이 제 빛깔로 보이게)
   let coldK = 0;
   function tick(dt) {
