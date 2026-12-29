@@ -10,7 +10,7 @@ const isSay = (k) => /^say\./.test(k), sayPut = (r, who) => lay('hold', r.opts.l
 async function pickSay(c, C, right) {
   let arm = null, when = 0; for (;;) {
     const e = await c.pick(C, right); if (e !== arm) { C.forEach((x) => x.classList.toggle('larm', x === e)); arm = e; when = performance.now(); sfx('pop'); setSpeaker(null); if (c.demo) await talk(c.t, [wordOf(e._f), e._who]); else say([wordOf(e._f), e._who]); continue; }
-    if (!c.demo && performance.now() - when < 450 / J.speed) { say([wordOf(e._f), e._who]); continue; }
+    if (!c.demo && !window.__auto && performance.now() - when < 450 / J.speed) continue;      // 들려주던 말은 그대로 이어진다(톡톡 누를 때마다 처음부터 다시 말하지 않게)
     if (e === right) { e.classList.remove('larm'); return e; } arm = null; e.classList.remove('larm'); wobble(e); await c.wrong(); if (!c.grad) e.classList.add('dim');
   }
 }
