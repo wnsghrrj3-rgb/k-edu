@@ -1,12 +1,13 @@
 // 오늘의 놀이 — 가방 → 놀이 셋(세 곳) → 오늘의 낱말 → 이야기 한 장면 → 빵과 부비부비 → 부모 한 줄. 어디서 그만해도 한 데까지 남고, 다음에 그 뒤부터 잇는다.
-import * as F from '../play/frame.js?v=72';
-import * as S from '../store.js?v=72';
-import * as K from '../course/course.js?v=72';
-import { play } from '../play/methods/index.js?v=72';
-import { tell } from '../story/scenes.js?v=72';
-import { pickPlace, newPlace } from '../town/town.js?v=72';
-import * as P from './parts.js?v=72';
-import { wordsAgain, wordsNew, wordsFind } from './words.js?v=72';
+import * as F from '../play/frame.js?v=73';
+import * as S from '../store.js?v=73';
+import * as K from '../course/course.js?v=73';
+import { play } from '../play/methods/index.js?v=73';
+import { tell } from '../story/scenes.js?v=73';
+import { pickPlace, newPlace } from '../town/town.js?v=73';
+import * as P from './parts.js?v=73';
+import { due, offer, dueLetters } from '../letters/letters.js?v=73';
+import { wordsAgain, wordsNew, wordsFind } from './words.js?v=73';
 const { J, Place } = F;
 const LOG = (window.__house.day = { steps: [] });
 export async function day(t, { go }) {
@@ -21,7 +22,7 @@ export async function day(t, { go }) {
       if (left.length > 1 && await F.end(t) === 'stop') return go('');
     } else if (k[0] === 'w') { const r = await { w0: wordsAgain, w1: wordsNew, w2: wordsFind }[k](t, d); t = r.t; S.stepDone(k); mark(k, { kind: d.words.kind, skipped: r.skipped }); if (k === 'w2' || !['w0', 'w1', 'w2'].includes(S.nextStep(d))) window.__words = true; }
     else if (k === 'story') { const no = S.storyNo(d.n); F.clearUI(); await tell(no - 1, t); const b = S.storyDone(d.n); S.stepDone(k); mark(k, { scene: no, book: b }); if (b) await P.bookNew(t, b); }
-    else if (k === 'bread') { F.clearUI(); Place.sleepToys(); await F.bread(t); st.breads++; S.stepDone(k); mark(k, { breads: st.breads }); await P.basketIn(t, st.breads); if (S.giftDue()) { await P.gift(t, pickPlace); mark('gift', { gift: st.gifts.at(-1) }); } await P.parentLine(t, d); }
+    else if (k === 'bread') { F.clearUI(); Place.sleepToys(); const wd = S.words().d + 1, mine = /^[56]$|^9$/.test(d.plan.map((x) => /^H([569])-/.test(x.id) && RegExp.$1).filter(Boolean)[0] || ''), D = wd === 2 || wd === 4 || mine ? due() : []; await F.bread(t); st.breads++; S.stepDone(k); mark(k, { breads: st.breads }); await P.basketIn(t, st.breads); if (S.giftDue()) { await P.gift(t, pickPlace); mark('gift', { gift: st.gifts.at(-1) }); } if (D.length) { const y = await offer(t, D); mark('letters', { yes: y, due: D }); if (y) await dueLetters(t, D); F.clearUI(); } await P.parentLine(t, d); }
   }
   void J; go('');
 }

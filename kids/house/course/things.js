@@ -1,5 +1,5 @@
 // 사물 놀이 다섯 — 지금까지 받은 카드로 판을 짠다. (81번 4-3)
-import { WORDS, j } from './words.js?v=72';
+import { WORDS, j } from './words.js?v=73';
 const f = (k) => 'card.' + k, ko = (k) => WORDS[k].ko;
 const SOUND = { duck: 'quack', cat: 'meow', dog: 'bark', bird: 'tweet', frog: 'ribbit', bus: 'bus', clock: 'tick', water: 'water', drum: 'drum', wind: 'wind' }, SPARE = [['toy.kitchen.kettle', '주전자', 'kettle'], ['toy.door.bell', '초인종', 'doorbell']];
 const KIND = { 2: ['card.apple', '먹는 것'], 1: ['card.hat', '집에서 쓰는 것'], 3: ['card.dog', '동물'], 4: ['card.car', '타는 것'], 8: ['card.ball', '가지고 노는 것'], 5: ['card.hand', '몸'], 6: ['card.sun', '하늘과 땅'], 7: ['card.house', '동네'], 9: ['card.circle', '색과 모양'] };

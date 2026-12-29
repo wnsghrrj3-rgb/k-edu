@@ -1,9 +1,9 @@
 // 살림(저장) — 열쇠 kedu.kids.house.v1. 부모가 동의하기 전에는 이 창이 열려 있는 동안만(sessionStorage) 두고, 동의하면 기기(localStorage)에 둔다.
 // 주소에 ?day=N 이 있으면 진짜 저장은 읽지도 쓰지도 않고, 앞날을 다 마친 아이를 만들어 N일째로 연다(확인용).
-import { planDay, settle, fresh, OPEN } from './course/plan.js?v=72';
-import * as K from './course/course.js?v=72';
-import * as Q from './course/spiral.js?v=72';
-import { canGather } from './course/wordgames.js?v=72';
+import { planDay, settle, fresh, OPEN } from './course/plan.js?v=73';
+import * as K from './course/course.js?v=73';
+import * as Q from './course/spiral.js?v=73';
+import { canGather } from './course/wordgames.js?v=73';
 export const KEY = 'kedu.kids.house.v1';
 export const DAY = +((/[?&]day=(\d+)/.exec(location.search) || [])[1] || 0), TESTKEY = KEY + '.day';
 const box = (n) => { try { return window[n]; } catch (e) { return null; } }, read = (s, k) => { try { const v = JSON.parse((s && s.getItem(k)) || 'null'); return v && v.v === 1 ? v : null; } catch (e) { return null; } };
@@ -55,8 +55,12 @@ export const storyNo = (n) => (n - 1) % 20 + 1, isNewStory = (n) => n <= 20;
 export function storyDone(n, s = get()) { if (isNewStory(n) && n % 5 === 0 && !s.books.includes(n / 5)) { s.books.push(n / 5); return n / 5; } return 0; }
 // 더 쉽게 · 더 어렵게: 한 단계씩. 오늘 놀이를 아직 안 했으면 오늘부터
 export function level(sub, dir) { const s = get(), L = K.stagesOf(sub), c = K.C[sub][Math.min(s.pos[sub], K.C[sub].length - 1)], i = Math.max(0, Math.min(L.length - 1, L.indexOf(c.stage) + dir)); s.pos = { ...s.pos, [sub]: startOf(sub, L[i]) }; if (sub === 'E') hop(s); s.again = { ...s.again, [sub]: false }; if (s.today && !s.today.done && !doneGames(s.today)) { const ok = s.today.ok; s.today = plan(s); s.today.ok = ok; } save(); return L[i]; }
+// 글자(86번 5절): st.let = 글자마다 마친 겹과 그 주 · st.ink = 아이가 그은 모양(a 처음, b 요즘). 점은 정수로 줄여 적는다
+export function saveInk(g, L) { if (!/^[ㄱ-ㅣA-Za-z]$/.test(g)) return; const s = get(), I = (s.ink = s.ink || {}), v = L.map((p) => p.filter((q, i) => i === 0 || i === p.length - 1 || i % (p.length > 60 ? 2 : 1) === 0).map(([x, y]) => Math.round(x) + ' ' + Math.round(y)).join(' ')); I[g] = I[g] ? { a: I[g].a || I[g].b, b: v } : { b: v }; save(); }
+// 길에서 만난 낱자(그 칸의 스티커를 받은 것)
+export const pathLetters = (s = get()) => [...new Set(s.stickers.filter((id) => /^H[569]-/.test(id)).flatMap((id) => (K.cell(id).name.match(/[ㄱ-ㅣ]/g) || [])))];
 // 다 만든 방(책방의 것들과 부모 화면이 같이 본다). tales 는 만든 책의 수
-export const READY = { words: true, letters: false, tales: 0 };
+export const READY = { words: true, letters: true, tales: 0 };
 // 낱말의 더 쉽게 · 더 어렵게(부모 화면). 오늘 낱말을 아직 안 했으면 오늘부터
 export function tuneWords(dir) { const s = get(); Q.tune(words(s), dir); if (s.today && !s.today.done && !s.today.ok.some((x) => x[0] === 'w') && !s.today.words.did.again && !s.today.words.did.fresh.length && !s.today.words.did.find) s.today.words = planW(s); save(); return s.w.fast ? 'fast' : s.w.easy ? 'easy' : ''; }
 function simWords(s) { const P = s.today.words, w = s.w; P.fresh.forEach((id) => meetWord(id, true, 0, s)); [...P.again.map((id) => [id, 0]), ...P.fresh.map((id) => [id, 0]), ...P.deep, ...(P.gather ? P.gather.ids.map((id) => [id, 0]) : [])].forEach(([id, L]) => Q.settleWord(w, id, s.n, true, { layer: L, way: 'L' })); Q.closeDay(w, P, K.WD); }

@@ -1,6 +1,6 @@
 // 12 징검다리 — 자리마다 돌 둘에서 셋. 맞는 돌을 누르면 조림이가 폴짝 건넌다.
 // 판: { path: [{ opts: [얼굴…], ans, say(이 돌에서 들리는 말), ok(맞았을 때 말) }…], names: { 얼굴: 말 }, why, done }
-import { J, F, card, move, guide, leave, lay, sfx, DOG, Z, UI, Place } from './kit.js?v=72';
+import { J, F, card, move, guide, leave, lay, sfx, DOG, Z, UI, Place } from './kit.js?v=73';
 const LOOK = { door: 'stair', yard: 'flat', walk: 'zebra', park: 'pond', room: 'flat', living: 'flat', market: 'flat', kitchen: 'flat', bath: 'pond', bakery: 'flat' };
 async function hop(x, y, t) { const x0 = J.dog.x, y0 = J.dog.y; await J.want(['jump'], t); J.dog.flip = 1; J.setSprite('jump', .06, .12); await J.tween(.5, (p) => { J.dog.x = x0 + (x - x0) * p; J.dog.y = y0 + (y - y0) * p; J.dog.hop = 4 * 70 * p * (1 - p); }, t); J.dog.hop = 0; J.setSprite('sit0', .08, -.14); await J.wait(.16, t); }
 // 조림이는 늘 왼쪽에 있고, 한 칸 건널 때마다 돌들이 왼쪽으로 흘러온다. 그래서 다음에 고를 돌은 언제나 같은 자리에 있고 조림이가 가리지 않는다

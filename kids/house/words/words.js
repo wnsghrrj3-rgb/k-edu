@@ -1,15 +1,15 @@
 // 낱말 책(83번 8-1) · 눌러 보는 그림판(8-2) · 어른이 훑어 듣는 낱말 모두(lab/words/)
-import * as F from '../play/frame.js?v=72';
-import * as S from '../store.js?v=72';
-import * as K from '../course/course.js?v=72';
-import { face, pop } from '../play/methods/kit.js?v=72';
-import { UI } from '../voice/ui.js?v=72';
-import { weatherOf } from '../day/parts.js?v=72';
-import { arrows, room, empty } from '../collect/collect.js?v=72';
-import { back } from '../bookroom/bookroom.js?v=72';
-import { BOARDS } from '../course/boards.js?v=72';
-import { PLACES, ORDER } from '../place/place.js?v=72';
-import { put } from './board.js?v=72';
+import * as F from '../play/frame.js?v=73';
+import * as S from '../store.js?v=73';
+import * as K from '../course/course.js?v=73';
+import { face, pop } from '../play/methods/kit.js?v=73';
+import { UI } from '../voice/ui.js?v=73';
+import { weatherOf } from '../day/parts.js?v=73';
+import { arrows, room, empty } from '../collect/collect.js?v=73';
+import { back } from '../bookroom/bookroom.js?v=73';
+import { BOARDS } from '../course/boards.js?v=73';
+import { PLACES, ORDER } from '../place/place.js?v=73';
+import { put } from './board.js?v=73';
 const { J, V, Place, Art, mk, sfx, guide } = F;
 const say = (s) => { guide(V.plain(s)); return F.say(s); }, abc = (x, y) => { const e = mk('button', 'enbtn', x, y, 'ABC'); e.setAttribute('aria-label', '영어로 듣기'); return e; };
 export async function words(t, { go }) {

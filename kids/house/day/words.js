@@ -1,12 +1,12 @@
 // 오늘의 낱말(83번 5 · 6절, 86번 4절) — 가 다시 만나기 → 나 새 낱말 카드 → 다 찾기와 깊어지는 낱말. 걸음마다 「건너뛰기」가 있다.
-import * as F from '../play/frame.js?v=72';
-import * as S from '../store.js?v=72';
-import * as K from '../course/course.js?v=72';
-import * as Q from '../course/spiral.js?v=72';
-import * as G from '../course/wordgames.js?v=72';
-import { card, face, pop, rowX, makeCtx, leave } from '../play/methods/kit.js?v=72';
-import { METHODS } from '../play/methods/index.js?v=72';
-import { UI } from '../voice/ui.js?v=72';
+import * as F from '../play/frame.js?v=73';
+import * as S from '../store.js?v=73';
+import * as K from '../course/course.js?v=73';
+import * as Q from '../course/spiral.js?v=73';
+import * as G from '../course/wordgames.js?v=73';
+import { card, face, pop, rowX, makeCtx, leave } from '../play/methods/kit.js?v=73';
+import { METHODS } from '../play/methods/index.js?v=73';
+import { UI } from '../voice/ui.js?v=73';
 const { J, V, Place, mk, sfx, guide } = F;
 const LOG = (window.__house.words = { plays: [], cards: [] });
 const say = (s) => { guide(V.plain(s)); return F.say(s); };
