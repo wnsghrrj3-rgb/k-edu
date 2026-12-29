@@ -40,6 +40,8 @@ body.walk-on .kt2-paper.wk-prob .guide-say .g-chr{display:none}
 body.walk-on .kt2-paper.wk-prob .guide-say .g-bub::before{display:none} /* 인물이 없는 말풍선의 꼬리 — 옆으로 삐져나와 화면 전체를 줄이게 만든다 */
 body.walk-on .prob-split{width:auto;max-width:100%}
 body.walk-on .prob-split .ps-main{flex:0 1 auto}
+/* 물음 상자가 넓어지며 그림 칸을 눌러, 줄지 않는 그림이 상자 밑으로 들어갔다 */
+body.walk-on:not(.walk-narrow) .prob-split .ps-fig{flex-shrink:0}
 /* 맨 위 띠: 왼쪽은 「나가기」 자리, 그 오른쪽에 단계와 제목 */
 .wk-top{position:fixed;left:calc(112px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));z-index:54;height:36px;line-height:36px;font-family:var(--display);font-size:clamp(14px,1.7vw,20px);font-weight:800;color:var(--wk-ink);white-space:nowrap;overflow:hidden;pointer-events:none;letter-spacing:-.02em}
 .wk-top b{display:inline-block;margin-right:.5em;padding:0 .7em;height:1.7em;line-height:1.7em;border-radius:var(--wk-tag-r);background:var(--acc-soft);color:var(--acc-ink);font-size:.72em;vertical-align:.12em}
