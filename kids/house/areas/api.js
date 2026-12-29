@@ -2,12 +2,13 @@
 //   area.stage(id)      이 아이의 그 영역 단계(1~6). 적힌 것이 없으면 나이로, 나이도 모르면 3
 //   area.rules(stage)   { stage, name, age, min 하루 분, pick 보기 수, rate 말 빠르기, gap 문장 사이 쉼(초), plays [적게, 많게] 하루 놀이 수, sent 한 번에 듣는 말 }
 //   area.header({ area, head, adult, step, of })   화면 위의 띠. 띠는 곧바로 서고, 머리말을 다 말하면 끝나는 약속을 돌려준다. step 은 1부터
-//                       1단계에서는 글을 보이지 않는다: 머리말은 소리로만, 차례는 동그라미로, 글은 물음표 안에만(안내 줄과 area.say 도 같다)
+//                       1단계에서는 안내 글을 보이지 않는다: 머리말과 안내 줄은 소리로만, 차례는 동그라미로, 글은 물음표 안에만. 낱말 글자(data-word)는 보인다
 //   area.done(cellId, { tries, skipped })   칸을 마쳤다고 적는다
 //   area.next(id)       약속 → 다음에 할 칸의 번호. 단계가 아직 안 열렸거나(ready 거짓) 다 했으면 null
 //   area.cells(id, stage)   약속 → 그 단계의 칸 목록. 없으면 []
 //   area.graduate(id)   다음 단계를 연다. 돌려주는 것 = 지금 단계
 //   area.say(lines, key)   영역의 말 줄(voice/lines.json 의 줄들)에서 id 가 key 인 것을 보이고 들려준다. 다 말하면 끝나는 약속
+//   area.word(el, { text, lang, lead })   그림 아래에 낱말의 글자를 얹는다(모든 단계에서 늘 보인다). area.say 나 놀이가 그 낱말을 말하는 동안 빛난다. lang 'ko'|'en'(없으면 글자를 보고), lead 가 참이면 첫 낱자만 다른 빛깔. text 를 비우면 뗀다. 돌려주는 것 = 글자(span[data-word])
 //   area.back()         온 곳으로(오늘의 놀이 ?from=day → 다음 차례, 아니면 영역의 문)
 //
 // 그 밖에 영역 화면을 짓는 데 쓰는 것(본보기 areas/_sample/ 을 볼 것)
@@ -18,6 +19,7 @@ import * as F from '../play/frame.js?v=75';
 import * as S from '../store.js?v=75';
 import * as K from '../course/course.js?v=75';
 import * as kit from '../play/methods/kit.js?v=75';
+import * as Word from '../play/word.js?v=75';
 import { play } from '../play/methods/index.js?v=75';
 import { MAP, dirOf, manifest, readJson } from './registry.js?v=75';
 export { F, kit, play };
@@ -66,7 +68,7 @@ const fileFor = (id, v, key) => (v.files[key] ? load(voiceDir(id) + v.files[key]
 function hush(text) { const sec = V.dwell(text) * J.speed / 1000, a = V.ctx(); return a ? V.playBuf(a.createBuffer(1, Math.round(a.sampleRate * sec), a.sampleRate)) : new Promise((r) => setTimeout(r, V.dwell(text))); }
 async function speak(id, role, text, house) {
   const k = V.mark(), v = await voiceOf(id, stage(id)).ready, b = await fileFor(id, v, role + '|' + text); if (k !== V.mark()) return;      // 받는 사이에 다른 말이 시작됐다
-  if (b) return V.playBuf(b); if (house && V.hasFile(role === 'guide' ? text : role + ':' + text)) return V.say(role === 'guide' ? text : role + ':' + text); return hush(text);
+  if (b) { const off = V.heard(text); try { return await V.playBuf(b); } finally { off(); } } if (house && V.hasFile(role === 'guide' ? text : role + ':' + text)) return V.say(role === 'guide' ? text : role + ':' + text); const off = V.heard(text); try { return await hush(text); } finally { off(); }
 }
 let band = null, now = '';
 async function say(lines, key) {
@@ -75,9 +77,9 @@ async function say(lines, key) {
 }
 
 // ── 화면 위의 띠: 영역 색과 그림 · 머리말(없으면 영역 이름, 이때는 말하지 않는다) · 「셋 가운데 첫째」 · 어른 한 줄 물음표. 집 단추 · 차례 딱지 · 안내 줄은 놀이 틀의 것을 그대로 쓴다
-// 1단계(씨앗)는 그림과 소리만(지도 3절 · 준호 12-29): 띠의 머리말과 안내 줄 · 끝 단추의 글을 숨기고, 「셋 가운데 첫째」는 동그라미로 보인다. 글은 물음표 안에만
+// 1단계(씨앗)는 안내 글만 숨긴다(지도 7절 5 · 준호 12-29 밤): 띠의 머리말 · 안내 줄 · 끝 단추의 글. 「셋 가운데 첫째」는 동그라미로 보인다. 낱말과 낱자 카드의 글자는 숨기지 않는다
 const NOTEXT = 1, hideText = (id) => F.stage.classList.toggle('notext', !!id && stage(id) === NOTEXT);
-const CSS = `.stage.notext #guide .gt,.stage.notext .fx.word:not(.q):not(.x){display:none}.stage.notext #guide{padding:.25cqw 1.4cqw .25cqw .5cqw}.stage.notext .endbtn{font-size:0}
+const CSS = `.stage.notext #guide .gt{display:none}.stage.notext #guide{padding:.25cqw 1.4cqw .25cqw .5cqw}.stage.notext .endbtn{font-size:0}
 .aband .st i{width:1.7cqw;height:1.7cqw;border-radius:50%;box-shadow:inset 0 0 0 .3cqw var(--ac)}.aband .st i.on{background:var(--ac)}.aband .st i+i{margin-left:.6cqw}
 .aband{position:absolute;left:0;right:0;top:0;height:3.9cqw;z-index:950;background:var(--ac);color:#3b2f25;font-family:"Jua",sans-serif;pointer-events:none;box-shadow:0 .25cqw 0 rgba(60,40,10,.14)}
 .aband .ic{position:absolute;left:7.2cqw;top:.35cqw;width:3.2cqw;height:3.2cqw;border-radius:50%;background:#fff;display:grid;place-items:center}.aband .ic>*{width:80%;height:80%}
@@ -110,14 +112,17 @@ function header({ area: id, head = '', adult = '', step, of } = {}) {
 // ── 온 곳으로
 function back() { if (Q().get('from') === 'day') return go(HOUSE + 'day/'); go(doorOf(HERE)); }
 
-export const area = { stage, rules, header, done, next, cells, graduate, say, back };
+// ── 낱말 글자
+const word = (el, o) => Word.attach(el, o);
+
+export const area = { stage, rules, header, done, next, cells, graduate, say, word, back };
 
 // ── 영역 화면 하나를 연다. 놀이 안의 말도 그 단계의 소리 파일이 있으면 그것으로 들린다(없으면 집의 소리, 그것도 없으면 글만)
 export async function start(fn, { onHome } = {}) {
   const css = (href) => new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = ok; document.head.append(l); });
   css('https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap');      // 글꼴은 기다리지 않는다
   await Promise.all([css(HOUSE + 'play/frame.css?v=75').then(() => css(HOUSE + 'house.css?v=75')), S.DAY ? K.load() : null]);
-  const v = voiceOf(HERE, stage(HERE)); V.setOwn((key) => fileFor(HERE, v, key));
+  const v = voiceOf(HERE, stage(HERE)); V.setOwn((key) => fileFor(HERE, v, key)); V.setHear(Word.lit); kit.words.on = true;
   await Promise.all([F.build({ onHome: onHome || back }), v.ready]); V.setVolume(S.get().vol); F.stage.dataset.screen = 'area'; addCss(); hideText(HERE);
   V.unlock(); if (!V.unlocked()) await new Promise((r) => setTimeout(r, 200)); if (V.unlocked()) return F.run(fn);
   const c = document.createElement('div'); c.className = 'startcover'; c.innerHTML = '<button class="play" aria-label="시작">' + F.ICON.play + '</button>'; F.stage.append(c);

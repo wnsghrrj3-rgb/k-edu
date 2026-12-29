@@ -49,6 +49,8 @@ export function preload(...where) {
 }
 
 let now = null, seqNo = 0;
+// 말 하나가 시작될 때 그 글을 받고, 끝날 때 부를 함수를 돌려주는 것(낱말 글자가 빛난다: play/word.js). 영역 화면만 건다
+let hear = null; export const setHear = (f) => { hear = f; }, heard = (text) => (hear && hear(text)) || (() => {});
 function talking(on) { if (W && document.body) document.body.classList.toggle('talking', on); }
 export function stop() { chain++; stop1(); }
 function stop1() { seqNo++; if (now) { const n = now; now = null; try { if (n.src) { n.src.onended = null; n.src.stop(); } } catch (e) { /* 끝남 */ } n.done(); } talking(false); }
@@ -97,7 +99,7 @@ function sayId(id, text, key) {
   if (id) LOG.asked.push(id);
   return ready.then(() => new Promise((done) => {
     stop1(); const my = seqNo, rel = id ? fileOf(id) : '', t0 = performance.now(), a = audio(); let fin = false, src = null, late = 0;
-    const me = { src: null, done: null }, end = () => { if (fin) return; fin = true; clearTimeout(late); if (now === me) { now = null; talking(false); } done(); };
+    const me = { src: null, done: null }, off = heard(text), end = () => { if (fin) return; fin = true; clearTimeout(late); off(); if (now === me) { now = null; talking(false); } done(); };
     me.done = end; now = me; talking(true);
     // 소리를 껐을 때도 소리 길이만큼, 파일이 없으면 읽을 만큼 머문다. 그래서 켜든 끄든 박자가 같다
     const quiet = (why) => { if (why && id) LOG.missed.push(id + why); setTimeout(end, rel && MAN.len[rel] ? MAN.len[rel] / SPEED + 30 : dwell(text)); };

@@ -198,3 +198,10 @@ button.thing::before{content:"";position:absolute;inset:-4%;border-radius:2cqw}
 .word2.long{font-size:3.1cqw}.word2 small{flex-basis:100%;margin:0!important;text-align:center;font-size:2.3cqw}
 .corner::before{content:"";position:absolute;inset:-1.5cqw}.word2:active,.endbtn:active{filter:brightness(.97)}
 .fc.bite{transition:transform .2s!important;transform:translate(-50%,-50%) scale(.5)!important;z-index:850}
+/* 낱말 글자(play/word.js): 카드의 위는 그림, 아래는 글자. 소리가 나는 동안 빛난다 */
+.wpic{position:absolute;left:0;right:0;top:2%;height:60%;display:grid;place-items:center;pointer-events:none}
+.aword{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);line-height:1.02;font-family:"Noto Sans KR",sans-serif;font-weight:900;color:#3b2f25;white-space:nowrap;pointer-events:none;border-radius:.24em;padding:0 .1em;transition:background .15s,scale .15s;transform-origin:50% 100%}
+.aword.en{font-family:"Andika","Jua",sans-serif;font-weight:700;color:var(--en)}.aword b{color:var(--coral);font-weight:inherit}
+.thing>.aword{background:rgba(255,255,255,.94)}.aword.drawn{color:transparent}.aword canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.aword.lit{background:#ffe07a;box-shadow:0 0 0 .3cqw #ffc62e,0 0 1.4cqw .5cqw rgba(255,206,60,.75)}
+#stage.rest #ui .fc.wlit{filter:none}.stone.on>.aword{opacity:1}

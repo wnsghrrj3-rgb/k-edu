@@ -1,13 +1,13 @@
 // 12 징검다리 — 자리마다 돌 둘에서 셋. 맞는 돌을 누르면 조림이가 폴짝 건넌다.
 // 판: { path: [{ opts: [얼굴…], ans, say(이 돌에서 들리는 말), ok(맞았을 때 말) }…], names: { 얼굴: 말 }, why, done }
-import { J, F, card, move, guide, leave, lay, sfx, DOG, Z, UI, Place } from './kit.js?v=75';
+import { J, F, named, card, move, guide, leave, lay, sfx, DOG, Z, UI, Place } from './kit.js?v=75';
 const LOOK = { door: 'stair', yard: 'flat', walk: 'zebra', park: 'pond', room: 'flat', living: 'flat', market: 'flat', kitchen: 'flat', bath: 'pond', bakery: 'flat' };
 async function hop(x, y, t) { const x0 = J.dog.x, y0 = J.dog.y; await J.want(['jump'], t); J.dog.flip = 1; J.setSprite('jump', .06, .12); await J.tween(.5, (p) => { J.dog.x = x0 + (x - x0) * p; J.dog.y = y0 + (y - y0) * p; J.dog.hop = 4 * 70 * p * (1 - p); }, t); J.dog.hop = 0; J.setSprite('sit0', .08, -.14); await J.wait(.16, t); }
 // 조림이는 늘 왼쪽에 있고, 한 칸 건널 때마다 돌들이 왼쪽으로 흘러온다. 그래서 다음에 고를 돌은 언제나 같은 자리에 있고 조림이가 가리지 않는다
 export async function run(c, r) {
   const { t } = c, L = r.path.length, look = LOOK[Place.cur] || 'flat', W = 150, H = 122, GAP = 226, FIRST = Z.side[0] + 14 + W / 2, STEP = Z.side[3] - 46 - H / 2, HOME = [DOG.left[0], STEP + 4]; await J.place(...HOME, t);
   const at0 = (i) => FIRST + i * GAP, seen = (i) => at0(i) + W / 2 <= Z.side[1] + 6;
-  const cols = r.path.map((p, i) => lay([at0(i) - W / 2, at0(i) + W / 2, 190, Z.side[3] - 46], p.opts.length, { w: W, h: H, per: 1, gy: p.opts.length > 2 ? 40 : 70, v: 1 }).map((q, k) => { const e = card(p.opts[k], q.x, q.y, { w: W, h: H, cls: 'stone s-' + look }); if (i) e.classList.add('later'); if (!seen(i)) e.classList.add('off'); return e; }));
+  const cols = r.path.map((p, i) => lay([at0(i) - W / 2, at0(i) + W / 2, 190, Z.side[3] - 46], p.opts.length, { w: W, h: H, per: 1, gy: p.opts.length > 2 ? 40 : 70, v: 1 }).map((q, k) => { const e = card(p.opts[k], q.x, q.y, { w: W, h: H, cls: 'stone s-' + look }); if (i) e.classList.add('later'); if (!seen(i)) e.classList.add('off'); return named(e, r.names && r.names[p.opts[k]], r); }));
   await c.ask();
   for (let i = 0; i < L; i++) {
     const p = r.path[i], C = cols[i]; C.forEach((e) => e.classList.remove('later', 'off')); const right = C[p.ans]; if (p.say) { if (i || p.say !== r.say) { if (!i) await c.heard(); c.line = p.say; c.html = p.g || F.V.plain(p.say); guide(c.html); await c.tell(p.say); } else { c.line = p.say; c.html = p.g || c.html; } }

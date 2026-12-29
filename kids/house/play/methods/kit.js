@@ -3,6 +3,7 @@
 //   'jo:sit0'(조림이) · 'spk'(소리) · 'tag:card.apple|사과'(그림 + 낱말, 낱말에 / 가능) · 'shade:shape.star.blue'(그림자) · 'x0.6:얼굴'(크기) · 'many:a+b+c'(나란히)
 import * as F from '../frame.js?v=75';
 import { UI } from '../../voice/ui.js?v=75';
+import * as Word from '../word.js?v=75';
 import { KNUM, ENUM } from '../../course/words.js?v=75';
 export { F, UI, KNUM, ENUM };
 export const { J, V, Place, Art, mk, mv, guide, glow, wobble, sfx } = F;
@@ -59,7 +60,12 @@ export function card(f, x, y, o = {}) {
   const w = o.w || 150, h = o.h || w; const e = mk(o.tag || 'button', 'fc ' + (o.cls || ''), x, y, face(f)); e.style.width = F.pc(w); e.style.height = F.pc(h); e.style.setProperty('--w', F.pc(Math.min(w, h * 1.25)));
   e.dataset.f = f; e._x = x; e._y = y; e._f = f; if (o.z != null) e.style.zIndex = o.z; if (o.tag === 'div') e.style.pointerEvents = 'none'; return e;
 }
-export const setFace = (e, f) => { e.innerHTML = face(f); e._f = f; e.dataset.f = f; };
+// 낱말 글자(play/word.js): 말이 낱말 하나인 카드에는 그림 아래에 그 글자를 얹는다. 영역 화면에서만 켠다(areas/api.js 의 start). 앞서 만든 「말과 글」 과정의 화면은 그대로다
+//   얹지 않는 카드: 이미 글자나 숫자가 보이는 얼굴 · 소리 · 그림자. 얹지 않는 판: 글을 읽고 그림을 고르는 판(글자가 답을 알려 준다) · words: false 라고 적은 판
+export const words = { on: false };
+const READ = /(^|[|:+~])(txt|en):/, SEEN = /(^|[|:+~])(txt|en|num|tag|shade|dots):|^spk$/, reads = (r) => r.words === false || !!(r.read || r.label) || [r.top, r.show, r.ref, r.q, r.note, ...(r.pairs || []).flatMap((p) => p.slice(0, 2))].some((f) => typeof f === 'string' && READ.test(f));
+export const named = (e, say, r = {}) => { if (words.on && e && say && !SEEN.test(e._f || '') && !reads(r)) { const w = Word.asWord(say); if (w) Word.attach(e, { ...w, lead: true }); } return e; };
+export const setFace = (e, f) => { e.classList.remove('haswd', 'wlit'); e.innerHTML = face(f); e._f = f; e.dataset.f = f; };
 export const move = (e, x, y) => { e._x = x; e._y = y; mv(e, x, y); };
 export const rowX = (n, gap = 180, cx = 640) => seq(n).map((i) => cx + (i - (n - 1) / 2) * gap);
 export const pop = (e) => { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };

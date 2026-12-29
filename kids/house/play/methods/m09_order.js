@@ -1,12 +1,12 @@
 // 9 차례 놓기 — 카드를 빈칸에 차례대로 놓고 조림이를 누르면 그 차례대로 해 본다.
 // 판: { cards: [얼굴… 맞는 차례대로], names: [말…], given: [미리 채운 칸 번호…], extra: [남는 카드…], oops: 우스운 일(말), done, small }
-import { J, F, card, move, glow, wobble, guide, leave, sfx, shuffle, lay, dogHit, DOG, UI } from './kit.js?v=75';
+import { J, F, named, card, move, glow, wobble, guide, leave, sfx, shuffle, lay, dogHit, DOG, UI } from './kit.js?v=75';
 export async function run(c, r) {
   const { t } = c, L = r.cards.length, given = r.given || []; await J.place(...DOG.left, t);
   const SP = lay('play', L, { w: 184, gap: L > 4 ? 14 : 26 }), w = SP[0].w - 14, sx = SP.map((p) => p.x), sy = SP[0].y, slots = sx.map((x, i) => { const s = card('txt: ', x, sy, { w: w + 14, tag: 'div', cls: 'hole' }); s._i = i; s._c = null; return s; });
-  const fix = given.map((i) => { const e = card(r.cards[i], sx[i], sy, { w, tag: 'div' }); slots[i]._c = e; e._f = r.cards[i]; return e; });
+  const fix = given.map((i) => { const e = card(r.cards[i], sx[i], sy, { w, tag: 'div' }); slots[i]._c = e; e._f = r.cards[i]; return named(e, r.names && r.names[i], r); });
   let list = r.cards.map((f, i) => ({ f, i })).filter((x) => !given.includes(x.i)); (r.extra || []).forEach((f) => list.push({ f, i: -1 })); const right = list.map((x) => x.i).join(); for (let k = 0; k < 9; k++) { list = shuffle(list); if (list.map((x) => x.i).join() !== right || list.length < 2) break; }
-  const CP = lay('hold', list.length, { w, gap: L > 4 ? 28 : 40 }), C = list.map((x, i) => { const e = card(x.f, CP[i].x, CP[i].y, { w: CP[i].w }); e._home = [CP[i].x, CP[i].y]; e._slot = null; return e; });
+  const CP = lay('hold', list.length, { w, gap: L > 4 ? 28 : 40 }), C = list.map((x, i) => { const e = card(x.f, CP[i].x, CP[i].y, { w: CP[i].w }); e._home = [CP[i].x, CP[i].y]; e._slot = null; return named(e, r.names && r.names[x.i], r); });
   const hit = dogHit(); await c.ask();
   const free = () => slots.find((s) => !s._c), out = (e) => { e._slot._c = null; e._slot = null; move(e, ...e._home); };
   let badFrom = -1;
