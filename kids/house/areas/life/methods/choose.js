@@ -27,7 +27,7 @@ export async function listen(c, r) {
 }
 // 놀이 기구 앞의 줄: 미끄럼틀에 가까운 쪽이 맨 앞. 맨 앞과 맨 뒤의 아이를 누를 수 있고, 맞히면 그 아이가 미끄럼을 탄다
 async function queue(c, r) {
-  const { t } = c; await J.place(...DOG.left, t); const S = lc('slide', 1090, 380, { w: 290, tag: 'div', nw: 1, bare: 1 }), E = r.line.map((k, i) => lc(k, 852 - i * 182, 470 - i * 6, { w: 164, h: 300, bare: 1, tag: r.opts.includes(k) ? 'button' : 'div', html: pic('b.kid', k.slice(4)) })), C = E.filter((e) => r.opts.includes(e._f)), right = E[0]; await c.ask();
+  const { t } = c; await J.place(...DOG.left, t); const S = lc('slide', 1090, 380, { w: 290, tag: 'div', nw: 1, bare: 1 }), E = r.line.map((k, i) => lc(k, 852 - i * 182, 470 - i * 6, { w: 164, h: 300, ar: .73, bare: 1, tag: r.opts.includes(k) ? 'button' : 'div', html: pic('b.kid', k.slice(4)) })), C = E.filter((e) => r.opts.includes(e._f)), right = E[0]; await c.ask();
   await pickOne(c, C, right); glow(right, true); sfx('pop'); right.style.zIndex = 880; move(right, 1150, 300); right.classList.add('lsmall'); await J.wait(.6, t); sfx('boing'); right.classList.add('lslide'); move(right, 1000, 500); E.slice(1).forEach((e) => move(e, e._x + 182, e._y)); await J.wait(.8, t); J.sparks(1000, 420); await Promise.all([c.good(), c.after(r.after)]); leave(S, E);
 }
 const INTO = /^(b|who)\.|^h\.(toybox|shelf|rack|laundry|sink|bin|hanger)$/;
