@@ -120,6 +120,14 @@ async function roster(S){const own=Object.assign({grade:B.grade?String(B.grade):
     for(const kd of ['mathdr','dajigi'])if(S[kd]&&own.kids.some(k=>to[k.n]!==k.n)){for(const c of S[kd].cols)for(const f of ['s','t']){const o={};for(const n in c[f]||{})o[to[n]||'x'+n]=c[f][n];c[f]=o}await rpc('sch_book_set',{p_year:year,p_kind:kd,p_body:S[kd]})}
     own.moved=true;await rpc('sch_book_set',{p_year:year,p_kind:'roster',p_body:own})}
   R=m}
+// 크롬북으로 푼 수학박사 점수를 그 날짜 칸의 빈칸에 채운다. 손으로 적은 점수는 건드리지 않고, 결재를 올린 주는 그대로 둔다.
+async function pull(){if(K!=='mathdr'||!shared||foreign||!year)return 0;let Z;try{const q=await db.rpc('sch_quiz_scores',{p_year:year});if(q.error)return 0;Z=q.data||[]}catch(e){return 0}
+  let n=0;for(const z of Z){if(yOf(z.day)!==year||locked.has(mon(z.day))||!Object.keys(z.scores).length)continue;let c=C.find(c=>c.d===z.day);
+    if(!c){c={d:z.day,q:String(z.total),s:{},t:{}};C.push(c);C.sort((a,b)=>a.d<b.d?-1:1)}if(!c.q)c.q=String(z.total);c.s=c.s||{};
+    for(const k in z.scores)if(c.s[k]===undefined||c.s[k]===''){c.s[k]=String(z.scores[k]);n++}}
+  if(n)save(K);return n}
+const pulled=n=>{if(n)say(`크롬북으로 푼 점수 ${n}개를 빈칸에 채웠습니다. 고칠 곳이 있으면 그 칸에 바로 적으면 됩니다.`)};
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||!wk||document.activeElement&&document.activeElement.tagName==='INPUT')return;const n=await pull();if(n){draw();pulled(n)}});
 async function reKids(){const r=await rpc('sch_kids_mine',{p_year:year});if(r)R=r;drawRos();draw()}
 async function go(w){if(!await flush())return;const y=yOf(plus(w,3));wk=w;
   try{if(y!==year){year=y;const S=await rpc('sch_book_get',{p_year:y});await roster(S);C=(S[K]&&S[K].cols)||[]}
@@ -127,7 +135,8 @@ async function go(w){if(!await flush())return;const y=yOf(plus(w,3));wk=w;
   history.replaceState(null,'',`?k=${K}&p=${w}`);$('nd').value=ymd(new Date())>=w&&ymd(new Date())<=plus(w,6)?ymd(new Date()):plus(w,1);
   if(!R.kids.length){$('ros').hidden=false;drawRos()}
   $('alt').innerHTML=`기록부 대신 파일로 내려면 <a href="/school/submit/?item=${K}&p=${w}&file=1">파일로 제출하기</a>`;
-  await mount(`${K}:${w}:${B.me}`,w,true)}
+  const got=await pull();
+  await mount(`${K}:${w}:${B.me}`,w,true);pulled(got)}
 $('pw').onclick=()=>go(plus(wk,-7));$('nw').onclick=()=>go(plus(wk,7));
 $('strip').addEventListener('click',async e=>{const b=e.target.closest('[data-a="submit"]');if(!b)return;if(b.dataset.go){b.dataset.go='';return}e.stopPropagation();e.preventDefault();
   const W=C.filter(c=>inWk(c,wk)),why=!R.kids.length?'반 명단을 먼저 넣어 주세요.':!R.grade||!R.klass?'「반 명단」에서 학년과 반 이름을 적어 주세요.':!W.length?'이 주 날짜 칸이 없습니다. 날짜 칸을 만들고 점수를 적어 주세요.':!W.some(c=>Object.keys(c.s).length||Object.keys(c.t||{}).length)?'이 주에 적은 점수가 없습니다.':'';

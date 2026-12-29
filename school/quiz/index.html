@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<style id="veil">html{visibility:hidden}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>아이들에게 보낸 것</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.form select{text-align:left}
+.kidurl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 18px;padding:14px 16px;border:2px solid var(--ink);border-radius:12px}
+.kidurl b{font-family:Hahmlet,serif;font-size:20px;word-break:break-all}
+table.t td.code,.codeBig{font-family:Hahmlet,serif;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+table.t td.code{font-size:20px}
+table.t tr.row{cursor:pointer}table.t tr.row:hover td{background:var(--wash)}
+table.t td.n{white-space:nowrap}
+#links td{vertical-align:middle}
+.one h2{margin-bottom:2px}
+.codeBig{font-size:54px;line-height:1.1;color:var(--navy);margin:6px 0 12px}
+.sum{font-size:17px;font-weight:700;margin:0 0 14px}
+table.res td,table.res th{text-align:center;vertical-align:middle;white-space:nowrap}
+table.res td.nm,table.res th.nm{text-align:left}
+table.res .o{color:var(--navy);font-weight:800;font-family:Hahmlet,serif}
+table.res .x{color:var(--red);font-weight:800;font-family:Hahmlet,serif}
+table.res tr.wait td{color:var(--mute)}
+table.res tr.more td{text-align:left;white-space:normal;background:var(--wash);padding:14px 16px}
+.kq{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:2px 8px;padding:8px 0;border-top:1px solid var(--line)}
+.kq:first-child{border-top:0}
+.kq>b{font-family:Hahmlet,serif;font-size:20px}
+.kq .t{white-space:pre-line}
+.kq small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.kq small b{color:var(--ink)}
+.kq .why{color:#8c2415}
+.byq{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
+.byq .t{white-space:pre-line}
+.byq .rate{font-family:Hahmlet,serif;font-weight:800;font-size:22px;white-space:nowrap}
+.byq ul{grid-column:1/-1;margin:4px 0 0;padding-left:1.2em;font-size:14.5px;color:var(--mute)}
+.byq ul b{color:var(--ink)}.byq .why{color:#8c2415}
+.note2{border-left:4px solid var(--ink);padding:10px 14px;background:var(--wash);font-size:14.5px;margin:0 0 18px;max-width:52em}
+.fr{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;margin:0 2px;line-height:1}
+.fr .fs{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;font-size:.82em}
+.fr .fs sup,.fr .fs sub{font-size:1em;vertical-align:baseline;position:static;line-height:1.15;padding:0 3px}.fr .fs sup{border-bottom:1.5px solid currentColor}
+#board{position:fixed;inset:0;z-index:50;background:var(--navy);color:#fff;display:grid;place-items:center;text-align:center;padding:4vw}
+#board p{margin:0;font-size:clamp(20px,3.4vw,44px);opacity:.85}
+#board b.u{display:block;font-family:Hahmlet,serif;font-size:clamp(28px,6vw,84px);margin:.2em 0 .6em;word-break:break-all}
+#board b.c{display:block;font-family:Hahmlet,serif;font-size:clamp(64px,19vw,260px);line-height:1;letter-spacing:.06em}
+#board button{position:absolute;right:24px;top:20px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid #fff;background:transparent;color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><h1>아이들에게 보낸 것</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <p class="form"><span id="clsOne"></span><select id="cls" aria-label="반" hidden></select> 아이들에게 보낸 문제지입니다.</p>
+  <nav class="tabs" id="tabs"><button data-v="list" aria-pressed="true">보낸 것과 결과</button><button data-v="links" aria-pressed="false">학부모에게 보낼 주소</button></nav>
+</div></header>
+<main class="wrap page">
+  <div class="msg bad" id="err"></div><div class="msg" id="note"></div>
+
+  <section id="vList">
+    <div class="kidurl"><span>아이들이 들어오는 주소</span><b id="kidUrl"></b><button class="btn sm" id="kidCopy">주소 복사</button></div>
+    <p class="lead">아이들은 위 주소에서 여섯 자리 번호를 넣고, 자기 번호와 이름으로 들어와 풉니다. 내면 바로 채점되고, 점수는 수학박사 기록부의 그 날짜 칸에 들어갑니다. 문제지는 <a href="/school/mathdr/">수학박사</a> 화면에서 보냅니다.</p>
+    <div class="scroll"><table class="t" id="list"></table></div>
+  </section>
+
+  <section id="vOne" class="one" hidden>
+    <p><button class="link" id="back">보낸 것 모두 보기</button></p>
+    <h2 id="oT"></h2>
+    <p class="lead" id="oD"></p>
+    <div class="codeBig" id="oC"></div>
+    <div class="tools"><button class="btn pri" id="oBoard">칠판에 크게 띄우기</button><button class="btn" id="oCopy">아이 화면 주소 복사</button><button class="btn" id="oOpen"></button><button class="btn" id="oNew">새로 고침</button><button class="btn" id="oDel">지우기</button></div>
+    <p class="sum" id="oS"></p>
+    <div class="scroll"><table class="t res" id="res"></table></div>
+    <h3>문항별로 보기</h3>
+    <div id="byq"></div>
+  </section>
+
+  <section id="vLinks" hidden>
+    <p class="lead">아이마다 주소가 하나씩 있습니다. 이 주소를 그 아이 학부모에게 한 번만 보내면, 그 뒤로는 아이가 풀 때마다 채점 결과가 그 주소에 저절로 더해집니다. 학부모가 열어 보면 여기에 「본 때」가 남습니다.</p>
+    <p class="note2">주소를 아는 사람은 그 아이의 결과를 볼 수 있습니다. 그 아이 학부모에게만 따로 보내 주세요(학급 전체 알림에 붙이지 않습니다). 잘못 보냈으면 「새 주소」를 누르면 옛 주소는 못 쓰게 됩니다. 학부모 휴대전화에 알림이 저절로 울리지는 않습니다.</p>
+    <div class="tools"><button class="btn pri" id="lAll">번호·이름·주소 모두 복사</button><button class="btn" id="lMsg">안내 글 복사</button><span class="hint">모두 복사한 것은 엑셀이나 이알리미 개별 발송 표에 그대로 붙일 수 있습니다.</span></div>
+    <div class="scroll"><table class="t" id="links"></table></div>
+  </section>
+</main>
+<div id="board" hidden><button id="bClose">닫기</button><div><p>이 주소로 들어와요</p><b class="u" id="bU"></b><p>번호</p><b class="c" id="bC"></b></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script>window.SCHOOL_OPEN=true</script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fr=s=>esc(s).replace(/⟨(?:(\d+) )?(\d+|[□△○])\/(\d+|[□△○])⟩/g,(m,w,a,b)=>`<span class="fr">${w?`<b>${w}</b>`:''}<span class="fs"><sup>${a}</sup><sub>${b}</sub></span></span>`);
+const CIRC='①②③④⑤⑥',Q=new URLSearchParams(location.search),KID=location.origin+'/school/q/',DAY='일월화수목금토';
+let db,QC=null,L=null,ONE=null,LK=[],view='list',openKid=0,timer=0;
+const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t||''};
+async function rpc(f,a){const {data,error}=await db.rpc(f,a||{});if(error)throw new Error(/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 「아이들에게 보내기」 준비가 아직 안 되어 있습니다. 쿼리를 먼저 실행해야 합니다.':/not allowed/.test(error.message)?'이 반 담임과 학교 관리자만 볼 수 있습니다.':error.message);return data}
+const code=c=>c.slice(0,3)+' '+c.slice(3),md=d=>{const x=new Date(d+'T00:00');return `${x.getMonth()+1}/${x.getDate()}(${DAY[x.getDay()]})`},
+  when=t=>{if(!t)return '';const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()} ${x.getHours()}:${String(x.getMinutes()).padStart(2,'0')}`},
+  secs=s=>s==null?'':s<60?s+'초':Math.floor(s/60)+'분 '+(s%60?s%60+'초':'');
+async function copy(t,msg){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){}a.remove()}say(msg)}
+const cur=()=>{const [g,k]=($('cls').value||'').split('|');return {g:+g,k}};
+
+function show(v){view=v;clearInterval(timer);for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===(v==='one'?'list':v));$('vList').hidden=v!=='list';$('vOne').hidden=v!=='one';$('vLinks').hidden=v!=='links'}
+// ── 보낸 것 목록 ──
+async function list(){show('list');history.replaceState(null,'','?');const c=cur();if(!c.k){$('list').innerHTML='';return}
+  try{L=await rpc('sch_quiz_list',{p_grade:c.g,p_klass:c.k})}catch(e){say(e.message,true);return}
+  $('list').innerHTML=!L.items.length?'<tr><td>아직 보낸 것이 없습니다. <a href="/school/mathdr/">수학박사</a> 화면에서 「보내기」를 누르면 여기에 나옵니다.</td></tr>'
+    :'<tr><th>문제지</th><th>공부한 날</th><th>들어오는 번호</th><th>낸 아이</th><th>평균</th><th>학부모 확인</th><th>상태</th></tr>'+L.items.map(q=>`<tr class="row" data-id="${q.id}" tabindex="0"><td><b>${esc(q.title)}</b></td><td class="n">${md(q.day)}</td><td class="code">${code(q.code)}</td>
+      <td class="n">${q.done} / ${L.kids}명</td><td class="n">${q.done?(q.sum/q.done).toFixed(1)+' / '+q.total:''}</td><td class="n">${q.done?q.seen+'명':''}</td><td><span class="s ${q.open?'ok':'pd'}">${q.open?'푸는 중':'닫음'}</span></td></tr>`).join('')}
+$('list').onclick=e=>{if(e.target.closest('a'))return;const r=e.target.closest('[data-id]');if(r)one(r.dataset.id)};
+$('list').onkeydown=e=>{if(e.key==='Enter'){const r=e.target.closest('[data-id]');if(r)one(r.dataset.id)}};
+// ── 하나: 아이마다의 결과 ──
+const ansText=(b,a)=>a===null||a===undefined?'안 풂':b.k==='sa'?fr(a):(b.k==='mc'?CIRC[a]+' ':'')+fr(b.o[a]),keyText=(b,k)=>b.k==='sa'?k.a.map(fr).join(' 또는 '):ansText(b,k.a),
+  misOf=(k,a)=>(Array.isArray(k.m)&&typeof a==='number'&&k.m[a])||k.mq||null;
+async function one(id,quiet){try{const d=await rpc('sch_quiz_get',{p_id:id});if(!d){say('보낸 것을 찾지 못했습니다.',true);return list()}ONE=d}catch(e){say(e.message,true);return}
+  if(!quiet){show('one');history.replaceState(null,'','?id='+id);openKid=0;const v=ONE.quiz.grade+'|'+ONE.quiz.klass;if([...$('cls').options].some(o=>o.value===v))$('cls').value=v;timer=setInterval(()=>{if(!document.hidden&&view==='one')one(id,true)},15000)}
+  drawOne()}
+function drawOne(){const q=ONE.quiz,R=ONE.rows,D=R.filter(r=>r.done),n=q.body.length,kids=R.filter(r=>!r.out||r.done).length;
+  $('oT').textContent=`${q.grade}학년 ${q.klass}반 · ${q.title}`;$('oD').textContent=`공부한 날 ${md(q.day)}. 아이들은 ${KID.replace(/^https?:\/\//,'')} 에서 아래 번호를 넣고 들어옵니다.`;$('oC').textContent=code(q.code);
+  $('oOpen').textContent=q.open?'그만 받기(닫기)':'다시 열기';
+  $('oS').textContent=`${kids}명 가운데 ${D.length}명이 냈습니다.`+(D.length?` 평균 ${(D.reduce((s,r)=>s+r.score,0)/D.length).toFixed(1)} / ${n}. 학부모 확인 ${D.filter(r=>r.seen).length}명.`:'')+(q.open?'':' 지금은 닫혀 있어 새로 풀 수 없습니다.');
+  $('res').innerHTML=`<tr><th>번호</th><th class="nm">이름</th><th>점수</th>${q.body.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>걸린 시간</th><th>낸 때</th><th>학부모 확인</th><th></th></tr>`+
+    R.map(r=>!r.done?`<tr class="wait"><td>${r.num}</td><td class="nm">${esc(r.name)}</td><td>아직</td>${'<td></td>'.repeat(n+4)}</tr>`
+      :`<tr><td>${r.num}</td><td class="nm">${esc(r.name)}</td><td><b>${r.score}</b> / ${r.total}</td>${q.body.map((_,i)=>`<td class="${r.marks[i]?'o':'x'}">${r.marks[i]?'○':'×'}</td>`).join('')}<td>${secs(r.secs)}</td><td>${when(r.at)}</td><td>${r.seen?when(r.seen):''}</td>
+         <td><button class="link" data-kid="${r.num}" aria-expanded="${openKid===r.num}">자세히</button> <button class="link" data-again="${r.num}">다시 풀게 하기</button></td></tr>`
+        +(openKid===r.num?`<tr class="more"><td colspan="${n+7}">${q.body.map((b,i)=>{const k=q.key[i],m=r.marks[i]?null:misOf(k,r.answers[i]);
+          return `<div class="kq"><b class="${r.marks[i]?'o':'x'}">${r.marks[i]?'○':'×'}</b><div><div class="t">${i+1}. ${fr(b.t)}</div><small>아이 답 <b>${ansText(b,r.answers[i])}</b>${r.marks[i]?'':` · 바른 답 <b>${keyText(b,k)}</b>`}</small>${m?`<small class="why">짚어 볼 점: ${esc(m.t)}${m.p?` → ${esc(m.p)}`:''}</small>`:''}</div></div>`}).join('')}</td></tr>`:'')).join('');
+  $('byq').innerHTML=!D.length?'<p class="lead">아직 낸 아이가 없습니다. 아이들이 내면 15초마다 저절로 새로 고쳐집니다.</p>':q.body.map((b,i)=>{const k=q.key[i],ok=D.filter(r=>r.marks[i]).length,W={};
+    for(const r of D)if(!r.marks[i]){const a=r.answers[i],t=a===null?'안 풂':b.k==='sa'?String(a):String(a);(W[t]=W[t]||{a,names:[]}).names.push(r.name)}
+    return `<div class="byq"><div class="t">${i+1}. ${fr(b.t)}<br><small style="color:var(--mute)">바른 답 ${keyText(b,k)}${k.c?` · ${esc(k.c)}`:''}</small></div><div class="rate">${ok} / ${D.length}</div>${Object.keys(W).length?`<ul>${Object.values(W).sort((x,y)=>y.names.length-x.names.length).map(w=>{const m=misOf(k,w.a);
+      return `<li><b>${ansText(b,w.a)}</b> ${w.names.length}명 (${w.names.map(esc).join(', ')})${m?`<br><span class="why">짚어 볼 점: ${esc(m.t)}${m.p?` → ${esc(m.p)}`:''}</span>`:''}</li>`}).join('')}</ul>`:''}</div>`}).join('')}
+$('res').onclick=async e=>{const k=e.target.closest('[data-kid]'),a=e.target.closest('[data-again]');
+  if(k){openKid=openKid===+k.dataset.kid?0:+k.dataset.kid;drawOne();return}
+  if(a){if(a.dataset.sure!=='1'){a.dataset.sure='1';a.textContent='한 번 더 누르면 이 아이 결과가 지워집니다';return}
+    try{await rpc('sch_quiz_reset',{p_id:ONE.quiz.id,p_num:+a.dataset.again});say('지웠습니다. 그 아이가 다시 들어와 풀 수 있습니다.');one(ONE.quiz.id,true)}catch(x){say(x.message,true)}}};
+$('back').onclick=list;$('oNew').onclick=()=>one(ONE.quiz.id,true);
+$('oCopy').onclick=()=>copy(KID+'?c='+ONE.quiz.code,'아이 화면 주소를 복사했습니다. 이 주소로 들어오면 번호가 이미 들어가 있습니다.');
+$('oOpen').onclick=async()=>{try{await rpc('sch_quiz_set',{p_id:ONE.quiz.id,p_open:!ONE.quiz.open});one(ONE.quiz.id,true)}catch(e){say(e.message,true)}};
+$('oDel').onclick=async()=>{const b=$('oDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 문제지와 아이들 결과가 모두 지워집니다';setTimeout(()=>{b.dataset.sure='';b.textContent='지우기'},4000);return}
+  b.dataset.sure='';b.textContent='지우기';try{await rpc('sch_quiz_delete',{p_id:ONE.quiz.id});await list();say('지웠습니다.')}catch(e){say(e.message,true)}};
+$('oBoard').onclick=()=>{$('bU').textContent=KID.replace(/^https?:\/\//,'').replace(/\/$/,'');$('bC').textContent=code(ONE.quiz.code);$('board').hidden=false;$('bClose').focus()};
+$('bClose').onclick=()=>{$('board').hidden=true;$('oBoard').focus()};addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('board').hidden)$('bClose').click()});
+// ── 학부모 주소 ──
+const pUrl=t=>location.origin+'/school/p/?k='+t;
+async function links(reset){show('links');history.replaceState(null,'','?v=links');const c=cur();if(!c.k){$('links').innerHTML='';return}
+  try{LK=await rpc('sch_quiz_links',{p_grade:c.g,p_klass:c.k,p_reset:reset||null})}catch(e){say(e.message,true);return}
+  $('links').innerHTML=!LK.length?'<tr><td>이 반 아이 명단이 없습니다. <a href="/school/class/">학년·반 배정</a>에서 명단을 먼저 넣어 주세요.</td></tr>'
+    :'<tr><th>번호</th><th>이름</th><th>주소</th><th>학부모가 마지막으로 본 때</th><th></th></tr>'+LK.map(k=>`<tr><td>${k.num}</td><td><b>${esc(k.name)}</b></td><td><button class="btn sm" data-copy="${k.num}">주소 복사</button></td><td>${k.seen?when(k.seen):'아직'}</td><td><button class="link" data-reset="${k.num}">새 주소</button></td></tr>`).join('')}
+$('links').onclick=e=>{const c=e.target.closest('[data-copy]'),r=e.target.closest('[data-reset]');
+  if(c){const k=LK.find(x=>x.num===+c.dataset.copy);copy(pUrl(k.token),`${k.num}번 ${k.name} 학부모에게 보낼 주소를 복사했습니다.`);return}
+  if(r){if(r.dataset.sure!=='1'){r.dataset.sure='1';r.textContent='한 번 더 누르면 옛 주소는 못 쓰게 됩니다';return}links(+r.dataset.reset).then(()=>say('새 주소를 만들었습니다. 학부모에게 다시 보내 주세요.'))}};
+$('lAll').onclick=()=>copy(LK.map(k=>`${k.num}\t${k.name}\t${pUrl(k.token)}`).join('\n'),`${LK.length}명의 번호·이름·주소를 복사했습니다.`);
+$('lMsg').onclick=()=>copy('수학박사를 크롬북으로 풀면 채점 결과를 아래 주소에서 보실 수 있습니다. 아이가 풀 때마다 같은 주소에 새 결과가 더해집니다. 이 주소는 우리 아이 결과만 보이는 주소이니 다른 분께 전달하지 말아 주세요.\n','안내 글을 복사했습니다. 이 글 아래에 아이마다의 주소를 붙여 보내 주세요.');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;say('');if(b.dataset.v==='links')links();else list()};
+$('cls').onchange=()=>{say('');if(view==='links')links();else list()};
+$('kidCopy').onclick=()=>copy(KID,'아이들이 들어오는 주소를 복사했습니다.');
+
+schoolReady.then(async s=>{if(!s)return;db=getKeduDb();$('kidUrl').textContent=KID.replace(/^https?:\/\//,'');
+  try{QC=await rpc('sch_quiz_class')}catch(e){say(e.message,true);return}
+  const cs=QC.classes;$('cls').innerHTML=cs.map(c=>`<option value="${c.grade}|${esc(c.klass)}">${c.grade}학년 ${esc(c.klass)}반</option>`).join('');$('cls').hidden=cs.length<2;$('clsOne').textContent=cs.length===1?`${cs[0].grade}학년 ${cs[0].klass}반`:'';
+  if(!cs.length){say('담임을 맡은 반이 없습니다. 반은 「학년·반 배정」에서 학교 관리자가 정합니다.',true);return}
+  if(Q.get('id'))one(Q.get('id'));else if(Q.get('v')==='links')links();else list()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
