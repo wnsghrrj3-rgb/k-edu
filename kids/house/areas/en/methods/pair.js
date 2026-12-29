@@ -1,7 +1,7 @@
 // 2 짝 맞추기 — 위에 견줄 것 하나, 아래에 보기. 맞는 것을 끌어다 붙이거나 누르면 날아가 붙는다. 공통 것은 짝 여섯을 흩어 놓는 놀이라 따로 둔다.
 // 판: toRound 가 준 것 + ref 위의 얼굴(글자 카드 B · 대문자 A · Bb). 글자끼리 짝이면 붙은 뒤 「Aa」 한 장이 된다
 // 낱말 딱지(cell.items.label): 위에 그림들, 아래에 딱지들. 딱지를 누르면 읽어 준다. 맞는 딱지를 고르면 그림을 찾아 붙인다
-import { F, J, kit, sfx, ear, textOf, spec, wordLine, wordHtml, word, sentence, show } from '../en.js';
+import { F, J, kit, sfx, ear, textOf, spec, wordLine, wordHtml } from '../en.js';
 export async function run(c, r) {
   if (r.cell && r.cell.items && r.cell.items.label) return labels(c, r);
   const { t } = c, n = r.opts.length; await J.place(...kit.DOG.left, t); const [rx, ry] = kit.at('play', .5, .5), R = kit.card(r.ref, rx, ry, { w: 216, tag: 'div', cls: 'eref' }), E = ear('cue', .5), LET = r.kind !== 'letter-word' && r.kind !== 'word';
@@ -23,5 +23,5 @@ async function labels(c, r) {
   for (;;) { const e = await c.pick([...L, E], lab); if (e === E) { c.again(); kit.pop(E); continue; } c.hit = false; kit.hopEl(e); await c.talk(spec(wordLine(r.W[e._i])), .3); if (e === lab) break; if (++heard > 1) c.misses = Math.max(c.misses, 2); c.again(); }
   kit.lift(lab, true); c.missed = null;
   for (;;) { const e = await c.pick([...P, E], pic); if (e === E) { c.again(); kit.pop(E); continue; } if (e === pic) { c.hit = true; break; } F.wobble(e); await c.wrong({ say: spec(wordLine(r.W[e._i])) }); c.again(); }
-  kit.lift(lab, false); sfx('pop'); kit.move(lab, pic._x, pic._y + 150); F.glow(pic, true); J.sparks(pic._x, pic._y - 80); show(sentence(r.say)); await c.praise(); F.chk(t); await c.right(); kit.leave(P, L, E); void word;
+  kit.lift(lab, false); sfx('pop'); kit.move(lab, pic._x, pic._y + 150); F.glow(pic, true); J.sparks(pic._x, pic._y - 80); await c.praise(); F.chk(t); await c.right(); kit.leave(P, L, E);
 }

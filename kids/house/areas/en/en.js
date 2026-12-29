@@ -36,6 +36,11 @@ const CSS = `.stage .fx.word{display:none!important}
 .aword .el{display:inline-block}.elead .aword.lit .el,.elead .aword.lit b{display:inline-block;animation:elead .5s ease-in-out 3}@keyframes elead{40%{translate:0 -.28em;scale:1.3}70%{translate:0 0;scale:1}}
 .aword.two{white-space:pre;line-height:.98;text-align:center}.aword.est{position:static;transform:none;display:inline-block;padding:0 .16em}.clab.ecl{padding:0;background:none;font-size:3.4cqw}.clab.ecl .aword{background:rgba(255,255,255,.95)}.clab.ecl .aword.lit{background:#ffe07a}
 .eglyph svg{display:block;width:100%;overflow:visible}.eglyph path{fill:none;stroke:#3f8fd6;stroke-width:12.5;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s}.eglyph.lit path{stroke:#ef6f5a}.fc.wlit:has(.eglyph.lit){background:#fff3c4!important}.fc .eglyph{width:calc(var(--w)*.74)}.stone .eglyph{width:calc(var(--w)*.56)}.binl .eglyph{width:8cqw}
+.eglyph.g2,.eglyph.g3{display:flex;gap:4%}.eglyph.g2 svg,.eglyph.g3 svg{flex:1 1 0;min-width:0}.fc .eglyph.g2{width:calc(var(--w)*.86)}
+.eref{background:#fff;border-radius:2.4cqw}.ebig .fj{max-height:none}.eline{pointer-events:none;border-radius:2.4cqw;background:rgba(255,255,255,.95);padding:.5cqw 2cqw;text-align:center;font:700 5cqw/1.25 "Andika","Jua",sans-serif;color:var(--en);width:max-content;max-width:none;white-space:nowrap;z-index:816}
+.ehole{border-radius:50%;border:.4cqw dashed rgba(255,255,255,.95);background:rgba(255,255,255,.35);pointer-events:none;z-index:300}.ehole.full{opacity:0}
+.elabel{display:grid;place-items:center;border-radius:1.8cqw;background:#fff}.elabel .aword{background:none;box-shadow:none}
+.stage .fc.peek:not(.inn):not(.bye){animation:none}      /* 장소 그림의 .peek 움직임(1.5초 뒤 사라짐)이 숨바꼭질 카드에 걸리지 않게 */
 .peek:has(.eglyph){margin-top:-4.2cqw}.bye .eglyph{animation:none}
 .esent{white-space:pre}.esent i{font-style:normal;border-radius:.22em;padding:0 .08em;margin:0 -.08em;transition:background .12s}.esent i.v{color:var(--coral)}.esent i.on{background:#ffe07a}.eblank{display:inline-block;width:.95em;height:.95em;border-radius:50%;border:.12em dashed #9cc3e6;vertical-align:-.14em;margin:0 .1em}
 .stage #guide .gt:has(.esent){font-family:"Andika","Jua",sans-serif;font-weight:700;color:var(--en);font-size:1.3em;line-height:1.35}.stage #guide.mute{padding:.25cqw 1.4cqw .25cqw .5cqw}
@@ -56,7 +61,7 @@ const CSS = `.stage .fx.word{display:none!important}
 // ── 그림. 'en.<이름>' 은 이 영역의 임시 그림(art/draw.js), 'abc.B' 'abc.b' 는 글자 카드. 나머지는 공통 자리표
 const FOUR = '-12 -4 124 148', UP = '-6 -6 112 112';
 export const glyph = (ch, box) => `<svg viewBox="${box || (N > 2 ? FOUR : UP)}" aria-hidden="true">${strokesOf(ch).map((d) => `<path d="${d}"/>`).join('')}${/[bdpq]/.test(ch) ? '<circle cx="50" cy="112" r="4.2" fill="#ef6f5a"/>' : ''}</svg>`;      // b d p q 는 바닥 줄에 작은 점 하나
-{ const house = F.Art.html; F.Art.html = (n, cls = '') => (n.startsWith('abc.') ? `<span class="art eglyph ${cls}" data-word="${n.slice(4)}">${glyph(n.slice(4))}</span>` : n.startsWith('en.') ? drawn(n.slice(3), cls) : house(n, cls)); }
+{ const house = F.Art.html; F.Art.html = (n, cls = '') => (n.startsWith('abc.') ? `<span class="art eglyph g${n.length - 4} ${cls}" data-word="${n[4]}">${[...n.slice(4)].map((x) => glyph(x)).join('')}</span>` : n.startsWith('en.') ? drawn(n.slice(3), cls) : house(n, cls)); }
 // 크기 말은 크기만 다른 같은 것(판마다 다른 물건)
 const SIZED = ['card.bear', 'card.ball', 'card.apple', 'card.balloon'];
 export const pic = (w, i = 0) => (w === 'big' ? 'x1.1:' + SIZED[i % 4] : w === 'small' ? 'x0.5:' + SIZED[i % 4] : w === 'hello' ? 'jo:wave' : w === 'bye-bye' ? 'jo:bow' : WORD[w].f);
@@ -67,7 +72,7 @@ export function bite(e) { let on = true; e.classList.add('bite'); const f = () =
 // ── 낱말 글자
 const bare = (s) => String(s || '').replace(/[\s.,!?]+$/g, '').trim().toLowerCase(), esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 export function word(e, text) {
-  const s = area.word(e, { text, lang: 'en', lead: true }); if (!s) return null; const P = text.split(' '), st = e.closest('.stage'), u = st && st.clientWidth ? 1280 / st.clientWidth : 1, W0 = e.offsetWidth * u, H = e.offsetHeight * u, fit = (n, h) => F.pc(Math.min(H * h, (W0 + 40) / (n * .6 + .3)));      // 긴 낱말은 카드보다 조금 넓어도 된다(작아지지 않게)
+  const s = area.word(e, { text, lang: 'en', lead: true }); if (!s) return null; const P = text.split(' '), st = e.closest('.stage'), u = st && st.clientWidth ? 1280 / st.clientWidth : 1, W0 = e.offsetWidth * u, H = e.offsetHeight * u, fit = (n, h) => F.pc(Math.min(H * h, (W0 > 260 ? W0 * .94 : W0 + 40) / (n * .6 + .3)));      // 긴 낱말은 카드보다 조금 넓어도 된다(작아지지 않게)
   if (P.length > 1 && text.length > 8) { s.classList.add('two'); s.innerHTML = '<b>' + esc(P[0][0]) + '</b>' + esc(P[0].slice(1)) + '\n' + esc(P.slice(1).join(' ')); s.style.fontSize = fit(Math.max(P[0].length, text.length - P[0].length - 1), .18); } else s.style.fontSize = fit(text.length, .33);
   paint(); return s;
 }
@@ -138,7 +143,7 @@ export function ctx(t, r, mode) {
   Object.defineProperty(c, 'help', { get: () => c.misses >= 2 || c.mode === 'together' });
   // 지금 묻는 것. 징검다리는 돌마다 바뀐다. asks 물음의 말 줄들 · again 다시 물을 때 · cheer 맞았을 때 Yes! 뒤에
   c.aim = (a) => { Object.assign(c, { target: a.target, name: a.names && a.names[a.ans], asks: a.asks || [], back0: a.again || a.asks || [], cheer: a.cheer || [], look: { dark: !!a.dark, mask: a.mask, blank: !!a.blank }, opts0: a.opts || [], names0: a.names || [], hit: false, praised: false, told: false, missed: null, praising: null }); }; c.aim(r);
-  const quiz = async (L0) => { hide(c.look); try { return await ask(...L0); } finally { hide({ mask: c.look.mask }); } }, enter = c.enter;
+  const quiz = async (L0) => { hide(c.look); try { return await ask(...L0); } finally { if (!c.praised) hide({ mask: c.look.mask }); } }, enter = c.enter;
   c.enter = async () => { if (!c.inn) dress(r); await enter(); await opened(t); };
   c.ask = async (s = r.say) => { await c.enter(); if (s && !EN(s)) return; if (c.demo) { await quiz(c.asks); F.chk(t); await J.wait(.3, t); } else c.asked = quiz(c.asks); };
   c.quiz = () => quiz(c.asks); c.say = (s) => (EN(s) ? F.say(s) : undefined);

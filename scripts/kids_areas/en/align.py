@@ -1,10 +1,12 @@
 """소리를 만든 뒤 다듬는다. make_voice.py 를 돌린 다음에 돌린다(여러 번 돌려도 같다).
 
-    python scripts/kids_areas/en/align.py            맞추기
-    python scripts/kids_areas/en/align.py --check    재기만. 어긋난 줄이 있으면 1 로 끝난다
+    python scripts/kids_areas/en/align.py 2            맞추기(단계. 안 적으면 1)
+    python scripts/kids_areas/en/align.py 2 --check    재기만. 어긋난 줄이 있으면 1 로 끝난다
 
 알파벳 노래의 줄(abc.*): 글자 하나하나의 시작을 박자(한 박 0.75초) 자리에 놓는다. 줄은 한 파일로 만든 것이고 여기서는 사이의 조용한 곳만 늘이거나 줄인다.
 챈트에서 쉼표 자리를 띄워 만든 줄(ch.*): 구절마다의 시작을 박자 자리에 놓는다.
+2단계부터: 영어 말 줄마다 낱말의 시작 때를 재어 voice/s<단계>/times.json 에 적는다(파일 → [초…]). 글자의 길이로 어림한 자리 가까이에서 가장 조용한 곳을 고른다. 화면이 읽히는 낱말을 차례로 빛낼 때 쓴다.
+그림책의 끝 줄(b.*.end)은 조금 느리게(0.92배) 늘인다.
 글자의 음 길이는 kids/house/areas/en/methods/song.js 의 TUNE 과 같다(2 는 두 박).
 """
 import array, hashlib, json, math, re, subprocess, sys, tempfile
@@ -75,9 +77,46 @@ def write(p, out):
         t = Path(td) / 'o.mp3'; subprocess.run([FF, '-v', 'error', '-y', '-f', 's16le', '-ar', str(HZ), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '48k', str(t)], input=out.tobytes(), check=True); p.write_bytes(t.read_bytes())
 
 
+def slow(M, L, done, check):
+    """그림책의 끝 줄은 조금 느리게"""
+    bad = 0
+    for x in L:
+        rel = M['files'].get(x['role'] + '|' + x['text'])
+        if not re.fullmatch(r'b\.\d\.end', x['id']) or not rel or done.get(rel) == mark(ROOT / rel):
+            continue
+        if check:
+            print('  ✗ 끝 줄', x['id']); bad += 1; continue
+        out = array.array('h'); out.frombytes(subprocess.run([FF, '-v', 'error', '-i', str(ROOT / rel), '-af', 'atempo=0.92', '-f', 's16le', '-ac', '1', '-ar', str(HZ), '-'], capture_output=True, check=True, stdin=subprocess.DEVNULL).stdout); write(ROOT / rel, out); M['len'][rel] = round(len(out) / HZ * 1000); done[rel] = mark(ROOT / rel)
+    return bad
+
+
+def starts(pcm, text):
+    """낱말마다의 시작 때(초). 쉼표 뒤는 긴 틈, 나머지는 어림한 자리 가까이의 가장 조용한 곳"""
+    W = text.split(' '); n = len(W); top = max(1, amp(pcm)); E = [amp(pcm[i:i + STEP]) for i in range(0, len(pcm), STEP)]; on = [i for i, e in enumerate(E) if e > top * .05]; a, b = (on[0], on[-1] + 1) if on else (0, len(E)); w = [len(re.sub(r'[^A-Za-z]', '', x)) + 1.6 + (3 if x.endswith((',', '.', '!', '?')) and i + 1 < n else 0) for i, x in enumerate(W)]; T = [a / 100]; prev = a
+    for i in range(1, n):
+        g = a + (b - a) * sum(w[:i]) / sum(w); r = 22 if W[i - 1].endswith((',', '.', '!', '?')) else 9; lo, hi = max(prev + 6, int(g - r)), min(b - 4, int(g + r)); k = min(range(lo, hi + 1), key=lambda j: (sum(E[max(0, j - 1):j + 2]), abs(j - g))) if hi > lo else int(g)
+        while k + 1 < b and E[k] < top * .05:
+            k += 1
+        T.append(round(k / 100, 2)); prev = k
+    return T
+
+
+def times(M, L, sub):
+    X = {}
+    for x in L:
+        rel = M['files'].get(x['role'] + '|' + x['text'])
+        if rel and x['role'] == 'en' and ' ' in x['text'] and not x['id'].startswith('abc.'):
+            X[rel] = x['text']
+    with ThreadPoolExecutor(6) as ex:
+        T = list(ex.map(lambda r: starts(pcm_of(ROOT / r), X[r]), X))
+    (ROOT / sub / 'times.json').write_text('{\n' + ',\n'.join(json.dumps(k) + ': ' + json.dumps(v) for k, v in zip(X, T)) + '\n}\n', 'utf-8', newline='\n'); print(f'낱말 때 표 {len(X)}줄')
+
+
 def main():
-    check = '--check' in sys.argv; mp = ROOT / 's1/manifest.json'; M = json.loads(mp.read_text('utf-8')); seen = set(); bad, made = lead(M, check); sp = ROOT / 'tools/aligned.json'; done = json.loads(sp.read_text('utf-8')) if sp.exists() else {}      # 맞춘 파일의 지문: 맞춘 뒤에는 글자가 이어져 있어 다시 잴 수 없다
-    for x in json.loads((ROOT / 'lines.json').read_text('utf-8')):
+    stage = next((int(a) for a in sys.argv[1:] if a.isdigit()), 1); sub = f's{stage}'; LN = json.loads((ROOT / ('lines.json' if stage == 1 else f'lines.{sub}.json')).read_text('utf-8'))
+    check = '--check' in sys.argv; mp = ROOT / sub / 'manifest.json'; M = json.loads(mp.read_text('utf-8')); seen = set(); bad, made = lead(M, check); sp = ROOT / 'tools/aligned.json'; done = json.loads(sp.read_text('utf-8')) if sp.exists() else {}      # 맞춘 파일의 지문: 맞춘 뒤에는 글자가 이어져 있어 다시 잴 수 없다
+    bad += slow(M, LN, done, check)
+    for x in LN:
         rel = M['files'].get(x['role'] + '|' + x['text'])
         chant = x['id'].startswith('ch.') and '350ms' in x.get('ssml', '')
         if not (chant or x['id'].startswith('abc.')) or not rel or rel in seen:
@@ -114,6 +153,8 @@ def main():
         M['len'][rel] = round(len(out) / HZ * 1000); made += 1; save(mp, M); save(sp, done); print('  ', x['id'], x['text'], '글자 시작', [round(a / HZ, 2) for a, _ in P], '→', at, '넘침' if long > .1 else '')
     if not check:
         save(sp, done); save(mp, M)
+        if stage > 1:
+            times(M, LN, sub)
     print(f'박자 줄 {len(seen)} · 고침 {made} · 걸림 {bad}'); return 1 if bad else 0
 
 

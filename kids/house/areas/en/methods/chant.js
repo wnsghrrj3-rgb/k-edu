@@ -4,7 +4,7 @@ import { F, J, V, kit, sfx, pic, spec, lenOf, clock, word, textOf, lit as light,
 export const BEAT = .75;
 export async function run(c, r) {
   const { t } = c, { lines, glow } = r.chant, faces = [...new Set(glow.flat())], hear = c.demo; await J.want(['laugh', 'wink'], t); await J.place(...kit.DOG.left, t);
-  const per = faces.length > 4 ? 3 : 2, P = kit.lay([kit.Z.side[0], kit.Z.side[1], 150, 700], faces.length, { w: 230, per, gap: 70, gy: 34 }), B = Object.fromEntries(faces.map((w, i) => { const e = kit.put(pic(w), P[i], { cls: 'chant' }); word(e, textOf(w)); return [w, e]; })), all = Object.values(B); await c.enter();
+  const per = faces.length > 6 ? 4 : faces.length > 4 ? 3 : 2, P = kit.lay([kit.Z.side[0], kit.Z.side[1], 150, 700], faces.length, { w: 230, per, gap: per > 3 ? 36 : 70, gy: 34 }), B = Object.fromEntries(faces.map((w, i) => { const e = kit.put(pic(w), P[i], { cls: 'chant' }); word(e, textOf(w)); return [w, e]; })), all = Object.values(B); await c.enter();
   { const at = clock(t); for (let i = 0; i < 4; i++) { sfx(i % 2 ? 'tak' : 'drum'); J.dog.s = -.05; await at((i + 1) * BEAT); } }      // 북 네 번 뒤에 시작
   const bar = async (n, L, line) => { let said = !line; if (line) line.then(() => { said = true; }); const at = clock(t); for (let k = 0; k < n; k++) { sfx(k % 2 ? 'tak' : 'drum'); L.forEach((e) => { e.classList.remove('ebeat'); void e.offsetWidth; e.classList.add('ebeat'); }); if (k % 4 === 0) J.setSprite('laugh', .1); if (k % 4 === 2) J.setSprite('sit0', .1); J.dog.s = -.07; await at((k + 1) * BEAT); } if (!said) await line; F.chk(t); };
   for (const [i, id] of lines.entries()) {

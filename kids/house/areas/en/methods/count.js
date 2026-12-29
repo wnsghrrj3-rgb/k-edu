@@ -3,9 +3,9 @@
 import { F, J, kit, sfx, spec, word, textOf } from '../en.js';
 const THINGS = ['card.apple', 'card.ball', 'card.star', 'card.flower', 'card.egg'];
 export async function run(c, r) {
-  const { t } = c, n = r.count, f = THINGS[(n + r.i) % THINGS.length], per = 5, w = n > 5 ? 104 : 118; await J.place(...kit.DOG.left, t);
+  const { t } = c, n = r.count, f = THINGS[(n + r.i) % THINGS.length], per = 5, w = 112; await J.place(...kit.DOG.left, t);
   const [cx, cy] = kit.at('cue', .5, .42), card = kit.card(r.opts[r.ans], cx, cy, { w: 176, tag: 'div', cls: 'ecount' }); word(card, textOf(r.target));
-  const H = kit.lay('hold', n, { w, per, gap: 30, gy: 14 }).map((p) => { const e = F.mk('div', 'ehole', p.x, p.y, ''); e.style.width = e.style.height = F.pc(w + 6); e._x = p.x; e._y = p.y; return e; }), S = kit.lay([kit.Z.play[0], kit.Z.play[1], 150, 440], n, { w: w + 10, per, gap: 24, gy: 18 }).map((p) => kit.put(f, p, { cls: 'thing big' }));
+  const H = kit.lay('hold', n, { w, per, gap: 30, gy: 14 }).map((p) => { const e = F.mk('div', 'ehole', p.x, p.y, ''); e.style.width = e.style.height = F.pc(w + 6); e._x = p.x; e._y = p.y; return e; }), S = kit.lay([kit.Z.play[0], kit.Z.play[1], 150, 440], n, { w: w + 12, per, gap: 24, gy: 18 }).map((p) => kit.put(f, p, { cls: 'thing big' }));
   await c.ask(); await c.heard(); let left = [...S];
   for (let k = 0; k < n; k++) {
     const e = await c.pick(left, c.demo ? left[0] : left, { quiet: k > 0, pause: .05 }); left = left.filter((x) => x !== e); e.classList.add('put'); e.style.zIndex = 820; kit.move(e, H[k]._x, H[k]._y); sfx('pop'); H[k].classList.add('full'); J.dog.s = -.05; c.hit = false; await c.talk(spec(r.count_with[k]), .3);
