@@ -139,7 +139,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const GC={'영어':'#2f6fde','예술':'#c2478f','체육':'#0f8f8a','문화':'#b06a00','영재':'#6a4bd6','돌봄':'#69718a'};
 const ST={pending:['승인 기다림','pd'],ok:['확정','ok'],wait:['대기','wt'],rejected:['반려','wt'],cancel_req:['취소 신청','wt'],cancelled:['취소됨','pd']};
 let db,DEMO=false;
-let L=null,P=null,A=null,teachers=[],view='appr',draftCourses=null,isNew=false;
+let L=null,P=null,A=null,teachers=[],view='appr',draftCourses=null,isNew=false,dirty=false;   // dirty = 강좌 표에 저장하지 않은 고침이 있음
 const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t;if(t)window.scrollTo({top:0})};
 async function rpc(fn,args){const {data,error}=await db.rpc(fn,args||{});
   if(error)throw new Error(/not allowed/.test(error.message)?'이 일을 할 권한이 없습니다. 담당자로 정해진 선생님만 할 수 있습니다.':/does not exist|schema cache|PGRST202/.test(error.message+error.code)?'서버에 방과후 표가 아직 없습니다. sql/setup_school_after.sql 을 먼저 실행해야 합니다.':error.message);
@@ -158,7 +158,9 @@ async function boot(){
   P=L.programs.find(p=>p.id===keep)||L.programs.find(p=>!p.is_test)||L.programs[0]||null;if(P)$('prog').value=P.id;
   if(!P){isNew=true;show('setup')}else{isNew=false;await show(view)}
 }
-$('prog').onchange=()=>{P=L.programs.find(p=>p.id===$('prog').value)||null;A=null;draftCourses=null;isNew=false;show(view)};
+$('prog').onchange=()=>{if(dirty&&!confirm('강좌 표에 저장하지 않은 고침이 있습니다. 버리고 다른 프로그램으로 넘어갈까요?')){$('prog').value=P?P.id:'';return}
+  P=L.programs.find(p=>p.id===$('prog').value)||null;A=null;draftCourses=null;dirty=false;isNew=false;show(view)};
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 async function show(v){view=v;say('');
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===v);
@@ -242,10 +244,12 @@ async function drawCourses(){
 }
 function readCourses(){for(const tr of $('cTable').querySelectorAll('tbody tr')){const c=draftCourses[+tr.dataset.i];
   for(const i of tr.querySelectorAll('[data-k]')){const k=i.dataset.k;c[k]=k==='cap'?Math.max(0,+i.value||0):k==='select_only'?i.checked:k==='grades'?i.value.split(/[,\s]+/).map(Number).filter(n=>n>=1&&n<=6):i.value.trim()}}}
-$('cTable').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;readCourses();draftCourses.splice(+b.dataset.del,1);drawCourses()});
-$('cAdd').onclick=()=>{if(!draftCourses)return;readCourses();const last=draftCourses[draftCourses.length-1]||{slot:'s1',slot_name:'',time:'',days:[],row:1,grp:''};draftCourses.push({...last,id:undefined,name:'',cap:0,select_only:false});drawCourses()};
-$('cAllGo').onclick=()=>{if(!draftCourses||$('cAll').value==='')return;readCourses();for(const c of draftCourses)if(!c.select_only)c.cap=Math.max(0,+$('cAll').value||0);drawCourses()};
-$('cPreset').onclick=async()=>{if(!draftCourses)return;readCourses();try{const r=await (await fetch('preset_term.json')).json();const have=new Set(draftCourses.map(c=>c.slot+'|'+c.name));let n=0;
+// 칸을 고치면 바로 초안에 옮겨 둔다 — 다른 탭에 다녀와도 저장 안 한 고침이 남는다.
+$('cTable').addEventListener('change',()=>{if(draftCourses){readCourses();dirty=true}});
+$('cTable').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;dirty=true;readCourses();draftCourses.splice(+b.dataset.del,1);drawCourses()});
+$('cAdd').onclick=()=>{if(!draftCourses)return;dirty=true;readCourses();const last=draftCourses[draftCourses.length-1]||{slot:'s1',slot_name:'',time:'',days:[],row:1,grp:''};draftCourses.push({...last,id:undefined,name:'',cap:0,select_only:false});drawCourses()};
+$('cAllGo').onclick=()=>{if(!draftCourses||$('cAll').value==='')return;dirty=true;readCourses();for(const c of draftCourses)if(!c.select_only)c.cap=Math.max(0,+$('cAll').value||0);drawCourses()};
+$('cPreset').onclick=async()=>{if(!draftCourses)return;dirty=true;readCourses();try{const r=await (await fetch('preset_term.json')).json();const have=new Set(draftCourses.map(c=>c.slot+'|'+c.name));let n=0;
   for(const c of r.courses)if(!have.has(c.slot+'|'+c.name)){draftCourses.push(c);n++}drawCourses();say(n+'개 강좌를 불러왔습니다. 정원을 넣고 「저장」을 눌러야 반영됩니다.')}catch(e){say('본보기를 불러오지 못했습니다.',true)}};
 $('cSave').onclick=async()=>{if(!draftCourses)return;readCourses();
   const bad=draftCourses.find(c=>!c.name||!c.grades.length||!c.slot_name);if(bad){say('시간대, 강좌 이름, 학년이 빈 줄이 있습니다.',true);return}
@@ -255,7 +259,7 @@ $('cSave').onclick=async()=>{if(!draftCourses)return;readCourses();
   let n=0;for(const c of draftCourses){if(!keyOf.has(c.slot_name))keyOf.set(c.slot_name,'s'+Date.now().toString(36)+(n++));c.slot=keyOf.get(c.slot_name)}
   const dup=new Set();for(const c of draftCourses){const k=c.slot+'|'+c.name;if(dup.has(k)){say(`「${c.slot_name}」에 「${c.name}」 강좌가 두 번 있습니다.`,true);return}dup.add(k)}
   try{const k=await rpc('sch_after_save_courses',{p_program:P.id,p_courses:draftCourses.map((c,i)=>({slot:c.slot,slot_name:c.slot_name,time:c.time,days:c.days||[],row:c.row||0,grp:c.grp,name:c.name,grades:c.grades,cap:c.cap,select_only:!!c.select_only,sort:i}))});
-    draftCourses=null;await drawCourses();say(k+'개 강좌를 저장했습니다.')}catch(e){say(e.message,true)}};
+    draftCourses=null;dirty=false;await drawCourses();say(k+'개 강좌를 저장했습니다.')}catch(e){say(e.message,true)}};
 
 // ── 명단·코드 ──
 async function drawPeople(){

@@ -38,14 +38,16 @@ small a{color:#fff}
 <script src="/kedu_config.js"></script>
 <script>
 {
-const db=getKeduDb(),q=new URLSearchParams(location.search),$=i=>document.getElementById(i);
+const q=new URLSearchParams(location.search),$=i=>document.getElementById(i);let db=null;
+try{db=getKeduDb()}catch(e){}
+if(!db){$('err').textContent='연결이 불안정해 로그인 준비를 못 했습니다. 잠시 뒤 새로 고쳐 주세요.';$('f').onsubmit=e=>{e.preventDefault();location.reload()};$('go').textContent='새로 고침'}else{
 const next=()=>{const n=q.get('next')||'/school/';location.replace(/^\/school\/[^:]*$/.test(n)&&!n.startsWith('//')?n:'/school/')};
 (async()=>{if(q.get('out')){await db.auth.signOut();return}const {data:{session}}=await db.auth.getSession();if(session)next()})();
 $('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;$('err').textContent='';
-  const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value});
+  let error=null;try{error=(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value})).error}catch(x){error={message:'net'}}
   if(error){$('err').textContent=/Invalid login/.test(error.message)?'이메일이나 비밀번호가 맞지 않습니다.':/not confirmed/i.test(error.message)?'가입 확인 메일의 링크를 먼저 눌러 주세요.':'로그인하지 못했습니다. 잠시 뒤 다시 해 주세요.';$('go').disabled=false;return}
   next()};
-}
+}}
 </script>
 </body>
 </html>

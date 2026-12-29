@@ -5,6 +5,14 @@
 --   · 찍히는 것은 서버가 한다: 결재 칸이 「승인」이 되는 순간 그 사람의 서명을 문서에 베껴 둔다
 --     → 나중에 서명을 바꿔도 지난 문서는 그대로, 반려 뒤 다시 올리면 그 칸은 지워진다.
 -- ============================================================
+-- 점검 스위치(sch_check_all): 없으면 닫힌 채로 만들어 둔다. 이미 있으면 건드리지 않는다 — 여는 것은 setup_school_check_all.sql, 닫는 것은 그 함수만 SELECT false 로.
+DO $do$ BEGIN
+  IF to_regprocedure('public.sch_check_all()') IS NULL THEN
+    CREATE FUNCTION sch_check_all() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS 'SELECT false';
+    REVOKE ALL ON FUNCTION sch_check_all() FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION sch_check_all() TO authenticated;
+  END IF;
+END $do$;
 CREATE TABLE IF NOT EXISTS sch_seals (
   teacher_id uuid PRIMARY KEY REFERENCES teachers(id) ON DELETE CASCADE,
   img        text NOT NULL,
@@ -62,7 +70,7 @@ DECLARE v_me uuid := sch_sign_me();
 BEGIN
   RETURN COALESCE((SELECT jsonb_object_agg(s.step, s.img) FROM sch_sign_seals s JOIN sch_sign_docs d ON d.id = s.doc_id
     WHERE d.id = p_doc AND d.school_id = kedu_my_school_id()
-      AND (d.kind <> 'submit' OR EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text))), '{}'::jsonb);
+      AND (d.kind <> 'submit' OR sch_check_all() OR EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text))), '{}'::jsonb);
 END $fn$;
 REVOKE ALL ON FUNCTION sch_seal_get(), sch_seal_set(text), sch_sign_seal_stamp(), sch_sign_seals_get(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION sch_seal_get(), sch_seal_set(text), sch_sign_seals_get(uuid) TO authenticated;

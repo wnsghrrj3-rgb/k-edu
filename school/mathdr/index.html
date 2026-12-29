@@ -30,6 +30,8 @@
 .sheet .r5 td{height:12.3mm;font-size:16pt;line-height:1.02;padding:0}
 .sheet .ttl{outline:0}
 .q{position:relative;margin:0 0 22mm;white-space:pre-wrap;outline:0;padding:1px 2px;border-radius:3px}
+.fr{display:inline-flex;align-items:center;gap:2px;vertical-align:middle;margin:0 2px;line-height:1;white-space:nowrap}.fr .fs{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1;font-size:.82em}
+.fr .fs sup,.fr .fs sub{font-size:1em;vertical-align:baseline;position:static;line-height:1.15;padding:0 3px}.fr .fs sup{border-bottom:1.3px solid currentColor}.fr b{font-weight:inherit}
 .q:focus{background:#fff8d6}
 .qrow{position:relative}
 .qtools{position:absolute;right:0;top:-7mm;display:none;gap:4px;font-family:"IBM Plex Sans KR",sans-serif}
@@ -133,9 +135,11 @@ function sheetHtml(sh,i,g,edit){
   <tr class="r1"><td colspan="5" class="ttl" ${edit?'contenteditable data-title':''}>${esc(title())}</td><td colspan="3">${g} - ${$('sem').value} - ${sh.no}</td></tr>
   <tr class="r2"><td colspan="8">제${g}학년 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 반 &nbsp;&nbsp;&nbsp; 번 &nbsp;&nbsp;&nbsp; 이름 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td></tr>
   <tr class="r3"><td colspan="5">공부한 날</td><td colspan="3">${esc(dateOf(i))}</td></tr>
-  <tr class="r4"><td colspan="6">${sh.qs.map((q,k)=>`<div class="qrow${edit&&q.chk?' chk':''}"><div class="q" ${edit?'contenteditable':''} data-k="${k}">${esc(k+1+'. '+q.t)}</div>${edit?`<label class="qans">정답 <input data-ans="${k}" value="${esc(q.a||'')}" maxlength="40" autocomplete="off" aria-label="${k+1}번 정답"><button type="button" data-ack="${k}">맞음</button><em>글을 고쳤습니다. 정답을 확인해 주세요.</em></label><div class="qtools"><button data-swap="${k}">다른 문제로</button><button data-del="${k}">빼기</button></div>`:''}</div>`).join('')}${edit&&sh.qs.length<6?'<button class="addq" data-add>문제 하나 더하기</button>':''}</td><td colspan="2"></td></tr>
+  <tr class="r4"><td colspan="6">${sh.qs.map((q,k)=>`<div class="qrow${edit&&q.chk?' chk':''}"><div class="q" ${edit?'contenteditable':''} data-k="${k}">${fr(k+1+'. '+q.t)}</div>${edit?`<label class="qans">정답 <input data-ans="${k}" value="${esc(q.a||'')}" maxlength="40" autocomplete="off" aria-label="${k+1}번 정답"><button type="button" data-ack="${k}">맞음</button><em>글을 고쳤습니다. 정답을 확인해 주세요.</em></label><div class="qtools"><button data-swap="${k}">다른 문제로</button><button data-del="${k}">빼기</button></div>`:''}</div>`).join('')}${edit&&sh.qs.length<6?'<button class="addq" data-add>문제 하나 더하기</button>':''}</td><td colspan="2"></td></tr>
   <tr class="r5"><td>점<br>수</td><td>/ ${sh.qs.length}</td><td>확<br>인</td><td>담 임</td><td colspan="2"></td><td>학부모</td><td></td></tr></table></div></div>`}
-const ansHtml=(st,g)=>`<div class="a4"><div class="ans" style="width:179.2mm;margin:0 auto"><h3>${g}학년 정답</h3>${st.sheets.map(sh=>`<div><b>${g} - ${$('sem').value} - ${sh.no}</b> &nbsp; ${sh.qs.map((q,k)=>`${k+1}. ${esc(q.a||'')}`).join(' &nbsp;&nbsp; ')}</div>`).join('')}</div></div>`;
+// 분수(⟨4/5⟩ · ⟨1 2/3⟩)는 종이에 분수 모양으로 찍는다. 글을 고치려고 그 문제를 누르면 그 문제만 원래 글(⟨4/5⟩)로 보이고, 벗어나면 다시 분수 모양이 된다.
+const fr=s=>esc(s).replace(/⟨(?:(\d+) )?(\d+|[□△○])\/(\d+|[□△○])⟩/g,(m,w,a,b)=>`<span class="fr">${w?`<b>${w}</b>`:''}<span class="fs"><sup>${a}</sup><sub>${b}</sub></span></span>`);
+const ansHtml=(st,g)=>`<div class="a4"><div class="ans" style="width:179.2mm;margin:0 auto"><h3>${g}학년 정답</h3>${st.sheets.map(sh=>`<div><b>${g} - ${$('sem').value} - ${sh.no}</b> &nbsp; ${sh.qs.map((q,k)=>`${k+1}. ${fr(q.a||'')}`).join(' &nbsp;&nbsp; ')}</div>`).join('')}</div></div>`;
 const pageHtml=(st,g,edit)=>st.sheets.map((sh,i)=>sheetHtml(sh,i,g,edit)).join('');
 function paint(){
   $('grades').innerHTML=[1,2,3,4,5,6].map(g=>`<button data-g="${g}" aria-pressed="${g===grade}" class="${load(g)?'has':''}">${g}학년</button>`).join('');
@@ -155,12 +159,18 @@ function show(body,ro){if(!body){if(RO){RO=false;S=load();if(!S){fresh().then(pa
 $('grades').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;grade=+b.dataset.g;localStorage.setItem('mathdr:grade',grade);open()});
 for(const id of ['sem','week'])$(id).onchange=()=>{localStorage.setItem('mathdr:'+id,$(id).value);open()};
 $('tue').onchange=()=>{localStorage.setItem('mathdr:tue:'+$('sem').value+':'+$('week').value,$('tue').value);paint();if(SIGN)SIGN.refresh()};
+// 손으로 고친 문제가 있는 문제지를 새로 뽑을 때는 먼저 묻는다(고친 것이 말없이 사라지지 않게).
+const keepEdits=sh=>sh.qs.some(q=>q.ed)&&!confirm('손으로 고친 문제가 있습니다. 새로 뽑으면 고친 것이 사라집니다. 새로 뽑을까요?');
 $('picks').addEventListener('change',async e=>{const box=e.target.closest('.pick');if(!box)return;const sh=S.sheets[+box.dataset.i];
   if(e.target.matches('[data-no]')){sh.no=+e.target.value;save();paint();return}
+  if(keepEdits(sh)){paint();return}
   if(e.target.matches('[data-unit]')){sh.unit=+e.target.value;const u=units().find(x=>x.n===sh.unit);sh.lesson=(u.lessons[0]||{n:0}).n}
   if(e.target.matches('[data-lesson]'))sh.lesson=+e.target.value;
   await draw5(sh);localStorage.setItem('mathdr:last:'+grade+':'+$('sem').value,JSON.stringify({unit:sh.unit,lesson:sh.lesson}));save();paint()});
-$('picks').addEventListener('click',async e=>{if(!e.target.matches('[data-redraw]'))return;const sh=S.sheets[+e.target.closest('.pick').dataset.i];await draw5(sh);save();paint()});
+$('picks').addEventListener('click',async e=>{if(!e.target.matches('[data-redraw]'))return;const sh=S.sheets[+e.target.closest('.pick').dataset.i];if(keepEdits(sh))return;await draw5(sh);save();paint()});
+const qOf=q=>S.sheets[+q.closest('.sheet').dataset.i].qs[+q.dataset.k];
+$('paper').addEventListener('focusin',e=>{const q=e.target.closest('.q[contenteditable]');if(q&&q.querySelector('.fr'))q.textContent=(+q.dataset.k+1)+'. '+qOf(q).t});
+$('paper').addEventListener('focusout',e=>{const q=e.target.closest('.q[contenteditable]');if(q&&q.isConnected&&/⟨/.test(qOf(q).t))q.innerHTML=fr((+q.dataset.k+1)+'. '+qOf(q).t)});
 $('paper').addEventListener('input',e=>{const q=e.target.closest('.q');
   if(q){const o=S.sheets[+q.closest('.sheet').dataset.i].qs[+q.dataset.k];o.t=q.innerText.replace(/^\s*\d+\.\s?/,'');o.ed=1;o.chk=1;q.closest('.qrow').classList.add('chk');save()}
   const an=e.target.closest('[data-ans]');

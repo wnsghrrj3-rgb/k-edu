@@ -4,6 +4,14 @@
 -- 표 2개 모두 RLS 켜고 정책 없음 → 아래 함수로만 드나든다. 여러 번 실행해도 된다.
 -- 먼저 있어야 하는 것: teachers, schools, cw_my_teacher_id(), kedu_my_school_id(), kedu_is_school_admin(), kedu_is_admin(), kedu_teacher_approved()
 -- ============================================================
+-- 점검 스위치(sch_check_all): 없으면 닫힌 채로 만들어 둔다. 이미 있으면 건드리지 않는다 — 여는 것은 setup_school_check_all.sql, 닫는 것은 그 함수만 SELECT false 로.
+DO $do$ BEGIN
+  IF to_regprocedure('public.sch_check_all()') IS NULL THEN
+    CREATE FUNCTION sch_check_all() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS 'SELECT false';
+    REVOKE ALL ON FUNCTION sch_check_all() FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION sch_check_all() TO authenticated;
+  END IF;
+END $do$;
 
 CREATE TABLE IF NOT EXISTS sch_sign_roles (
   school_id  text NOT NULL,
@@ -90,7 +98,7 @@ DECLARE v_me uuid := sch_sign_me(); d sch_sign_docs;
 BEGIN
   SELECT * INTO d FROM sch_sign_docs WHERE school_id = kedu_my_school_id() AND kind = p_kind AND key = p_key;
   IF NOT FOUND THEN RETURN NULL; END IF;
-  IF d.kind = 'submit' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
+  IF d.kind = 'submit' AND NOT sch_check_all() AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
   RETURN sch_sign_json(d, true);
 END $fn$;
 
@@ -100,7 +108,7 @@ DECLARE v_me uuid := sch_sign_me(); d sch_sign_docs;
 BEGIN
   SELECT * INTO d FROM sch_sign_docs WHERE id = p_id AND school_id = kedu_my_school_id();
   IF NOT FOUND THEN RETURN NULL; END IF;
-  IF d.kind = 'submit' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
+  IF d.kind = 'submit' AND NOT sch_check_all() AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
   RETURN sch_sign_json(d, true);
 END $fn$;
 
@@ -109,6 +117,8 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE v_me uuid := sch_sign_me(); v_sid text := kedu_my_school_id();
 BEGIN
   RETURN jsonb_build_object(
+    'all', CASE WHEN sch_check_all() THEN COALESCE((SELECT jsonb_agg(x.j) FROM (SELECT sch_sign_json(d, false) j FROM sch_sign_docs d
+                       WHERE d.school_id = v_sid AND d.status <> 'withdrawn' ORDER BY d.updated_at DESC LIMIT 200) x), '[]'::jsonb) END,
     'todo', COALESCE((SELECT jsonb_agg(sch_sign_json(d, false) ORDER BY d.updated_at) FROM sch_sign_docs d
                        WHERE d.school_id = v_sid AND d.status = 'going' AND (d.line -> d.step ->> 'teacher')::uuid = v_me), '[]'::jsonb),
     'mine', COALESCE((SELECT jsonb_agg(sch_sign_json(d, false) ORDER BY d.updated_at DESC) FROM sch_sign_docs d

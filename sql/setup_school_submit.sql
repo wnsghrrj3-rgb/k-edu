@@ -9,6 +9,14 @@
 --   · 그 제출의 결재선에 있는 사람(학년부장 · 교감 · 교장)
 --   · 그 밖에는 아무도 못 연다 — 같은 학년 다른 선생님도, 학교 관리자도.
 -- ============================================================
+-- 점검 스위치(sch_check_all): 없으면 닫힌 채로 만들어 둔다. 이미 있으면 건드리지 않는다 — 여는 것은 setup_school_check_all.sql, 닫는 것은 그 함수만 SELECT false 로.
+DO $do$ BEGIN
+  IF to_regprocedure('public.sch_check_all()') IS NULL THEN
+    CREATE FUNCTION sch_check_all() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS 'SELECT false';
+    REVOKE ALL ON FUNCTION sch_check_all() FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION sch_check_all() TO authenticated;
+  END IF;
+END $do$;
 
 -- 이 경로의 파일을 내가 읽어도 되나 (창고 정책이 쓴다)
 -- 경로는 「<학교 id>/<올린 교사 id>/<파일>」. 문서를 올린 사람의 폴더에 있는 파일만 그 문서의 파일로 친다
@@ -20,7 +28,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
      WHERE d.school_id = kedu_my_school_id() AND d.kind = 'submit' AND d.status IN ('going','done','returned')
        AND split_part(p_path, '/', 1) = d.school_id AND split_part(p_path, '/', 2) = d.created_by::text
        AND jsonb_typeof(d.body->'files') = 'array' AND d.body->'files' @> jsonb_build_array(jsonb_build_object('path', p_path))
-       AND EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) s WHERE (s->>'teacher')::uuid = cw_my_teacher_id()))
+       AND (sch_check_all() OR EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) s WHERE (s->>'teacher')::uuid = cw_my_teacher_id())))
 $fn$;
 
 -- 현황: 고른 주·달에 누가 무엇을 냈나. p_periods = ["2026-12-28", "2026-12"] (주는 그 주 월요일, 달은 연-월)
@@ -32,7 +40,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE v_me uuid := sch_sign_me(); v_sid text := kedu_my_school_id(); v_pos text; v_grade int; v_head boolean; v_scope text;
 BEGIN
   SELECT p.position, p.grade, p.grade_head INTO v_pos, v_grade, v_head FROM sch_people p WHERE p.teacher_id = v_me;
-  v_scope := CASE WHEN v_pos IN ('vice','principal') THEN 'all' WHEN COALESCE(v_head,false) AND v_grade IS NOT NULL THEN 'grade' ELSE 'me' END;
+  v_scope := CASE WHEN sch_check_all() OR v_pos IN ('vice','principal') THEN 'all' WHEN COALESCE(v_head,false) AND v_grade IS NOT NULL THEN 'grade' ELSE 'me' END;
   RETURN jsonb_build_object('me', v_me, 'school_id', v_sid, 'grade', v_grade, 'scope', v_scope,
     'name', (SELECT COALESCE(t.name,'') FROM teachers t WHERE t.id = v_me),
     'teachers', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', t.id, 'name', COALESCE(t.name,''), 'grade', p.grade) ORDER BY p.grade, t.name)

@@ -94,7 +94,7 @@ async function rpc(fn,args,tries=5){
       const r=await fetch(KEDU_SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEDU_SUPABASE_ANON_KEY,Authorization:'Bearer '+KEDU_SUPABASE_ANON_KEY},body:JSON.stringify(args)});
       if(r.ok)return await r.json();
       if(r.status<500&&r.status!==429&&r.status!==408)throw Object.assign(new Error('요청이 거절되었습니다('+r.status+').'),{fatal:1});
-    }catch(e){if(e.fatal||i>=tries-1)throw e}
+    }catch(e){if(e.fatal)throw e}
     if(i>=tries-1)throw new Error('연결이 불안정합니다. 잠시 뒤 다시 눌러 주세요.');
     await new Promise(ok=>setTimeout(ok,400*(i+1)+Math.random()*600));
   }

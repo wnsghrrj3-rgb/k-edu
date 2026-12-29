@@ -119,7 +119,11 @@ function setWeeks(){const s=$('sem').value,ws=Object.keys(IDX.weeks).filter(k=>k
   $('week').innerHTML=ws.map(n=>`<option value="${n}">${n}주</option>`).join('');if(ws.includes(+cur))$('week').value=cur;setMon()}
 function setMon(){const saved=localStorage.getItem('weekly:mon:'+wkKey()),b=baseMon();
   if(saved)$('mon').value=saved;else if(b){b.setDate(b.getDate()+364);$('mon').value=new Date(b-b.getTimezoneOffset()*6e4).toISOString().slice(0,10)}}
-$('sem').onchange=()=>{setWeeks();again()};$('week').onchange=()=>{setMon();again()};
+const keepWk=()=>{try{localStorage.setItem('weekly:sem',$('sem').value);localStorage.setItem('weekly:week',$('week').value)}catch(e){}};
+$('sem').onchange=()=>{setWeeks();keepWk();again()};$('week').onchange=()=>{setMon();keepWk();again()};
+// 열 때 고르는 주: 올해 월요일(지난해 같은 주 월요일 + 364일)이 이번 주(토·일에는 다음 주)인 주가 있으면 그 주, 없으면(방학 등) 지난번에 보던 주.
+function thisWeek(){const t=new Date();t.setHours(0,0,0,0);const w=t.getDay();t.setDate(t.getDate()+(w===0?1:w===6?2:1-w));
+  for(const k of Object.keys(IDX.weeks)){const m=IDX.weeks[k].mon;if(!m)continue;const b=new Date((IDX.year+(+m.slice(0,2)<3?1:0))+'-'+m+'T00:00');b.setDate(b.getDate()+364);if(Math.abs(b-t)<36e5*30)return k}return null}
 $('grade').onchange=()=>{$('klass').innerHTML='';localStorage.setItem('weekly:grade',$('grade').value);again()};
 $('ktabs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;ALL='all'in b.dataset;if(!ALL)$('klass').value=b.dataset.k;render();if(OV)return;await SchoolStore.flush();const all=()=>JSON.stringify(Object.keys(BASE.K).map(savedOf)),o=all();await sync();if(BASE&&!OV&&o!==all())render()};
 $('mon').onchange=()=>{localStorage.setItem('weekly:mon:'+wkKey(),$('mon').value);again()};
@@ -131,14 +135,15 @@ $('print').onclick=()=>{$('paper').innerHTML=tableHtml(BASE.K[$('klass').value],
 $('printAll').onclick=()=>{$('paper').innerHTML=Object.keys(BASE.K).map(k=>tableHtml(BASE.K[k],k,false)).join('');print();render()};
 schoolReady.then(async s=>{if(!s)return;
   try{IDX=await (await fetch('index.json')).json()}catch(e){$('err').textContent='자료 목록을 불러오지 못했습니다.';return}
-  $('grade').innerHTML=[1,2,3,4,5,6].map(g=>`<option value="${g}">${g}학년</option>`).join('');$('grade').value=localStorage.getItem('weekly:grade')||1;
+  $('grade').innerHTML=[1,2,3,4,5,6].map(g=>`<option value="${g}">${g}학년</option>`).join('');$('grade').value=localStorage.getItem('weekly:grade')||(/^[1-6]\|/.test(localStorage.getItem('school:mine')||'')?localStorage.getItem('school:mine')[0]:1);
   const db=s.guest?schoolDemo.db:getKeduDb(),id=new URLSearchParams(location.search).get('doc');
   if(s.guest)schoolDemo.banner();
   SchoolStore.init(s.guest?null:db,!!s.guest,$('saved'));
   try{ME=(await db.rpc('sch_people_get')).data}catch(e){}
   if(id){try{const {data:d}=await db.rpc('sch_sign_by_id',{p_id:id});const m=d&&/^(\d+):(\d)-(\d+):g(\d)$/.exec(d.key);
     if(m){$('sem').value=m[2];setWeeks();$('week').value=m[3];$('grade').value=m[4];if(d.body&&d.body.mon)$('mon').value=d.body.mon}}catch(e){}}
-  else setWeeks();
+  else{const tw=thisWeek(),sm=tw?tw[0]:localStorage.getItem('weekly:sem'),wk=tw?tw.slice(2):localStorage.getItem('weekly:week');
+    if(sm&&[...$('sem').options].some(o=>o.value===sm))$('sem').value=sm;setWeeks();if(wk&&[...$('week').options].some(o=>o.value===wk)){$('week').value=wk;setMon()}}
   await paint();
   SIGN=SchoolSign.mount({el:$('sign'),db,guest:!!s.guest,kind:'weekly',headLabel:'연구부장',headName:'연구부장',canSubmit:can,notWriter:NOTW,key:docKey,title:()=>`${tYear()}학년도 ${$('sem').value}학기 ${$('week').value}주 ${$('grade').value}학년 학습계획표`,grade:()=>+$('grade').value,getBody,show});
   if(BASE)SIGN.refresh()});

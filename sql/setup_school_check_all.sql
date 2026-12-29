@@ -4,7 +4,8 @@
 --   · 교감만 하던 것(출근명부 표시·확인, 일일계획)을 점검하는 사람도 한다. 이름은 누른 사람 그대로 남는다.
 --   · 정기 제출 문서와 결재 문서를 모두 본다. 남의 차례를 대신 승인하지는 않는다. 개인끼리 주고받은 파일은 열지 않는다.
 --   · 점검이 끝나 닫을 때: 아래 sch_check_all 의 SELECT kedu_is_admin() 을 SELECT false 로 바꿔 그 함수만 다시 돌린다.
---   · 앞의 파일(#60·#63·#64·#66·#69·#70·#73·#74 등)을 다시 돌리면 그 부분이 닫히니 그 뒤에 이것도 다시 돌린다.
+--   · 앞의 파일(#60·#63·#64·#67·#69·#70·#73·#74)의 같은 함수도 이 파일과 같은 내용이다(2026-12-29 맞춤). 그래서 앞 파일을 다시 돌려도 점검이 닫히거나 열리지 않는다 — 열고 닫는 것은 sch_check_all 하나뿐이다.
+--   · 이 파일을 다시 돌리면 sch_check_all 이 다시 열린다(SELECT kedu_is_admin()). 닫은 뒤에는 이 파일을 다시 돌리지 않는다.
 -- ============================================================
 CREATE OR REPLACE FUNCTION sch_check_all() RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$ SELECT kedu_is_admin() $fn$;

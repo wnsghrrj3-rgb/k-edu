@@ -5,6 +5,14 @@
 --   · 결재로 올리면 그 주가 든 기록부 한 장이 제출 문서(sch_sign_docs kind 'submit')에 담기고,
 --     그 문서의 내용은 결재선에 있는 사람(올린 사람 · 학년부장 · 교감 · 교장)만 연다.
 -- ============================================================
+-- 점검 스위치(sch_check_all): 없으면 닫힌 채로 만들어 둔다. 이미 있으면 건드리지 않는다 — 여는 것은 setup_school_check_all.sql, 닫는 것은 그 함수만 SELECT false 로.
+DO $do$ BEGIN
+  IF to_regprocedure('public.sch_check_all()') IS NULL THEN
+    CREATE FUNCTION sch_check_all() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS 'SELECT false';
+    REVOKE ALL ON FUNCTION sch_check_all() FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION sch_check_all() TO authenticated;
+  END IF;
+END $do$;
 CREATE TABLE IF NOT EXISTS sch_books (
   teacher_id uuid NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
   year       int  NOT NULL,
@@ -42,7 +50,7 @@ DECLARE v_me uuid := sch_sign_me(); d sch_sign_docs;
 BEGIN
   SELECT * INTO d FROM sch_sign_docs WHERE school_id = kedu_my_school_id() AND kind = p_kind AND key = p_key;
   IF NOT FOUND THEN RETURN NULL; END IF;
-  IF d.kind = 'submit' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
+  IF d.kind = 'submit' AND NOT sch_check_all() AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
   RETURN sch_sign_json(d, true);
 END $fn$;
 
@@ -52,7 +60,7 @@ DECLARE v_me uuid := sch_sign_me(); d sch_sign_docs;
 BEGIN
   SELECT * INTO d FROM sch_sign_docs WHERE id = p_id AND school_id = kedu_my_school_id();
   IF NOT FOUND THEN RETURN NULL; END IF;
-  IF d.kind = 'submit' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
+  IF d.kind = 'submit' AND NOT sch_check_all() AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
   RETURN sch_sign_json(d, true);
 END $fn$;
 
