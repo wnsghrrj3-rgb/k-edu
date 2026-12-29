@@ -85,6 +85,9 @@ const D = {
   'cover.bath': P('M4 44 H116 C116 82 104 102 84 102 H36 C16 102 4 82 4 44z', '#fff', '#8fb8cc', 3.4) + R(0, 36, 120, 13, 6.5, '#e6f4fa', '#8fb8cc', 3) + P('M32 102 v8 M88 102 v8', 'none', '#e0a92c', 7) + C(30, 66, 6, '#dff3ff') + C(48, 80, 4, '#dff3ff'),
   'cover.door': R(6, 26, 108, 82, 6, '#d9a066', '#97622e', 3) + P('M60 27 V107 M7 66 H113', 'none', '#97622e', 3) + C(52, 48, 3, '#7a4a20') + C(68, 48, 3, '#7a4a20') + C(52, 86, 3, '#7a4a20') + C(68, 86, 3, '#7a4a20') + R(2, 20, 116, 10, 4, '#c78b4e', '#97622e', 2.4),
 };
+// 뒤 단계의 그림(draw2.js · draw3.js)이 쓰는 붓과, 그 그림을 더하는 길
+export const pen = { E, C, P, R, G, PT, FLIP, BP, INK, eyes, smile, cheeks, fluff, two, sunny, cl, rainy, kid, kidFace, SK, SD, HR, quad, card };
+export const more = (d, q = {}) => { Object.assign(D, d); Object.assign(Q, q); };
 let uid = 0;
 export function draw(k) {
   let s = D[k], b = [0, 0, 120]; const m = /^(\w+)(\.sit)?$/.exec(k), p = /^part\.(\w+)$/.exec(k);

@@ -1,11 +1,11 @@
 // 자연과 과학 1단계의 놀이 방법 열둘. 이름은 공통(play/methods/)과 같고, 판 자료의 모양(소리 play · 큰 그림 figure · 한 곳만 보이기 who …)이 달라 kit 위에 얇게 새로 감쌌다.
 // 저마다 (c, r) → 판 하나를 끝까지. c 는 sci.js 의 makeRound
-import { F, J, Place, kit, V, mk, glow, wobble, sfx, lay, move, leave, shuffle, at, Z, DOG, RULE, pic, pcard, pput, grow, jump, voiceOf, nameOf, soundOf, setSky, wxOf, tokSound, paper, cutTell, wordOf, tag, line, putWord } from '../sci.js';
+import { F, J, Place, kit, V, mk, glow, wobble, sfx, lay, move, leave, shuffle, at, Z, DOG, RULE, N, pic, pcard, pput, grow, jump, voiceOf, nameOf, soundOf, setSky, wxOf, tokSound, paper, cutTell, wordOf, tag, line, putWord } from '../sci.js';
 const by = (L, k) => L.find((e) => e._k === k), SIDE = Z.side, tw = (L, on) => L.forEach((e) => e.classList.toggle('stw', on));
 
 // 13 소리 듣고 고르기: 그림 둘
 export async function listen(c, r) {
-  const L = await c.dog(), C = lay(SIDE, 2, { w: 330, gap: 70 }).map((p, i) => ({ p, k: c.opts[i] })).map(({ p, k }) => pput(k, p)), right = by(C, r.ans);
+  const L = await c.dog(), three = c.opts.length > 2, C = lay(SIDE, c.opts.length, { w: three ? 270 : 330, gap: three ? 34 : 70 }).map((p, i) => ({ p, k: c.opts[i] })).map(({ p, k }) => pput(k, p)), right = by(C, r.ans);
   await c.ask(); await c.choose(C, right); leave(C.filter((e) => e !== right)); await c.well(right); await c.good(); leave(right, L);
 }
 
@@ -19,7 +19,7 @@ const FIG = {
 };
 const HOT = 117;
 function figure(k, spots, z = SIDE) {
-  const f = FIG[k], [x, y] = at(z), e = pcard(k, x, y, { w: f.w, h: f.jo ? 560 : f.w, tag: 'div', cls: 'thing fig' + (k === 'kid.face' ? ' mirror' : '') }); e.style.setProperty('--w', F.pc(f.w));
+  const f = FIG[k], [x, y] = at(z), e = pcard(k, x, y, { w: f.w, h: f.jo ? 560 : f.w, tag: 'div', noword: 1, cls: 'thing fig' + (k === 'kid.face' ? ' mirror' : '') }); e.style.setProperty('--w', F.pc(f.w));
   const H = spots.map((s) => { const [u, v, m, w] = f.at[s], hx = x + (u - .5) * f.w, hy = y + (v - .5) * f.w, b = mk('button', 'hot fc', hx, hy); b.style.width = F.pc(w ? w * f.w : HOT); b.style.height = F.pc(HOT); if (w) b.style.setProperty('--hr', '6cqw'); if (m != null) { const i = document.createElement('i'); i.style.left = F.pc((m - u) * f.w); i.style.right = 'auto'; i.style.width = '100%'; i.style.pointerEvents = 'auto'; b.append(i); } b._x = hx; b._y = hy; b._k = b._f = b.dataset.f = s; b.setAttribute('aria-label', '여기'); return b; });
   // 이름 딱지: 그림의 양옆, 누르는 자리에서 선으로 잇는다. 한쪽에 몰리면 반대쪽 귀 · 손을 가리킨다
   const LB = {}, col = { l: [], r: [] }; if (!f.lab) for (const h of [...H].sort((a, b) => a._y - b._y)) { const [u, , m] = f.at[h._k], to = m != null || Math.abs(u - .5) < .1 ? (col.l.length < col.r.length ? 'l' : 'r') : u < .5 ? 'l' : 'r', L = col[to], q = m != null && (to === 'l') !== (u < .5) ? m : u, ly = Math.max(h._y, L.length ? L.at(-1) + 72 : 170); L.push(ly); LB[h._k] = [to === 'l' ? 432 : 1164, ly, x + (q - .5) * f.w]; }
@@ -52,8 +52,8 @@ export async function hide(c, r) {
     await c.ask(); await c.choose(C, right); leave(C.filter((e) => e !== right)); glow(right, true); sfx('paper'); cv.style.opacity = .3; cv.style.transform = 'translate(-50%,-50%) translateY(3cqw) scale(.9)'; b.remove(); if (G) G.remove();
     const w = pcard(r.ans, x, y - 20, { w: 290, tag: 'div', cls: 'thing' }); w.style.zIndex = 850; kit.pop(w); await J.wait(.35, t); leave(right); await c.well(w, r.ans); await c.good(); leave(w, cv, L); return;
   }
-  const P = lay([SIDE[0], SIDE[1], 260, 690], 2, { w: 310, gap: 110 }), S = c.opts.map((k, i) => { const it = !soundOf(k), s = behind(it ? k : 'part.' + k, P[i].x, P[i].y, 310, it ? 200 : 170, it ? .5 : HIGH[k], true); s.cv._k = k; s.cv.dataset.f = 'cover:' + k; if (wordOf(k)) tag(wordOf(k), P[i].x, P[i].y + 92, { own: s.cv }); return s; }), C = S.map((s) => s.cv), right = by(C, r.ans);
-  await c.ask(); await c.choose(C, right); const s = S[C.indexOf(right)]; sfx('paper'); right.style.opacity = .3; right.style.transform = 'translate(-50%,-50%) translateY(3cqw) scale(.9)'; s.b.remove(); if (right._tag) right._tag.remove(); const w = pcard(r.ans, right._x, right._y - 30, { w: 270, tag: 'div', cls: 'thing' }); w.style.zIndex = 850; kit.pop(w); await J.wait(.35, t); await c.well(w, r.ans); await c.good(); leave(w, C, C.map((q) => q._tag), S.map((q) => q.b), L);
+  const three = c.opts.length > 2, P = lay(c.zone || [SIDE[0], SIDE[1], 260, 690], c.opts.length, { w: three ? 264 : 310, gap: three ? 44 : 110 }), S = c.opts.map((k, i) => { const it = N > 1 || !soundOf(k), s = behind(it ? k : 'part.' + k, P[i].x, P[i].y, P[i].w, P[i].w * (it ? .65 : .55), it ? .5 : HIGH[k], true); s.cv._k = k; s.cv.dataset.f = 'cover:' + k; if (wordOf(k)) tag(wordOf(k), P[i].x, P[i].y + P[i].w * .3, { own: s.cv }); return s; }), C = S.map((s) => s.cv), right = by(C, r.ans);
+  await c.ask(); await c.choose(C, right); const s = S[C.indexOf(right)]; sfx('paper'); right.style.opacity = .3; right.style.transform = 'translate(-50%,-50%) translateY(3cqw) scale(.9)'; s.b.remove(); if (right._tag) right._tag.remove(); const w = pcard(r.ans, right._x, right._y - 30, { w: 270, tag: 'div', cls: 'thing' }); w.style.zIndex = 850; kit.pop(w); await J.wait(.35, t); c.extra = [c.extra, C, C.map((q) => q._tag), S.map((q) => q.b)]; await c.well(w, r.ans); await c.good(); leave(w, C, C.map((q) => q._tag), S.map((q) => q.b), L);
 }
 
 // 2 짝 맞추기: 가운데 하나(한 곳 · 까만 그림 · 앉은 모습), 아래 후보 둘. 맞으면 겹쳐지며 온몸이 된다
@@ -65,7 +65,7 @@ export async function pair(c, r) {
 
 // 4 물어 오기: 동물이면 나란히 데리고 오고, 우산과 장화는 물고 온다
 export async function fetch(c, r) {
-  const { t } = c, L = await c.dog(), C = lay([470, 1240, 360, 690], 2, { w: 270, gap: 130 }).map((p, i) => pput(c.opts[i], p, { cls: 'thing' })), right = by(C, r.ans), pet = !!soundOf(r.ans); await J.want(['run0', 'run1', 'run2', 'run3', 'walk0', 'walk1', 'walk2', 'walk3'], t);
+  const { t } = c, L = await c.dog(), three = c.opts.length > 2, C = lay([470, 1240, 360, 690], c.opts.length, { w: three ? 226 : 270, gap: three ? 44 : 130 }).map((p, i) => pput(c.opts[i], p, { cls: 'thing' })), right = by(C, r.ans), pet = !!soundOf(r.ans); await J.want(['run0', 'run1', 'run2', 'run3', 'walk0', 'walk1', 'walk2', 'walk3'], t);
   await c.ask(); await c.choose(C, right); leave(C.filter((e) => e !== right), L); await J.go(right._x - 270, DOG.left[1], 'run', t); J.dog.flip = 1; if (pet) { jump(right); await c.tell(soundOf(r.ans)); F.chk(t); }
   let on = true; right.style.transition = 'none'; if (!pet) right.classList.add('bite'); const gap = right._x - J.dog.x, follow = () => { if (!on || !right.isConnected) return; if (pet) { right._x = J.dog.x + Math.min(gap, 290); right.style.left = F.pc(right._x); right.style.translate = `0 ${-Math.abs(Math.sin(performance.now() / 130)) * .7}cqw`; } else { const [x, y] = J.point(1.02, .48); right.style.left = F.pc(x); right.style.top = y / 7.2 + '%'; } requestAnimationFrame(follow); }; follow();
   try { await J.go(...(pet ? [250, 652] : DOG.left), 'walk', t); } finally { on = false; } right.style.translate = ''; right.style.transition = ''; right.classList.remove('bite'); if (!pet) move(right, 480, 560); J.dog.flip = 1; await J.sitDown(t); await J.wait(.2, t); await c.well(right, r.ans); await c.good(true); leave(right);
@@ -105,7 +105,7 @@ export async function stepping(c, r) {
 // 18 따라 부르기: 네 마디. 빛날 때 누르면 운다. 틀림이 없고, 늦어도 간다
 const orGo = (C, want, sec, t) => new Promise((res, rej) => { const h = (ev) => { ev.stopPropagation(); fin(ev.currentTarget); }, fin = (v) => { clearTimeout(to); clearInterval(id); C.forEach((e) => { e.removeEventListener('pointerdown', h); delete e.dataset.tap; delete e.dataset.want; }); F.turn('jo', true); if (t !== J.seq) rej(new J.Stop()); else { if (v) { V.stop(); cutTell(); } res(v); } }; C.forEach((e) => { e.dataset.tap = '1'; e.addEventListener('pointerdown', h); }); F.expect(want); const to = setTimeout(() => fin(null), sec * 1000 / J.speed), id = setInterval(() => { if (t !== J.seq) fin(null); }, 200); F.turn('me'); if (window.__auto) { F.snap(); fin(F.autoWant(C)); } });
 export async function chant(c, r) {
-  const { t } = c, k0 = r.beats[0], body = k0.startsWith('body.'), fig = body ? figure(r.beats.includes('body.hand') ? 'kid' : 'kid.face', r.beats) : null, L = await c.dog(), C = fig ? fig.H : lay(SIDE, 4, { w: 262, per: 2, gap: 90, gy: 34 }).map((p, i) => { const e = pput(r.beats[i].slice(4), p, { word: wordOf(r.beats[i]) }); e._k = r.beats[i]; return e; });
+  const { t } = c, k0 = r.beats[0], body = k0.startsWith('body.'), fig = body ? figure(r.beats.includes('body.hand') ? 'kid' : 'kid.face', [...new Set(r.beats)]) : null, L = await c.dog(), C = fig ? fig.H : lay(SIDE, 4, { w: 262, per: 2, gap: 90, gy: 34 }).map((p, i) => { const e = pput(r.beats[i].slice(4), p, { word: wordOf(r.beats[i]) }); e._k = r.beats[i]; return e; });
   if (fig) r.beats.forEach(fig.lab);
   await J.want(['laugh', 'wink'], t); c.q = [r.say]; await c.enter(); await c.tell(r.say); F.chk(t); await J.wait(.3, t); for (let i = 0; i < 4; i++) { tokSound(); J.dog.s = -.05; await J.wait(.36, t); }
   for (const [i, b] of r.beats.entries()) {
@@ -155,4 +155,5 @@ export async function drum(c, r) {
   await c.ask(); for (let i = 0; i < n; i++) { await c.pick([D], D, { pause: .1, quiet: i > 0 && c.mode === 'together' }); tokSound(); J.dog.s = -.08; D.classList.remove('hitd'); void D.offsetWidth; D.classList.add('hitd'); M[i].classList.add('on'); const f = mk('div', 'fall thing', P[i].x, P[i].y + 20, pic('tok')); void f.offsetWidth; F.mv(f, P[i].x, 430); await J.wait(.42, t); f.remove(); }
   await c.tell('snd.rain'); F.chk(t); await c.good(); leave(D, D._tag, M, L);
 }
+export { FIG, ACT, figure, yesno, by, tw, hop, orGo, behind, waves };
 export const METHODS = { listen, picture, hide, pair, fetch, teach, stepping, chant, command, stamp, sort, drum };
