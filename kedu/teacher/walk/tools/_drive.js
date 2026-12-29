@@ -55,7 +55,7 @@
     const boxOut = () => { const out = []; document.querySelectorAll('#kt2-paper .answer .box').forEach(e => { const b = e.getBoundingClientRect(); if (!b.height) return; const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(); if (t.height && (t.bottom > b.bottom + 2 || t.top < b.top - 2 || t.right > b.right + 2 || t.left < b.left - 2)) out.push('답 상자 밖으로 글이 나옴'); }); return out; };
     const nope = (a) => a.choices.find(x => String(x) !== String(a.answer));
     // 정답을 본 뒤: 「끝」 말이 나오고, 읽기 · 쓰기 · 말하기가 남았으면 남은 첫 자리로 이끄는 말이 맨 끝에 온다
-    const lines = []; { const p0 = L.box.play; L.box.play = function (ls, cb) { lines.length = 0; (ls || []).filter(Boolean).forEach(l => lines.push(typeof l === 'string' ? l : l.t)); return p0.call(this, ls, cb); }; }
+    const lines = []; { const p0 = L.box.play; L.box.play = function (ls, cb, more) { lines.length = 0; (ls || []).filter(Boolean).forEach(l => lines.push(typeof l === 'string' ? l : l.t)); return p0.call(this, ls, cb, more); }; }
     const endOk = (k, P, t) => { const q = k.split('|'), KO = ['읽기', '쓰기', '말하기'], left = KO.indexOf(q[1]) < 0 ? [] : KO.filter(x => x !== q[1] && W.problems[q[0] + '|' + x] && !(L.wkLog[q[0] + '|' + x] || {}).shown); return left.length ? t === '이제 「' + left[0] + '」를 눌러서 해 봐요.' && lines[lines.length - 2] === P.done : t === P.done; };
     const reset = (k) => { delete L.L[k]; delete L.W[k]; delete L.wkLog[k]; L.box.stop(); L._wkKey = null; L._wkLock = false; L.paint(0, true); settle(); };
     const lockd = () => { const e = $('#kt2-paper .lw'); return !!(e && e.classList.contains('wk-wait')); };

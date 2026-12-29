@@ -4,7 +4,7 @@
   window.__log = [];
   const tell = (l) => typeof l === 'string' ? l : l.t + (l.count ? ' (같이 세기: ' + l.count.words.join(', ') + ')' : l.hi ? ' (밝힘: ' + l.hi.words.join(', ') + ')' : l.seq ? ' (차례: ' + l.seq.steps.join(' → ') + ')' : '');
   const p0 = KT2L.box.play;
-  KT2L.box.play = function (ls, cb) { (ls || []).filter(Boolean).forEach(l => window.__log.push(tell(l))); return p0.call(this, ls, cb); };
+  KT2L.box.play = function (ls, cb, more) { (ls || []).filter(Boolean).forEach(l => window.__log.push(tell(l))); return p0.call(this, ls, cb, more); };
   const need = (e, m) => { if (!e) throw new Error(m); return e; };
   const hit = (q, m) => need($('#kt2-paper ' + q), m || '지금 화면에 그 칸이 없음').click();
   const chk = () => { const b = $('#kt2-paper [data-lact="check"]'); if (b) b.click(); };
