@@ -168,8 +168,13 @@ body.walk-narrow .options,body.walk-narrow .prob-split .options.n3{grid-template
 body.walk-narrow .opt{min-width:0;box-sizing:border-box}
 body.walk-narrow .options.revealed .opt.ok{animation:none}
 body.walk-narrow .lw{max-width:100%;min-width:0;box-sizing:border-box}
+/* 긴 정답: 상자가 글을 따라 늘어난다(둘째 줄이 상자 밖으로 나와 풀이를 덮지 않게) */
+body.walk-on .answer .box{height:auto;min-height:110px;min-width:150px;box-sizing:border-box;line-height:1.25;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+body.walk-narrow .answer{max-width:100%;box-sizing:border-box}
+body.walk-narrow .answer .box{padding:12px 24px;min-width:0;font-size:52px}
 body.walk-narrow .kt2-body > .lw{width:calc(100% - 56px);align-self:center}
 body.walk-narrow .lw-note,body.walk-narrow .small-text{max-width:100%;box-sizing:border-box}
+body.walk-narrow .mv2-a .mv2-r::before{display:none} /* 위아래로 쌓이면 옆을 가리키는 화살표가 화면 끝에 반쯤 걸린다 */
 body.walk-narrow .kt2-body.mv2-a,body.walk-narrow .kt2-body.lv2-a,body.walk-narrow .kt2-body.cv2-side,body.walk-narrow .kt2-body.fit-side,body.walk-narrow .kt2-body.fit-split{display:flex !important;flex-direction:column;flex-wrap:nowrap}
 body.walk-narrow .kt2-body.fit-split > *,body.walk-narrow .kt2-body.fit-side > *{flex:0 0 auto !important;max-width:100% !important}
 body.walk-narrow .lv2-a .lv2-tabs{display:flex;flex-direction:row;gap:10px;width:100%}
