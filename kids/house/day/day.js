@@ -1,14 +1,14 @@
 // 오늘의 놀이 — 가방 → 놀이 셋(세 곳) → 오늘의 낱말 → 이야기 한 장면 → 빵과 부비부비 → 부모 한 줄. 어디서 그만해도 한 데까지 남고, 다음에 그 뒤부터 잇는다.
-import * as F from '../play/frame.js?v=74';
-import * as S from '../store.js?v=74';
-import * as K from '../course/course.js?v=74';
-import { play } from '../play/methods/index.js?v=74';
-import { tell } from '../story/scenes.js?v=74';
-import { pickPlace, newPlace } from '../town/town.js?v=74';
-import * as P from './parts.js?v=74';
-import { offerTale, tellBook } from '../tales/tales.js?v=74';
-import { due, offer, dueLetters } from '../letters/letters.js?v=74';
-import { wordsAgain, wordsNew, wordsFind } from './words.js?v=74';
+import * as F from '../play/frame.js?v=75';
+import * as S from '../store.js?v=75';
+import * as K from '../course/course.js?v=75';
+import { play } from '../play/methods/index.js?v=75';
+import { tell } from '../story/scenes.js?v=75';
+import { pickPlace, newPlace } from '../town/town.js?v=75';
+import * as P from './parts.js?v=75';
+import { offerTale, tellBook } from '../tales/tales.js?v=75';
+import { due, offer, dueLetters } from '../letters/letters.js?v=75';
+import { wordsAgain, wordsNew, wordsFind } from './words.js?v=75';
 const { J, Place } = F;
 const LOG = (window.__house.day = { steps: [] });
 export async function day(t, { go }) {

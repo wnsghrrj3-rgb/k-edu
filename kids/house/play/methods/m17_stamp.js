@@ -1,6 +1,6 @@
 // 17 도장 찍기 — 보기와 같은 것을 모두 누르면 조림이 발 도장이 찍힌다.
 // 판: { ref: 얼굴, opts: [얼굴…여섯 이하], want: [번호…], say, names: [말…], ok(찍을 때 말), why, done }
-import { J, F, card, mk, glow, wobble, guide, leave, sfx, lay, at, DOG, UI, Art } from './kit.js?v=74';
+import { J, F, card, mk, glow, wobble, guide, leave, sfx, lay, at, DOG, UI, Art } from './kit.js?v=75';
 export async function run(c, r) {
   const { t } = c, n = r.opts.length; await J.place(...DOG.left, t); const ref = card(r.ref, ...at('cue'), { w: 174, tag: 'div', cls: 'made' }), per = n > 4 ? 3 : n > 3 ? 2 : n, rows = Math.ceil(n / per), P = lay('side', n, { w: r.wide ? 230 : 196, h: 196, per, gap: 36, gy: 30 }), C = P.map((p, i) => card(r.opts[i], p.x, p.y, { w: p.w, h: p.h })), st = []; let left = new Set(r.want); const paper = mk('div', 'paper', ...at('side')); paper.style.zIndex = 780; paper.style.width = F.pc(per * (P[0].w + 36) + 40); paper.style.height = F.pc(rows * 226 + 40); await c.ask();
   while (left.size) {

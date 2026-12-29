@@ -2,8 +2,8 @@
 // 판: { g: 글자, ground: 'board'|'dirt'|'mirror', way: 'wide'|'narrow'|'dots', snd: 다 그렸을 때 들리는 말 }
 //   글자 방: own(그은 모양 그대로 남기기) · count(획마다 「하나」 「둘」) · lines 'four'(네 줄 공책) | 'box'(네모 칸) · ground 'sand' | 'note'
 // 벗어남은 틀림이 아니다(기록하지 않는다): 그 획만 흐려지고 시작점이 깜빡 → 두 번 벗어나면 발자국이 한 번 더 걷고 길이 넓어진다.
-import { J, F, mk, guide, leave, sfx, Place, at, DOG, UI } from './kit.js?v=74';
-import { strokesOf, isAbc, INK as KEEP } from './strokes.js?v=74';
+import { J, F, mk, guide, leave, sfx, Place, at, DOG, UI } from './kit.js?v=75';
+import { strokesOf, isAbc, INK as KEEP } from './strokes.js?v=75';
 const GROUND = { room: 'board', yard: 'dirt', bath: 'mirror' }, NS = 'http://www.w3.org/2000/svg';
 const INK = { board: ['#fff', '#ffe27a'], dirt: ['#d9b184', '#5b3517'], mirror: ['#5fa9c9', '#2f86b8'], sand: ['#c9a063', '#8a5a24'], note: ['#b9c4d2', '#3f6fc0'] }, CNT = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟'];
 const V2 = (t) => Promise.all([F.V.idle(), J.wait(.15, t)]);
@@ -18,7 +18,7 @@ export async function run(c, r) {
   const mark = (s) => { const [x, y] = s.pts[s.at], q = s.pts[Math.min(s.pts.length - 1, s.at + 5)], a = Math.atan2(q[1] - y, q[0] - x) * 57.3; dot.setAttribute('cx', x); dot.setAttribute('cy', y); arrow.innerHTML = `<path d="M9 0 h9 m-5 -4 l5 4 l-5 4" transform="translate(${x} ${y}) rotate(${a})" class="arrp"/><text x="${x}" y="${y + 2.8}" class="arrn">${s.i + 1}</text>`; };
   const scr = ([x, y]) => { const m = svg.getScreenCTM(), b = F.stage.getBoundingClientRect(); return [(x * m.a + m.e - b.left) / b.width * 1280, (y * m.d + m.f - b.top) / b.height * 720]; };
   const feet = async (list) => { for (const s of list) for (let k = 0; k < s.pts.length; k += 5) { const [x, y] = scr(s.pts[k]), q = s.pts[Math.min(s.pts.length - 1, k + 3)], a = Math.atan2(q[1] - s.pts[k][1], q[0] - s.pts[k][0]) * 57.3 + 90; const e = mk('div', 'footp', x, y, F.Art.html('paw')); e.style.setProperty('--a', a + 'deg'); setTimeout(() => e.remove(), 1500 / J.speed); await J.wait(.075, t); } };
-  dot.style.opacity = arrow.style.opacity = 0; await c.ask(r.say || UI.traceStart, null); F.snap(); if (c.mode !== 'alone' || way !== 'dots') { if (r.count) { for (const s of S) { c.say(CNT[s.i]); await feet([s]); await V2(t); } } else await feet(S); } dot.style.opacity = arrow.style.opacity = 1;
+  dot.style.opacity = arrow.style.opacity = 0; await c.ask(r.say || UI.traceStart, null); F.snap(); if (c.mode !== 'alone' || way !== 'dots') { if (r.count) { await V2(t); for (const s of S) { c.say(CNT[s.i]); await feet([s]); await V2(t); } } else await feet(S); } dot.style.opacity = arrow.style.opacity = 1;
   let offs = 0, wide = way === 'wide' || c.mode === 'together' ? 14 : 11;
   for (const s of S) {
     set(s, 0); mark(s); if (r.own) s.p.style.opacity = 0;
@@ -27,7 +27,7 @@ export async function run(c, r) {
     sfx('pop'); if (r.count && s.i < CNT.length) c.say(CNT[s.i]);
   }
   if (!c.demo && KEEP.save) KEEP.save(String(r.g), S.map((s) => s.my || s.pts));
-  dot.remove(); arrow.remove(); road.forEach((x) => x.classList.add('done')); panel.classList.add('hopg'); if (r.snd) await Promise.all([c.talk(r.snd), J.wait(.8, t)]); await c.right(); leave(panel); delete window.__trace;
+  dot.remove(); arrow.remove(); road.forEach((x) => x.classList.add('done')); panel.classList.add('hopg'); if (r.count) await V2(t); if (r.snd) await Promise.all([c.talk(r.snd), J.wait(.8, t)]); await c.right(); leave(panel); delete window.__trace;
   function trace(s) {
     return new Promise((res, rej) => {
       let on = false; const end = s.pts.length - 1; const inv = (ev) => { const m = svg.getScreenCTM(); return [(ev.clientX - m.e) / m.a, (ev.clientY - m.f) / m.d]; };

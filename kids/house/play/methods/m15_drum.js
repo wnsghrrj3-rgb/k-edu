@@ -1,6 +1,6 @@
 // 15 박자 두드리기 — 마디 수만큼 북을 친다. 손을 멈추면 센다.
 // 판: { n, parts: ['바','나','나'](들려줄 마디), f: 얼굴, say, done } · 박자 무늬: { pat: ['쿵','짝',…] }(큰북 · 작은북)
-import { J, F, card, mk, glow, guide, leave, sfx, lay, put, at, Z, DOG, UI } from './kit.js?v=74';
+import { J, F, card, mk, glow, guide, leave, sfx, lay, put, at, Z, DOG, UI } from './kit.js?v=75';
 export async function run(c, r) {
   const { t } = c; await J.place(...DOG.left, t); const pat = r.pat, n = pat ? pat.length : r.n, top = r.f ? card(r.f, ...at('cue'), { w: 176, tag: 'div' }) : null;
   const A = [Z.side[0], Z.side[1], 250, 708], D = lay(A, pat ? 2 : 1, { w: pat ? 270 : 330, gap: 110 }).map((p, i) => put(i ? 'gift.bell' : 'prop.drum', p, { cls: 'thing drum' })); const bar = mk('div', 'beats', ...at('play', .5, .17), ''), KEY = ['쿵', '짝'];

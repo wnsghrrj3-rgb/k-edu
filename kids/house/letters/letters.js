@@ -1,16 +1,17 @@
 // 글자 방(84번 · 86번 5절) — 글자 고르는 판 · 글자 하나(다섯 걸음) · 조림이가 권하는 글자(네 겹) · 글자 공책
-import * as F from '../play/frame.js?v=74';
-import * as S from '../store.js?v=74';
-import * as K from '../course/course.js?v=74';
-import { card, face, pop, makeCtx, leave, shuffle } from '../play/methods/kit.js?v=74';
-import { METHODS } from '../play/methods/index.js?v=74';
-import { split, INK } from '../play/methods/strokes.js?v=74';
-import { UI } from '../voice/ui.js?v=74';
-import { charm } from '../day/parts.js?v=74';
-import { arrows, room, empty } from '../collect/collect.js?v=74';
-import { back } from '../bookroom/bookroom.js?v=74';
+import * as F from '../play/frame.js?v=75';
+import * as S from '../store.js?v=75';
+import * as K from '../course/course.js?v=75';
+import { card, face, pop, makeCtx, leave, shuffle } from '../play/methods/kit.js?v=75';
+import { METHODS } from '../play/methods/index.js?v=75';
+import { split, INK } from '../play/methods/strokes.js?v=75';
+import { UI } from '../voice/ui.js?v=75';
+import * as Echo from '../voice/echo.js?v=75';
+import { charm } from '../day/parts.js?v=75';
+import { arrows, room, empty } from '../collect/collect.js?v=75';
+import { back } from '../bookroom/bookroom.js?v=75';
 const { J, V, Place, Art, mk, sfx, guide } = F;
-const say = (s) => { guide(V.plain(s)); return F.say(s); }, LOG = (window.__house.letters = []);
+const say = (s) => { guide(V.plain(s)); return F.say(s); }, LOG = []; if (typeof window !== 'undefined') window.__house.letters = LOG;
 const W = (id) => K.WD.W[id] || K.LETW.find((w) => w.id === id) || K.ONLY.find((w) => w.id === id), GROUND = ['board', 'dirt', 'mirror', 'sand', 'note'];
 export const L = (id) => K.LET.find((x) => x.id === id), vow = (l) => l.kind === '모음', abc = (l) => !!l.up, withA = (s) => { const c = s.charCodeAt(s.length - 1) - 0xAC00; return c >= 0 && c % 28 ? '이' : '가'; };
 const cap = (l) => (abc(l) ? l.up + ' ' + l.ch : l.ch), name1 = (l) => (abc(l) ? 'en1:' + l.up : 'letter:' + l.say), anchorSay = (l) => { const a = W(l.anchor); return abc(l) ? (l.ch === 'x' ? 'en1:X. ' + a.en : `en1:${l.ch}, ${l.ch}, ${a.en}`) : l.ch === 'ㅇ' ? UI.quiet : l.ch === 'ㅡ' ? '으, 으쓱' : `${l.say}, ${a.ko}`; };
@@ -44,8 +45,8 @@ async function meet(t, l, short) {
   hop(mo && mo.firstChild); if (abc(l)) { await F.talk(line('en1:' + l.up), .6, t); an.style.opacity = 1; pop(an); await F.talk(line(anchorSay(l)), .8, t); hop(big.children[0]); const s = UI.bigSmall(l.up, l.ch); guide(s); await F.talk(s, .9, t); hop(big.children[1]); await J.wait(.5, t); }
   else if (vow(l)) { await F.talk(line('letter:' + l.say), .8, t); an.style.opacity = 1; pop(an); await F.talk(line(anchorSay(l)), .8, t); }
   else { big.innerHTML = `<b>${l.ch}</b><i>+</i><b class="v">ㅏ</b>`; await J.wait(.8, t); big.innerHTML = `<b>${l.say}</b>`; hop(big.children[0]); await F.talk(line('letter:' + l.say), .7, t); big.innerHTML = `<b>${l.ch}</b><small>${l.say}</small>`; an.style.opacity = 1; pop(an); await F.talk(line(anchorSay(l)), .8, t); }
-  if (short) return; F.glow(big, true); guide(UI.letterTap); F.say(UI.letterTap); F.expect(big); const nx = mk('button', 'nextw', 1130, 610, F.ICON.play); nx._x = 1130; nx._y = 610; nx.setAttribute('aria-label', '다음'); let n = 0;
-  for (;;) { const e = await F.tapIdle(n ? [big, an, nx] : [big, an], t, 6, () => { guide(UI.letterTap); F.say(n ? anchorSay(l) : UI.letterTap); }); if (e === nx) break; n++; F.glow(big, false); nx.classList.add('ready'); F.expect(nx); hop(e === an ? an : big.children[0]); if (mo) hop(mo.firstChild); F.say(line(e === an || n > 1 ? anchorSay(l) : name1(l))).catch(() => {}); F.expect(nx); }
+  if (short) return; F.glow(big, true); guide(UI.letterTap); F.say(UI.letterTap); F.expect(big); const nx = mk('button', 'nextw', 1130, 610, F.ICON.play); nx._x = 1130; nx._y = 610; nx.setAttribute('aria-label', '다음'); let n = 0; const mb = await Echo.button(960, 610); F.chk(t);
+  for (;;) { const e = await F.tapIdle([big, an, n ? nx : null, mb].filter((x) => x && x.isConnected), t, 6, () => { guide(UI.letterTap); F.say(n ? anchorSay(l) : UI.letterTap); }); if (e === nx) break; if (e === mb) { const c = await Echo.hear(mb, t); if (c) { n++; F.glow(big, false); nx.classList.add('ready'); F.expect(nx); Echo.back(line(anchorSay(l)), c).catch(() => {}); } continue; } n++; F.glow(big, false); nx.classList.add('ready'); F.expect(nx); hop(e === an ? an : big.children[0]); if (mo) hop(mo.firstChild); F.say(line(e === an || n > 1 ? anchorSay(l) : name1(l))).catch(() => {}); F.expect(nx); }
   V.stop();
 }
 // 끝: 쓴 글자가 공책 한 쪽에 붙고 발 도장. 줄 하나를 다 쓰면 별 하나와 목줄 장식
@@ -90,12 +91,14 @@ export async function book(t, { go }) {
 }
 // ── 어른용 획 차례 모두 보기: 번호와 화살표. 누르면 발자국이 걷는다
 export async function labStrokes(t) {
-  const { strokesOf } = await import('../play/methods/strokes.js?v=74'); F.clearUI(); Place.show('living', { weather: 'sunny' }); Place.sleepToys(); J.dog.x = -300; guide(''); const cell = (g) => { const D = strokesOf(g), en = /[A-Za-z]/.test(g); return `<button type="button" class="ls" data-g="${g}"><svg viewBox="${en ? '-16 -14 132 158' : '-16 -14 132 132'}">${en ? '<path class="gl" d="M-10 8H110M-10 92H110"/><path class="gl d" d="M-10 50H110M-10 134H110"/>' : '<path class="gl d" d="M50 -8V108M-8 50H108"/>'}${D.map((d) => `<path class="gs" d="${d}"/>`).join('')}</svg><b class="${en ? 'en' : ''}">${g}</b> <span>${D.length}획</span></button>`; };
+  const { strokesOf } = await import('../play/methods/strokes.js?v=75'); F.clearUI(); Place.show('living', { weather: 'sunny' }); Place.sleepToys(); J.dog.x = -300; guide(''); const cell = (g) => { const D = strokesOf(g), en = /[A-Za-z]/.test(g); return `<button type="button" class="ls" data-g="${g}"><svg viewBox="${en ? '-16 -14 132 158' : '-16 -14 132 132'}">${en ? '<path class="gl" d="M-10 8H110M-10 92H110"/><path class="gl d" d="M-10 50H110M-10 134H110"/>' : '<path class="gl d" d="M50 -8V108M-8 50H108"/>'}${D.map((d) => `<path class="gs" d="${d}"/>`).join('')}</svg><b class="${en ? 'en' : ''}">${g}</b> <span>${D.length}획</span></button>`; };
   const X = [['한글 모음', K.LET.filter(vow).map((l) => l.ch)], ['한글 자음', K.LET.filter((l) => l.kind === '자음').map((l) => l.ch)], ['알파벳 대문자', K.LET.filter(abc).map((l) => l.up)], ['알파벳 소문자', K.LET.filter(abc).map((l) => l.ch)]], P = mk('div', 'psheet', 640, 392, `<div class="pin"><h2>획 차례 모두 보기</h2><p>번호는 획의 차례, 화살표는 긋는 쪽이에요. 누르면 발자국이 차례대로 걸어요. 교과서와 다른 글자가 있으면 그 글자만 알려 주세요.</p>${X.map(([n, l]) => `<section class="lsec"><h3>${n} <span>${l.length}</span></h3><div class="lss">${l.map(cell).join('')}</div></section>`).join('')}</div>`), NS = 'http://www.w3.org/2000/svg';
   P.querySelectorAll('.ls').forEach((b) => { const svg = b.querySelector('svg'), used = []; [...svg.querySelectorAll('.gs')].forEach((p, i) => { const n = p.getTotalLength(), a = p.getPointAtLength(0), m = p.getPointAtLength(Math.min(n, 12)), q = p.getPointAtLength(n * .5), q2 = p.getPointAtLength(Math.min(n, n * .5 + 3)), g = Math.atan2(q2.y - q.y, q2.x - q.x) * 57.3, r = Math.atan2(m.y - a.y, m.x - a.x); let x = a.x - Math.cos(r) * 7, y = a.y - Math.sin(r) * 7; while (used.some(([u, v]) => Math.hypot(u - x, v - y) < 14)) { x += Math.cos(r + 1.57) * 8 * (i % 2 ? 1 : -1) || 8; y += Math.sin(r + 1.57) * 8 * (i % 2 ? 1 : -1); } used.push([x, y]); const e = document.createElementNS(NS, 'g'); e.innerHTML = `${n > 8 ? `<path class="ga" d="M-5 -6L5 0L-5 6z" transform="translate(${q.x} ${q.y}) rotate(${g})"/>` : ''}<circle cx="${x}" cy="${y}" r="7.4" class="gc"/><text x="${x}" y="${y + 3.6}" class="gtx">${i + 1}</text>`; svg.append(e); }); });
   P.addEventListener('click', async (e) => { const b = e.target.closest('.ls'); if (!b || b._on) return; b._on = 1; const svg = b.querySelector('svg'); for (const p of svg.querySelectorAll('.gs')) { const n = p.getTotalLength(); for (let k = 0; k <= n; k += 11) { const q = p.getPointAtLength(k), z = p.getPointAtLength(Math.min(n, k + 2)), c = document.createElementNS(NS, 'g'); c.setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${Math.atan2(z.y - q.y, z.x - q.x) * 57.3 + 90})`); c.innerHTML = '<ellipse rx="3.4" ry="4" fill="#ef6f5a"/><circle cx="-3.6" cy="-4.6" r="1.6" fill="#ef6f5a"/><circle cy="-6" r="1.6" fill="#ef6f5a"/><circle cx="3.6" cy="-4.6" r="1.6" fill="#ef6f5a"/>'; svg.append(c); setTimeout(() => c.remove(), 1500); await new Promise((r) => setTimeout(r, 90)); } } b._on = 0; }); for (;;) await J.wait(30, t);
 }
 void INK;
+// 이 방에서 나오는 말 모두(목소리 목록이 쓴다)
+export const lines = (l) => [name1(l), anchorSay(l), ...(abc(l) ? [UI.bigSmall(l.up, l.ch), 'en1:' + l.ch] : []), ...[l.anchor, ...l.finds].map(W).flatMap((a) => [a.ko, 'en1:' + a.en])];
 // ── 어른용 글자 소리 듣기(voice/pick/letters/): 쉰일곱 글자를 차례로. 이상한 것만 골라 두면 아래에 한 줄이 나온다
 export async function pickLetters(t) {
   F.clearUI(); Place.show('living', { weather: 'sunny' }); Place.sleepToys(); J.dog.x = -300; guide(''); const all = (l) => [...new Set([name1(l), anchorSay(l), ...(abc(l) ? [UI.bigSmall(l.up, l.ch)] : [])])], cell = (l) => `<div class="lw" data-id="${l.id}"><b class="pl${abc(l) ? ' en' : ''}">${cap(l)}</b><span>${W(l.anchor).ko}${abc(l) ? ' · ' + W(l.anchor).en : ''}</span><button type="button" data-hear="${l.id}">듣기</button><button type="button" class="soft" data-odd="${l.id}">이상해요</button></div>`, odd = new Set();

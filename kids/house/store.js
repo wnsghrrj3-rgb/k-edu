@@ -1,15 +1,15 @@
 // 살림(저장) — 열쇠 kedu.kids.house.v1. 부모가 동의하기 전에는 이 창이 열려 있는 동안만(sessionStorage) 두고, 동의하면 기기(localStorage)에 둔다.
 // 주소에 ?day=N 이 있으면 진짜 저장은 읽지도 쓰지도 않고, 앞날을 다 마친 아이를 만들어 N일째로 연다(확인용).
-import { planDay, settle, fresh, OPEN } from './course/plan.js?v=74';
-import * as K from './course/course.js?v=74';
-import * as Q from './course/spiral.js?v=74';
-import { Art } from './art/art.js?v=74';
-import { canGather } from './course/wordgames.js?v=74';
+import { planDay, settle, fresh, OPEN } from './course/plan.js?v=75';
+import * as K from './course/course.js?v=75';
+import * as Q from './course/spiral.js?v=75';
+import { Art } from './art/art.js?v=75';
+import { canGather } from './course/wordgames.js?v=75';
 export const KEY = 'kedu.kids.house.v1';
 export const DAY = +((/[?&]day=(\d+)/.exec(location.search) || [])[1] || 0), TESTKEY = KEY + '.day';
 const box = (n) => { try { return window[n]; } catch (e) { return null; } }, read = (s, k) => { try { const v = JSON.parse((s && s.getItem(k)) || 'null'); return v && v.v === 1 ? v : null; } catch (e) { return null; } };
 const LS = () => box('localStorage'), SS = () => box('sessionStorage');
-const blank = () => ({ v: 1, consent: false, setup: false, name: '', skip: false, ...fresh(), today: null, stickers: [], breads: 0, gifts: [], books: [], charms: [], methods: [], opened: [], log: [], done: {}, write: false, vol: .95, lines: [], notes: [], replays: [] });
+const blank = () => ({ v: 1, consent: false, setup: false, name: '', skip: false, ...fresh(), today: null, stickers: [], breads: 0, gifts: [], books: [], charms: [], methods: [], opened: [], log: [], done: {}, write: false, echo: false, vol: .95, lines: [], notes: [], replays: [] });
 let st = null;
 export const ORDER = ['door', 'kitchen', 'living', 'room', 'bath', 'yard', 'walk', 'bakery', 'park', 'market', 'bookroom'];
 export const GIFTS = [['cushion', '방석'], ['ball', '공'], ['bowl', '밥그릇'], ['pot', '화분'], ['frame', '액자'], ['balloon', '풍선'], ['rug', '무지개 러그'], ['lamp', '별 스탠드'], ['duck', '오리 인형'], ['pinwheel', '바람개비'], ['kite', '연'], ['bell', '종'], ['can', '물뿌리개'], ['umbrella', '우산'], ['snowman', '눈사람 인형'], ['vase', '꽃병'], ['drum', '북'], ['lantern', '등불'], ['flag', '깃발'], ['crown', '왕관 방석']];

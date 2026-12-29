@@ -1,9 +1,9 @@
 // 종이 한 장 — 그날 만난 낱말 · 글자 · 숫자를 따라 쓰는 A4 한 쪽(점선 글자, 큰 칸, 조림이 하나). ?cert=단계 이면 칭찬장.
-import * as S from '../store.js?v=74';
-import * as K from '../course/course.js?v=74';
-import { Art } from '../art/art.js?v=74';
-import { strokesOf } from '../play/methods/strokes.js?v=74';
-import { charmSvg } from '../day/parts.js?v=74';
+import * as S from '../store.js?v=75';
+import * as K from '../course/course.js?v=75';
+import { Art } from '../art/art.js?v=75';
+import { strokesOf } from '../play/methods/strokes.js?v=75';
+import { charmSvg } from '../day/parts.js?v=75';
 await Promise.all([K.load(), Art.ready]); const st = S.get(), q = new URLSearchParams(location.search), m = document.getElementById('m'), J = (n) => new URL('../jorim/img/' + n + '.webp?v=1', import.meta.url).href, esc = (s) => String(s).replace(/[<>&"]/g, '');
 document.getElementById('go').addEventListener('click', () => print()); const tail = location.search.split(/[?&]/).filter((x) => /^(day|speed|nogl)\b/.test(x)).join('&'); if (tail) document.getElementById('back').href += '?' + tail;
 const glyph = (g, cls) => { const D = strokesOf(g); return `<div class="c ${cls}"><svg viewBox="-6 -4 112 108">${D.map((d) => `<path d="${d}"/>`).join('')}${cls === 'full' ? D.map((d, i) => { const [x, y] = d.match(/-?[\d.]+/g).map(Number); return `<circle cx="${x}" cy="${y}" r="4.6"/><text x="${x + 5}" y="${y - 4}">${i + 1}</text>`; }).join('') : ''}</svg></div>`; };

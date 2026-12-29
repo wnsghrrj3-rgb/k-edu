@@ -1,18 +1,19 @@
 // 옛이야기 책방(85번 · 86번 6절) — 책장 · 한 권(우리말 / 영어) · 같이 읽기 · 내가 들려주기 · 어른용 대본 보기
 // 한 화면에서 세 가지 보기가 다 된다: 가만히 있으면 들려주고 넘어간다 · 글 띠를 누르면 그 문장만 다시 읽고 그때부터 기다린다 · 그림을 누르면 이름
-import * as F from '../play/frame.js?v=74';
-import * as S from '../store.js?v=74';
-import * as K from '../course/course.js?v=74';
-import { card, face, pop, makeCtx, leave, shuffle } from '../play/methods/kit.js?v=74';
-import { METHODS } from '../play/methods/index.js?v=74';
-import { put, word } from '../words/board.js?v=74';
-import { UI } from '../voice/ui.js?v=74';
-import { arrows, room } from '../collect/collect.js?v=74';
-import { back } from '../bookroom/bookroom.js?v=74';
-const { J, V, Place, Art, mk, sfx, guide, glow } = F, BASE = new URL('./', import.meta.url).href, H = (window.__house.tales = { runs: [], taps: 0, names: 0 });
+import { taleRec } from '../voice/echo.js?v=75';
+import * as F from '../play/frame.js?v=75';
+import * as S from '../store.js?v=75';
+import * as K from '../course/course.js?v=75';
+import { card, face, pop, makeCtx, leave, shuffle } from '../play/methods/kit.js?v=75';
+import { METHODS } from '../play/methods/index.js?v=75';
+import { put, word } from '../words/board.js?v=75';
+import { UI } from '../voice/ui.js?v=75';
+import { arrows, room } from '../collect/collect.js?v=75';
+import { back } from '../bookroom/bookroom.js?v=75';
+const { J, V, Place, Art, mk, sfx, guide, glow } = F, BASE = new URL('./', import.meta.url).href, H = { runs: [], taps: 0, names: 0 }; if (typeof window !== 'undefined') window.__house.tales = H;
 const say = (s) => { guide(V.plain(s)); return F.say(s); }, BOOK = {}, get = (f) => fetch(BASE + f + new URL(import.meta.url).search).then((r) => r.json());
 export const load = async (b) => BOOK[b] || (BOOK[b] = await get(b + '.json'));
-const IDX = get('index.json'), quote = (s) => s.replace(/[「」]/g, '').replace(/^"([^"]*)"$/, '$1').replace(/"/g, ''), koSay = (s) => quote(s), enSay = (s, fast) => (fast ? 'en1:' : 'ens:') + quote(s), esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const IDX = get('index.json'), quote = (s) => s.replace(/[「」]/g, '').replace(/^"([^"]*)"$/, '$1').replace(/"/g, ''), koSay = (s) => 'tale:' + quote(s), enSay = (s, fast) => (fast ? 'en1:' : 'ens:') + quote(s), esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const TEMP = (sc) => Art.isTemp(sc.art), sprite = (k) => `<img src="${J.img(k)}" alt="" draggable="false">`;
 const ICO = { again: '<svg viewBox="0 0 24 24"><path d="M18.5 8.5A7.5 7.5 0 1 0 19.5 14M19 3.6v5.4h-5.4" fill="none" stroke="#ef6f5a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', prev: '<svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="#ef6f5a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>', next: '<svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
 // 글 띠의 낱말: 책의 낱말과 그 주 낱말은 살짝 굵게, 꾹 누르면 그 낱말만 들린다
@@ -58,10 +59,10 @@ async function scene(t, B, i, en, st, run) {
     if (q && q.ko) { for (const s of sc.ko) { if (!G.hold) break; await V.say(koSay(s)); F.chk(t); if (G.req) break; } while (G.hold && !G.req) await J.wait(.06, t); if (phase === 'read') phase = 'tap'; G.quiet = performance.now(); continue; } if (q && q.back) { G.quiet = performance.now(); continue; }
     if (phase === 'read') { await J.wait(.35, t); for (let k = 0; k < Q.T.length && !G.req; k++) { await line(k); if (G.req) break; await J.wait(.05, t); await calm(); if (!G.req) await gap(k); } if (G.req) continue; Q.hi(-1); phase = 'tap'; G.quiet = performance.now(); continue; }
     if (phase === 'tap' && tap && G.done < tap.n) {
-      const k = tap.list ? tap.list[G.done] : tap.k, e = elOf(k); G.want = new Set([k]); glow(e, true); e.classList.add('twant'); F.expect(e); F.turn('me'); let idle = performance.now(), pressed = false; got = () => { pressed = true; }; F.snap();
-      while (!pressed && !G.req) { await J.wait(.06, t); if (V.busy() || G.names) idle = performance.now(); if ((performance.now() - idle) * J.speed > 6000) { idle = performance.now(); Q.hi(Q.T.length - 1); await V.say(word1(Q.T.at(-1))); F.chk(t); Q.hi(-1); idle = performance.now(); } }
-      G.want = null; got = null; delete e.dataset.want; glow(e, false); e.classList.remove('twant'); F.turn(''); if (!pressed) continue;
-      G.done++; run.taps++; H.taps++; sfx(cue[tap.fx] || 'pop'); act(Q, tap, G.done); await F.say(tap.says ? (en ? 'en1:' + tap.ens[G.done - 1] : tap.says[G.done - 1]) : en ? 'en1:' + tap.en : tap.say); F.chk(t); G.quiet = performance.now(); continue;
+      const k = tap.list ? tap.list[G.done] : tap.k, e = elOf(k); G.want = new Set([k]); glow(e, true); e.classList.add('twant'); F.expect(e); F.turn('me'); let idle = performance.now(), pressed = false, kn = 0; got = () => { pressed = true; }; F.snap(); if (!run.told) { run.told = true; guide(UI.taleTap); V.say(UI.taleTap); }
+      while (!pressed && !G.req) { await J.wait(.06, t); if (V.busy() || G.names) idle = performance.now(); if ((performance.now() - idle) * J.speed > (kn ? 15000 : 6000)) { if (!kn++) { const b = e.getBoundingClientRect(), S = F.stage.getBoundingClientRect(), z = 1280 / S.width; F.nudge((b.x + b.width / 2 - S.x) * z, (b.y + b.height / 2 - S.y) * z); } guide(UI.taleTap); await V.say(UI.taleTap); F.chk(t); idle = performance.now(); } }
+      guide(''); F.stopNudge(); G.want = null; got = null; delete e.dataset.want; glow(e, false); e.classList.remove('twant'); F.turn(''); if (!pressed) continue;
+      G.done++; run.taps++; H.taps++; sfx(cue[tap.fx] || 'pop'); act(Q, tap, G.done); if (tap.fx === 'step') { const f = Q.fig(tap.k), m = f && f.parentNode.getScreenCTM(); if (m) e.style.left = F.pc(tap.at[0][0] + G.done * 78 * Math.abs(m.a) * 1280 / F.stage.getBoundingClientRect().width); } await F.say(tap.says ? (en ? 'en1:' + tap.ens[G.done - 1] : tap.says[G.done - 1]) : en ? 'en1:' + tap.en : tap.say); F.chk(t); G.quiet = performance.now(); continue;
     }
     phase = 'rest'; Q.next.classList.toggle('call', !st.auto); if (!st.auto) F.expect(Q.next); await J.wait(.1, t); if (V.busy() || G.names || G.hold) G.quiet = performance.now(); if (st.auto && (performance.now() - G.quiet) * J.speed > 3000) { spots.stop(); return 'next'; }
   }
@@ -96,11 +97,11 @@ export async function retell(t, b, rec = null) {
   const B = await load(b), R = B.retell, t0 = performance.now(), run = { b, l: 4 }; H.runs.push(run); room('bookroom'); F.round('t-' + b, 1); const r = { m: 9, cards: R.map((x) => `tale.${b}.${x.s}`), say: UI.taleOrder }, c = makeCtx(t, r, 'alone', false); c.i = 0; c.n = 1; c.game = { id: 't-' + b }; await METHODS[9].run(c, r); await V.idle(); F.chk(t);
   F.clearUI(); say(UI.taleListen); await J.show('sit1', .14, 0, t); await V.idle(); F.chk(t); const clips = []; J.dog.x = -400;
   for (const x of R) { const Q = stageScene(B, x.s - 1, false); [Q.prev, Q.again, Q.next].forEach((e) => e.remove()); Q.fill([Q.T[x.i]], false); Q.hi(0); await V.say(koSay(Q.T[x.i])); F.chk(t); if (rec) clips.push(await rec(t, Q, Q.T[x.i])); else await J.wait(1, t); }
-  if (rec && clips.some(Boolean)) for (const [k, x] of R.entries()) { if (!clips[k]) continue; const Q = stageScene(B, x.s - 1, false); [Q.prev, Q.again, Q.next].forEach((e) => e.remove()); Q.fill([Q.T[x.i]], false); Q.hi(0); Q.face('laugh', 2); await clips[k].play(t); }
+  if (rec && clips.some(Boolean)) for (const [k, x] of R.entries()) { if (!clips[k]) continue; const Q = stageScene(B, x.s - 1, false); [Q.prev, Q.again, Q.next].forEach((e) => e.remove()); Q.fill([Q.T[x.i]], false); Q.hi(0); Q.face('laugh', 2); await clips[k].play(t); clips[k] = null; }
   run.sec = Math.round((performance.now() - t0) / 1000 * J.speed);
 }
 // 한 권을 겹에 맞게 처음부터 끝까지
-export async function tellBook(t, b, layer) { F.clearUI(); if (layer <= 2) { await read(t, b, layer === 2); await asks(t, b, layer === 2); } else if (layer === 3) await together(t, b); else await retell(t, b, tellBook.rec || null); await shelve(t, b, layer); window.__tale = { b, layer, ...H.runs.at(-1) }; }
+export async function tellBook(t, b, layer) { F.clearUI(); if (layer <= 2) { await read(t, b, layer === 2); await asks(t, b, layer === 2); } else if (layer === 3) await together(t, b); else await retell(t, b, S.get().echo ? taleRec : null); await shelve(t, b, layer); window.__tale = { b, layer, ...H.runs.at(-1) }; }
 // 다섯째 날 하루 끝에: 「책방에 가서 이야기 들을까?」
 export async function offerTale(t, x) { const B = await load(x.book); F.clearUI(); await J.place(270, 650, t); mk('div', 'tbook mid pop', 780, 280, cover(x.book, B.title)); const y = mk('button', 'endbtn2 yes', 640, 560, UI.yes), n = mk('button', 'endbtn2', 930, 560, UI.later); say(UI.taleOffer); F.expect(n); const e = await F.tapIdle([y, n], t, 8, () => say(UI.taleOffer)); F.clearUI(); return e === y; }
 // ── 책장
@@ -120,3 +121,6 @@ export async function labTales(t) {
   F.clearUI(); Place.show('living', { weather: 'sunny' }); Place.sleepToys(); J.dog.x = -300; guide(''); const I = await IDX, D = {}; for (const b of I.made) D[b] = await load(b); const P = mk('div', 'psheet', 640, 392, `<div class="pin"><h2>옛이야기 모두 보기</h2><p>만드는 사람이 보는 화면이에요. 문장을 누르면 그 문장이 들려요. 그림은 코드로 그린 임시 그림이에요.</p>${I.books.map((x) => { const B = D[x.id]; return `<section class="ltale"><h3>${x.id}권 ${x.title} <span>${x.week}주부터${B ? '' : ' · 대본 없음'}</span></h3>${B ? `<div class="lsc">${B.scenes.map((s, i) => `<div><div class="limg">${Art.html(s.art)}</div><p>${s.ko.map((q, k) => `<button type="button" class="ltx" data-b="${x.id}" data-s="${i}" data-k="${k}">${esc(q)}</button>`).join(' ')}</p><p class="en">${s.en.map((q, k) => `<button type="button" class="ltx" data-b="${x.id}" data-s="${i}" data-k="${k}" data-en="1">${esc(q)}</button>`).join(' ')}</p><p class="lsp">누르면 이름: ${s.spots.map((q) => q.ko).join(' · ')}${s.tap ? ` / 아이의 누름: ${s.tap.k || s.tap.list.join(' → ')}${s.tap.n > 1 && !s.tap.list ? ' ' + s.tap.n + '번' : ''}` : ''}</p></div>`).join('')}</div><p>물음: ${[...B.ask.ko, ...B.ask.en].map((q) => `${q.q} (${q.a.join(' / ')})`).join(' · ')}</p><p>부모 한 줄: ${B.parent}</p>` : ''}</section>`; }).join('')}</div>`);
   P.addEventListener('click', (e) => { const q = e.target.closest('.ltx'); if (!q) return; const d = q.dataset, s = D[d.b].scenes[d.s]; V.tapped(); V.stop(); F.say(d.en ? enSay(s.en[d.k]) : koSay(s.ko[d.k])); }); for (;;) await J.wait(30, t);
 }
+export const taleSay = koSay;
+// 한 권에서 나오는 말 모두(목소리 목록이 쓴다)
+export const lines = (B) => [...B.scenes.flatMap((s) => [...s.ko.map(koSay), ...s.en.flatMap((x) => [enSay(x), enSay(x, true)]), ...s.spots.flatMap((q) => [q.ko, 'en1:' + q.en]), ...(s.tap ? [...(s.tap.says || [s.tap.say]), ...(s.tap.ens || [s.tap.en]).map((x) => 'en1:' + x)] : []), ...(s.gap && s.gap.no ? [s.gap.w, s.gap.no] : [])]), ...B.ask.ko.flatMap((q) => [q.q, ...q.a]), ...B.ask.en.flatMap((q) => ['ens:' + q.q, ...q.a.map((x) => 'en1:' + x)])];

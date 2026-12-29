@@ -1,8 +1,8 @@
 // 「누르면 이름」 부품 — 그림 한 장 + 자리 목록(낱말과 네모). 그림판과 옛이야기의 눌러 보기가 같이 쓴다. 틀림도 물음도 없다.
 //   put(자리들, { en: () => 영어인가, before: () => 읽던 말이 끝나기를 기다릴 약속, onTap(el) }) → { els, stop }
-import * as F from '../play/frame.js?v=74';
-import * as K from '../course/course.js?v=74';
-import { face } from '../play/methods/kit.js?v=74';
+import * as F from '../play/frame.js?v=75';
+import * as K from '../course/course.js?v=75';
+import { face } from '../play/methods/kit.js?v=75';
 const { mk, V, sfx } = F;
 let BY = null; export const word = (n) => { if (!BY) { BY = {}; [...K.WD.list, ...K.ONLY].forEach((w) => { BY[w.id] = w; if (!BY[w.ko]) BY[w.ko] = w; }); } return BY[n]; };
 export const spoken = (W, en) => (en ? 'en1:' + W.en : W.ko);

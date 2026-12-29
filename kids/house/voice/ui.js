@@ -35,6 +35,8 @@ Object.assign(UI, {
 Object.assign(UI, {
   letterPick: '어떤 글자를 써 볼까?', letterTap: '글자를 눌러 봐.', letterFind: '이 글자가 든 낱말에 도장을 찍어 줘!', letterBook: '글자 공책에 붙였어!', letterNone: '글자를 쓰면 여기에 남아.', letterShow: '우리가 쓴 글자야!', letterOffer: '글자 공책에 써 볼까?', yes: '그래', later: '다음에', quiet: '이 동그라미는 조용해. 아, 아기', traceDots: '점을 따라 혼자 써 볼까?', writeWord: '낱말 속 글자를 따라 써 볼까?', fillFirst: (end) => (end ? '빠진 끝 글자는 뭘까?' : '빠진 첫 글자는 뭘까?'), bigSmall: (A, a) => `큰 ${A}, 작은 ${a}`,
 });
+// 따라 말하기
+Object.assign(UI, { echoTap: '마이크를 누르고 말해 봐.' });
 // 옛이야기 책방
 Object.assign(UI, {
   talePick: '어떤 이야기를 들을까?', taleHow: '우리말로 들을까, 영어로 들을까?', taleKo: '우리말로 들을까?', taleGap: '빠진 말을 찾아 줘!', taleGapPic: '그림을 눌러 봐!', taleOrder: '이야기를 차례대로 놓아 줘!', taleListen: '이제 네 이야기를 들을게!', taleShelf: '책장에 꽂아 둘게!', taleAsk: '이야기 잘 들었어? 하나 물어볼게.', taleSee: '다시 한번 볼까?', taleWords: '새 낱말은 낱말 책에 꽂아 둘게!', taleOffer: '책방에 가서 이야기 들을까?', taleTap: '반짝이는 그림을 눌러 봐!',

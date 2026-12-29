@@ -1,6 +1,6 @@
 // 조림이 움직임 견본(태블릿에서 움직임을 확인하는 곳). 견본(handoff kedu/kids/jorim/sample/움직임견본_틀.html)의 동작을 그대로 옮겼다.
 // 움직임은 부품(jorim.js)이 한다. 여기에는 단추 · 풀밭 누르기 · 동작 차례만 있다.
-import { Jorim as J } from './jorim.js?v=74';
+import { Jorim as J } from './jorim.js?v=75';
 const stage=document.getElementById('stage'),bun=document.getElementById('bun'),card=document.getElementById('card'),cap=document.getElementById('cap'),hint=document.getElementById('hint');
 const {dog,setSprite,step,wait,tween,frame,calm,fx,puffs,sparks,depth,pc,front,lieDown,sitDown,go,hopUp,bark,want}=J;
 const pt=J.point;

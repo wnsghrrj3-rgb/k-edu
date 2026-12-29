@@ -1,8 +1,8 @@
 // 낱말 하나 + 겹 + 방식 → 놀이 방법 스물의 판(83번 6-2 · 86번 3절). 화면 없이 판만 짠다. 검사와 목소리 목록이 같이 쓴다.
 // 형편 c: { w: 나선 살림, D: 자료, n: 며칠째, han: 한글 단계, eng: 영어를 열었나, num: 센 수, today: [오늘 새 낱말 id…] }
-import { j } from './words.js?v=74';
-import { usable, met } from './spiral.js?v=74';
-import { split } from '../play/methods/strokes.js?v=74';
+import { j } from './words.js?v=75';
+import { usable, met } from './spiral.js?v=75';
+import { split } from '../play/methods/strokes.js?v=75';
 const syl = (ko) => [...ko.replace(/\s/g, '')], CHO = (ch) => Math.floor((ch.charCodeAt(0) - 0xAC00) / 588), BAT = (ch) => (ch.charCodeAt(0) - 0xAC00) % 28;
 const rot = (a, k) => (a.length ? a.slice(k % a.length).concat(a.slice(0, k % a.length)) : a), hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 export const openRead = (ko) => syl(ko).every((c) => BAT(c) === 0) && syl(ko).length < 5, canTrace = (ko) => { const l = syl(ko); return l.length < 4 && l.every((c) => split(c)); };

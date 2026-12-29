@@ -1,6 +1,6 @@
 // 9 차례 놓기 — 카드를 빈칸에 차례대로 놓고 조림이를 누르면 그 차례대로 해 본다.
 // 판: { cards: [얼굴… 맞는 차례대로], names: [말…], given: [미리 채운 칸 번호…], extra: [남는 카드…], oops: 우스운 일(말), done, small }
-import { J, F, card, move, glow, wobble, guide, leave, sfx, shuffle, lay, dogHit, DOG, UI } from './kit.js?v=74';
+import { J, F, card, move, glow, wobble, guide, leave, sfx, shuffle, lay, dogHit, DOG, UI } from './kit.js?v=75';
 export async function run(c, r) {
   const { t } = c, L = r.cards.length, given = r.given || []; await J.place(...DOG.left, t);
   const SP = lay('play', L, { w: 184, gap: L > 4 ? 14 : 26 }), w = SP[0].w - 14, sx = SP.map((p) => p.x), sy = SP[0].y, slots = sx.map((x, i) => { const s = card('txt: ', x, sy, { w: w + 14, tag: 'div', cls: 'hole' }); s._i = i; s._c = null; return s; });
