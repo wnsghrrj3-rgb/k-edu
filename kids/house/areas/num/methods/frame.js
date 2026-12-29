@@ -13,7 +13,7 @@ export const onBoard = (B, thing, n) => Array.from({ length: n }, (_, i) => item
 // 판의 것을 짚으며 센다. 열을 넘으면 꽉 찬 첫 판이 「열!」 하고 빛난 뒤 열하나부터
 export async function countBoard(c, B, L, after) { let i = 0; if (L.length > 10) { await B.flash(c.t); fly(N[10], B.P[2].x, B.top - 6); await talk(c.t, N[10], { tight: true, min: .6 }); i = 10; } for (; i < L.length; i++) await point(c, L[i], () => { flyOn(L[i], N[i + 1]); return talk(c.t, N[i + 1], { tight: true, min: .5 }); }); if (after) await c.talk(after); }
 // 곁의 작은 숫자(11~20). 보여 주기만 한다
-const side = (B, k) => { let e = B.num; if (k < 11) { if (e) { e.remove(); B.num = null; } return; } if (!e) e = B.num = mk('div', 'nnum', B.cx, B.bottom + 34); e.textContent = k; };
+const side = (B, k) => { let e = B.num; if (k < 11) { if (e) { e.remove(); B.num = null; } return; } if (!e) e = B.num = mk('div', 'nnum', B.cx, B.bottom + 52); e.textContent = k; };
 export const basketAt = (thing, x, y, w = 190) => { const e = card('num.basket', x, y, { w, cls: 'thing nbasket', z: 600 }); e.insertAdjacentHTML('beforeend', `<span class="nload">${kit.face('num.' + thing).repeat(3)}</span>`); return e; };
 
 // way: put(조림이를 누름) · fetch(조림이가 하나씩 물어다 놓음) · bag(종을 누름). r.start 개가 이미 놓여 있으면 거기서부터(하나 더 주세요)
