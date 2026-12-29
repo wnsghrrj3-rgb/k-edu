@@ -3,7 +3,7 @@
 const P = (d, f, s = 'none', w = 3) => `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`, C = (x, y, r, f, s = 'none', w = 3) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`, R = (x, y, w, h, r, f, s = 'none', q = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${s}" stroke-width="${q}"/>`;
 const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(''), eye = (x, y, r = 4) => C(x, y, r, '#3b2f25') + C(x + 1.4, y - 1.4, r * .35, '#fff');
 const COL = { red: ['#ef4a3e', '#c93529'], blue: ['#3f86e0', '#2c66b4'], green: ['#4fb556', '#358a3c'], pink: ['#ff94bd', '#e0668f'], orange: ['#ff9130', '#dc6f10'], yellow: ['#ffd42e', '#e0aa10'], white: ['#ffffff', '#b9ad9c'], black: ['#3a3a40', '#1c1c20'] };
-const sock = (h, c = 'orange') => { const [f, d] = COL[c], y = 112 - h; return P(`M40 ${y} h36 v${h - 34} q20 10 24 20 q2 14 -16 14 h-28 q-16 0 -16 -18z`, f, d) + R(37, y - 2, 42, 13, 5, d) + rep(Math.max(0, Math.floor((h - 44) / 16)), (i) => P(`M41 ${y + 24 + i * 16} h34`, 'none', '#fff', 4)); };
+const sock = (h, c = 'orange') => { const [f, d] = COL[c], y = 112 - h; return P(`M40 ${y} h36 v${h - 34} q20 10 24 20 q2 14 -16 14 h-28 q-16 0 -16 -18z`, f, d) + R(37, y - 2, 42, 13, 5, d) + rep(Math.max(0, Math.floor((h - 44) / 16)), (i) => P(`M41 ${y + 24 + i * 16} h34`, 'none', c === 'white' ? '#ddd2c2' : '#fff', 4)); };
 const train = (n) => { const w = 24, x0 = 60 - (n * (w + 3)) / 2; return rep(n, (i) => { const x = x0 + i * (w + 3), e = i === n - 1; return R(x, e ? 46 : 52, w, e ? 30 : 24, 4, e ? '#ef6f5a' : ['#4fa3e0', '#ffd42e', '#6cc45f'][i % 3], 'rgba(60,40,20,.35)', 2) + R(x + 5, e ? 51 : 57, 14, 9, 2, '#e8f7ff') + C(x + 6, 79, 4.6, '#4a3a2a') + C(x + 18, 79, 4.6, '#4a3a2a') + (i ? P(`M${x - 3} 70 h3`, 'none', '#4a3a2a', 3) : '') + (e ? R(x + 15, 36, 6, 11, 1, '#c9523f') : ''); }) + P('M2 86 h116', 'none', '#b9a68a', 4); };
 const pencil = (n) => { const x = 60 - n / 2 - 9; return R(x, 48, 12, 24, 5, '#ff9ab8') + R(x + 11, 48, n - 12, 24, 0, '#ffc52e', '#dc9a10', 2) + P(`M${x + n - 1} 48 l19 12 l-19 12z`, '#f7dcb2', '#dc9a10', 2) + P(`M${x + n + 11} 55.6 l7 4.4 l-7 4.4z`, '#4a3a2a'); };
 const K = {
@@ -22,13 +22,14 @@ const K = {
   nest: () => P('M8 112 q4 -84 52 -84 q48 0 52 84z', '#c98a4a', '#94592c', 4) + P('M36 112 q0 -52 24 -52 q24 0 24 52z', '#ffe6a8', '#94592c', 4) + P('M96 112 V66 q14 6 14 18 V112z', '#b9742e', '#94592c', 3),
   seeds: () => rep(5, (i) => `<ellipse cx="${20 + i * 20}" cy="${60 + (i % 2) * 14}" rx="7" ry="10" fill="#d9a35a" stroke="#a8713a" stroke-width="2"/>`),
   leaf: () => P('M4 70 q56 -50 112 -10 q-50 44 -112 10z', '#6cc45f', '#3f8c3b') + P('M10 70 q50 -16 100 -9', 'none', '#3f8c3b', 3),
+  me: () => R(53, 84, 14, 34, 7, '#ff9a3d', '#d9782a') + C(60, 48, 45, '#dff2fb', '#ff9a3d', 7) + P('M30 77 q4 -16 30 -16 q26 0 30 16 q-13 13 -30 13 q-17 0 -30 -13z', '#ffd042') + C(60, 44, 20, '#ffd9b8') + P('M39 44 q-2 -25 21 -25 q23 0 21 25 q-5 -12 -21 -12 q-16 0 -21 12z', '#4a3222') + eye(53, 46, 2.8) + eye(67, 46, 2.8) + P('M53 53 q7 7 14 0', 'none', '#c9523f', 3) + P('M26 38 q4 -15 15 -21', 'none', 'rgba(255,255,255,.9)', 5),
   chalk: () => R(8, 18, 104, 78, 8, '#3c7a5c', '#b9824a', 6) + P('M26 66 q16 -36 32 -8 q14 26 30 -14', 'none', '#fff6d8', 7) + `<g transform="rotate(-32 92 84)">${R(76, 78, 36, 13, 6, '#ffd2e2', '#e0a0b8', 2)}</g>`,
   tag: () => R(8, 34, 104, 56, 14, '#fff', '#ff9a3d', 6) + C(60, 40, 5, '#ff9a3d') + C(44, 66, 9, '#ffd34d') + C(76, 66, 9, '#7cc6ee'),
   road: () => P('M10 100 q24 -56 50 -44 q30 12 50 -40', 'none', '#efd9a8', 26) + C(18, 92, 15, '#ff9a3d', '#d9782a') + C(58, 60, 15, '#ff9a3d', '#d9782a') + C(102, 26, 15, '#fff', '#d9c39a'),
   shelf: () => R(10, 96, 100, 12, 4, '#c98a4a', '#94592c') + R(20, 34, 18, 62, 3, '#ef6f5a', '#c9523f') + R(41, 26, 20, 70, 3, '#5aa7e6', '#3f78ac') + R(64, 38, 15, 58, 3, '#ffd34d', '#dba51c') + `<g transform="rotate(14 92 70)">${R(84, 32, 17, 64, 3, '#6cc45f', '#3f8c3b')}</g>`,
 };
 K.net = () => K['net.0'](); for (const n of [0, 1, 2, 3]) K['net.' + n] = () => ['M6 26 Q60 44 114 26 M2 56 Q60 74 118 56 M6 88 Q60 104 114 88', 'M30 10 Q20 60 30 112 M52 14 V116', 'M72 14 V116 M94 10 Q104 60 94 112'].slice(n).map((d) => P(d, 'none', '#a9814a', 5)).join('');
-for (const c in COL) { const [f, d] = COL[c]; K['ball.' + c] = () => C(60, 60, 50, f, d) + P('M14 44 q46 28 92 0', 'none', '#fff', 9) + C(42, 34, 7, 'rgba(255,255,255,.6)'); K['balloon.' + c] = () => P('M60 90 q-12 14 0 28', 'none', '#8a7560', 3) + P('M60 4 q38 0 38 40 q0 30 -38 46 q-38 -16 -38 -46 q0 -40 38 -40z', f, d) + P('M54 90 h12 l-6 -8z', d) + P('M38 28 q4 -12 14 -14', 'none', 'rgba(255,255,255,.75)', 6); }
+for (const c in COL) { const [f, d] = COL[c]; K['sock.' + c] = () => sock(92, c); K['ball.' + c] = () => C(60, 60, 50, f, d) + P('M14 44 q46 28 92 0', 'none', '#fff', 9) + C(42, 34, 7, 'rgba(255,255,255,.6)'); K['balloon.' + c] = () => P('M60 90 q-12 14 0 28', 'none', '#8a7560', 3) + P('M60 4 q38 0 38 40 q0 30 -38 46 q-38 -16 -38 -46 q0 -40 38 -40z', f, d) + P('M54 90 h12 l-6 -8z', d) + P('M38 28 q4 -12 14 -14', 'none', 'rgba(255,255,255,.75)', 6); }
 // 칸 하나의 대표 그림(문의 디딤돌 · 선반)
 export function cover(c, W, first) {
   const I = c.items, a = (k) => W[k].f; if (I.kind === 'name4') return a(I.words[0]); if (I.kind === 'review') return `with:${a(I.words[0])}~${a(I.words[1])}`; if (I.kind === 'mimetic') return `ko.mm.${I.set}.1`; if (I.kind === 'sentence') return thing(I.pairs[0].text) || 'say:' + I.pairs[0].text; if (I.kind === 'opposite') return PAIR[I.pairs[0].picture][0];
@@ -55,7 +56,7 @@ const cut = (s, L) => L.find((e) => s.endsWith(e) && s.length > e.length), stem 
 export function thing(text) {
   const [a, b0] = text.replace(/\s*물어 와$/, '').split(' '), b = stem(b0, ['을', '를']), c = HUE[a];
   if (a === '큰' || a === '작은') return WHAT[b] ? `x${a === '큰' ? 1.15 : .5}:${WHAT[b]}` : null;
-  return c && { 풍선: 'ko:balloon.' + c, 양말: 'sock.' + c, 공: 'ko:ball.' + c, 별: 'shape.star.' + c }[b] || null;
+  return c && { 풍선: 'ko:balloon.' + c, 양말: 'ko:sock.' + c, 공: 'ko:ball.' + c, 별: 'shape.star.' + c }[b] || null;
 }
 export function scene(text) {
   const W = text.split(' '), who = stem(W[0], ['이', '가']) in WHO ? stem(W[0], ['이', '가']) : W[0].replace(/가$/, ''), F = WHO[who], v = W[2], obj = stem(W[1], ['에서', '으로', '을', '를', '에', '로']), O = WHAT[obj], jo = who === '조림이'; if (!F) return null;

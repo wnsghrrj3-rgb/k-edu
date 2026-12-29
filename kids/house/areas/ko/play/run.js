@@ -1,7 +1,9 @@
 // 칸 하나를 판들로 펴서 끝까지 논다. 졸업선(ko-1-grad)과 살펴보기(ko-1-peek)도 여기서
 import { ART, area, F, J, V, kit, Place, HERE, N, W, WORDS, T, KEY, head, say, rest, preload, method, childName, sfx, shuffle, weather, away } from '../ko.js';
 import { round } from '../methods/two.js'; import { rhythm } from '../methods/rhythm.js'; import { draw } from '../methods/draw.js'; import { name, mine, pict, askName } from '../methods/name.js'; import { story } from '../methods/story.js'; import { book } from '../methods/book.js';
-const word = (id) => { const w = W[id]; return { id, f: w.f, name: w.say, text: w.ko }; }, MODE = ['demo', 'together', 'alone', 'alone', 'alone', 'alone'], BIG = 400;
+// 이름을 맞히면 그것의 흉내 말이 한 번 따라 나온다(고양이 … 야옹). 눈은 몸의 눈과 소리가 같아 넣지 않는다
+const MIM = { 강아지: '멍멍', 고양이: '야옹', 오리: '꽥꽥', 돼지: '꿀꿀', 토끼: '깡충깡충', 나비: '훨훨', 개구리: '폴짝폴짝', 자동차: '빵빵', 기차: '칙칙폭폭', 트럭: '부릉부릉', 자전거: '따르릉', 비: '주룩주룩', 바람: '쌩쌩', 별: '반짝반짝', 북: '둥둥', 공: '통통', 그네: '흔들흔들', 미끄럼틀: '주르륵', 손: '짝짝', 발: '쿵쿵', 자요: '쿨쿨', 울어요: '엉엉', 시계: '째깍째깍', 문: '똑똑', 사과: '아삭아삭', 당근: '아삭아삭', 물: '꿀꺽', 먹어요: '냠냠' };
+const word = (id) => { const w = W[id]; return { id, f: w.f, name: w.say, text: w.ko, mim: KEY[MIM[w.ko]] || '' }; }, MODE = ['demo', 'together', 'alone', 'alone', 'alone', 'alone'], BIG = 400;
 const ofWord = (r, i, four) => ({ m: method(r.method), mode: MODE[i], a: word(r.ask), b: word(r.other), q: W[r.ask].ask, four, ids: [r.ask, r.other] });
 // 처음 나온 방법은 보여 주기를 두 판: 첫째 방법이면 맨 앞에 하나 더, 둘째 방법이면 그 방법의 첫 판 앞에 하나
 function shown(R, cell) {
@@ -24,7 +26,7 @@ export function rounds(cell) {
   }
   return [];
 }
-const keysOf = (R) => R.flatMap((r) => [r.q, r.a && r.a.name, r.b && r.b.name, ...(r.two || []).map((x) => x.say)]).filter((k) => typeof k === 'string');
+const keysOf = (R) => R.flatMap((r) => [r.q, r.a && r.a.name, r.b && r.b.name, r.a && r.a.mim, ...(r.two || []).map((x) => x.say)]).filter((k) => k && typeof k === 'string');
 
 export async function playCell(t, cell, q) {
   const I = cell.items, c = { tries: 0 }, dots = (i, n) => F.dots(n, i); F.clearUI(); Place.show(cell.place, { weather: weather(I.when) }); Place.sleepToys(); const tale = I.kind === 'story' || I.kind === 'book'; if (I.kind === 'story') F.stage.classList.add('telling'); if (tale) away(); else await J.place(...kit.DOG.left, t);

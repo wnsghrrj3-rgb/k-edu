@@ -6,7 +6,7 @@ import { F, J, V, kit, say, rest, pic, kcard, follow, tap, again, act, ear, sfx,
 const { mk, chk } = F, LEFT = kit.DOG.left, COVER = ['prop.box', 'toy.living.cushion.full', 'prop.laundrybasket', 'prop.blanket'];
 const sides = (r) => (r.l ? [r.l, r.r] : shuffle([r.a, r.b]));      // l · r 를 정해 주면 그 자리에(반대말의 한 짝은 두 번 묻는 동안 자리를 바꾸지 않는다)
 const speak = (x, t) => (typeof x === 'function' ? x(t) : say(x)), on = (z, r, o) => { const P = kit.lay(z, 2, o), L = sides(r); return L.map((x, i) => { const e = kcard(x.f || 'name', P[i].x, P[i].y, { w: P[i].w, h: P[i].h, html: x.html, cls: o.cls }); e._it = x; return e; }); };
-const home = (t) => (Math.abs(J.dog.x - LEFT[0]) > 30 || Math.abs(J.dog.y - LEFT[1]) > 30 ? J.place(...LEFT, t) : null), fly = async (e, x, y, k, t) => { const [a, b] = [e._x, e._y]; e.style.zIndex = 870; await J.tween(.55, (p) => { const q = p * p * (3 - 2 * p); move(e, a + (x - a) * q, b + (y - b) * q - 90 * Math.sin(p * Math.PI)); e.style.scale = 1 + (k - 1) * q; }, t); };
+const home = (t) => (Math.abs(J.dog.x - LEFT[0]) > 30 || Math.abs(J.dog.y - LEFT[1]) > 30 ? J.place(...LEFT, t) : null), fly = async (e, x, y, k, t) => { const [a, b] = [e._x, e._y]; e.style.zIndex = 870; e.style.transformOrigin = '0 0'; await J.tween(.55, (p) => { const q = p * p * (3 - 2 * p); move(e, a + (x - a) * q, b + (y - b) * q - 90 * Math.sin(p * Math.PI)); e.style.scale = 1 + (k - 1) * q; }, t); };
 const win = (e) => { J.sparks(e._x, e._y - 60); e.classList.add('up'); again(e, 'kwig'); };
 
 // 방법마다: 놓기 → { L 두 것, extra 같이 치울 것, right 맞혔을 때, before 묻기 앞, after 물은 뒤 }
@@ -66,8 +66,8 @@ export async function round(t, r, c) {
     if (r.mode === 'together' || miss > 1) hint(); const e = await tap(L, t, () => { speak(r.q, t); if (miss > 1 || r.mode === 'together') F.nudge(good._x, good._y); }, good); glow(good, false); if (e === good) break;
     miss++; if (c.onMiss) c.onMiss(r); wobble(e); await Promise.all([J.hmm(t), e._it.name ? (typeof e._it.name === 'function' ? say('fb.this').then(() => e._it.name(t)) : say('fb.this', e._it.name)) : say('fb.again.1')]); chk(t); await rest(t);
   }
-  V.stop(); if (r.mode === 'demo') F.turn('jo', 'bright'); sfx('spark'); L.forEach((e) => e !== good && e.classList.add('off')); const nm = r.a.name ? speak(r.a.name, t) : J.wait(.2, t); await Promise.all([s.right(good, nm), nm]); chk(t);
-  if (r.mode !== 'demo' && !miss && !r.quiet && (c.n = (c.n || 0) + 1) % 2 === 0) praise = rest(t).then(() => say('fb.good.' + (c.p = ((c.p || 0) % 3) + 1)));
+  V.stop(); if (r.mode === 'demo') F.turn('jo', 'bright'); sfx('spark'); L.forEach((e) => e !== good && e.classList.add('off')); const mim = r.mode === 'alone' && !r.quiet && r.a.mim, nm = r.a.name ? Promise.resolve(speak(r.a.name, t)).then(() => mim && t === J.seq && rest(t).then(() => { again(good, 'kwig'); return say(mim); })) : J.wait(.2, t); await Promise.all([s.right(good, nm), nm]); chk(t);
+  if (r.mode !== 'demo' && !miss && !mim && !r.quiet && (c.n = (c.n || 0) + 1) % 2 === 0) praise = rest(t).then(() => say('fb.good.' + (c.p = ((c.p || 0) % 3) + 1)));
   if (!r.still) await Promise.all([r.m === 'command' ? null : J.good(t), praise]); if (r.after) await r.after(good); await J.wait(.35, t); L.forEach((e) => e.classList.remove('off', 'up', 'glow'));
   if (s.extra) leave(s.extra); if (r.next) c.set = L; else if (!s.keep) { leave(L); c.set = null; await J.wait(.5, t); } return miss;
 }

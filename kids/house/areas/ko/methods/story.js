@@ -3,7 +3,7 @@
 //   [누를 것, 누른 뒤 하는 일, 들어올 때 할 일]     누를 것: P(그림, x, y, 너비) · H(x, y, 너비, 높이) 배경의 한 곳 · D() 조림이 · D(u, v, 너비) 조림이의 한 곳
 import { F, J, V, Place, kit, say, rest, kcard, hot, hold, away, act, weather, tap, again, sfx, glow, leave, KEY } from '../ko.js';
 const P = (f, x, y, w, o) => ({ f, x, y, w, ...o }), H = (x, y, w, h) => ({ hot: [x, y, w, h] }), D = (u = .5, v = .5, w = 330) => ({ dog: [u, v, w] });
-const to = (e, x, y, sec, t, o = {}) => { const a = e._x, b = e._y, k = parseFloat(e.style.scale) || 1; return J.tween(sec, (p) => { kit.move(e, a + (x - a) * p, b + (y - b) * p - (o.arc || 0) * Math.sin(p * Math.PI)); if (o.k) e.style.scale = k + (o.k - k) * p; if (o.spin) e.style.rotate = o.spin * p + 'deg'; }, t); };
+const to = (e, x, y, sec, t, o = {}) => { const a = e._x, b = e._y, k = parseFloat(e.style.scale) || 1; if (o.k || o.spin) e.style.transformOrigin = '0 0'; return J.tween(sec, (p) => { kit.move(e, a + (x - a) * p, b + (y - b) * p - (o.arc || 0) * Math.sin(p * Math.PI)); if (o.k) e.style.scale = k + (o.k - k) * p; if (o.spin) e.style.rotate = o.spin * p + 'deg'; }, t); };
 const face = (e, f, w = 200) => { e.innerHTML = kcardHtml(f, w); }, kcardHtml = (f, w) => { const c = kcard(f, -900, -900, { tag: 'div', w, cls: 'bare' }), h = c.innerHTML; c.remove(); return h; };
 const wag = async (t) => { await J.show('laugh', .12, 0, t); for (let i = 0; i < 6; i++) { J.dog.lean = i % 2 ? .05 : -.05; await J.wait(.14, t); } J.dog.lean = 0; J.setSprite('sit0', .16); }, happy = async (t) => { await J.hopUp(t); await J.show('laugh', .12, 0, t); J.sparks(...J.point(.9, .1)); await J.wait(.8, t); J.setSprite('sit0', .16); }, bark = async (t) => { sfx('bark'); await J.hopUp(t); };
 const drops = async (t, x, y, w, n = 12) => { for (let i = 0; i < n; i++) { J.fx('drop', x + (Math.random() - .5) * w, y); await J.wait(.08, t); } }, come = async (t, x, y = 640) => { J.dog.x = 1450; J.dog.y = y; J.dog.flip = -1; await J.go(x, y, 'run', t); await J.sitDown(t); J.dog.flip = -1; }, stroke = async (t, u, v) => { const [x, y] = J.point(u, v), h = kcard('prop.hand', x, y - 50, { tag: 'div', w: 130, cls: 'bare', z: 890 }); J.setSprite('wink', .14); for (let i = 0; i < 4; i++) await to(h, x + (i % 2 ? -34 : 34), y - 50, .28, t); h.remove(); J.setSprite('sit0', .16); }, pant = async (t) => { J.setSprite('sit2', .1); await J.wait(.8, t); J.setSprite('sit0', .16); };
@@ -41,14 +41,14 @@ const SC = {
   'sy.10.2': [P('card.umbrella', 900, 420, 230), async (t, e, S) => { S.u = e; sfx('spring'); await to(e, 900, 380, .5, t, { k: 1.4 }); }],
   'sy.10.3': [D(), async (t, e, S) => { await J.go(900, 668, 'run', t); await J.sitDown(t); await to(S.u, 900, 340, .4, t); await happy(t); }],
   'sy.11.1': [P('prop.leash.long', 760, 590, 200), async (t, e) => { e.remove(); const h = hold('prop.leash.long', 130, .72, .6); await J.go(760, 640, 'walk', t); h.remove(); await J.sitDown(t); }, (t) => J.place(360, 650, t)],
-  'sy.11.2': [P('card.bakery', 1020, 330, 380), async (t) => { J.setSprite('sniff', .14); for (let i = 0; i < 3; i++) { J.sparks(1000, 260); await J.wait(.4, t); } await J.sitDown(t); }],
+  'sy.11.2': [P('card.bakery', 1085, 330, 340), async (t) => { J.setSprite('sniff', .14); for (let i = 0; i < 3; i++) { J.sparks(1060, 260); await J.wait(.4, t); } await J.sitDown(t); }],
   'sy.11.3': [P('toy.bakery.bell', 790, 230, 150), async (t, e) => { sfx('bell'); again(e, 'kwig'); await happy(t); }],
   'sy.12.1': [P('ko:ball.red', 640, 590, 150), async (t, e, S) => { S.r = e; sfx('spring'); await to(e, 900, 560, .9, t, { arc: 260, spin: 400 }); }, (t) => J.place(330, 650, t)],
   'sy.12.2': [P('ko:ball.blue', 640, 590, 150), async (t, e, S) => { S.b = e; sfx('spring'); await to(e, 1100, 590, .9, t, { arc: 260, spin: 400 }); }],
   'sy.12.3': [D(), async (t, e, S) => { await J.go(780, 650, 'run', t); S.r.remove(); hold('ko:ball.red', 90, .86, .5); sfx('pop'); await J.go(970, 650, 'run', t); S.b.remove(); hold('ko:ball.blue', 90, 1, .58); sfx('pop'); await J.go(640, 650, 'run', t); await J.sitDown(t); await J.wait(1, t); }],
   'sy.13.1': [P('prop.curtain', 920, 420, 430), async (t, e, S) => { S.c = e; again(e, 'kwig'); await J.wait(.5, t); }, away],
   'sy.13.2': [P('card.tail', 1130, 590, 170), async (t, e) => { for (let i = 0; i < 3; i++) { again(e, 'kwig'); await J.wait(.45, t); } e.remove(); }],
-  'sy.13.3': [D(), happy, async (t, S) => { J.dog.x = 900; J.dog.y = 660; J.dog.flip = -1; J.setSprite('sit3', .01); await to(S.c, 1130, 330, .6, t, { k: .7 }); }],
+  'sy.13.3': [D(), happy, async (t, S) => { J.dog.x = 900; J.dog.y = 660; J.dog.flip = -1; J.setSprite('sit3', .01); await to(S.c, 1150, 330, .6, t, { k: .7 }); }],
   'sy.14.1': [P('card.carrot', 640, 330, 220), async (t, e) => { sfx('click'); again(e, 'kwig'); await J.wait(.5, t); sfx('click'); await to(e, 640, 350, .3, t, { k: .72 }); }, (t, S) => { S.p = kcard('prop.plate', 640, 400, { tag: 'div', w: 290, cls: 'bare', z: 1 }); return J.place(1020, 650, t); }],
   'sy.14.2': [D(), async (t, e, S) => { await J.go(840, 640, 'walk', t); J.dog.flip = -1; await J.sitDown(t); for (let i = 0; i < 3; i++) { sfx('click'); J.setSprite(i % 2 ? 'sit2' : 'laugh', .1); await J.wait(.34, t); } [...F.ui.querySelectorAll('.kc')].filter((x) => x._f === 'card.carrot').forEach((x) => x.remove()); J.setSprite('sit0', .1); J.dog.flip = 1; }],
   'sy.14.3': [(S) => { S.p.remove(); return P('prop.plate', 640, 380, 290); }, async (t, e) => { for (let i = 0; i < 3; i++) { J.sparks(560 + i * 80, 350); await J.wait(.25, t); } await happy(t); }],
@@ -65,7 +65,7 @@ const SC = {
   'sy.18.2': [D(.34, .5, 210), async (t) => { await stroke(t, .34, .5); }],
   'sy.18.3': [D(), async (t) => { await J.bubi(t); }],
   'sy.19.1': [D(), async (t) => { for (let i = 0; i < 4; i++) { sfx('tak'); J.dog.lean = i % 2 ? .05 : -.02; await J.wait(.22, t); } J.dog.lean = 0; }, async (t) => { await J.place(500, 560, t); await J.show('side1', .14, 0, t); }],
-  'sy.19.2': [H(640, 250, 232, 384), async (t, e, S) => { sfx('spring'); S.d = kcard('word.open_door', 640, 250, { tag: 'div', w: 400, cls: 'bare' }); await J.sitDown(t); }],
+  'sy.19.2': [H(640, 250, 232, 384), async (t, e, S) => { sfx('spring'); S.d = kcard('word.open_door', 640, 250, { tag: 'div', w: 400, cls: 'bare', z: 1 }); await J.sitDown(t); }],
   'sy.19.3': [H(640, 250, 340, 384), async (t) => { await J.go(640, 480, 'run', t); F.ui.replaceChildren(); Place.show('yard'); J.dog.x = -200; J.dog.y = 620; await J.go(1000, 620, 'run', t); await J.go(620, 640, 'run', t); await J.sitDown(t); await happy(t); }],
   'sy.20.1': [P('ko:jar', 420, 570, 220), async (t, e, S) => { S.b = [[620, 330, 120], [820, 250, 150], [980, 380, 100]].map(([x, y, w]) => { const b = kcard('card.bubble', 420, 480, { tag: 'div', w, cls: 'bare' }); to(b, x, y, 1.4, t).catch(() => {}); return b; }); sfx('bubble'); await J.wait(1.4, t); }, (t) => J.place(900, 660, t)],
   'sy.20.2': [P('card.bubble', 640, 420, 170), async (t, e, S) => { sfx('bubble'); S.e = e; await Promise.all([to(e, 640, 200, 1.4, t), ...S.b.map((b) => to(b, b._x + 30, b._y - 90, 1.4, t))]); }],
@@ -79,8 +79,8 @@ const SC = {
   'sy.23.1': [P('toy.yard.can.stand', 380, 470, 190), async (t, e) => { face(e, 'toy.yard.can.tilt', 190); sfx('water'); await to(e, 470, 370, .5, t); await drops(t, 580, 420, 60); }, (t) => { kcard('ko:sprout', 590, 560, { tag: 'div', w: 190, cls: 'bare' }); return J.place(980, 650, t); }],
   'sy.23.2': [P('card.rainbow', 760, 250, 320), async (t, e) => { again(e, 'kwig'); J.sparks(760, 160); await to(e, 760, 230, .4, t, { k: 1.2 }); }],
   'sy.23.3': [D(), async (t) => { J.dog.flip = -1; await J.show('sit2', .12, 0, t); await J.wait(1.2, t); await happy(t); }],
-  'sy.24.1': [P('card.bag', 560, 580, 220), async (t, e) => { const b = kcard('card.book', 340, 420, { tag: 'div', w: 130, cls: 'bare', z: 880 }); await to(b, 560, 540, .8, t, { arc: 120, k: .5 }); b.remove(); sfx('pop'); again(e, 'kjump'); }, (t) => J.place(860, 660, t)],
-  'sy.24.2': [P('word.library', 1050, 330, 380), async (t) => { J.setSprite('sit1', .16); await J.wait(1, t); J.setSprite('sit0', .16); }],
+  'sy.24.1': [P('card.bag', 560, 580, 220), async (t, e) => { const b = kcard('card.book', 340, 420, { tag: 'div', w: 130, cls: 'bare', z: 880 }); await to(b, 560, 540, .8, t, { arc: 120, k: .5 }); b.remove(); sfx('pop'); again(e, 'kjump'); }, (t) => J.place(790, 660, t)],
+  'sy.24.2': [P('word.library', 1085, 330, 340), async (t) => { J.setSprite('sit1', .16); await J.wait(1, t); J.setSprite('sit0', .16); }],
   'sy.24.3': [D(), async (t) => { await wag(t); }],
   'sy.25.1': [P('card.snow', 640, 250, 230), async (t, e) => { sfx('wind'); await to(e, 640, 330, 1, t, { spin: 60 }); }, (t) => J.place(1040, 640, t)],
   'sy.25.2': [P('ko:tracks', 560, 530, 330), async (t) => { for (let i = 0; i < 4; i++) { sfx('tak'); J.sparks(440 + i * 80, 500); await J.wait(.25, t); } }],

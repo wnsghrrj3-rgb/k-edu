@@ -10,6 +10,8 @@ const HOME = new URL('./', import.meta.url).href, get = (f) => fetch(HOME + f, {
 export const [LINES, WORDS, ART, VO] = await Promise.all([get('voice/lines.json'), get('s1/words.json'), get('art/registry.json').then((r) => (r && r.items) || {}), get(`voice/s${N}/manifest.json`).then((m) => ({ files: {}, len: {}, ...m }))]);
 export const lenOf = (k) => { const l = LINES.find((x) => x.id === k); return ((l && VO.len[VO.files['guide|' + l.text]]) || 1200) / 1000; };
 export const W = Object.fromEntries(WORDS.map((w) => [w.id, w])), KEY = {}; for (const l of LINES) if (!(l.text in KEY)) KEY[l.text] = l.id;
+// 「나」는 거울 속의 얼굴. 낱말 방의 그림은 「아이」와 거의 같은데, 이 단계에서는 그 둘이 서로 보기로 나온다
+if (ART['ko:me']) W['people.1.7'].f = 'ko:me';
 export const RULE = area.rules(N), DOOR = doorOf(HERE);
 export const method = (m) => (/^m\d+$/.test(m) ? METHOD_NAMES[+m.slice(1)] : m);
 
@@ -42,7 +44,8 @@ style(CSS);
 
 // ── 띠와 말. 공통 띠의 머리말 글과 차례 글은 이 단계에서 떼어 낸다(어른 한 줄은 물음표 안에 그대로)
 export function head(o) { const p = area.header({ area: HERE, ...o }); document.querySelectorAll('.aband .hd,.aband .st').forEach((e) => e.remove()); const ic = document.querySelector('.aband .ic svg'); if (ic) ic.remove(); return p; }
-export async function say(...keys) {
+export async function say(...keys) { if (window.__heard) window.__heard.push(...keys);      // 확인 도구가 읽는다
+ 
   keys = keys.flat().filter(Boolean); for (const [i, k] of keys.entries()) { if (i) { const m = V.mark(); await new Promise((r) => setTimeout(r, (k[0] === 'w' || keys[i - 1] === 'fb.this' ? .12 : RULE.gap) * 1000 / J.speed)); if (m !== V.mark()) return; } const m = V.mark(); await area.say(LINES, k); if (V.mark() > m + 1) return; }
 }
 export const rest = (t) => J.wait(RULE.gap, t);
