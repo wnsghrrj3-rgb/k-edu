@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<style id="veil">html{visibility:hidden}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>정기 제출</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.per{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:26px 0 0;max-width:46em}
+.per:first-of-type{margin-top:4px}
+.per h2{margin:0;font-size:24px;flex:1}
+.per .nav{display:flex;gap:4px;align-items:center}
+.per .nav b{min-width:8.5em;text-align:center;font-size:15px}
+.per .nav button{min-height:38px;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:#fff;font-size:14px}
+.list{list-style:none;margin:8px 0 0;padding:0;max-width:46em}
+.list li{border-top:1px solid var(--line)}
+.list li:first-child{border-top:2px solid var(--ink)}
+.list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:14px 0}
+.list b{font-size:18px}
+.list small{grid-column:1;color:var(--mute);font-size:13.5px}
+.list .s{grid-row:1/3;grid-column:2}
+.list button:hover b{text-decoration:underline;text-underline-offset:4px}
+#v-one{max-width:52em}
+#v-one h2{margin-top:6px}
+.files{list-style:none;margin:8px 0 0;padding:0}
+.files li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-height:44px;font-size:15px;border-top:1px solid var(--line)}
+.files li:first-child{border-top:2px solid var(--ink)}
+.files li span{flex:1;overflow-wrap:anywhere}
+.files li small{color:var(--mute)}
+.memo{white-space:pre-wrap;background:var(--wash);border-radius:10px;padding:12px 14px;font-size:15px;margin:12px 0 0}
+form.new{display:grid;gap:14px;margin:0 0 18px}
+#strip{margin-top:20px}
+table.t td a{color:inherit}
+table.t td.no{color:var(--mute)}
+table.t td.turn{font-weight:700;color:var(--red)}
+table.t th.g{border-top:0;font-size:12.5px;padding-bottom:0}
+.none{padding:14px 0;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><h1>정기 제출</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <nav class="tabs" id="tabs">
+    <button data-v="mine" aria-pressed="true">내 제출</button>
+    <button data-v="board" aria-pressed="false" id="boardTab" hidden>현황</button>
+  </nav>
+</div></header>
+<main class="wrap page">
+  <div class="msg bad" id="err"></div><div class="msg" id="note"></div>
+
+  <section id="v-mine">
+    <p class="lead">매주, 매달 내는 것을 여기에 올리면 학년부장, 교감, 교장 차례로 검토합니다.</p>
+    <div class="per"><h2>매주 내는 것</h2><div class="nav"><button data-w="-1" aria-label="지난주">‹</button><b data-wl></b><button data-w="1" aria-label="다음 주">›</button></div></div>
+    <ul class="list" id="wList"></ul>
+    <div class="per"><h2>매달 내는 것</h2><div class="nav"><button data-m="-1" aria-label="지난달">‹</button><b data-ml></b><button data-m="1" aria-label="다음 달">›</button></div></div>
+    <ul class="list" id="mList"></ul>
+  </section>
+
+  <section id="v-one" hidden>
+    <button class="link" id="back">목록으로</button>
+    <h2 id="oneTitle"></h2>
+    <p class="lead" id="oneSub"></p>
+    <form class="new" id="f" hidden>
+      <label class="field" id="gradeBox" hidden>결재받을 학년<select id="gradeSel"><option value="">학년 고르기</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <div class="field">파일
+        <input id="file" type="file" multiple>
+        <span class="hint">한 파일에 20MB까지, 열 개까지. 고르면 바로 올라가고, 아래 「결재 올리기」를 눌러야 제출됩니다. 올린 파일은 나와 학년부장, 교감, 교장만 열 수 있습니다.</span>
+      </div>
+      <label class="field">메모<textarea id="memo" maxlength="2000" rows="3" placeholder="전할 말이 있으면 적어 주세요"></textarea></label>
+    </form>
+    <ul class="files" id="files"></ul>
+    <div class="memo" id="memoView" hidden></div>
+    <div id="strip"></div>
+  </section>
+
+  <section id="v-board" hidden>
+    <div class="per"><h2>누가 냈나</h2><div class="nav"><button data-w="-1" aria-label="지난주">‹</button><b data-wl></b><button data-w="1" aria-label="다음 주">›</button></div><div class="nav"><button data-m="-1" aria-label="지난달">‹</button><b data-ml></b><button data-m="1" aria-label="다음 달">›</button></div></div>
+    <p class="lead" id="boardSay" style="margin-top:8px"></p>
+    <div class="scroll"><table class="t" id="board"></table></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/depts.js"></script>
+<script src="/school/sign.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BUCKET='schoolsubmit',Q=new URLSearchParams(location.search),ITEMS=window.SCHOOL_SUBMITS||[];
+let db,B=null,view='mine',wk,mo,cur=null,strip=null,uploading=0;
+const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t};
+async function rpc(fn,a){const {data,error}=await db.rpc(fn,a||{});if(error)throw new Error(/not allowed/.test(error.message)?'교사 확인이 끝난 계정만 쓸 수 있습니다.':/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 정기 제출 함수가 아직 없습니다. sql/setup_school_submit.sql 을 먼저 실행해야 합니다.':error.message);return data}
+const p2=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+const wKey=()=>ymd(wk),mKey=()=>`${mo.y}-${p2(mo.m)}`;
+function pLabel(p){if(/^\d{4}-\d\d$/.test(p)){const [y,m]=p.split('-');return `${y}년 ${+m}월`}const a=new Date(p+'T00:00:00'),b=new Date(a);b.setDate(b.getDate()+4);return `${a.getMonth()+1}/${a.getDate()}~${b.getMonth()+1}/${b.getDate()} 주`}
+const dname=k=>((window.SCHOOL_DEPTS||[]).find(d=>d.key===k)||{}).name||'';
+const size=n=>!n?'':n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:r&3|8).toString(16)});
+const extOf=n=>{const m=String(n).match(/\.([A-Za-z0-9]{1,8})$/);return m?'.'+m[1].toLowerCase():''};
+function stat(d){return !d?['안 냄','pd']:d.status==='done'?['검토 끝','ok']:d.status==='returned'?['반려됨','wt']:[(d.label||'')+' 차례',d.my_turn?'wt':'ok']}
+
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+function show(v){if(v==='board'&&$('boardTab').hidden)v='mine';view=v;cur=null;say('');for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===v);$('v-mine').hidden=v!=='mine';$('v-board').hidden=v!=='board';$('v-one').hidden=true;draw()}
+async function load(){B=await rpc('sch_submit_board',{p_periods:[wKey(),mKey()]});$('boardTab').hidden=B.scope==='me'}
+document.querySelector('main').addEventListener('click',async e=>{const b=e.target.closest('[data-w],[data-m]');if(!b)return;
+  if(b.dataset.w)wk.setDate(wk.getDate()+7*(+b.dataset.w));else{const n=mo.y*12+(mo.m-1)+(+b.dataset.m);mo={y:Math.floor(n/12),m:n%12+1}}
+  try{await load();draw()}catch(x){say(x.message,true)}});
+
+// ── 목록 · 현황 ──
+function draw(){
+  for(const el of document.querySelectorAll('[data-wl]'))el.textContent=pLabel(wKey());for(const el of document.querySelectorAll('[data-ml]'))el.textContent=pLabel(mKey());
+  if(!B)return;
+  const row=(s,p)=>{const d=B.docs.find(x=>x.author===B.me&&x.item===s.key&&x.period===p),st=stat(d);
+    return `<li><button data-open="${s.key}" data-p="${p}"><b>${esc(s.title)}</b><small>${esc(dname(s.dept))}${d?' · '+(d.status==='returned'?'고쳐서 다시 올려 주세요':'올림'):''}</small><span class="s ${st[1]}">${st[0]}</span></button></li>`};
+  $('wList').innerHTML=ITEMS.filter(s=>s.every==='week').map(s=>row(s,wKey())).join('');
+  $('mList').innerHTML=ITEMS.filter(s=>s.every==='month').map(s=>row(s,mKey())).join('');
+  if(view!=='board')return;
+  const W=ITEMS.filter(s=>s.every==='week'),M=ITEMS.filter(s=>s.every==='month'),T=B.teachers.slice();
+  for(const d of B.docs)if(!T.some(t=>t.id===d.author))T.push({id:d.author,name:d.author_name,grade:d.grade});
+  const cell=(t,s,p)=>{const d=B.docs.find(x=>x.author===t.id&&x.item===s.key&&x.period===p),st=stat(d);return d?`<td class="${d.my_turn?'turn':''}"><a href="?doc=${d.id}">${d.my_turn?'내 차례':st[0]}</a></td>`:'<td class="no">안 냄</td>'};
+  $('boardSay').textContent=B.scope==='all'?'학년을 맡은 선생님 모두의 제출입니다. 칸을 누르면 올린 파일을 볼 수 있습니다.':`${B.grade}학년 선생님의 제출입니다. 칸을 누르면 올린 파일을 볼 수 있습니다.`;
+  $('board').innerHTML=T.length?`<tr><th class="g"></th><th class="g"></th><th class="g" colspan="${W.length}">${esc(pLabel(wKey()))}</th><th class="g" colspan="${M.length}">${esc(pLabel(mKey()))}</th></tr>
+    <tr><th>학년</th><th>선생님</th>${W.concat(M).map(s=>`<th>${esc(s.title)}</th>`).join('')}</tr>`+
+    T.map(t=>`<tr><td>${t.grade?t.grade+'학년':''}</td><td>${esc(t.name||'이름 없음')}</td>${W.map(s=>cell(t,s,wKey())).join('')}${M.map(s=>cell(t,s,mKey())).join('')}</tr>`).join('')
+    :'<tr><td class="none">학년을 맡은 선생님이 아직 없습니다. 구성원 설정에서 학년을 정해 주세요.</td></tr>'}
+$('wList').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)open(b.dataset.open,b.dataset.p)});
+$('mList').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)open(b.dataset.open,b.dataset.p)});
+$('back').onclick=async()=>{if(Q.get('doc')){location.href='/school/submit/'+(B&&B.scope!=='me'?'?v=board':'');return}try{await load()}catch(e){}show('mine')};
+
+// ── 한 건: 파일 · 메모 · 결재 ──
+const dKey=()=>`school:submit:${B.me}:${cur.key}`;
+function draft(){try{return JSON.parse(localStorage.getItem(dKey()))}catch(e){return null}}
+function keep(){if(!cur||cur.ro||cur.foreign)return;try{localStorage.setItem(dKey(),JSON.stringify({memo:$('memo').value,files:cur.files,grade:$('gradeSel').value}))}catch(e){}}
+function paintOne(){const edit=!cur.ro&&!cur.foreign;
+  $('f').hidden=!edit;$('gradeBox').hidden=!!B.grade;
+  $('files').innerHTML=cur.files.map((f,i)=>`<li><span>${esc(f.name)} <small>${size(f.size)}</small></span><button type="button" class="btn sm" data-get="${i}">받기</button>${edit?`<button type="button" class="link" data-rm="${i}">빼기</button>`:''}</li>`).join('')||(edit?'':'<li><span class="none">올린 파일이 없습니다.</span></li>');
+  const mv=$('memoView');mv.hidden=edit||!cur.memo;mv.textContent=cur.memo||''}
+function open(itemKey,period,docKey,title){
+  const it=ITEMS.find(s=>s.key===itemKey)||{key:itemKey,title:title||itemKey,every:/^\d{4}-\d\d$/.test(period)?'month':'week'};
+  const key=docKey||`${it.key}:${period}:${B.me}`;
+  cur={item:it,period,key,foreign:key.split(':')[2]!==B.me,ro:true,files:[],memo:'',known:new Set()};
+  view='one';say('');$('v-mine').hidden=$('v-board').hidden=true;$('v-one').hidden=false;
+  $('oneTitle').textContent=it.title;$('oneSub').textContent=`${pLabel(period)} · ${it.every==='week'?'매주':'매달'} 내는 것 · 학년부장, 교감, 교장 차례로 검토`;
+  $('memo').value='';$('gradeSel').value='';paintOne();
+  const wrap=$('strip');wrap.innerHTML='';const el=document.createElement('div');wrap.appendChild(el);
+  strip=SchoolSign.mount({el,db,guest:false,kind:'submit',key:()=>cur.key,title:()=>`${it.title} (${pLabel(period)})`,grade:()=>B.grade||+$('gradeSel').value||0,
+    getBody:()=>({item:it.key,period,memo:$('memo').value.trim(),files:cur.files.map(f=>({name:f.name,path:f.path,size:f.size}))}),
+    show:(body,ro)=>{const d=strip&&strip.doc(),mine=d&&d.mine;
+      if(body){cur.ro=ro;cur.files=(body.files||[]).slice();cur.memo=body.memo||'';$('memo').value=cur.memo;
+        if(mine){const live=new Set(cur.files.map(f=>f.path)),old=[...cur.known].filter(p=>!live.has(p));if(old.length)db.storage.from(BUCKET).remove(old).then(()=>{},()=>{});cur.known=live;if(ro)try{localStorage.removeItem(dKey())}catch(e){}}}
+      else if(cur.foreign){cur.ro=true;cur.files=[];cur.memo='';$('strip').innerHTML='<p class="none">올린 선생님이 거둔 제출입니다.</p>'}
+      else{const v=draft()||(d&&d.body)||{};cur.ro=false;cur.files=(v.files||[]).slice();cur.memo=v.memo||'';$('memo').value=cur.memo;if(v.grade)$('gradeSel').value=v.grade;for(const f of cur.files)cur.known.add(f.path)}
+      paintOne()}});
+  strip.refresh()}
+// 결재를 올리기 전에: 낼 것이 있는지, 학년이 정해졌는지
+$('strip').addEventListener('click',e=>{const b=e.target.closest('[data-a="submit"]');if(!b||!cur)return;
+  const why=uploading?'파일을 올리는 중입니다. 잠시 뒤에 눌러 주세요.':!cur.files.length&&!$('memo').value.trim()?'파일을 고르거나 메모를 적어 주세요.':!B.grade&&!$('gradeSel').value?'결재받을 학년을 골라 주세요.':'';
+  if(why){e.stopPropagation();e.preventDefault();say(why,true)}else say('')},true);
+$('file').onchange=async()=>{const fs=[...$('file').files];$('file').value='';say('');
+  for(const f of fs){if(f.size>20971520){say(`「${f.name}」은 20MB가 넘어 올릴 수 없습니다.`,true);continue}if(cur.files.length>=10){say('열 개까지만 올릴 수 있습니다.',true);break}
+    const path=`${B.school_id}/${B.me}/${uuid()}${extOf(f.name)}`;uploading++;say(`「${f.name}」을 올리는 중입니다.`);
+    try{const r=await db.storage.from(BUCKET).upload(path,f,{contentType:'application/octet-stream',upsert:false});if(r.error)throw new Error(r.error.message||'');
+      cur.files.push({name:f.name,path,size:f.size});cur.known.add(path);say('')}catch(x){say(`「${f.name}」을 올리지 못했습니다. ${x.message}`,true)}
+    uploading--;keep();paintOne()}};
+$('memo').addEventListener('input',keep);$('gradeSel').addEventListener('change',keep);
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('files').addEventListener('click',async e=>{const g=e.target.closest('[data-get]'),r=e.target.closest('[data-rm]');
+  if(g){const f=cur.files[+g.dataset.get];const {data,error}=await db.storage.from(BUCKET).createSignedUrl(f.path,300,{download:f.name});if(error){say('파일을 열 수 없습니다. '+(error.message||''),true);return}window.open(data.signedUrl,'_blank','noopener')}
+  if(r){const f=cur.files.splice(+r.dataset.rm,1)[0],d=strip&&strip.doc(),inDoc=d&&d.status!=='withdrawn'&&((d.body||{}).files||[]).some(x=>x.path===f.path);
+    if(!inDoc){cur.known.delete(f.path);db.storage.from(BUCKET).remove([f.path]).then(()=>{},()=>{})}keep();paintOne()}});
+
+schoolReady.then(async s=>{if(!s)return;db=getKeduDb();const now=new Date();wk=monday(now);mo={y:now.getFullYear(),m:now.getMonth()+1};
+  try{await load()}catch(e){say(e.message,true);draw();return}
+  const id=Q.get('doc'),item=Q.get('item');
+  if(id){try{const d=await rpc('sch_sign_by_id',{p_id:id});if(!d||d.kind!=='submit')throw new Error('제출을 찾지 못했습니다.');const k=d.key.split(':');draw();open(k[0],k[1],d.key,d.title.replace(/\s*\([^()]*\)\s*$/,''));
+      if(k[2]!==B.me)$('oneSub').textContent=`${d.author_name} 선생님 · `+$('oneSub').textContent}catch(e){show('mine');say(e.message,true)}return}
+  show(Q.get('v')==='board'?'board':'mine');
+  if(item&&ITEMS.some(x=>x.key===item)){const it=ITEMS.find(x=>x.key===item);open(item,it.every==='week'?wKey():mKey())}});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

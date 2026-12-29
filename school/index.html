@@ -62,7 +62,7 @@ header.band{padding-bottom:22px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1>학교 업무</h1><span><a href="/school/people/" id="peopleLink" hidden>구성원 설정</a> &nbsp; <a href="/school/duty/" id="dutyLink">업무 분장</a> &nbsp; <a href="/school/attend/" id="attendLink">출근명부</a> &nbsp; <a href="/school/send/" id="sendLink">파일 전달</a> &nbsp; <a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
+  <div class="top"><h1>학교 업무</h1><span><a href="/school/people/" id="peopleLink" hidden>구성원 설정</a> &nbsp; <a href="/school/submit/" id="subLink">정기 제출</a> &nbsp; <a href="/school/attend/" id="attendLink">출근명부</a> &nbsp; <a href="/school/send/" id="sendLink">파일 전달</a> &nbsp; <a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
   <nav class="depts" id="depts" aria-label="부서"></nav>
   <p id="school"></p>
   <button id="install" hidden>이 컴퓨터에 앱으로 설치</button>
@@ -89,6 +89,7 @@ header.band{padding-bottom:22px}
     <h2>오늘 나의 업무</h2>
     <h3 class="sub">일정에 따라 할 일</h3>
     <ul class="rows" id="sched"><li class="plain"><span class="none">불러오는 중입니다.</span></li></ul>
+    <ul class="rows" id="subRow"></ul>
     <h3 class="sub">다른 선생님이 보낸 일</h3>
     <ul class="rows" id="signRow"></ul>
     <ul class="rows" id="sendRow"></ul>
@@ -166,7 +167,7 @@ schoolReady.then(async session=>{if(!session)return;
   if(guest){schoolDemo.banner();$('out').textContent='로그인';$('out').href='/school/login/'}
   if(!guest)db.rpc('my_school').then(({data})=>{const s=data&&data[0];if(!(s&&s.school_name))$('school').textContent='학교가 아직 정해지지 않았습니다. 관리자에게 학교 지정을 부탁해 주세요.'});
   GUEST=guest;tasks();daily();
-  const PAGE={weekly:'/school/weekly/',mathdr:'/school/mathdr/'},doc=d=>`<li class="plain"><a href="${PAGE[d.kind]||'/school/sign/'}?doc=${d.id}"><b>${esc(d.title)}</b><p>${esc(d.author_name)} 선생님이 올림</p></a><small class="${d.my_turn?'late':''}">${d.status==='returned'?'반려됨':d.line[d.step].label+' 차례'}</small></li>`;
+  const PAGE={weekly:'/school/weekly/',mathdr:'/school/mathdr/',submit:'/school/submit/'},doc=d=>`<li class="plain"><a href="${PAGE[d.kind]||'/school/sign/'}?doc=${d.id}"><b>${esc(d.title)}</b><p>${esc(d.author_name)} 선생님이 올림</p></a><small class="${d.my_turn?'late':''}">${d.status==='returned'?'반려됨':d.line[d.step].label+' 차례'}</small></li>`;
   // 내 자리(교감·교장·부장·계원·학년부장)에 따라 화면을 달리한다
   let me=null,can=false;try{const r=await db.rpc('sch_people_get');if(r.data){me=r.data.me;can=r.data.can_set}}catch(e){}
   ME=me;loadBR();
@@ -183,7 +184,11 @@ schoolReady.then(async session=>{if(!session)return;
     $('signRow').innerHTML=(!signer&&n?`<li class="plain"><a href="/school/sign/"><b>결재할 문서가 ${n}건 있습니다</b></a><small class="late">내 차례</small></li>`:'')+(r?`<li class="plain"><a href="/school/sign/"><b>반려된 문서가 ${r}건 있습니다</b></a><small class="late">고쳐서 다시 올리기</small></li>`:'')});
   db.rpc('sch_send_inbox').then(({data})=>{if(!data)return;const L=data.inbox.filter(x=>!x.read_at);if(L.length)$('sendLink').textContent='파일 전달 '+L.length;
     $('sendRow').innerHTML=L.map(x=>`<li class="plain"><a href="/school/send/"><b>${esc(x.title)}</b><p>${esc(x.sender_name)} 선생님이 보냄${x.auto?' (자동 전달)':''} · 파일 ${x.files.length}개</p></a><small class="late">확인 전</small></li>`).join('')});
-  db.rpc('sch_duty_mine').then(({data})=>{if(data&&data.duties&&data.duties.length)$('dutyLink').textContent='내 업무 '+data.duties.length});
+  if(window.SCHOOL_SUBMITS){const p2=n=>String(n).padStart(2,'0'),now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate());mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
+    const wk=`${mon.getFullYear()}-${p2(mon.getMonth()+1)}-${p2(mon.getDate())}`,mo=`${now.getFullYear()}-${p2(now.getMonth()+1)}`;
+    db.rpc('sch_submit_board',{p_periods:[wk,mo]}).then(({data})=>{if(!data)return;const mine=data.docs.filter(d=>d.author===data.me&&d.status!=='returned');if(!data.grade&&!mine.length)return;
+      const W=SCHOOL_SUBMITS.filter(s=>s.every==='week'),M=SCHOOL_SUBMITS.filter(s=>s.every==='month'),nw=W.filter(s=>mine.some(d=>d.item===s.key&&d.period===wk)).length,nm=M.filter(s=>mine.some(d=>d.item===s.key&&d.period===mo)).length,left=W.length-nw+M.length-nm;
+      $('subRow').innerHTML=`<li class="plain"><a href="/school/submit/"><b>정기 제출</b><p>이번 주 ${nw}/${W.length} · 이번 달 ${nm}/${M.length}</p></a><small class="${left?'late':''}">${left?left+'가지 남음':'다 냄'}</small></li>`})}
   db.rpc('sch_work_todo').then(({data})=>{if(!data||!data.length)return;
     $('workRow').innerHTML=data.map(x=>`<li class="plain"><a href="/school/works/"><b>${esc(x.title)}</b><p>올해본이 만들어졌습니다${x.checks?' · 확인할 곳 '+x.checks+'군데':''}</p></a><small class="late">확인해 주세요</small></li>`).join('')});
   if(me&&me.position!=='teacher')db.rpc('sch_sign_overview').then(({data})=>{if(!data)return;$('overBox').hidden=false;$('over').innerHTML=data.map(doc).join('')||'<li class="plain"><span class="none">진행 중인 결재가 없습니다.</span></li>'});

@@ -13,7 +13,19 @@ window.SCHOOL_DEPTS=[
   {key:'yeongu',name:'연구부',items:[
     {title:'주간 학습 계획',desc:'지난해 같은 주를 불러와 날짜를 올해에 맞추고, 고쳐서 인쇄합니다',href:'/school/weekly/'},
     {title:'수학박사',desc:'화·목 문제지를 진도에 맞춰 뽑고, 고친 뒤 인쇄합니다',href:'/school/mathdr/'}]},
-  {key:'anjeon',name:'안전생활부',items:[]},
+  {key:'anjeon',name:'안전생활부',items:[
+    {title:'주번일지',desc:'주번이 돌아가며 적고, 안전생활부장이 맡아 관리합니다'}]},
   {key:'jeongbo',name:'정보부',items:[]},
   {key:'gwahak',name:'과학부',items:[]}
 ];
+/* 정기 제출 — 매주·매달 내는 것. 낸 것은 학년부장 → 교감 → 교장 차례로 검토한다(/school/submit/).
+   더할 때는 {key(영어 소문자), title, every:'week'|'month', dept} 한 줄. key 는 한번 정하면 바꾸지 않는다(이미 낸 것과 이어지는 열쇠). */
+window.SCHOOL_SUBMITS=[
+  {key:'dajigi',title:'다지기 계산학습 결과',every:'week',dept:'yeongu'},
+  {key:'mathdr',title:'수학박사 결과',every:'week',dept:'yeongu'},
+  {key:'neis',title:'나이스 출석부',every:'month',dept:'gyomu'},
+  {key:'intl',title:'국제이해교육(영어) 출석부',every:'month',dept:'after'},
+  {key:'merit',title:'상벌점 통계표',every:'month',dept:'anjeon'}
+];
+window.SCHOOL_SUBMITS.forEach(function(s){var d=window.SCHOOL_DEPTS.filter(function(x){return x.key===s.dept})[0];
+  if(d)d.items.push({title:s.title+' 제출',desc:(s.every==='week'?'매주':'매달')+' 냅니다. 학년부장, 교감, 교장 차례로 검토합니다',href:'/school/submit/?item='+s.key})});

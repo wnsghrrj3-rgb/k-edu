@@ -215,6 +215,7 @@ CREATE OR REPLACE FUNCTION sch_send_on_sign_done() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE r sch_send_rules; v_id uuid; v_page text;
 BEGIN
+  IF NEW.kind = 'submit' THEN RETURN NEW; END IF;   -- 정기 제출(출석부 등)은 자동 전달에서 뺀다 (setup_school_submit.sql)
   IF NEW.status <> 'done' OR (TG_OP = 'UPDATE' AND OLD.status = 'done') THEN RETURN NEW; END IF;
   v_page := CASE NEW.kind WHEN 'weekly' THEN '/school/weekly/' WHEN 'mathdr' THEN '/school/mathdr/' ELSE '/school/sign/' END || '?doc=' || NEW.id::text;
   FOR r IN SELECT * FROM sch_send_rules WHERE school_id = NEW.school_id AND active AND (doc_kind = 'any' OR doc_kind = NEW.kind) LOOP
