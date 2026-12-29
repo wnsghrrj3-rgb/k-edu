@@ -13,10 +13,12 @@ const JAMO = { ㄱ: '기역', ㄴ: '니은', ㄷ: '디귿', ㄹ: '리을', ㅁ: 
 const ALPHA = { A: '에이', B: '비', C: '씨', D: '디', E: '이', F: '에프', G: '지', H: '에이치', I: '아이', J: '제이', K: '케이', L: '엘', M: '엠', N: '엔', O: '오', P: '피', Q: '큐', R: '알', S: '에스', T: '티', U: '유', V: '브이', W: '더블유', X: '엑스', Y: '와이', Z: '제트' };
 const bat = (c) => { const p = String(c).charCodeAt(0) - 0xac00; return p < 0 || p > 11171 ? null : p % 28; };
 const tight = (s) => s.replace(/ /g, '');
+const mix = (a) => { const n = tight(sino(a)); return n + (bat(n[n.length - 1]) ? '과 ' : '와 '); };
 function say(text) {
   let t = String(text); const un = Object.keys(UNIT).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
   t = t.replace(/(\d),(?=\d{3})/g, '$1').replace(/cm²/g, 'cm2').replace(/([㉠-㉭])/g, c => ['기역', '니은', '디귿', '리을', '미음', '비읍', '시옷', '이응', '지읒', '치읓', '키읔', '티읕', '피읖', '히읗'][c.charCodeAt(0) - 0x3260] || c).replace(/([①-⑩])/g, c => sino(c.charCodeAt(0) - 0x2460 + 1) + '번').replace(/○\s*[×✕]/g, '동그라미 엑스');
-  t = t.replace(/(\d+)\s*(\d+)\/(\d+)/g, (m, a, b, c) => / /.test(m) || a.length + b.length > 1 && +b >= +c ? (/ /.test(m) ? sino(a) + '와 ' + tight(sino(c)) + '분의 ' + tight(sino(b)) : m) : m).replace(/(\d+)\/(\d+)/g, (m, a, b) => tight(sino(b)) + '분의 ' + tight(sino(a)));
+  t = t.replace(/(\d+)·(\d+)\/(\d+)/g, (m, a, b, c) => mix(a) + tight(sino(c)) + '분의 ' + tight(sino(b))); // 대분수 3·1/10 = 삼과 십분의 일(붙여 읽으면 삼십분의 일로 들린다)
+  t = t.replace(/(\d+)\s*(\d+)\/(\d+)/g, (m, a, b, c) => / /.test(m) || a.length + b.length > 1 && +b >= +c ? (/ /.test(m) ? mix(a) + tight(sino(c)) + '분의 ' + tight(sino(b)) : m) : m).replace(/(\d+)\/(\d+)/g, (m, a, b) => tight(sino(b)) + '분의 ' + tight(sino(a)));
   t = t.replace(/(\d+)\.(\d+)/g, (m, a, b) => tight(sino(a)) + ' 점 ' + b.split('').map(d => d === '0' ? '영' : D[+d]).join(' '));
   t = t.replace(new RegExp('([\\d가-힣])\\s?(' + un + ')(?![A-Za-z0-9])', 'g'), (m, a, u) => a + (/\d/.test(a) ? '' : ' ') + '\u0001' + UNIT[u]);
   t = t.replace(/\d+/g, (m, i) => { const r = t.slice(i + m.length).replace(/^ /, ''); if (r[0] === '\u0001') return tight(sino(m)); const c = new RegExp('^(' + CNT + ')').exec(r); if (c && m.length < 3 && +m > 0 && !SINO_FIRST.test(r) && !(/^시간?/.test(r) && +m > 12)) return native(m) + (t[i + m.length] === ' ' ? '' : ' '); return tight(sino(m)); }).replace(/\u0001/g, ' ');
