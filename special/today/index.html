@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>오늘 한 것 한 장 · 특별한 수업</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; --soft: rgba(31, 42, 48, 0.7); --line: rgba(31, 42, 48, 0.18); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a:focus-visible, button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+  .bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: max(8px, env(safe-area-inset-top)) 16px 8px; background: var(--bg); border-bottom: 1px solid rgba(31, 42, 48, 0.1); }
+  .bar .up { padding: 9px 14px 9px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 16px; font-weight: 700; text-decoration: none; color: var(--ink); }
+  .bar h1 { margin: 0 auto 0 4px; font-size: 20px; letter-spacing: -0.02em; }
+  .bar button { min-height: 48px; padding: 6px 18px; border-radius: 14px; border: 1px solid var(--line); background: #fff; font-size: 16px; font-weight: 700; }
+  .bar button.main { background: var(--key); border-color: var(--key); color: #fff; }
+  .note { margin: 10px auto 0; width: min(210mm, calc(100% - 24px)); font-size: 14.5px; line-height: 1.5; color: var(--soft); word-break: keep-all; }
+  /* 종이 한 장(A4 세로). 화면에서는 종이처럼, 인쇄에서는 그대로 */
+  .sheet { width: min(210mm, calc(100% - 24px)); min-height: 297mm; margin: 10px auto 28px; padding: 12mm 12mm 10mm; background: #fff; box-shadow: 0 8px 30px rgba(31, 42, 48, 0.16); border-radius: 6px; }
+  .sheet header { display: flex; align-items: flex-end; gap: 8mm; padding-bottom: 3mm; border-bottom: 0.6mm solid var(--ink); }
+  .sheet header h2 { margin: 0; font-size: 20pt; letter-spacing: -0.03em; }
+  .sheet header .date { font-size: 12pt; font-weight: 700; }
+  .sheet header .name { margin-left: auto; display: flex; align-items: flex-end; gap: 2mm; font-size: 12pt; font-weight: 700; }
+  .sheet header .name i { display: inline-block; width: 46mm; border-bottom: 0.4mm solid var(--ink); height: 7mm; }
+  .run { display: grid; grid-template-columns: 31mm 1fr; gap: 4mm; padding: 3.2mm 0; border-bottom: 0.3mm solid var(--line); break-inside: avoid; }
+  .run img { width: 31mm; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2mm; display: block; }
+  .run h3 { margin: 0; font-size: 12.5pt; letter-spacing: -0.02em; }
+  .run h3 small { margin-left: 2mm; padding: 0.4mm 2.4mm; border-radius: 3mm; background: var(--ink); color: #fff; font-size: 9.5pt; font-weight: 700; vertical-align: 0.3mm; }
+  .run .what { margin: 0.8mm 0 1.6mm; font-size: 10.5pt; font-weight: 600; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2mm 1.6mm; margin: 0; padding: 0; list-style: none; }
+  .steps li { padding: 1mm 1.6mm; border-radius: 1.6mm; border: 0.3mm solid var(--line); font-size: 8.8pt; line-height: 1.25; }
+  .steps li b { display: block; font-size: 9pt; }
+  .steps li span { font-weight: 600; color: var(--soft); }
+  .steps li.h0 span { color: var(--key); font-weight: 800; }
+  .more { margin: 1.4mm 0 0; font-size: 9.6pt; line-height: 1.45; }
+  .more b { font-weight: 800; }
+  .sec { margin-top: 4mm; break-inside: avoid; }
+  .sec h3 { margin: 0 0 1.4mm; font-size: 12pt; color: var(--key); }
+  .sec p, .sec li { margin: 0; font-size: 10.5pt; line-height: 1.5; word-break: keep-all; }
+  .sec ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1mm; }
+  .sec li b { font-weight: 800; }
+  .foot { margin-top: 5mm; padding-top: 2mm; border-top: 0.3mm solid var(--line); font-size: 8.6pt; color: var(--soft); line-height: 1.4; }
+  .none { padding: 20mm 0; text-align: center; font-size: 13pt; line-height: 1.7; }
+  .none a { display: inline-block; margin-top: 6mm; padding: 3mm 8mm; border-radius: 4mm; background: var(--key); color: #fff; font-weight: 800; text-decoration: none; }
+  #toast { position: fixed; z-index: 9; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 9px 18px; border-radius: 10px; background: #FFF1C2; border: 1px solid #E5C766; font-size: 16px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+  #toast.on { opacity: 1; }
+  #raw { display: none; width: min(210mm, calc(100% - 24px)); height: 14em; margin: 0 auto 20px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; }
+  #raw.on { display: block; }
+  @media (max-width: 760px) { .sheet { padding: 16px 14px; min-height: 0; } .run { grid-template-columns: 84px 1fr; } .run img { width: 84px; } .steps { grid-template-columns: repeat(2, 1fr); } .sheet header { flex-wrap: wrap; } .sheet header .name i { width: 30mm; } }
+  @page { size: A4; margin: 0; }
+  @media print { html, body { background: #fff; } .bar, .note, #toast, #raw { display: none !important; } .sheet { width: 210mm; min-height: 0; margin: 0; padding: 11mm 12mm 8mm; box-shadow: none; border-radius: 0; } .run { grid-template-columns: 31mm 1fr; } .run img { width: 31mm; } .steps { grid-template-columns: repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<div class="bar"><a class="up" id="up" href="../">‹ 돌아가기</a><h1>오늘 한 것 한 장</h1><button type="button" class="main" id="print">인쇄</button><button type="button" id="copy">글로 복사</button></div>
+<p class="note">이 창에서 한 판들을 종이 한 장으로 보여 줍니다. 어디에도 적어 두지 않습니다. 창을 닫으면 없어지고, 밖으로 보내지 않습니다.</p>
+<main class="sheet" id="sheet"></main>
+<textarea id="raw" readonly aria-label="복사할 글"></textarea>
+<div id="toast" role="status"></div>
+<script type="module" src="today.js?v=1"></script>
+</body>
+</html>
