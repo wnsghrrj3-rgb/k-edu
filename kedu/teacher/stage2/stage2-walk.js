@@ -11,7 +11,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const CNT = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘', '열셋', '열넷', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스물'];
   const STALL_MS = 14000;
-  const BASE = { keep: '화면을 보고 「다음」을 눌러요.', start: '「다음」을 누르면 시작해요.', askFirst: '물음에 먼저 답해 봐요', together: '같이 풀어 볼게요.', again: '다시 들려줘', think: '생각하는 법 보기', open: '내 생각을 정했으면 「정답 보기」를 눌러요.', notyet: '아직 아니에요.', did: '다 했어요, 정답 볼래요', left: '누르지 않은 보기가 하나 남았어요. 왜 맞는지 생각하며 눌러요.', judge: '하나씩 읽고 스스로 대답해 봐요.' };
+  const BASE = { keep: '화면을 보고 「다음」을 눌러요.', start: '「다음」을 누르면 시작해요.', askFirst: '물음에 먼저 답해 봐요', together: '같이 풀어 볼게요.', again: '처음부터 다시 듣기', think: '생각하는 법 보기', open: '내 생각을 정했으면 「정답 보기」를 눌러요.', notyet: '아직 아니에요.', did: '다 했어요, 정답 볼래요', left: '누르지 않은 보기가 하나 남았어요. 왜 맞는지 생각하며 눌러요.', judge: '하나씩 읽고 스스로 대답해 봐요.' };
   // 학년대마다 다른 것 — 글이 써지는 모양(step: 한 번에 쓰는 글자 수, 0 = 낱말씩) · 도움 단추 말 · 말하는 이 · 한 문장 길이 · 목소리 기본값
   const TIER = {
     low: { ms: 42, step: 1, chip: 520, help: '조금만 도와줘', who: 'chr', len: 34, voice: true, grade: 1 },
@@ -204,16 +204,18 @@
       this._wkSpin = 0; return box.play([p.intro, S.q || p.q], () => this.wkMain(p, S)); }
     const sl = w.slides && w.slides[s.id];
     if (!sl || sl.keep || !sl.beats) return box.show(this.idx === 0 ? this.wkTxt.start : s.block === 'self_assessment' ? this.wkTxt.judge : this.wkTxt.keep), box.buttons('');
-    if (S.done) { const b = sl.beats[sl.beats.length - 1]; box.show(b.ask ? b.ask.right : b.say); return box.buttons(''); }
+    if (S.done) { const b = sl.beats[sl.beats.length - 1]; box.show(b.ask ? b.ask.right : b.say); box.buttons(''); return this.wkAgain(s); }
     S.bi = -1; this.wkBeat(s, sl, S);
   };
   // 설명 장의 다음 걸음
   LP.wkBeat = function (s, sl, S) {
     S.bi++; const b = sl.beats[S.bi]; if (!b) { S.done = true; return false; }
     S.asked = !!b.ask; this.wkDecor(s, this.wkKey(s));
-    this.box.play([{ t: b.say, count: b.count, hi: b.hi, seq: b.seq }], () => { if (b.ask) { this.wkChoices(b.ask.choices); this.wkArm(); } else if (S.bi === sl.beats.length - 1) { S.done = true; this.wkDecor(s, this.wkKey(s)); } this.paintBar(); });
+    this.box.play([{ t: b.say, count: b.count, hi: b.hi, seq: b.seq }], () => { if (b.ask) { this.wkChoices(b.ask.choices); this.wkArm(); } else if (S.bi === sl.beats.length - 1) { S.done = true; this.wkDecor(s, this.wkKey(s)); this.wkAgain(s); } this.paintBar(); });
     this.paintBar(); return true;
   };
+  // 활동 장: 할 일이 한마디씩 지나가 버리므로, 다 듣고 나면 처음부터 다시 들을 수 있다(공책에 하면서 되돌아보는 길)
+  LP.wkAgain = function (s) { if (s.block === 'offline_activity') this.box.buttons('<button class="wk-help" data-wk="again">' + esc(this.wkTxt.again) + '</button>'); };
   // 짚는 테두리 — 화면 끝에서 잘리지 않게. 장이 들어오는 움직임이 끝난 뒤에도 한 번 더 잰다
   LP.wkRing = function (paper, el) {
     paper.querySelectorAll('.wk-pt').forEach(e => e.classList.remove('wk-pt', 'wk-in', 'wk-cut', 'wk-wide'));
@@ -311,6 +313,7 @@
     const a = b.getAttribute('data-wk'), s = this.cur(), k = this.wkKey(s), S = this.wkS(k), box = this.box;
     if (a === 'help') return this.wkHelp('button');
     if (a === 'did') { S.rung = this.walk.problems[k].ladder.length; this.wkLock(false); const sb = doc.querySelector('#kt2-paper [data-lact="show"]'); return sb ? this.lact(sb) : this.wkMain(this.walk.problems[k], S); } // 이미 해 본 아이는 곧바로 정답과 견준다
+    if (a === 'again') { const sl = this.walk.slides[s.id]; S.done = false; S.bi = -1; box.buttons(''); return this.wkBeat(s, sl, S); }
     if (a !== 'ch') return; const i = +b.getAttribute('data-i');
     const pk = this.wkProb(s);
     if (pk && S.sub) { // 사다리의 작은 물음
@@ -323,7 +326,7 @@
       return box.play([this.wkHint(r.help, r.choices, no), r.q], () => this.wkChoices(r.choices, no));
     }
     const sl = this.walk.slides[s.id], bt = sl && sl.beats && sl.beats[S.bi]; if (!bt || !bt.ask) return;
-    if (String(bt.ask.choices[i]) === String(bt.ask.answer)) { this.pop && this.pop(); S.asked = false; if (S.bi === sl.beats.length - 1) S.done = true; this.wkDecor(s, k); box.play([bt.ask.right], () => this.paintBar()); this.paintBar(); }
+    if (String(bt.ask.choices[i]) === String(bt.ask.answer)) { this.pop && this.pop(); S.asked = false; if (S.bi === sl.beats.length - 1) S.done = true; this.wkDecor(s, k); box.play([bt.ask.right], () => { if (S.done) this.wkAgain(s); this.paintBar(); }); this.paintBar(); }
     else { b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); const no = (S.no = S.no && S.no.of === bt ? S.no : { of: bt, i: [] }).i; no.push(i); box.play([this.wkHint(bt.ask.help, bt.ask.choices, no), bt.say], () => { this.wkChoices(bt.ask.choices, no); this.wkArm(); }); }
   };
   LP.wkQ = function (p, S, low) { const q = S.q || p.q; return low ? q.replace(/^(그러면|그럼|이제|이번에는|자,?)\s+/, '') : q; }; // low = 앞에 「그럼」 같은 잇는 말이 붙음 → 겹치지 않게 뗀다
