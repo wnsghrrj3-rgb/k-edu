@@ -1,9 +1,9 @@
 // 놀이 방법 스물 — 번호 → 부품. 놀이는 「방법 + 곳 + 판 자료」로 돌아간다.
-import * as m1 from './m01_put.js?v=1'; import * as m2 from './m02_pair.js?v=1'; import * as m3 from './m03_share.js?v=1'; import * as m4 from './m04_fetch.js?v=1'; import * as m5 from './m05_hide.js?v=1';
-import * as m6 from './m06_trace.js?v=1'; import * as m7 from './m07_command.js?v=1'; import * as m8 from './m08_sort.js?v=1'; import * as m9 from './m09_order.js?v=1'; import * as m10 from './m10_fix.js?v=1';
-import * as m11 from './m11_bakery.js?v=1'; import * as m12 from './m12_stepping.js?v=1'; import * as m13 from './m13_listen.js?v=1'; import * as m14 from './m14_build.js?v=1'; import * as m15 from './m15_drum.js?v=1';
-import * as m16 from './m16_compare.js?v=1'; import * as m17 from './m17_stamp.js?v=1'; import * as m18 from './m18_chant.js?v=1'; import * as m19 from './m19_picture.js?v=1'; import * as m20 from './m20_teach.js?v=1';
-import { F, J, Place, makeCtx, UI, flat } from './kit.js?v=1';
+import * as m1 from './m01_put.js?v=70'; import * as m2 from './m02_pair.js?v=70'; import * as m3 from './m03_share.js?v=70'; import * as m4 from './m04_fetch.js?v=70'; import * as m5 from './m05_hide.js?v=70';
+import * as m6 from './m06_trace.js?v=70'; import * as m7 from './m07_command.js?v=70'; import * as m8 from './m08_sort.js?v=70'; import * as m9 from './m09_order.js?v=70'; import * as m10 from './m10_fix.js?v=70';
+import * as m11 from './m11_bakery.js?v=70'; import * as m12 from './m12_stepping.js?v=70'; import * as m13 from './m13_listen.js?v=70'; import * as m14 from './m14_build.js?v=70'; import * as m15 from './m15_drum.js?v=70';
+import * as m16 from './m16_compare.js?v=70'; import * as m17 from './m17_stamp.js?v=70'; import * as m18 from './m18_chant.js?v=70'; import * as m19 from './m19_picture.js?v=70'; import * as m20 from './m20_teach.js?v=70';
+import { F, J, Place, makeCtx, UI, flat } from './kit.js?v=70';
 export const METHODS = { 1: m1, 2: m2, 3: m3, 4: m4, 5: m5, 6: m6, 7: m7, 8: m8, 9: m9, 10: m10, 11: m11, 12: m12, 13: m13, 14: m14, 15: m15, 16: m16, 17: m17, 18: m18, 19: m19, 20: m20 };
 export const NAMES = ['', '놓아 주기', '짝 맞추기', '똑같이 나누기', '물어 오기', '숨바꼭질', '따라 그리기', '시키기', '정리하기', '차례 놓기', '고쳐 주기', '빵집 놀이', '징검다리', '소리 듣고 고르기', '글자 조립', '박자 두드리기', '견주기', '도장 찍기', '따라 부르기', '그림책 장면', '조림이 가르치기'];
 // 놀이 하나: { id, m, rounds: [{ …판, m?, mode? }] }. 첫 판은 보여 주기, 둘째는 같이, 그다음은 혼자. 새 방법이 처음이면(first) 보여 주기를 두 판.

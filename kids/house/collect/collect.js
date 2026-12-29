@@ -1,13 +1,14 @@
 // 모은 것을 보는 화면 넷 — 놀이 상자 · 스티커 책 · 책꽂이 · 빵 바구니. 받은 것만 보인다(빈칸을 보이지 않는다).
-import * as F from '../play/frame.js?v=2';
-import * as S from '../store.js?v=1';
-import * as K from '../course/course.js?v=1';
-import { face, card, pop } from '../play/methods/kit.js?v=1';
-import { UI } from '../voice/ui.js?v=1';
-import { nameSay, cover, charmSvg, gift, weatherOf } from '../day/parts.js?v=1';
-import { pickPlace } from '../town/town.js?v=1';
-import { EPISODES, SCENES } from '../story/data.js?v=1';
-import { still, label, close } from '../story/scenes.js?v=1';
+import * as F from '../play/frame.js?v=70';
+import * as S from '../store.js?v=70';
+import * as K from '../course/course.js?v=70';
+import { face, card, pop } from '../play/methods/kit.js?v=70';
+import { UI } from '../voice/ui.js?v=70';
+import { nameSay, cover, charmSvg, gift, weatherOf } from '../day/parts.js?v=70';
+import { pickPlace } from '../town/town.js?v=70';
+import { back } from '../bookroom/bookroom.js?v=70';
+import { EPISODES, SCENES } from '../story/data.js?v=70';
+import { still, label, close } from '../story/scenes.js?v=70';
 const { J, V, Place, Art, mk, sfx, guide } = F;
 const say = (s) => { guide(V.plain(s)); return F.say(s); };
 const AR = (d) => `<svg viewBox="0 0 24 24"><path d="M${d < 0 ? '15 4 7 12 15 20' : '9 4 17 12 9 20'}" transform="translate(0 0)" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`.replace('d="M', 'd="M').replace(/(\d+) (\d+) (\d+) (\d+) (\d+) (\d+)"/, '$1 $2 L$3 $4 L$5 $6"');
@@ -35,12 +36,12 @@ export async function stickers(t) {
 }
 export async function books(t, { no, go } = {}) {
   const B = S.get().books.slice().sort((x, y) => x - y); if (no && B.includes(+no)) return read(t, +no, go);
-  room('room'); if (!B.length) return empty(t, UI.shelfEmpty); J.dog.x = -300; const sh = mk('div', 'shelfb', 640, 500, ''); void sh; const C = B.map((n, i) => mk('button', 'book', 640 + (i - (B.length - 1) / 2) * 270, 346, cover(n))); C.forEach((e, i) => (e.dataset.no = B[i])); say(UI.shelf); const e = await F.tapIdle(C, t, 10, () => say(UI.shelf)); pop(e); await J.wait(.25, t); go('books/', 'no=' + e.dataset.no);
+  room('bookroom'); back(go); if (!B.length) return empty(t, UI.shelfEmpty); J.dog.x = -300; const sh = mk('div', 'shelfb', 640, 500, ''); void sh; const C = B.map((n, i) => mk('button', 'book', 640 + (i - (B.length - 1) / 2) * 270, 346, cover(n))); C.forEach((e, i) => (e.dataset.no = B[i])); say(UI.shelf); const e = await F.tapIdle(C, t, 10, () => say(UI.shelf)); pop(e); await J.wait(.25, t); go('books/', 'no=' + e.dataset.no);
 }
 async function read(t, no, go) {
   const P = SCENES.filter((s) => s.ep === no); let p = 0;
   for (;;) {
-    const s = await still(P[p].i, t); const [a, b] = arrows(360); a.style.display = p ? '' : 'none'; if (p === P.length - 1) b.innerHTML = Art.html('card.book'); F.dots(P.length, p + 1); let live = true; (async () => { for (const l of s.say) { if (!live) return; guide(label(l)); await F.talk(l, 1.6, t); } guide(`<b>${s.name}</b>`); })().catch(() => {}); F.expect(b); const e = await F.tapOf([a, b], t); live = false; V.stop(); if (e === a) p--; else if (p < P.length - 1) p++; else break; sfx('paper'); F.run && 0; t = J.renew(); }
+    const s = await still(P[p].i, t); back(() => { close(); go('bookroom/'); }); const [a, b] = arrows(360); a.style.display = p ? '' : 'none'; if (p === P.length - 1) b.innerHTML = Art.html('card.book'); F.dots(P.length, p + 1); let live = true; (async () => { for (const l of s.say) { if (!live) return; guide(label(l)); await F.talk(l, 1.6, t); } guide(`<b>${s.name}</b>`); })().catch(() => {}); F.expect(b); const e = await F.tapOf([a, b], t); live = false; V.stop(); if (e === a) p--; else if (p < P.length - 1) p++; else break; sfx('paper'); F.run && 0; t = J.renew(); }
   close(); void EPISODES; go('books/');
 }
 export async function basket(t, { go }) {

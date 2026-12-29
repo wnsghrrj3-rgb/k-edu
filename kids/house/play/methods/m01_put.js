@@ -1,7 +1,7 @@
 // 1 놓아 주기 — 위 선반의 물건을 눌러 접시로. 다 놓으면 조림이를 누른다. (넷째 묶음 「수 세기」의 흐름과 말)
 // 판: { n, item, order: 'both'|'say'|'dots'|'num', pre(먼저 놓여 있는 수), eat, en, spread } · 무늬 잇기: { seq:[얼굴…], from(여기부터 빈칸), opts:[얼굴…] }
 // 여섯부터는 바구니를 눌러 하나씩 꺼내 열 칸 판에 놓는다.
-import { J, F, mk, mv, card, move, face, guide, glow, wobble, leave, sfx, KNUM, ENUM, lay as grid, at, dogHit, DOG, Z, UI } from './kit.js?v=1';
+import { J, F, mk, mv, card, move, face, guide, glow, wobble, leave, sfx, KNUM, ENUM, lay as grid, at, dogHit, DOG, Z, UI } from './kit.js?v=70';
 const W = (r, n) => (r.en ? 'en1:' + ENUM[n] : KNUM[n]);
 export async function run(c, r) {
   if (r.seq) return pattern(c, r);

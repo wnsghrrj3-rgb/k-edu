@@ -1,14 +1,14 @@
 // 케이키즈 — 화면 길잡이. 모든 화면은 같은 문서 안에서 바꿔 끼운다(무대와 조림이가 그대로 남고, 한 번 열린 소리가 닫히지 않는다). 주소는 화면마다 따로 있다.
 // 바로 그 주소로 들어오면 소리를 열기 위해 한 번 누르게 한다(브라우저는 누르기 전에는 소리를 막는다).
-import * as F from './play/frame.js?v=2';
-import { Place } from './place/place.js?v=1';
-import { OLD } from './play/old.js?v=1';
-import { play } from './play/methods/index.js?v=1';
-import * as S from './store.js?v=1';
-import * as K from './course/course.js?v=1';
-import { UI } from './voice/ui.js?v=1';
-import { home, setup } from './day/home.js?v=1';
-import { weatherOf } from './day/parts.js?v=1';
+import * as F from './play/frame.js?v=70';
+import { Place } from './place/place.js?v=70';
+import { OLD } from './play/old.js?v=70';
+import { play } from './play/methods/index.js?v=70';
+import * as S from './store.js?v=70';
+import * as K from './course/course.js?v=70';
+import { UI } from './voice/ui.js?v=70';
+import { home, setup } from './day/home.js?v=70';
+import { weatherOf } from './day/parts.js?v=70';
 
 const BASE = new URL('./', import.meta.url), HOME = new URL('../', BASE).pathname;
 export const GAMES = Object.values(OLD).map((g) => ({ ...g, path: `play/${g.id}/` }));
@@ -16,16 +16,17 @@ const Q = () => new URLSearchParams(location.search), get = (k) => Q().get(k) ||
 // 확인용 꼬리(speed · nogl · day · w)는 화면이 바뀌어도 따라다닌다
 const keep = () => location.search.split(/[?&]/).filter((x) => /^(speed|nogl|day|w)\b/.test(x)).join('&');
 export function go(path = '', q = '') { const k = [q, keep()].filter(Boolean).join('&'); history.pushState({}, '', (path ? BASE.pathname + path : HOME) + (k ? '?' + k : '')); show(); }
-const W = () => get('w'), col = () => import('./collect/collect.js?v=1');
+const W = () => get('w'), col = () => import('./collect/collect.js?v=70');
 const SCREENS = [
-  ['lab/', '놀이 방법 견본판', async (t) => (await import('./lab/lab.js?v=1')).lab(t, { m: get('m'), weather: W(), go })],
-  ['town/', '동네 지도', async (t) => { const st = S.get(), n = st.setup ? st.n : 1; return (await import('./town/town.js?v=1')).town(t, { at: get('at'), weather: W() || weatherOf(n), open: get('at') ? undefined : S.ORDER.filter((k) => S.isPlaceOpen(k, n)) }); }],
-  ['day/', '오늘의 놀이', async (t) => (await import('./day/day.js?v=1')).day(t, { go })],
+  ['lab/', '놀이 방법 견본판', async (t) => (await import('./lab/lab.js?v=70')).lab(t, { m: get('m'), weather: W(), go })],
+  ['town/', '동네 지도', async (t) => { const st = S.get(), n = st.setup ? st.n : 1; return (await import('./town/town.js?v=70')).town(t, { go, at: get('at'), weather: W() || weatherOf(n), open: get('at') ? undefined : S.ORDER.filter((k) => S.isPlaceOpen(k, n)) }); }],
+  ['day/', '오늘의 놀이', async (t) => (await import('./day/day.js?v=70')).day(t, { go })],
   ['box/', '놀이 상자', async (t) => (await col()).box(t, { go })],
   ['stickers/', '스티커 책', async (t) => (await col()).stickers(t, { go })],
-  ['books/', '책꽂이', async (t) => (await col()).books(t, { no: get('no'), go })],
+  ['bookroom/', '책방', async (t) => (await import('./bookroom/bookroom.js?v=70')).bookroom(t, { go })],
+  ['books/', '조림이 그림책', async (t) => (await col()).books(t, { no: get('no'), go })],
   ['basket/', '빵 바구니', async (t) => (await col()).basket(t, { go })],
-  ['parent/', '부모 화면', async (t) => (await import('./parent/parent.js?v=1')).parent(t, { go })],
+  ['parent/', '부모 화면', async (t) => (await import('./parent/parent.js?v=70')).parent(t, { go })],
 ];
 // 놀이 끝의 두 단추(다시 하기 화면에서 쓴다)
 async function playOld(g, t) {

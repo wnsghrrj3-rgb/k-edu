@@ -1,8 +1,8 @@
 // 6 따라 그리기 — 조림이 발자국이 획 차례대로 먼저 찍히고, 금색 점에서 시작해 손가락으로 따라 긋는다. 점을 이어 누르기만 해도 된다.
 // 판: { g: 글자, ground: 'board'|'dirt'|'mirror', way: 'wide'|'narrow'|'dots', snd: 다 그렸을 때 들리는 말 }
 // 벗어남은 틀림이 아니다(기록하지 않는다): 그 획만 흐려지고 시작점이 깜빡 → 두 번 벗어나면 발자국이 한 번 더 걷고 길이 넓어진다.
-import { J, F, mk, guide, leave, sfx, Place, at, DOG, UI } from './kit.js?v=1';
-import { strokesOf } from './strokes.js?v=1';
+import { J, F, mk, guide, leave, sfx, Place, at, DOG, UI } from './kit.js?v=70';
+import { strokesOf } from './strokes.js?v=70';
 const GROUND = { room: 'board', yard: 'dirt', bath: 'mirror' }, NS = 'http://www.w3.org/2000/svg';
 const INK = { board: ['#fff', '#ffe27a'], dirt: ['#d9b184', '#5b3517'], mirror: ['#5fa9c9', '#2f86b8'] };
 export async function run(c, r) {

@@ -1,7 +1,7 @@
 // 20 조림이 가르치기 — 조림이가 대답하고, 아이가 「맞아 / 아니야」로 알려 준다. 「아니야」면 맞는 것을 골라 보여 준다.
 // 판: { q: 얼굴(물음), qs: 말, a: 얼굴(조림이의 대답), as: 말, ok: true|false, right: 번호, opts: [얼굴…], names: [말…], bark: 짖는 수, say, en(Yes · No) , act: 조림이가 하는 동작(ACTS) }
-import { J, F, card, mk, glow, wobble, guide, leave, sfx, setFace, pop, lay, put, at, DOG, UI } from './kit.js?v=1';
-import { ACTS } from './m07_command.js?v=1';
+import { J, F, card, mk, glow, wobble, guide, leave, sfx, setFace, pop, lay, put, at, DOG, UI } from './kit.js?v=70';
+import { ACTS } from './m07_command.js?v=70';
 export async function run(c, r) {
   const { t } = c; // 왼쪽에 물음, 오른쪽에 조림이의 대답. 아래 바닥에서 아이가 고른다
   await J.place(...DOG.left, t); const [ax, ay] = at('play', .76), Q = card(r.q, at('play', r.a ? .24 : .5)[0], ay, { w: r.qw || 250, h: 230, tag: 'div' }), A = r.a ? card(r.a, ax, ay, { w: r.qw || 250, h: 230, tag: 'div', cls: 'ans' }) : null; if (A) A.style.opacity = 0; const eq = mk('div', 'eq', ...at('play'), '<i></i><i></i><i></i>'); if (!A) eq.remove(); await c.enter();

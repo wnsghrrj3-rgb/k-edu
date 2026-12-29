@@ -1,11 +1,11 @@
 // 오늘의 놀이 — 가방 → 놀이 셋(세 곳) → 오늘의 카드 둘 → 이야기 한 장면 → 빵과 부비부비 → 부모 한 줄. 어디서 그만해도 한 데까지 남고, 다음에 그 뒤부터 잇는다.
-import * as F from '../play/frame.js?v=2';
-import * as S from '../store.js?v=1';
-import * as K from '../course/course.js?v=1';
-import { play } from '../play/methods/index.js?v=1';
-import { tell } from '../story/scenes.js?v=1';
-import { pickPlace, newPlace } from '../town/town.js?v=1';
-import * as P from './parts.js?v=1';
+import * as F from '../play/frame.js?v=70';
+import * as S from '../store.js?v=70';
+import * as K from '../course/course.js?v=70';
+import { play } from '../play/methods/index.js?v=70';
+import { tell } from '../story/scenes.js?v=70';
+import { pickPlace, newPlace } from '../town/town.js?v=70';
+import * as P from './parts.js?v=70';
 const { J, Place } = F;
 const LOG = (window.__house.day = { steps: [] });
 export async function day(t, { go }) {

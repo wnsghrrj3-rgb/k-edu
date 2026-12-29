@@ -1,6 +1,6 @@
 // 4 물어 오기 — 가져올 것을 누르면 조림이가 달려가 물고 온다. (넷째 묶음 「글자 만들기」의 물어 오기)
 // 판: { opts: [얼굴…], ans, say, names: [말…], show(위에 띄울 쪽지) }
-import { J, F, card, put, move, glow, wobble, guide, leave, sfx, pop, UI, lay, at, DOG, Z } from './kit.js?v=1';
+import { J, F, card, put, move, glow, wobble, guide, leave, sfx, pop, UI, lay, at, DOG, Z } from './kit.js?v=70';
 export async function run(c, r) {
   const { t } = c, n = r.opts.length, P = lay(r.show ? 'hold' : [Z.side[0], Z.side[1], 300, 708], n, { w: r.w || (r.show ? 186 : 208), gap: n > 3 ? 24 : 48 }); await J.want(['run0', 'run1', 'run2', 'run3', 'sniff'], t); await J.place(...DOG.left, t);
   const cards = r.opts.map((f, i) => put(f, P[i])), want = card(r.show || 'spk', ...at(r.show ? 'play' : 'cue'), { w: r.show ? 230 : 124, cls: r.show ? 'made' : 'ear' }); want.setAttribute('aria-label', '다시 듣기'); await c.ask(); pop(want);
