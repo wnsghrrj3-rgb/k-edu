@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=25';
+import { createFlow } from './flow.js?v=26';
 import { itemId, ITEMS } from './items.js?v=3';
 import { buildOwn } from './ownmesh.js?v=2';
 
@@ -538,18 +538,24 @@ export async function createScene(canvas, opt = {}) {
     kid.spots += (1 - kid.spots) * Math.min(1, dt * 0.8); glow.opacity = MOVE === 'free' || flow.state.step === 3 || flow.state.step === 4 || flow.state.step === 5 || bye() || bsk() ? 0 : kid.spots * 0.42;      // 찾고 집는 동안에는 줄 · 계산대의 고리를 끈다(가는 곳 고리와 헷갈린다)
     // 가는 곳 고리(진한 주황)는 하나다: 찾을 때는 살 것 앞, 줄을 설 때는 줄 끝으로 옮겨 간다(줄 끝이 진열대 뒤여도 누를 곳이 보이게)
     { const d = SPOTS[0].parts[2], gs = goSpot(), far = camera.position.distanceTo(d.position), k = Math.max(0, Math.min(1, (far - 3.5) / 3)), on = flow.state.step === 3 || flow.state.step === 5 || bye() || bsk() ? 1 : 0; d.position.copy(B(gs.x, gs.y, bye() ? 0.03 : 0.012)); d.scale.setScalar(1 + 0.7 * k * on); glowItem.opacity = MOVE === 'free' ? 0 : kid.spots * (0.5 + 0.45 * (bsk() || bye() ? 1 : k * on)); glowEdge.opacity = glowItem.opacity; const through = TOPV ? k * on > 0.3 : on > 0; glowGhost.opacity = through ? glowItem.opacity * (TOPV ? 0.3 : 0.55) : 0; ghostRing.visible = glowGhost.opacity > 0.01; if (!kid.thru) { kid.thru = 1; for (const a of Object.values(actors)) if (a && a.holder) a.holder.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = 1; }); }
-      { const near = Math.max(0, Math.min(1, (far - 1.3) / 1.2, (Math.hypot(kid.x - gs.x, kid.y - gs.y) - 0.9) / 0.8)),      /* 아이가 다 와 가면 걷힌다(빛기둥이 아이를 덮지 않게) */ to = !TOPV && on && MOVE !== 'free' && st.phase === 'inside' ? kid.spots * near : 0; beam.position.copy(d.position); beamA.opacity += (to * 0.5 - beamA.opacity) * Math.min(1, dt * 3); beamB.opacity = beamA.opacity * 0.6; beam.visible = beamA.opacity > 0.01; }      // 바구니 앞 · 나가는 문 앞의 고리는 가까이에서도 또렷하게(그 걸음에 누를 곳이 그것뿐이다)
+      { const near = Math.max(0, Math.min(1, (far - 1.3) / 1.2, (Math.hypot(kid.x - gs.x, kid.y - gs.y) - 0.9) / 0.8)),      /* 아이가 다 와 가면 걷힌다(빛기둥이 아이를 덮지 않게) */ to = !TOPV && on && MOVE !== 'free' && st.phase === 'inside' ? kid.spots * near : 0; beam.position.copy(d.position); beamA.opacity += (to * 0.5 - beamA.opacity) * Math.min(1, dt * 3); beamB.opacity = beamA.opacity * 0.35; beam.visible = beamA.opacity > 0.01; }      // 바구니 앞 · 나가는 문 앞의 고리는 가까이에서도 또렷하게(그 걸음에 누를 곳이 그것뿐이다)
       me.material.opacity = !TOPV || MOVE === 'free' || bye() ? 0 : kid.spots * k * on; /* 인사 화면에서는 아이가 그대로 보인다: 머리 위 표를 띄우지 않는다 */ me.visible = me.material.opacity > 0.02; me.position.copy(B(kid.x, kid.y, 1.42)); }      // 찾기 화면에서는 진열대 너머로도 보인다(가는 곳이 가려지지 않게)
     // 카메라: 어깨 뒤. 진열대나 벽에 막히면 그 앞까지만 물러난다
     if (!kid.camFix && cam.fixWas && kid.path) { let ax = kid.x, ay = kid.y, L = 0; for (let i = kid.seg; i < kid.path.length && L < 1.4; i++) { const [px, py] = kid.path[i]; L += Math.hypot(px - ax, py - ay); ax = px; ay = py; } kid.cam = L > 0.3 ? Math.atan2(ax - kid.x, -(ay - kid.y)) : kid.want; }      /* 첫 발이 옆으로 비켜서는 짧은 걸음이어도, 조금 앞(1.4m)의 가는 쪽을 등진다 */      // 정한 자리에서 어깨 뒤로 돌아오는 순간: 걷는 쪽의 등 뒤에서 시작한다(보던 쪽에서 천천히 돌아오면 그동안 아이 머리가 화면을 덮는다)
-    let bx, by, BL; const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), sd = (kid.sideNow = (kid.sideNow ?? 0.36) + ((kid.side ?? 0.36) - (kid.sideNow ?? 0.36)) * Math.min(1, dt * 1.5 * S.pace)); bx = -hx * 2.0 + hy * sd; by = -hy * 2.0 - hx * sd; BL = Math.hypot(bx, by);
-    let far = 0.3; for (let t = 0.3; t <= BL + 0.25; t += 0.05) { if (!nav.clear(kid.x + bx / BL * t, kid.y + by / BL * t)) break; far = t; }
-    if (far < 1.5) { let f2 = 0.3; for (let t = 0.3; t <= 2.25; t += 0.05) { if (!nav.clear(kid.x - hx * t, kid.y - hy * t)) break; f2 = t; } if (f2 > far + 0.2) { bx = -hx * 2.0; by = -hy * 2.0; BL = 2.0; far = f2; } }   // 옆으로 비킨 자리가 막히면 바로 뒤로
-    const dist = Math.max(0.55, Math.min(BL, far - 0.22)), k = 1 - Math.exp(-dt * 2.6 * S.pace);
+    // 뒤가 막히면 위로 올라가 내려다보지 않는다: 어깨 높이를 지키고, 뒤 → 비스듬한 뒤 → 옆 → 비스듬한 앞 → 앞 차례로 트인 쪽을 찾아 그리로 비낀다
+    const hx = Math.sin(kid.cam), hy = -Math.cos(kid.cam), sd = (kid.sideNow = (kid.sideNow ?? 0.36) + ((kid.side ?? 0.36) - (kid.sideNow ?? 0.36)) * Math.min(1, dt * 1.5 * S.pace));
+    const reach = (ux, uy, max) => { let f = 0.3; for (let t = 0.3; t <= max + 0.25; t += 0.05) { if (!nav.clear(kid.x + ux * t, kid.y + uy * t)) break; f = t; } return f; };
+    const CAND = [0, 0.001, 0.9, -0.9, 1.57, -1.57, 2.3, -2.3, 3.14], dirOf = (a) => { if (a === 0) { const x = -hx * 2.0 + hy * sd, y = -hy * 2.0 - hx * sd, l = Math.hypot(x, y); return [x / l, y / l, l]; } const c = Math.cos(a), n = Math.sin(a); return [-(hx * c - hy * n), -(hx * n + hy * c), 2.0]; };
+    let ang = kid.camAng ?? 0, d0 = dirOf(ang), far = reach(d0[0], d0[1], d0[2]);
+    kid.camHold = Math.max(0, (kid.camHold || 0) - dt);      /* 비끼는 쪽을 바꾼 뒤 1.2초는 다시 바꾸지 않는다(아이가 돌아서는 동안 화면이 이리저리 넘어가지 않게). 아주 바짝 막히면 바로 바꾼다 */
+    if (far < 0.75 || (!kid.camHold && (far < 1.1 || (ang !== 0 && reach(...dirOf(0)) >= 1.7)))) { let best = null; for (const a of CAND) { const d = dirOf(a), f = reach(d[0], d[1], d[2]); if (f >= 1.45) { best = [a, d, f]; break; } if (!best || f > best[2] + 0.15) best = [a, d, f]; } [ang, d0, far] = best; }
+    const turned = ang !== (kid.camAng ?? 0); kid.camAng = ang; if (turned) kid.camHold = 1.2;
+    const BL = d0[2], bx = d0[0] * BL, by = d0[1] * BL, dist = Math.max(0.6, Math.min(BL, far - 0.22)), k = 1 - Math.exp(-dt * 2.6 * S.pace);
     cam.zoomTo = (kid.camFix && kid.camFix.zoom) || 1; sightWant = kid.camFix && kid.camFix.open ? kid.camFix : null;
-    // 가는 자리: 단계가 정한 자리(예: 냉장고 앞 옆모습)가 있으면 거기, 없으면 어깨 뒤
-    const fx = kid.camFix || null, tp = fx ? B(...fx.pos) : B(kid.x + bx / BL * dist, kid.y + by / BL * dist, 1.62 + (BL - dist) * 0.22), near = 1 - Math.min(1, dist / BL), ahead = (2.6 - sd) * (1 - 0.85 * near), tl = fx ? B(...fx.look) : B(kid.x + hx * ahead, kid.y + hy * ahead, 0.92 - 0.7 * near);      // 뒤가 막혀 바짝 붙은 때에는 더 가까이 · 더 아래를 본다(아이가 화면 아래로 빠지지 않게)
-    // 화면이 바뀌는 순간(정한 자리 ↔ 어깨 뒤, 정한 자리 → 다른 정한 자리): 지금 자리에서 새 자리까지 곧게 가는 길에 진열대 · 벽 · 계산대가 있으면 미끄러져 가지 않고 바로 넘어간다(미끄러지면 카메라가 그것을 뚫고 지나간다)
+    // 가는 자리: 단계가 정한 자리(예: 냉장고 앞 옆모습)가 있으면 거기, 없으면 어깨 뒤. 높이는 아이 머리 조금 위(1.62~1.7m)를 넘지 않는다
+    const fx = kid.camFix || null, near = 1 - Math.min(1, dist / BL), tp = fx ? B(...fx.pos) : B(kid.x + bx / BL * dist, kid.y + by / BL * dist, 1.62 + 0.08 * near),
+      back = Math.abs(ang) < 0.01, ahead = back ? (2.6 - sd) * (1 - 0.7 * near) : 0.35, tl = fx ? B(...fx.look) : B(kid.x + hx * ahead, kid.y + hy * ahead, back ? 0.92 - 0.12 * near : 1.02);
+    if (!fx && turned && cam.fixWas === fx && (camBlocked(cam.pos, tp) || camThruKid(cam.pos, tp))) kid.camCut = 1;      // 비끼는 쪽이 바뀔 때도 사이가 막혀 있으면 한 번에 바꾼다
     if (fx !== cam.fixWas) { cam.fixWas = fx; if (st.phase === 'inside' && !(fx && fx.roof) && (camBlocked(cam.pos, tp) || camThruKid(cam.pos, tp) || cam.pos.distanceTo(tp) > 2.6)) kid.camCut = 1; }      /* 멀리 날아가야 하는 자리도 바로 넘어간다(그동안 화면이 가게를 휙 돈다) */
     if (kid.camCut) { kid.camCut = 0; cam.pos.copy(tp); cam.look.copy(tl); cam.zoom = cam.zoomTo; setFov(); return; }
     cam.pos.lerp(tp, k); cam.look.lerp(tl, k);
