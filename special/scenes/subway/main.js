@@ -1,16 +1,16 @@
 // 지하철 타고 가기: 화면 위에 얹는 것(순서 띠 · 쉬기 · 어른 손잡이 · 가는 곳 카드 · 방향 견주기 · 역 띠 · 「이 열차 아니에요」 · 말 카드 셋 · 카드 띠 · 끝 화면 · 설명)과 기록.
 // 장면은 scene.js, 차례는 flow.js, 말과 글의 표는 guide_data.js, 소리는 sfx.js, 맞춘 값은 setup.js
-import { createScene } from './scene.js?v=2';
-import { createFlow, STEP_NAME, TODAY, TODAY_NAME, sayOf } from './flow.js?v=1';
-import { cardDraw, plateDraw, stripDraw } from './draw.js?v=1';
-import { readSetup, setupParams, lookOf } from './setup.js?v=1';
-import { sfx } from './sfx.js?v=1';
+import { createScene } from './scene.js?v=3';
+import { createFlow, STEP_NAME, TODAY, TODAY_NAME, sayOf } from './flow.js?v=3';
+import { cardDraw, plateDraw, stripDraw } from './draw.js?v=3';
+import { readSetup, setupParams, lookOf } from './setup.js?v=3';
+import { sfx } from './sfx.js?v=3';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=8';
 import { useStair, stairParams, stairIntro, stairBox, STAIRS_BUS } from '../../js/stairs.js?v=1';
 import { createGuide } from '../../js/guide.js?v=9';
-import { guideOf, stepImg, LOUD, HELP, NOT_THIS, EXCUSE } from './guide_data.js?v=1';
+import { guideOf, stepImg, LOUD, HELP, NOT_THIS, EXCUSE } from './guide_data.js?v=3';
 
 const GATE0 = 5;      // 올린 관문. 1 그림 석 장 · 2 걷는 길과 화면 · 3 여덟 단계와 얹는 것 · 4 공들일 곳 넷 · 5 말과 글 · 잇기
 const KEEP = ['with', 'from', 'sense', 'mute', 'q'];

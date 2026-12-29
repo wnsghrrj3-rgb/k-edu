@@ -9,7 +9,7 @@ while (!F.done && F.t < 500) { step(0.2); const t = f.target();
   if (window.__hold) { if (F.id === 'ride' && sc.train.v > 3) { put('hold'); break; } }
   else {
     if (F.id === 'wait' && F.where === 'plat' && !sc.kid.path) { waitT += 0.2; if (waitT > 2.5) put('wait'); }
-    if (F.id === 'board' && f.ready()) { put('board'); put('goal', 640, 360); }
+    if (F.id === 'board' && f.ready()) { put('board'); put('goal', 640, 360); if (color === 'green' && !got.piece) { got.piece = 1; files['_piece.jpg'] = crop(1200, 675); files['_cardpic.jpg'] = crop(800, 600); } }      // 장면 목록의 그림 · 일과표 카드의 그림(초록일 때만)
     if (F.id === 'ride' && sc.train.v > 3) { put('ride'); if (!got.poster_in) { got.poster_in = 1; files[`${color}_poster_in.jpg`] = crop(1600, 900, 0.82); } }
     if (F.id === 'off' && t === 'door' && f.ready() && F.holding) put('off');
     if (t && f.ready()) { step(0.7); if (t === 'card_in') put('card'); if (t.startsWith('board_')) put('dir'); if (t === 'seat') put('seat'); if (t === 'card_out') put('exit'); }

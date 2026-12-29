@@ -1,7 +1,7 @@
 // 지하철 타고 가기의 표: 할 일 카드 · 단계마다 낱말과 문장 · 물어보기와 대답. 띄우고 읽어 주는 일은 special/js/guide.js 가 한다.
 // 같은 단계라도 때에 따라 말이 다른 곳은 열쇠를 나눈다: wait_other(다른 열차가 와 있을 때) · hold(자리가 없는 날) · ride_1~4(남은 역의 수) · off_door(문 앞에 선 뒤) · off_excuse(문 앞이 붐빌 때) · card_help(카드가 안 찍힐 때).
-import { SAY, NUDGE, sayOf } from './flow.js?v=1';
-import { BASE_SETUP, lookOf, josa } from './setup.js?v=1';
+import { SAY, NUDGE, sayOf } from './flow.js?v=3';
+import { BASE_SETUP, lookOf, josa } from './setup.js?v=3';
 
 export const GOAL = { w: '지하철', s: '지하철을 타고 가요', wide: true };
 const TIMES = ['', '한 번', '두 번', '세 번', '네 번'];

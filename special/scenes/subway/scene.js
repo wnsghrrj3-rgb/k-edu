@@ -15,8 +15,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from '../store/textures.js';
-import { boardDraw, nameDraw, stripDraw, plateDraw, exitDraw, mapDraw, loadPics } from './draw.js?v=1';
-import { BASE_LOOK } from './setup.js?v=1';
+import { boardDraw, nameDraw, stripDraw, plateDraw, exitDraw, mapDraw, loadPics } from './draw.js?v=3';
+import { BASE_LOOK } from './setup.js?v=3';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

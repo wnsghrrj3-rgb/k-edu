@@ -4,7 +4,7 @@
 //   지키는 것: 아이는 늘 노란 선 뒤에 선다 · 내리는 사람이 다 내린 뒤에야 문이 눌린다 · 문이 닫히는 중에는 눌리지 않는다(놓치면 다음 열차가 온다) ·
 //             앉은(잡은) 뒤에 문이 닫히고, 문이 닫힌 뒤에 열차가 움직인다 · 내릴 역에서는 문이 아이를 기다려 준다 · 벨이 없다.
 // 자리: 홀은 세계 좌표, 승강장은 승강장 좌표(+ 역의 자리 s.plat.x), 열차 안은 열차 좌표(a.ride = 열차).
-import { BASE_SETUP, lookOf } from './setup.js?v=1';
+import { BASE_SETUP, lookOf } from './setup.js?v=3';
 
 export const STEP_NAME = { card: '카드 찍기', dir: '방향 보기', wait: '기다리기', board: '내린 뒤에 타기', seat: '자리 잡기', ride: '타고 가기', off: '내릴 역에서 내리기', exit: '나가며 카드 찍기' };
 export const TODAY = { all: ['card', 'dir', 'wait', 'board', 'seat', 'ride', 'off', 'exit'], in: ['card', 'dir', 'wait', 'board', 'seat'], ride: ['ride', 'off'], out: ['off', 'exit'] };
@@ -245,7 +245,8 @@ export function createFlow(s, opt = {}) {
           if (!crowd && folk[4].shown && !folk[4].ride) { s.toTrain(folk[4]); s.walk(folk[4], [[PL.doors[4] - 0.3, -2.6], [PL.doors[4] - 0.3, -1.0], [PL.doors[4] - 0.6, 0.2]], null); } })());
         if (first) { yield* stillUntil(() => s.plat.x - train.x < 9, (names) => { if (names.includes('pdoor') || names.includes('door')) early('line'); }, 40); setStep('board'); s.camTo('door'); F.watch = null; s.lookAt(kid, PT(KD, -1.4, 1.3)); }
         else { setStep('board'); yield* until(() => s.plat.x - train.x < 9, 40); s.camTo('door'); F.watch = null; }
-        spawn((function* () { while (!on && !F.closing) { const dt = (yield) || 0; if (F.clear && F.doorOpen) { openT += dt; if (openT > dwell && F.wait && !F.tapped) F.closing = true; } } })());
+  // 한 번 놓친 뒤의 열차는 도움 네 단계가 다 돌 때까지 문을 열어 둔다(끝내 어른이 같이 탄다)
+        spawn((function* () { while (!on && !F.closing) { const dt = (yield) || 0; if (F.clear && F.doorOpen) { openT += dt; if (openT > (first ? dwell : Math.max(dwell, F.waitSec * 4.5 + 10)) && F.wait && !F.tapped) F.closing = true; } } })());
         const r = yield* tapOn('pdoor', { ready: () => F.clear && F.doorOpen && !F.closing, early: () => early('on'), stand: [W([KD - 0.22, LINE_Y + 0.35])[0], LINE_Y + 0.35], keep: !first, gone: () => F.closing, nudge: 'pdoor' });
         if (r === 'gone') { F.missed++; emit('missed', F.missed); s.lookAt(guard, kid.head); spawn((function* () { yield* talk('missed', 0.2); s.lookAt(guard, null); })()); yield* depart(train); train.x = -120; yield* secs(opt.nextLen || 3.5); first = false; continue; }
         on = true;

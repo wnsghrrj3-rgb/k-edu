@@ -1,7 +1,7 @@
 // 지하철의 그림들: 방향 판 · 역 이름 판 · 문 위의 역 띠 · 열차의 가는 곳 판 · 손에 든 가는 곳 카드 · 나가는 곳 판 · 노선 그림.
 // 노선은 색과 숫자로만 보인다(상표 · 로고 없음). 역마다 그림이 하나 있다(img/place_<k>.jpg: 장면과 같은 화풍으로 찍은 그림). 글을 못 읽어도 색 · 숫자 · 그림으로 짝을 맞춘다.
 // 모두 look(setup.js 의 lookOf) 하나로 그린다. P: 그림들({ home: <img>, … }). 그림이 아직 없으면 색 동그라미에 이름 첫 글자를 적는다.
-import { BASE_LOOK, PLACES } from './setup.js?v=1';
+import { BASE_LOOK, PLACES } from './setup.js?v=3';
 
 const FONT = "system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); };

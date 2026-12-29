@@ -6,8 +6,8 @@
 </head><body><canvas id="view"></canvas>
 <script type="module">
 // 그림 확인용: 세 곳에 아이와 어른을 세워 놓고 한 장씩 본다. ?at=hall|board|plat|train|car|out · ?q=high|mid|low · ?cam=x,y,z,x,y,z,k(직접)
-import { createScene } from '../scene.js?v=1';
-import { readSetup, lookOf } from '../setup.js?v=1';
+import { createScene } from '../scene.js?v=3';
+import { readSetup, lookOf } from '../setup.js?v=3';
 const q = new URLSearchParams(location.search), at = q.get('at') || 'hall';
 const s = await createScene(document.getElementById('view'), { base: '../assets/', storeBase: '../../store/assets/', picBase: '../', quality: q.get('q') || 'high', look: lookOf(readSetup(q)), width: innerWidth, height: innerHeight, dpr: devicePixelRatio, shot: true });
 const { kid, guard, staff, folk, pal, train, TD, PL, ST, KDOOR } = s, PI = Math.PI;

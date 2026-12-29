@@ -2,7 +2,7 @@
 // 적어 두지 않는다. 창을 닫으면 없다. 밖으로 보내지 않는다. 숫자 점수 · 그래프 · 등수 · 걸린 시간이 없다.
 // 단추 둘: 「인쇄」 · 「글로 복사」(선생님이 자기 기록에 붙일 수 있는 글).
 import { demo } from '../js/demo.js?v=8';
-import { SCENES, sceneOf } from '../js/learns.js?v=1';
+import { SCENES, sceneOf } from '../js/learns.js?v=2';
 import { STAIR_NAME, HELP_NAME } from '../js/stairs.js?v=1';
 import { copyText } from '../js/setup.js?v=2';
 
