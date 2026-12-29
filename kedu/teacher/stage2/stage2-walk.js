@@ -213,12 +213,12 @@
   };
   // 짚는 테두리 — 화면 끝에서 잘리지 않게. 장이 들어오는 움직임이 끝난 뒤에도 한 번 더 잰다
   LP.wkRing = function (paper, el) {
-    paper.querySelectorAll('.wk-pt').forEach(e => e.classList.remove('wk-pt', 'wk-in', 'wk-cut'));
+    paper.querySelectorAll('.wk-pt').forEach(e => e.classList.remove('wk-pt', 'wk-in', 'wk-cut', 'wk-wide'));
     const z = (this.scale || 1) * (el.currentCSSZoom || 1), pic = el.matches('.fig-card') && el.querySelector('.fig-emo,.fig-ico'), out = r => Math.max(-r.left, r.right - innerWidth);
-    if (pic && out(el.getBoundingClientRect()) + 4 * z > 0) { pic.classList.add('wk-pt', 'wk-in'); return; } // 카드 상자가 화면보다 넓으면 그림에 두른다
+    if (pic && el.offsetWidth && out(el.getBoundingClientRect()) + 4 * z > 0) { pic.classList.add('wk-pt', 'wk-in'); return; } // 카드 상자가 화면보다 넓으면 그림에 두른다
     const bd = paper.querySelector('.kt2-body'), R = bd && bd.getBoundingClientRect(), r = el.getBoundingClientRect(), g = 14 * z, cut = out(r) + 6 * z;
-    if (cut > 14 * z) return; // 그림이 화면보다 넓으면 두르지 않는다(안쪽으로 들이면 글자를 가로지른다)
     el.classList.add('wk-pt'); if (!R || el === bd) return;
+    if (cut > 14 * z) { el.classList.add('wk-wide'); return; } // 그림이 화면보다 넓으면 테두리를 감춘다(안쪽으로 들이면 글자를 가로지른다)
     el.classList.toggle('wk-in', r.left - Math.max(R.left, 0) < g || Math.min(R.right, innerWidth) - r.right < g);
     if (cut > 0) { el.classList.add('wk-cut'); el.style.setProperty('--wk-o', -(cut / z).toFixed(1) + 'px'); }
   };
