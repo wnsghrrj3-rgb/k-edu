@@ -3,6 +3,10 @@
 //   node scripts/check_kids_layout.mjs N1-1,E1-1/b,m7,old:count   골라서(칸, 칸/b = 둘째 방법, m번호 = 견본판, old: = 넷째 묶음)
 //   node scripts/check_kids_layout.mjs scr       놀이가 아닌 화면(책방 · 동네 지도 …)만. scr:주소 로 하나만
 //   node scripts/check_kids_layout.mjs words     오늘의 낱말(어떤 날들). w:12 로 하루만
+//   node scripts/check_kids_layout.mjs --base /kids/house/areas/ko/            영역 하나: 문 · 졸업선 · 살펴보기 · 명함(manifest.json)에 있는 모든 단계의 모든 칸(--base ko 라고만 적어도 된다)
+//   node scripts/check_kids_layout.mjs --base ko ko-1-001,door,grad,peek      골라서     --stage=2 그 단계만     --part=1/3 셋으로 나눈 첫째(나누어 함께 돌릴 때)
+//     영역의 화면이 지킬 것: 칸은 play/?c=<칸>&stage=N, 다 하면 window.__area.done 을 적는다. 주소의 stay 나 window.__stay 가 있으면 끝난 자리에 머문다(없어도 된다)
+//     일부러 겹치는 것은 영역의 layout.json 에 적는다(없으면 아래 KNOWN): under 아래에 깔리는 것 · over 화면을 덮거나 위에 얹히는 것(이름은 class) · scene 그림끼리 겹치는 이야기 화면(누를 것 하나만 잰다)
 //   --novoice 아직 만들지 않은 말은 적지 않는다   --jobs=3 (브라우저 수)   화면은 1366×768 · 1024×768 · 1920×1080 세 크기의 무대로 잰다. 걸림이 있으면 1 로 끝난다.
 // 놀이는 스스로 맞게 누르며(window.__auto) 끝까지 가고, 누를 것이 놓일 때마다(window.__snap) 그 자리에서 잰다.
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
@@ -10,7 +14,7 @@ let pw; for (const b of [import.meta.url, '/opt/node22/lib/node_modules/']) { tr
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (!fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600' }); fs.createReadStream(f).pipe(s); });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const U = `http://127.0.0.1:${srv.address().port}/kids/house/`;
-const arg = process.argv.slice(2), jobs = +((arg.find((a) => a.startsWith('--jobs=')) || '').slice(7) || 3), pick = arg.find((a) => !a.startsWith('--'));
+const raw = process.argv.slice(2), bi = raw.findIndex((a) => /^--base(=|$)/.test(a)), base = bi < 0 ? '' : raw[bi].includes('=') ? raw[bi].slice(7) : raw[bi + 1] || '', arg = raw.filter((_, i) => bi < 0 || (i !== bi && (raw[bi].includes('=') || i !== bi + 1))), jobs = +((arg.find((a) => a.startsWith('--jobs=')) || '').slice(7) || 3), pick = arg.find((a) => !a.startsWith('--'));
 const cells = ['num', 'han', 'eng'].flatMap((f) => JSON.parse(fs.readFileSync(`${ROOT}/kids/house/course/${f}.json`)).cells.flatMap((c) => [c.id, ...(c.rounds2 ? [c.id + '/b'] : [])]));
 // 놀이가 아닌 화면: 주소와, 그 화면이 다 놓인 뒤 이어서 누를 것(있으면). 저절로 누르지 않고(window.__auto 끔) 자리만 잰다
 const SCR = ['bookroom/?day=6', 'town/?day=30', 'books/?day=21', 'stickers/?day=21', 'box/?day=21', 'words/?day=90', 'letters/?day=60', 'letters/book/?day=90', 'tales/?day=90', 'words/board/?day=9', ...['door', 'kitchen', 'living', 'room', 'bath', 'yard', 'walk', 'bakery', 'park', 'market'].map((p) => 'words/board/?p=' + p)].map((x) => 'scr:' + x);
@@ -41,7 +45,7 @@ function inject() {
     S.style.width = w0; S.classList.remove('still'); if (document.querySelector('.endbtn')) window.__ended = true;
   };
 }
-let bad = 0, snaps = 0, done = 0; const Q = [...list], t0 = Date.now(), all = new Set();
+let bad = 0, snaps = 0, done = 0; if (bi >= 0) await area(); const Q = [...list], t0 = Date.now(), all = new Set();
 async function work() {
   const b = await pw.chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling'] }), c = await b.newContext({ viewport: { width: 1024, height: 576 } }); await c.route(/fonts\.(googleapis|gstatic)\.com|googletagmanager|google-analytics/, (r) => r.abort()); await c.addInitScript(inject); await c.addInitScript(() => { if (/[?&]scr\b/.test(location.search)) window.__auto = false; }); const p = await c.newPage(); let errs = []; p.on('pageerror', (e) => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   while (Q.length) {
@@ -54,3 +58,34 @@ async function work() {
 }
 await Promise.all(Array.from({ length: jobs }, work)); srv.close(); void all;
 console.log(`겹침 검사: ${done}놀이 · 잰 때 ${snaps} × 세 크기 · 걸림 ${bad} · ${Math.round((Date.now() - t0) / 1000)}초`); process.exit(bad ? 1 : 0);
+
+// ── 영역 하나(--base). 재는 법(inject)은 위와 같고, 영역이 일부러 겹친 것만 잰 뒤에 뺀다
+async function area() {
+  // 영역들이 저마다의 검사에서 빼던 것. 영역에 layout.json 이 생기면 그것을 쓴다
+  const KNOWN = { ko: { under: ['kpane', 'kink', 'kscene', 'kroad', 'kweek', 'kdot', 'kear', 'kstamp', 'deco'], over: ['kroad', 'kscene', 'kink', 'hot'], scene: '.telling' }, num: { under: ['nmat'] }, life: { under: ['lhole', 'lfoam', 'lpaper', 'lhand', 'lstand'], over: ['lfoam'] }, art: { over: ['apaw', 'afinger', 'ashow', 'amark', 'anote'] } };
+  const stop = (m) => { console.error(m); process.exit(2); }, id = (/kids\/house\/areas\/([^/\\]+)/.exec(base.replace(/\\/g, '/')) || /^([\w-]+)$/.exec(base) || [])[1], DIR = `${ROOT}/kids/house/areas/${id}/`, val = (k) => (arg.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3), read = (f) => JSON.parse(fs.readFileSync(DIR + f, 'utf8'));      // Git Bash 가 앞에 붙이는 길(C:/Program Files/Git)은 버린다
+  if (!id || !fs.existsSync(DIR + 'manifest.json')) stop('영역이 없다: --base ' + base); const own = fs.existsSync(DIR + 'layout.json') ? read('layout.json') : KNOWN[id] || {}, src = fs.readFileSync(DIR + 'play/index.html', 'utf8');
+  const tail = (k) => (new RegExp(`(has|get)\\('${k}'\\)`).test(src) ? (n) => k + '=1' : new RegExp(`\\b${k}\\b`).test(src) ? (n) => `c=${id}-${n}-${k}` : null), T = [];
+  for (const [n, m] of Object.entries(read('manifest.json').stages)) { if (val('stage') && val('stage') !== n) continue; const j = m.path && fs.existsSync(DIR + m.path) ? read(m.path) : []; T.push({ x: `${id}-${n}-door`, k: 'door', n, url: '?' }); for (const k of ['grad', 'peek', 'probe']) { const f = tail(k); if (f) T.push({ x: `${id}-${n}-${k}`, k: k === 'probe' ? 'peek' : k, n, url: `play/?${f(n)}&` }); } for (const c of Array.isArray(j) ? j : j.cells || []) T.push({ x: c.id, n, url: `play/?c=${c.id}&` }); }
+  let L = T; if (pick) { L = pick.split(',').flatMap((x) => { const f = T.filter((t) => t.x === x || t.k === x); if (!f.length) stop('그런 칸이 없다: ' + x); return f; }); } const [pi, pn] = (val('part') || '1/1').split('/').map(Number); L = L.filter((_, i) => i % pn === pi - 1); if (!L.length) stop('잴 것이 없다');
+  const said = new Set(fs.existsSync(DIR + 'voice/lines.json') ? [read('voice/lines.json')].flatMap((l) => (Array.isArray(l) ? l : l.lines || [])).map((l) => (l.role || 'guide') + '|' + l.text) : []), re = (l) => (l && l.length ? new RegExp(`(^|[\\s<])(${l.join('|')})(?=[\\s<]|$)`) : /$^/), UN = re(own.under), OV = re(own.over), FULL = /(^|\s)0,0,1280,720$/;      // FULL 무대를 통째로 덮는 것은 바탕이다(문의 길 그림)
+  const keep = (m) => { const what = (/판 ([^:]+):/.exec(m) || [])[1], [a, b = ''] = m.split(' ↔ '), left = a.slice(a.indexOf(what + ':') + what.length + 2); if (/^(너무 작음|누를 것끼리 겹침|이야기의)/.test(what)) return true; if ((what === '안내 띠와 겹침' && FULL.test(left)) || (what === '다른 것과 겹침' && FULL.test(b))) return false; return !(OV.test(left) || (what === '다른 것과 겹침' && (OV.test(b) || UN.test(b)))); };
+  // 이야기 화면: 누를 것 하나가 무대 안에 있고, 넉넉히 크고, 가운데가 가려지지 않았는가
+  const scene = (sel) => { const snap = window.__snap; window.__snap = () => { if (!document.querySelector(sel)) return snap(); window.__snaps++; const S = document.querySelector('#stage').getBoundingClientRect(), e = document.querySelector('#stage [data-want]'); if (!e || e.classList.contains('ear')) return; const r = e.getBoundingClientRect(), w = Math.min(r.right, S.right) - Math.max(r.left, S.left), h = Math.min(r.bottom, S.bottom) - Math.max(r.top, S.top), H = window.__house.round || {}, bad = (what, x = '') => { const m = `0 ${H.game}·${H.round}판 이야기의 ${what}: ${e.dataset.f || e.className}${x}`; if (!window.__bad.includes(m)) window.__bad.push(m); }, at = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); if (w < 0 || h < 0 || w * h < r.width * r.height * .9) bad('누를 것이 무대 밖'); else if (r.width < S.width * .09 - 1) bad('누를 것이 작다'); else if (at && at !== e && !e.contains(at)) bad('누를 것이 가려졌다', ' ← ' + (at.className || at.tagName)); }; };
+  const lost = new Set(), t0 = Date.now(), Q = L.map((t) => ({ ...t })), n = L.length;
+  async function one(c, t) {      // 창(c)은 다시 쓰고(받아 둔 파일이 남아 빠르다) 기억은 화면마다 비운다
+    const p = await c.newPage(), errs = []; try {
+      await p.addInitScript(inject); await p.addInitScript((d) => { window.__stay = true; if (d) window.__auto = false; }, t.k === 'door'); if (own.scene) await p.addInitScript(scene, own.scene);
+      p.on('pageerror', (e) => errs.push(e.message + ' ' + ((e.stack || '').split('\n')[1] || '').trim())); p.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(U)) /\.mp3$/.test(r.url()) ? lost.add(r.url().slice(U.length)) : errs.push(r.status() + ' ' + r.url().slice(U.length)); }); let end = false;
+      await p.goto(`${U}areas/${id}/${t.url}stage=${t.n}&stay=1&nogl${t.k === 'door' ? '' : '&speed=8'}`); try { await p.waitForSelector('.startcover, .aband, #ui > *', { state: 'attached' }); const k = await p.$('.startcover'); if (k) await k.click(); if (t.k === 'door') { await p.waitForSelector('#ui > *', { state: 'attached' }); await p.waitForTimeout(1500); await p.evaluate(() => window.__snap()); } else await p.waitForFunction(() => window.__area && window.__area.done, null, { timeout: 60000, polling: 100 }); end = true; } catch (e) { /* 막힘 */ }
+      const r = await p.evaluate(() => { const H = window.__house || {}, g = document.querySelector('#guide'); return { bad: window.__bad, n: window.__snaps, r: H.round, g: g ? g.textContent : '', un: (H.voice && H.voice.unlisted) || [] }; });
+      return { end, n: r.n, L: [...new Set(r.bad.filter(keep).map((m) => m.replace(/^\d+ /, '')))], more: [...(end ? [] : ['끝까지 못 감 ' + JSON.stringify(r.r || null) + ' ' + r.g]), ...(end && !r.n ? ['한 번도 재지 못했다'] : []), ...[...new Set(errs)].map((e) => '오류 ' + e), ...(arg.includes('--novoice') ? [] : r.un.filter((u) => !said.has(u)).map((u) => '목록에 없는 말 ' + u))] };
+    } finally { await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {}); await p.close(); }
+  }
+  await Promise.all(Array.from({ length: Math.min(jobs, n) }, async () => {
+    const b = await pw.chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--disable-background-timer-throttling'] }), c = await b.newContext({ viewport: { width: 1024, height: 576 } }); await c.route(/fonts\.(googleapis|gstatic)\.com|googletagmanager|google-analytics|supabase/, (r) => r.abort());
+    while (Q.length) { const t = Q.shift(); let r; try { r = await one(c, t); } catch (e) { r = { end: false, n: 0, L: [], more: ['오류 ' + e.message.split('\n')[0]] }; } if (!r.end && !t.again) { Q.push({ ...t, again: 1 }); continue; }      // 컴퓨터가 바쁠 때를 위해 한 번 더. 두 번째도 못 가면 걸림
+      done++; snaps += r.n; if (r.L.length || r.more.length) { bad++; console.log('✗ ' + t.x + '\n   ' + [...r.L.slice(0, 6), ...r.more.slice(0, 5)].join('\n   ') + (r.L.length > 6 ? `\n   … 모두 ${r.L.length}` : '')); } } await b.close();
+  }));
+  srv.close(); if (lost.size) console.log(`알림(걸림으로 세지 않음): 없는 소리 파일을 부른다 ${lost.size}개 — ${[...lost].slice(0, 6).join(' · ')}`); console.log(`겹침 검사 · ${id}: ${done}/${n}화면 · 잰 때 ${snaps} × 세 크기 · 걸림 ${bad} · ${Math.round((Date.now() - t0) / 1000)}초`); process.exit(bad || done !== n ? 1 : 0);
+}
