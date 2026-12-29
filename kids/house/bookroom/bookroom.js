@@ -1,8 +1,8 @@
 // 책방 — 열한 번째 곳(85번 2절). 낮은 책장 위에 넷: 옛이야기 책장 · 낱말 책 · 글자 공책 · 조림이 그림책. 조림이는 방석에 엎드려 기다린다.
-import * as F from '../play/frame.js?v=71';
-import * as S from '../store.js?v=71';
-import { UI } from '../voice/ui.js?v=71';
-import { weatherOf } from '../day/parts.js?v=71';
+import * as F from '../play/frame.js?v=72';
+import * as S from '../store.js?v=72';
+import { UI } from '../voice/ui.js?v=72';
+import { weatherOf } from '../day/parts.js?v=72';
 const { J, Place, mk } = F;
 const V = (s) => `<svg viewBox="0 0 120 120" aria-hidden="true">${s}</svg>`, book = (x, y, r, a, b, in2 = '') => `<g transform="translate(${x} ${y}) rotate(${r})"><rect width="50" height="66" rx="5" fill="${a}"/><rect width="8" height="66" rx="3" fill="${b}"/>${in2}</g>`;
 export const PIC = {

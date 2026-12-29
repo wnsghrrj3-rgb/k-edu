@@ -1,7 +1,7 @@
 // 7 시키기 — 그림 단추를 누르면 조림이가 그 동작을 한다. (넷째 묶음 「조림이, 해 봐!」의 흐름과 말)
 // 판: { k: 'learn'|'quiz', a: 동작, known: [단추에 보일 동작…] } 말 · 뜻은 ACTS 에 있다. ko: true 면 한글 쪽지(「앉아」)
-import { J, F, mk, card, move, face, glow, wobble, guide, gone, leave, sfx, Place, lay, DOG, Z, UI } from './kit.js?v=71';
-import { j } from '../../course/words.js?v=71';
+import { J, F, mk, card, move, face, glow, wobble, guide, gone, leave, sfx, Place, lay, DOG, Z, UI } from './kit.js?v=72';
+import { j } from '../../course/words.js?v=72';
 const box = (f, x, y, w, z) => { const e = card(f, x, y, { w, tag: 'div', cls: 'thing', z }); return e; };
 const spot = async (kind, t) => { await J.go(640, 600, 'walk', t); await J.sitDown(t); if (kind === 'in') { const b = box('prop.box', 640, 618, 330, 740); sfx('thud'); J.dog.s = -.1; await J.wait(1.1, t); b.remove(); } else if (kind === 'on') { J.setSprite('jump', .06, .12); await J.tween(.4, (p) => { J.dog.hop = 150 * Math.sin(p * 1.57); }, t); const b = box('prop.box', 640, 590, 260, 500); J.setSprite('sit0', .1); await J.tween(1.1, () => { J.dog.hop = 118; }, t); b.remove(); } else { await J.lieDown(t); const b = mk('div', 'table2', 640, 520, '<i></i><b></b><b></b>'); b.style.zIndex = 740; await J.wait(1.2, t); b.remove(); await J.sitDown(t); } };
 const wash = async (u, v, t) => { await J.front(t); for (let i = 0; i < 6; i++) { const [x, y] = J.point(u, v); J.fx('drop', x + (Math.random() - .5) * 60, y - 10); const b = mk('div', 'foam', x + (Math.random() - .5) * 80, y + (Math.random() - .5) * 50); setTimeout(() => b.remove(), 900 / J.speed); if (i % 2 === 0) sfx('bubble'); await J.wait(.2, t); } J.setSprite('laugh', .12); await J.wait(.5, t); J.setSprite('sit0', .16); };

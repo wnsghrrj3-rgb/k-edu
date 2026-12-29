@@ -1,9 +1,9 @@
 // 부모 화면의 나선 그림(86번 9절): 주제 열둘이 둥글게, 주제마다 고리 다섯. 한 겹을 마친 주제는 그 고리가 색으로 찬다. 숫자와 틀린 횟수는 없다.
-import * as S from '../store.js?v=71';
-import * as K from '../course/course.js?v=71';
-import * as Q from '../course/spiral.js?v=71';
-import { Art } from '../art/art.js?v=71';
-import { Jorim as J } from '../jorim/jorim.js?v=71';
+import * as S from '../store.js?v=72';
+import * as K from '../course/course.js?v=72';
+import * as Q from '../course/spiral.js?v=72';
+import { Art } from '../art/art.js?v=72';
+import { Jorim as J } from '../jorim/jorim.js?v=72';
 const COL = ['#ffd66b', '#ffb457', '#f58a5c', '#e0607a', '#a45fb5'], NAME = ['듣고 알아요', '글자로 알아봐요', '두 낱말을 붙여요', '문장을 만들어요', '읽고 써요'], DO = ['', '소리로 다시 듣기', '글자로 알아보기', '두 낱말 붙이기', '문장 만들기', '읽고 쓰기'], TURN = ['', '첫', '두', '세', '네', '다섯'], CNT = ['없음', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘'], LET = ['', '새 글자', '또렷이 쓰기', '낱말에서 찾기', '낱말 속에서 쓰기'];
 const FACE = { food: 'food.1.1', home: 'home.1.1', animal: 'animal.1.1', people: 'people.1.1', body: 'body.1.1', action: 'action.1.1', play: 'play.1.1', ride: 'ride.1.1', feel: 'feel.1.1', nature: 'nature.1.1', town: 'town.1.1', color: 'color.1.1' };
 const pt = (r, a) => [200 + r * Math.sin(a), 200 - r * Math.cos(a)].map((x) => x.toFixed(1)).join(' '), arc = (r0, r1, a0, a1) => `M${pt(r1, a0)} A${r1} ${r1} 0 0 1 ${pt(r1, a1)} L${pt(r0, a1)} A${r0} ${r0} 0 0 0 ${pt(r0, a0)}z`;

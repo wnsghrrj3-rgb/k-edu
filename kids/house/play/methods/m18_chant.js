@@ -1,6 +1,6 @@
 // 18 따라 부르기 — 박자 말. 그림 단추가 박자에 맞춰 차례로 빛나고, 빛날 때 누른다. 틀림이 없다. 늦어도 된다.
 // 판: { beats: [[얼굴, 말]…](네 박 × 한두 마디), way: 'hear'|'tap'|'fill', blank: [빈 박 번호…] }
-import { J, F, card, mk, glow, guide, leave, sfx, lay, put, at, Z, DOG, UI } from './kit.js?v=71';
+import { J, F, card, mk, glow, guide, leave, sfx, lay, put, at, Z, DOG, UI } from './kit.js?v=72';
 const DANCE = [async (t) => { J.setSprite('laugh', .08); J.dog.s = .1; await J.wait(.01, t); }, async (t) => { J.dog.flip *= -1; await J.wait(.01, t); }, async (t) => { J.setSprite('sit0', .08, -.12); await J.wait(.01, t); }, async (t) => { J.setSprite('wink', .08); J.dog.s = -.1; await J.wait(.01, t); }];
 export async function run(c, r) {
   const { t } = c; await J.want(['laugh', 'wink'], t); await J.place(...DOG.left, t); const kinds = []; r.beats.forEach(([f]) => { if (!kinds.includes(f)) kinds.push(f); }); const C = lay([Z.side[0], Z.side[1], 260, 690], kinds.length, { w: kinds.length > 4 ? 180 : 196, per: kinds.length > 4 ? 3 : 4, gap: 32, gy: 40 }).map((p, i) => put(kinds[i], p, { cls: 'chant' })); const bar = mk('div', 'beats', ...at('play', .5, .17), ''), way = r.way || (c.i < 1 ? 'hear' : c.i < 3 ? 'tap' : 'fill'), B = r.beats, gap = .62;

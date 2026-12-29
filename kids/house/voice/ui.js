@@ -29,4 +29,5 @@ Object.assign(UI, {
 // 오늘의 낱말
 Object.assign(UI, {
   wordTap: '그림이나 글자를 눌러 봐.', wordAgain: '지난번 낱말을 다시 만나 볼까?', wordNew: '오늘의 새 낱말이야!', wordNew1: '새 낱말 하나를 만나 보자!', wordFind: '오늘 낱말을 찾아볼까?', wordDeep: '아는 낱말로 더 놀아 보자!', wordBoard: '이번 주 낱말이 다 모였어. 찾아볼까?', wordGather: '이번 주 낱말로 놀자!', wordBook: '낱말 책에 꽂았어!',
+  wordsEmpty: '오늘의 낱말을 만나면 여기에 꽂혀.', wordsBook: '낱말을 눌러서 들어 봐.', boardPick: '어디를 눌러 볼까?', boardTap: '아무 데나 눌러 봐. 이름을 말해 줄게!',
 });

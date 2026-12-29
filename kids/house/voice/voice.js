@@ -14,7 +14,7 @@ const SPEED = W ? Math.max(1, Math.min(8, +((/[?&]speed=(\d+)/.exec(location.sea
 let LINES = {}, BYTEXT = {}, MAN = null, muted = false;
 const LOG = { played: [], missed: [], asked: [], unlisted: [], sfx: [], cut: [] };
 const get = (f) => fetch(BASE + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-export const ready = Promise.all([get('lines.json?v=71'), get('manifest.json?v=71')]).then(([l, m]) => {
+export const ready = Promise.all([get('lines.json?v=72'), get('manifest.json?v=72')]).then(([l, m]) => {
   for (const x of l || []) { LINES[x.id] = x; BYTEXT[x.role + '|' + x.text] = x.id; }
   MAN = m && m.len ? m : null;
 });

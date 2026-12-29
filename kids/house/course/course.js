@@ -1,8 +1,8 @@
 // 길 자료 읽기와 놀이 꾸리기. 자료는 num · han · eng · things.json (scripts/make_kids_course.mjs 가 만든다).
-import { WORDS, GROUPS } from './words.js?v=71';
-import { thingGame } from './things.js?v=71';
-import { index } from './spiral.js?v=71';
-const BASE = new URL('./', import.meta.url).href, get = (f) => fetch(BASE + f + '.json?v=71', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
+import { WORDS, GROUPS } from './words.js?v=72';
+import { thingGame } from './things.js?v=72';
+import { index } from './spiral.js?v=72';
+const BASE = new URL('./', import.meta.url).href, get = (f) => fetch(BASE + f + '.json?v=72', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
 export let C = null, T = null, STAGES = {}, WD = null, ONLY = [], LETW = []; const BY = {};
 export const NAME = { N: '수', H: '한글', E: '영어', T: '사물' };
 let loading = null;

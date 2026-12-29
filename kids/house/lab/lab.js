@@ -1,8 +1,8 @@
 // 놀이 방법 견본판(어른용) — 스무 방법을 본보기 다섯 판으로. /kids/house/lab/?m=1 ~ ?m=20 · 그림 자리표는 lab/art/
-import * as F from '../play/frame.js?v=71';
-import { play, NAMES, METHODS } from '../play/methods/index.js?v=71';
-import { sample, SAMPLES } from './samples.js?v=71';
-import { PLACES } from '../place/place.js?v=71';
+import * as F from '../play/frame.js?v=72';
+import { play, NAMES, METHODS } from '../play/methods/index.js?v=72';
+import { sample, SAMPLES } from './samples.js?v=72';
+import { PLACES } from '../place/place.js?v=72';
 export async function lab(t, { m, weather, go }) {
   if (SAMPLES[m]) { const g = sample(m); F.clearUI(); F.Place.show(g.place, { weather }); document.title = m + ' ' + NAMES[m] + ' — 케이키즈'; const res = await play(g, t); window.__lab = res; await F.J.wait(.4, t); return go('lab/'); }
   F.clearUI(); F.Place.show('room', { weather }); F.Place.sleepToys(); F.J.dog.x = -300; F.guide('놀이 방법 견본판 (어른용)');

@@ -1,6 +1,6 @@
 // 살림 소리 · 동물 소리 · 북 — 모두 코드로 낸다(파일 없음). sfx(이름) 은 소리가 끝날 때쯤 풀리는 약속을 돌려준다.
 // 소리를 껐으면 소리 없이 지나간다. 틀렸을 때 내는 소리는 없다.
-import * as V from './voice.js?v=71';
+import * as V from './voice.js?v=72';
 const SPEED = Math.max(1, Math.min(8, +((/[?&]speed=(\d+)/.exec(location.search) || [])[1] || 1)));
 function tone(a, t, f0, f1, d, g = .2, type = 'sine') { const o = a.createOscillator(), e = a.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(g, t + Math.min(.02, d / 4)); e.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(e); e.connect(V.out()); o.start(t); o.stop(t + d + .02); }
 let nb = null;

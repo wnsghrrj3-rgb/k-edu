@@ -1,6 +1,6 @@
 // 13 소리 듣고 고르기 — 소리가 나고, 맞는 것을 누른다. 조림이 귀를 누르면 다시 들린다. (넷째 묶음 「조림이, 해 봐!」의 듣고 고르기 · 「글자 만들기」의 그림 고르기)
 // 판: { opts: [얼굴…], ans, say, names: [말…], top: 얼굴(위에 크게 보일 것), body: [[u, v]…](조림이 몸을 누르는 판), done, back(「다시 듣기」 말) }
-import { J, F, card, put, mk, glow, wobble, guide, leave, pop, lay, at, DOG, UI } from './kit.js?v=71';
+import { J, F, card, put, mk, glow, wobble, guide, leave, pop, lay, at, DOG, UI } from './kit.js?v=72';
 export async function run(c, r) {
   const { t } = c, n = r.opts.length; let C, top = null; await J.place(...(r.top ? DOG.left : DOG.mid), t);
   if (r.body) { await J.front(t); C = r.body.map(([u, v], i) => { const [x, y] = J.point(u, v), e = mk('button', 'bodyhit', x, y); e._x = x; e._y = y; e._f = r.opts[i]; return e; }); }
