@@ -9,18 +9,19 @@
 </head>
 <body>
 <script type="module">
-// 우리말 1단계의 칸 하나: ?c=<칸 번호>. 머리말 → 놀이 → 마쳤다고 적기 → 온 곳으로. ?c=ko-1-grad 졸업선 · ?c=ko-1-peek 살펴보기
+// 우리말의 칸 하나: ?c=<칸 번호>. 머리말 → 놀이 → 마쳤다고 적기 → 온 곳으로. ?c=ko-N-grad 졸업선 · ?c=ko-N-peek 살펴보기. 지난 것 선반에서 왔으면 ?up=N 이 붙어 오고, 마치면 그 단계의 문으로 돌아간다
 // 오늘의 놀이에서 왔으면 ?from=day&step=1&of=3 이 붙어 온다
 import { area, start, go, stay, HERE, N, DOOR } from '../ko.js';
 import { playCell, grad, peek } from './run.js';
+const up = +new URLSearchParams(location.search).get('up'), back = () => { if (!up) return area.back(); const q = new URLSearchParams(location.search); location.href = DOOR + `?stage=${up}` + (q.has('nogl') ? '&nogl' : '') + (q.get('speed') ? '&speed=' + q.get('speed') : ''); };
 if (stay()) {
-  const q = new URLSearchParams(location.search), id = q.get('c') || await area.next(HERE), tail = (/^ko-1-(grad|peek)$/.exec(id || '') || [])[1], cell = tail ? null : (await area.cells(HERE, N)).find((c) => c.id === id);
-  if (!cell && !tail) area.back(); else start(async (t) => {
+  const q = new URLSearchParams(location.search), id = q.get('c') || await area.next(HERE), tail = (/^ko-\d-(grad|peek)$/.exec(id || '') || [])[1], cell = tail ? null : (await area.cells(HERE, N)).find((c) => c.id === id);
+  if (!cell && !tail) back(); else start(async (t) => {
     window.__area = { id };      // 검사가 읽는다
-    if (tail === 'grad') { const g = await fetch('../s1/grad.json').then((r) => r.json()), to = await grad(t, g); window.__area.done = id; window.__area.more = !!to; return window.__stay ? 0 : go(DOOR, to); }
-    if (tail === 'peek') { await peek(t); window.__area.done = id; return window.__stay ? 0 : area.back(); }
-    const tries = await playCell(t, cell, q); area.done(cell.id, { tries, skipped: false }); window.__area.done = cell.id; if (!window.__stay) area.back();
-  });
+    if (tail === 'grad') { const g = await fetch(`../s${N}/grad.json`).then((r) => r.json()), to = await grad(t, g); window.__area.done = id; window.__area.more = !!to; return window.__stay ? 0 : go(DOOR, to); }
+    if (tail === 'peek') { await peek(t); window.__area.done = id; return window.__stay ? 0 : back(); }
+    const tries = await playCell(t, cell, q); area.done(cell.id, { tries, skipped: false }); window.__area.done = cell.id; if (!window.__stay) back();
+  }, { onHome: back });
 }
 </script>
 </body>

@@ -1,8 +1,8 @@
 // 따라 그리기 — 바탕(흙바닥 · 칠판 · 김 서린 거울)에 손가락으로 긋는다. 길은 화면 너비의 12%. 벗어나도, 거꾸로 가도, 손을 떼었다 이어도 틀림이 아니다
 //   draw(t, 모양 d1~d6, 바탕 이름, 다시 들려주기)    ring(t, 요소, 다시 들려주기) 요소 둘레에 동그라미(이름 딱지)
 import { F, J, V, kit, pic, kcard, sfx, leave, style } from '../ko.js';
-const PANE = [345, 1240, 118, 700], WIDE = 1280 * .12, S = { 흙바닥: { cls: 'dirt', ink: ['#7a4f28'] }, 칠판: { cls: 'board', ink: ['#fff6d8', '#ffd2e2', '#c9ecff'] }, '김 서린 거울': { cls: 'mirror', road: ['rgba(70,140,175,.26)', 'rgba(70,140,175,.4)'], ink: ['#5fb4dc'] } };
-style(`.kpane{border-radius:2cqw;pointer-events:none;z-index:10!important}.kpane.board{background:#3c7a5c;box-shadow:0 0 0 .9cqw #b9824a,inset 0 0 5cqw rgba(0,0,0,.18)}.kpane.dirt{background:radial-gradient(circle at 20% 30%,#d2a06a 0 .5cqw,transparent .6cqw),radial-gradient(circle at 70% 75%,#c08c56 0 .7cqw,transparent .8cqw),radial-gradient(circle at 85% 20%,#d6a873 0 .4cqw,transparent .5cqw),#c9965f;box-shadow:0 0 0 .7cqw #a8763f}.kpane.mirror{background:linear-gradient(135deg,#dff1f8 0 30%,#eef8fb 30% 42%,#dcedf4 42%);box-shadow:0 0 0 1cqw #fff,0 0 0 1.5cqw #9fc9c0}.kink{left:0!important;top:0!important;width:100%;height:100%;transform:none!important;touch-action:none;transition:none!important;z-index:780!important}`);
+export const PANE = [345, 1240, 118, 700], WIDE = 1280 * .12; export const S = { 종이: { cls: 'paper', ink: ['#3b2f25'], road: ['rgba(255,190,110,.36)', 'rgba(255,150,60,.75)'] }, 흙바닥: { cls: 'dirt', ink: ['#7a4f28'] }, 칠판: { cls: 'board', ink: ['#fff6d8', '#ffd2e2', '#c9ecff'] }, '김 서린 거울': { cls: 'mirror', road: ['rgba(70,140,175,.26)', 'rgba(70,140,175,.4)'], ink: ['#5fb4dc'] } };
+style(`.kpane{border-radius:2cqw;pointer-events:none;z-index:10!important}.kpane.board{background:#3c7a5c;box-shadow:0 0 0 .9cqw #b9824a,inset 0 0 5cqw rgba(0,0,0,.18)}.kpane.paper{background:#fffdf6;box-shadow:0 0 0 .5cqw #f0dcb4,0 .8cqw 0 rgba(120,90,40,.12)}.kpane.dirt{background:radial-gradient(circle at 20% 30%,#d2a06a 0 .5cqw,transparent .6cqw),radial-gradient(circle at 70% 75%,#c08c56 0 .7cqw,transparent .8cqw),radial-gradient(circle at 85% 20%,#d6a873 0 .4cqw,transparent .5cqw),#c9965f;box-shadow:0 0 0 .7cqw #a8763f}.kpane.mirror{background:linear-gradient(135deg,#dff1f8 0 30%,#eef8fb 30% 42%,#dcedf4 42%);box-shadow:0 0 0 1cqw #fff,0 0 0 1.5cqw #9fc9c0}.kink{left:0!important;top:0!important;width:100%;height:100%;transform:none!important;touch-action:none;transition:none!important;z-index:780!important}`);
 const seg = (a, b, n = 26) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]), arc = (x, y, r, n = 44) => Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + i / n * Math.PI * 2; return [x + r * Math.cos(a), y + r * Math.sin(a)]; }), wave = (n, a, y = 409) => Array.from({ length: 71 }, (_, i) => [440 + 710 * i / 70, y - a * Math.sin(i / 70 * Math.PI * 2 * n)]);
 // 모양 → 바탕마다 그을 것들 { p 점들, end 끝에 놓인 그림, on 둘레를 도는 그림 [그림, 너비], ring 닫힌 길 }
 const PATH = {
@@ -12,11 +12,11 @@ const PATH = {
   d5: [{ p: arc(560, 330, 105, 30), on: ['card.bubble', 110], ring: 1 }, { p: seg([800, 300], [800, 600]), top: ['ko:balloon.red', 150] }, { p: arc(1030, 330, 105, 30), on: ['card.bubble', 110], ring: 1 }, { p: seg([680, 300], [680, 600]), top: ['ko:balloon.blue', 150] }, { p: arc(900, 420, 115, 30), on: ['card.bubble', 120], ring: 1 }],
   d6: [{ p: wave(2, 95), end: 'prop.stone.pond', from: 'prop.stone.pond' }],
 };
-const part = (d, i) => ({ d4: [[0, 1], [2]], d5: [[0, 1, 2], [3, 4]] }[d] || [])[i] || PATH[d].map((_, k) => k), at = (ev) => { const b = F.stage.getBoundingClientRect(); return [(ev.clientX - b.left) / b.width * 1280, (ev.clientY - b.top) / b.height * 720]; };
+const part = (d, i) => ({ d4: [[0, 1], [2]], d5: [[0, 1, 2], [3, 4]] }[d] || [])[i] || PATH[d].map((_, k) => k); export const at = (ev) => { const b = F.stage.getBoundingClientRect(); return [(ev.clientX - b.left) / b.width * 1280, (ev.clientY - b.top) / b.height * 720]; };
 
-function ink() {
+export function ink() {
   const c = F.mk('canvas', 'kink', 0, 0); c.width = 1280; c.height = 720; const g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round'; const line = (P, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (P.length === 1) g.lineTo(P[0][0] + .1, P[0][1]); g.stroke(); };
-  c.dataset.tap = '1'; return { c, g, line, clear: () => g.clearRect(0, 0, 1280, 720) };
+  c.dataset.tap = '1'; const lines = (Ps, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); Ps.forEach((P) => P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))); g.stroke(); }; return { c, g, line, lines, clear: () => g.clearRect(0, 0, 1280, 720) };
 }
 const hand = () => { F.stopNudge(); F.nudge(-200, -200); const r = F.ui.querySelector('.ring'), h = r.cloneNode(true); h.style.animation = 'none'; h.style.opacity = 1; r.remove(); h.classList.add('khand'); F.ui.append(h); return h; };
 async function walk(P, sec, t, fn) { const h = hand(); try { await J.tween(sec, (p) => { const k = Math.min(P.length - 1, Math.round(p * (P.length - 1))); F.mv(h, P[k][0], P[k][1]); if (fn) fn(k); }, t); } finally { h.remove(); } }
@@ -47,10 +47,11 @@ async function free(t, st, demo, tell) {
   }).finally(off);
   F.turn('jo', 'bright'); sfx('spark'); for (let i = 0; i < 3; i++) J.sparks(500 + i * 280, 300 + (i % 2) * 160); await J.good(t); leave(k.c); await J.wait(.45, t);
 }
+export const pane = (name) => { const p = F.mk('div', 'kpane ' + S[name].cls, (PANE[0] + PANE[1]) / 2, (PANE[2] + PANE[3]) / 2, ''); p.style.width = F.pc(PANE[1] - PANE[0]); p.style.height = (PANE[3] - PANE[2]) / 7.2 + '%'; return p; };
 export async function draw(t, shape, surfaces, tell, step) {
   await J.place(...kit.DOG.left, t);
   for (const [i, name] of surfaces.entries()) {
-    const s = S[name], p = F.mk('div', 'kpane ' + s.cls, (PANE[0] + PANE[1]) / 2, (PANE[2] + PANE[3]) / 2, ''); p.style.width = F.pc(PANE[1] - PANE[0]); p.style.height = (PANE[3] - PANE[2]) / 7.2 + '%'; await J.wait(.4, t);
+    const s = S[name], p = pane(name); await J.wait(.4, t);
     if (shape === 'd1') await free(t, s, !i, tell); else for (const [n, x] of part(shape, i).entries()) await trace(t, PATH[shape][x], s.ink[n % s.ink.length], !i && !n, tell, s.road);
     if (step) step(i + 1); leave(p); await J.wait(.45, t);
   }

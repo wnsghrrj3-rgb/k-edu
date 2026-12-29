@@ -1,9 +1,9 @@
 // 내 이름 딱지 n1~n4. 아이의 이름은 읽기만 한다. 이름을 안 넣은 집은 「조림이」 딱지로 돌고, 이때 견줄 것은 늘 그림 딱지다
 import { F, J, kit, say, rest, kcard, tap, again, sfx, glow, leave, childName, nameTag, callName } from '../ko.js';
 import { round } from './two.js'; import { ring } from './draw.js';
-const PICS = [['card.bread', 'w.food.1.1'], ['card.ball', 'w.play.1.1'], ['card.star', 'w.nature.1.3']];
+const PICS = [['card.bread', 'w.food.1.1', '빵'], ['card.ball', 'w.play.1.1', '공'], ['card.star', 'w.nature.1.3', '별']];
 export const mine = (edge) => { const n = childName() || '조림이'; return { html: nameTag(n, edge), name: (t) => callName(t), mine: true }; };
-export const other = (i) => (childName() && i % 2 === 0 ? { html: nameTag('조림이'), name: 'name.fallback' } : pict(i)); export const pict = (i) => { const [f, name] = PICS[i % 3]; return { f, name }; };
+export const other = (i) => (childName() && i % 2 === 0 ? { html: nameTag('조림이'), name: 'name.fallback' } : pict(i)); export const pict = (i) => { const [f, name, word] = PICS[i % 3]; return { f, name, word }; };
 export const askName = async (t) => { await say('name.call'); F.chk(t); await callName(t); };
 const R = (m, mode, b, edge = true, o = {}) => ({ m, mode, a: mine(edge), b, q: askName, big: 330, ...o });
 export async function name(t, step, c, dots) {

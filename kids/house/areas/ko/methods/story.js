@@ -1,7 +1,8 @@
 // 조림이 이야기 — 장면 셋. 금색으로 빛나는 것을 누르면 말이 들리고 다음으로. 여섯 초 가만히 있으면 앞의 말을 다시. 글도 틀림도 없다.
 // 장면마다 무엇이 어디에 놓이고 누르면 무엇이 일어나는지는 아래 SC 에 말 줄 번호로 적혀 있다. 말과 누를 것의 이름은 자료(cells.json)의 것이다
 //   [누를 것, 누른 뒤 하는 일, 들어올 때 할 일]     누를 것: P(그림, x, y, 너비) · H(x, y, 너비, 높이) 배경의 한 곳 · D() 조림이 · D(u, v, 너비) 조림이의 한 곳
-import { F, J, V, Place, kit, say, rest, kcard, hot, hold, away, act, weather, tap, again, sfx, glow, leave, KEY } from '../ko.js';
+import { F, J, V, Place, kit, say, rest, kcard, hot, hold, away, act, weather, tap, again, sfx, glow, leave, wtag, litIn, KEY, tcard, N } from '../ko.js';
+import { run, target } from './script.js'; import { S2 } from './scenes2.js'; import { S3 } from './scenes3.js'; import { band, bandOut } from './read.js';
 const P = (f, x, y, w, o) => ({ f, x, y, w, ...o }), H = (x, y, w, h) => ({ hot: [x, y, w, h] }), D = (u = .5, v = .5, w = 330) => ({ dog: [u, v, w] });
 const to = (e, x, y, sec, t, o = {}) => { const a = e._x, b = e._y, k = parseFloat(e.style.scale) || 1; if (o.k || o.spin) e.style.transformOrigin = '0 0'; return J.tween(sec, (p) => { kit.move(e, a + (x - a) * p, b + (y - b) * p - (o.arc || 0) * Math.sin(p * Math.PI)); if (o.k) e.style.scale = k + (o.k - k) * p; if (o.spin) e.style.rotate = o.spin * p + 'deg'; }, t); };
 const face = (e, f, w = 200) => { e.innerHTML = kcardHtml(f, w); }, kcardHtml = (f, w) => { const c = kcard(f, -900, -900, { tag: 'div', w, cls: 'bare' }), h = c.innerHTML; c.remove(); return h; };
@@ -89,15 +90,26 @@ const SC = {
   'sy.26.2': [(S) => { S.p.remove(); return P('ko:sprout', 640, 540, 240); }, async (t, e) => { sfx('spring'); again(e, 'kjump'); J.sparks(640, 420); }],
   'sy.26.3': [D(), async (t) => { await J.go(850, 650, 'walk', t); await J.sitDown(t); await happy(t); }],
 };
-export const SCENES = SC; const pop0 = (e) => kit.pop(e);
+// 2 · 3단계의 짧은 말을 1단계와 같은 꼴로: 장면마다 앞의 것을 치우고 시작한다
+const line = (M) => Object.fromEntries(Object.entries(M).flatMap(([no, L]) => L.map(([p, after, before], i) => [`sy.${no}.${i + 1}`, [target(p), (t, e, S) => { S.e = e; return run(after, t, S); }, async (t, S) => { S.o = {}; S.h = null; F.ui.querySelectorAll('.kc,.kwt,.ktx').forEach((e) => e.remove()); await run(before, t, S); }]])));
+export const SCENES = { 1: SC, 2: line(S2), 3: line(S3) };
+// 그 이야기에서 처음으로 누르는 그림(문의 디딤돌에 쓴다)
+export const pressOf = (c) => { const M = SCENES[c.stage] || {}; for (const s of c.items.scenes) { const w = (M[s.say] || [])[0]; if (w && w.f) return w.f; } return ''; }; const pop0 = (e) => kit.pop(e);
 export async function story(t, cell, dots) {
-  const L = cell.items.scenes, S = {}; Place.show(cell.place, { weather: weather(cell.items.when) }); Place.sleepToys(); F.stage.classList.add('telling'); let last = KEY[cell.head];
+  const L = cell.items.scenes, S = { w: weather(cell.items.when), o: {} }, M = SCENES[N]; Place.show(cell.place, { weather: weather(cell.items.when) }); Place.sleepToys(); F.stage.classList.add('telling'); let last = KEY[cell.head];
   for (const [i, s] of L.entries()) {
-    const [w0, after, before] = SC[s.say]; if (!i && !before) await J.place(640, 640, t); if (before) await before(t, S); F.turn('jo');
+    const [w0, after, before] = M[s.say]; if (!i && !before) await J.place(640, 640, t); if (before) await before(t, S); F.turn('jo');
     const w = typeof w0 === 'function' ? w0(S) : w0; let e = w, gone = null; if (w.f) e = kcard(w.f, w.x, w.y, { w: w.w, cls: 'bare' }); else if (w.hot) e = gone = hot(...w.hot); else if (w.dog) { const [x, y] = J.point(w.dog[0], w.dog[1]); e = gone = hot(x, y, w.dog[2], w.dog[2], true); }
     e.style.pointerEvents = 'auto'; e.dataset.press = s.press; if (w.f) kit.pop(e); await J.wait(.35, t); glow(e, true); e.classList.add('call'); F.nudge(e._x, e._y);
-    await tap([e], t, () => { say(last); F.nudge(e._x, e._y); }, e); glow(e, false); e.classList.remove('call'); if (gone) gone.remove(); else e.style.pointerEvents = 'none'; F.turn('jo', 'bright'); J.sparks(e._x, e._y - 50); sfx('spark');
-    last = s.say; await Promise.all([say(s.say), after ? after(t, e, S) : null]); F.chk(t); await V.idle(); if (dots) dots(i + 1, L.length); await rest(t);
+    await tap([e], t, () => { say(last); F.nudge(e._x, e._y); }, e); glow(e, false); e.classList.remove('call'); if (S.tag) S.tag.remove(); if (s.word) { const h = e.offsetHeight * 640 / F.stage.clientWidth, up = e._y - h - 40, w = e.offsetWidth * 640 / F.stage.clientWidth + 40 + s.word.length * 30, R = e._x + w < 1180; S.tag = up >= 104 ? wtag(s.word, e._x, up) : wtag(s.word, e._x + (R ? w : -w), Math.max(112, e._y - h * .4));      // 위에, 자리가 없으면 옆에. 그림과 조림이를 가리지 않게
+      litIn(S.tag, s.say, s.word); } if (gone) gone.remove(); else e.style.pointerEvents = 'none'; F.turn('jo', 'bright'); J.sparks(e._x, e._y - 50); sfx('spark');
+    last = s.say; const bd = N === 3 ? textBand(s.text) : null; await Promise.all([bd ? bandOut(bd, s.say) : say(s.say), after ? after(t, e, S) : null]); F.chk(t); await V.idle(); if (bd) { await J.wait(.5, t); bd.forEach((x) => x.remove()); } if (dots) dots(i + 1, L.length); await rest(t);
   }
-  await J.wait(.6, t); leave([...F.ui.children].filter((e) => e.classList.contains('kc'))); await J.wait(.5, t);
+  await J.wait(.6, t); leave([...F.ui.children].filter((e) => e.classList.contains('kc') || e.classList.contains('kwt'))); await J.wait(.5, t);
+}
+// 3단계의 글 띠: 말하는 문장이 위에 뜨고, 말하는 낱말이 빛난다
+// 3단계의 글 띠: 말하는 문장이 맨 아래에 뜨고, 말하는 낱말이 빛난다. 글이 길면 문장에서 끊어 두 줄로
+export function textBand(text) {
+  const n = text.length, P = text.match(/[^.!?]+[.!?]+」?\s*/g) || [text]; let L = [text]; if (n > 27 && P.length > 1) { let a = '', k = 0; while (k < P.length - 1 && (!a || (a + P[k]).length <= n * .62)) a += P[k++]; L = [a.trim(), P.slice(k).join('').trim()]; }
+  const E = L.flatMap((x, i) => band(x, L.length > 1 ? 622 + i * 62 : 672, L.length > 1 ? 56 : 78, 1220, 640)); E.forEach((e) => { e.style.zIndex = 895; }); return E;
 }

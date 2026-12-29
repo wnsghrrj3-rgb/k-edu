@@ -3,7 +3,7 @@
 import { F, J, kit, say, rest, kcard, tap, again, lenOf, sfx, glow, leave, pop } from '../ko.js';
 export const beats = (w) => { const n = w.length / 2; return Number.isInteger(n) && w.slice(0, n) === w.slice(n) ? 2 : Math.min(4, w.length); };
 export async function rhythm(t, two, how, dots) {
-  const drum = how === 'drum', P = kit.lay(drum ? 'play' : 'side', 2, { w: drum ? 270 : 340, gap: 80 }), E = two.map((x, i) => { const e = kcard(x.f, P[i].x, P[i].y, { w: P[i].w }); e._it = x; return e; }), D = drum ? kcard('card.drum', 796, 585, { w: 230, cls: 'bare' }) : null; await J.place(...kit.DOG.left, t);
+  const drum = how === 'drum', P = kit.lay(drum ? 'play' : 'side', 2, { w: drum ? 270 : 340, gap: 80 }), E = two.map((x, i) => { const e = kcard(x.f, P[i].x, P[i].y, { w: P[i].w, h: P[i].w * 1.12, word: x.word }); e._it = x; return e; }), D = drum ? kcard('card.drum', 796, 585, { w: 230, cls: 'bare' }) : null; await J.place(...kit.DOG.left, t);
   for (const [i, k] of [0, 1, 0, 1].entries()) {
     const e = E[k], x = e._it, n = beats(x.text), hit = D || e, sec = lenOf(x.say); F.turn('jo'); E.forEach((o) => o.classList.toggle('off', o !== e)); pop(e);
     const beat = (loud) => { again(hit, 'kbeat'); J.sparks(hit._x, hit._y - 80); J.dog.s = -.05; if (loud) sfx(drum ? 'drum' : 'tak'); if (D) again(e, 'kwig'); };
