@@ -84,7 +84,8 @@ export async function orderCell(t, cell, c, dots) {
     const tell = () => say(s.say); await J.wait(.3, t); await tell(); F.chk(t); await rest(t); let miss = 0;
     for (;;) {
       const put = []; for (let j = 0; j < Wd.length; j++) {
-        const left = E.filter((e) => !put.includes(e)), good = left.find((e) => e._k === j) || left[0]; S[j].classList.add('now'); let e; if (!i && !miss) { await F.showTap(good._x, good._y, t); e = good; } else { if (miss) glow(good, true); if (miss || (i === 1 && !j)) F.nudge(good._x, good._y); F.expect(good); e = (await F.grab(left, left, S, t, () => { tell(); F.nudge(good._x, good._y); })).item; glow(good, false); }
+        const left = E.filter((e) => !put.includes(e)), good = left.find((e) => e._k === j) || left[0]; S[j].classList.add('now'); let e; if (!i && !miss) { await F.showTap(good._x, good._y, t); e = good; } else { if (miss) glow(good, true); if (miss || (i === 1 && !j)) F.nudge(good._x, good._y); F.expect(good); const can = miss > 1 ? [good] : left;      // 두 번 어긋나면 다음 낱말 하나만 눌린다(막히지 않게)
+          e = (await F.grab(can, can, S, t, () => { tell(); F.nudge(good._x, good._y); })).item; glow(good, false); }
         S[j].classList.remove('now'); put.push(e); sfx('click'); const x = S[j]._x; await fly(e, x, 450, 1, t); F.chk(t);
       }
       const ok = put.every((e, j) => e._k === j), jo = hot(178, 560, 270, 280, true); glow(jo, true); jo.classList.add('call'); F.nudge(178, 560); if (!i && !miss) await F.showTap(178, 560, t); else await tap([jo], t, () => F.nudge(178, 560), jo); jo.remove(); J.setSprite('laugh', .12);

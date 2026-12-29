@@ -15,7 +15,7 @@ function shown(R, cell) {
 // 오가며 고르기: 모든 낱말이 한 번씩 물어지고, 옆에는 다음 낱말
 export function review(cell) {
   const I = cell.items, top = +/(\d+)\s*$/.exec(I.pool)[1], by = {}; for (const w of WORDS) if (w.week <= top && !I.words.includes(w.id) && w.theme !== 'do' && w.theme !== 'feel') (by[w.theme] = by[w.theme] || []).push(w.id);
-  const G = shuffle(Object.values(by).filter((l) => l.length >= 4)).slice(0, Math.floor((I.draw_more || 0) / 4)).map((l) => shuffle(l).slice(0, 4)), m = cell.methods.map((x) => (x === 'picture' ? 'listen' : x));
+  const G = shuffle(Object.values(by).filter((l) => l.length >= 4)).slice(0, Math.floor((Math.min(4, I.draw_more) || 0) / 4)).map((l) => shuffle(l).slice(0, 4)), m = cell.methods.map((x) => (x === 'picture' ? 'listen' : x));
   return G.flatMap((g, k) => g.map((id, i) => ({ m: m[(k + 1) % m.length], mode: 'alone', a: word(id), b: word(g[(i + 1) % 4]), d: N > 2 ? word(g[(i + 2) % 4]) : null, q: W[id].ask, ids: [id, g[(i + 1) % 4]] })));
 }
 export function rounds(cell, t) {
