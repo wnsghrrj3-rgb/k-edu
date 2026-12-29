@@ -193,6 +193,14 @@ function toQuiz(q){const t=String(q.t||'').trim(),a=String(q.a||'').trim(),live=
     if(m[1].trim()&&o.length>=2&&o.length<=6&&ai>=0)return Object.assign(base,{k:'bk',t:m[1].trim(),o,a:ai,m:q.m?o.map(x=>mis(q.m[x])):null})}
   const as=[a].concat(live&&Array.isArray(q.as)?q.as:[]);
   return Object.assign(base,{k:'sa',t:t.replace(/\s*\(\s{3,}\)\s*$/,'').trim(),a:as,n:as.every(x=>/^[\d.,]+$/.test(x)),mq:mis(q.mq)})}
+// 전에 뽑아 둔 문제(풀이가 안 실린 것)는 같은 차시 문제 모음에서 글과 답이 같은 것을 찾아 풀이와 오개념을 붙인다. 못 찾으면 풀이 없이 보낸다.
+async function enrich(sh){if(sh.qs.every(q=>q.c!==undefined||q.ed))return;const by={};for(const o of await pool(sh))by[o.stem.replace(/\s+/g,' ').trim()]=o;
+  for(const q of sh.qs){if(q.c!==undefined||q.ed)continue;q.c='';const o=by[String(q.t).split('\n')[0].replace(/\s*\(\s*○\s*,\s*×\s*\)\s*$/,'').trim()],a=String(q.a||'').trim();if(!o)continue;
+    const c=choices(q.t),right=(o.options||[]).find(x=>x.correct),same=o.kind==='mc'?!!c&&!!right&&c[CIRC.indexOf(a[0])]===right.t:o.kind==='blank'?!!right&&nrm(right.t)===nrm(a):o.kind==='ox'?(o.answer==='O'?'○':'×')===a:Array.isArray(o.answer)&&o.answer.map(String).includes(a);
+    if(!same)continue;q.x=Array.isArray(o.explanation)?o.explanation:[];q.c=o.concept||'';
+    if(o.options)q.m=Object.fromEntries(o.options.filter(x=>x.mis).map(x=>[x.t,x.mis]));else q.mq=typeof o.mis==='string'?o.mis:'';
+    if(o.kind==='sa')q.as=o.answer.map(String).filter(x=>x!==a)}
+  if(!RO)save()}
 const refOf=i=>`mathdr:${sYear()}:${$('sem').value}:${$('week').value}:${i}`,myClasses=()=>QC?QC.classes.filter(c=>c.grade===grade):[],toKlass=()=>{const cs=myClasses();return cs.length>1?$('sendTo').value:cs.length?cs[0].klass:''};
 const codeText=c=>c.slice(0,3)+' '+c.slice(3);
 function sendBar(){const box=$('sendBar'),cs=myClasses();box.hidden=!QC||!S||!S.sheets.length||!units().length;if(box.hidden)return;
@@ -205,7 +213,8 @@ function sendBar(){const box=$('sendBar'),cs=myClasses();box.hidden=!QC||!S||!S.
 async function sentLoad(){if(!QC||!myClasses().length){sendBar();return}const k=toKlass(),g=grade;
   try{const {data}=await DB.rpc('sch_quiz_list',{p_grade:g,p_klass:k});if(data&&g===grade)for(const x of data.items)SENT[k+'|'+x.ref]=x}catch(e){}sendBar()}
 async function send(i){if(sending)return;const sh=S.sheets[i],k=toKlass(),out=[];$('err').textContent='';
-  if(!MIS)try{MIS=await (await fetch('mis.json')).json()}catch(e){MIS={m:{},c:{}}}
+  if(!MIS)try{MIS=await (await fetch('/school/mathdr/mis.json')).json()}catch(e){MIS={m:{},c:{}}}
+  try{await enrich(sh)}catch(e){}
   for(const [n,q] of sh.qs.entries()){const z=toQuiz(q);if(z.err){$('err').textContent=`${DAYS[i]} ${n+1}번: ${z.err}`;return}out.push(z)}
   if(!out.length){$('err').textContent='보낼 문제가 없습니다.';return}
   const d=new Date($('tue').value+'T00:00');d.setDate(d.getDate()+i*2);if(isNaN(d)){$('err').textContent='화요일 날짜를 먼저 정해 주세요.';return}

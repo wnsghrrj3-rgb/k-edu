@@ -106,7 +106,6 @@ main.kid{padding-block:22px 60px}
     <button class="go line" id="bye">끝내기</button>
   </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/kedu_config.js"></script>
 <script>
 {
@@ -116,10 +115,17 @@ const fr=s=>esc(s).replace(/⟨(?:(\d+) )?(\d+|[□△○])\/(\d+|[□△○])�
 const CIRC='①②③④⑤⑥',STEPS=['sCode','sWho','sSolve','sDone'];
 const WHY={code:'번호가 맞지 않아요. 선생님이 알려 준 번호를 다시 봐요.',name:'번호와 이름이 맞지 않아요. 내 번호와 이름을 다시 봐요.',slow:'잠깐 쉬었다가 다시 해요. 선생님께 말해요.',
   closed:'선생님이 이 문제지를 닫았어요.',net:'인터넷이 안 돼요. 선생님께 말해요.',server:'아직 준비가 안 됐어요. 선생님께 말해요.'};
-let db,CODE='',INFO=null,ME=null,QS=[],ANS=[],at=0,T0=0,busy=false,pick=0;
+let CODE='',INFO=null,ME=null,QS=[],ANS=[],at=0,T0=0,busy=false,pick=0;
 const say=t=>{$('err').textContent=t||''};
 function step(id,title){for(const s of STEPS)$(s).hidden=s!==id;say('');$('h1').textContent=title||'문제 풀기';scrollTo(0,0);$('h1').focus({preventScroll:true})}
-async function rpc(fn,a){try{const {data,error}=await db.rpc(fn,a);return error||!data?{ok:false,reason:'server'}:data}catch(e){return {ok:false,reason:'net'}}}
+// 서버 창구 — 라이브러리 없이 바로 부른다(방과후 신청 화면과 같은 방식). 한 반이 한꺼번에 몰릴 때를 대비해 잠깐 쉬었다 다시 보낸다.
+// 같은 답을 두 번 보내도 처음 낸 것만 남으니 다시 보내도 된다.
+async function rpc(fn,a,tries=4){for(let i=0;;i++){
+  try{const r=await fetch(KEDU_SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEDU_SUPABASE_ANON_KEY,Authorization:'Bearer '+KEDU_SUPABASE_ANON_KEY},body:JSON.stringify(a)});
+    if(r.ok)return (await r.json())||{ok:false,reason:'server'};
+    if(r.status<500&&r.status!==429&&r.status!==408)return {ok:false,reason:'server'}}catch(e){}
+  if(i>=tries-1)return {ok:false,reason:'net'};
+  await new Promise(ok=>setTimeout(ok,400*(i+1)+Math.random()*600))}}
 // 풀던 것은 이 창을 닫기 전까지만 기억한다(같이 쓰는 크롬북에 이름과 답이 남지 않게)
 const KEY=()=>'schq:'+CODE,keep=()=>{try{sessionStorage.setItem(KEY(),JSON.stringify({num:ME.num,name:ME.name,ans:ANS,t0:T0}))}catch(e){}},drop=()=>{try{sessionStorage.removeItem(KEY())}catch(e){}},
   kept=()=>{try{return JSON.parse(sessionStorage.getItem(KEY()))}catch(e){return null}};
@@ -155,8 +161,8 @@ $('next').onclick=()=>{if(at<QS.length-1){at++;draw();return}const left=QS.map((
   $('askT').textContent=`아직 안 푼 문제가 있어요: ${left.map(i=>i+1+'번').join(', ')}`;$('ask').hidden=false;$('askBack').focus()};
 $('askBack').onclick=()=>{at=QS.findIndex((_,i)=>!done(i));draw()};$('askGo').onclick=send;
 // ── 4. 내기 → 바로 채점 ──
-async function send(){if(busy)return;busy=true;$('next').disabled=$('askGo').disabled=true;
-  const r=await rpc('sch_quiz_submit',{p_code:CODE,p_num:ME.num,p_name:ME.name,p_answers:ANS,p_secs:Math.round((Date.now()-T0)/1000)});busy=false;$('next').disabled=$('askGo').disabled=false;
+async function send(){if(busy)return;busy=true;$('next').disabled=$('askGo').disabled=true;$('next').textContent='내는 중이에요';
+  const r=await rpc('sch_quiz_submit',{p_code:CODE,p_num:ME.num,p_name:ME.name,p_answers:ANS,p_secs:Math.round((Date.now()-T0)/1000)});busy=false;$('next').disabled=$('askGo').disabled=false;$('next').textContent='다 풀었어요';
   if(!r.ok){say((WHY[r.reason]||WHY.server)+' 답은 그대로 있어요. 다시 눌러 봐요.');return}drop();result(r.result)}
 const show=(it,a)=>a===null||a===undefined?'안 풀었어요':it.k==='sa'?fr(a):(it.k==='mc'?CIRC[a]+' ':'')+fr(it.o[a]);
 function result(r){$('who').textContent=`${ME.num}번 ${r.name}`;$('scB').textContent=`${r.score} / ${r.total}`;
@@ -168,7 +174,6 @@ function result(r){$('who').textContent=`${ME.num}번 ${r.name}`;$('scB').textCo
 $('bye').onclick=()=>{drop();history.replaceState(null,'',location.pathname);CODE='';ME=null;$('code').value='';$('who').textContent='';step('sCode');$('code').focus()};
 $('codeGo').onclick=openCode;$('code').onkeydown=e=>{if(e.key==='Enter')openCode()};$('name').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('whoGo').click()};
 
-try{db=getKeduDb()}catch(e){say(WHY.net)}
 const c=(new URLSearchParams(location.search).get('c')||'').replace(/\D/g,'');
 if(c.length===6){$('code').value=c;openCode()}else $('code').focus();
 }
