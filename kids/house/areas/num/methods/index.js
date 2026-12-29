@@ -1,0 +1,37 @@
+// 수와 모양의 놀이 다섯 판을 돌린다. 판 하나는 { m: 방법 이름, step: show|together|solo, … }(s1/cells.json).
+// 틀의 방법이 그 판을 그대로 받으면 틀의 것(play)을 부르고, 못 받는 모양(점 카드 · 손가락 · 하나씩 · 다시 세기 · 두 자리만 눌림 …)은 이 폴더의 부품을 쓴다
+import { F, J, kit, N, talk, makeNum, hasLine } from './ctx.js';
+import * as A from './count.js'; import * as B from './choose.js';
+import { play, methodNo } from '../../api.js'; import { ready, nameOf } from '../art/art.js';
+export { ready, talk, hasLine, nameOf };
+const f = (k) => 'num.' + k, MODE = { show: 'demo', together: 'together', solo: 'alone' }, SAY = { kung: '쿵', jjak: '짝', sit: '앉아', jump: '뛰어' };
+const mix = (r) => { const o = kit.shuffle(r.opts); return { o, ans: o.indexOf(r.ans) }; };
+// 틀의 방법에 넘기는 판 자료. 못 넘기는 판이면 null
+const BASE = {
+  stamp(r) { const P = kit.shuffle(r.paper), like = (k) => k === r.sample || (/^(circle|triangle|square)$/.test(r.sample) && B.SHAPE(k) === r.sample); return { ref: f(r.sample), opts: P.map(f), want: P.flatMap((k, i) => (like(k) ? [i] : [])), say: r.say }; },      // 모양 조각이 보기면 크기 · 색이 달라도 같은 모양을 다 찍는다(칸 042)
+  listen(r) { const { o, ans } = mix(r), snd = r.say === '다음 소리는 뭘까?', w = (k) => nameOf(k), x = r.opts.find((k) => k !== r.ans); return { opts: o.map((k) => (r.card ? `num.${r.card}.${k}` : f(k))), ans, names: o.map((k) => (r.card ? N[k] : w(k))), say: snd ? [w(r.ans), w(x), w(r.ans), w(x), r.say] : r.say }; },
+  fetch(r) { if (r.n) return null; const { o, ans } = mix(r); return { opts: o.map(f), ans, names: o.map(nameOf), say: r.say }; },
+  hide(r) { if (r.n) return null; const { o, ans } = mix(r); return { things: o.map(f), ans, names: o.map(nameOf), peek: 'half', say: r.say }; },
+  sort(r) { return { bins: r.boxes.map(f), items: r.things.map((k) => [f(k), r.boxes.includes(k) ? r.boxes.indexOf(k) : r.boxes.indexOf(B.SHAPE(k)), nameOf(k)]), say: r.say }; },
+  chant(r, mode) { return { beats: r.beats.map((k) => (typeof k === 'number' ? ['num.dots.' + k, N[k]] : [f(k), SAY[k]])), way: { demo: 'hear', together: 'tap', alone: 'fill' }[mode] }; },
+};
+const OWN = {
+  put: (c, r) => (r.order === 'each' ? A.each(c, r) : A.give(c, r, 'put')), pair: B.match, share: B.share, fetch: (c, r) => A.give(c, r, 'fetch'), hide: A.hide, command: B.next, fix: (c, r) => (r.kind === 'count' ? A.fixCount(c, r) : B.fixRow(c, r)), bakery: (c, r) => A.give(c, r, 'bag'),
+  stepping: B.stones, drum: B.drum, compare: B.compare, picture: (c, r) => B.scene(c, r, nameOf), teach: (c, r) => (r.claim ? B.claim(c, r) : A.teachCount(c, r)),
+};
+let bar = null;
+export function dots(n, k) { if (!bar || !bar.isConnected) { bar = document.createElement('div'); bar.className = 'ndots'; F.stage.append(bar); } bar.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join(''); }
+export const noDots = () => { if (bar) bar.remove(); };
+// 판에 없는 것을 칸에서 채운다: 조림이의 말(claim)이 가리킬 물건과 줄, 둥둥 뜨는 것, 세어서 견주기
+export function rounds(cell) { const R = cell.items.rounds, q = R.find((r) => r.kind === 'row'); return R.map((r) => ({ ...r, ...(r.claim ? { thing: R[0].thing, from: q } : {}), ...(/움직이는/.test(cell.learn) ? { float: true } : {}), ...(/^세어서/.test(cell.learn) ? { count: true } : {}) })); }
+// 돌려주는 것: 판마다 틀린 수
+export async function run(id, R, t) {
+  const miss = []; F.clearUI(); F.Place.sleepToys(); dots(R.length, 0);
+  for (const [i, r] of R.entries()) {
+    const mode = MODE[r.step] || 'alone', b = BASE[r.m] && BASE[r.m](r, mode); window.__num = { id, i, m: r.m, by: b ? 'base' : 'own' };
+    if (b) { if (r.m === 'chant') await talk(t, r.say); const x = await play({ id, m: methodNo(r.m), rounds: [{ ...b, mode }] }, t, { finale: false }); miss.push(x.hard ? 2 : 0); }
+    else { F.clearUI(); F.round(id, i + 1); const c = makeNum(t, r, mode); await OWN[r.m](c, r); miss.push(c.misses); }
+    dots(R.length, i + 1); await F.V.idle(); F.guide(''); await J.wait(.5, t);
+  }
+  return miss;
+}
