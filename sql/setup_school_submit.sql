@@ -78,7 +78,7 @@ BEGIN
 END $fn$;
 
 -- ── 파일 창고 schoolsubmit (비공개, 한 파일 20MB) ──
--- 올리기: 승인된 교사가 「자기 학교 id/자기 교사 id/…」 아래에만.  읽기: 올린 본인, 그 제출의 결재선.  지우기: 올린 본인.
+-- 올리기·지우기: 승인된 교사가 「자기 학교 id/자기 교사 id/…」 아래에만.  읽기: 자기 폴더의 파일, 그리고 결재선에 있는 제출의 파일.
 DO $do$
 BEGIN
   IF to_regclass('storage.objects') IS NOT NULL AND to_regclass('storage.buckets') IS NOT NULL THEN
@@ -86,7 +86,8 @@ BEGIN
                ON CONFLICT (id) DO UPDATE SET public = false, file_size_limit = EXCLUDED.file_size_limit$p$;
     EXECUTE 'DROP POLICY IF EXISTS "schoolsubmit_read" ON storage.objects';
     EXECUTE $p$CREATE POLICY "schoolsubmit_read" ON storage.objects FOR SELECT TO authenticated
-      USING (bucket_id = 'schoolsubmit' AND (owner = auth.uid() OR sch_submit_can_read(name)))$p$;
+      USING (bucket_id = 'schoolsubmit' AND ( ((storage.foldername(name))[1] = kedu_my_school_id() AND (storage.foldername(name))[2] = cw_my_teacher_id()::text)
+                                               OR sch_submit_can_read(name) ))$p$;
     EXECUTE 'DROP POLICY IF EXISTS "schoolsubmit_insert" ON storage.objects';
     EXECUTE $p$CREATE POLICY "schoolsubmit_insert" ON storage.objects FOR INSERT TO authenticated
       WITH CHECK (bucket_id = 'schoolsubmit' AND kedu_teacher_approved()
@@ -94,7 +95,7 @@ BEGIN
                   AND (storage.foldername(name))[2] = cw_my_teacher_id()::text)$p$;
     EXECUTE 'DROP POLICY IF EXISTS "schoolsubmit_delete" ON storage.objects';
     EXECUTE $p$CREATE POLICY "schoolsubmit_delete" ON storage.objects FOR DELETE TO authenticated
-      USING (bucket_id = 'schoolsubmit' AND owner = auth.uid())$p$;
+      USING (bucket_id = 'schoolsubmit' AND (storage.foldername(name))[1] = kedu_my_school_id() AND (storage.foldername(name))[2] = cw_my_teacher_id()::text)$p$;
   END IF;
 END $do$;
 
