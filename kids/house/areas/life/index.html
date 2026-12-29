@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>생활과 마음 — 케이키즈</title>
+</head>
+<body>
+<script type="module">
+// 영역의 문 안: 묶음 열이 길 하나로 이어진다. 한 화면에 넷, 양옆 화살표로 넘긴다. 묶음의 그림을 누르면 그 묶음에서 다음에 할 칸으로 들어간다. 글자는 없다
+// 동그라미의 색 = 갈래(손 씻기 파랑 · 인사 주황 · 마음 노랑 · 내 것 초록). 한 칸은 색이 차고 안 한 칸은 테두리만. 길 끝의 별이 졸업선, 그것을 본 뒤에 샛길(묶음 11)이 열린다
+const q = new URLSearchParams(location.search); if (q.get('stage') !== '1') { q.set('stage', 1); history.replaceState(null, '', '?' + q); }      // 지금은 1단계뿐이라 누가 와도 1단계의 길을 보인다
+const { area, start, go, HERE, doorOf, clearHeader } = await import('../api.js'), M = await import('./methods/ctx.js'), { F, J, Place, kit, lc, say, mk } = M, L = await area.cells(HERE, 1);
+const ART = ['', 'a.wave', 'soap', 'happy', 'sad', 'towel', 's.goout', 'a.bow', 'jorim.happy', 'hand.clean', 'e.bread', 'ball'], HUE = { '손 씻기': '#3f8fe0', 인사: '#ff9130', '기뻐요 슬퍼요': '#ffc814', '내 것 네 것': '#4fb556' };
+const css = document.createElement('style'); css.textContent = `.unit.lw{border-radius:50%!important}.unit.lw>.art{width:calc(var(--w)*.68)!important}.unit.shut{opacity:.42;filter:saturate(.3)}.unit.full::after{content:"";position:absolute;inset:-.5cqw;border-radius:50%;box-shadow:0 0 0 .5cqw #ff8fb0}
+.ldots{display:flex;gap:.6cqw;pointer-events:none;background:rgba(255,255,255,.92);border-radius:99px;padding:.6cqw .9cqw;z-index:300}.ldots i{width:2.1cqw;height:2.1cqw;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 .42cqw var(--c)}.ldots i.on{background:var(--c)}.ldots i.now{animation:ldot .6s ease-in-out infinite alternate;box-shadow:inset 0 0 0 .42cqw var(--c),0 0 0 .3cqw #fff,0 0 1cqw .4cqw #ffb300}@keyframes ldot{to{transform:translateY(-.8cqw) scale(1.25)}}
+.ldots.many{flex-wrap:wrap;width:22cqw;justify-content:center;border-radius:1.6cqw}.ldots.many i{width:1.4cqw;height:1.4cqw;box-shadow:inset 0 0 0 .3cqw var(--c)}
+.unit.now{animation:uhop 1.1s ease-in-out infinite}@keyframes uhop{0%,55%,100%{translate:0 0}25%{translate:0 -1.4cqw}40%{translate:0 0}48%{translate:0 -.5cqw}}.lroad{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}`;
+start(async (t) => {
+  M.style(); document.head.append(css); await M.ready; const nx = await area.next(HERE), Dn = ((F.load().areas || {})[HERE] || {}).done || {}, seen = !!Dn['life-1-grad'], up = !!(((F.load().areas || {})[HERE] || {}).grad || {})[1], sideDone = L.filter((c) => c.side).every((c) => Dn[c.id]), nowU = nx ? L.find((c) => c.id === nx).unit : 0;
+  const nodes = Array.from({ length: 10 }, (_, i) => ({ u: i + 1, cells: L.filter((c) => c.unit === i + 1) })); nodes.push({ grad: true, shut: !!nx && !seen }, { u: 11, cells: L.filter((c) => c.side), shut: !seen });
+  const PAGES = [0, 4, 8].map((i) => nodes.slice(i, i + 4)), POS = [[410, 270], [622, 420], [834, 260], [1046, 420]], LAST = [[420, 270], [640, 300], [900, 250], [960, 500]]; let page = nowU ? Math.floor((nowU - 1) / 4) : 2;
+  Place.show('living'); Place.sleepToys(); await J.place(...kit.DOG.left, t);
+  for (let first = true; ; first = false) {
+    F.clearUI(); clearHeader(); area.header({ area: HERE, head: '', adult: '생활과 마음 씨앗 단계 — 손 씻기 · 인사 · 기뻐요 슬퍼요 · 내 것 네 것. 한 줄이 두세 주 몫' });
+    const S = PAGES[page], P = page === 2 ? LAST : POS, curve = (A) => A.reduce((s, [x, y], i) => (i ? s + ` C${(A[i - 1][0] + x) / 2} ${A[i - 1][1]} ${(A[i - 1][0] + x) / 2} ${y} ${x} ${y}` : `M${x} ${y}`), ''), lane = (d, c, w, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${x}/>`, road = curve([[page ? -20 : 330, page ? 330 : 560], ...(page === 2 ? P.slice(0, 3) : [...P, [1300, 330]])]), side = page === 2 ? curve([P[2], P[3]]) : '';
+    const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'lroad'); sv.setAttribute('viewBox', '0 0 1280 720'); sv.innerHTML = (side ? lane(side, '#e6a9bb', 32, `opacity="${S[3].shut ? .4 : 1}"`) + lane(side, '#ffe9ef', 22, `stroke-dasharray="2 32" opacity="${S[3].shut ? .5 : 1}"`) : '') + lane(road, '#e6a9bb', 52) + lane(road, '#ffe3ea', 40); F.ui.append(sv);
+    const B = S.map((n, i) => {
+      const [x, y] = P[i], b = lc(n.grad ? 'star' : ART[n.u], x, y, { w: 164, cls: 'unit', tag: n.shut ? 'div' : 'button', ...(n.grad ? { bare: 1, html: F.Art.html('card.star') } : {}) }); b._n = n; if (n.shut) b.classList.add('shut'); const undone = (n.cells || []).filter((c) => !Dn[c.id]); if (n.cells && !undone.length) b.classList.add('full');
+      n.to = n.cells && (undone[0] || n.cells[0]).id; n.now = n.grad ? !nx && (!seen || (sideDone && !up)) : n.u === 11 ? !nx && seen && undone.length > 0 : n.u === nowU; if (n.now) b.classList.add('now'); b.setAttribute('aria-label', n.grad ? '졸업선' : n.u === 11 ? '샛길' : n.u + '번째 묶음');
+      if (n.cells) mk('div', 'ldots' + (n.cells.length > 5 ? ' many' : ''), x, y + (n.cells.length > 5 ? 128 : 112), n.cells.map((c) => `<i style="--c:${HUE[c.strand]}" class="${Dn[c.id] ? 'on' : ''}${n.now && c.id === n.to ? ' now' : ''}"></i>`).join('')); return b;
+    });
+    const tap = B.filter((b) => !b._n.shut), arrow = (d, x) => { const b = kit.card('', x, 300, { w: 118, h: 150 }); b.innerHTML = `<svg viewBox="0 0 24 24" width="62%"><path d="${d < 0 ? 'M15 4l-8 8 8 8' : 'M9 4l8 8-8 8'}" fill="none" stroke="#ef6f5a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`; b._pg = d; b.setAttribute('aria-label', d < 0 ? '앞으로' : '다음으로'); tap.push(b); }; if (page) arrow(-1, 220); if (page < 2) arrow(1, 1208);
+    const want = B.find((b) => b._n.now) || tap[0]; if (first) say('같이 해 보자'); F.expect(want); const e = await F.tapIdle(tap, t, 6, () => { say('같이 해 보자'); }); M.hush(); if (e._pg) { page += e._pg; continue; } return go(doorOf(HERE) + 'play/', e._n.grad ? 'grad=1' : 'c=' + e._n.to);
+  }
+}, { onHome: () => go('/kids/') });
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>생활과 마음 놀이 — 케이키즈</title>
+</head>
+<body>
+<script type="module">
+// 칸 하나: ?c=life-1-001 → 머리말 → 다섯 판 → 끝 장면 → 적기 → 온 곳으로.   졸업선: ?grad=1 → 물음 여덟(보여 주기 없이)
+// 오늘의 놀이에서 오면 ?from=day&step=1&of=3 이 붙는다.  &stay=1 은 검사가 끝 화면을 볼 때
+const q = new URLSearchParams(location.search), grad = q.has('grad');
+if (q.get('stage') !== '1') { q.set('stage', 1); history.replaceState(null, '', '?' + q); }      // 지금은 1단계뿐: 그 칸의 단계로 본다(말 빠르기 · 글자 없음). 아이에게 적힌 단계는 바뀌지 않는다
+const { area, start, HERE } = await import('../../api.js'), M = await import('../methods/index.js'), { F, J, Place, DOG, D, lc, talk, act, mk, leave, sfx, pop, setSpeaker } = M;
+const id = grad ? 'life-1-grad' : q.get('c') || await area.next(HERE), cell = grad ? null : (await area.cells(HERE, 1)).find((c) => c.id === id), G = grad ? (await fetch('../s1/grad.json').then((r) => r.json())).grad : null;
+const placeOf = (c) => (c.place_alt && !(F.load().opened || []).includes(c.place) ? c.place_alt : c.place), over = (o) => { window.__area = o; if (!q.has('stay')) area.back(); };
+// 끝 장면: 손 씻기 = 하나나 두리의 반짝이는 두 손과 조림이의 꼬리 · 인사 = 그 인사를 한 번 더 주고받기 · 나머지 = 그곳의 끝 장면
+async function hands(t, who) {
+  await J.place(400, 640, t); const A = [lc(who + '.happy', 860, 260, { w: 200, tag: 'div' }), lc('hand.clean', 720, 480, { w: 230, tag: 'div', bare: 1, cls: 'lflip' }), lc('hand.clean', 1000, 480, { w: 230, tag: 'div', bare: 1 })]; A.forEach(pop); sfx('spark'); await J.want(['side0'], t); J.setSprite('side0', .16); J.dog.flip = 1; J.dog.gain.tail = 2.6; J.dog.rate = 1.8;
+  const said = talk(t, '반짝반짝 깨끗해', '잘했어'); for (let i = 0; i < 5; i++) { J.sparks(660 + (i * 97) % 400, 380 + (i % 3) * 60); await J.wait(.5, t); } await said; J.calm(); await J.sitDown(t); leave(A);
+}
+async function greet(t, c) {
+  const R = c.items.rounds, sc = R.map((r) => r.scene || r.ans).find((k) => D.greet.some((g) => g.scene === k)), g = D.greet.find((x) => x.scene === sc) || D.greet[0], who = (R.find((r) => r.who) || {}).who || 'hana', body = ['bye', 'go', 'back'].includes(g.id) || (g.id === 'hi' && !R.some((r) => r.ans === 'a.bow')) ? 'a.wave' : 'a.bow';
+  await J.place(470, 640, t); const e = lc(who + '.happy', 850, 340, { w: 300, tag: 'div' }); pop(e); setSpeaker(e); await talk(t, [g.line, who]); await act(body, t); await J.wait(.4, t); await talk(t, '잘했어'); leave(e);
+}
+if (!cell && !G) area.back(); else { M.preload('common', id); start(async (t) => {
+  M.style(); await M.ready; F.clearUI(); Place.show(G ? 'bath' : placeOf(cell)); Place.sleepToys();
+  if (G) {
+    await area.header({ area: HERE, head: '', adult: '졸업선 — 손 씻는 차례를 안다 · 얼굴을 보고 기쁨과 슬픔을 가린다' }); const miss = await M.run(id, G.questions, t, { grad: true }), right = miss.filter((n) => !n).length, pass = right >= G.pass_at;
+    area.done(id, { tries: miss.reduce((a, b) => a + b, 0), skipped: false }); F.clearUI(); await J.place(...DOG.mid, t); if (pass) { area.graduate(HERE); await talk(t, '잘했어'); await Place.finale(t); } else { await talk(t, '한 번 더 해 볼까'); await J.hopUp(t, 90); } return over({ done: id, right, pass });
+  }
+  await area.header({ area: HERE, head: cell.head, adult: cell.adult, step: +q.get('step') || 0, of: +q.get('of') || 0 }); F.chk(t);
+  const miss = await M.run(id, cell.items.rounds, t); F.clearUI(); const n = +id.slice(-3);
+  if (cell.strand === '손 씻기') await hands(t, n % 2 ? 'hana' : 'duri'); else if (cell.strand === '인사') await greet(t, cell); else { await talk(t, '잘했어'); await Place.finale(t); }
+  area.done(id, { tries: miss.filter((x) => x > 1).length, skipped: false }); over({ done: id, miss });
+}); }
+void mk;
+</script>
+</body>
+</html>
