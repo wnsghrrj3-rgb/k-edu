@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>우리말 — 케이키즈</title>
+</head>
+<body>
+<script type="module">
+// 우리말의 문 안: 칸 길(한 화면에 한 주, 디딤돌 넷이나 다섯) + 선반 둘(들은 이야기 다시 듣기 · 더 하기). 글자는 없다. 몇째 주인지는 위의 점의 수
+//   한 번 누르면 그 칸의 머리말, 한 번 더 누르면 들어간다. 다 한 뒤에는 길의 끝에 졸업 디딤돌이 뜬다. ?more=1 이면 「더 하기」가 통통 뛴다(졸업선 뒤)
+import { area, start, go, stay, HERE, N, DOOR, F, J, Place, kit, W, T, KEY, head, say, kcard, wobble, style, sfx } from './ko.js';
+import { SCENES } from './methods/story.js';
+style(`.stone{border-radius:50%!important;background:#fff!important;box-shadow:0 .7cqw 0 #d9c39a,0 0 0 .5cqw #efe0c0!important}.stone.did{background:#ffdcb0!important;box-shadow:0 .7cqw 0 #d9782a,0 0 0 .5cqw #ff9a3d!important}.stone.shut{opacity:.42;filter:grayscale(.75)}.stone.next{animation:khop .8s ease-in-out infinite alternate}.stone.next,.stone.sel{box-shadow:0 .7cqw 0 #d9a520,0 0 0 .7cqw #ffc62e,0 0 2cqw .8cqw rgba(255,206,60,.7)!important}@keyframes khop{to{translate:0 -1.5cqw}}.stone .art,.stone .fj{scale:1.12}.stone .fwith,.stone .kbox{scale:.95;border-radius:0}.stone .fwith .art,.stone .kbox .art,.stone .kbox .fj{scale:1}
+.kroad{left:0;top:0;width:100%;height:100%;transform:none!important;pointer-events:none;z-index:1}.kweek{display:grid;grid-auto-flow:column;gap:.9cqw;pointer-events:none}.kweek span{display:flex;gap:.35cqw}.kweek i{width:1.5cqw;height:1.5cqw;border-radius:50%;background:#ff9a3d;border:.18cqw solid #fff}.kshelf{border-radius:2cqw!important;background:#fff3dc!important;box-shadow:0 .7cqw 0 #c98a4a,0 0 0 .4cqw #e7b277!important}.kshelf.shut{opacity:.45;filter:grayscale(.7)}.kshelf.call{animation:khop .5s ease-in-out infinite alternate}`);
+const more = new URLSearchParams(location.search).has('more');
+if (stay()) start(async (t) => {
+  const L = await area.cells(HERE, N), weeks = await fetch('s1/weeks.json').then((r) => r.json()), nx = await area.next(HERE), done = ((F.load().areas || {})[HERE] || {}).done || {}, by = Object.fromEntries(L.map((c) => [c.id, c])), main = L.filter((c) => !c.side), all = main.every((c) => done[c.id]);
+  const first = (I) => { for (const s of I.scenes) { const w = SCENES[s.say][0]; if (w && w.f) return w.f; } return 'jo:laugh'; }, cover = (c) => T.cover(c, W, first), open = (c) => (c.side ? side(c) : !!done[c.id] || c.id === nx);
+  const side = (c) => L.some((x) => done[x.id] && x.items.kind === c.items.kind && (c.items.kind !== 'name4' || W[x.items.words[0]].theme === W[c.items.words[0]].theme)), heard = () => L.filter((c) => (c.items.kind === 'story' || c.items.kind === 'book') && done[c.id]);
+  const last = weeks.length + (all ? 1 : 0); let page = nx ? weeks.findIndex((w) => w.cells.includes(nx)) : weeks.length - (all ? 0 : 1), room = '', sheet = 0, sel = '';
+  Place.show('park', { weather: 'sunny' }); Place.sleepToys(); await head({ head: '', adult: '한 화면이 한 주예요. 통통 뛰는 것을 누르면 할 일을 말해 주고, 한 번 더 누르면 들어가요. 표로 보기: 주소 뒤에 lab/' }); await J.place(170, 672, t);
+  const enter = (id) => go(DOOR + 'play/', 'c=' + id), arrows = (n, k) => [k > 0 ? kcard('ko:back', 66, 290, { w: 118, cls: 'round', label: '앞으로' }) : null, k < n - 1 ? kcard('ko:arrow', 1214, 290, { w: 118, cls: 'round', label: '다음으로' }) : null];
+  const stone = (c, x, y, w) => { const e = kcard(cover(c), x, y, { w, cls: 'stone' + (done[c.id] ? ' did' : '') + (c.id === nx ? ' next' : '') + (open(c) ? '' : ' shut'), label: c.learn }); e._c = c; return e; };
+  for (;;) {
+    F.clearUI(); sel = ''; let back, fwd, B = [];
+    if (!room) {      // 칸 길
+      const wk = weeks[page], C = wk ? wk.cells.map((id) => by[id]) : [], n = C.length || 1, X = kit.seq(n).map((i) => 640 + (i - (n - 1) / 2) * (n > 4 ? 204 : 236)), Y = X.map((_, i) => (i % 2 ? 272 : 232)); F.mk('div', 'kroad', 0, 0, `<svg viewBox="0 0 1280 720" width="100%" height="100%"><path d="M-20 300 ${X.map((x, i) => `S${x - 60} ${Y[i] + 34} ${x} ${Y[i] + 34}`).join(' ')} S1240 300 1300 270" fill="none" stroke="#efd9a8" stroke-width="70" stroke-linecap="round"/></svg>`);
+      F.mk('div', 'kweek', 640, 96, Array.from({ length: Math.ceil(Math.min(page + 1, weeks.length) / 5) }, (_, g) => `<span>${'<i></i>'.repeat(Math.min(5, Math.min(page + 1, weeks.length) - g * 5))}</span>`).join(''));
+      [back, fwd] = arrows(last, page); B = wk ? C.map((c, i) => stone(c, X[i], Y[i], 160)) : [Object.assign(kcard('gift.flag', 640, 252, { w: 220, cls: 'stone next', label: '졸업' }), { _c: { id: `${HERE}-${N}-grad` } })];
+      const H = heard(), a = kcard('ko:shelf', 760, 590, { w: 300, h: 180, cls: 'kshelf' + (H.length ? '' : ' shut'), label: '이야기 선반' }), b = kcard('card.block', 1090, 590, { w: 300, h: 180, cls: 'kshelf' + (L.some((c) => c.side && side(c)) ? '' : ' shut') + (more ? ' call' : ''), label: '더 하기' }); a._room = 'tale'; b._room = 'side'; B.push(a, b);
+    } else {      // 선반 안
+      const S = room === 'tale' ? heard() : L.filter((c) => c.side), per = 8, n = Math.ceil(S.length / per); sheet = Math.min(sheet, n - 1); const P = kit.lay([345, 1130, 130, 560], Math.min(per, S.length - sheet * per), { w: 160, per: 4, gap: 34, gy: 44 }); B = S.slice(sheet * per, sheet * per + per).map((c, i) => stone(c, P[i].x, P[i].y, P[i].w)); [back, fwd] = arrows(n, sheet); const up = kcard('ko:road', 1130, 640, { w: 140, cls: 'round', label: '길로' }); up._up = 1; B.push(up);
+    }
+    const list = [...B, back, fwd].filter(Boolean), want = B.find((e) => e._c && e._c.id === nx) || B[0]; let swipe = null; const dn = (e) => { swipe = e.clientX; }, up = (e) => { const d = swipe == null ? 0 : e.clientX - swipe; swipe = null; const k = d > 60 ? back : d < -60 ? fwd : null; if (k) k.dispatchEvent(new Event('pointerdown')); }; F.stage.addEventListener('pointerdown', dn); F.stage.addEventListener('pointerup', up);
+    window.__door = { page, room, open: B.filter((e) => e._c && open(e._c)).map((e) => e._c.id) }; let e; try { for (;;) {
+      F.expect(want); e = await F.tapIdle(list, t, 8, () => {}); if (e === back || e === fwd || e._up || (e._room && !e.classList.contains('shut'))) break; if (e._room || (e._c.items && !open(e._c))) { sfx('tick'); wobble(e); continue; }
+      if (sel === e._c.id) break; sel = e._c.id; B.forEach((x) => x.classList.toggle('sel', x === e)); sfx('pop'); J.sparks(e._x, e._y - 70); if (e._c.head) say(KEY[e._c.head]); } } finally { F.stage.removeEventListener('pointerdown', dn); F.stage.removeEventListener('pointerup', up); }
+    if (e._c) return enter(e._c.id); if (e._up) { room = ''; continue; } if (e._room) { room = e._room; sheet = 0; sfx('drawer'); continue; } sfx('paper'); const d = e === fwd ? 1 : -1; if (room) sheet += d; else page += d;
+  }
+}, { onHome: () => go('/kids/') });
+</script>
+</body>
+</html>

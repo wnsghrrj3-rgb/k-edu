@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>우리말 놀이 — 케이키즈</title>
+</head>
+<body>
+<script type="module">
+// 우리말 1단계의 칸 하나: ?c=<칸 번호>. 머리말 → 놀이 → 마쳤다고 적기 → 온 곳으로. ?c=ko-1-grad 졸업선 · ?c=ko-1-peek 살펴보기
+// 오늘의 놀이에서 왔으면 ?from=day&step=1&of=3 이 붙어 온다
+import { area, start, go, stay, HERE, N, DOOR } from '../ko.js';
+import { playCell, grad, peek } from './run.js';
+if (stay()) {
+  const q = new URLSearchParams(location.search), id = q.get('c') || await area.next(HERE), tail = (/^ko-1-(grad|peek)$/.exec(id || '') || [])[1], cell = tail ? null : (await area.cells(HERE, N)).find((c) => c.id === id);
+  if (!cell && !tail) area.back(); else start(async (t) => {
+    window.__area = { id };      // 검사가 읽는다
+    if (tail === 'grad') { const g = await fetch('../s1/grad.json').then((r) => r.json()), to = await grad(t, g); window.__area.done = id; window.__area.more = !!to; return window.__stay ? 0 : go(DOOR, to); }
+    if (tail === 'peek') { await peek(t); window.__area.done = id; return window.__stay ? 0 : area.back(); }
+    const tries = await playCell(t, cell, q); area.done(cell.id, { tries, skipped: false }); window.__area.done = cell.id; if (!window.__stay) area.back();
+  });
+}
+</script>
+</body>
+</html>
