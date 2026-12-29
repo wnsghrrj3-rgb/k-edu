@@ -5,6 +5,7 @@
    G25 꼴마다 사다리 규칙 · G26 장 종류마다 틀 · G27 낱말 뒤 조사 · G28 읽는 글 · G29 밝히기 낱말이 화면에 있나 · G30 되묻기 간격 · G31 준호에게 보이는 글의 약어 · G32 화면과 어긋나는 가리킴말 · G33 두 뜻으로 읽히는 말 · G34 짚은 카드가 틀린 보기를 보여 줌
    G36 쓰는 문제의 물음에 쓰라는 말이 있나
    G38 (알림) 방금 틀렸다고 한 수가 바로 열리는 단의 답이 아닌가
+   G39 심화 묶음이 이 차시의 것인가(과학 학습지는 번호가 밀려 있어 제목으로 견줌 — more.js)
    G37 모두 고르는 문제의 본 물음이 여럿을 고르라고 하나 · 두 일을 묻는 물음을 쉼표로 끊었나
    기계로 가릴 수 있는 것만 본다. 말투와 물음의 깊이는 읽는 이(walk-reader)가 본다. 검사는 더하기만 한다(고쳐서 통과시키지 않는다). */
 'use strict';
@@ -132,6 +133,7 @@ function gate(w, o) {
   }
   function human(at, t) { if (/\b[usL]\d+\b|u\d_l\d/i.test(t)) F('G31', at, '준호에게 보이는 글에 약어 「' + t + '」'); BLOCKED.forEach(x => { if (String(t).includes(x)) F('G10', at, '차단 어휘 「' + x + '」'); }); if (GYEOL.test(String(t))) F('G10', at, '차단 어휘 「결」'); }
   if (w.more) { if (!w.more.label) F('G24', 'more', '단추 글이 없음'); if (!w.more.set || !fs.existsSync(path.join(L.ROOT, w.more.set))) F('G24', 'more', '이을 문제 묶음이 저장소에 없음: ' + w.more.set); } else W('G24', 'more', '심화로 잇는 묶음이 없음');
+  { const M = require('./more'), want = M.pick(K, M.lessonTitle(K)), now = w.more ? w.more.set : null; if (now && want !== now && fs.existsSync(path.join(L.ROOT, now))) F('G39', 'more', '다른 차시의 심화 묶음으로 이어짐: ' + path.basename(now) + ' 「' + M.titleOf(path.basename(now)) + '」 → ' + (want ? path.basename(want) + ' 「' + M.titleOf(path.basename(want)) + '」' : '잇지 않음')); }
   return end({ slides: ids.length, beats: nb, asks: na, problems: Object.keys(P).length, rungs: nr });
 }
 module.exports = { gate, ENG, strings, norm, sents, BAND };
