@@ -71,6 +71,7 @@ export function pic(f, w = 200, h = w) {
   const r = ART[f]; if (r) { if (r.file) return `<img class="art" src="${HOME}art/${r.file}" alt="" draggable="false">`; if (r.temp && r.temp !== 'code') return pic(r.temp, w, h); }
   let m; if ((m = /^half:([01]):(.*)$/.exec(f))) return `<span class="half h${m[1]}">${pic(m[2], w * 2, h)}</span>`; if (f.startsWith('ko:')) return T.svg(f.slice(3)); if ((m = /^(plate|night):(\d)$/.exec(f))) return kx(T.EXTRA[m[1]](+m[2]), w, h); if (f.startsWith('sce:')) return kx(T.sent(f.slice(4)), w, h); if (f.startsWith('say:')) return kx(T.scene(f.slice(4)), w, h, T.nouns(f.slice(4))); if ((m = /^act:steam:(.*)$/.exec(f))) return `<span class="fact"><span class="fin">${kit.face(m[1])}</span>${STEAM}</span>`;
   if ((m = /^(x[\d.]+|act:[a-z]+):(ko:.*)$/.exec(f))) return m[1][0] === 'x' ? `<span class="fz" style="--k:${m[1].slice(1)}">${pic(m[2], w)}</span>` : `<span class="fact a-${m[1].slice(4)}"><span class="fin">${pic(m[2], w)}</span></span>`;
+  if (f.startsWith('with:') && f.includes('ko:')) { const [a, b] = f.slice(5).split('~'); return `<span class="fwith">${pic(a, w * .7)}<i>${pic(b, w * .4)}</i></span>`; }      // 틀의 겹쳐 놓기는 이 영역의 임시 그림을 모른다
   return kit.face(f).replace(/<text[\s\S]*?<\/text>/g, '');      // 그림 안의 간판 글자도 이 단계에서는 뗀다
 }
 export function kcard(f, x, y, o = {}) {

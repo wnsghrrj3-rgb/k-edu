@@ -109,7 +109,7 @@ export async function story(t, cell, dots) {
 }
 // 3단계의 글 띠: 말하는 문장이 위에 뜨고, 말하는 낱말이 빛난다
 // 3단계의 글 띠: 말하는 문장이 맨 아래에 뜨고, 말하는 낱말이 빛난다. 글이 길면 문장에서 끊어 두 줄로
-export function textBand(text) {
-  const n = text.length, P = text.match(/[^.!?]+[.!?]+」?\s*/g) || [text]; let L = [text]; if (n > 27 && P.length > 1) { let a = '', k = 0; while (k < P.length - 1 && (!a || (a + P[k]).length <= n * .62)) a += P[k++]; L = [a.trim(), P.slice(k).join('').trim()]; }
-  const E = L.flatMap((x, i) => band(x, L.length > 1 ? 622 + i * 62 : 672, L.length > 1 ? 56 : 78, 1220, 640)); E.forEach((e) => { e.style.zIndex = 895; }); return E;
+export function textBand(text, max = 1220, cx = 640) {
+  const n = text.length, P = text.match(/[^.!?]+[.!?]+」?\s*/g) || [text]; let L = [text]; if (n > max / 45 && P.length > 1) { let a = '', k = 0; while (k < P.length - 1 && (!a || (a + P[k]).length <= n * .62)) a += P[k++]; L = [a.trim(), P.slice(k).join('').trim()]; }
+  const E = L.flatMap((x, i) => band(x, L.length > 1 ? 622 + i * 62 : 672, L.length > 1 ? 56 : 78, max, cx)); E.forEach((e) => { e.style.zIndex = 895; }); return E;
 }

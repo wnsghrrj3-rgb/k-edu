@@ -64,7 +64,7 @@ const cut = (s, L) => L.find((e) => s.endsWith(e) && s.length > e.length), stem 
 // 「큰 빵」「분홍 풍선」 → 얼굴 하나
 export const noun = (text) => stem(text.replace(/\s*물어 와$/, '').split(' ').at(-1), ['을', '를']);
 export function thing(text) {
-  const [a, b0] = text.replace(/\s*물어 와$/, '').split(' '), b = stem(b0, ['을', '를']), c = HUE[a];
+  const [a, b0 = ''] = text.replace(/\s*물어 와$/, '').split(' '), b = stem(b0, ['을', '를']), c = HUE[a];
   if (a === '큰' || a === '작은') return WHAT[b] ? `x${a === '큰' ? 1.15 : .5}:${WHAT[b]}` : null;
   return c && { 풍선: 'ko:balloon.' + c, 양말: 'ko:sock.' + c, 공: 'ko:ball.' + c, 별: 'shape.star.' + c }[b] || null;
 }

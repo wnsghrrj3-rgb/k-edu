@@ -11,7 +11,7 @@ export async function readOut(card, key) { const n = card.querySelectorAll('i').
 export async function slowOut(t, card, text) { for (const [i, ch] of [...text].entries()) { syllOn(card, i); await say(KEY[ch]); F.chk(t); await J.wait(.22, t); } syllOn(card, -1); }
 // 문장 띠: 낱말마다 딱지 하나. 말이 나는 동안 낱말이 차례로 빛난다
 export function band(text, y = 206, h0 = 100, max = 850, cx = X) { const L = text.split(' '), gp = max > 900 ? 6 : 18, k = L.reduce((a, w) => a + w.length * .72 + .4, 0), h = Math.min(h0, (max - (L.length - 1) * gp) / k), W = L.map((w) => w.length * h * .72 + h * .4), all = W.reduce((a, b) => a + b, 0) + (L.length - 1) * gp; let x = cx - all / 2; return L.map((w, i) => { const e = tcard(w, x + W[i] / 2, y, { w: W[i], h, tag: 'div', z: 790 }); x += W[i] + gp; pop(e); return e; }); }
-export async function bandOut(L, key) { const n = L.reduce((a, e) => a + e.dataset.f.length - 4, 0), ms = lenOf(key) * 1000 / J.speed * .9 / n, S = []; let k = 0; L.forEach((e) => { S.push(setTimeout(() => { L.forEach((o) => o.classList.toggle('said', o === e)); }, k * ms)); k += e.dataset.f.length - 4; }); try { await say(key); } finally { S.forEach(clearTimeout); L.forEach((o) => o.classList.remove('said')); } }
+export async function bandOut(L, key) { const n = L.reduce((a, e) => a + e.textContent.length, 0), ms = lenOf(key) * 1000 / J.speed * .9 / n, S = []; let k = 0; L.forEach((e) => { S.push(setTimeout(() => { L.forEach((o) => o.classList.toggle('said', o === e)); }, k * ms)); k += e.textContent.length; }); try { await say(key); } finally { S.forEach(clearTimeout); L.forEach((o) => o.classList.remove('said')); } }
 
 // 조각 고르기: 맞는 조각이 나올 때까지. 틀리면 그 조각의 소리를 들려주고 제자리로
 async function choose(t, P, good, spots, sayIt, demo) {
@@ -72,7 +72,7 @@ export async function beatCell(t, cell, c, dots) {
 }
 // 문장 읽기: 띠를 읽고 장면을 고른다. 장면 속 그림에는 글자를 붙이지 않는다(글자끼리 맞추게 되므로)
 const sce = (s) => ({ f: 'sce:' + s.text, name: s.say, text: s.text, id: s.text });
-export const sentQ = (s, O, o = {}) => ({ m: 'listen', mode: 'alone', a: sce(s), b: sce(O[0]), d: O[1] ? sce(O[1]) : null, big: 276, ids: [s.text, O[0].text], top: (t, r) => (r._band = band(s.text)), help: o.quiet ? null : (t) => bandOut(o.r._band, s.say), ...o });
+export const sentQ = (s, O, o = {}) => ({ m: 'listen', mode: 'alone', a: sce(s), b: sce(O[0]), d: O[1] ? sce(O[1]) : null, big: 276, ids: [s.text, O[0].text], top: (t, r) => [...(r._band = band(s.text))], help: o.quiet ? null : (t) => bandOut(o.r._band, s.say), ...o });
 const withBand = (r) => { r.told = (t) => bandOut(r._band, r.a.name); if (r.help !== null) r.help = (t) => bandOut(r._band, r.a.name); return r; };
 export const sentRound = (s, L, o = {}) => withBand(sentQ(s, shuffle(L.filter((x) => x.text !== s.text)), o.quiet ? { ...o, help: null } : { ...o, help: 1 }));
 export function sentRounds(t, cell) { const L = cell.items.sents, [m1, m2] = cell.methods, Q = [...L.map((s) => [s, m1]), ...shuffle(L).slice(0, 2).map((s) => [s, m2])]; return Q.map(([s, m], i) => sentRound(s, L, { m, mode: cell.week < 14 ? MODE[i] : i ? 'alone' : 'together' })); }

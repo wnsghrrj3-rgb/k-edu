@@ -57,4 +57,5 @@ for (const N of STAGES) {
 }
 put('manifest.json', JSON.stringify(man, null, 1) + '\n');
 put('voice/lines.json', rows(Object.keys(man.stages).flatMap((n) => read(path.join(OUT, `s${n}/lines.json`)).map((l) => ({ ...l, stage: +n })))));
+for (const k of (await import(new URL('../../../kids/house/areas/ko/art/temp.js', import.meta.url))).names()) if (!REG.items['ko:' + k]) slot('ko:' + k, 'code');      // 코드로 그린 임시 그림도 저마다 제 자리를 갖는다
 fs.writeFileSync(regP, '{\n ' + JSON.stringify('note') + ': ' + JSON.stringify(REG.note) + ',\n "items": {\n' + Object.entries(REG.items).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n }\n}\n');
