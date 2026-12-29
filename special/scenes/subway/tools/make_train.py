@@ -123,14 +123,14 @@ def doors():
                 box(name, 'tr_wall_in', xa + 0.01, xb - 0.01, yi0, yi1, 0.02, 0.9, bevel=0.001, seg=1)
         INFO['doors'].append({'x': dx, 'w': DOOR_W, 'h': DOOR_H, 'leaf': DOOR_W / 2})
         # 문 위의 역 띠(안쪽): 승강장 쪽 문 위(+Y 를 본다) · 건너편 문 위(−Y 를 본다)
-        w, h = 2.0, 0.3; zc = DOOR_H + (CEIL - DOOR_H) / 2
+        w, h = 2.0, 0.42; zc = CEIL - 0.03 - h / 2      # 문 위로 조금 내려온 화면(문 높이 1.9 에서 6cm 쯤 내려온다): 앉아서 봐도 크게 보이게
         for tag, sy in (('n', -1), ('f', 1)):
             yq = sy * (W2 - WALL - 0.012)
             box('car_in', 'tr_black', dx - w / 2 - 0.03, dx + w / 2 + 0.03, min(yq, sy * (W2 - WALL)), max(yq, sy * (W2 - WALL)), zc - h / 2 - 0.02, zc + h / 2 + 0.02, bevel=0.004, seg=1)
             uvquad('strip_%s%d' % (tag, i), 'strip_panel', (dx, yq - sy * 0.002, zc), (sy, 0, 0), (0, 0, 1), w, h)
         # 밖의 가는 곳 판(문 옆 위)
         uvquad('side_plate%d' % i, 'plate', (dx + 1.0 + 0.45, -W2 - 0.008, 1.98), (1, 0, 0), (0, 0, 1), 0.9, 0.2)
-    INFO['strip'] = {'w': 2.0, 'h': 0.3, 'z': DOOR_H + (CEIL - DOOR_H) / 2, 'y': -(W2 - WALL - 0.014)}
+    INFO['strip'] = {'w': 2.0, 'h': 0.42, 'z': CEIL - 0.03 - 0.21, 'y': -(W2 - WALL - 0.014)}
 
 def seats():
     """긴 의자: 양쪽 벽을 따라. 가운데 구간 일곱 자리, 끝 구간 두 자리씩. 문 옆에는 칸막이와 기둥"""

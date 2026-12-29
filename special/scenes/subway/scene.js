@@ -90,6 +90,7 @@ export async function createScene(canvas, opt = {}) {
   const find = (n) => hallG.getObjectByName(n) || platG.getObjectByName(n);
   const PAN = { L: panel(find('board_L'), 1280, 360), R: panel(find('board_R'), 1280, 360), hall: panel(find('name_hall'), 880, 200), exit: panel(find('exit_sign'), 720, 168, 0.6), map: panel(find('map_board'), 1080, 552, 0.25),
     pillar: [0, 1].map((i) => panel(find('name_pillar' + i), 400, 448)), track: [0, 1].map((i) => panel(find('name_track' + i), 880, 240, 0.35)), psd: ST.psd.map((_, i) => panel(find('psd_strip' + i), 1280, 224, 0.5)) };
+  const boardCanvas = (side) => (PAN[side] ? PAN[side].c : null);
   // 방향 판: side 가 'L' 이면 왼쪽 판이 우리 쪽. glow: { L, R } 누른 판의 띠가 밝아진다
   const dir = { ours: opt.oursSide === 'R' ? 'R' : 'L', glow: { L: 0, R: 0 }, want: { L: 0, R: 0 }, drawn: { L: -1, R: -1 } };
   function drawBoards(force = false) { for (const s of ['L', 'R']) { if (!PAN[s]) continue; if (!force && Math.abs(dir.glow[s] - dir.drawn[s]) < 0.03) continue; dir.drawn[s] = dir.glow[s]; boardDraw(PAN[s].c, LOOK, s === dir.ours ? 'ours' : 'other', s, PICS, dir.glow[s]); PAN[s].t.needsUpdate = true; PAN[s].mesh.material.emissiveIntensity = 0.45 + 0.35 * dir.glow[s]; } }
@@ -130,7 +131,7 @@ export async function createScene(canvas, opt = {}) {
   // 머리 덩어리는 재질이 여럿인 한 메시일 수 있다: 판만 골라 바꾼다(GLTF 는 재질마다 메시를 나눠 주므로 위의 것으로 충분하다)
   const train = makeTrain('ours'), train2 = makeTrain('other'); train2.o.visible = false;
   // 문 위의 역 띠(우리 열차의 모든 칸에 같은 그림 한 장)
-  const strip = { ...quadTex(1280, 192), pos: 0, drawn: -9, glowDrawn: -1, meshes: [] };
+  const strip = { ...quadTex(1280, 268), pos: 0, drawn: -9, glowDrawn: -1, meshes: [] };
   train.o.traverse((c) => { if (c.isMesh && c.material.name === 'strip_panel') strip.meshes.push(c); });
   { const mm = new THREE.MeshStandardMaterial({ map: strip.t, emissive: 0xffffff, emissiveMap: strip.t, emissiveIntensity: 0.55, roughness: 0.6 }); for (const m of strip.meshes) { m.material = mm; m.castShadow = false; } strip.mat = mm; }
   train2.o.traverse((c) => { if (c.isMesh && c.material.name === 'strip_panel') c.material = new THREE.MeshStandardMaterial({ color: 0xe9ecee, roughness: 0.8 }); });
@@ -212,6 +213,14 @@ export async function createScene(canvas, opt = {}) {
   const folk = []; for (let i = 0; i < (opt.folk ?? 8); i++) folk.push(makeActor('p' + i, i % 2 ? 'clerk' : 'customer', TINTS[i % TINTS.length]));
   const pal = makeActor('pal', 'kid', { top: 0xf0c56a, bottom: 0x5f6f8a, hair: 0x2c2622 }, BAG);                             // 열차 안의 또래
 
+  // 귀 덮개(「시끄러워요」 하면 곁의 어른이 씌워 준다). 아이의 머리뼈에 붙는다
+  const muff = (() => { const hb = kid.bone('head'); if (!hb) return null; const g = new THREE.Group(), o = new THREE.Group(); g.add(o); hb.add(g); kid.root.updateWorldMatrix(true, true);
+    const cupM = new THREE.MeshStandardMaterial({ color: 0x5b7fb8, roughness: 0.55 }), bandM = new THREE.MeshStandardMaterial({ color: 0x3f5f96, roughness: 0.5 }), padM = new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.8 });
+    for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.SphereGeometry(0.05, 22, 14), cupM); c.scale.set(0.6, 1, 1); c.position.set(sx * 0.098, 0, 0); c.castShadow = true; const pd = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.011, 8, 22), padM); pd.rotation.y = Math.PI / 2; pd.position.set(sx * 0.076, 0, 0); o.add(c, pd); }
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.113, 0.011, 8, 30, Math.PI + 0.5), bandM); band.rotation.z = -0.25; band.position.y = 0.03; band.scale.z = 1.5; band.castShadow = true; o.add(band);
+    const q = hb.getWorldQuaternion(new THREE.Quaternion()).invert(); g.quaternion.copy(q); const sc = hb.getWorldScale(V()); g.scale.set(1 / sc.x, 1 / sc.y, 1 / sc.z);
+    const hp = V().setFromMatrixPosition(hb.matrixWorld); g.position.copy(hb.worldToLocal(hp.clone().add(V(0, 0.085, 0.005)))); g.visible = false; return g; })();
+
   const _a = V(), _b = V(), _c = V(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _q0 = new THREE.Quaternion();
   function aim(b, child, dirv, k = 1) {
     if (!b || !child || k <= 0.001) return; _q0.copy(b.quaternion); b.updateWorldMatrix(true, false); child.updateWorldMatrix(false, false);
@@ -282,10 +291,10 @@ export async function createScene(canvas, opt = {}) {
   // ── 누를 곳: 안 보이는 덩어리와 은은한 밝힘
   const HIT = {}, hitList = [];
   const hitBox = (name, parent, c, size) => { const m = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[2], size[1]), new THREE.MeshBasicMaterial({ visible: false })); m.position.copy(c); m.name = name; m.userData.size = size; parent.add(m); HIT[name] = m; hitList.push(m); return m; };
-  { const gl = ST.gate.lanes[1], ri = ST.readers.find((r) => r.lane === 1 && r.side === 'i'), ro = ST.readers.find((r) => r.lane === 1 && r.side === 'o');
+  { const gl = ST.gate.lanes[1], ri = ST.readers.find((r) => r.lane === 1 && r.side === 'i'), ro = ST.readers.find((r) => r.lane === 0 && r.side === 'o');
     hitBox('card_in', hallG, B(ri.c[0], ri.c[1], ri.c[2] + 0.06), [0.5, 0.56, 0.42]); hitBox('card_out', hallG, B(ro.c[0], ro.c[1], ro.c[2] + 0.06), [0.5, 0.56, 0.42]);
     hitBox('gate', hallG, B((gl[0] + gl[1]) / 2, ST.gate.y, 0.7), [gl[1] - gl[0] + 0.5, ST.gate.len, 1.4]);
-    for (const s of ['L', 'R']) { const b = ST.boards[s]; hitBox('board_' + s, hallG, B(b.c[0], b.c[1] - 0.02, b.c[2] - 0.55), [b.w + 0.1, 0.3, b.h + 1.3]); }      // 판과 그 아래 내려가는 곳까지 한 덩어리
+    for (const s of ['L', 'R']) { const b = ST.boards[s]; hitBox('sign_' + s, hallG, B(b.c[0], b.c[1] - 0.02, b.c[2]), [b.w, 0.06, b.h]); hitBox('board_' + s, hallG, B(b.c[0], b.c[1] - 0.02, b.c[2] - 0.55), [b.w + 0.1, 0.3, b.h + 1.3]); }      // 판과 그 아래 내려가는 곳까지 한 덩어리
     hitBox('exit', hallG, B(0, HL.y[0] + 0.3, 1.2), [4.4, 0.8, 2.4]);
     const dx = PL.doors[3];
     hitBox('spot', platG, B(dx, LINE_Y - 0.7, 0.5), [1.7, 1.1, 1.0]);
@@ -295,7 +304,7 @@ export async function createScene(canvas, opt = {}) {
     hitBox('door', car, B(KDOOR, -TD.half_w + 0.05, 1.0), [TD.doors[1].w + 0.3, 0.4, 2.0]);
     hitBox('seat', car, B((K[0] + G[0]) / 2, K[1], 0.7), [1.0, 0.7, 1.1]);
     hitBox('pole', car, B(TD.pole_hold[0], TD.pole_hold[1], 1.05), [0.34, 0.34, 1.7]);
-    hitBox('strip', car, B(KDOOR, TD.strip.y, TD.strip.z), [TD.strip.w, 0.08, TD.strip.h]);
+    hitBox('strip', car, B(KDOOR, -TD.strip.y, TD.strip.z), [TD.strip.w, 0.08, TD.strip.h]);      // 건너편 문 위의 띠(앉은 아이가 올려다보는 것)
     hitBox('door2', train2.cars[1], B(KDOOR, -TD.half_w + 0.05, 1.0), [TD.doors[1].w + 0.3, 0.4, 2.0]); }
   const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 60, 128, 128, 126); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.5, 'rgba(255,255,255,0.35)'); r.addColorStop(0.72, 'rgba(255,255,255,1)'); r.addColorStop(0.9, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, color: 0xff9a00, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false })); halo.renderOrder = 6; scene.add(halo); const hint = { name: null, k: 0, want: 0 };
@@ -399,7 +408,7 @@ export async function createScene(canvas, opt = {}) {
     for (let li = 0; li < 3; li++) gate.k[li] += Math.sign(gate.want[li] - gate.k[li]) * Math.min(Math.abs(gate.want[li] - gate.k[li]), dt * 2.2 * S.pace);
     for (const f of gate.flaps) { const li = f.userData.lane; f.rotation.y = f.userData.sg * gate.dirn[li] * ease(gate.k[li]) * 1.45; }
     for (const k of Object.keys(gate.lamps)) { gate.card[k] += (gate.cardWant[k] - gate.card[k]) * Math.min(1, dt * 6); gate.lamps[k].emissiveIntensity = 0.12 + 3.0 * gate.card[k]; }
-    { const on = Math.max(gate.card['1i'] || 0, gate.card['1o'] || 0), side = (gate.card['1o'] || 0) > (gate.card['1i'] || 0) ? 'o' : 'i'; cardDot.position.copy(readerAt(1, side)).add(V(0, 0.03, 0)); cardDot.material.opacity = on * 0.9; cardDot.visible = on > 0.01; }
+    { const on = Math.max(gate.card['1i'] || 0, gate.card['0o'] || 0), out = (gate.card['0o'] || 0) > (gate.card['1i'] || 0); cardDot.position.copy(readerAt(out ? 0 : 1, out ? 'o' : 'i')).add(V(0, 0.03, 0)); cardDot.material.opacity = on * 0.9; cardDot.visible = on > 0.01; }
     for (const s of ['L', 'R']) dir.glow[s] += (dir.want[s] - dir.glow[s]) * Math.min(1, dt * 3); drawBoards();
     fxs.stripGlow += (fxs.stripWant - fxs.stripGlow) * Math.min(1, dt * 3);
     if (Math.abs(strip.pos - strip.drawn) > 0.004 || Math.abs(fxs.stripGlow - strip.glowDrawn) > 0.02) { strip.drawn = strip.pos; strip.glowDrawn = fxs.stripGlow; stripDraw(strip.c, LOOK, strip.pos, fxs.stripGlow, PICS); strip.t.needsUpdate = true; strip.mat.emissiveIntensity = 0.55 + 0.4 * fxs.stripGlow; }
@@ -453,9 +462,9 @@ export async function createScene(canvas, opt = {}) {
     const w = W, h = Hh; W = 0; resize(opt.width || w, opt.height || h, opt.dpr || 1); return true;
   }
   return {
-    THREE, B, V, D, PT, PP, scene, camera, renderer, hallG, platG, tunnel, ST, TD, PL, HL, S, st, cam, VIEWS, actors, kid, guard, staff, ghost, pal, folk, train, train2, psd, gate, dir, strip, fxs, hint, HIT, plat, LOOK, PICS,
+    THREE, B, V, D, PT, PP, scene, camera, renderer, hallG, platG, tunnel, ST, TD, PL, HL, S, st, cam, VIEWS, actors, kid, guard, staff, ghost, pal, folk, train, train2, psd, gate, dir, strip, fxs, hint, HIT, plat, LOOK, PICS, muff,
     TRACK_Y, LINE_Y, PSD_Y, KDOOR, CAR, HOP,
-    tick, render, resize, applySense, lower, snapshot, faceShot, screenOf, pick, sight, camTo, bakeEnv, platTo, nameHall, namePlat, drawBoards, readerAt, paint,
+    boardCanvas, tickTrain, tick, render, resize, applySense, lower, snapshot, faceShot, screenOf, pick, sight, camTo, bakeEnv, platTo, nameHall, namePlat, drawBoards, readerAt, paint,
     place, walk, sit, stand, play, reach, lookAt, handPos, fwdOf, rightOf, yawTo, setShown, setOpacity, setHint, setFeet, toTrain, toWorld, wx, wy,
     get quality() { return qName; },
     setSize(w, h, dpr) { opt.width = w; opt.height = h; opt.dpr = dpr; resize(w, h, dpr); },
