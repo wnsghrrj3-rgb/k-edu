@@ -101,7 +101,7 @@
   // 생각하고 정답을 보는 문제의 끝말은 한 일에 맞춘다 — 읽었으면 「읽었으면」, 썼으면 「썼으면」
   // 스스로 견주는 문제의 사다리가 끝나면: 마지막 단이 좁혀 준 물음(newQ)이 있으면 그 물음을 다시 묻고 「정답 보기」로 이어 준다
   LP.wkOpenQ = function (p, R) { const o = p.open || this.wkOpen(p); return R && R.newQ ? R.newQ + ' ' + o : o; };
-  LP.wkOpen = function (p) { const q = p.q || '', w = /읽어 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 읽었으면' : /(써|적어) (볼까요|봐요|보세요)/.test(q) ? '다 썼으면' : /말해 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 말했으면' : ''; return w ? w + ' 「정답 보기」를 눌러요.' : this.wkTxt.open; };
+  LP.wkOpen = function (p) { const q = p.q || '', w = /읽어 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 읽었으면' : /(써|적어) (볼까요|봐요|보세요)|쓸까요/.test(q) ? '공책에 다 썼으면' : /말해 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 말했으면' : ''; return w ? w + ' 「정답 보기」를 눌러요.' : this.wkTxt.open; };
   LP.wkProb = function (s) { const k = this.wkKey(s); return this.walk.problems && this.walk.problems[k] ? k : null; };
 
   // ── 화면 맞춤: 수업 화면 전체를 줄여 넣지 않는다. 지금 「보이는 내용」만큼만 잡아 남는 자리에 가장 크게 당겨 보여 준다. ─────────────────────────────────────────────
