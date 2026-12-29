@@ -8,7 +8,8 @@
 <title>노래와 그리기 — 케이키즈</title>
 <style>
 .ui.way{left:0!important;top:0!important;width:100cqw;height:56.25cqw;transform:none;pointer-events:none;z-index:100;transition:none}.way svg{width:100%;height:100%}
-.ui.st{width:18.8cqw;height:23.4cqw;background:none;z-index:400}.st .pic{position:absolute;left:50%;top:0;width:12cqw;height:12cqw;transform:translateX(-50%);border-radius:2.4cqw;background:rgba(255,255,255,.94);box-shadow:0 .6cqw 0 rgba(120,90,40,.22);padding:1cqw;pointer-events:none}.pic .art,.pic svg{display:block;width:100%}
+.ui.st{width:18.8cqw;height:25.6cqw;background:none;z-index:400}.st .pic{position:absolute;left:50%;top:0;width:12cqw;height:12cqw;transform:translateX(-50%);border-radius:2.4cqw;background:rgba(255,255,255,.94);box-shadow:0 .6cqw 0 rgba(120,90,40,.22);padding:1cqw;pointer-events:none}.pic .art,.pic svg{display:block;width:100%}
+.stage .st .aword.tagw{position:absolute;left:50%;top:11.4cqw;bottom:auto;transform:translateX(-50%);pointer-events:none}.st.sw .pic{width:13cqw;height:13cqw;top:3cqw;border-radius:50%;background:#fff6dc}
 .st .dots2{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:1cqw;pointer-events:none}.nd{width:8.4cqw;height:8.4cqw;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 .5cqw 0 rgba(120,90,40,.2);padding:1.5cqw}.nd svg{display:block;width:100%;overflow:visible;filter:grayscale(1) opacity(.42)}.nd.on{background:#efe3ff}.nd.on.b{background:#ffeec2}.nd.on svg{filter:none}
 .nd.nx{animation:nx .75s ease-in-out infinite alternate;box-shadow:0 0 0 .5cqw #ffd84d,0 0 2cqw .4cqw rgba(255,216,77,.8)}.nd.nx svg{filter:none}@keyframes nx{to{translate:0 -1.5cqw}}.st.many .nd{width:4.6cqw;height:4.6cqw;padding:.8cqw}.st.many .dots2{gap:.5cqw;flex-wrap:wrap;padding:0 1cqw;bottom:-.4cqw}
 .ui.big .nd{width:15cqw;height:15cqw;padding:2.6cqw}.ui.big{background:none}.cork{width:92cqw;height:42cqw;border-radius:2cqw;background:#e8c690;box-shadow:inset 0 0 0 1cqw #b98249;pointer-events:none;z-index:300}.fr{background:none;width:20cqw}.fr.one{width:46cqw}.unk{filter:grayscale(1) opacity(.4);pointer-events:none}.nav svg{width:58%}
@@ -16,38 +17,45 @@
 </head>
 <body>
 <script type="module">
-// 노래와 그리기의 문 안: 길(한 쪽에 주 셋) · 노래 상자 · 내 그림 벽. 글자가 없다
+// 노래와 그리기의 문 안: 길(한 쪽에 주 셋) · 노래 상자 · 내 그림 벽. 글자는 노래 이름만(그림 아래)
+// 단계마다 길이 하나다. 아이의 단계의 길이 먼저 보이고, 다른 단계의 길은 길 머리의 작은 그림(씨앗 · 새싹 · 잎새)으로 넘겨 본다. 열린 단계만(명함의 ready, 만드는 동안은 ?stage=N)
 // 주 하나를 누르면 그 주의 다음 칸으로 간다. 다 한 주면 그 주의 칸들이 크게 펴져서 다시 하고 싶은 것을 고른다
 // 졸업선(별)은 길의 칸을 다 하면 열리고, 샛길(옆으로 넓힌 칸)은 졸업선을 본 뒤에만 이어진다
-const STAGE = 1, u = new URLSearchParams(location.search); if (+u.get('stage') !== STAGE) { u.set('stage', STAGE); history.replaceState(null, '', '?' + u); }
-const { area, start, go, HERE, F, J, Place, kit, doorOf } = await import('../api.js'), N = await import('./methods/index.js');
-const weeks = await fetch('s1/weeks.json').then((r) => r.json()), L = await area.cells(HERE, STAGE), byId = new Map(L.map((c) => [c.id, c])), PER = 3, { lay, card, put, glow, DOG } = kit, { mk } = F;
+const u = new URLSearchParams(location.search), asked = +u.get('stage') || 0, songsFirst = u.has('songs'); u.delete('stage'); u.delete('songs'); history.replaceState(null, '', '?' + u);
+const api = await import('../api.js'), man = await api.manifest(api.HERE), OPEN = Object.keys(man.stages).map(Number).filter((n) => man.stages[n].ready || n === asked), own = api.area.stage(api.HERE), TOP = Math.max(OPEN[0], ...OPEN.filter((n) => n <= Math.max(own, asked))), STAGE = OPEN.includes(asked) ? asked : TOP, SEEN = OPEN.filter((n) => n <= TOP);
+u.set('stage', STAGE); history.replaceState(null, '', '?' + u);      // 이 화면은 이 단계로 본다(말 빠르기 · 말 줄 · 칸). 아이에게 적힌 단계는 바뀌지 않는다
+const { area, start, go, HERE, F, J, Place, kit, doorOf } = api, N = await import('./methods/index.js');
+const weeks = await fetch(`s${STAGE}/weeks.json`).then((r) => r.json()), L = await area.cells(HERE, STAGE), byId = new Map(L.map((c) => [c.id, c])), PER = 3, { lay, glow, DOG } = kit, { card, put, wordOf } = N, GRAD = `art-${STAGE}-grad`, { mk } = F;
 const NOTE = '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2.4v12" fill="none" stroke="#8a5fd0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.6" cy="18.2" rx="3.4" ry="2.7" fill="#8a5fd0"/><ellipse cx="16.6" cy="15.8" rx="3.4" ry="2.7" fill="#8a5fd0"/></svg>';
 const CRAY = '<svg viewBox="0 0 24 24"><g transform="rotate(38 12 12)"><path d="M8 8.4 10.4 2.6h3.2L16 8.4V21a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="#ffb02e" stroke="#c27a10" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 9.4h8M8 18h8" stroke="#c27a10" stroke-width="1.3"/></g></svg>';
 const ARROW = '<svg viewBox="0 0 24 24"><path d="M5 12h13M12.5 5.5 19 12l-6.5 6.5" fill="none" stroke="#ef6f5a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z" fill="#ffc93c" stroke="#d99a16" stroke-width="1.2" stroke-linejoin="round"/></svg>';
-const sing = (c) => ['손 놀이 노래', '두드리기'].includes(c.strand), nd = (c, D, nx, cls = '') => `<span class="nd ${sing(c) ? 'a' : 'b'}${D[c.id] ? ' on' : ''}${c.id === nx ? ' nx' : ''} ${cls}" data-id="${c.id}">${sing(c) ? NOTE : CRAY}</span>`;
-const doneOf = () => ((F.load().areas || {})[HERE] || {}).done || {}, seenGrad = () => !!doneOf()['art-1-grad'];
+const BUD = { 1: '<path d="M60 26 Q92 58 84 86 A25 25 0 0 1 36 86 Q28 58 60 26z" fill="#c98a52" stroke="#8f5a2c" stroke-width="5"/><path d="M50 70 q2 -16 10 -24" fill="none" stroke="#f0cfa2" stroke-width="6" stroke-linecap="round"/>', 2: '<path d="M60 108 V58" stroke="#4d9340" stroke-width="8" stroke-linecap="round"/><path d="M60 62 Q18 62 16 26 Q54 24 60 62z M60 62 Q102 62 104 26 Q66 24 60 62z" fill="#8fd06a" stroke="#4d9340" stroke-width="5" stroke-linejoin="round"/>', 3: '<path d="M60 112 V84" stroke="#4d9340" stroke-width="8" stroke-linecap="round"/><path d="M60 92 Q12 70 60 10 Q108 70 60 92z" fill="#5fbf5a" stroke="#38803a" stroke-width="5" stroke-linejoin="round"/><path d="M60 88 V34 M60 66 l16 -14 M60 72 l-16 -14" fill="none" stroke="#38803a" stroke-width="4" stroke-linecap="round"/>' }, NAMES = { 1: '씨앗', 2: '새싹', 3: '잎새' };
+const other = () => { const i = SEEN.indexOf(STAGE); return i > 0 ? SEEN[i - 1] : SEEN[SEEN.length - 1]; }, move = (n, q = '') => { const p = new URLSearchParams(location.search); p.set('stage', n); if (q) p.set(q, 1); location.href = '?' + p; };
+const label = (w) => { const s = document.createElement('span'), em = [...w].reduce((a, c) => a + (c === ' ' ? .3 : .95), 0) + .9; s.className = 'aword tagw'; s.dataset.word = w; s.lang = 'ko'; s.textContent = w; s.style.fontSize = F.pc(Math.max(31, Math.min(36, 236 / em))); return s; };
+const sing = (c) => ['손 놀이 노래', '두드리기', '새 노래', '박자 치기', '빠르게 느리게', '크게 작게'].includes(c.strand), nd = (c, D, nx, cls = '') => `<span class="nd ${sing(c) ? 'a' : 'b'}${D[c.id] ? ' on' : ''}${c.id === nx ? ' nx' : ''} ${cls}" data-id="${c.id}">${sing(c) ? NOTE : CRAY}</span>`;
+const doneOf = () => ((F.load().areas || {})[HERE] || {}).done || {}, seenGrad = () => !!doneOf()[GRAD];
 // 들어 본 노래: 한 칸들에 나온 노래
-const heard = () => { const D = doneOf(), S = new Set(); for (const c of L) if (D[c.id]) for (const r of c.items.rounds) { if (r.song) S.add(r.song); const m = /^song\.([a-z]+)/.exec(r.sound || ''); if (m) S.add(m[1]); (r.spots || []).forEach((s) => S.add(s.slice(5))); } return S; };
-const open = (id) => go(doorOf(HERE) + 'play/', id === 'art-1-grad' ? 'grad=1' : 'c=' + id);
+const heard = () => { const D = doneOf(), S = new Set(); for (const c of L) if (D[c.id]) for (const r of c.items.rounds) { if (r.song) S.add(r.song); const m = /^song\.([a-z]+)/.exec(r.sound || ''); if (m) S.add(m[1]); (r.spots || []).forEach((x) => S.add(x.slice(5))); } return S; };
+const open = (id) => go(doorOf(HERE) + 'play/', id === GRAD ? 'grad=' + STAGE : 'c=' + id);
 let view = 'road', home = () => go('/kids/');
 const nav = (x, y) => { const b = mk('button', 'fc nav', x, y, ARROW); b.style.width = b.style.height = F.pc(122); b.setAttribute('aria-label', '다음 쪽'); return Object.assign(b, { _x: x, _y: y, _nav: 1 }); };
-const top = () => { F.clearUI(); area.header({ area: HERE, head: '', adult: '노래와 그리기 — 씨앗 단계. 주마다 노래 하나와 그리기 하나, 스물여섯 주' }); };
+const top = () => { F.clearUI(); area.header({ area: HERE, head: '', adult: '노래와 그리기 — ' + NAMES[STAGE] + ' 단계. 주마다 노래 하나와 그리기 하나, 스물여섯 주' }); };
 
 // ── 길
 async function road(t) {
   view = 'road'; Place.show('living'); Place.sleepToys(); J.place(...DOG.left, t).catch(() => {});
-  const D = doneOf(), nx = await area.next(HERE), S = weeks.map((w) => ({ pic: w.song ? 'song.' + w.song : w.week < 20 ? 'box' : 'drum', cells: w.cells.map((c) => byId.get(c)) })), side = L.filter((c) => c.side), openGrad = !nx; S.push({ grad: true, cells: [] });
+  const D = doneOf(), nx = await area.next(HERE), S = weeks.map((w) => ({ name: w.song ? wordOf('song.' + w.song) : '', pic: w.song ? 'song.' + w.song : w.week < 20 ? 'box' : 'drum', cells: w.cells.map((c) => byId.get(c)) })), side = L.filter((c) => c.side), openGrad = !nx; S.push({ grad: true, cells: [] });
+  if (SEEN.length > 1) S.unshift({ sw: other(), cells: [] });      // 길 머리: 다른 단계의 길로
   // 샛길: 갈래마다 하나(많은 갈래는 넷씩 나눈다)
-  if (seenGrad()) { const by = {}; side.forEach((c) => (by[c.strand] = by[c.strand] || []).push(c)); for (const X of Object.values(by)) for (let i = 0; i < X.length; i += 4) S.push({ side: true, pic: { '두드리기': i ? 'janggu' : 'drum', '색 칠하기': 'yellow', '선 긋기': 'crawl', '손 놀이 노래': 'jjak' }[X[0].strand], cells: X.slice(i, i + 4) }); }
+  if (seenGrad()) { const by = {}; side.forEach((c) => (by[c.strand] = by[c.strand] || []).push(c)); for (const X of Object.values(by)) for (let i = 0; i < X.length; i += 4) S.push({ side: true, pic: { '두드리기': i ? 'janggu' : 'drum', '색 칠하기': 'yellow', '선 긋기': 'crawl', '손 놀이 노래': 'jjak', '박자 치기': i ? 'clap' : 'drum', '색 섞기': 'orange', '도장 찍기': 'star', '빠르게 느리게': i ? 'slow' : 'fast', '크게 작게': 'loud', '모양으로 그리기': 'house' }[X[0].strand] || 'box', cells: X.slice(i, i + 4) }); }
   const sideNx = S.some((s) => s.side) ? (side.find((c) => !D[c.id]) || {}).id : null, want = nx || sideNx, pages = Math.ceil(S.length / PER), at = Math.max(0, S.findIndex((s) => (want ? s.cells.some((c) => c.id === want) : s.grad))); let page = Math.floor(at / PER);
   for (;;) {
-    top(); const part = S.slice(page * PER, page * PER + PER), X = [470, 735, 1000], Y = [468, 500, 468], sd = part.some((s) => s.side); mk('div', 'way', 0, 0, `<svg viewBox="0 0 1280 720"><path d="M250 640 C330 520 400 610 470 585 S650 640 735 612 S930 560 1000 585 S1160 620 1290 540" fill="none" stroke="${sd ? '#cfe8a8' : '#ffdf9a'}" stroke-width="68" stroke-linecap="round"/><path d="M250 640 C330 520 400 610 470 585 S650 640 735 612 S930 560 1000 585 S1160 620 1290 540" fill="none" stroke="${sd ? '#8fbf55' : '#fff'}" stroke-width="9" stroke-dasharray="2 28" stroke-linecap="round"/></svg>`);
-    const B = part.map((s, i) => { const b = mk('button', 'st' + (s.cells.length > 2 ? ' many' : ''), X[i], Y[i], s.grad ? `<span class="pic" style="top:3cqw;${openGrad ? '' : 'filter:grayscale(1) opacity(.5)'}">${STAR}</span>` : `<span class="pic">${N.ownHtml(s.pic)}</span><span class="dots2">${s.cells.map((c) => nd(c, D, want)).join('')}</span>`); Object.assign(b, { _x: X[i], _y: Y[i], _s: s }); b.setAttribute('aria-label', s.grad ? '별' : s.cells.map((c) => c.learn).join(' · ')); return b; });
+    top(); const part = S.slice(page * PER, page * PER + PER), X = [470, 735, 1000], Y = [464, 492, 464], sd = part.some((s) => s.side); mk('div', 'way', 0, 0, `<svg viewBox="0 0 1280 720"><path d="M250 640 C330 520 400 610 470 585 S650 640 735 612 S930 560 1000 585 S1160 620 1290 540" fill="none" stroke="${sd ? '#cfe8a8' : '#ffdf9a'}" stroke-width="68" stroke-linecap="round"/><path d="M250 640 C330 520 400 610 470 585 S650 640 735 612 S930 560 1000 585 S1160 620 1290 540" fill="none" stroke="${sd ? '#8fbf55' : '#fff'}" stroke-width="9" stroke-dasharray="2 28" stroke-linecap="round"/></svg>`);
+    const B = part.map((s, i) => { const b = mk('button', 'st' + (s.cells.length > 2 ? ' many' : '') + (s.sw ? ' sw' : ''), X[i], Y[i], s.sw ? `<span class="pic"><svg viewBox="0 0 120 120">${BUD[s.sw]}</svg></span>` : s.grad ? `<span class="pic" style="top:3cqw;${openGrad ? '' : 'filter:grayscale(1) opacity(.5)'}">${STAR}</span>` : `<span class="pic">${N.ownHtml(s.pic)}</span><span class="dots2">${s.cells.map((c) => nd(c, D, want)).join('')}</span>`); Object.assign(b, { _x: X[i], _y: Y[i], _s: s }); b.setAttribute('aria-label', s.sw ? NAMES[s.sw] : s.grad ? '별' : s.cells.map((c) => c.learn).join(' · ')); if (s.name) b.append(label(s.name)); return b; });
     const box = card('art.box', 560, 218, { w: 150 }), wall = card('art.frame', 760, 218, { w: 150 }), nxt = nav(1196, 470); box.setAttribute('aria-label', '노래 상자'); wall.setAttribute('aria-label', '내 그림 벽');
     const all = [...B.filter((b) => !b._s.grad || openGrad), box, wall, nxt], goal = B.find((b) => b._s.cells.some((c) => c.id === want)) || (openGrad && B.find((b) => b._s.grad)); if (goal) { F.expect(goal); if (goal._s.grad && !want) glow(goal.firstChild, true); }
     N.talk(t, 'door.pick').catch(() => {}); const e = await F.tapIdle(all, t, 6, () => { N.talk(t, 'door.pick').catch(() => {}); if (goal) kit.hopEl(goal); });
-    if (e === nxt) { page = (page + 1) % pages; continue; } if (e === box) return songs(t); if (e === wall) return gallery(t); const s = e._s; if (s.grad) return open('art-1-grad');
+    if (e === nxt) { page = (page + 1) % pages; continue; } if (e === box) return songs(t); if (e === wall) return gallery(t); const s = e._s; if (s.sw) return move(s.sw); if (s.grad) return open(GRAD);
     const todo = s.cells.find((c) => c.id === want) || s.cells.find((c) => !D[c.id]); if (todo) return open(todo.id); if (await week(t, s, D)) return;
   }
 }
@@ -56,15 +64,15 @@ async function week(t, s, D) {
   view = 'week'; top(); const n = s.cells.length, pic = mk('div', 'fc', 796, 236, N.ownHtml(s.pic)); pic.style.cssText += `;width:${F.pc(200)};height:${F.pc(200)};--w:${F.pc(200)};pointer-events:none`;
   const B = lay([352, 1240, 380, 690], n, { w: 192, gap: 30 }).map((p, i) => { const b = mk('button', 'big', p.x, p.y, nd(s.cells[i], D, null)); return Object.assign(b, { _x: p.x, _y: p.y, _id: s.cells[i].id }); }); F.expect(B[0]); const e = await F.tapOf(B, t); open(e._id); return true;
 }
-// ── 노래 상자: 들어 본 노래만 색이 있다. 누르면 그 곡이 처음부터 끝까지
+// ── 노래 상자: 한 쪽에 넷. 들어 본 노래만 색이 있다. 누르면 그 곡이 처음부터 끝까지. 이 단계의 마지막 쪽 다음은 다른 단계의 노래
 async function songs(t, page = 0) {
   for (;;) {
-    view = 'songs'; top(); if (J.dog.sprite) await J.place(...DOG.left, t); const H = heard(), part = N.SONGS.slice(page * 6, page * 6 + 6), P = lay([340, 1110, 138, 708], 6, { w: 214, h: 226, per: 3, gap: 34, gy: 44 }), B = part.map((s, i) => { const b = put('art.song.' + s.id, P[i], { cls: H.has(s.id) ? '' : 'unk' }); b._song = s.id; b.setAttribute('aria-label', s.name); return b; }), nxt = nav(1200, 423), ok = B.filter((b) => H.has(b._song)); F.expect(ok[0] || nxt);
-    const e = await F.tapIdle([...ok, nxt], t, 6, () => ok.forEach(kit.hopEl)); if (e === nxt) { page = 1 - page; continue; } await whole(t, e._song);
+    view = 'songs'; top(); if (J.dog.sprite) await J.place(...DOG.left, t); const H = heard(), part = N.SONGS.slice(page * 4, page * 4 + 4), P = lay([340, 1110, 138, 708], 4, { w: 250, h: 236, per: 2, gap: 70, gy: 40 }), B = part.map((s, i) => { const b = put('art.song.' + s.id, P[i], { cls: H.has(s.id) ? '' : 'unk' }); b._song = s.id; b.setAttribute('aria-label', s.name); return b; }), nxt = nav(1200, 423), ok = B.filter((b) => H.has(b._song)); F.expect(ok[0] || nxt);
+    const e = await F.tapIdle([...ok, nxt], t, 6, () => ok.forEach(kit.hopEl)); if (e === nxt) { page++; if (page * 4 < N.SONGS.length) continue; page = 0; if (SEEN.length > 1) return move(other(), 'songs'); continue; } await whole(t, e._song);
   }
 }
 async function whole(t, id) {
-  view = 'play'; top(); const s = N.songOf(id), beat = 60 / s.bpm, ks = [...new Set(s.lines.map((l) => l.button))], P = lay('top', ks.length, { w: ks.length > 4 ? 186 : 192, gap: 40 }), B = ks.map((k, i) => { const e = put('art.' + k, P[i], { tag: 'div', cls: 'chb' }); e._k = k; return e; }); await J.place(...DOG.mid, t);
+  view = 'play'; top(); const s = N.songOf(id), beat = 60 / s.bpm, ks = [...new Set(s.lines.map((l) => l.button))], P = lay([48, 1232, 136, 322], ks.length, { w: ks.length > 4 ? 182 : 186, gap: 40 }), B = ks.map((k, i) => { const e = put('art.' + k, P[i], { tag: 'div', cls: 'chb' }); e._k = k; return e; }); await J.place(640, 634, t);
   window.__whole = null; await N.sing(id, t, { on: { line: (n, l) => B.forEach((e) => e.classList.toggle('off', e._k !== l.button)), tune: (n, l, sec) => { const e = B.find((x) => x._k === l.button); glow(e, true); kit.hopEl(e); N.motion(l.button, t, sec, beat).catch(() => {}); }, end: () => B.forEach((e) => glow(e, false)) } });
   N.stopMotion(); await J.good(t, true); window.__whole = id;
 }
@@ -77,7 +85,7 @@ async function gallery(t) {
     view = 'one'; F.clearUI(); mk('div', 'cork', 640, 424); const one = mk('button', 'fr one', 640, 424, html(e._u)); Object.assign(one, { _x: 640, _y: 424 }); F.sfx('spark'); await F.tapOf([one], t);
   }
 }
-start(road, { onHome: () => { if (view === 'road') home(); else F.run(view === 'play' ? (t) => { N.stopMotion(); return songs(t); } : view === 'one' ? gallery : road); } });
+start(songsFirst ? songs : road, { onHome: () => { if (view === 'road') home(); else F.run(view === 'play' ? (t) => { N.stopMotion(); return songs(t); } : view === 'one' ? gallery : road); } });
 N.warm('door'); window.__door = { get view() { return view; } };
 </script>
 </body>

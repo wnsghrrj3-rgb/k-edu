@@ -1,5 +1,5 @@
 // 손가락으로 하는 방법들: 따라 그리기(6) · 색 칠하기 · 마음대로 그리기 · 콕콕 찍기. 틀림이 없다(말한 색으로 칠하는 판만 색을 고른다)
-import { F, J, mk, lay, put, glow, sfx, leave, hopEl, DOG, art, Tone, COLORS, mine, todo, toStage, toPage, tapped, finger, hang, framed, AUTO, nameOf, kit, soft } from './core.js';
+import { F, J, mk, lay, put, plate, glow, sfx, leave, hopEl, DOG, art, Tone, COLORS, mine, todo, toStage, toPage, tapped, finger, hang, framed, AUTO, nameOf, kit, soft } from './core.js';
 import { PAINT, LINE, DOT, paintSvg } from '../art/pics.js';
 import { keep } from './gallery.js';
 const ALL_DONE = '다 칠했다!', DREW = '다 그렸다!', NICE = '멋진 그림이야', dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -27,7 +27,7 @@ let uid = 0; const line1 = (d, k, w, dash, cap) => `<path d="${d}" fill="none" s
 const VW = 888, VH = 570, NEAR = 104, STEP = 12;
 export const trace = {
   async run(c, r) {
-    const { t } = c, S = LINE[r.pic](r.n), id = 'ak' + ++uid; await J.place(...DOG.left, t);
+    const { t } = c, S = LINE[r.pic](r.n, r), id = 'ak' + ++uid; await J.place(...DOG.left, t);
     const e = sheet(796, 423, VW, VH, `<svg viewBox="0 0 ${VW} ${VH}"><defs>${S.paths.map((p, i) => `<mask id="${id}${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${VW}" height="${VH}"><path class="mk" d="" fill="none" stroke="#fff" stroke-width="${Math.max(...p.ink.map((k) => k[1])) + 14}" stroke-linecap="round" stroke-linejoin="round"/></mask>`).join('')}</defs>${S.bg}<path class="aroad" d="" stroke-width="150"/><path class="aguide" d=""/>${S.paths.map((p, i) => `<g mask="url(#${id}${i})">${p.ink.map(([k, w, d, cap]) => line1(p.d, k, w, d, cap)).join('')}</g>`).join('')}<g class="dn" style="opacity:0;transition:opacity .5s">${S.done || ''}</g><circle class="adot" r="26" cx="-99" cy="-99"/></svg>`);
     const road = $(e, '.aroad'), guide = $(e, '.aguide'), dot = $(e, '.adot'), probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     const P = S.paths.map((p, i) => { probe.setAttribute('d', p.d); const len = probe.getTotalLength(), n = Math.max(4, Math.round(len / STEP)); return { ...p, len, pts: Array.from({ length: n + 1 }, (_, k) => { const q = probe.getPointAtLength(len * k / n); return [q.x, q.y]; }), mk: $(e, `#${id}${i} path`), has: new Set() }; });
@@ -48,7 +48,7 @@ export const trace = {
       }, (one) => { if (one) walk(p, false).catch(() => {}); }, () => p.busy && p.busy());
     }
     focus(null); $(e, '.dn').style.opacity = 1; if (!c.demo) hang(`<svg viewBox="0 0 ${VW} ${VH}">${S.bg}${S.paths.map((p) => p.ink.map(([k, w, d, cap]) => line1(p.d, k, w, d, cap)).join('')).join('')}${S.done || ''}</svg>`); const cars = [...e.querySelectorAll('.mover')]; for (const m of cars) { $(e, 'svg').append(m); m.style.transition = 'transform 1.3s ease-in-out'; } if (cars.length) { sfx('pop'); await J.wait(.1, t); cars.forEach((m) => { m.style.transform = 'translate(650px, 0)'; }); await J.wait(1.2, t); }      // 그은 길로 차와 기차가 달려간다
-    e.classList.add('hopa'); await c.talk(DREW, .6); await c.right(); leave(e);
+    e.classList.add('hopa'); const nm = plate(796, 676, r.pic); await c.talk(DREW, .6); await c.right(); leave(e, nm);
   } };
 
 // ── 색 칠하기. rub: 문지르면 지나간 자리부터 찬다(일곱 할이면 나머지가 스르르) · tap: 칸을 누르면 찬다 · reveal: 문지르면 숨은 조림이가 드러난다
@@ -71,6 +71,22 @@ export const paint = {
     const marks = [], got = new Set(), G0 = grid[0], rubTo = (a, b) => { if (a === b) marks.push([a, [a[0] + .1, a[1]]]); else marks[marks.length - 1].push(b); $(e, '.mk').setAttribute('d', marks.map(poly).join('')); const n = Math.max(1, Math.ceil(dist(a, b) / 8)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; G0.forEach((p, i) => { if (!got.has(i) && dist(p, [x, y]) <= BRUSH) got.add(i); }); } Tone.rub(); return got.size / G0.length; };
     const zig = () => { const xs = G0.map((p) => p[0]), ys = G0.map((p) => p[1]), x0 = Math.min(...xs) + 6, x1 = Math.max(...xs) - 6, y0 = Math.min(...ys) + 8, y1 = Math.max(...ys) - 6, n = Math.max(2, Math.ceil((y1 - y0) / 30)), Q = []; for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n, a = i % 2 ? x1 : x0, b = i % 2 ? x0 : x1; for (let k = 0; k <= 10; k++) Q.push([a + (b - a) * k / 10, y]); } return Q; };
     const lead = async () => { const Q = zig().slice(0, 11), f = finger(...at(Q[0])); try { await J.tween(1.1, (k) => f.to(...at(Q[Math.round(k * (Q.length - 1))])), t); } finally { f.remove(); } };
+    // 「집은 빨강으로 칠하자」: 그 칸을 말한 색으로 칠하면 된 것. 나머지 칸은 아무 색이나. 그 칸에 다른 색을 칠하면 한 번 더 말해 주고, 두 번째에는 크레파스와 칸이 빛난다
+    const cellRound = async () => {
+      const T = pic.cells.indexOf(r.cell), R = C.find((b) => b._k === r.ans), O = C.find((b) => b !== R) || R, right = () => fills[T] === r.ans, show = () => { glow(R, true); F.nudge(...at(mid(T))); cells[T].classList.add('want'); };
+      if (c.demo) { choose(await c.pick(C, R)); await F.showTap(...at(mid(T)), t); pour(T); await J.wait(.5, t); choose(await c.pick(C, O)); for (const [i] of pic.r.entries()) if (i !== T) { await F.showTap(...at(mid(i)), t); pour(i); await J.wait(.3, t); } return; }
+      if (c.mode === 'together') show();
+      await until(c, [e, ...C], (end) => {
+        let shut = false; const hs = C.map((b) => { const h = (ev) => { ev.stopPropagation(); if (shut) return; F.stopNudge(); b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 170); choose(b); Tone.tick(); soft(t, nameOf(b._k)); if (c.misses || c.mode === 'together') { glow(R, b !== R && !right()); if (b === R) F.nudge(...at(mid(T))); } }; b.addEventListener('pointerdown', h); return [b, h]; });
+        const near = (q) => { let b = -1, bd = 34; grid.forEach((G, i) => { const m = Math.min(...G.map((p) => dist(p, q))); if (m < bd) { bd = m; b = i; } }); return b; };
+        todo({ kind: 'tapfill', crayon: () => { const w = right() ? null : R; return w && sel !== w ? toPage([w._x, w._y]) : null; }, pts: () => (right() ? pic.r.map((_, i) => i).filter((i) => !fills[i]) : [T]).map((i) => pageOf(e, 300, 200)(mid(i))), wrong: () => toPage([O._x, O._y]) }); if (AUTO()) { choose(R); pic.r.forEach((_, i) => pour(i)); setTimeout(end, 30); }
+        const off = listenTo(e, 300, 200, { down: async (q) => {
+          if (shut) return; tapped(); F.stopNudge(); if (!sel) { C.forEach(hopEl); return; } const i = near(q); if (i < 0 || (i === T && right())) return; pour(i);
+          if (i === T && !right()) { shut = true; await J.wait(.4, t).catch(() => {}); await c.wrong('').catch(() => {}); if (t !== J.seq) return; fills[T] = null; cells[T].setAttribute('fill', '#fff'); show(); F.turn('me'); c.again(); shut = false; return; }
+          if (i === T) { cells[T].classList.remove('want'); glow(R, false); } if (right() && fills.every(Boolean)) { shut = true; setTimeout(end, 380 / J.speed); } } }); return () => { off(); hs.forEach(([b, h]) => b.removeEventListener('pointerdown', h)); };
+      }, (one) => { if (right()) { const i = fills.findIndex((x) => !x); if (i >= 0) F.nudge(...at(mid(i))); } else if (one) show(); });
+      F.stopNudge(); glow(R, false); cells[T].classList.remove('want');
+    };
     await c.ask();
     if (!tap) {
       if (c.demo) { const Q = zig(), f = finger(...at(Q[0]), kit.Art.html(art(r.palette[0]))); try { rubTo(Q[0], Q[0]); let i = 0; await J.tween(3.4, (k) => { for (const to = Math.round(k * (Q.length - 1)); i < to; i++) rubTo(Q[i], Q[i + 1]); f.to(...at(Q[i])); }, t); } finally { f.remove(); } }
@@ -79,10 +95,10 @@ export const paint = {
           const off = listenTo(e, 300, 200, { down: (q) => { tapped(); F.stopNudge(); f = finger(...at(q), kit.Art.html(art(r.palette[0]))); e._on = 1; chk(rubTo(q, q)); }, move: (q, l) => { f.to(...at(q)); chk(rubTo(l, q)); }, up: () => { e._on = 0; if (f) f.remove(); f = null; } }); return () => { off(); if (f) f.remove(); }; }, (one) => { if (one) lead().catch(() => {}); }, () => e._on); }
       full(); await J.wait(.75, t);
     } else {
-      if (r.ans && C.length > 1) {      // 말한 색 고르기
+      if (r.cell) { await cellRound(); } else if (r.ans && C.length > 1) {      // 말한 색 고르기
         const R = C.find((b) => b._k === r.ans); for (;;) { const b = await c.pick(C, R); if (b === R) break; c.misses++; F.miss(); F.turn('jo'); await J.hmm(t); c.ok = false; c.again(); } choose(R); Tone.tick();
       } else if (c.demo && C.length > 1) choose(await c.pick(C, C[0]));
-      if (c.demo) for (const [i] of pic.r.entries()) { if (i && C.length > 1 && !r.ans) choose(await c.pick(C, C[i % C.length])); await F.showTap(...at(mid(i)), t); pour(i); await J.wait(.35, t); }
+      if (r.cell) { /* 위에서 다 했다 */ } else if (c.demo) for (const [i] of pic.r.entries()) { if (i && C.length > 1 && !r.ans) choose(await c.pick(C, C[i % C.length])); await F.showTap(...at(mid(i)), t); pour(i); await J.wait(.35, t); }
       else {
         if (!sel && c.mode === 'together') F.nudge(C[0]._x, C[0]._y);
         await until(c, r.ans || C.length === 1 ? [e] : [e, ...C], (end) => {
@@ -93,7 +109,7 @@ export const paint = {
         }, (one) => { if (!one) return; if (!sel) C.forEach(hopEl); else { const i = fills.findIndex((x) => !x); if (i >= 0) F.nudge(...at(mid(i))); } });
       }
     }
-    if (!c.demo) hang(paintSvg(r.pic, fills.map((k) => COLORS[k]))); e.classList.add('hopa'); await c.talk(ALL_DONE, .7); await c.right(); leave(C, e);
+    if (!c.demo) hang(paintSvg(r.pic, fills.map((k) => COLORS[k]))); e.classList.add('hopa'); const nm = plate(796, 520, r.pic); await c.talk(ALL_DONE, .7); await c.right(); leave(C, e, nm);
   } };
 
 // ── 마음대로 그리기. 굵고 둥근 선이 남는다. 지우개는 없다. 「다 했어」(액자)를 누르면 액자에 들어가 벽에 걸린다. 빈 채로도 넘어간다
@@ -128,5 +144,5 @@ export const dot = {
     else { const hint = () => F.nudge(...at(D.spot[M.length % D.spot.length])); if (c.mode === 'together') hint();
       await until(c, e, (end) => { todo({ kind: 'dot', pts: () => D.spot.slice(0, r.n).slice(M.length).map(pageOf(e, VW, VH)) }); if (AUTO()) { for (let i = 0; i < r.n; i++) mark(D.spot[i % D.spot.length]); setTimeout(end, 30); }
         return listenTo(e, VW, VH, { down: (q) => { if (M.length >= r.n) return; tapped(); F.stopNudge(); mark(q); if (M.length >= r.n) setTimeout(end, 350 / J.speed); else if (c.mode === 'together') hint(); } }); }, (one) => { if (one) hint(); }); }
-    if (!c.demo) hang(`<svg viewBox="0 0 ${VW} ${VH}">${D.bg}${M.map((m, i) => `<g transform="translate(${parseFloat(m.style.left) / 100 * VW} ${parseFloat(m.style.top) / 100 * VH})">${D.mark(i)}</g>`).join('')}</svg>`); M.forEach((m, i) => setTimeout(() => m.classList.add('twa'), i * 90)); await J.wait(.5, t); await c.right(); leave(e);
+    if (!c.demo) hang(`<svg viewBox="0 0 ${VW} ${VH}">${D.bg}${M.map((m, i) => `<g transform="translate(${parseFloat(m.style.left) / 100 * VW} ${parseFloat(m.style.top) / 100 * VH})">${D.mark(i)}</g>`).join('')}</svg>`); M.forEach((m, i) => setTimeout(() => m.classList.add('twa'), i * 90)); const nm = plate(796, 676, r.pic); await J.wait(.5, t); await c.right(); leave(e, nm);
   } };

@@ -33,7 +33,7 @@ export const hide = {
     const { t } = c, L = shuffle(r.opts), P = lay([120, 1160, 250, 690], 2, { w: 264, gap: 200 }); await J.place(...DOG.mid, t);
     const C = L.map((k, i) => { const e = card(art(k), P[i].x, P[i].y, { w: P[i].w, cls: 'thing', z: 810 }); e._k = k; return e; }), R = C.find((e) => e._k === r.ans); await c.enter();
     const song = sing(r.song, t, { lines: [1, 2] }); await J.show('sit3', .14, 0, t); await J.wait(1.6, t); J.setSprite('sit0', .12); await J.wait(.3, t); await J.go(-280, 620, 'run', t); await song;
-    const tail = card(art('tail'), R._x + 138, R._y + 34, { w: 170, tag: 'div', z: 806, cls: 'thing peek tailw' }); sfx('paper'); await c.ask();
+    const tail = card(art('tail'), R._x + 138, R._y + 34, { w: 170, tag: 'div', z: 806, cls: 'thing peek tailw', word: false }); sfx('paper'); await c.ask();
     for (;;) { const e = await c.pick(C, R); sfx('paper'); if (e === R) break; e.classList.add('open'); await J.wait(.5, t); for (let k = 0; k < 4; k++) J.fx('puff', e._x + (k - 1.5) * 26, e._y - 20, null, { '--dx': (k - 1.5) * 2 + 'cqw' }); e.classList.remove('open'); await c.wrong(); if (c.once) break; c.again(); }
     R.classList.add('open'); tail.remove(); J.dog.x = R._x; J.dog.y = DOG.left[1]; J.dog.sprite = 'sit0'; J.dog.prev = null; J.dog.fade = 1; J.sparks(R._x, R._y - 130); leave(C); await J.hopUp(t, 110); await c.right(true);
   } };
@@ -41,12 +41,12 @@ export const hide = {
 // 노래 그림 넷을 하나씩 눌러 듣고(그 노래의 첫 줄), 그다음 한 줄을 들려주고 둘 가운데 고른다
 export const picture = {
   async run(c, r) {
-    const { t } = c; await J.place(...DOG.left, t); const C = lay('side', r.spots.length, { w: 262, h: 262, per: 2, gap: 60, gy: 30 }).map((p, i) => { const e = put(art(r.spots[i]), p); e._k = r.spots[i]; return e; }), left = new Set(C); await c.ask();
-    while (left.size) { const e = await c.pick(C, [...left], { quiet: true }); C.forEach((x) => glow(x, x === e)); hopEl(e); left.delete(e); J.dog.s = .08; const p = sing(e._k.slice(5), t, { lines: [1] }); if (c.demo || !left.size) await p; else p.then((ok) => { if (ok) { glow(e, false); [...left].forEach(hopEl); } }).catch(() => {}); }
+    const { t } = c; await J.place(...DOG.left, t); const C = lay([352, 1240, 138, 648], r.spots.length, { w: 262, h: 238, per: 2, gap: 60, gy: 26 }).map((p, i) => { const e = put(art(r.spots[i]), p); e._k = r.spots[i]; return e; }), left = new Set(C); await c.ask();
+    while (left.size) { const e = await c.pick(C, [...left], { quiet: true }); C.forEach((x) => glow(x, x === e)); hopEl(e); left.delete(e); J.dog.s = .08; const p = sing(e._k.slice(5), t, { lines: [1], x: 796 }); if (c.demo || !left.size) await p; else p.then((ok) => { if (ok) { glow(e, false); [...left].forEach(hopEl); } }).catch(() => {}); }
     C.forEach((x) => glow(x, false)); await J.wait(.6, t);
     for (const q of r.asks) {
       const two = C.filter((e) => q.opts.includes(e._k)), R = C.find((e) => e._k === q.ans); C.forEach((e) => e.classList.toggle('dim', !two.includes(e)));
-      two.forEach(hopEl); await c.ask(r.ask_say, null, () => sing(q.ans.slice(5), t, { lines: [1] }));
+      two.forEach(hopEl); await c.ask(r.ask_say, null, () => sing(q.ans.slice(5), t, { lines: [1], x: 796 }));
       for (;;) { const e = await c.pick(two, R); if (e === R) break; await c.wrong(); if (c.once) break; c.again(); }
       glow(R, true); await J.wait(.4, t); await c.right(); glow(R, false); C.forEach((e) => e.classList.remove('dim'));
     }
@@ -70,7 +70,7 @@ export const stamp = {
 export const sort = {
   async run(c, r) {
     const { t } = c; await J.place(...DOG.left, t);
-    const B = lay('hold', 2, { w: 240, h: 214, gap: 150 }).map((p, i) => { const e = put('prop.box', p, { cls: 'bin thing' }), l = mk('div', 'binl', p.x, p.y + 36, kit.face(art(r.boxes[i]))); l.style.zIndex = 812; e._l = l; e._k = r.boxes[i]; return e; }), IP = lay('play', r.things.length, { w: 176, gap: 40 });
+    const B = lay('hold', 2, { w: 240, h: 214, gap: 150 }).map((p, i) => { const e = put('prop.box', p, { cls: 'bin thing' }), l = card(art(r.boxes[i]), p.x, p.y + 30, { w: 118, tag: 'div', z: 812, cls: 'lbl' }); l.classList.add('binl'); l.style.width = l.style.height = F.pc(118); e._l = l; e._k = r.boxes[i]; return e; }), IP = lay('play', r.things.length, { w: 176, gap: 40 });
     let items = shuffle(r.things).map((k, i) => { const e = card(art(k), IP[i].x, IP[i].y, { w: IP[i].w }); e._k = k; e._h = IP[i]; return e; }); const all = [...items]; await c.ask();
     while (items.length) {
       const { item, to } = await c.carryTo(items, B, (e) => B.find((b) => b._k === e._k));

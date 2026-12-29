@@ -2,15 +2,18 @@
 // 틀의 makeCtx 를 그대로 받아, 말하는 곳만 영역의 말 줄(say.js)로 바꾼다. 틀린 소리와 표시는 없다: 갸웃하고 「같이 해 보자」, 두 번째에는 맞는 것이 빛난다
 import { area, HERE, F, J, Place, kit } from '../../api.js';
 import { ownHtml, COLORS, REG } from '../art/art.js';
-import { LETS, hasLine, quiet, talk, soft, tapped } from './say.js';
+import { LETS, hasLine, quiet, talk, soft, tapped, sayWord, byWord } from './say.js';
+import { tag, plate, wordOf } from './word.js';
 import * as Tone from '../sound/tone.js';
-export { area, HERE, F, J, Place, kit, Tone, COLORS, LETS, quiet, talk, soft, tapped, hasLine };
-export const { V, mk } = F, { lay, at, put, card, glow, sfx, leave, shuffle, pop, hopEl, DOG, Z } = kit, art = (k) => 'art.' + k, nameOf = (k) => (REG.items['art.' + k] || {}).name || k;
+export { area, HERE, F, J, Place, kit, Tone, COLORS, LETS, quiet, talk, soft, tapped, hasLine, sayWord, tag, plate, wordOf };
+export const { V, mk } = F, { lay, at, glow, sfx, leave, shuffle, pop, hopEl, DOG, Z } = kit, art = (k) => 'art.' + k, nameOf = (k) => (REG.items['art.' + k] || {}).name || k;
+// 카드 하나. 자리표에 낱말이 있으면 그림 아래에 글자가 붙는다(word: false 면 붙이지 않는다)
+export const card = (f, x, y, o = {}) => { const e = kit.card(f, x, y, o); if (o.word === false) e.dataset.noword = 1; return o.word === false || !f.startsWith('art.') ? e : tag(e, f.slice(4)); }, put = (f, p, o = {}) => card(f, p.x, p.y, { w: p.w, h: p.h, ...o });
 export const AUTO = () => !!window.__auto;      // 자리 검사가 스스로 누를 때
 
 export function makeArt(t, r, mode, o = {}) {
   const c = kit.makeCtx(t, r, mode, false); c.once = !!o.once; c.ok = true;      // once: 졸업선 · 살펴보기(한 번씩만). ok: 이 판이 된 것인가
-  const pick0 = c.pick; c.pick = async (...a) => { const e = await pick0(...a); tapped(); return e; };
+  const pick0 = c.pick; c.pick = async (...a) => { const e = await pick0(...a), w = byWord(e) && e.querySelector(':scope > .aword'); tapped(); if (w) await sayWord(w.dataset.word, (e._f || '').slice(4)); return e; };      // 글자를 눌렀으면 그 낱말을 한 번 더 들려주고 이어 간다
   const carry0 = c.carryTo; c.carryTo = async (...a) => { const e = await carry0(...a); tapped(); return e; };
   c.talk = (s, min) => (hasLine(s) ? talk(t, s, min) : J.wait(min || .3, t)); c.say = (s) => { if (hasLine(s)) soft(t, s); };
   // 물음. after = 말 뒤에 이어 들려줄 것(노래 한 줄 · 악기 소리). 다시 들려줄 때도 같이 나온다
@@ -68,8 +71,9 @@ const css = document.createElement('style'); css.textContent = `.ui.ashow{width:
 .ui.apaw{width:8cqw;pointer-events:none;z-index:900;transition:left .09s,top .09s}.apaw.hit{animation:apaw .28s}@keyframes apaw{0%{translate:0 -4cqw}40%{translate:0 0}100%{translate:0 -4cqw}}.apaw{translate:0 -4cqw}
 .ui.afinger{width:5.6cqw;pointer-events:none;z-index:990;transition:none;transform:translate(-34%,-6%);filter:drop-shadow(0 .4cqw .3cqw rgba(60,40,10,.35))}.afinger.own{width:8cqw;transform:translate(-22%,-78%)}.afinger svg{display:block;width:100%}
 .ui.asheet{border-radius:2.6cqw;background:#fff;box-shadow:0 .7cqw 0 rgba(120,90,40,.22);touch-action:none;cursor:pointer;overflow:hidden;padding:0}.asheet svg,.asheet canvas{display:block;width:100%;height:100%;pointer-events:none}.asheet.hopa,.hopa{animation:hopa .42s ease-in-out 3 alternate}@keyframes hopa{to{translate:0 -1.3cqw;scale:1.03}}
-.crb{border-radius:2cqw}.fc.crb .art{width:calc(var(--w)*.9)}.fc.crb.sel{box-shadow:0 0 0 .5cqw var(--gold),0 .6cqw 0 .5cqw rgba(120,90,40,.2);transform:translate(-50%,-58%) scale(1.06)}
-.ainst{background:none!important;box-shadow:none!important}.ainst>.art{width:calc(var(--w)*.96)}.ainst.beat>.art{animation:abeat .32s}.ainst.beat::after{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 1cqw #ffd84d,0 0 4cqw 1.6cqw rgba(255,216,77,.85);animation:aring .5s both;pointer-events:none}.ainst.hitt>.art{animation:hitt .16s}@keyframes abeat{40%{scale:1.05}}@keyframes aring{to{opacity:0;scale:1.1}}@keyframes hitt{40%{scale:1.04 .92}}
+.cell.want{stroke:#ffc400!important;stroke-width:12!important;animation:cwant .7s ease-in-out infinite alternate}@keyframes cwant{to{stroke:#ff9a3d}}
+.crb{border-radius:2cqw}.fc.crb .wpic .art{width:calc(var(--w)*.9)!important}.fc.crb.sel{box-shadow:0 0 0 .5cqw var(--gold),0 .6cqw 0 .5cqw rgba(120,90,40,.2);transform:translate(-50%,-58%) scale(1.06)}
+.ainst{background:none!important;box-shadow:none!important}.ainst .art{width:calc(var(--w)*.96)!important}.ainst.beat .art{animation:abeat .32s}.ainst.beat::after{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 1cqw #ffd84d,0 0 4cqw 1.6cqw rgba(255,216,77,.85);animation:aring .5s both;pointer-events:none}.ainst.hitt .art{animation:hitt .16s}@keyframes abeat{40%{scale:1.05}}@keyframes aring{to{opacity:0;scale:1.1}}@keyframes hitt{40%{scale:1.04 .92}}
 .ui.apaw{filter:drop-shadow(0 0 .3cqw #fff) drop-shadow(0 0 .3cqw #fff) drop-shadow(0 .3cqw .3cqw rgba(60,30,10,.4))!important}.ui.anote{width:5cqw;pointer-events:none;z-index:930;animation:anote .9s ease-out both;transition:none}@keyframes anote{0%{opacity:0;translate:0 2cqw;scale:.4}25%{opacity:1;scale:1.1}100%{opacity:0;translate:var(--nx) -13cqw;scale:.9}}
 .aframe{padding:.9cqw;border-radius:1cqw;background:#c98a52;box-shadow:inset 0 0 0 .35cqw #e6b27a,0 .6cqw .8cqw rgba(60,40,10,.3)}.aframe>div{background:#fffdf6;border-radius:.4cqw;overflow:hidden;aspect-ratio:708/570;display:grid;place-items:center}.aframe img,.aframe svg{display:block;width:100%;height:100%;object-fit:contain}
 .ui.ahang{width:19cqw;pointer-events:none;z-index:420;animation:ahang .6s cubic-bezier(.3,1.5,.5,1) both}@keyframes ahang{0%{translate:0 -8cqw;opacity:0}}.ui.aflyf{pointer-events:none;z-index:940;transition:left .8s,top .8s,width .8s}.amark{position:absolute;transform:translate(-50%,-50%);width:14.4cqw;height:14.4cqw;pointer-events:none;animation:pop .3s}.amark svg{overflow:visible}.amark.twa{animation:hopa .35s ease-in-out 4 alternate}

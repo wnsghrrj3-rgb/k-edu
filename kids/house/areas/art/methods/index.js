@@ -1,7 +1,7 @@
 // 노래와 그리기의 놀이 차례: 판 자료 → 방법 → 다음 판. 화면(play/index.html)과 문(index.html)이 부른다
 import { F, J, makeArt, quiet, stopMotion } from './core.js';
 import { chant, drum, teach } from './song_play.js'; import { listen, command, hide, picture, stamp, sort } from './choose.js'; import { trace, paint, free, dot } from './draw.js';
-export { talk, hangAll, WALL, motion, stopMotion, area, HERE, Place, kit, Tone } from './core.js';
+export { talk, hangAll, WALL, motion, stopMotion, area, HERE, Place, kit, Tone, card, put, wordOf } from './core.js';
 export { sing, songOf, SONGS } from '../sound/song.js'; export { warm } from './say.js'; export { pictures } from './gallery.js'; export { ownHtml } from '../art/art.js';
 export const METHODS = { chant, drum, teach, listen, command, hide, picture, stamp, sort, trace, paint, free, dot };
 const MODE = { show: 'demo', together: 'together', solo: 'alone' };

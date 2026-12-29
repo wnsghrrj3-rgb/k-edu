@@ -1,5 +1,5 @@
 // 노래가 나오는 방법들: 따라 부르기(18) · 박자 두드리기(15) · 조림이 가르치기(20). 노래 재생기가 알려 주는 줄과 박에 맞춘다
-import { F, J, mk, COLORS, lay, at, put, card, glow, leave, hopEl, DOG, art, Tone, motion, stopMotion, paw, mine, todo, toPage, LETS, AUTO } from './core.js';
+import { F, J, mk, COLORS, lay, at, put, card, plate, glow, leave, hopEl, DOG, art, Tone, motion, stopMotion, paw, mine, todo, toPage, LETS, AUTO } from './core.js';
 import { sing, songOf } from '../sound/song.js';
 export { sing, songOf };
 const uniq = (a) => [...new Set(a)];
@@ -7,7 +7,7 @@ const uniq = (a) => [...new Set(a)];
 // 18 따라 부르기. mode listen: 조림이가 손 놀이를 하는 것을 보기만 · glow: 빛나는 그림을 누르면 조림이가 그 손 놀이를 한다(늦어도, 안 눌러도 된다)
 export const chant = {
   async run(c, r) {
-    const { t } = c, s = songOf(r.song), beat = 60 / s.bpm, ks = uniq(r.buttons), P = lay('top', ks.length, { w: ks.length > 4 ? 186 : 192, gap: ks.length > 4 ? 30 : 56 }); await J.place(...DOG.mid, t);
+    const { t } = c, s = songOf(r.song), beat = 60 / s.bpm, ks = uniq(r.buttons), P = lay([48, 1232, 136, 322], ks.length, { w: ks.length > 4 ? 182 : 186, gap: ks.length > 4 ? 34 : 56 }); await J.place(640, 634, t);
     const B = ks.map((k, i) => { const e = put(art(k), P[i], { cls: 'chb' }); e._k = k; return e; }), tap = r.mode === 'glow' && !c.demo; await c.tellAll(); let now = null, off = null;
     const press = (e) => { if (!tap) return; e.classList.add('press'); setTimeout(() => e.classList.remove('press'), 170); Tone.tick(); F.stopNudge(); motion(e._k, t, beat * 2.6, beat).catch(() => {}); };
     B.forEach((e) => e.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); if (off) press(e); }));
@@ -29,16 +29,16 @@ const fly = (x, y, n) => { const e = mk('div', 'anote', x, y, NOTE.replaceAll('C
 export const drum = {
   async run(c, r) {
     const { t } = c, stop = r.mode === 'stop', need = r.need || 4; await J.place(...DOG.left, t);
-    const [x, y] = at('side'), I = card(art(r.inst), x, y, { w: 530, cls: 'ainst' }); I.dataset.inst = r.inst; let open = false, tuning = false, still = false, hits = 0, bad = false;
+    const [x] = at('side'), y = 398, I = card(art(r.inst), x, y, { w: 470, cls: 'ainst', big: true }); let sign = null; const say1 = (w) => { if (sign) sign.remove(); sign = w ? plate(x, 158, w, { cls: 'big', max: 58 }) : null; }; I.dataset.inst = r.inst; let open = false, tuning = false, still = false, hits = 0, bad = false;
     const strike = () => { Tone.inst(r.inst); I.classList.remove('hitt'); void I.offsetWidth; I.classList.add('hitt'); if (tuning) { hits++; if (!c.demo) fly(x + (hits % 2 ? -110 : 110), y - 170, hits); } if (still) bad = true; };
     I.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); ev.preventDefault(); if (open) strike(); });
     const lit = () => { I.classList.remove('beat'); void I.offsetWidth; I.classList.add('beat'); };
     const once = async (mode, helper) => {
       hits = 0; bad = false; const p = helper ? paw(x + 90, y - 10) : null, off = c.demo ? null : mine(I); open = !c.demo; if (off) todo({ kind: 'drum', mode, pts: () => [toPage([x, y])], get tuning() { return tuning; }, get still() { return still; } });
-      try { await sing(r.song, t, { lines: r.lines, stop: stop ? 'go' : '', on: { tune: () => { tuning = true; },
+      try { await sing(r.song, t, { lines: r.lines, x, stop: stop ? 'go' : '', on: { tune: () => { tuning = true; },
         beat: (b) => { if (mode === 'glow') lit(); J.dog.s = .07; if (p) { p.hit(); if (c.demo) strike(); else { J.dog.s = .12; I.classList.add('hitt'); Tone.inst(r.inst); } } if (AUTO() && open) strike(); },
-        stop: (on) => { still = on; tuning = !on; I.classList.toggle('dimm', on); if (on) { J.setSprite('wave', .1); } else J.setSprite('sit0', .14); }, end: () => { tuning = false; } } });
-      } finally { open = false; tuning = still = false; if (off) off(); if (p) p.remove(); todo(null); }
+        stop: (on) => { still = on; tuning = !on; I.classList.toggle('dimm', on); say1(on ? 'w.stop' : 'w.go'); if (on) { J.setSprite('wave', .1); } else J.setSprite('sit0', .14); }, again: () => say1(''), end: () => { tuning = false; } } });
+      } finally { say1(''); open = false; tuning = still = false; if (off) off(); if (p) p.remove(); todo(null); }
       return stop ? !bad : hits >= need;
     };
     await c.tellAll(); if (AUTO()) F.snap(); let ok = await once(r.mode, c.demo || (c.mode === 'together' && !stop)); c.ok = ok;
@@ -52,11 +52,11 @@ export const drum = {
 // 20 조림이 가르치기. 조림이가 치다가 노래가 멈춘다. right 면 조림이도 손을 들고 멈추고, 아니면 두 번 더 친다. 끄덕 · 도리도리로 고른다
 export const teach = {
   async run(c, r) {
-    const { t } = c; await J.place(...DOG.left, t); const [x, y] = at('play'), I = card(art(r.inst), x, y, { w: 296, tag: 'div', cls: 'ainst' }); I.dataset.inst = r.inst;
+    const { t } = c; await J.place(...DOG.left, t); const [x] = at('play'), y = 292, I = card(art(r.inst), x, y, { w: 290, tag: 'div', cls: 'ainst' }); I.dataset.inst = r.inst;
     const strike = (p) => { p.hit(); Tone.inst(r.inst); I.classList.remove('hitt'); void I.offsetWidth; I.classList.add('hitt'); J.dog.s = .1; };
-    const act = async () => { const p = paw(x + 50, y - 10); try { await sing(r.song, t, { lines: r.lines || [1, 2], stop: 'end', on: { beat: () => strike(p), stop: (on) => { if (on && r.right) { J.setSprite('wave', .1); p.el.style.opacity = 0; } }, still: () => { if (!r.right) strike(p); } } }); } finally { p.remove(); } await J.wait(.5, t); J.setSprite('sit0', .16); };
+    const act = async () => { const p = paw(x + 50, y - 10); try { await sing(r.song, t, { lines: r.lines || [1, 2], x, stop: 'end', on: { beat: () => strike(p), stop: (on) => { if (on && r.right) { J.setSprite('wave', .1); p.el.style.opacity = 0; } }, still: () => { if (!r.right) strike(p); } } }); } finally { p.remove(); } await J.wait(.5, t); J.setSprite('sit0', .16); };
     await c.enter(); await act();
-    const P = lay('hold', 2, { w: 200, gap: 160 }), B = ['yes', 'no'].map((k, i) => { const e = put(art(k), P[i], { cls: 'inn' }); e._k = k; e.setAttribute('aria-label', k === 'yes' ? '끄덕' : '도리도리'); return e; }), R = B.find((e) => e._k === r.ans); await c.ask();
+    const P = lay([352, 1240, 452, 642], 2, { w: 188, gap: 170 }), B = ['yes', 'no'].map((k, i) => { const e = put(art(k), P[i], { cls: 'inn' }); e._k = k; e.setAttribute('aria-label', k === 'yes' ? '끄덕' : '도리도리'); return e; }), R = B.find((e) => e._k === r.ans); await c.ask();
     for (;;) { const e = await c.pick(B, R); if (e === R) break; await c.wrong(); if (c.once) break; await act(); c.again(); }
     glow(R, true); await c.talk(r.right ? '응, 잘 멈췄어' : '아니, 더 쳤어', .4); await c.right(); leave(B, I);
   } };
