@@ -1,7 +1,7 @@
 // 이야기 장면 스물 — 그곳의 배경 + 조림이 + 소품 + 말. 장면마다 set(놓기) · run(차례) · still(끝 그림: 그림책이 이것을 쓴다).
 // 조림이는 말을 하지 않는다. 누를 것은 금색으로 빛나고, 여섯 초 안 누르면 다시 들려준다. 틀림은 없다.
-import * as F from '../play/frame.js?v=73';
-import { SCENES, WHO, COUNT3 } from './data.js?v=73';
+import * as F from '../play/frame.js?v=74';
+import { SCENES, WHO, COUNT3 } from './data.js?v=74';
 const { J, V, Place, Art, mk, sfx } = F;
 const svg = (vb, s) => `<svg viewBox="0 0 ${vb}" aria-hidden="true">${s}</svg>`, rnd = (a, b) => a + Math.random() * (b - a);
 const CALM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;

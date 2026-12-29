@@ -2,7 +2,7 @@
 // 놀이마다 쓸 말은 lines.json [{ id, text, role, where }] 에 모으고, 셋째 묶음 도구로 파일을 만든다:
 //   python voice/tools/make_voice.py --root kids/house/voice   →  audio/<역할>/<id>.mp3 · manifest.json
 // say(말): 말은 id('common.more') 이거나 글이다. 글 앞의 꼬리로 목소리를 고른다 —
-//   '빵 둘 줘!'(안내) · 'en:Apple'(천천히 한 번 + 보통 한 번) · 'en1:Apple'(보통 한 번) · 'letter:가' · 'baker:' 아저씨 · 'hana:' 하나 · 'duri:' 두리 · 'sfx:bell'(코드로 낸 소리)
+//   '빵 둘 줘!'(안내) · 'en:Apple'(천천히 한 번 + 보통 한 번) · 'en1:Apple'(보통 한 번) · 'ens:Apple'(천천히 한 번) · 'letter:가' · 'baker:' 아저씨 · 'hana:' 하나 · 'duri:' 두리 · 'sfx:bell'(코드로 낸 소리)
 //   여럿이면 ['가방', 'letter:가'] 차례로. 목록(lines.json)에 없는 말은 log.unlisted 에 적힌다(있으면 안 된다).
 // say(id): 그 말의 파일을 틀고, 다 말하면 끝나는 약속(Promise)을 돌려준다. 파일이 없으면 읽을 만큼(dwell), 소리를 껐으면 소리 길이만큼 머문다.
 // 말하는 동안 body 에 talking 이 붙는다(안내 줄 · 말풍선의 소리 그림이 움직인다).
@@ -14,7 +14,7 @@ const SPEED = W ? Math.max(1, Math.min(8, +((/[?&]speed=(\d+)/.exec(location.sea
 let LINES = {}, BYTEXT = {}, MAN = null, muted = false;
 const LOG = { played: [], missed: [], asked: [], unlisted: [], sfx: [], cut: [] };
 const get = (f) => fetch(BASE + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-export const ready = Promise.all([get('lines.json?v=73'), get('manifest.json?v=73')]).then(([l, m]) => {
+export const ready = Promise.all([get('lines.json?v=74'), get('manifest.json?v=74')]).then(([l, m]) => {
   for (const x of l || []) { LINES[x.id] = x; BYTEXT[x.role + '|' + x.text] = x.id; }
   MAN = m && m.len ? m : null;
 });
@@ -57,11 +57,11 @@ export function parts(spec) {
   if (spec == null || spec === '') return [];
   if (Array.isArray(spec)) return spec.flatMap(parts);
   if (LINES[spec]) return [{ id: spec, role: LINES[spec].role, text: LINES[spec].text }];
-  const m = /^(en1|en|letter|baker|hana|duri|sfx):([\s\S]*)$/.exec(spec); if (!m) return [{ role: 'guide', text: spec }];
+  const m = /^(en1|ens|en|letter|baker|hana|duri|sfx):([\s\S]*)$/.exec(spec); if (!m) return [{ role: 'guide', text: spec }];
   if (m[1] === 'en') return [{ role: 'en_slow', text: m[2] }, { role: 'en', text: m[2] }];
-  return [{ role: m[1] === 'en1' ? 'en' : m[1], text: m[2] }];
+  return [{ role: m[1] === 'en1' ? 'en' : m[1] === 'ens' ? 'en_slow' : m[1], text: m[2] }];
 }
-export const plain = (spec) => { const P = parts(spec).filter((p) => p.role !== 'sfx' && p.role !== 'en_slow'); return P.map((p) => p.text).join(' '); };
+export const plain = (spec) => { const Q = parts(spec), P = Q.filter((p) => p.role !== 'sfx' && (p.role !== 'en_slow' || Q.length < 2)); return P.map((p) => p.text).join(' '); };
 export const hasFile = (spec) => { const P = parts(spec).filter((p) => p.role !== 'sfx'); return P.length > 0 && P.every((p) => !!fileOf(p.id || BYTEXT[p.role + '|' + p.text])); };
 let chain = 0;
 // 앞말이 끝나기 전에 아이가 누르지도 않았는데 다음 말로 바뀌면 log.cut 에 적힌다(있으면 안 된다)

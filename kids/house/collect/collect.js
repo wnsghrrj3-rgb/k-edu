@@ -1,14 +1,14 @@
 // 모은 것을 보는 화면 넷 — 놀이 상자 · 스티커 책 · 책꽂이 · 빵 바구니. 받은 것만 보인다(빈칸을 보이지 않는다).
-import * as F from '../play/frame.js?v=73';
-import * as S from '../store.js?v=73';
-import * as K from '../course/course.js?v=73';
-import { face, card, pop } from '../play/methods/kit.js?v=73';
-import { UI } from '../voice/ui.js?v=73';
-import { nameSay, cover, charmSvg, gift, weatherOf } from '../day/parts.js?v=73';
-import { pickPlace } from '../town/town.js?v=73';
-import { back } from '../bookroom/bookroom.js?v=73';
-import { EPISODES, SCENES } from '../story/data.js?v=73';
-import { still, label, close } from '../story/scenes.js?v=73';
+import * as F from '../play/frame.js?v=74';
+import * as S from '../store.js?v=74';
+import * as K from '../course/course.js?v=74';
+import { face, card, pop } from '../play/methods/kit.js?v=74';
+import { UI } from '../voice/ui.js?v=74';
+import { nameSay, cover, charmSvg, gift, weatherOf } from '../day/parts.js?v=74';
+import { pickPlace } from '../town/town.js?v=74';
+import { back } from '../bookroom/bookroom.js?v=74';
+import { EPISODES, SCENES } from '../story/data.js?v=74';
+import { still, label, close } from '../story/scenes.js?v=74';
 const { J, V, Place, Art, mk, sfx, guide } = F;
 const say = (s) => { guide(V.plain(s)); return F.say(s); };
 const AR = (d) => `<svg viewBox="0 0 24 24"><path d="M${d < 0 ? '15 4 7 12 15 20' : '9 4 17 12 9 20'}" transform="translate(0 0)" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`.replace('d="M', 'd="M').replace(/(\d+) (\d+) (\d+) (\d+) (\d+) (\d+)"/, '$1 $2 L$3 $4 L$5 $6"');

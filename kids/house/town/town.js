@@ -1,7 +1,7 @@
 // 동네 지도 — 열한 곳. 열린 곳만 켜진다. 누르면 그곳에 가서 눌러 보며 논다(놀이 없음, 틀림 없음).
-import * as F from '../play/frame.js?v=73';
-import { PLACES, ORDER, Place } from '../place/place.js?v=73';
-import { UI } from '../voice/ui.js?v=73';
+import * as F from '../play/frame.js?v=74';
+import { PLACES, ORDER, Place } from '../place/place.js?v=74';
+import { UI } from '../voice/ui.js?v=74';
 const { J, mk, Art } = F;
 const AT = { living: [130, 262], kitchen: [334, 262], room: [538, 262], bookroom: [742, 262], bath: [232, 462], door: [436, 462], yard: [640, 462], walk: [962, 262], bakery: [1170, 262], park: [962, 462], market: [1170, 462] };
 const LAND = `<svg class="townbg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"><rect width="1280" height="720" fill="#bfe6ff"/><path d="M0 300 Q320 230 640 290 T1280 270 V720 H0z" fill="#b8e4a2"/><path d="M0 430 Q400 390 760 440 T1280 410 V720 H0z" fill="#98d584"/><path d="M14 172 L436 92 L858 172z" fill="#e8806a"/><rect x="18" y="166" width="836" height="404" rx="22" fill="#fff1d6"/><rect x="18" y="166" width="836" height="404" rx="22" fill="none" stroke="#e8c796" stroke-width="8"/><path d="M700 628 Q880 650 962 540 M962 360 V380 M1056 262 H1076 M1056 462 H1076 M436 570 Q560 670 720 624" stroke="#f4e2b6" stroke-width="34" fill="none" stroke-linecap="round"/></svg>`;

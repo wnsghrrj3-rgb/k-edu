@@ -2,9 +2,9 @@
 //   Place.show(곳, { weather })   그 자리에서 바꾼다          Place.travel(곳, t)   조림이가 걸어가고 화면이 옆으로 밀린다(3초)
 //   Place.sleepToys() · wakeToys()  놀이 중에는 눌러 보는 것을 재운다      Place.finale(t)  그곳의 끝 장면
 //   Place.free = true             동네 지도에서 놀 때: 세 번 누르면 조림이가 몸으로 반응한다(놀이 앞뒤에는 「멍!」만)
-import { Jorim as J } from '../jorim/jorim.js?v=73';
-import { Art } from '../art/art.js?v=73';
-import { sfx } from '../voice/sfx.js?v=73';
+import { Jorim as J } from '../jorim/jorim.js?v=74';
+import { Art } from '../art/art.js?v=74';
+import { sfx } from '../voice/sfx.js?v=74';
 
 export const PLACES = {
   door: { name: '현관', win: [806, 104, 104, 132], slots: [[1190, 392], [400, 392]] }, kitchen: { name: '부엌', win: [552, 40, 176, 128], slots: [[330, 206], [830, 206]] }, living: { name: '거실', win: [480, 30, 320, 196], slots: [[985, 400], [290, 392]] },
@@ -115,7 +115,7 @@ function setTint() { const c = HUE[weather], o = { rain: .4, snow: .25, night: .
 
 export const Place = {
   log: [], free: false, rolling: false, get cur() { return cur && cur.k; }, get weather() { return weather; }, get toys() { return cur ? cur.toys : []; },
-  mount(st) { stage = st; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('place.css?v=73', import.meta.url).href; document.head.append(l); host = st.querySelector('#place'); tint = document.createElement('div'); tint.className = 'ptint'; st.append(tint); },
+  mount(st) { stage = st; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('place.css?v=74', import.meta.url).href; document.head.append(l); host = st.querySelector('#place'); tint = document.createElement('div'); tint.className = 'ptint'; st.append(tint); },
   setGifts(g) { gifts = g || {}; },
   show(k, o = {}) { if (o.weather) weather = o.weather; host.replaceChildren(); cur = pane(k); host.append(cur.el); stage.dataset.place = k; setTint(); this.apply(); return cur; },
   setWeather(w) { weather = w; if (cur) this.show(cur.k); },

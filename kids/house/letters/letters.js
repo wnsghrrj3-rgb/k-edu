@@ -1,14 +1,14 @@
 // 글자 방(84번 · 86번 5절) — 글자 고르는 판 · 글자 하나(다섯 걸음) · 조림이가 권하는 글자(네 겹) · 글자 공책
-import * as F from '../play/frame.js?v=73';
-import * as S from '../store.js?v=73';
-import * as K from '../course/course.js?v=73';
-import { card, face, pop, makeCtx, leave, shuffle } from '../play/methods/kit.js?v=73';
-import { METHODS } from '../play/methods/index.js?v=73';
-import { split, INK } from '../play/methods/strokes.js?v=73';
-import { UI } from '../voice/ui.js?v=73';
-import { charm } from '../day/parts.js?v=73';
-import { arrows, room, empty } from '../collect/collect.js?v=73';
-import { back } from '../bookroom/bookroom.js?v=73';
+import * as F from '../play/frame.js?v=74';
+import * as S from '../store.js?v=74';
+import * as K from '../course/course.js?v=74';
+import { card, face, pop, makeCtx, leave, shuffle } from '../play/methods/kit.js?v=74';
+import { METHODS } from '../play/methods/index.js?v=74';
+import { split, INK } from '../play/methods/strokes.js?v=74';
+import { UI } from '../voice/ui.js?v=74';
+import { charm } from '../day/parts.js?v=74';
+import { arrows, room, empty } from '../collect/collect.js?v=74';
+import { back } from '../bookroom/bookroom.js?v=74';
 const { J, V, Place, Art, mk, sfx, guide } = F;
 const say = (s) => { guide(V.plain(s)); return F.say(s); }, LOG = (window.__house.letters = []);
 const W = (id) => K.WD.W[id] || K.LETW.find((w) => w.id === id) || K.ONLY.find((w) => w.id === id), GROUND = ['board', 'dirt', 'mirror', 'sand', 'note'];
@@ -90,7 +90,7 @@ export async function book(t, { go }) {
 }
 // ── 어른용 획 차례 모두 보기: 번호와 화살표. 누르면 발자국이 걷는다
 export async function labStrokes(t) {
-  const { strokesOf } = await import('../play/methods/strokes.js?v=73'); F.clearUI(); Place.show('living', { weather: 'sunny' }); Place.sleepToys(); J.dog.x = -300; guide(''); const cell = (g) => { const D = strokesOf(g), en = /[A-Za-z]/.test(g); return `<button type="button" class="ls" data-g="${g}"><svg viewBox="${en ? '-16 -14 132 158' : '-16 -14 132 132'}">${en ? '<path class="gl" d="M-10 8H110M-10 92H110"/><path class="gl d" d="M-10 50H110M-10 134H110"/>' : '<path class="gl d" d="M50 -8V108M-8 50H108"/>'}${D.map((d) => `<path class="gs" d="${d}"/>`).join('')}</svg><b class="${en ? 'en' : ''}">${g}</b> <span>${D.length}획</span></button>`; };
+  const { strokesOf } = await import('../play/methods/strokes.js?v=74'); F.clearUI(); Place.show('living', { weather: 'sunny' }); Place.sleepToys(); J.dog.x = -300; guide(''); const cell = (g) => { const D = strokesOf(g), en = /[A-Za-z]/.test(g); return `<button type="button" class="ls" data-g="${g}"><svg viewBox="${en ? '-16 -14 132 158' : '-16 -14 132 132'}">${en ? '<path class="gl" d="M-10 8H110M-10 92H110"/><path class="gl d" d="M-10 50H110M-10 134H110"/>' : '<path class="gl d" d="M50 -8V108M-8 50H108"/>'}${D.map((d) => `<path class="gs" d="${d}"/>`).join('')}</svg><b class="${en ? 'en' : ''}">${g}</b> <span>${D.length}획</span></button>`; };
   const X = [['한글 모음', K.LET.filter(vow).map((l) => l.ch)], ['한글 자음', K.LET.filter((l) => l.kind === '자음').map((l) => l.ch)], ['알파벳 대문자', K.LET.filter(abc).map((l) => l.up)], ['알파벳 소문자', K.LET.filter(abc).map((l) => l.ch)]], P = mk('div', 'psheet', 640, 392, `<div class="pin"><h2>획 차례 모두 보기</h2><p>번호는 획의 차례, 화살표는 긋는 쪽이에요. 누르면 발자국이 차례대로 걸어요. 교과서와 다른 글자가 있으면 그 글자만 알려 주세요.</p>${X.map(([n, l]) => `<section class="lsec"><h3>${n} <span>${l.length}</span></h3><div class="lss">${l.map(cell).join('')}</div></section>`).join('')}</div>`), NS = 'http://www.w3.org/2000/svg';
   P.querySelectorAll('.ls').forEach((b) => { const svg = b.querySelector('svg'), used = []; [...svg.querySelectorAll('.gs')].forEach((p, i) => { const n = p.getTotalLength(), a = p.getPointAtLength(0), m = p.getPointAtLength(Math.min(n, 12)), q = p.getPointAtLength(n * .5), q2 = p.getPointAtLength(Math.min(n, n * .5 + 3)), g = Math.atan2(q2.y - q.y, q2.x - q.x) * 57.3, r = Math.atan2(m.y - a.y, m.x - a.x); let x = a.x - Math.cos(r) * 7, y = a.y - Math.sin(r) * 7; while (used.some(([u, v]) => Math.hypot(u - x, v - y) < 14)) { x += Math.cos(r + 1.57) * 8 * (i % 2 ? 1 : -1) || 8; y += Math.sin(r + 1.57) * 8 * (i % 2 ? 1 : -1); } used.push([x, y]); const e = document.createElementNS(NS, 'g'); e.innerHTML = `${n > 8 ? `<path class="ga" d="M-5 -6L5 0L-5 6z" transform="translate(${q.x} ${q.y}) rotate(${g})"/>` : ''}<circle cx="${x}" cy="${y}" r="7.4" class="gc"/><text x="${x}" y="${y + 3.6}" class="gtx">${i + 1}</text>`; svg.append(e); }); });
   P.addEventListener('click', async (e) => { const b = e.target.closest('.ls'); if (!b || b._on) return; b._on = 1; const svg = b.querySelector('svg'); for (const p of svg.querySelectorAll('.gs')) { const n = p.getTotalLength(); for (let k = 0; k <= n; k += 11) { const q = p.getPointAtLength(k), z = p.getPointAtLength(Math.min(n, k + 2)), c = document.createElementNS(NS, 'g'); c.setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${Math.atan2(z.y - q.y, z.x - q.x) * 57.3 + 90})`); c.innerHTML = '<ellipse rx="3.4" ry="4" fill="#ef6f5a"/><circle cx="-3.6" cy="-4.6" r="1.6" fill="#ef6f5a"/><circle cy="-6" r="1.6" fill="#ef6f5a"/><circle cx="3.6" cy="-4.6" r="1.6" fill="#ef6f5a"/>'; svg.append(c); setTimeout(() => c.remove(), 1500); await new Promise((r) => setTimeout(r, 90)); } } b._on = 0; }); for (;;) await J.wait(30, t);

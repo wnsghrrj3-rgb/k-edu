@@ -1,13 +1,13 @@
 // 하루의 작은 장면들 — 가방에서 꺼내기 · 스티커 · 목줄 장식 · 오늘의 카드 · 바구니와 물건 · 그림책 꽂기 · 부모 한 줄
-import * as F from '../play/frame.js?v=73';
-import * as S from '../store.js?v=73';
-import * as K from '../course/course.js?v=73';
-import { card, face, move, pop, gone, rowX, makeCtx, KNUM } from '../play/methods/kit.js?v=73';
-import { bagIn, METHODS } from '../play/methods/index.js?v=73';
-import { split } from '../play/methods/strokes.js?v=73';
-import { UI } from '../voice/ui.js?v=73';
-import { PLACES } from '../place/place.js?v=73';
-import { EPISODES, COVER } from '../story/data.js?v=73';
+import * as F from '../play/frame.js?v=74';
+import * as S from '../store.js?v=74';
+import * as K from '../course/course.js?v=74';
+import { card, face, move, pop, gone, rowX, makeCtx, KNUM } from '../play/methods/kit.js?v=74';
+import { bagIn, METHODS } from '../play/methods/index.js?v=74';
+import { split } from '../play/methods/strokes.js?v=74';
+import { UI } from '../voice/ui.js?v=74';
+import { PLACES } from '../place/place.js?v=74';
+import { EPISODES, COVER } from '../story/data.js?v=74';
 const { J, V, Place, Art, mk, sfx, guide } = F;
 export const weatherOf = (n) => EPISODES[Math.floor((n - 1) / 5) % 20].weather;
 const say = (s) => { guide(V.plain(s)); return F.say(s); }, told = async (s, min, t) => { guide(V.plain(s)); await F.talk(s, min, t); }, idle = async (t) => { await V.idle(); await J.wait(.25, t); };      // 하던 말이 끝난 뒤에 넘어간다

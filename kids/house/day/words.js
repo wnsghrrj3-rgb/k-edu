@@ -1,12 +1,12 @@
 // 오늘의 낱말(83번 5 · 6절, 86번 4절) — 가 다시 만나기 → 나 새 낱말 카드 → 다 찾기와 깊어지는 낱말. 걸음마다 「건너뛰기」가 있다.
-import * as F from '../play/frame.js?v=73';
-import * as S from '../store.js?v=73';
-import * as K from '../course/course.js?v=73';
-import * as Q from '../course/spiral.js?v=73';
-import * as G from '../course/wordgames.js?v=73';
-import { card, face, pop, rowX, makeCtx, leave } from '../play/methods/kit.js?v=73';
-import { METHODS } from '../play/methods/index.js?v=73';
-import { UI } from '../voice/ui.js?v=73';
+import * as F from '../play/frame.js?v=74';
+import * as S from '../store.js?v=74';
+import * as K from '../course/course.js?v=74';
+import * as Q from '../course/spiral.js?v=74';
+import * as G from '../course/wordgames.js?v=74';
+import { card, face, pop, rowX, makeCtx, leave } from '../play/methods/kit.js?v=74';
+import { METHODS } from '../play/methods/index.js?v=74';
+import { UI } from '../voice/ui.js?v=74';
 const { J, V, Place, mk, sfx, guide } = F;
 const LOG = (window.__house.words = { plays: [], cards: [] });
 const say = (s) => { guide(V.plain(s)); return F.say(s); };
@@ -47,7 +47,7 @@ export async function wordsAgain(t, d) {
 // 나. 새 낱말 카드
 export async function wordsNew(t, d) {
   const P = d.words, w = S.get().w; if (P.kind === 'fast') return { skipped: false, t }; F.clearUI(); Place.sleepToys(); say(P.fresh.length > 1 ? UI.wordNew : UI.wordNew1); await V.idle(); F.chk(t);
-  for (const id of P.fresh) { if (P.did.fresh.includes(id)) continue; const c = S.wctx(), W = c.D.W[id], seen = (W.books || []).find((b) => (S.get().tales || {})[b]); F.clearUI(); let en = false; const r = await skippable(t, () => wordCard(t, W, { eng: c.eng, quick: S.quick(), onEn: () => { en = true; }, cover: seen && S.taleCover ? S.taleCover(seen) : '' })); t = r.t; P.did.fresh.push(id); LOG.cards.push({ id, skipped: r.skipped, en }); if (r.skipped) Q.skipNew(w, id); else S.meetWord(id, en); S.save(); }
+  for (const id of P.fresh) { if (P.did.fresh.includes(id)) continue; const c = S.wctx(), W = c.D.W[id], seen = (W.books || []).find((b) => ((S.get().tales || {})[b] || {}).ko); F.clearUI(); let en = false; const r = await skippable(t, () => wordCard(t, W, { eng: c.eng, quick: S.quick(), onEn: () => { en = true; }, cover: seen && S.taleCover ? S.taleCover(seen) : '' })); t = r.t; P.did.fresh.push(id); LOG.cards.push({ id, skipped: r.skipped, en }); if (r.skipped) Q.skipNew(w, id); else S.meetWord(id, en); S.save(); }
   return { skipped: false, t };
 }
 // 다. 찾기 세 판(오늘 낱말) + 깊어지는 낱말 · 모으기 놀이

@@ -1,10 +1,10 @@
 // 부모 화면 — 두 자리 덧셈을 맞히면 열린다. 오늘 세 줄 · 어디까지 · 더 쉽게/어렵게 · 카드 쓰기 · 소리 · 처음부터 다시 · 의견 한 줄.
 // 점수 · 틀린 횟수 · 걸린 시간은 보여 주지 않는다. 덜 익힌 것은 「조금 더 익히는 중」이라고만 적는다.
-import * as F from '../play/frame.js?v=73';
-import * as S from '../store.js?v=73';
-import * as K from '../course/course.js?v=73';
-import { threeLines, charmSvg } from '../day/parts.js?v=73';
-import { wordsBlock } from './spiral.js?v=73';
+import * as F from '../play/frame.js?v=74';
+import * as S from '../store.js?v=74';
+import * as K from '../course/course.js?v=74';
+import { threeLines, charmSvg } from '../day/parts.js?v=74';
+import { wordsBlock } from './spiral.js?v=74';
 const { J, V, Place, mk } = F; const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const until = (el, f) => new Promise((r) => { const h = (e) => { const v = f(e); if (v) { el.removeEventListener('click', h); r(v); } }; el.addEventListener('click', h); });
 const HOUSE = new URL('../', import.meta.url).pathname, tail = () => { const k = location.search.split(/[?&]/).filter((x) => /^(day|speed|nogl)\b/.test(x)).join('&'); return k ? '?' + k : ''; };

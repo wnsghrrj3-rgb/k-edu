@@ -1,9 +1,9 @@
 // 첫 화면(현관) — 가운데 큰 단추 「오늘의 놀이」, 아래 구석에 동네 지도 · 놀이 상자 · 스티커 책 · 책방 · 빵 바구니, 위에 부모 자물쇠(꾹).
-import * as F from '../play/frame.js?v=73';
-import * as S from '../store.js?v=73';
-import { UI } from '../voice/ui.js?v=73';
-import { weatherOf, wear, gift } from './parts.js?v=73';
-import { pickPlace, MAP } from '../town/town.js?v=73';
+import * as F from '../play/frame.js?v=74';
+import * as S from '../store.js?v=74';
+import { UI } from '../voice/ui.js?v=74';
+import { weatherOf, wear, gift } from './parts.js?v=74';
+import { pickPlace, MAP } from '../town/town.js?v=74';
 const { J, Place, Art, mk } = F;
 const LOCK = '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#8a7560" stroke-width="2.4"/><rect x="4.5" y="10.5" width="15" height="11" rx="2.6" fill="#c9b08c"/><circle cx="12" cy="15.4" r="1.7" fill="#fff"/></svg>';
 const STK = '<svg viewBox="0 0 24 24"><rect x="3.5" y="3" width="17" height="18" rx="2.6" fill="#7cb7ea"/><rect x="3.5" y="3" width="4" height="18" rx="1.6" fill="#4c8fce"/><path d="M14 7.2l1.4 2.9 3.2.4-2.3 2.2.6 3.2-2.9-1.6-2.8 1.6.5-3.2-2.3-2.2 3.2-.4z" fill="#ffd84d"/></svg>';

@@ -2,8 +2,8 @@
 // 판: { g: 글자, ground: 'board'|'dirt'|'mirror', way: 'wide'|'narrow'|'dots', snd: 다 그렸을 때 들리는 말 }
 //   글자 방: own(그은 모양 그대로 남기기) · count(획마다 「하나」 「둘」) · lines 'four'(네 줄 공책) | 'box'(네모 칸) · ground 'sand' | 'note'
 // 벗어남은 틀림이 아니다(기록하지 않는다): 그 획만 흐려지고 시작점이 깜빡 → 두 번 벗어나면 발자국이 한 번 더 걷고 길이 넓어진다.
-import { J, F, mk, guide, leave, sfx, Place, at, DOG, UI } from './kit.js?v=73';
-import { strokesOf, isAbc, INK as KEEP } from './strokes.js?v=73';
+import { J, F, mk, guide, leave, sfx, Place, at, DOG, UI } from './kit.js?v=74';
+import { strokesOf, isAbc, INK as KEEP } from './strokes.js?v=74';
 const GROUND = { room: 'board', yard: 'dirt', bath: 'mirror' }, NS = 'http://www.w3.org/2000/svg';
 const INK = { board: ['#fff', '#ffe27a'], dirt: ['#d9b184', '#5b3517'], mirror: ['#5fa9c9', '#2f86b8'], sand: ['#c9a063', '#8a5a24'], note: ['#b9c4d2', '#3f6fc0'] }, CNT = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟'];
 const V2 = (t) => Promise.all([F.V.idle(), J.wait(.15, t)]);

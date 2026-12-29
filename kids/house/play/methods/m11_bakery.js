@@ -1,6 +1,6 @@
 // 11 빵집 놀이 — 주문을 듣고 물건을 눌러 봉투에 담고 종을 누른다.
 // 판: { order: [[얼굴, 몇]…], shelf: [얼굴…], show: 'say'|'num'|'word'|'dots'(주문서 모습), note: 얼굴(주문서), names: [말…], who, thanks, two(두 봉투를 모으기) }
-import { J, F, card, move, mk, wobble, guide, gone, leave, sfx, lay as grid, at, DOG, Z, KNUM, UI } from './kit.js?v=73';
+import { J, F, card, move, mk, wobble, guide, gone, leave, sfx, lay as grid, at, DOG, Z, KNUM, UI } from './kit.js?v=74';
 export async function run(c, r) {
   const { t } = c, S = r.shelf, total = r.order.reduce((a, [, n]) => a + n, 0); await J.want(['br0', 'wave'], t); await J.place(DOG.left[0] + 44, DOG.left[1], t);
   const SP = grid([Z.play[0], Z.play[1], 144, 316], S.length, { w: 166, gap: 60 }), sh = mk('div', 'shelf', at('play')[0], SP[0].y + SP[0].h / 2 + 14), [gx, gy] = at('hold', .27, .54), [ex, ey] = at('hold', .62, .6), [hx, hy] = at('hold', .9, .6); sh.style.width = F.pc(S.length * 226 + 60); const B = S.map((f, i) => { const e = card(f, SP[i].x, SP[i].y, { w: SP[i].w, cls: 'thing big' }); return e; });
