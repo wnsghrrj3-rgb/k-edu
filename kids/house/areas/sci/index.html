@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>자연과 과학 — 케이키즈</title>
+<style>
+.meadow{position:absolute;inset:0;z-index:1;pointer-events:none}.meadow svg{width:100%;height:100%;display:block}
+.u13,.gate{overflow:visible}.unit{border-radius:50%!important}.unit .art{width:calc(var(--w)*.74)}.unit[data-u="9"]{background:#a9dcf7!important}.unit .sh .art{width:calc(var(--w)*.74)}
+.cd{width:3.1cqw;height:3.1cqw;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 .38cqw #8fb53a;pointer-events:none}.cd.on{background:#ff9f43;box-shadow:inset 0 0 0 .38cqw #e07f1f}.cd.nx{animation:cdn .8s ease-in-out infinite;background:#fff3b8;box-shadow:inset 0 0 0 .38cqw #ffb01f,0 0 0 .4cqw rgba(255,206,60,.55)}@keyframes cdn{45%{translate:0 -1.1cqw;scale:1.15}}
+.unit.nx,.gate.nx{animation:cdn2 1s ease-in-out infinite}@keyframes cdn2{45%{translate:0 -.8cqw}}
+.arw{background:#fff!important;border-radius:50%!important}.arw svg{width:56%}.shut{filter:grayscale(.55) opacity(.55);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.cd.nx,.unit.nx,.gate.nx{animation:none}}
+</style>
+</head>
+<body>
+<script type="module">
+// 자연과 과학의 문 안: 풀밭 길 하나에 묶음 열둘(한 화면에 넷). 묶음마다 그림 하나와 칸 넷의 동그라미. 다음에 할 칸이 통통 뛰고, 한 칸은 색이 찬다. 글자는 없다
+// 길 끝(넷째 화면)에 꽃문(졸업선 물음, 마흔여덟 칸을 다 하면 열린다)과 샛길(묶음 13, 졸업선 물음을 본 뒤에 열린다). 묶음을 누르면 그 묶음의 아직 안 한 칸으로 간다
+import { area, start, go, HERE, F, J, Place, kit, DOOR, N, LINES, stay, doneMap, pcard, tell, cutTell } from './sci.js';
+const FACE = ['dog', 'part.pig', 'cow', 'umbrella', 'elephant', 'jorim.body', 'hen', 'shadow.lion', 'cloud', 'rabbit', 'body.hand', 'sun', 'bird'], PER = 4, XS = [246, 508, 770, 1032], YS = [300, 392, 300, 392];
+const flower = (x, y, c, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${[0, 72, 144, 216, 288].map((a) => `<circle r="6" cy="-7" transform="rotate(${a})" fill="${c}"/>`).join('')}<circle r="4.6" fill="#ffd23c"/></g>`;
+const way = (d) => `<path d="${d}" fill="none" stroke="#d9b777" stroke-width="86" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#f3dcab" stroke-width="72" stroke-linecap="round"/>`;
+const meadow = (last, first) => { const d = `M${first ? 60 : -80} 500 C120 430 160 400 246 400 S420 500 508 500 S690 400 770 400 S950 500 1032 500 S1250 430 1360 440`, e = 'M-80 480 C120 440 240 490 420 462', s = 'M170 474 C330 480 400 610 560 606 S760 476 900 484 S1160 500 1360 460'; return `<svg viewBox="0 0 1280 720" preserveAspectRatio="none"><rect width="1280" height="720" fill="#cdeefb"/><path d="M0 210 Q240 130 520 190 T1280 150 V720 H0z" fill="#b9e07c"/><path d="M0 290 Q360 210 720 270 T1280 240 V720 H0z" fill="#a4d463"/><path d="M0 600 Q400 550 800 610 T1280 590 V720 H0z" fill="#8fc64f"/>${last ? way(s) + way(e) : way(d)}${[[70, 640, '#ff8fb0'], [210, 600, '#fff'], [370, 660, '#ff9f43'], [560, 630, '#fff'], [680, 670, '#ff8fb0'], [850, 640, '#fff'], [980, 670, '#ff9f43'], [1130, 630, '#ff8fb0'], [1220, 670, '#fff'], [120, 250, '#fff'], [640, 230, '#ff8fb0'], [1160, 230, '#fff']].map(([x, y, c]) => flower(x, y, c, 1.3)).join('')}</svg>`; };
+const GATE = `<span class="art"><svg viewBox="0 0 120 120"><path d="M20 116 V58 a40 40 0 0 1 80 0 V116" fill="none" stroke="#c98d4e" stroke-width="11" stroke-linecap="round"/><path d="M26 116 V60 a34 34 0 0 1 68 0 V116z" fill="#fff7cf"/><path d="M60 50 l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2z" fill="#ffc62e" stroke="#e8a51c" stroke-width="2.6" stroke-linejoin="round"/>${[[20, 100, '#ff8fb0'], [18, 74, '#fff'], [24, 46, '#ff9f43'], [42, 25, '#ff8fb0'], [66, 18, '#fff'], [88, 30, '#ff9f43'], [99, 52, '#ff8fb0'], [101, 78, '#fff'], [100, 102, '#ff9f43']].map(([x, y, c]) => flower(x, y, c)).join('')}</svg></span>`;
+const ARW = (d) => `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="${d < 0 ? 'M40 10 L16 30 L40 50z' : 'M20 10 L44 30 L20 50z'}" fill="#7fae35" stroke="#7fae35" stroke-width="8" stroke-linejoin="round"/></svg>`;
+if (stay()) start(async (t) => {
+  const L = await area.cells(HERE, N), D = doneMap(), nx = await area.next(HERE), road = L.filter((c) => !c.side), all = road.every((c) => D[c.id]), seen = !!D[`${HERE}-${N}-grad`], sideNx = seen && L.find((c) => c.side && !D[c.id]), units = [...new Set(road.map((c) => c.unit))], pages = Math.ceil(units.length / PER) + 1;
+  const goal = nx || (all && !sideNx ? 'grad' : sideNx ? sideNx.id : ''); Place.show('yard'); Place.sleepToys(); let page = nx ? Math.floor(units.indexOf(L.find((c) => c.id === nx).unit) / PER) : pages - 1;
+  const dot = (c, x, y) => { const e = F.mk('div', 'cd' + (D[c.id] ? ' on' : '') + (c.id === goal ? ' nx' : ''), x, y); e.dataset.c = c.id; return e; };
+  for (;;) {
+    F.clearUI(); area.header({ area: HERE, head: '', adult: '자연과 과학 — 씨앗 단계의 놀이 마흔여덟 가지. 다음에 할 것이 통통 뛴다' }); const bg = document.createElement('div'); bg.className = 'meadow'; bg.innerHTML = meadow(page === pages - 1, !page); document.querySelector('#place').querySelectorAll('.meadow').forEach((e) => e.remove()); document.querySelector('#place').append(bg); const B = [];
+    // 묶음 하나: 그림과 칸의 동그라미. 누르면 아직 안 한 칸으로(다 했으면 그 묶음의 아무 칸이나 다시)
+    const unit = (u, x, y, w, per) => { const C = L.filter((c) => c.unit === u), left = C.find((c) => !D[c.id]), here = C.some((c) => c.id === goal), b = pcard(FACE[u - 1], x, y, { w, cls: 'unit' + (here ? ' nx' : '') }); b.dataset.u = u; b._go = 'c=' + (left || C[Math.floor(Math.random() * C.length)]).id; b._nx = here; C.forEach((c, i) => dot(c, x + (i % per - (per - 1) / 2) * 46, y + w / 2 + 34 + Math.floor(i / per) * 46)); return b; };
+    if (page < pages - 1) units.slice(page * PER, page * PER + PER).forEach((u, i) => B.push(unit(u, XS[i], YS[i], 184, 4)));
+    else {
+      const g = pcard('gate', 420, 340, { w: 250, html: GATE, cls: 'thing gate' + (goal === 'grad' ? ' nx' : '') + (all || seen ? '' : ' shut') }); g._go = 'grad=1'; g._nx = goal === 'grad'; if (all || seen) B.push(g);
+      const s = unit(13, 900, 330, 184, 6); if (seen) B.push(s); else { s.classList.add('shut'); F.ui.querySelectorAll('.cd').forEach((e) => e.classList.add('shut')); }
+    }
+    const arw = (d, x) => { const b = pcard('arw', x, 346, { w: 118, html: ARW(d), cls: 'arw' }); b._pg = d; b.setAttribute('aria-label', d < 0 ? '앞으로' : '다음으로'); B.push(b); }; if (page) arw(-1, 74); if (page < pages - 1) arw(1, 1206);
+    const want = B.find((b) => b._nx); F.expect(want || B[0]); tell(t, ['ui.where']); const e = await F.tapIdle(B, t, 6, () => { tell(t, ['ui.where']); if (want) kit.hopEl(want); }); cutTell();
+    if (e._pg) { page += e._pg; continue; } return go(DOOR + 'play/', e._go);
+  }
+}, { onHome: () => go('/kids/') });
+</script>
+</body>
+</html>
