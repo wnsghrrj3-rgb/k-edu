@@ -13,9 +13,10 @@
 | `cam.mjs <놀이> [--rounds=3]` | 카메라판을 가짜 몸 둘(`?mouse=1`)로 끝까지. 진짜 카메라는 준호 손. |
 | `still_ok.mjs [--write]` | 손댄 옛 화면(케이모션 넷 · 케이플 둘)이 전과 같은가. `--write` 는 지금 값을 기준으로 적는다. |
 | `live_real.mjs` · `flow.mjs` | 반 전체 한 판(걸음 4): 진짜 방 왕복 · 가짜 태블릿 28대의 초당 메시지. |
+| `fish_signs.mjs` | 통통 물고기의 모든 팻말(네 학기 · 바뀌는 수까지)이 화면 크기 여섯에서 넘치지 않는지. |
 | `lib.mjs` | 위 도구가 같이 쓰는 것(로컬 서버 · 크롬 · 손가락 넣기 · 그림 견주기). |
 
-화면 없이 도는 시험은 `kple/pad/tests/`: `content.test.mjs`(문제 모양 네 학기) · `round.test.mjs`(판의 흐름) · `tug.test.mjs`(셈 줄다리기 규칙) · `live.test.mjs`(현황판 층).
+화면 없이 도는 시험은 `kple/pad/tests/`: `content.test.mjs`(문제 모양 네 학기) · `round.test.mjs`(판의 흐름) · `tug.test.mjs`(셈 줄다리기 규칙) · `fish.test.mjs`(통통 물고기 규칙 · 조건) · `live.test.mjs`(현황판 층).
 
 놀이가 도구에게 내주는 것(놀이마다 같은 이름): `window.__pad`(판의 흐름) · `window.__padGame = { zones, snapshot(구역), right(구역), pullBy(), time(), … }` · `window.__padFeel`(손맛 기록) · `window.__padStage`(초당 장면 수).
 만질 것에는 `data-pad="touch" data-zone="0"`, 식에는 `data-pad="eq"` 를 붙인다 — `sizes.mjs` 가 그것으로 잰다.

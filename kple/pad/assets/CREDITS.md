@@ -13,7 +13,9 @@
 | `Environment_Dock_Pole` | 가운데를 알리는 물 위 말뚝 · 현황판의 결승 말뚝 | 없음 |
 | `Env2_Dock_Wide` · `Env2_Dock_Long` | 넓은 선착장(묶음 2에서 쓸 것) | 없음 |
 | `Prop_Rowboat` | 현황판의 모둠 배 일곱 척 | 없음 |
-| `Prop_Barrel` | 통(묶음 2 통통 물고기에서 쓸 것) | 없음 |
+| `Prop_Barrel` | 통통 물고기의 통 열둘 | 없음 |
+| `Fish_Clownfish` · `Fish_Tetra` · `Fish_Koi` · `Fish_YellowTang` | 통통 물고기의 물고기(노란 것은 황금 물고기 — 빛을 더함). Quaternius CC0, `math/play/count/assets/` 에서 복사 | `Swimming_Normal`(빠르게 = 파닥임) |
+| `Prop_Bucket_Fishes` | 통통 물고기의 양동이 둘. Quaternius CC0, `math/play/bridge/assets/` 에서 복사 | 없음 |
 
 - 쓰는 움직임은 설계가 허락한 것만: Idle · Walk · Run · Jump · Wave · Yes · No · HitReact · Duck. 줄 당기는 몸짓은 없어서 「몸 기울이기 + 걷기를 거꾸로」로 만든다.
 - 코드로 그리는 것: 바다 · 하늘 · 줄(늘어나야 해서)과 줄에 묶인 깃발 천 · 물방울 · 2D 띠(나무 판 · 밧줄 · 꼬리표 · 별).

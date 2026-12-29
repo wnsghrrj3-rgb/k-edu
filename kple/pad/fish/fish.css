@@ -1,0 +1,51 @@
+/* 통통 물고기 화면 — 장면이 화면 전체(아래 띠 없음). 통 위의 짚는 자리 · 수 꼬리표 · 팻말 · 끝의 큰 수. 공통 한 벌은 core/band.css. */
+html:root{--left:#dc4433;--right:#f29a1f;--band:40vh}
+#scene{height:100vh}
+.pad-count{top:50vh}
+/* 팻말(편마다 하나): 나무 판에 큰 수와 말 */
+.pad-half.fish-half{position:fixed;top:calc(10.4vmin + env(safe-area-inset-top,0px));width:50%;height:21.4vmin;box-sizing:border-box;flex:none;background:none;border:0;box-shadow:none;overflow:visible;pointer-events:none;z-index:12;display:flex;align-items:center;justify-content:center}
+.pad-half.fish-half[data-side="0"]{left:0;border:0;box-shadow:none;padding:0 1.4vmin 0 9.4vmin}.pad-half.fish-half[data-side="1"]{right:0;border:0;box-shadow:none;padding:0 9.4vmin 0 1.4vmin}
+.fish-half .pad-stars{top:50%;transform:translateY(-50%)}
+.fish-half[data-side="0"] .pad-stars{left:1.6vmin}.fish-half[data-side="1"] .pad-stars{right:1.6vmin}
+.fish-sign{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:1vmin;row-gap:0;max-width:100%;box-sizing:border-box;padding:.2vmin 1.8vmin .8vmin;border-radius:3vmin;border:.6vmin solid var(--wood3);
+  background:repeating-linear-gradient(0deg,rgba(90,50,15,.08) 0 .25vmin,transparent .25vmin 2vmin),linear-gradient(180deg,#f6dca6,#e0b470);box-shadow:0 1vmin 0 rgba(60,30,5,.35);visibility:hidden;transform-origin:center top}
+.fish-half[data-side="0"] .fish-sign{border-top:1.3vmin solid var(--left)}.fish-half[data-side="1"] .fish-sign{border-top:1.3vmin solid var(--right)}
+.fish-sign.on{visibility:visible}
+.fish-sign b{font-weight:900;font-size:12.8vmin;line-height:1.05;letter-spacing:-.02em;word-spacing:-.12em;white-space:nowrap;color:var(--ink);text-shadow:0 .35vmin 0 rgba(255,244,214,.8);font-variant-numeric:tabular-nums}
+.fish-sign b.box{box-sizing:border-box;width:.6em;height:.7em;border:.1em solid var(--ink);border-radius:.09em;align-self:center;background:rgba(255,250,235,.7)}
+.fish-sign em{font-style:normal;font-weight:900;font-size:8.4vmin;margin:0 -.3vmin;line-height:1;color:var(--ink);align-self:center}
+.fish-sign span{font-weight:900;font-size:5vmin;line-height:1.12;white-space:nowrap;color:#5a3210}
+.fish-sign.in{animation:signin .32s cubic-bezier(.3,1.5,.5,1)}@keyframes signin{0%{transform:scale(.7) rotate(-4deg);opacity:0}}
+.fish-sign.turn{animation:signturn .4s ease-out}@keyframes signturn{0%{transform:rotateX(90deg)}60%{transform:rotateX(-12deg)}100%{transform:none}}
+.fish-half.gold .fish-sign{box-shadow:0 0 3vmin var(--gold),0 1vmin 0 rgba(60,30,5,.35)}
+/* 짚는 자리(통 하나) — 안 보이는 큰 자리. 그 위에 수 꼬리표 */
+.fish-pad{position:fixed;z-index:11;touch-action:none;border-radius:3vmin;-webkit-tap-highlight-color:transparent}
+.fish-tag{position:absolute;left:50%;bottom:6%;transform:translateX(-50%) scale(0);transform-origin:50% 50%;border-radius:50%;pointer-events:none;filter:drop-shadow(0 .7vmin 0 rgba(60,30,5,.35));transition:transform .09s ease-in}
+.fish-pad.up .fish-tag{transform:translateX(-50%) scale(1);transition:transform .16s cubic-bezier(.3,1.7,.5,1)}
+.fish-pad.gold .fish-tag{filter:drop-shadow(0 0 2.4vmin #fff3a0) drop-shadow(0 .7vmin 0 rgba(120,70,0,.5))}
+.fish-pad.pad-touch .fish-tag{filter:brightness(1.14) drop-shadow(0 0 10px rgba(255,236,170,.9))}
+.fish-pad.got .fish-tag{transition:transform .22s ease-in;transform:translateX(-50%) scale(.2)}
+.fish-pad.nope .fish-tag{animation:fishnope .3s linear}@keyframes fishnope{25%{transform:translateX(calc(-50% - 1.4vmin)) rotate(-6deg)}75%{transform:translateX(calc(-50% + 1.4vmin)) rotate(6deg)}}
+.fish-ghost{position:absolute;left:50%;top:26%;width:46%;margin-left:-8%;opacity:0;pointer-events:none;z-index:2;filter:drop-shadow(0 .4vmin .6vmin rgba(60,30,5,.45))}.fish-ghost svg{width:100%;height:auto;display:block}
+.fish-pad.hint .fish-ghost{animation:fishhint .9s ease-in-out}@keyframes fishhint{0%{opacity:0;transform:translateY(5vmin)}30%{opacity:1;transform:translateY(1.2vmin)}45%{opacity:1;transform:translateY(-.6vmin) scale(.92)}60%{opacity:1;transform:translateY(1.2vmin)}100%{opacity:0;transform:translateY(5vmin)}}
+/* 잘못 짚음: 내 반쪽에 물방울이 맺혔다가 흘러내린다(1초) */
+.fish-wet{position:fixed;top:0;bottom:0;width:50%;z-index:13;pointer-events:none;overflow:hidden;opacity:0}
+.fish-wet[data-side="0"]{left:0}.fish-wet[data-side="1"]{right:0}
+.fish-wet i{position:absolute;top:var(--y);left:var(--x);width:var(--r);height:calc(var(--r) * 1.3);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(170,225,250,.75) 45%,rgba(90,180,230,.55));box-shadow:0 .2vmin .5vmin rgba(20,80,120,.25)}
+.fish-wet.on{opacity:1}.fish-wet.on i{animation:fishdrip 1s ease-in forwards;animation-delay:var(--d)}@keyframes fishdrip{0%{transform:scale(.3);opacity:0}12%{transform:scale(1);opacity:1}45%{transform:translateY(1vmin) scale(1);opacity:1}100%{transform:translateY(22vmin) scale(.8,1.5);opacity:0}}
+/* 끝: 양동이를 쏟으며 세는 큰 수 */
+.fish-num{position:fixed;top:44vh;width:50%;z-index:14;pointer-events:none;text-align:center;font-weight:900;font-size:34vmin;line-height:1;color:#fff;-webkit-text-stroke:1.4vmin var(--ink);paint-order:stroke fill;text-shadow:0 1.6vmin 0 rgba(0,0,0,.25);font-variant-numeric:tabular-nums;visibility:hidden}
+.fish-num[data-side="0"]{left:0}.fish-num[data-side="1"]{right:0}.fish-num.on{visibility:visible}
+.fish-num.tick{animation:numtick .16s ease-out}@keyframes numtick{0%{transform:scale(1.25)}100%{transform:none}}
+.fish-num.win{color:#ffe27a;animation:numwin .7s ease-in-out infinite}@keyframes numwin{50%{transform:scale(1.1)}}
+/* 판의 흐름 화면을 이 놀이의 자리에 맞춘다(끝 카드 아래로 큰 수가 보이게) */
+.pad-again{height:26vh}
+/* 카메라판: 통이 위쪽 두 줄, 팻말은 그 아래 */
+body.cam #scene{top:0}
+body.cam .pad-half.fish-half{top:auto;bottom:calc(27vmin + env(safe-area-inset-bottom,0px))}
+body.cam .pad-time{top:calc(3.2vmin + env(safe-area-inset-top,0px))}
+body.cam .pad-seat,body.cam .pad-again{top:auto;bottom:0}
+body.cam .pad-terms{top:13.2vmin}
+body.cam .pad-count{top:50vh}
+body.cam .pad-end{top:calc(11vmin + env(safe-area-inset-top,0px))}
+body.cam .fish-num{top:30vh}
