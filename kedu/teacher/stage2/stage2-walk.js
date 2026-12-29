@@ -11,7 +11,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const CNT = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘', '열셋', '열넷', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스물'];
   const STALL_MS = 14000;
-  const BASE = { keep: '화면을 보고 「다음」을 눌러요.', start: '「다음」을 누르면 시작해요.', askFirst: '물음에 먼저 답해 봐요', together: '같이 풀어 볼게요.', again: '처음부터', back: '앞의 말', recall: '아까 알아본 것을 떠올려요.', think: '생각하는 법 보기', open: '내 생각을 정했으면 「정답 보기」를 눌러요.', notyet: '아직 아니에요.', did: '다 했어요, 정답 볼래요', left: '누르지 않은 보기가 하나 남았어요. 왜 맞는지 생각하며 눌러요.', judge: '하나씩 읽고, 스스로 할 수 있는 만큼 별을 눌러요.' };
+  const BASE = { keep: '화면을 보고 「다음」을 눌러요.', start: '「다음」을 누르면 시작해요.', askFirst: '물음에 먼저 답해 봐요', together: '같이 풀어 볼게요.', again: '처음부터', back: '앞의 말', recall: '아까 알아본 것을 떠올려요.', think: '생각하는 법 보기', solve: '풀이 같이 볼래요', stallSolve: '한 번 더 해 봐요. 어려우면 「풀이 같이 볼래요」를 눌러요.', open: '내 생각을 정했으면 「정답 보기」를 눌러요.', notyet: '아직 아니에요.', did: '다 했어요, 정답 볼래요', left: '누르지 않은 보기가 하나 남았어요. 왜 맞는지 생각하며 눌러요.', judge: '하나씩 읽고, 스스로 할 수 있는 만큼 별을 눌러요.' };
   // 학년대마다 다른 것 — 글이 써지는 모양(step: 한 번에 쓰는 글자 수, 0 = 낱말씩) · 도움 단추 말 · 말하는 이 · 한 문장 길이 · 목소리 기본값
   const TIER = {
     low: { ms: 42, step: 1, chip: 520, help: '조금만 도와줘', who: 'chr', len: 34, voice: true, grade: 1 },
@@ -234,8 +234,9 @@
     S.sub = null; const st = this.ls(this._wkKey), T = this.wkTxt; if (st.done || st.gaveUp || st.shown) { this.wkLock(false); return this.box.buttons(''); }
     if (p.kind === 'self' && S.rung >= p.ladder.length) { this.wkLock(false); return this.box.buttons(''); } // 생각하는 물음을 다 거쳤다 — 「정답 보기」가 열린다
     this.wkLock(p.kind === 'self');
-    this.box.buttons('<button class="wk-help" data-wk="help">' + esc(p.kind === 'self' ? T.think : T.help) + '</button>' + (p.kind === 'self' ? '<button class="wk-help" data-wk="did">' + esc(T.did) + '</button>' : '')); this.wkArm();
+    this.box.buttons('<button class="wk-help" data-wk="help">' + esc(p.kind === 'self' ? T.think : this.wkLeft(p, S) ? T.help : T.solve) + '</button>' + (p.kind === 'self' ? '<button class="wk-help" data-wk="did">' + esc(T.did) + '</button>' : '')); this.wkArm();
   };
+  LP.wkLeft = function (p, S) { return !!this.wkRung(p, Object.assign({}, S, { ord: S.ord && S.ord.slice() })); }; // 아직 물어볼 단이 남았나 — 다 물었으면 단추 말이 「힌트」가 아니라 「풀이」다(누르면 답이 나오므로)
   LP.wkArm = function () { clearTimeout(this._stallT); const self = this, k = this._wkKey; this._stallT = setTimeout(() => { const s = self.cur(); if (s && self.wkKey(s) === k) self.wkStall(); }, STALL_MS); };
   // 멈춤: 처음에는 먼저 말을 건다, 계속 멈추면 사다리의 다음 단
   LP.wkStall = function () {
@@ -244,7 +245,7 @@
     const S = this.wkS(pk), st = this.ls(pk), p = this.walk.problems[pk]; if (S.sub || st.done || st.gaveUp || st.shown || this.box.busy) return;
     if (S.stalled && p.kind === 'self') return; // 공책에 쓰거나 소리 내어 말하는 중 — 할 일이 화면에서 사라지지 않게 그대로 둔다(도움은 단추로)
     if (S.stalled) { if (S.rung < p.ladder.length) this.wkHelp('stall'); return; } // 풀이까지 저절로 열지는 않는다
-    S.stalled = true; if (p.kind === 'self' && S.rung >= p.ladder.length) return; this.box.play([p.kind !== 'self' ? this.wkTxt.stall : /(읽어|써|적어|말해) (볼까요|봐요|보세요)|쓸까요/.test(p.q || '') ? this.wkTxt.stallSelf : this.wkTxt.stallHow, S.q || p.q], () => this.wkMain(p, S));
+    S.stalled = true; if (p.kind === 'self' && S.rung >= p.ladder.length) return; this.box.play([p.kind !== 'self' ? (this.wkLeft(p, S) ? this.wkTxt.stall : this.wkTxt.stallSolve) : /(읽어|써|적어|말해) (볼까요|봐요|보세요)|쓸까요/.test(p.q || '') ? this.wkTxt.stallSelf : this.wkTxt.stallHow, S.q || p.q], () => this.wkMain(p, S));
   };
   LP.wkTouch = function () { if (this.walk && this._stallT) { const s = this.cur(); if (s && this.wkProb(s) && !this.wkS(this._wkKey).sub) this.wkArm(); } };
   LP.wkLock = function (on) { this._wkLock = !!on; const lw = doc.querySelector('#kt2-paper .lw'); if (lw) lw.classList.toggle('wk-wait', !!on); this.wkSubPoint(); };
