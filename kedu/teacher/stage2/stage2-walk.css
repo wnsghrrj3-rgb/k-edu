@@ -256,3 +256,6 @@ body.walk-on:not(.walk-narrow) .prob-split:has(.fig-panels.n4){flex-direction:co
 body.walk-on:not(.walk-narrow) .prob-split:has(.fig-panels.n4) .ps-fig{max-width:100%}
 body.walk-on:not(.walk-narrow) .prob-split:has(.fig-panels.n4) .ps-main{flex:0 0 auto}
 body.walk-narrow .prob-split .fig-panels.n4{display:grid;grid-template-columns:repeat(2,auto);justify-content:center}
+/* 표가 그림인 문제: 넓은 표가 제 칸에서 넘쳐 말풍선 밑으로 들어가지 않게 표의 너비를 지킨다 */
+body.walk-on:not(.walk-narrow) .prob-split:has(.ps-fig table.pt) .ps-fig{flex-shrink:0;max-width:62%}
+body.walk-on:not(.walk-narrow) .prob-split:has(.ps-fig table.pt) .ps-main{min-width:0;flex:0 1 auto}
