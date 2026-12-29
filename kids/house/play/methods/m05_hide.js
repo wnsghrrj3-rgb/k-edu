@@ -1,6 +1,6 @@
 // 5 숨바꼭질 — 가구를 누르면 들춘다. 숨은 것은 조금만 보인다.
 // 판: { things: [얼굴|null…](가리개마다), ans, say, peek: 'tail'|'half'|'none', covers, names } · 다 찾아 세기: { all: true } · 몇이 숨었지: { total, shown, item, opts:[수…] }
-import { J, F, card, move, mk, glow, wobble, guide, leave, sfx, face, UI, KNUM, lay, put, at, DOG, Z, Place } from './kit.js?v=72';
+import { J, F, card, move, mk, glow, wobble, guide, leave, sfx, face, UI, KNUM, lay, put, at, DOG, Z, Place } from './kit.js?v=75';
 const COV = { room: ['prop.blanket', 'gift.cushion', 'prop.box', 'prop.curtain', 'prop.basket'], living: ['gift.cushion', 'toy.living.toybox.closed', 'prop.basket', 'prop.curtain', 'prop.box'], yard: ['prop.doghouse', 'prop.laundrybasket', 'prop.box', 'gift.pot', 'prop.basket'], bath: ['prop.laundrybasket', 'prop.curtain', 'prop.basket', 'prop.box', 'gift.bowl'], any: ['prop.box', 'prop.basket', 'gift.cushion', 'prop.curtain', 'gift.pot'] };
 export async function run(c, r) {
   const { t } = c; if (r.total) return howMany(c, r); const n = r.things.length, dogHides = r.things.some((f) => f && f.startsWith('jo:')) && !r.all;

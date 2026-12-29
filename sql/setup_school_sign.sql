@@ -128,15 +128,16 @@ DECLARE v_me uuid := sch_sign_me(); v_sid text := kedu_my_school_id(); d sch_sig
 BEGIN
   IF length(p_body::text) > 600000 THEN RETURN jsonb_build_object('ok', false, 'reason', 'too_big'); END IF;
   IF p_kind = 'jubeon' AND NOT sch_jubeon_writer(p_key) THEN RETURN jsonb_build_object('ok', false, 'reason', 'not_writer'); END IF;
-  IF p_kind = 'jubeon' THEN   -- 주번일지: 학년부장 자리에 안전생활부장
+  IF p_kind = 'weekly' AND NOT sch_weekly_writer(p_key) THEN RETURN jsonb_build_object('ok', false, 'reason', 'not_writer'); END IF;
+  IF p_kind IN ('jubeon','weekly') THEN   -- 학년부장 자리에: 주번일지는 안전생활부장, 학습계획표는 연구부장
     SELECT p.teacher_id INTO v_head FROM sch_people p JOIN teachers t ON t.id = p.teacher_id
-     WHERE p.school_id = v_sid AND t.school_id = v_sid AND p.dept = 'anjeon' AND p.dept_role = 'head' ORDER BY p.updated_at DESC LIMIT 1;
+     WHERE p.school_id = v_sid AND t.school_id = v_sid AND p.dept = CASE WHEN p_kind = 'weekly' THEN 'yeongu' ELSE 'anjeon' END AND p.dept_role = 'head' ORDER BY p.updated_at DESC LIMIT 1;
   ELSE
     SELECT teacher_id INTO v_head FROM sch_sign_roles WHERE school_id = v_sid AND role = 'head' AND grade = p_grade;
   END IF;
   SELECT teacher_id INTO v_vice FROM sch_sign_roles WHERE school_id = v_sid AND role = 'vice';
   SELECT teacher_id INTO v_prin FROM sch_sign_roles WHERE school_id = v_sid AND role = 'principal';
-  IF v_head IS NULL THEN v_miss := v_miss || CASE WHEN p_kind = 'jubeon' THEN '안전생활부장 ' ELSE p_grade || '학년 학년부장 ' END; END IF;
+  IF v_head IS NULL THEN v_miss := v_miss || CASE p_kind WHEN 'jubeon' THEN '안전생활부장 ' WHEN 'weekly' THEN '연구부장 ' ELSE p_grade || '학년 학년부장 ' END; END IF;
   IF v_vice IS NULL THEN v_miss := v_miss || '교감 '; END IF;
   IF v_prin IS NULL THEN v_miss := v_miss || '교장 '; END IF;
   IF v_miss <> '' THEN RETURN jsonb_build_object('ok', false, 'reason', 'no_line', 'missing', btrim(v_miss)); END IF;
@@ -149,7 +150,7 @@ BEGIN
            'name', (SELECT COALESCE(t.name,'') FROM teachers t WHERE t.id = x.tid),
            'at', CASE WHEN x.tid = v_me THEN now() END, 'act', CASE WHEN x.tid = v_me THEN 'ok' END, 'note', NULL) ORDER BY x.n)
     INTO v_line
-    FROM (VALUES (0,'author','작성',v_me),(1,'head',CASE WHEN p_kind = 'jubeon' THEN '부장' ELSE '학년부장' END,v_head),(2,'vice','교감',v_vice),(3,'principal','교장',v_prin)) AS x(n,role,label,tid);
+    FROM (VALUES (0,'author','작성',v_me),(1,'head',CASE p_kind WHEN 'jubeon' THEN '부장' WHEN 'weekly' THEN '연구부장' ELSE '학년부장' END,v_head),(2,'vice','교감',v_vice),(3,'principal','교장',v_prin)) AS x(n,role,label,tid);
   -- 올린 사람이 맡은 칸은 이미 승인된 것으로 두고, 처음으로 남이 맡은 칸이 차례
   SELECT COALESCE(min(i), 4) INTO v_step FROM generate_series(0,3) i WHERE (v_line -> i ->> 'act') IS NULL;
 

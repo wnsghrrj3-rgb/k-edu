@@ -132,7 +132,7 @@ $('one').addEventListener('click',async e=>{const b=e.target.closest('[data-sg]'
 async function go(id){await SchoolStore.flush();cur=id;$('week').value=id;const me=++seq;snap=null;ro=true;$('strip').innerHTML='';
   const v=await SchoolStore.get('jubeon',`${y}:${id}`);if(me!==seq)return;BODY[id]=norm(v||local(id));ro=false;await book(id);if(me!==seq)return;draw();
   const el=document.createElement('div');$('strip').appendChild(el);$('strip').classList.toggle('nw',!writer);
-  SIGN=SchoolSign.mount({el,db,guest:false,kind:'jubeon',headLabel:'부장',headName:'안전생활부장',key:()=>`${y}:${id}`,title:()=>`${y}학년도 ${wName(wk(id))} 주번일지`,grade:()=>0,onSeals:()=>{if(me===seq)draw()},
+  SIGN=SchoolSign.mount({el,db,guest:false,kind:'jubeon',headLabel:'부장',headName:'안전생활부장',notWriter:'그 주 담당 선생님이나 안전생활부장만 올릴 수 있습니다.',key:()=>`${y}:${id}`,title:()=>`${y}학년도 ${wName(wk(id))} 주번일지`,grade:()=>0,onSeals:()=>{if(me===seq)draw()},
     getBody:()=>({plan:plan(wk(id)),week:norm(BODY[id])}),
     show:(body,r)=>{if(me!==seq)return;ro=!!r;snap=body&&r?{plan:body.plan,week:body.week}:null;draw()}});
   SIGN.refresh();history.replaceState(null,'',`?y=${y}&w=${id}`)}

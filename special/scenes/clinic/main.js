@@ -5,12 +5,13 @@ import { createFlow, STEP_NAME, TODAY, TODAY_NAME } from './flow.js?v=6';
 import { MOVED } from './route.js?v=5';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
-import { demo } from '../../js/demo.js?v=4';
+import { demo } from '../../js/demo.js?v=8';
+import { useStair, stairIntro, STAIRS_COMMON } from '../../js/stairs.js?v=1';
 import { createGuide } from '../../js/guide.js?v=3';
 import { guideOf, CHOOSE } from './guide_data.js?v=1';
 
 const GATE0 = 5;      // 올린 관문. 1 진찰실 한 장 · 2 화면 넷과 걷기 · 3 여덟 단계와 얹는 것 · 4 도구 만나 보기 · 5 말과 글 · 잇기
-const q = new URLSearchParams(location.search), shot = q.has('shot'), GATE = shot && q.get('gate') ? +q.get('gate') : GATE0, canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
+const q = useStair(STAIRS_COMMON), shot = q.has('shot'), GATE = shot && q.get('gate') ? +q.get('gate') : GATE0, canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
 if (shot) canvas.style.transition = 'none';
 // 연출 설정: 따로 정하지 않으면 「느린 이동」으로 연다. ?sense=low 면 정지 화면 넘김
 const SENSE = { low: sense.LOW, mid: { sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 0 }, high: sense.HIGH }[q.get('sense')] || { sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 0 };
@@ -100,7 +101,7 @@ if (GATE >= 5 && !still) {
     onAsk(a, n) { if (asking.length) return; const r = REC[F.step]; if (r) { r.asked = true; r.q = a.q; }
       asking = [[0, () => guide.bubble({ text: a.q, who: 'kid', at: headOf('kid'), mark: a.tell ? '…' : '?' })], [guide.span(a.q) + 0.5, () => { guide.bubble({ text: a.a, who: n > 1 ? 'slow' : 'adult', at: headOf(a.who), mark: '!' }); if (a.point) flow.point(a.point); }], [guide.span(a.a) * (n > 1 ? 1.25 : 1) + 0.8, () => {}]]; },
     onChange: () => paintWords() });
-  { const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); guide.switches(host, true); } }
+  { const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); stairIntro(host, STAIRS_COMMON); guide.switches(host, true); } }
 }
 const guideKey = () => (F.done ? null : F.id === 'wait' ? (s.board.want ? 'wait2' : 'wait') : TODAY.all.includes(F.id) ? (F.body ? F.id + '_on' : F.id) : F.id === 'bye' ? (F.atDesk ? 'bye_desk' : 'bye') : F.id);
 const guideTick = (dt) => {

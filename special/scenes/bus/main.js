@@ -7,12 +7,13 @@ import { readSetup, setupParams, lookOf, KEEP } from './setup.js?v=2';
 import { sfx } from './sfx.js?v=1';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
-import { demo } from '../../js/demo.js?v=5';
+import { demo } from '../../js/demo.js?v=8';
+import { useStair, stairParams, stairIntro, stairBox, STAIRS_BUS } from '../../js/stairs.js?v=1';
 import { createGuide } from '../../js/guide.js?v=9';
 import { guideOf, LOUD, NOT_THIS } from './guide_data.js?v=3';
 
 const GATE0 = 5;      // 올린 관문. 1 그림 두 장 · 2 화면 넷과 버스의 움직임 · 3 여덟 단계와 얹는 것 · 4 지키는 것 여섯 · 5 말과 글 · 잇기
-const q = new URLSearchParams(location.search), shot = q.has('shot'), GATE = shot && q.get('gate') ? +q.get('gate') : GATE0, canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
+const q = useStair(STAIRS_BUS), shot = q.has('shot'), GATE = shot && q.get('gate') ? +q.get('gate') : GATE0, canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
 if (shot) canvas.style.transition = 'none';
 // 연출 설정: 따로 정하지 않으면 「느린 이동」으로 연다. ?sense=low 면 정지 화면 넘김
 const SENSE = { low: sense.LOW, mid: { sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 0 }, high: sense.HIGH }[q.get('sense')] || { sound: 1, motion: 1, color: 1, speed: 0, express: 1, praise: 0 };
@@ -66,7 +67,7 @@ if (!still && s.muff) { const was = s.muff.visible; s.muff.visible = true; s.ren
 let REC = F.steps.map((id) => ({ id, help: 0, ms: 0, idle: 0 }));
 const recTick = (dt) => { const r = REC[F.step]; if (!r || intro || F.done) return; r.ms += dt * 1000; r.help = Math.max(r.help, F.level || 0); if (flow.target() && F.idle > 0.5) r.idle += dt * 1000; };
 const saveRun = () => { if (saved || shot) return; saved = true;
-  demo.addRun({ scene: 'bus', where: q.get('with') === 'family' ? 'home' : 'school', today: todayKey, level, steps: REC.map((r, i) => ({ n: i + 1, id: r.id, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.with ? { with: true } : {}), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests,
+  demo.addRun({ scene: 'bus', what: `${LOOK.ours.name} · ${SET.to}에서 내리기`, where: q.get('with') === 'family' ? 'home' : 'school', today: todayKey, level, steps: REC.map((r, i) => ({ n: i + 1, id: r.id, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.with ? { with: true } : {}), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests,
     early: F.earlyDoor + F.earlyOff, bell: F.bellAt, bellEarly: F.bellEarly, ...(F.cardWith ? { cardWith: true } : {}), ...(F.loud ? { loud: true } : {}), ...(noSeat ? { seat: 'none' } : {}), ...(F.choseNot ? { notThis: true } : {}), guide: guide ? guide.label() : '', card: guide ? guide.state.card : '' }); };
 
 // ── 순서 띠
@@ -109,13 +110,15 @@ function showEnd() {
   btn('한 번 더', stepImg(F.steps[0]), again); btn('돌아가기', '../../cards/img/study.jpg', goBack);
   if (GATE >= 5) btn('길 건너기 하러 가기', '../crossing/img/goal.jpg', () => { const u = keepQ(new URL('../crossing/', location.href)); if (mode) u.searchParams.set('mode', mode); location.href = u.href; }, 'door');
   if (q.get('from') === 'set') { const a = $('toset'); a.hidden = false; a.onclick = (e) => { e.preventDefault(); toSet(); }; requestAnimationFrame(() => a.classList.add('on')); }
+  // 어른 손잡이 판(끝 화면에서만): 지금 계단 · 두 판 뒤의 한 줄 · 한 계단 위로 / 아래로 · 오늘 한 것 한 장. 아이 화면에는 아무것도 없다
+  { const pn = document.getElementById('g-panel'); if (pn && !shot) pn.prepend(stairBox({ scene: 'bus', runs: demo.get().runs, T: STAIRS_BUS, mode, today: new URL('../../today/', location.href).href })); }
   end.hidden = false; $('real').hidden = GATE < 5; requestAnimationFrame(() => { end.classList.add('on'); $('real').classList.add('on'); }); caption('end'); if (guide) guide.hide(true); paintUi();
 }
 
 // ── 할 일 카드 · 글씨 · 말소리 · 물어보기(js/guide.js)
 const DATA = guideOf(SET); if (THUMB.goal) { DATA.goal.img = THUMB.goal; for (const k of ['num', 'wait7']) DATA.steps[k].img = THUMB.num; DATA.steps.board.img = THUMB.board; } let goalDue = GATE >= 5;
 // 「버스 정하기」: 맞추기 한 장(set/)으로 간다. 지금 값과 온 곳을 들고 간다
-const toSet = () => { const p = setupParams(SET); for (const k of KEEP) if (q.has(k)) p.set(k, q.get(k)); location.href = new URL('set/', location.href).href.split('?')[0] + (p.toString() ? '?' + p.toString() : ''); };
+const toSet = () => { const p = stairParams(setupParams(SET), window.__kStair.set, STAIRS_BUS); for (const k of KEEP) if (q.has(k)) p.set(k, q.get(k)); location.href = new URL('set/', location.href).href.split('?')[0] + (p.toString() ? '?' + p.toString() : ''); };
 const setDo = (v) => { if (!TODAY[v] || v === todayKey) return; demo.setGuide({ busdo: v }); const u = new URL(location.href); u.searchParams.set('do', v); if (mode) u.searchParams.set('mode', mode); location.replace(u.href); };
 const setSeat = (v) => { const u = new URL(location.href); if (v === 'none') u.searchParams.set('seat', 'none'); else u.searchParams.delete('seat'); if (mode) u.searchParams.set('mode', mode); location.replace(u.href); };
 if (GATE >= 5 && !still) {
@@ -127,7 +130,7 @@ if (GATE >= 5 && !still) {
     onAsk(a, n) { if (asking.length) return; const r = REC[F.step]; if (r) { r.asked = true; r.q = a.q; }
       asking = [[0, () => guide.bubble({ text: a.q, who: 'kid', at: headOf('kid'), mark: a.tell ? '…' : '?' })], [guide.span(a.q) + 0.5, () => { guide.bubble({ text: a.a, who: n > 1 ? 'slow' : 'adult', at: headOf(a.who), mark: '!' }); if (a.point) flow.point(a.point); }], [guide.span(a.a) * (n > 1 ? 1.25 : 1) + 0.8, () => {}]]; },
     onChange: () => paintUi() });
-  { const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); guide.switches(host, true); } }
+  { const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); stairIntro(host, STAIRS_BUS); guide.switches(host, true); } }
   // 소개 판: 오늘 탈 버스 한 줄과 「버스 정하기」
   { const row = $('intro-bus'); if (row) { plateDraw(row.querySelector('canvas'), LOOK.ours, 'card'); row.querySelector('b').textContent = LOOK.ours.name; row.querySelector('span').textContent = `${SET.via[0]} · ${SET.via[1]} 지나 ${SET.to}에서 내려요`; row.querySelector('button').onclick = toSet; row.hidden = false; } }
 }
@@ -200,7 +203,8 @@ canvas.addEventListener('pointerup', (e) => { lift(); tapAt(e.clientX, e.clientY
 // 「다음」 단추: 누를 곳을 찾지 못해도 이것만 누르면 지금 일이 한 번 나아간다(쉬운 누르기와 같은 길)
 const nextB = $('next');
 nextB.addEventListener('click', () => { if (still || blocked()) return; sfx.unlock(); flow.tap([], true); });
-const nextTick = () => { const off = shot || still || intro || blocked() || F.done; nextB.classList.toggle('on', !off); nextB.classList.toggle('wait', !off && !!F.busy); };
+const nextOff = q.get('next') === '0';      // 「다음」 단추는 계단 「쉬움」에만(?next=0 이면 없다)
+const nextTick = () => { const off = nextOff || shot || still || intro || blocked() || F.done; nextB.classList.toggle('on', !off); nextB.classList.toggle('wait', !off && !!F.busy); };
 
 document.body.classList.add('on');
 const hold = () => { if (intro || (guide && guide.cardOpen)) F.idle = 0; };

@@ -31,3 +31,13 @@ Object.assign(UI, {
   wordTap: '그림이나 글자를 눌러 봐.', wordAgain: '지난번 낱말을 다시 만나 볼까?', wordNew: '오늘의 새 낱말이야!', wordNew1: '새 낱말 하나를 만나 보자!', wordFind: '오늘 낱말을 찾아볼까?', wordDeep: '아는 낱말로 더 놀아 보자!', wordBoard: '이번 주 낱말이 다 모였어. 찾아볼까?', wordGather: '이번 주 낱말로 놀자!', wordBook: '낱말 책에 꽂았어!',
   wordsEmpty: '오늘의 낱말을 만나면 여기에 꽂혀.', wordsBook: '낱말을 눌러서 들어 봐.', boardPick: '어디를 눌러 볼까?', boardTap: '아무 데나 눌러 봐. 이름을 말해 줄게!',
 });
+// 글자 방
+Object.assign(UI, {
+  letterPick: '어떤 글자를 써 볼까?', letterTap: '글자를 눌러 봐.', letterFind: '이 글자가 든 낱말에 도장을 찍어 줘!', letterBook: '글자 공책에 붙였어!', letterNone: '글자를 쓰면 여기에 남아.', letterShow: '우리가 쓴 글자야!', letterOffer: '글자 공책에 써 볼까?', yes: '그래', later: '다음에', quiet: '이 동그라미는 조용해. 아, 아기', traceDots: '점을 따라 혼자 써 볼까?', writeWord: '낱말 속 글자를 따라 써 볼까?', fillFirst: (end) => (end ? '빠진 끝 글자는 뭘까?' : '빠진 첫 글자는 뭘까?'), bigSmall: (A, a) => `큰 ${A}, 작은 ${a}`,
+});
+// 따라 말하기
+Object.assign(UI, { echoTap: '마이크를 누르고 말해 봐.' });
+// 옛이야기 책방
+Object.assign(UI, {
+  talePick: '어떤 이야기를 들을까?', taleHow: '우리말로 들을까, 영어로 들을까?', taleKo: '우리말로 들을까?', taleGap: '빠진 말을 찾아 줘!', taleGapPic: '그림을 눌러 봐!', taleOrder: '이야기를 차례대로 놓아 줘!', taleListen: '이제 네 이야기를 들을게!', taleShelf: '책장에 꽂아 둘게!', taleAsk: '이야기 잘 들었어? 하나 물어볼게.', taleSee: '다시 한번 볼까?', taleWords: '새 낱말은 낱말 책에 꽂아 둘게!', taleOffer: '책방에 가서 이야기 들을까?', taleTap: '반짝이는 그림을 눌러 봐!',
+});

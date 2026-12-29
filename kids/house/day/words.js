@@ -1,12 +1,13 @@
 // 오늘의 낱말(83번 5 · 6절, 86번 4절) — 가 다시 만나기 → 나 새 낱말 카드 → 다 찾기와 깊어지는 낱말. 걸음마다 「건너뛰기」가 있다.
-import * as F from '../play/frame.js?v=72';
-import * as S from '../store.js?v=72';
-import * as K from '../course/course.js?v=72';
-import * as Q from '../course/spiral.js?v=72';
-import * as G from '../course/wordgames.js?v=72';
-import { card, face, pop, rowX, makeCtx, leave } from '../play/methods/kit.js?v=72';
-import { METHODS } from '../play/methods/index.js?v=72';
-import { UI } from '../voice/ui.js?v=72';
+import * as Echo from '../voice/echo.js?v=75';
+import * as F from '../play/frame.js?v=75';
+import * as S from '../store.js?v=75';
+import * as K from '../course/course.js?v=75';
+import * as Q from '../course/spiral.js?v=75';
+import * as G from '../course/wordgames.js?v=75';
+import { card, face, pop, rowX, makeCtx, leave } from '../play/methods/kit.js?v=75';
+import { METHODS } from '../play/methods/index.js?v=75';
+import { UI } from '../voice/ui.js?v=75';
 const { J, V, Place, mk, sfx, guide } = F;
 const LOG = (window.__house.words = { plays: [], cards: [] });
 const say = (s) => { guide(V.plain(s)); return F.say(s); };
@@ -23,17 +24,17 @@ export async function wordCard(t, W, { eng = true, quick = false, onEn = () => {
   if (quick || L.length === 1) { bits.forEach((b) => b.classList.add('in')); await F.talk(W.ko, .5, t); } else { for (let i = 0; i < L.length; i++) { bits[i].classList.add('in', 'up'); await F.talk('letter:' + L[i], .42, t); } await F.talk(W.ko, .6, t); }
   let isEn = false; const eb = eng ? mk('button', 'enbtn', 1130, 480, 'ABC') : null; if (eb) { eb._x = 1130; eb._y = 480; eb.setAttribute('aria-label', '영어로 듣기'); }
   const nx = next ? mk('button', 'nextw', 1130, 630, F.ICON.play) : null; if (nx) { nx.setAttribute('aria-label', '다음'); nx._x = 1130; nx._y = 630; }
-  const speak = async () => { F.stopNudge(); if (isEn) { guide(`<b class="en">${W.en}</b>`); await F.say('en:' + W.en); } else { guide('<b>' + W.ko + '</b>'); await F.say(W.ko); } };
+  const mb = await Echo.button(1130, 330); F.chk(t); const speak = async () => { F.stopNudge(); if (isEn) { guide(`<b class="en">${W.en}</b>`); await F.say('en:' + W.en); } else { guide('<b>' + W.ko + '</b>'); await F.say(W.ko); } };
   const flip = () => { isEn = !isEn; band.classList.toggle('en', isEn); band.innerHTML = isEn ? `<b>${W.en}</b>` : L.map((c, i) => `<i class="in s${i % 2}${gaps.includes(i) ? ' gap' : ''}">${c}</i>`).join(''); eb.classList.toggle('on', isEn); eb.textContent = isEn ? '한글' : 'ABC'; if (isEn) onEn(); };
-  F.glow(pic, true); F.glow(band, true); let taps = 0, hinted = false; const all = [pic, band, eb, nx].filter(Boolean); guide(UI.wordTap); F.say(UI.wordTap);
+  F.glow(pic, true); F.glow(band, true); let taps = 0, hinted = false; const all = [pic, band, eb, mb, nx].filter(Boolean); guide(UI.wordTap); F.say(UI.wordTap);
   // 그림이나 글자를 한 번 이상 누른 뒤에 영어 단추가 통통, 그다음은 언제든 다음으로
   for (;;) {
-    if (nx) nx.classList.toggle('ready', taps > 0); F.expect(taps ? nx || pic : pic); const e = await F.tapIdle(all.filter((x) => x !== nx || taps), t, 6, (one) => { speak(); if (one && !taps) F.nudge(pic._x, pic._y); });
-    if (e === nx) break; if (e === eb) flip(); else { taps++; F.glow(pic, false); F.glow(band, false); pic.classList.add('alive'); setTimeout(() => pic.classList.remove('alive'), 900); }
+    if (nx) nx.classList.toggle('ready', taps > 0); F.expect(taps ? nx || pic : pic); const e = await F.tapIdle(all.filter((x) => x.isConnected && (x !== nx || taps)), t, 6, (one) => { speak(); if (one && !taps) F.nudge(pic._x, pic._y); });
+    if (e === nx) break; if (e === mb) { guide(isEn ? `<b class="en">${W.en}</b>` : '<b>' + W.ko + '</b>'); const c = await Echo.hear(mb, t); if (c) { taps++; Echo.back(isEn ? 'en1:' + W.en : W.ko, c).catch(() => {}); } continue; } if (e === eb) flip(); else { taps++; F.glow(pic, false); F.glow(band, false); pic.classList.add('alive'); setTimeout(() => pic.classList.remove('alive'), 900); }
     speak().catch(() => {}); if (eb && taps && !hinted && !isEn) { hinted = true; V.idle().then(() => { if (t === J.seq && eb.isConnected) pop(eb); }); } if (!nx && taps) { await V.idle(); F.chk(t); break; }
   }
   // 조림이가 카드를 물어 한쪽에 놓는다
-  V.stop(); [band, eb, nx].forEach((e) => e && e.remove()); guide(''); J.setSprite('laugh', .1); pic.style.width = pic.style.height = F.pc(120); pic.style.setProperty('--w', F.pc(120)); F.mv(pic, 250, 560); await J.wait(.5, t); sfx('pop'); await J.wait(.25, t); pic.remove(); J.setSprite('sit0', .16);
+  V.stop(); [band, eb, mb, nx].forEach((e) => e && e.remove()); guide(''); J.setSprite('laugh', .1); pic.style.width = pic.style.height = F.pc(120); pic.style.setProperty('--w', F.pc(120)); F.mv(pic, 250, 560); await J.wait(.5, t); sfx('pop'); await J.wait(.25, t); pic.remove(); J.setSprite('sit0', .16);
 }
 // ── 판 하나(또는 따라 쓰기처럼 여럿). 돌려주는 것: 한 번에 또는 한 번 틀리고 골랐나
 async function playRounds(t, id, way, R) {
@@ -47,7 +48,7 @@ export async function wordsAgain(t, d) {
 // 나. 새 낱말 카드
 export async function wordsNew(t, d) {
   const P = d.words, w = S.get().w; if (P.kind === 'fast') return { skipped: false, t }; F.clearUI(); Place.sleepToys(); say(P.fresh.length > 1 ? UI.wordNew : UI.wordNew1); await V.idle(); F.chk(t);
-  for (const id of P.fresh) { if (P.did.fresh.includes(id)) continue; const c = S.wctx(), W = c.D.W[id], seen = (W.books || []).find((b) => (S.get().tales || {})[b]); F.clearUI(); let en = false; const r = await skippable(t, () => wordCard(t, W, { eng: c.eng, quick: S.quick(), onEn: () => { en = true; }, cover: seen && S.taleCover ? S.taleCover(seen) : '' })); t = r.t; P.did.fresh.push(id); LOG.cards.push({ id, skipped: r.skipped, en }); if (r.skipped) Q.skipNew(w, id); else S.meetWord(id, en); S.save(); }
+  for (const id of P.fresh) { if (P.did.fresh.includes(id)) continue; const c = S.wctx(), W = c.D.W[id], seen = (W.books || []).find((b) => ((S.get().tales || {})[b] || {}).ko); F.clearUI(); let en = false; const r = await skippable(t, () => wordCard(t, W, { eng: c.eng, quick: S.quick(), onEn: () => { en = true; }, cover: seen && S.taleCover ? S.taleCover(seen) : '' })); t = r.t; P.did.fresh.push(id); LOG.cards.push({ id, skipped: r.skipped, en }); if (r.skipped) Q.skipNew(w, id); else S.meetWord(id, en); S.save(); }
   return { skipped: false, t };
 }
 // 다. 찾기 세 판(오늘 낱말) + 깊어지는 낱말 · 모으기 놀이

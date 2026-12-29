@@ -2,7 +2,7 @@
 // 놀이마다 쓸 말은 lines.json [{ id, text, role, where }] 에 모으고, 셋째 묶음 도구로 파일을 만든다:
 //   python voice/tools/make_voice.py --root kids/house/voice   →  audio/<역할>/<id>.mp3 · manifest.json
 // say(말): 말은 id('common.more') 이거나 글이다. 글 앞의 꼬리로 목소리를 고른다 —
-//   '빵 둘 줘!'(안내) · 'en:Apple'(천천히 한 번 + 보통 한 번) · 'en1:Apple'(보통 한 번) · 'letter:가' · 'baker:' 아저씨 · 'hana:' 하나 · 'duri:' 두리 · 'sfx:bell'(코드로 낸 소리)
+//   '빵 둘 줘!'(안내) · 'en:Apple'(천천히 한 번 + 보통 한 번) · 'en1:Apple'(보통 한 번) · 'ens:Apple'(천천히 한 번) · 'letter:가' · 'baker:' 아저씨 · 'hana:' 하나 · 'duri:' 두리 · 'sfx:bell'(코드로 낸 소리)
 //   여럿이면 ['가방', 'letter:가'] 차례로. 목록(lines.json)에 없는 말은 log.unlisted 에 적힌다(있으면 안 된다).
 // say(id): 그 말의 파일을 틀고, 다 말하면 끝나는 약속(Promise)을 돌려준다. 파일이 없으면 읽을 만큼(dwell), 소리를 껐으면 소리 길이만큼 머문다.
 // 말하는 동안 body 에 talking 이 붙는다(안내 줄 · 말풍선의 소리 그림이 움직인다).
@@ -14,7 +14,7 @@ const SPEED = W ? Math.max(1, Math.min(8, +((/[?&]speed=(\d+)/.exec(location.sea
 let LINES = {}, BYTEXT = {}, MAN = null, muted = false;
 const LOG = { played: [], missed: [], asked: [], unlisted: [], sfx: [], cut: [] };
 const get = (f) => fetch(BASE + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-export const ready = Promise.all([get('lines.json?v=72'), get('manifest.json?v=72')]).then(([l, m]) => {
+export const ready = Promise.all([get('lines.json?v=75'), get('manifest.json?v=75')]).then(([l, m]) => {
   for (const x of l || []) { LINES[x.id] = x; BYTEXT[x.role + '|' + x.text] = x.id; }
   MAN = m && m.len ? m : null;
 });
@@ -57,11 +57,11 @@ export function parts(spec) {
   if (spec == null || spec === '') return [];
   if (Array.isArray(spec)) return spec.flatMap(parts);
   if (LINES[spec]) return [{ id: spec, role: LINES[spec].role, text: LINES[spec].text }];
-  const m = /^(en1|en|letter|baker|hana|duri|sfx):([\s\S]*)$/.exec(spec); if (!m) return [{ role: 'guide', text: spec }];
+  const m = /^(en1|ens|en|tale|letter|baker|hana|duri|sfx):([\s\S]*)$/.exec(spec); if (!m) return [{ role: 'guide', text: spec }];
   if (m[1] === 'en') return [{ role: 'en_slow', text: m[2] }, { role: 'en', text: m[2] }];
-  return [{ role: m[1] === 'en1' ? 'en' : m[1], text: m[2] }];
+  return [{ role: m[1] === 'en1' ? 'en' : m[1] === 'ens' ? 'en_slow' : m[1], text: m[2] }];
 }
-export const plain = (spec) => { const P = parts(spec).filter((p) => p.role !== 'sfx' && p.role !== 'en_slow'); return P.map((p) => p.text).join(' '); };
+export const plain = (spec) => { const Q = parts(spec), P = Q.filter((p) => p.role !== 'sfx' && (p.role !== 'en_slow' || Q.length < 2)); return P.map((p) => p.text).join(' '); };
 export const hasFile = (spec) => { const P = parts(spec).filter((p) => p.role !== 'sfx'); return P.length > 0 && P.every((p) => !!fileOf(p.id || BYTEXT[p.role + '|' + p.text])); };
 let chain = 0;
 // 앞말이 끝나기 전에 아이가 누르지도 않았는데 다음 말로 바뀌면 log.cut 에 적힌다(있으면 안 된다)
@@ -76,7 +76,7 @@ export async function say(spec) {
       if (my !== chain) return; const p = P[i];
       if (p.role === 'sfx') { stop1(); await sfx(p.text); continue; }
       const id = p.id || BYTEXT[p.role + '|' + p.text]; if (!id) { LOG.asked.push(p.role + '|' + p.text); if (!LOG.unlisted.includes(p.role + '|' + p.text)) LOG.unlisted.push(p.role + '|' + p.text); }
-      await sayId(id, p.text);
+      await sayId(id, p.text, p.role + '|' + p.text);
     }
   } finally { doneOne(); }
 }
@@ -85,7 +85,15 @@ export const ctx = () => audio(); export const out = () => gainNode;
 let vol = .95; export function setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (gainNode && !muted) gainNode.gain.value = vol; }
 // 소리가 없는 말이 머무는 시간(밀리초) = 0.9초 + 글자 하나에 0.14초, 1.4초에서 5초 사이. ?speed 로 나눈다
 export const dwell = (w) => Math.max(1.4, Math.min(5, .9 + w.replace(/[\s,.!?·「」]/g, '').length * .14)) * 1000 / SPEED;
-function sayId(id, text) {
+// 우리 집 목소리(voice/family.js): '역할|글' 을 받아 녹음한 소리의 약속을 준다. 없으면 null
+let own = null; export const setOwn = (f) => { own = f; };
+// 방금 녹음한 소리를 한 번 튼다(따라 말하기). 누르거나 다음 말이 나오면 거기서 멈춘다
+export async function playBuf(buf) {
+  chain++; going++; try { await new Promise((done) => { stop1(); const a = audio(), me = { src: null, done: null }; let fin = false; const end = () => { if (fin) return; fin = true; if (now === me) { now = null; talking(false); } done(); }; me.done = end; now = me; talking(true);
+    if (a) { const s = me.src = a.createBufferSource(); s.buffer = buf; s.connect(gainNode); s.start(); } setTimeout(end, buf.duration * 1000 / SPEED + 60); LOG.played.push({ id: 'mine', len: Math.round(buf.duration * 1000) }); }); } finally { doneOne(); }
+}
+export const decodeAudio = decode;
+function sayId(id, text, key) {
   if (id) LOG.asked.push(id);
   return ready.then(() => new Promise((done) => {
     stop1(); const my = seqNo, rel = id ? fileOf(id) : '', t0 = performance.now(), a = audio(); let fin = false, src = null, late = 0;
@@ -93,13 +101,13 @@ function sayId(id, text) {
     me.done = end; now = me; talking(true);
     // 소리를 껐을 때도 소리 길이만큼, 파일이 없으면 읽을 만큼 머문다. 그래서 켜든 끄든 박자가 같다
     const quiet = (why) => { if (why && id) LOG.missed.push(id + why); setTimeout(end, rel && MAN.len[rel] ? MAN.len[rel] / SPEED + 30 : dwell(text)); };
-    if (!rel) return quiet(' '); if (!a) return quiet(' (소리 틀 없음)');
+    const mine = own && own(key); if (!rel && !mine) return quiet(' '); if (!a) return quiet(' (소리 틀 없음)');
     late = setTimeout(() => { if (my === seqNo && !me.src) quiet(' (늦음)'); }, 2500);      // 2.5초 안에 못 받으면 소리 없이 간다
-    fetchBuf(rel).then((buf) => {
+    (mine ? mine.then((b) => b || (rel ? fetchBuf(rel) : null)) : fetchBuf(rel)).then((buf) => {
       if (fin || my !== seqNo) return end(); if (performance.now() - t0 > 2500) return; clearTimeout(late); if (!buf) return quiet(' (못 받음)');
       src = me.src = a.createBufferSource(); src.buffer = buf; src.connect(gainNode); const len = Math.round(buf.duration * 1000);
       if (SPEED === 1 && a.state === 'running') src.onended = end; src.start(); setTimeout(end, len / SPEED + (SPEED === 1 && a.state === 'running' ? 400 : 30));
-      LOG.played.push({ id, file: rel, len, wait: Math.round(performance.now() - t0) });
+      LOG.played.push({ id, file: mine ? 'own' : rel, len, wait: Math.round(performance.now() - t0) });
     });
   }));
 }

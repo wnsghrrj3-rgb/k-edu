@@ -1,14 +1,15 @@
 // 살림(저장) — 열쇠 kedu.kids.house.v1. 부모가 동의하기 전에는 이 창이 열려 있는 동안만(sessionStorage) 두고, 동의하면 기기(localStorage)에 둔다.
 // 주소에 ?day=N 이 있으면 진짜 저장은 읽지도 쓰지도 않고, 앞날을 다 마친 아이를 만들어 N일째로 연다(확인용).
-import { planDay, settle, fresh, OPEN } from './course/plan.js?v=72';
-import * as K from './course/course.js?v=72';
-import * as Q from './course/spiral.js?v=72';
-import { canGather } from './course/wordgames.js?v=72';
+import { planDay, settle, fresh, OPEN } from './course/plan.js?v=75';
+import * as K from './course/course.js?v=75';
+import * as Q from './course/spiral.js?v=75';
+import { Art } from './art/art.js?v=75';
+import { canGather } from './course/wordgames.js?v=75';
 export const KEY = 'kedu.kids.house.v1';
 export const DAY = +((/[?&]day=(\d+)/.exec(location.search) || [])[1] || 0), TESTKEY = KEY + '.day';
 const box = (n) => { try { return window[n]; } catch (e) { return null; } }, read = (s, k) => { try { const v = JSON.parse((s && s.getItem(k)) || 'null'); return v && v.v === 1 ? v : null; } catch (e) { return null; } };
 const LS = () => box('localStorage'), SS = () => box('sessionStorage');
-const blank = () => ({ v: 1, consent: false, setup: false, name: '', skip: false, ...fresh(), today: null, stickers: [], breads: 0, gifts: [], books: [], charms: [], methods: [], opened: [], log: [], done: {}, write: false, vol: .95, lines: [], notes: [], replays: [] });
+const blank = () => ({ v: 1, consent: false, setup: false, name: '', skip: false, ...fresh(), today: null, stickers: [], breads: 0, gifts: [], books: [], charms: [], methods: [], opened: [], log: [], done: {}, write: false, echo: false, vol: .95, lines: [], notes: [], replays: [] });
 let st = null;
 export const ORDER = ['door', 'kitchen', 'living', 'room', 'bath', 'yard', 'walk', 'bakery', 'park', 'market', 'bookroom'];
 export const GIFTS = [['cushion', '방석'], ['ball', '공'], ['bowl', '밥그릇'], ['pot', '화분'], ['frame', '액자'], ['balloon', '풍선'], ['rug', '무지개 러그'], ['lamp', '별 스탠드'], ['duck', '오리 인형'], ['pinwheel', '바람개비'], ['kite', '연'], ['bell', '종'], ['can', '물뿌리개'], ['umbrella', '우산'], ['snowman', '눈사람 인형'], ['vase', '꽃병'], ['drum', '북'], ['lantern', '등불'], ['flag', '깃발'], ['crown', '왕관 방석']];
@@ -55,8 +56,33 @@ export const storyNo = (n) => (n - 1) % 20 + 1, isNewStory = (n) => n <= 20;
 export function storyDone(n, s = get()) { if (isNewStory(n) && n % 5 === 0 && !s.books.includes(n / 5)) { s.books.push(n / 5); return n / 5; } return 0; }
 // 더 쉽게 · 더 어렵게: 한 단계씩. 오늘 놀이를 아직 안 했으면 오늘부터
 export function level(sub, dir) { const s = get(), L = K.stagesOf(sub), c = K.C[sub][Math.min(s.pos[sub], K.C[sub].length - 1)], i = Math.max(0, Math.min(L.length - 1, L.indexOf(c.stage) + dir)); s.pos = { ...s.pos, [sub]: startOf(sub, L[i]) }; if (sub === 'E') hop(s); s.again = { ...s.again, [sub]: false }; if (s.today && !s.today.done && !doneGames(s.today)) { const ok = s.today.ok; s.today = plan(s); s.today.ok = ok; } save(); return L[i]; }
+// ── 영역의 기억(약속 93번 6절): st.areas.<id> = { stage, done: { 칸 번호: 날 }, grad: { 단계: 날 } }. 영역 화면은 areas/api.js 로만 만진다. 처음 적을 때 생기고, 앞에 있던 기억은 그대로 둔다
+// 아이 나이: st.age = { y, m, on: 물은 날 }. 첫 단계는 물은 날의 나이로 정한다(만 3세 앞 반 1 ~ 만 5세 뒤 반 6). 아직 안 물었으면 3단계
+export const NOAGE = 3, stageOfAge = (y, m = 0) => Math.max(1, Math.min(6, Math.floor((y * 12 + m - 36) / 6) + 1));
+export function setAge(y, m = 0) { const s = get(), first = !s.age; s.age = { y, m, on: ymd() }; if (first) for (const a of Object.values(s.areas || {})) if (!Object.keys(a.grad).length) a.stage = stageOfAge(y, m); save(); }      // 묻기 전에 3단계로 놀던 영역도 그 나이의 단계로
+export const areaStage = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].stage) || (s.age ? stageOfAge(s.age.y, s.age.m) : NOAGE);
+export const areaDone = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].done) || {};
+export const areaGrad = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].grad) || {};
+const areaOf = (id, s) => { const A = (s.areas = s.areas || {}); return (A[id] = A[id] || { stage: areaStage(id, s), done: {}, grad: {} }); };
+export function setAreaStage(id, n) { const s = get(); areaOf(id, s).stage = Math.max(1, Math.min(6, n)); save(); }
+// 칸을 마침. 몇 번 틀렸나 · 건너뛰었나는 약속의 자리에 들지 않으므로 st.areaLog 에 따로(마지막 이백)
+export function areaCellDone(id, cell, { tries = 0, skipped = false } = {}) { const s = get(); areaOf(id, s).done[cell] = ymd(); s.areaLog = [...(s.areaLog || []), { cell, tries, skipped: !!skipped, on: ymd() }].slice(-200); save(); }
+export function areaGraduate(id, from) { const s = get(), a = areaOf(id, s); a.grad[from] = ymd(); a.stage = Math.max(a.stage, Math.min(6, from + 1)); save(); return a.stage; }
+// 글자(86번 5절): st.let = 글자마다 마친 겹과 그 주 · st.ink = 아이가 그은 모양(a 처음, b 요즘). 점은 정수로 줄여 적는다
+export function saveInk(g, L) { if (!/^[ㄱ-ㅣA-Za-z]$/.test(g)) return; const s = get(), I = (s.ink = s.ink || {}), v = L.map((p) => p.filter((q, i) => i === 0 || i === p.length - 1 || i % (p.length > 60 ? 2 : 1) === 0).map(([x, y]) => Math.round(x) + ' ' + Math.round(y)).join(' ')); I[g] = I[g] ? { a: I[g].a || I[g].b, b: v } : { b: v }; save(); }
+// 길에서 만난 낱자(그 칸의 스티커를 받은 것)
+export const pathLetters = (s = get()) => [...new Set(s.stickers.filter((id) => /^H[569]-/.test(id)).flatMap((id) => (K.cell(id).name.match(/[ㄱ-ㅣ]/g) || [])))];
 // 다 만든 방(책방의 것들과 부모 화면이 같이 본다). tales 는 만든 책의 수
-export const READY = { words: true, letters: false, tales: 0 };
+export const READY = { words: true, letters: true, tales: 4 };
+// 옛이야기(86번 6절): st.tales[권] = { ko, en: 끝까지 들은 횟수, l: { 겹: 1 } }. 새 책은 세 주에 한 권
+export const tale = (b, s = get()) => ((s.tales = s.tales || {})[b] = s.tales[b] || { ko: 0, en: 0, l: {} });
+export const taleWeek = (s = get()) => Math.max(1, words(s).wk);
+export const talesOpen = (s = get()) => K.WD.S.tales.filter((x) => x.book <= READY.tales && x.week <= taleWeek(s)).map((x) => x.book);
+// 이번 주에 권하는 책 { book, layer }. 뒤쪽 권의 대본이 아직 없으면 그 주의 다른 책, 그것도 없으면 가장 오래 안 들은 책
+export function taleNow(s = get()) { const w = taleWeek(s), X = K.WD.S.weeks[w - 1], L = (X ? X.books : []).filter((x) => x.book <= READY.tales), open = talesOpen(s), todo = L.find((x) => !tale(x.book, s).l[x.layer]) || L[0]; if (todo) return { book: todo.book, layer: todo.layer > 1 && !tale(todo.book, s).ko ? 1 : todo.layer }; const b = open.slice().sort((a, c) => (tale(a, s).ko + tale(a, s).en) - (tale(c, s).ko + tale(c, s).en))[0]; return b ? { book: b, layer: 1 } : null; }
+export function taleDone(b, layer, s = get()) { const x = tale(b, s); if (layer === 2) x.en++; else x.ko++; x.l[layer] = 1; save(); }
+// 낱말 카드 구석의 작은 표지: 「그 책에서 본 거북이」
+export const taleCover = (b) => (b <= READY.tales ? Art.html(`tale.${b}.1`) : '');
 // 낱말의 더 쉽게 · 더 어렵게(부모 화면). 오늘 낱말을 아직 안 했으면 오늘부터
 export function tuneWords(dir) { const s = get(); Q.tune(words(s), dir); if (s.today && !s.today.done && !s.today.ok.some((x) => x[0] === 'w') && !s.today.words.did.again && !s.today.words.did.fresh.length && !s.today.words.did.find) s.today.words = planW(s); save(); return s.w.fast ? 'fast' : s.w.easy ? 'easy' : ''; }
 function simWords(s) { const P = s.today.words, w = s.w; P.fresh.forEach((id) => meetWord(id, true, 0, s)); [...P.again.map((id) => [id, 0]), ...P.fresh.map((id) => [id, 0]), ...P.deep, ...(P.gather ? P.gather.ids.map((id) => [id, 0]) : [])].forEach(([id, L]) => Q.settleWord(w, id, s.n, true, { layer: L, way: 'L' })); Q.closeDay(w, P, K.WD); }

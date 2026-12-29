@@ -1,12 +1,13 @@
 // 버스 정하기(골라 사기 설계 11장): 어른이 오늘 탈 버스를 차린다. 번호(1~99) · 색(넷) · 내릴 곳 이름 · 지나는 곳 이름 둘.
 // 화면은 공용 틀(js/setup.js)이 그린다. 이 파일은 버스의 「맞출 수 있는 것」 표와, 맨 위 카드의 그림(버스 · 번호 판 · 정류장 띠)만 내놓는다.
 // 맞춘 것은 모두 주소에 담긴다(../setup.js). 기기에 적는 것은 「이 기기에 간직하기」를 누를 때뿐이다(kedu-sp:sets:v1:bus). 밖으로 보내는 것은 없다.
-import { createSetup } from '../../../js/setup.js?v=1';
-import { demo } from '../../../js/demo.js?v=7';
+import { createSetup } from '../../../js/setup.js?v=2';
+import { withStair, STAIRS_BUS } from '../../../js/stairs.js?v=1';
+import { demo } from '../../../js/demo.js?v=8';
 import { COLORS, BASE, NAME_MAX, NUM_MAX, readSetup, setupParams, lookOf, sayOf, cleanName } from '../setup.js?v=2';
 import { plateDraw, stripDraw } from '../draw.js?v=4';
 
-const q = new URLSearchParams(location.search), S = readSetup(q, demo.get().guide || {}), SCENE = new URL('../', location.href).href;
+const q = withStair(new URLSearchParams(location.search), STAIRS_BUS), S = readSetup(q, demo.get().guide || {}), SCENE = new URL('../', location.href).href;
 const PLATE = await fetch('../img/set/plate.json?v=1').then((r) => r.json()).catch(() => ({ x: 0.5077, y: 0.3942, w: 0.12, h: 0.1084 }));
 const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
 
@@ -30,7 +31,7 @@ const WHAT = {
 };
 const g = (k, label, opts) => ({ k, name: label, kind: 'seg', opts, get: (s) => s.guide[k], set: (s, v) => { s.guide[k] = v; }, what: (s) => WHAT[k][s.guide[k]] });
 createSetup({
-  title: '버스 정하기', where: '버스 타고 가기', scene: SCENE, q, S, params: setupParams, read: (p) => readSetup(p, {}),
+  title: '버스 정하기', where: '버스 타고 가기', scene: SCENE, q, S, params: setupParams, read: (p) => readSetup(p, {}), stairs: STAIRS_BUS,
   hero: { title: '오늘 탈 버스', draw, name: (s) => `${lookOf(s).ours.name} · 내릴 곳 ${s.to}`, say: sayOf },
   side: [
     { k: 'num', name: '버스 번호', kind: 'num', min: 1, max: NUM_MAX, unit: '번' },

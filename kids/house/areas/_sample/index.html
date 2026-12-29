@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>본보기 영역 — 케이키즈</title>
+</head>
+<body>
+<script type="module">
+// 영역의 문 안: 이 아이 단계의 칸 길. 한 화면에 여섯까지, 다음에 할 칸이 빛난다. (영역 세션이 보고 따라 만드는 본보기 — 아이의 화면에는 걸려 있지 않다)
+// 영역 이름을 적어 넣지 않는다: 폴더 이름(HERE)에서 온다. 그래서 폴더째 복사하고 명함과 칸 번호만 바꾸면 돈다
+import { area, start, go, HERE, F, J, Place, kit, manifest, doorOf, clearHeader } from '../api.js';
+const lines = await fetch('voice/lines.json').then((r) => r.json()), PER = 6;
+start(async (t) => {
+  const m = await manifest(HERE), L = await area.cells(HERE, area.stage(HERE)), nx = await area.next(HERE), at = Math.max(0, L.findIndex((c) => c.id === nx));
+  Place.show('living'); Place.sleepToys(); await J.place(...kit.DOG.left, t); let page = Math.floor(at / PER);
+  for (;;) {
+    F.clearUI(); clearHeader(); area.header({ area: HERE, head: '', adult: m.name + ' — ' + area.rules(area.stage(HERE)).name + ' 단계의 놀이 ' + L.length + '가지' });
+    const part = L.slice(page * PER, page * PER + PER), P = kit.lay([420, 1130, 138, 708], part.length, { w: 200, per: 3 }), B = part.map((c, i) => { const b = kit.put(c.face || 'spk', P[i]); b._go = c.id; b.setAttribute('aria-label', c.learn); if (c.id === nx) F.glow(b, true); return b; });
+    if (page) { const b = kit.card('txt:◀', 345, 300, { w: 120 }); b._pg = -1; B.push(b); } if ((page + 1) * PER < L.length) { const b = kit.card('txt:▶', 1205, 423, { w: 120 }); b._pg = 1; B.push(b); }
+    if (!B.length) return; area.say(lines, nx ? 'pick' : 'all'); F.expect(B.find((b) => b._go === nx)); const e = await F.tapOf(B, t);
+    if (e._pg) { page += e._pg; continue; } return go(doorOf(HERE) + 'play/', 'c=' + e._go);
+  }
+}, { onHome: () => go('/kids/') });
+</script>
+</body>
+</html>

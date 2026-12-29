@@ -13,7 +13,9 @@
 //        kind 'num'   min · max · unit         − / + 와 숫자 칸
 //        kind 'text'  max · hint               이름 칸(열 글자 안팎)
 //     값은 줄의 get(S) / set(S, v) 로 읽고 쓴다(없으면 S[k])
+//     stairs   계단 셋의 표(js/stairs.js). 주면 맨 위에 한 줄 「계단 쉬움 / 보통 / 스스로」가 생긴다. 누르면 그 계단의 값이 아래 줄들에 같이 놓이고(그 뒤에 하나씩 고쳐도 된다), 주소에 ?step= 이 붙는다
 import { qrDraw } from './qr.js?v=1';
+import { stairOf, withStair, stairParams, stairSwap, stairMatch, stairRow, STAIR_NAME } from './stairs.js?v=1';
 
 export const KEEP = ['from', 'with', 'sense', 'q', 'mute'];      // 온 곳(일과표 · 선생님 · 가정)과 확인할 때 붙이는 값은 맞춰도 그대로 들고 간다
 export function carry(q, p = new URLSearchParams(), keep = KEEP) { for (const k of keep) if (q.has(k)) p.set(k, q.get(k)); return p; }
@@ -43,6 +45,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .su-page header .up { padding: 8px 14px 8px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: clamp(15px, 1.8vh, 19px); font-weight: 700; text-decoration: none; color: var(--ink); }
 .su-page header h1 { margin: 0; font-size: clamp(20px, 2.9vh, 28px); letter-spacing: -0.02em; }
 .su-page header .where { font-size: clamp(15px, 1.8vh, 19px); color: rgba(31, 42, 48, 0.7); font-weight: 600; }
+.su-page header .st-row { margin-left: auto; flex-wrap: nowrap; } .su-page header .st-row .say { display: none; }
+@media (max-width: 760px) { .su-page header { flex-wrap: wrap; } .su-page header .st-row { margin-left: 0; } }
 .su-card { background: #fff; border-radius: 18px; border: 1px solid rgba(31, 42, 48, 0.1); padding: clamp(10px, 1.6vh, 16px) clamp(12px, 1.4vw, 18px); min-width: 0; }
 .su-card h2, .su-rows h2 { margin: 0 0 8px; font-size: clamp(14.5px, 1.7vh, 18px); font-weight: 800; color: rgba(31, 42, 48, 0.72); }
 .su-top { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 12px; flex: 1 1 auto; min-height: 0; }
@@ -105,6 +109,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 
 export function createSetup(o) {
   const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
+  const T = o.stairs || null; let stairN = 0;
   const S = o.S, q = o.q || new URLSearchParams(location.search), store = o.keep ? keptStore(o.keep.key, 8, o.keep.fallback || '맞춘 것') : null, paints = [];
   document.head.append(el('style', { textContent: CSS + (o.css || '') }));
   const get = (f) => (f.get ? f.get(S) : S[f.k]), set = (f, v) => { if (f.set) f.set(S, v); else S[f.k] = v; paint(); };
@@ -143,8 +148,13 @@ export function createSetup(o) {
     btn.onclick = () => { v.hidden = false; }; paints.push(() => { btn.textContent = fd.label(S); }); return btn; });
   const go = el('button', { type: 'button', className: 'go', id: 'go', textContent: '이대로 시작' }), copyB = el('button', { type: 'button', className: 'soft', id: 'copy', textContent: '주소 복사' }), qrB = el('button', { type: 'button', className: 'soft', id: 'qr', textContent: '아이 태블릿에서 열기' }), keepB = el('button', { type: 'button', className: 'soft', id: 'keep', textContent: '이 기기에 간직하기' }), keptB = el('button', { type: 'button', className: 'soft', id: 'keptbtn', ariaHasPopup: 'dialog' }), keptBox = el('div', { className: 'kept', id: 'kept', hidden: true }, [keptB]);
   const more = (o.more || []).map((m) => el('button', { type: 'button', className: 'soft', id: m.id, textContent: m.name, onclick: () => m.go(address()) }));
+  // 계단 셋: 누르면 그 계단의 값으로 맞춘 값을 다시 읽는다(계단이 정하는 열쇠만 바뀐다. 번호 · 이름 같은 것은 그대로)
+  const paramsNow = () => stairParams(o.params(S), stairN, T);
+  const useParams = (p) => { stairN = T ? stairOf(p) : 0; if (T) withStair(p, T); Object.assign(S, o.read(p)); };
+  if (T) stairN = stairOf(q) || stairMatch(o.params(S), T);
+  const stairs = T ? stairRow({ id: 'stairs', say: false, now: () => stairN, pick: (n) => { useParams(stairSwap(o.params(S), n, T)); paint(); } }) : null;
   const page = el('div', { className: 'su-page' }, [
-    el('header', {}, [up, el('h1', { textContent: o.title }), el('span', { className: 'where', textContent: o.where })]),
+    el('header', {}, [up, el('h1', { textContent: o.title }), el('span', { className: 'where', textContent: o.where }), ...(stairs ? [stairs] : [])]),
     el('section', { className: 'su-top' }, [el('div', { className: 'su-card su-hero' }, [el('h2', { textContent: o.hero.title }), heroPic, heroName, heroSay]), el('div', { className: 'su-card su-side' }, (o.side || []).map((f) => field(f)))]),
     el('section', { className: 'su-rows' }, [...(o.rows || []).map((f) => field(f)), el('div', { className: 'su-folds' }, folds)]),
     el('section', { className: 'su-bar' }, [go, copyB, qrB, ...more, ...(store ? [keepB, keptBox] : [])]),
@@ -158,22 +168,22 @@ export function createSetup(o) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') veils.forEach((v) => { v.hidden = true; }); });
 
   // ── 그리기: 값이 바뀔 때마다 맨 위 카드와 모든 줄을 다시 맞춘다
-  function paint(skip = null) { o.hero.draw(heroPic, S); heroName.textContent = o.hero.name(S); heroSay.textContent = o.hero.say(S); paints.forEach((fn) => fn(skip)); if (o.onPaint) o.onPaint(S); }
+  function paint(skip = null) { if (stairs) stairs.paint(); o.hero.draw(heroPic, S); heroName.textContent = o.hero.name(S); heroSay.textContent = o.hero.say(S); paints.forEach((fn) => fn(skip)); if (o.onPaint) o.onPaint(S); }
 
   // ── 시작 · 주소 · 큐알 · 간직하기
-  const address = (from = false) => { const p = o.params(S); p.set('mode', 'child'); carry(q, p); if (from) p.set('from', 'set'); else if (p.get('from') === 'set') p.delete('from'); const u = new URL(o.scene); u.search = p.toString(); return u.href; };
+  const address = (from = false) => { const p = paramsNow(); p.set('mode', 'child'); carry(q, p); if (from) p.set('from', 'set'); else if (p.get('from') === 'set') p.delete('from'); const u = new URL(o.scene); u.search = p.toString(); return u.href; };
   go.onclick = () => { location.href = address(true); };      // 여기서 시작한 판은 끝 화면에 이 한 장으로 돌아오는 어른 문이 나온다(복사한 주소 · 큐알에는 넣지 않는다)
   function showQr(raw = false) { const t = address(); let ok = true; try { qrDraw(qrcv, t, { px: 528 }); qrcv.hidden = false; } catch (_) { qrcv.hidden = true; ok = false; }
-    qrsum.replaceChildren(...[...(o.sum ? o.sum(S) : []), ...(ok ? [] : ['주소가 길어 큐알로 그릴 수 없어요. 「주소 복사」를 눌러 주세요.'])].map((x) => el('div', { textContent: x }))); qraddr.hidden = !raw; qraddr.value = raw ? t : ''; qrveil.hidden = false; }
+    qrsum.replaceChildren(...[...(stairN ? [`계단: ${STAIR_NAME[stairN]}`] : []), ...(o.sum ? o.sum(S) : []), ...(ok ? [] : ['주소가 길어 큐알로 그릴 수 없어요. 「주소 복사」를 눌러 주세요.'])].map((x) => el('div', { textContent: x }))); qraddr.hidden = !raw; qraddr.value = raw ? t : ''; qrveil.hidden = false; }
   const copy = async () => { const ok = await copyText(address()); if (ok) toast('주소를 복사했어요'); else { showQr(true); toast('아래 칸의 주소를 길게 눌러 복사해 주세요'); } return ok; };
   copyB.onclick = copy; qrcopy.onclick = copy; qrB.onclick = () => showQr();
   function paintKept() { if (!store) return; const sets = store.load(); keptBox.hidden = !sets.length; keptB.textContent = `간직한 것 ${sets.length}`; keptlist.replaceChildren();
-    for (const s of sets) { const use = el('button', { type: 'button', className: 'use', textContent: s.name, onclick: () => { Object.assign(S, o.read(new URLSearchParams(s.q))); paint(); keptveil.hidden = true; toast(`「${s.name}」로 맞췄어요`); } });
+    for (const s of sets) { const use = el('button', { type: 'button', className: 'use', textContent: s.name, onclick: () => { useParams(new URLSearchParams(s.q)); paint(); keptveil.hidden = true; toast(`「${s.name}」로 맞췄어요`); } });
       const del = el('button', { type: 'button', className: 'del', textContent: '지우기', ariaLabel: `${s.name} 지우기`, onclick: () => { store.drop(s.name); paintKept(); if (!store.load().length) keptveil.hidden = true; } }); keptlist.append(el('div', { className: 'one' }, [use, del])); } }
   keptB.onclick = () => { keptveil.hidden = false; };
   keepB.onclick = () => { keepname.value = o.keep.name ? o.keep.name(S) : ''; keepveil.hidden = false; keepname.focus(); keepname.select(); };
-  keepok.onclick = () => { const out = store.keep(keepname.value, o.params(S).toString()); keepveil.hidden = true; if (out) { paintKept(); toast('이 기기에 간직했어요'); } else toast('이 기기에는 적을 수 없어요'); };
+  keepok.onclick = () => { const out = store.keep(keepname.value, paramsNow().toString()); keepveil.hidden = true; if (out) { paintKept(); toast('이 기기에 간직했어요'); } else toast('이 기기에는 적을 수 없어요'); };
   keepname.onkeydown = (e) => { if (e.key === 'Enter') keepok.click(); };
   paint(); paintKept();
-  return { paint, toast, address, S };
+  return { paint, toast, address, S, get stair() { return stairN; } };
 }

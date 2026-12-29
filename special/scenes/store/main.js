@@ -1,9 +1,10 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=27';
+import { createScene } from './scene.js?v=28';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
-import { demo } from '../../js/demo.js?v=7';
+import { demo } from '../../js/demo.js?v=8';
+import { useStair, stairParams, stairIntro, stairBox, STAIRS_STORE } from '../../js/stairs.js?v=1';
 import { createGuide } from '../../js/guide.js?v=9';
 import { guideOf, ASK_PICK, ASK_MORE, PAY_SAY, SOLD_SAY, BOUGHT } from './guide_data.js?v=9';
 import { won } from './pay.js?v=1';
@@ -13,7 +14,7 @@ import { ownAll } from '../../js/ownitems.js?v=1';
 import { readSetup, setupParams, carry, startUrl, bundlesNow, bundleImg, bundleSetup, isGroup, isG, boardsOf, soldPlan, SHOP } from './setup.js?v=7';
 import { eul, iga, wa, join } from '../../js/josa.js?v=1';
 
-const q = new URLSearchParams(location.search);
+const q = useStair(STAIRS_STORE);
 const shot = q.has('shot');
 const canvas = document.getElementById('view');
 
@@ -48,7 +49,7 @@ const PICS = {}, picUrl = (k) => (isG(k) ? `img/groups/${k.slice(2)}.jpg` : OWNP
 const loadPics = (ids) => Promise.all(ids.filter((k) => !PICS[k]).map((k) => new Promise((ok) => { const im = new Image(); im.onload = () => { PICS[k] = im; ok(); }; im.onerror = () => ok(); im.src = picUrl(k); })));
 await loadPics([...LIST, ...LIST.filter(isG).flatMap((k) => GROUPS[k.slice(2)].ids)]);
 // 「살 것 정하기」: 맞추기 한 장(set/)으로 간다. 지금 값과 온 곳을 들고 간다
-const toSet = () => { const p = carry(q, setupParams({ ...SET, guide: guide.state, ease: q.get('ease') === 'one' ? 'one' : '', level: q.get('level') === '3' ? '3' : '' })); location.href = new URL('./set/?' + p.toString(), location.href).href; };
+const toSet = () => { const p = carry(q, stairParams(setupParams({ ...SET, guide: guide.state, ease: q.get('ease') === 'one' ? 'one' : '', level: q.get('level') === '3' ? '3' : '' }), window.__kStair.set, STAIRS_STORE)); location.href = new URL('./set/?' + p.toString(), location.href).href; };
 const MORE = { guests: SET.guests, groups: GROUPS, price: !!SET.price };
 let DATA = guideOf(LIST, SPOTS, 0, MORE), s = null, holdSec = 0; const faces = {};
 if (GRP) DATA.goal.wide = true;      // 갈래 그림은 가로로 길다
@@ -66,7 +67,7 @@ const guide = createGuide({ q, demo, data: DATA, muted, first: level3 ? { card: 
 });
 const doAsk = (a, n = 1) => { if (!s.flow.ask(a, n)) return false; const r = REC[s.flow.state.step - 1]; if (r) { r.asked = true; r.q = a.q; } const ri = RECI[s.flow.list.i]; if (ri && (s.flow.state.step === 3 || a.must)) ri.asked = true; return true; };
 // 소개 판에도 같은 스위치를 작게 둔다(들어가기 전에 고를 수 있게)
-{ const host = document.querySelector('#intro .sw'); if (host) guide.switches(host, true); }
+{ const host = document.querySelector('#intro .sw'); if (host) { stairIntro(host, STAIRS_STORE); guide.switches(host, true); } }
 // 소개 판의 묶음 그림 넷: 누르면 그 묶음으로 바로 시작한다(맞추지 않고 시작하는 길). 그 옆의 「살 것 정하기」는 맞추기 한 장으로
 { const row = document.querySelector('#intro .sets'), here = new URL('./', location.href).href;
   if (row) { for (const b of bundlesNow((id) => !!can(id), (k) => !!GROUPS[k])) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'set'; bt.dataset.k = b.k; const im = new Image(); im.src = bundleImg(b); im.alt = ''; const nm = document.createElement('span'); nm.textContent = b.name; bt.append(im, nm);
@@ -116,7 +117,7 @@ const onBagAsk = () => { const P = s.flow.payPics(); chooser.open({ items: [{ id
   onPick: (c) => { CHOSE.push({ at: 'bag', from: c.from, got: c.id, how: c.how, ms: c.ms }); }, onDone: (id) => { s.flow.bagWith(id === 'bag'); } }); };
 const onPaid = (p) => { PAID = p; canvas.setAttribute('aria-label', p.pay === 'card' ? '카드로 냈어요' : `천 원 ${p.bills}장을 냈어요`); }, onHey = () => { HEYS++; };
 const onBill = (n) => { canvas.setAttribute('aria-label', `천 원 ${n}장을 올렸어요`); };      // 화면을 읽어 주는 도구에도 올린 장수를 알린다
-s = await createScene(canvas, { own: OWN.some((o) => OWNPIC[o.id]) ? { cell: OWNCELL, items: OWN.filter((o) => OWNPIC[o.id]) } : null, odd: SET.odd, vary: shot ? Number(q.get('vary')) || 0 : demo.shop().n, askSold: () => doAsk(DATA.steps['4sold'].ask), onSold, onSoldDrop, pay: { mode: SET.pay, price: !!SET.price, bag: !!SET.bag && MANY, sum: shot ? Number(q.get('sum')) || 0 : 0 }, price: !!SET.price, onPayAsk, onBagAsk, onPaid, onHey, onBill, quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, list: LIST, groups: GROUPS, anyOrder: level3, pics: PICS, beep: () => sound.fx('beep'), onGot, onNext, hold: picking, onChoose, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.odd === 'line' ? Math.max(1, SET.guests) : SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
+s = await createScene(canvas, { own: OWN.some((o) => OWNPIC[o.id]) ? { cell: OWNCELL, items: OWN.filter((o) => OWNPIC[o.id]) } : null, odd: SET.odd, vary: shot ? Number(q.get('vary')) || 0 : demo.shop().n, askSold: () => doAsk(DATA.steps['4sold'].ask), onSold, onSoldDrop, pay: { mode: SET.pay, price: !!SET.price, bag: !!SET.bag && MANY, sum: shot ? Number(q.get('sum')) || 0 : 0 }, price: !!SET.price, onPayAsk, onBagAsk, onPaid, onHey, onBill, wait: +q.get('wait') || 0, nonext: q.get('next') === '0', quality: q.get('q') || 'high', shot, move: q.get('move'), view, item, list: LIST, groups: GROUPS, anyOrder: level3, pics: PICS, beep: () => sound.fx('beep'), onGot, onNext, hold: picking, onChoose, spots: SPOTS, shop: SET.shop === SHOP ? '' : SET.shop, guests: SET.odd === 'line' ? Math.max(1, SET.guests) : SET.guests, guide: layer, say: (t) => { guide.talk(t, 'guide'); }, width: size()[0], height: size()[1], dpr: size()[2] });
 // 물어보기 단추에 넣을 얼굴: 점원과 앞사람을 작게 찍은 것
 { const fc = (x, y, yaw, h) => s.snapshot([x + Math.sin(yaw) * 0.8, y - Math.cos(yaw) * 0.8, h, x, y, h - 0.02], 96, 96, 26);
   faces.clerk = fc(s.spots.clerk[0], s.spots.clerk[1], s.spots.clerk[2], 1.6); { const cA = s.flow.customerAt(); faces.customer = fc(cA[0], cA[1], cA[2], 1.6); }
@@ -157,7 +158,7 @@ const recTick = (dt) => { const F = s.flow.state, r = REC[F.step - 1]; if (!r ||
 let rests = 0;
 // asked: 그 단계에서 물어봤다(도움과 따로 남긴다. 물어봐서 한 것은 스스로 한 것이다). guide: 글씨 · 말소리를 무엇으로 했는지
 const finData = () => (GONE.size ? guideOf(live(), SPOTS, 0, MORE) : DATA);      // 끝에 남기는 이름들: 다 팔려 사지 않은 칸은 빠진다
-const saveRun = () => { if (saved || shot) return; saved = true; const D = finData(); demo.addBought(live().filter((k) => !isG(k))); demo.addRun({ scene: 'store', where: family ? 'home' : 'school', item: D.item, list: D.list, names: D.items.map((x) => x.w), ...(SET.odd ? { odd: SET.odd } : {}), ...(MANY ? { items: RECI.map((r, i) => ({ id: NOW[i], help: r.help, ms: Math.round(r.ms), ...(r.asked ? { asked: true } : {}) })).filter((_, i) => !GONE.has(i)) } : {}), ...(CHOSE.length ? { chose: CHOSE.map((c) => ({ ...c })) } : {}), ...(PAID ? { pay: PAID.pay, total: PAID.total, ...(PAID.pay !== 'card' ? { bills: PAID.bills } : {}) } : {}), guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
+const saveRun = () => { if (saved || shot) return; saved = true; const D = finData(); demo.addBought(live().filter((k) => !isG(k))); demo.addRun({ scene: 'store', what: `${D.items.map((x) => x.w).join(' · ')} 사기`, picked: CHOSE.filter((c) => c.got).map((c) => ({ card: '카드로 내기', cash: '돈으로 내기', bag: '봉투에 담기', hand: '그냥 들고 가기' }[c.got] || (itemOf(c.got) || {}).w || '')).filter(Boolean), where: family ? 'home' : 'school', item: D.item, list: D.list, names: D.items.map((x) => x.w), ...(SET.odd ? { odd: SET.odd } : {}), ...(MANY ? { items: RECI.map((r, i) => ({ id: NOW[i], help: r.help, ms: Math.round(r.ms), ...(r.asked ? { asked: true } : {}) })).filter((_, i) => !GONE.has(i)) } : {}), ...(CHOSE.length ? { chose: CHOSE.map((c) => ({ ...c })) } : {}), ...(PAID ? { pay: PAID.pay, total: PAID.total, ...(PAID.pay !== 'card' ? { bills: PAID.bills } : {}) } : {}), guide: guide.label(), card: guide.state.card, steps: REC.map((r) => ({ n: r.n, help: r.help, ms: Math.round(r.ms), idle: Math.round(r.idle), ...(r.asked ? { asked: true, q: r.q } : {}) })), rest: rests }); };
 // 쉬기: 장면이 멈추고 흐려지며 쉬는 자리 카드가 뜬다. 쉬는 동안은 시간이 흐르지 않고(도움도 오르지 않는다), 기록의 걸린 시간에도 들어가지 않는다
 let resting = false;
 { const btn = document.getElementById('rest'), card = document.getElementById('restcard');
@@ -189,6 +190,8 @@ const useData = (list, at = 0) => { DATA = guideOf(list, SPOTS, at, MORE); guide
     if (n > 8) {
       const SHELF = shot ? (q.get('shelf') || '').split(',').map((k) => can(k.trim())).filter(Boolean) : demo.shop().shelf;      // 선반: 이 창에서 앞 판들에 산 것(오늘 것은 식탁 위에 있다)
       saveRun(); guide.hide(true);
+      // 어른 손잡이 판(끝 화면에서만): 지금 계단 · 두 판 뒤의 한 줄 · 한 계단 위로 / 아래로 · 오늘 한 것 한 장. 아이 화면에는 아무것도 없다
+      { const pn = document.getElementById('g-panel'); if (pn && !shot) { const bx = stairBox({ scene: 'store', runs: demo.get().runs, T: STAIRS_STORE, mode, today: new URL('../../today/', location.href).href }), cl = pn.querySelector('.g-close'); if (cl) cl.after(bx); else pn.prepend(bx); } }
       const end = document.getElementById('end'), again = end.querySelector('[data-a="again"]'), back = end.querySelector('[data-a="back"]');
       // 두 단추의 그림이 서로 달라 보이게: 「한 번 더」는 가게 앞에 살 것의 쪽지가 다시 떠 있는 그림(처음 장면), 「돌아가기」는 가게 안에서 나가는 문을 본 그림
       { const im = Object.assign(new Image(), { alt: '' }), base = new Image(), cv = Object.assign(document.createElement('canvas'), { width: 480, height: 360 }), G = cv.getContext('2d'); again.prepend(im); im.src = s.snapshot(s.spots.thumbs[0], 240, 180);
@@ -293,9 +296,10 @@ if (q.has('hand')) motion.start();
 const nextB = document.getElementById('next'); let nextDead = '';
 const nextKey = () => { const F = s.flow.state; return F.step + ':' + (F.sub || '') + ':' + s.flow.list.i; };
 nextB.addEventListener('click', () => { if (intro || resting || picking || guide.blocking()) return; if (!easeTap()) nextDead = nextKey(); });
+const nextOff = q.get('next') === '0';      // 「다음」 단추는 계단 「쉬움」에만(?next=0 이면 없다)
 // 가야 할 곳(바닥 고리)이 화면에 없을 때(진열대 뒤 · 등 뒤): 단추의 주황 테가 굵어져 「이것을 누르면 된다」고 나선다. 움직임을 낮춘 판(처음 값)에서는 한 번 굵어져 머물고, 움직임을 켠 판에서는 천천히 숨 쉬듯 굵어졌다 가늘어진다
 let lostAt = 0;
-const nextTick = () => { const F = s.flow.state, off = shot || intro || resting || picking || s.flow.choosing() || F.done || guide.blocking() || nextDead === nextKey(); nextB.classList.toggle('on', !off);      /* 가게 안에서 고르는 동안에도 숨는다(고르는 것은 아이의 일이고, 단추가 오른쪽 끝 후보를 덮는다) */ nextB.classList.toggle('wait', !off && (F.busy || !!s.kid.path));
+const nextTick = () => { const F = s.flow.state, off = nextOff || shot || intro || resting || picking || s.flow.choosing() || F.done || guide.blocking() || nextDead === nextKey(); nextB.classList.toggle('on', !off);      /* 가게 안에서 고르는 동안에도 숨는다(고르는 것은 아이의 일이고, 단추가 오른쪽 끝 후보를 덮는다) */ nextB.classList.toggle('wait', !off && (F.busy || !!s.kid.path));
   const walk = F.step === 3 || F.step === 5 || (F.step === 2 && F.sub === 'basket') || (F.step === 8 && F.sub === 'bye'), lost = !off && walk && !F.busy && !s.kid.path && s.phase === 'inside' && !s.goSeen(), now = performance.now(); if (!lost) lostAt = 0; else if (!lostAt) lostAt = now;
   const call = lost && now - lostAt > 1500; nextB.classList.toggle('call', call); nextB.classList.toggle('breathe', call && sense.get().motion > 0); };
 
@@ -313,5 +317,7 @@ if (shot) {
     requestAnimationFrame(loop);
   })(last);
 }
+// 확인용: 지금 단계 · 누를 곳의 화면 자리 · 계단
+window.__cl = () => { const F = s.flow.state; return { step: F.step, sub: F.sub || '', busy: !!(F.busy || s.kid.path), done: !!F.done, help: s.flow.help.level || 0, at: toScreen(s.flow.targetAt()), end: document.getElementById('end').classList.contains('on'), intro, picking, choosing: s.flow.choosing(), stair: window.__kStair, next: document.getElementById('next').classList.contains('on') }; };
 document.getElementById('veil').classList.add('off');
 if (shot) document.title = 'ready';

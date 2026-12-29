@@ -1,9 +1,9 @@
 // 놀이 방법의 공통 도구 — 얼굴(카드에 무엇이 보이나) · 카드 놓기 · 고르기 · 끌기 · 틀림 두 단계.
 // 얼굴 글: 'card.apple' 'prop.sock.red'(그림) · 'num:3' · 'dots:3' · 'txt:사과' · 'txt:사과/사'(그 글자만 산호색) · 'en:Apple' · 'grp:3:card.bread'(셋)
 //   'jo:sit0'(조림이) · 'spk'(소리) · 'tag:card.apple|사과'(그림 + 낱말, 낱말에 / 가능) · 'shade:shape.star.blue'(그림자) · 'x0.6:얼굴'(크기) · 'many:a+b+c'(나란히)
-import * as F from '../frame.js?v=72';
-import { UI } from '../../voice/ui.js?v=72';
-import { KNUM, ENUM } from '../../course/words.js?v=72';
+import * as F from '../frame.js?v=75';
+import { UI } from '../../voice/ui.js?v=75';
+import { KNUM, ENUM } from '../../course/words.js?v=75';
 export { F, UI, KNUM, ENUM };
 export const { J, V, Place, Art, mk, mv, guide, glow, wobble, sfx } = F;
 // ── 무대 구역(1280×720). 스무 방법은 모두 여기서 자리를 받는다. 방법 파일에는 자리 숫자를 적지 않는다.

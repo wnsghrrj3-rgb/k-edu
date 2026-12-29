@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>수학박사 결과</title>
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+/* 학부모가 보는 화면 — 한 아이의 채점 결과만. 교사 화면으로 가는 길은 두지 않는다. */
+.par{max-width:760px;margin:0 auto;padding-inline:18px}
+header.band h1{font-size:30px}
+header.band p{margin:8px 0 0;font-size:17px;font-weight:700}
+main.par{padding-block:22px 60px}
+.todo{border-left:4px solid var(--red);padding:10px 14px;background:#fdecea;margin:0 0 18px;font-size:15px}
+details{border:2px solid var(--ink);border-radius:14px;margin:0 0 14px;background:#fff}
+summary{cursor:pointer;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary b{font-size:19px}
+summary small{color:var(--mute);font-size:14px;grid-column:1}
+summary .sc{grid-row:1/3;grid-column:2;font:800 30px/1 Hahmlet,serif;color:var(--navy);white-space:nowrap}
+summary .new{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--red);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.item{display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 12px;padding:14px 18px;border-top:1px solid var(--line);align-items:start}
+.item .mk{font:800 38px/1 Hahmlet,serif;color:var(--navy);text-align:center}
+.item.no .mk{color:var(--red)}
+.item .t{white-space:pre-line;font-weight:500}
+.item small{display:block;color:var(--mute);font-size:14.5px;margin-top:3px}
+.item small b{color:var(--ink)}
+.item .how{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--wash);font-size:14.5px}
+.item .how b{display:block;margin-bottom:2px}
+.item .how ol{margin:0;padding-left:1.3em}
+.item .why{color:#8c2415}
+.fr{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;margin:0 2px;line-height:1}
+.fr .fs{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;font-size:.82em}
+.fr .fs sup,.fr .fs sub{font-size:1em;vertical-align:baseline;position:static;line-height:1.15;padding:0 3px}.fr .fs sup{border-bottom:1.5px solid currentColor}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="par">
+  <h1>수학박사 결과</h1>
+  <p id="who"></p>
+</div></header>
+<main class="par">
+  <div class="msg bad" id="err" role="alert"></div>
+  <p class="lead" id="lead" hidden></p>
+  <div class="todo" id="todo" hidden></div>
+  <div id="list"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fr=s=>esc(s).replace(/⟨(?:(\d+) )?(\d+|[□△○])\/(\d+|[□△○])⟩/g,(m,w,a,b)=>`<span class="fr">${w?`<b>${w}</b>`:''}<span class="fs"><sup>${a}</sup><sub>${b}</sub></span></span>`);
+const CIRC='①②③④⑤⑥',DAY='일월화수목금토',md=d=>{const x=new Date(d+'T00:00');return `${x.getMonth()+1}월 ${x.getDate()}일 ${DAY[x.getDay()]}요일`};
+const show=(it,a)=>a===null||a===undefined?'풀지 않음':it.k==='sa'?fr(a):(it.k==='mc'?CIRC[a]+' ':'')+fr(it.o[a]);
+(async()=>{const k=new URLSearchParams(location.search).get('k')||'';let r=null;
+  try{const {data,error}=await getKeduDb().rpc('sch_quiz_parent',{p_token:k});if(error)throw error;r=data}catch(e){$('err').textContent='결과를 불러오지 못했습니다. 인터넷을 확인하고 잠시 뒤 다시 열어 주세요.';return}
+  if(!r||!r.ok){$('err').textContent='주소가 맞지 않습니다. 담임 선생님께 주소를 다시 받아 주세요.';return}
+  const name=r.name||'';document.title=`${name} 수학박사 결과`;$('who').textContent=`${r.school||''} ${r.grade}학년 ${r.klass}반 ${r.num}번 ${name}`;
+  $('lead').hidden=false;$('lead').textContent=`이 주소는 ${name} 학생의 결과만 보여 줍니다. 다른 분께 전달하지 말아 주세요. 아이가 문제지를 풀 때마다 채점 결과가 여기에 저절로 더해지니, 이 화면을 즐겨찾기나 홈 화면에 두고 열어 보시면 됩니다.`;
+  if(r.todo.length){$('todo').hidden=false;$('todo').textContent='아직 풀지 않은 문제지가 있습니다: '+r.todo.map(t=>`${t.title} (${md(t.day)})`).join(', ')}
+  $('list').innerHTML=!r.results.length?'<p class="lead">아직 채점된 결과가 없습니다. 아이가 학교에서 크롬북으로 문제지를 풀면 여기에 나옵니다.</p>':r.results.map((q,n)=>`<details ${n===0?'open':''}><summary><b>${esc(q.title)}${r.new.includes(q.id)?'<span class="new">새 결과</span>':''}</b><small>${md(q.day)} · ${q.total}문제 가운데 ${q.score}문제를 맞혔습니다</small><span class="sc">${q.score} / ${q.total}</span></summary>
+    ${q.items.map((it,i)=>`<div class="item${it.ok?'':' no'}"><div class="mk" aria-label="${it.ok?'맞음':'틀림'}">${it.ok?'○':'×'}</div><div><div class="t">${i+1}. ${fr(it.t)}</div>
+      <small>아이 답 <b>${show(it,it.ans)}</b>${it.ok?'':` · 바른 답 <b>${show(it,it.a)}</b>`}</small>
+      ${!it.ok&&it.x&&it.x.length?`<div class="how"><b>이렇게 풉니다</b><ol>${it.x.map(x=>`<li>${fr(x)}</li>`).join('')}</ol></div>`:''}
+      ${!it.ok&&it.why?`<small class="why">짚어 볼 점: ${esc(it.why)}</small>`:''}${!it.ok&&it.tip?`<small>집에서 이렇게 연습해 보세요: <b>${esc(it.tip)}</b></small>`:''}</div></div>`).join('')}</details>`).join('')})();
+}
+</script>
+</body>
+</html>
