@@ -148,6 +148,7 @@ function paintOne(){const edit=!cur.ro&&!cur.foreign;
   $('files').innerHTML=cur.files.map((f,i)=>`<li><span>${esc(f.name)} <small>${size(f.size)}</small></span><button type="button" class="btn sm" data-get="${i}">받기</button>${edit?`<button type="button" class="link" data-rm="${i}">빼기</button>`:''}</li>`).join('')||(edit?'':'<li><span class="none">올린 파일이 없습니다.</span></li>');
   const mv=$('memoView');mv.hidden=edit||!cur.memo;mv.textContent=cur.memo||''}
 function open(itemKey,period,docKey,title){
+  const bk=ITEMS.find(s=>s.key===itemKey);if(bk&&bk.book&&!docKey&&!Q.get('file')){location.href=`/school/book/?k=${itemKey}&p=${period}`;return}
   const it=ITEMS.find(s=>s.key===itemKey)||{key:itemKey,title:title||itemKey,every:/^\d{4}-\d\d$/.test(period)?'month':'week'};
   const key=docKey||`${it.key}:${period}:${B.me}`;
   cur={item:it,period,key,foreign:key.split(':')[2]!==B.me,ro:true,files:[],memo:'',known:new Set()};
@@ -184,10 +185,10 @@ $('files').addEventListener('click',async e=>{const g=e.target.closest('[data-ge
 schoolReady.then(async s=>{if(!s)return;db=getKeduDb();const now=new Date();wk=monday(now);mo={y:now.getFullYear(),m:now.getMonth()+1};
   try{await load()}catch(e){say(e.message,true);draw();return}
   const id=Q.get('doc'),item=Q.get('item');
-  if(id){try{const d=await rpc('sch_sign_by_id',{p_id:id});if(!d||d.kind!=='submit')throw new Error('제출을 찾지 못했습니다.');const k=d.key.split(':');draw();open(k[0],k[1],d.key,d.title.replace(/\s*\([^()]*\)\s*$/,''));
+  if(id){try{const d=await rpc('sch_sign_by_id',{p_id:id});if(!d||d.kind!=='submit')throw new Error('제출을 찾지 못했습니다. 결재선에 있는 선생님만 볼 수 있습니다.');if(d.body&&d.body.book){location.replace('/school/book/?doc='+id);return}const k=d.key.split(':');draw();open(k[0],k[1],d.key,d.title.replace(/\s*\([^()]*\)\s*$/,''));
       if(k[2]!==B.me)$('oneSub').textContent=`${d.author_name} 선생님 · `+$('oneSub').textContent}catch(e){show('mine');say(e.message,true)}return}
   show(Q.get('v')==='board'?'board':'mine');
-  if(item&&ITEMS.some(x=>x.key===item)){const it=ITEMS.find(x=>x.key===item);open(item,it.every==='week'?wKey():mKey())}});
+  if(item&&ITEMS.some(x=>x.key===item)){const it=ITEMS.find(x=>x.key===item);open(item,Q.get('p')||(it.every==='week'?wKey():mKey()))}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
 }
 </script>

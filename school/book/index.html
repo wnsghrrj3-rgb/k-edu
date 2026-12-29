@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<style id="veil">html{visibility:hidden}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>기록부</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Myeongjo:wght@400;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.bar b{min-width:8em;text-align:center}.bar input{min-height:38px;border:1.5px solid var(--line);border-radius:8px;padding:0 8px}
+#ros{max-width:46em;border:1.5px solid var(--line);border-radius:10px;padding:16px;margin:0 0 18px;display:grid;gap:12px}
+#ros h2{font-size:20px;margin:0}#kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 16px}
+#kids div{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:38px}#kids i{font-style:normal;width:2em;color:var(--mute)}#kids span{flex:1}#kids .out span{text-decoration:line-through;color:var(--mute)}
+.view{overflow-x:auto}
+/* 원본 기록부 모양 (A4 세로) */
+.sheet{position:relative;width:210mm;height:297mm;background:#fff;color:#000;border:1px solid var(--line);font-family:"바탕체",BatangChe,"함초롬바탕","Nanum Myeongjo","바탕",Batang,serif;margin:0 0 14px;overflow:hidden}
+.sheet h2{position:absolute;left:67mm;width:76mm;top:11mm;margin:0;padding:1.2mm 0;text-align:center;font:400 21pt/1.15 "바탕체",BatangChe,"바탕",Batang,"Nanum Myeongjo",serif;letter-spacing:.02em;background:linear-gradient(90deg,#c9c9c9,#ececec 50%,#c9c9c9);white-space:nowrap}
+.sheet .cl{position:absolute;right:19mm;top:24mm;font-size:13pt}
+.sheet table.bk{position:absolute;left:19mm;top:32mm;width:172mm;border-collapse:collapse;table-layout:fixed;border:.5mm solid #000}
+.bk td{border:.25mm solid #000;padding:0;text-align:center;font-size:11.5pt;overflow:hidden;white-space:nowrap}
+.bk .h{height:7mm;font-size:10pt}.bk .d{border-bottom:.9mm double #000}.bk .q{border-bottom:.5mm solid #000}.bk .hd{border-bottom:.5mm solid #000}
+.bk .tm{border-right:.2mm dotted #555}.bk.two .c{font-size:8.5pt}
+.bk .x td{text-decoration:line-through;color:#444}
+.bk .big{border-left:.35mm solid #000}
+.bk input{width:100%;height:100%;min-height:0;border:0;padding:0;text-align:center;background:#f3f6ff;font:inherit;color:inherit;border-radius:0}.bk input:focus{outline:.6mm solid var(--navy);outline-offset:-.6mm}
+.bk .wk{background:#fff6dd}.bk .wk input{background:#fff6dd}
+.sheet .ap{position:absolute;right:19mm;bottom:9mm;border-collapse:collapse;font-size:9.5pt}.ap td{border:.25mm solid #000;width:18mm;text-align:center;height:12.5mm;line-height:1.15;padding:0}.ap tr:first-child td{height:5mm}.ap img{display:block;margin:0 auto;max-width:15mm;max-height:8mm}.ap em{font-style:normal;color:#d00000}
+@page{size:A4 portrait;margin:0}
+@media print{header,.noprint,.msg{display:none!important}.wrap,.page{margin:0;padding:0;max-width:none}.view{overflow:visible}.sheet{border:0;margin:0;height:296.5mm;break-after:page}.sheet:last-child{break-after:auto}.bk .wk,.bk input,.bk .wk input{background:none!important}.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="wrap"><div class="top"><h1 id="h1">기록부</h1><span><a href="/school/submit/" id="toSub">정기 제출</a> &nbsp; <a href="/school/">학교 업무 처음으로</a></span></div></div></header>
+<main class="wrap page">
+  <div class="msg bad" id="err"></div><div class="msg" id="note"></div>
+  <div class="bar noprint" id="nav"><button class="btn sm" id="pw" aria-label="지난주">‹</button><b id="wl"></b><button class="btn sm" id="nw" aria-label="다음 주">›</button>
+    <button class="btn sm" id="rosBtn">반 명단</button><button class="btn sm" id="print">인쇄</button><button class="btn sm" id="blank">빈 기록부 인쇄</button><span class="hint" id="saved" aria-live="polite"></span></div>
+  <section id="ros" class="noprint" hidden>
+    <h2>반 명단</h2>
+    <div class="grid"><label class="field">학년<select id="rg"><option value="">고르기</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label class="field">반 이름<input id="rk" maxlength="10" placeholder="아름"></label></div>
+    <div id="kids"></div>
+    <label class="field"><span id="addL">아이 이름 (한 줄에 한 명, 번호 차례대로)</span><textarea id="add" rows="5"></textarea></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="addGo">명단에 더하기</button><button class="btn" id="rosClose">닫기</button></div>
+    <span class="hint">명단과 점수는 나만 볼 수 있습니다. 결재로 올린 기록부는 학년부장, 교감, 교장도 봅니다. 수학박사와 다지기 기록부가 같은 명단을 씁니다.</span>
+  </section>
+  <div id="strip" class="noprint"></div>
+  <div class="bar noprint" id="tools"><button class="btn sm" id="tt" hidden>이 주 화·목 칸 만들기</button><input type="date" id="nd" aria-label="더할 날짜"><button class="btn sm" id="addD">날짜 칸 더하기</button><button class="btn sm" id="delD">이 날짜 칸 지우기</button><span class="hint" id="tip"></span></div>
+  <div class="view" id="view"></div>
+  <p class="hint noprint" id="alt"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/sign.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Q=new URLSearchParams(location.search),INFO={mathdr:{t:'數學博士 記錄簿',n:'수학박사 결과',two:false},dajigi:{t:'다지기 計算學習 記錄簿',n:'다지기 계산학습 결과',two:true}},PER=10;
+let db,K=INFO[Q.get('k')]?Q.get('k'):'mathdr',B={},R={grade:'',klass:'',kids:[]},C=[],year=0,wk,SIGN=null,snap=null,ro=false,locked=new Set(),foreign=false,seq=0,dirty={},timer=0;
+const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t};
+async function rpc(f,a){const {data,error}=await db.rpc(f,a||{});if(error)throw new Error(/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 기록부 준비가 아직 안 되어 있습니다. sql/setup_school_book.sql 을 먼저 실행해야 합니다.':error.message);return data}
+const p2=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,D=s=>new Date(s+'T00:00:00'),plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return ymd(d)},mon=s=>plus(s,-((D(s).getDay()+6)%7)),md=s=>`${+s.slice(5,7)}/${+s.slice(8)}`,yOf=s=>+s.slice(5,7)>=3?+s.slice(0,4):+s.slice(0,4)-1;
+const wLabel=w=>`${md(w)}~${md(plus(w,4))} 주`;
+// ── 저장 (이 컴퓨터에는 남기지 않는다 — 아이 이름과 점수) ──
+function save(kind){dirty[kind]=1;$('saved').textContent='저장하는 중';clearTimeout(timer);timer=setTimeout(flush,600)}
+async function flush(){clearTimeout(timer);const ks=Object.keys(dirty);if(!ks.length)return true;dirty={};try{for(const k of ks)if(!await rpc('sch_book_set',{p_year:year,p_kind:k,p_body:k==='roster'?R:{cols:C}}))throw new Error('저장하지 못했습니다.');const n=new Date();if(!Object.keys(dirty).length)$('saved').textContent=`서버에 저장됨 ${n.getHours()}:${p2(n.getMinutes())}`;return true}catch(e){for(const k of ks)dirty[k]=1;$('saved').textContent='저장하지 못했습니다';say(e.message+' 이 화면을 닫지 말고 인터넷을 확인해 주세요.',true);return false}}
+addEventListener('beforeunload',e=>{if(Object.keys(dirty).length){flush();e.preventDefault()}});
+
+const inWk=(c,w)=>mon(c.d)===w;
+function pages(cols,w){const P=[];for(let i=0;i<cols.length;i+=PER)P.push(cols.slice(i,i+PER));const h=P.filter(p=>p.some(c=>inWk(c,w)));return h.length?h:P.length?[P[P.length-1]]:[[]]}
+function sheet(r,cols,o){const two=INFO[o.k].two,kids=r.kids,n=Math.max(30,kids.length),h=Math.min(7.2,216/n),cs=Array.from({length:PER},(_,i)=>cols[i]||null),s=two?2:1,sg=o.doc&&o.doc.status!=='withdrawn'?o.doc.line:null;
+  const can=c=>c&&o.edit&&!locked.has(mon(c.d)),cl=(c,x)=>`${x}${c&&o.w&&inWk(c,o.w)?' wk':''}`,val=(c,f,k)=>c&&c[f]&&c[f][k]||'';
+  const cell=(c,f,k,x)=>`<td class="${cl(c,'c '+x)}">${can(c)&&!k.out?`<input data-c="${c.d}" data-f="${f}" data-n="${k.n}" value="${esc(val(c,f,k.n))}" maxlength="8" aria-label="${esc(k.name)} ${md(c.d)} ${f==='t'?'시간':'점수'}" autocomplete="off">`:esc(val(c,f,k.n))}</td>`;
+  return `<div class="sheet"><h2${two?' style="left:58mm;width:94mm"':''}>${INFO[o.k].t}</h2><div class="cl">제 ${esc(r.grade)||'&emsp;'}학년 ${esc(r.klass)||'&emsp;&emsp;'}반</div>
+  <table class="bk${two?' two':''}"><colgroup><col style="width:11.7mm"><col style="width:22.3mm">${'<col>'.repeat(PER*s)}</colgroup>
+  <tr><td class="hd" rowspan="2">번호</td><td class="hd" rowspan="2">이&ensp;름</td>${cs.map(c=>`<td class="${cl(c,'h d')}" colspan="${s}">${c?md(c.d):''}</td>`).join('')}</tr>
+  <tr>${cs.map(c=>`<td class="${cl(c,'h q')}" colspan="${s}">${can(c)?`<input data-c="${c.d}" data-f="q" value="${esc(c.q)}" maxlength="6" inputmode="numeric" aria-label="${md(c.d)} 문항 수" autocomplete="off">`:esc(c&&c.q)}</td>`).join('')}</tr>
+  ${Array.from({length:n},(_,i)=>{const k=kids[i];return `<tr class="${k&&k.out?'x':''}" style="height:${h}mm"><td>${k?k.n:i+1}</td><td>${k?esc(k.name.length===2?k.name[0]+'  '+k.name[1]:k.name):''}</td>${cs.map(c=>k?(two?cell(c,'t',k,'tm'):'')+cell(c,'s',k,''):(two?`<td class="${cl(c,'tm')}"></td>`:'')+`<td class="${cl(c,'')}"></td>`).join('')}</tr>`}).join('')}</table>
+  ${sg?`<table class="ap"><tr>${sg.map(l=>`<td>${esc(l.label)}</td>`).join('')}</tr><tr>${sg.map((l,i)=>`<td>${l.act==='ok'?esc(l.name)+(o.seals&&o.seals[i]?`<img src="${esc(o.seals[i])}" alt="서명">`:'<br><em>(인)</em>'):''}</td>`).join('')}</tr></table>`:''}</div>`}
+function draw(){const doc=SIGN&&SIGN.doc(),live=doc&&doc.status!=='withdrawn',r=snap||R,cols=snap?snap.cols:C,edit=!snap&&!ro&&!foreign;
+  $('h1').textContent=INFO[K].n.replace(' 결과',' 기록부');$('wl').textContent=wLabel(wk);
+  $('view').innerHTML=pages(cols,wk).map(p=>sheet(r,p,{k:K,w:wk,edit,doc:live?doc:null,seals:SIGN&&SIGN.seals()})).join('');
+  $('tools').hidden=!edit||!R.kids.length;const has=n=>C.some(c=>c.d===plus(wk,n));$('tt').hidden=K!=='mathdr'||(has(1)&&has(3));
+  $('tip').textContent=edit&&!C.some(c=>inWk(c,wk))?'이 주 날짜 칸을 먼저 만들어 주세요.':INFO[K].two?'왼쪽은 시간, 오른쪽은 점수입니다. 엔터를 누르면 아래로 갑니다.':'엔터를 누르면 아래로 갑니다.'}
+// ── 적기 ──
+$('view').addEventListener('input',e=>{const t=e.target,c=C.find(c=>c.d===t.dataset.c);if(!c)return;if(t.dataset.f==='q')c.q=t.value.trim();else{c[t.dataset.f]=c[t.dataset.f]||{};const v=t.value.trim();if(v)c[t.dataset.f][t.dataset.n]=v;else delete c[t.dataset.f][t.dataset.n]}save(K)});
+const inputs=()=>[...$('view').querySelectorAll('input')],same=t=>inputs().filter(x=>x.dataset.c===t.dataset.c&&(x.dataset.f===t.dataset.f||(t.dataset.f==='q'&&x.dataset.f!=='q')));
+$('view').addEventListener('keydown',e=>{const t=e.target;if(t.tagName!=='INPUT'||e.isComposing)return;let to=null;if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){const L=same(t),i=L.indexOf(t);to=L[i+(e.key==='ArrowUp'?-1:1)]}
+  else if((e.key==='ArrowRight'&&t.selectionStart===t.value.length)||(e.key==='ArrowLeft'&&t.selectionEnd===0)){const L=[...t.closest('tr').querySelectorAll('input')];to=L[L.indexOf(t)+(e.key==='ArrowRight'?1:-1)]}else return;if(to){e.preventDefault();to.focus();to.select()}else if(e.key==='Enter')e.preventDefault()});
+$('view').addEventListener('paste',e=>{const t=e.target,x=(e.clipboardData||window.clipboardData).getData('text/plain').replace(/\r/g,'').replace(/\n$/,'');if(t.tagName!=='INPUT'||!/[\n\t]/.test(x))return;e.preventDefault();const L=same(t),i=L.indexOf(t);x.split('\n').forEach((row,a)=>{const s=L[i+a];if(!s)return;const Z=[...s.closest('tr').querySelectorAll('input')],j=Z.indexOf(s);row.split('\t').forEach((v,b)=>{const q=Z[j+b];if(q){q.value=v.trim().slice(0,8);q.dispatchEvent(new Event('input',{bubbles:true}))}})})});
+function addCol(d){if(yOf(d)!==year){say('이 학년도 날짜가 아닙니다.',true);return}if(C.some(c=>c.d===d))return;if(locked.has(mon(d))){say('이미 결재를 올린 주에는 날짜를 더할 수 없습니다.',true);return}const pv=C.filter(c=>c.d<d&&c.q).pop();C.push({d,q:pv?pv.q:'',s:{},t:{}});C.sort((a,b)=>a.d<b.d?-1:1);say('');save(K);draw()}
+$('tt').onclick=()=>{addCol(plus(wk,1));addCol(plus(wk,3))};
+$('addD').onclick=()=>{const d=$('nd').value;if(!d){say('날짜를 골라 주세요.',true);return}addCol(d);if(mon(d)!==wk)go(mon(d))};
+$('delD').onclick=()=>{const d=$('nd').value,b=$('delD'),c=C.find(c=>c.d===d);if(!c){say('지울 날짜를 왼쪽 칸에서 골라 주세요.',true);return}if(locked.has(mon(d))){say('이미 결재를 올린 날짜는 지울 수 없습니다.',true);return}if(b.dataset.s!==d){b.dataset.s=d;b.textContent=`한 번 더 누르면 ${md(d)} 기록이 지워집니다`;return}b.dataset.s='';b.textContent='이 날짜 칸 지우기';C.splice(C.indexOf(c),1);save(K);draw()};
+$('nd').onchange=()=>{$('delD').dataset.s='';$('delD').textContent='이 날짜 칸 지우기'};
+// ── 명단 ──
+function drawRos(){$('rg').value=R.grade||'';$('rk').value=R.klass||'';$('kids').innerHTML=R.kids.map(k=>`<div class="${k.out?'out':''}"><i>${k.n}</i><span>${esc(k.name)}</span><button class="link" data-n="${k.n}">${k.out?'되살리기':'줄 긋기'}</button></div>`).join('');$('addL').textContent=R.kids.length?'새로 온 아이 이름 (한 줄에 한 명, 맨 아래에 더해집니다)':'아이 이름 (한 줄에 한 명, 번호 차례대로)'}
+$('rosBtn').onclick=()=>{$('ros').hidden=!$('ros').hidden;drawRos()};$('rosClose').onclick=()=>{$('ros').hidden=true};
+$('rg').onchange=()=>{R.grade=$('rg').value;save('roster');draw()};$('rk').oninput=()=>{R.klass=$('rk').value.trim().replace(/반$/,'');save('roster');draw()};
+$('kids').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const k=R.kids.find(k=>k.n===+b.dataset.n);k.out=!k.out;save('roster');drawRos();draw()};
+$('addGo').onclick=()=>{const N=$('add').value.split('\n').map(s=>s.replace(/^\s*\d+[\s.)]*/,'').replace(/\s+/g,'').slice(0,12)).filter(Boolean);if(!N.length){say('이름을 한 줄에 한 명씩 적어 주세요.',true);return}let n=R.kids.reduce((m,k)=>Math.max(m,k.n),0);for(const name of N)R.kids.push({n:++n,name});$('add').value='';save('roster');drawRos();draw();say(`${N.length}명을 더했습니다.`)};
+// ── 주 · 결재 ──
+async function mount(key,w,mine){const me=++seq;snap=null;ro=true;SIGN=null;$('strip').innerHTML='';const el=document.createElement('div');$('strip').appendChild(el);draw();
+  SIGN=SchoolSign.mount({el,db,guest:false,kind:'submit',key:()=>key,title:()=>`${INFO[K].n} (${wLabel(w)})`,grade:()=>B.grade||+R.grade||0,onSeals:()=>{if(me===seq)draw()},
+    getBody:()=>({item:K,period:w,memo:'',files:[],book:{k:K,grade:R.grade,klass:R.klass,kids:R.kids,cols:pages(C,w).flat()}}),
+    show:(b,r)=>{if(me!==seq)return;const d=SIGN&&SIGN.doc();if(b&&!b.book&&mine){location.replace(`/school/submit/?item=${K}&p=${w}&file=1`);return}
+      ro=!!r;snap=b&&r?b.book:null;if(d&&mine){if(r)locked.add(w);else locked.delete(w)}draw()}});
+  await SIGN.refresh()}
+async function go(w){if(!await flush())return;const y=yOf(plus(w,3));wk=w;
+  try{if(y!==year){year=y;const S=await rpc('sch_book_get',{p_year:y});R=Object.assign({grade:B.grade?String(B.grade):'',klass:'',kids:[]},S.roster);C=(S[K]&&S[K].cols)||[]}
+    const ws=[...new Set(C.map(c=>mon(c.d)))];const L=ws.length?await rpc('sch_submit_board',{p_periods:ws}):{docs:[]};locked=new Set(L.docs.filter(d=>d.author===B.me&&d.item===K&&(d.status==='going'||d.status==='done')).map(d=>d.period))}catch(e){say(e.message,true);return}
+  history.replaceState(null,'',`?k=${K}&p=${w}`);$('nd').value=ymd(new Date())>=w&&ymd(new Date())<=plus(w,6)?ymd(new Date()):plus(w,1);
+  if(!R.kids.length){$('ros').hidden=false;drawRos()}
+  $('alt').innerHTML=`기록부 대신 파일로 내려면 <a href="/school/submit/?item=${K}&p=${w}&file=1">파일로 제출하기</a>`;
+  await mount(`${K}:${w}:${B.me}`,w,true)}
+$('pw').onclick=()=>go(plus(wk,-7));$('nw').onclick=()=>go(plus(wk,7));
+$('strip').addEventListener('click',async e=>{const b=e.target.closest('[data-a="submit"]');if(!b)return;if(b.dataset.go){b.dataset.go='';return}e.stopPropagation();e.preventDefault();
+  const W=C.filter(c=>inWk(c,wk)),why=!R.kids.length?'반 명단을 먼저 넣어 주세요.':!R.grade||!R.klass?'「반 명단」에서 학년과 반 이름을 적어 주세요.':!W.length?'이 주 날짜 칸이 없습니다. 날짜 칸을 만들고 점수를 적어 주세요.':!W.some(c=>Object.keys(c.s).length||Object.keys(c.t||{}).length)?'이 주에 적은 점수가 없습니다.':'';
+  if(why){say(why,true);return}say('');if(await flush()){b.dataset.go='1';b.click()}},true);
+$('print').onclick=async()=>{await flush();window.print()};
+$('blank').onclick=()=>{const h=$('view').innerHTML;$('view').innerHTML=sheet(R,[],{k:K});window.print();$('view').innerHTML=h;draw()};
+schoolReady.then(async s=>{if(!s)return;db=getKeduDb();const id=Q.get('doc');
+  try{B=await rpc('sch_submit_board',{p_periods:[]});
+    if(id){const d=await rpc('sch_sign_by_id',{p_id:id});if(!d||!d.body||!d.body.book)throw new Error('기록부를 찾지 못했습니다. 결재선에 있는 선생님만 볼 수 있습니다.');const k=d.key.split(':');K=k[0];wk=k[1];
+      if(k[2]!==B.me){foreign=true;for(const i of ['pw','nw','rosBtn','blank'])$(i).hidden=true;$('toSub').href='/school/submit/?v=board';await mount(d.key,wk,false);return}
+      await go(wk);return}
+    const p=Q.get('p');await go(/^\d{4}-\d\d-\d\d$/.test(p||'')?mon(p):mon(ymd(new Date())))}catch(e){say(e.message,true)}});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

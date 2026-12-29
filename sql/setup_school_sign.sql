@@ -90,6 +90,7 @@ DECLARE v_me uuid := sch_sign_me(); d sch_sign_docs;
 BEGIN
   SELECT * INTO d FROM sch_sign_docs WHERE school_id = kedu_my_school_id() AND kind = p_kind AND key = p_key;
   IF NOT FOUND THEN RETURN NULL; END IF;
+  IF d.kind = 'submit' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
   RETURN sch_sign_json(d, true);
 END $fn$;
 
@@ -99,6 +100,7 @@ DECLARE v_me uuid := sch_sign_me(); d sch_sign_docs;
 BEGIN
   SELECT * INTO d FROM sch_sign_docs WHERE id = p_id AND school_id = kedu_my_school_id();
   IF NOT FOUND THEN RETURN NULL; END IF;
+  IF d.kind = 'submit' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
   RETURN sch_sign_json(d, true);
 END $fn$;
 
