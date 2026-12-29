@@ -7,8 +7,9 @@ import { draw } from './art/draw.js';
 export { area, start, go, HERE, F, J, Place, kit, doorOf };
 export const N = 1, RULE = area.rules(N), DOOR = doorOf(HERE), V = F.V, { mk, glow, wobble, sfx } = F, { lay, move, leave, shuffle, at, Z, DOG } = kit;
 const HOME = new URL('./', import.meta.url).href, get = (f) => fetch(HOME + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-export const [LINES, REG, QUIZ, VO] = await Promise.all([get('voice/lines.json'), get('art/registry.json').then((r) => r.items), get('s1/grad.json'), get(`voice/s${N}/manifest.json`)]);
+export const [LINES, REG, QUIZ, VO, WORDS] = await Promise.all([get('voice/lines.json'), get('art/registry.json').then((r) => r.items), get('s1/grad.json'), get(`voice/s${N}/manifest.json`), get(`s${N}/words.json`).then((w) => w || {})]);
 const IDS = new Set(LINES.map((l) => l.id)), BYTEXT = new Map(LINES.map((l) => [l.text, l.id])), has = (k) => IDS.has(k);
+const bare = (s) => s.replace(/[!?.,\s]+$/, ''), BYWORD = new Map(LINES.map((l) => [bare(l.text), l.id]));      // 「멍멍!」 = 「멍멍」
 const idOf = (k) => (has(k) ? k : BYTEXT.get(k) || k);
 
 // 이 영역은 1단계만 있다. 나이를 안 물은 아이(3단계)나 졸업한 아이가 들어와도 1단계를 본다. 기억은 바꾸지 않고 주소의 꼬리로만
@@ -21,12 +22,12 @@ export const placeOf = (c) => (c.place_alt && !isOpen(c.place) ? c.place_alt : c
 // ── 말
 let tok = 0; export const cutTell = () => { tok++; };
 const nap = (sec) => new Promise((r) => setTimeout(r, sec * 1000 / J.speed));
-export async function tell(t, list) {
+export async function tell(t, list, o = {}) {      // o.lit: 이 말에 든 낱말의 글자가 함께 빛난다(「소는 뿔이 있어」 → 소 · 뿔). 물음에는 쓰지 않는다(답을 알려 준다)
   const my = ++tok, on = () => my === tok && t === J.seq; list = list.filter(Boolean);
-  for (const [i, k] of list.entries()) { if (i) { await nap(RULE.gap); if (!on()) return false; } if (k === 'snd.rain') rainSound(2.4); await area.say(LINES, idOf(k)); if (!on()) return false; } return true;
+  for (const [i, k] of list.entries()) { if (i) { await nap(RULE.gap); if (!on()) return false; } if (k === 'snd.rain') rainSound(2.4); const off = o.lit ? litIn((LINES.find((l) => l.id === idOf(k)) || {}).text || '') : null; try { await area.say(LINES, idOf(k)); } finally { if (off) off(); } if (!on()) return false; } return true;
 }
 const base = (k) => k.replace(/\.sit$/, '').replace(/^(shadow|part)\./, ''), CMD = { hop: 'rabbit', crawl: 'turtle' };
-export const nameOf = (k) => { k = base(k); const c = /^cmd\.(.+)$/.exec(k); return 'name.' + (c ? CMD[c[1]] || 'body.' + c[1] : k.replace(/^j\./, 'body.')); };
+export const nameOf = (k) => { k = base(k); const c = /^cmd\.(.+)$/.exec(k); if (c && CMD[c[1]] && BYWORD.has(WORDS[k])) return BYWORD.get(WORDS[k]); return 'name.' + (c ? CMD[c[1]] || 'body.' + c[1] : k.replace(/^j\./, 'body.')); };
 export const soundOf = (k) => { const s = k.startsWith('snd.') ? k : 'snd.' + base(k); return k !== 'rain' && has(s) ? s : ''; };
 export const voiceOf = (k) => soundOf(k) || nameOf(k);
 // 말하는 동안 그 단계의 소리를 미리 받아 둔다(누르고 나서 늦게 나오지 않게)
@@ -52,7 +53,17 @@ export function pic(k) {
   if (r.jo.length > 1) return `<span class="art">${crop(r.jo)}</span>`; const o = k.startsWith('cmd.') ? OVER[k.slice(4)] : '';
   return `<span class="art jw"><img src="${J.img(r.jo[0])}" alt="" draggable="false">${o ? `<svg viewBox="0 0 120 120" overflow="visible" aria-hidden="true">${o}</svg>` : ''}</span>`;
 }
-export function pcard(k, x, y, o = {}) { const e = kit.card('none', x, y, { ...o, cls: 'sc ' + (o.cls || '') }); e.innerHTML = o.html || pic(k); e._k = e._f = e.dataset.f = k; e.setAttribute('aria-label', (REG['sci.' + k] || {}).name || '단추'); return e; }
+// ── 낱말 글자(자료의 words): 그림 아래의 둥근 흰 딱지. 이름이 들릴 때 빛나고(틀의 lit), 들려주는 말에 들어 있을 때도 빛난다(litIn). 누르면 그 낱말이 한 번 더 들린다. 지금 고를 카드의 글자는 그 카드를 누른 것과 같다
+export const wordOf = (k) => (k.startsWith('shadow.') ? '' : WORDS[k] || '');      // 까만 그림의 이름은 맞힌 뒤 온몸이 되면 보인다
+const JOSA = '(은|는|이|가|을|를|의|도|에|에서|로|으로|와|과|야|이야|요)?', inLine = (w, s) => new RegExp(`(^|\\s)${w}${JOSA}(?=$|[\\s!?.,])`).test(s);
+function litIn(s) { const L = [...document.querySelectorAll('.aword')].filter((e) => inLine(e.dataset.word, s)); L.forEach((e) => e.classList.add('slit')); return () => L.forEach((e) => e.classList.remove('slit')); }
+const hearWord = (s, e, w) => s.addEventListener('pointerdown', (ev) => { if (e.dataset.tap) return; ev.stopPropagation(); if (F.stage.dataset.turn !== 'me' || !BYWORD.has(w)) return; V.stop(); cutTell(); tell(J.seq, [BYWORD.get(w)]); });
+// 카드에 얹기. 틀의 부품보다 그림을 조금 크게, 글자를 조금 작게(생김새 한 곳을 보아야 하는 놀이라서)
+export function putWord(e, w, W, H = W) { if (!w) return null; const s = area.word(e, { text: w, lang: 'ko', lead: false }), p = e.querySelector('.wpic'), S = Math.min(W, H); s.style.fontSize = F.pc(Math.max(31, Math.min(H * .235, W * .94 / (w.length * .94 + .7)))); p.style.height = '71%'; p.style.setProperty('--w', F.pc(S * (e.classList.contains('thing') ? .71 : .84))); hearWord(s, e, w); return s; }
+// 따로 뜨는 딱지(큰 그림의 자리 · 숨은 곳 · 상자). own: 누를 것 위에 얹힌 딱지(누름을 가로채지 않는다)
+export function tag(w, x, y, o = {}) { const f = o.size || 46, e = mk('div', 'thing stag' + (o.own ? ' own' : ''), x, y); e.style.width = F.pc(f * (w.length * .94 + .7)); e.style.height = F.pc(f * 1.3); const s = area.word(e, { text: w, lang: 'ko', lead: false }); s.style.fontSize = F.pc(f); if (o.own) o.own._tag = e; else hearWord(s, e, w); return e; }
+export const line = (x0, y0, x1, y1) => { const d = Math.hypot(x1 - x0, y1 - y0), e = mk('div', 'thing sline', (x0 + x1) / 2, (y0 + y1) / 2); e.style.width = F.pc(d); e.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`; return e; };
+export function pcard(k, x, y, o = {}) { const e = kit.card('none', x, y, { ...o, cls: 'sc ' + (o.cls || '') }); e.innerHTML = o.html || pic(k); e._k = e._f = e.dataset.f = k; e.setAttribute('aria-label', (REG['sci.' + k] || {}).name || '단추'); if (!o.noword) putWord(e, o.word === undefined ? wordOf(k) : o.word, o.w || 150, o.h || o.w || 150); return e; }
 export const pput = (k, p, o = {}) => pcard(k, p.x, p.y, { w: p.w, h: p.h, ...o });
 const again = (e, c, ms) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); setTimeout(() => e.classList.remove(c), ms / J.speed); };
 export const jump = (e) => again(e, 'sjump', 900);
@@ -67,7 +78,9 @@ export function setSky(w) {
   const [x, y, s] = WIN[Place.cur] || WIN.yard, e = document.createElement('div'); e.className = 'ssun'; e.style.cssText = `left:${F.pc(x)};top:${y / 7.2}%;width:${F.pc(s)}`; let r = ''; for (let i = 0; i < 12; i++) r += `<path d="M60 14 v-11" transform="rotate(${i * 30} 60 60)" stroke="#ffb01f" stroke-width="7" stroke-linecap="round"/>`; e.innerHTML = `<svg viewBox="0 0 120 120"><g class="ray">${r}</g><circle cx="60" cy="60" r="36" fill="#ffd23c" stroke="#ffb01f" stroke-width="3"/></svg>`; document.querySelector('#place').append(e);
 }
 
-const CSS = `.sc .art{width:calc(var(--w)*.84);display:block}.sc.thing .art{width:var(--w)}.sc .art svg,.sc .art{overflow:visible}.sh{filter:brightness(0) opacity(.82);display:block}.sh>*{margin:auto}
+const CSS = `.sc>.aword,.stag>.aword{pointer-events:auto;border-radius:99px;padding:0 .34em .04em}.sc>.aword{bottom:3%}.sc.thing>.aword,.stag>.aword{background:#fff;box-shadow:0 .25cqw 0 rgba(120,90,40,.22)}.stag{pointer-events:none;z-index:808;animation:pop .3s}.stag>.aword{bottom:auto;top:0;line-height:1.24}.stag.own>.aword{pointer-events:none}.sline{height:.42cqw;border-radius:9px;background:#ffb01f!important;box-shadow:0 0 0 .16cqw #fff!important;pointer-events:none;z-index:785}
+#stage .aword.lit,#stage .aword.slit{background:#ffe07a;box-shadow:0 0 0 .3cqw #ffc62e,0 0 1.4cqw .5cqw rgba(255,206,60,.75)}.aword.wait{opacity:0;pointer-events:none!important}.aword{transition:opacity .25s,background .15s}.sndw{position:absolute;left:50%;bottom:-5%;transform:translateX(-50%);font:900 3cqw/1.2 "Noto Sans KR",sans-serif;color:#c4502f;background:#fff4d6;border-radius:99px;padding:0 .9cqw;white-space:nowrap;pointer-events:none;animation:sndw 1.9s ease-out both}@keyframes sndw{0%{opacity:0;scale:.7}14%,62%{opacity:1;scale:1}100%{opacity:0}}
+.sc .art{width:calc(var(--w)*.84);display:block}.sc.thing .art{width:var(--w)}.sc .art svg,.sc .art{overflow:visible}.sh{filter:brightness(0) opacity(.82);display:block}.sh>*{margin:auto}
 .jc,.jw{position:relative;display:block;aspect-ratio:1}.jc{overflow:hidden;border-radius:50%}.jc img{position:absolute;max-width:none}.jw img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.jw svg{position:absolute;inset:0;width:100%;height:100%}
 .sjump{animation:sjump .85s cubic-bezier(.3,1.3,.5,1)}@keyframes sjump{25%{translate:0 -3.4cqw;rotate:-4deg}50%{translate:0 0}70%{translate:0 -1.6cqw;rotate:4deg}}
 .pt,.bp{transform-box:fill-box;transform-origin:center}.grow{animation:sgrow 1.05s ease-in-out 2}@keyframes sgrow{45%{scale:1.24}}.bp.grow{animation-name:sgrow2}@keyframes sgrow2{45%{scale:1.1}}
@@ -86,7 +99,7 @@ const CSS = `.sc .art{width:calc(var(--w)*.84);display:block}.sc.thing .art{widt
 // ── 판 하나의 살림. 고르기 · 끌기의 바탕은 공통(kit.makeCtx), 말과 틀렸을 때는 이 영역의 것
 export function makeRound(t, r, i, n, cell) {
   const mode = { show: 'demo', together: 'together' }[r.step] || 'alone', c = kit.makeCtx(t, r, mode, false); Object.assign(c, { i, n, cell, sky: cell.strand === '해와 비', q: [r.say, r.play], opts: r.opts ? shuffle(r.opts) : null });
-  c.again = () => { tell(t, c.q); }; c.tell = (L) => tell(t, [L].flat());
+  c.again = () => { tell(t, c.q); }; c.tell = (L) => tell(t, [L].flat()); c.after = (a) => tell(t, [a].flat(), { lit: true });
   // 물음. 보여 주기에서는 끝까지 듣고, 그 뒤에는 말하는 동안에도 누를 수 있다
   c.ask = async (q) => { if (q) c.q = q; await c.enter(); if (!c.demo) return void tell(t, c.q); await tell(t, c.q); F.chk(t); await J.wait(.2, t); };
   const pick0 = c.pick, carry0 = c.carryTo; c.pick = async (...a) => { const e = await pick0(...a); cutTell(); return e; }; c.carryTo = async (...a) => { const g = await carry0(...a); cutTell(); return g; };
@@ -95,8 +108,8 @@ export function makeRound(t, r, i, n, cell) {
   c.choose = async (list, right, o = {}) => { for (;;) { const e = await c.pick(list, right, o); if (e === right) { list.forEach((x) => x.classList.remove('sb', 'stw')); return e; } wobble(e); await c.slip(o.sayOf ? o.sayOf(e) : voiceOf(e._k), right); } };
   // 맞음: 누른 것이 폴짝하며 소리(이름)를 내고, 뒤에 들려주는 말에는 그 한 곳이 커진다
   c.well = async (e, k = e._k, o = {}) => {
-    glow(e, true); jump(e); const s = o.say !== undefined ? o.say : (soundOf(k) || (r.after ? '' : nameOf(k))); if (c.sky && wxOf(k)) setSky(wxOf(k)); if (s) { await c.tell(s); F.chk(t); } const a = o.after === undefined ? r.after : o.after;
-    if (a) { if (s) await J.wait(RULE.gap * .6, t); if (o.part) grow(...o.part); else grow(e); await c.tell(a); F.chk(t); } glow(e, false); await J.wait(.3, t);
+    glow(e, true); jump(e); const s = o.say !== undefined ? o.say : (soundOf(k) || (r.after ? '' : nameOf(k))); if (c.sky && wxOf(k)) setSky(wxOf(k)); if (s) { await c.tell(o.say === undefined && !r.after && soundOf(k) ? [s, nameOf(k)] : s); F.chk(t); } const a = o.after === undefined ? r.after : o.after;
+    if (a) { if (s) await J.wait(RULE.gap * .6, t); if (o.part) grow(...o.part); else grow(e); await c.after(a); F.chk(t); } glow(e, false); await J.wait(.3, t);
   };
   c.good = async (big) => { F.turn('jo', 'bright'); sfx('spark'); await J.good(t, big); };
   // 조림이가 왼쪽에 앉고, 그 위에 다시 듣기(귀). 귀나 조림이를 누르면 물음과 소리가 다시 들린다

@@ -33,7 +33,7 @@ if (stay()) start(async (t) => {
   for (;;) {
     F.clearUI(); area.header({ area: HERE, head: '', adult: '자연과 과학 — 씨앗 단계의 놀이 마흔여덟 가지. 다음에 할 것이 통통 뛴다' }); const bg = document.createElement('div'); bg.className = 'meadow'; bg.innerHTML = meadow(page === pages - 1, !page); document.querySelector('#place').querySelectorAll('.meadow').forEach((e) => e.remove()); document.querySelector('#place').append(bg); const B = [];
     // 묶음 하나: 그림과 칸의 동그라미. 누르면 아직 안 한 칸으로(다 했으면 그 묶음의 아무 칸이나 다시)
-    const unit = (u, x, y, w, per) => { const C = L.filter((c) => c.unit === u), left = C.find((c) => !D[c.id]), here = C.some((c) => c.id === goal), b = pcard(FACE[u - 1], x, y, { w, cls: 'unit' + (here ? ' nx' : '') }); b.dataset.u = u; b._go = 'c=' + (left || C[Math.floor(Math.random() * C.length)]).id; b._nx = here; C.forEach((c, i) => dot(c, x + (i % per - (per - 1) / 2) * 46, y + w / 2 + 34 + Math.floor(i / per) * 46)); return b; };
+    const unit = (u, x, y, w, per) => { const C = L.filter((c) => c.unit === u), left = C.find((c) => !D[c.id]), here = C.some((c) => c.id === goal), b = pcard(FACE[u - 1], x, y, { w, noword: 1, cls: 'unit' + (here ? ' nx' : '') }); b.dataset.u = u; b._go = 'c=' + (left || C[Math.floor(Math.random() * C.length)]).id; b._nx = here; C.forEach((c, i) => dot(c, x + (i % per - (per - 1) / 2) * 46, y + w / 2 + 34 + Math.floor(i / per) * 46)); return b; };
     if (page < pages - 1) units.slice(page * PER, page * PER + PER).forEach((u, i) => B.push(unit(u, XS[i], YS[i], 184, 4)));
     else {
       const g = pcard('gate', 420, 340, { w: 250, html: GATE, cls: 'thing gate' + (goal === 'grad' ? ' nx' : '') + (all || seen ? '' : ' shut') }); g._go = 'grad=1'; g._nx = goal === 'grad'; if (all || seen) B.push(g);
