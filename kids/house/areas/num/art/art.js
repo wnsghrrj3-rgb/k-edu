@@ -15,7 +15,7 @@ const tens = (n, y, r, gap) => Array.from({ length: 10 }, (_, i) => { const x = 
 const dotCard = (n) => R(3, 3, 114, 114, 16, '#fff', '#e6d3b3', 3) + (n < 6 ? (DOT[n] || []).map(([x, y]) => C(x, y, 15, '#ef6f5a')).join('') : n < 11 ? tens(n, 47, 9.6, 26) : tens(10, 20, 8, 20) + P('M12 60 h96', 'none', '#ecdcc4', 2) + tens(n - 10, 80, 8, 20));
 // 숫자: 쓰기의 길과 같은 획(s3/strokes.json). k 는 크기, w 는 획의 굵기
 let STROKE = {}; export const digitPath = (n, col = '#3f6fc0', w = 15) => ((STROKE[n] || {}).d || []).map((d) => P(d, 'none', col, w)).join('');
-const digitCard = (n) => { const x = (i, k) => 60 + (i - (k - 1) / 2) * 17, a = Math.min(n, 5), b = n - a, D = [...Array(a)].map((_, i) => C(x(i, 5), b ? 94 : 100, 6, '#ef6f5a')).join('') + [...Array(b)].map((_, i) => C(x(i, 5), 110, 6, '#ef6f5a')).join(''); return `<g class="ndigit" data-digit="${n}"><g transform="translate(${n > 9 ? 20 : 21} 0) scale(${n > 9 ? .8 : .78})">${digitPath(n)}</g>${n ? D : R(18, 92, 84, 22, 9, '#fff', '#ecdcc4', 3)}</g>`; };
+const digitCard = (n) => { const x = (i, k) => 60 + (i - (k - 1) / 2) * 17, a = Math.min(n, 5), b = n - a, D = [...Array(a)].map((_, i) => C(x(i, b ? 5 : a), b ? 94 : 102, b ? 6 : 7, '#ef6f5a')).join('') + [...Array(b)].map((_, i) => C(x(i, 5), 110, 6, '#ef6f5a')).join(''); return `<g class="ndigit" data-digit="${n}"><g transform="translate(${n > 9 ? 20 : 21} 0) scale(${n > 9 ? .8 : .78})">${digitPath(n)}</g>${n ? D : R(18, 92, 84, 22, 9, '#fff', '#ecdcc4', 3)}</g>`; };
 // 길이가 다른 것. w × h 칸을 꽉 채운다
 export const lenArt = (k, w, h) => {
   const m = h / 2;
@@ -27,13 +27,21 @@ export const lenArt = (k, w, h) => {
   // 서 있는 친구: 머리는 그대로이고 몸과 다리가 길다
   const r = w * .27, c = w / 2, b = h - r * 2 - 6; return P(`M${c - w * .13} ${h - b * .5} V${h - 10} M${c + w * .13} ${h - b * .5} V${h - 10}`, 'none', '#5b7fb8', w * .15) + P(`M${c - w * .18} ${h - 6} h${-w * .06} M${c + w * .18} ${h - 6} h${w * .06}`, 'none', '#4a3a2a', 11) + P(`M${c - w * .22} ${r * 2 + b * .12} L${c - w * .4} ${r * 2 + b * .4} M${c + w * .22} ${r * 2 + b * .12} L${c + w * .4} ${r * 2 + b * .4}`, 'none', '#ffd3b0', w * .1) + R(c - w * .24, r * 2 - 2, w * .48, b * .58, w * .12, '#ffb84d', '#d98d1c', 3) + C(c, r + 3, r, '#ffd3b0', '#d99a6c', 3) + P(`M${c - r} ${r} Q${c - r * .8} ${3 - r * .1} ${c} 4 Q${c + r * .8} ${3 - r * .1} ${c + r} ${r} Q${c} ${r * .5} ${c - r} ${r}z`, '#6d4325') + C(c - r * .36, r * 1.15, 4, '#4a3a2a') + C(c + r * .36, r * 1.15, 4, '#4a3a2a') + P(`M${c - r * .3} ${r * 1.5} q${r * .3} ${r * .22} ${r * .6} 0`, 'none', '#c4503d', 3);
 };
+// 공통 그림이 있어도 이 영역의 것을 쓰는 것: 공통 달걀은 거의 흰색이라 흰 칸과 접시 위에서 세기 어렵다
+const OURS = new Set(['egg']);
 const CODE = {
+  egg: () => P('M60 10 C84 10 101 48 101 72 A41 40 0 0 1 19 72 C19 48 36 10 60 10z', '#f6c892', '#b97a3e', 5) + E(44, 48, 8, 14, 'rgba(255,255,255,.6)'),
   star: () => P('M60 8 L75 44 L113 47 L84 72 L93 110 L60 89 L27 110 L36 72 L7 47 L45 44z', '#ffd34d', '#dba51c'),
   scarf: () => P('M24 26 Q60 50 96 26 L104 44 Q60 74 16 44z', '#5aa7e6', '#3f7fbd') + P('M62 52 L88 44 L96 100 L70 104z', '#5aa7e6', '#3f7fbd') + P('M68 70 l22 -4 M70 86 l23 -4', 'none', '#fff3df', 7) + P('M72 104 l1 9 M80 103 l1 9 M89 101 l2 9', 'none', '#3f7fbd', 4),
   stone: () => E(60, 76, 50, 34, '#8d939c') + E(60, 68, 50, 34, '#b3b9c2', '#8d939c', 3) + E(42, 54, 14, 7, 'rgba(255,255,255,.5)') + P('M70 74 l12 8 M34 80 l8 4', 'none', '#8d939c', 3),
   feather: () => P('M22 104 Q16 40 92 12 Q112 62 40 92z', '#e8f2fb', '#8fb4d6') + P('M14 112 Q44 66 84 24 M44 72 l-14 -8 M56 58 l-14 -10 M54 74 l18 2 M68 58 l18 2', 'none', '#8fb4d6'),
   pencil: () => `<g transform="rotate(-38 60 60) translate(0 38)">${lenArt('pencil', 120, 46)}</g>`, ribbon: () => P('M58 56 Q22 20 14 44 Q12 74 58 60 M62 56 Q98 20 106 44 Q108 74 62 60', '#ff8fb0', '#d1507f') + P('M56 60 L38 106 L52 98 L60 66 L68 98 L82 106 L64 60', '#ff8fb0', '#d1507f') + C(60, 58, 9, '#ffb3c9', '#d1507f'),
   rope: () => P('M22 40 Q14 112 60 104 Q106 112 98 40', 'none', '#e0904a', 7) + R(14, 12, 16, 34, 7, '#ef6f5a', '#c4503d') + R(90, 12, 16, 34, 7, '#ef6f5a', '#c4503d'),
+  'st.1': () => P('M16 84 Q60 66 104 84 V108 H16z', '#a5774c', '#7a5230', 3) + E(60, 70, 17, 22, '#d9a05b', '#a86b30') + P('M56 56 q-6 12 0 24', 'none', '#f3cf9b', 4),
+  'st.2': () => P('M16 88 Q60 72 104 88 V108 H16z', '#a5774c', '#7a5230', 3) + P('M60 84 V48', 'none', '#4f9a45', 7) + P('M60 52 Q30 54 22 26 Q54 22 60 52z M60 52 Q90 54 98 26 Q66 22 60 52z', '#7fd06f', '#4f9a45', 3),
+  'st.3': () => P('M16 94 Q60 80 104 94 V110 H16z', '#a5774c', '#7a5230', 3) + P('M60 90 V22', 'none', '#4f9a45', 7) + P('M60 84 Q32 84 24 62 Q54 58 60 84z M60 74 Q88 74 96 52 Q66 48 60 74z M60 56 Q34 56 28 34 Q56 30 60 56z M60 46 Q84 46 90 24 Q62 20 60 46z M60 28 Q46 18 60 4 Q74 18 60 28z', '#7fd06f', '#4f9a45', 3),
+  rocket: () => P('M38 86 L20 108 L42 100z M82 86 L100 108 L78 100z', '#5aa7e6', '#3f7fbd', 3) + P('M60 4 Q92 34 84 96 H36 Q28 34 60 4z', '#fff', '#b9c4d2', 3) + P('M60 4 Q76 18 82 38 H38 Q44 18 60 4z', '#ef6f5a', '#c4503d', 3) + C(60, 56, 12, '#9fd8f5', '#3f7fbd', 4) + P('M46 98 Q60 128 74 98z', '#ffb84d', '#e58a1f', 3),
+  flag: () => P('M34 10 V112', 'none', '#9b6735', 8) + P('M38 14 H102 L86 36 L102 58 H38z', '#ef6f5a', '#c4503d'),
   drawer: () => R(12, 8, 96, 104, 8, '#c98f55', '#9b6735') + [0, 1, 2, 3, 4].map((i) => R(20, 14 + i * 19, 80, 16, 3, '#e6b780', '#9b6735', 2) + C(60, 22 + i * 19, 3, '#9b6735')).join(''),
   cover: () => P('M12 104 Q12 26 60 22 Q108 26 108 104z', '#d99a58', '#a86b30') + P('M16 82 Q60 92 104 82 M22 58 Q60 68 98 58 M38 34 Q34 70 34 104 M60 24 V104 M82 34 Q86 70 86 104', 'none', '#b97c3e', 3) + R(6, 98, 108, 14, 7, '#c4853f', '#a86b30', 3) + C(60, 18, 8, '#c4853f', '#a86b30', 3),      // 엎어 놓은 바구니
   'c.toy': () => CODE.block(), 'c.ride': () => CODE['o.wheel'](),
@@ -65,7 +73,7 @@ export function numHtml(name, house) {
   const k = name.slice(4), m = /^(dots|hand2?|digit)\.(\d+)$/.exec(k), l = /^len\.(\w+)\.(\d)$/.exec(k), g = REG[name] || {};
   if (m) { const n = +m[2]; return svg(m[1] === 'dots' ? dotCard(n) : m[1] === 'digit' ? digitCard(n) : n > 5 || m[1] === 'hand2' ? two(Math.min(n, 5), Math.max(0, n - 5)) : hand(n)); }
   if (l) return svg(`<g transform="translate(${60 - l[2] * 11.5} 40)">${lenArt(l[1], l[2] * 23, 42)}</g>`);
-  if (g.file) return `<img class="art" src="${BASE + g.file}" alt="" draggable="false">`; if (g.use) return g.use.startsWith('jo:') ? svg(dog(g.use.slice(3))) : house(g.use); if (!CODE[k]) throw new Error('그림이 없다: ' + name); return svg(CODE[k]());
+  if (g.file) return `<img class="art" src="${BASE + g.file}" alt="" draggable="false">`; if (g.use && !OURS.has(k)) return g.use.startsWith('jo:') ? svg(dog(g.use.slice(3))) : house(g.use); if (!CODE[k]) throw new Error('그림이 없다: ' + name); return svg(CODE[k]());
 }
 export const ready = Promise.all(['registry.json', '../s3/strokes.json'].map((f) => fetch(BASE + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : { items: {} })).catch(() => ({ items: {} })))).then(([j, st]) => { STROKE = st.items; REG = j.items; const house = kit.Art.html; kit.Art.html = (name, cls) => (name.startsWith('num.') ? numHtml(name, house) : house(name, cls)); });
 export const nameOf = (k) => (REG['num.' + k] || {}).name;

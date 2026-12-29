@@ -1,6 +1,7 @@
 // 고르는 놀이: 짝 맞추기(m02) · 징검다리(m12) · 고쳐 주기(m10, 줄) · 시키기(m07) · 견주기(m16) · 똑같이 나누기(m03) · 그림책 장면(m19) · 조림이 가르치기(m20, 조림이의 말) · 박자 두드리기(m15)
 // 보기는 늘 둘. 놓이는 자리는 섞는다
-import { F, J, kit, N, lay, at, card, move, mk, glow, sfx, leave, pop, DOG, Z, talk, quiet, recount, point, yesNo, two, tag, gtag, fly, flyOn, wordOf, relWord, name } from './ctx.js';
+import { grid } from './order.js';
+import { F, J, kit, N, lay, at, card, move, mk, glow, sfx, leave, pop, DOG, Z, talk, quiet, recount, point, yesNo, two, tag, gtag, fly, flyOn, wordOf, relWord, name, hasLine } from './ctx.js';
 const pc = F.pc, face = (k) => 'num.' + k, SAY = { woof: '멍', meow: '야옹', kung: '쿵', jjak: '짝', sit: '앉아', jump: '뛰어' }, STONE = /^(red|blue|yellow|big|small)$/, look = (k) => (STONE.test(k) ? 'thing' : '');
 export const SHAPE = (k) => (/^(circle|ball|plate|cookie|button|o\..+)$/.test(k) ? 'circle' : /^(triangle|t\..+)$/.test(k) ? 'triangle' : /^(square|book|towel|s\..+)$/.test(k) ? 'square' : '');
 
@@ -13,15 +14,15 @@ export async function match(c, r) {
 }
 // 여럿이 놓인 그림: 접시에 흩어 놓기 · 한 줄로 세우기
 const AT = { 1: [[50, 50]], 2: [[34, 46], [66, 56]], 3: [[50, 28], [32, 64], [68, 64]], 4: [[33, 32], [67, 32], [33, 68], [67, 68]], 5: [[50, 50], [26, 34], [74, 34], [30, 72], [70, 72]] };
-function fill(e, thing, n, row, ex = 99) { e.innerHTML = `<span class="nset">${Array.from({ length: n }, (_, i) => { const [x, y] = row ? [11 + i * 19.5, 50] : AT[n][i]; return `<span class="${i >= ex ? 'ex' : ''}" style="left:${x}%;top:${y}%;width:${row ? 12.5 : 22}%">${kit.face(face(thing))}</span>`; }).join('')}</span>`; }
+export function fill(e, thing, n, row, ex = 99) { e.innerHTML = `<span class="nset">${Array.from({ length: n }, (_, i) => { const [x, y] = row ? [11 + i * 19.5, 50] : AT[n][i]; return `<span class="${i >= ex ? 'ex' : ''}" style="left:${x}%;top:${y}%;width:${row ? 12.5 : 22}%">${kit.face(face(thing))}</span>`; }).join('')}</span>`; }
 const hot = (e, k) => e.querySelectorAll('.nset>span').forEach((x, i) => x.classList.toggle('ex', i === k));
 
 // 줄 하나: 놓인 것들과 빈자리
-const row = (n, o = {}) => lay('play', n, { w: 128, gap: 18, v: .5, ...o }), slot = (k, p) => card(face(k), p.x, p.y, { w: p.w, tag: 'div', cls: look(k) || 'nstone' }), hole = (p) => card('', p.x, p.y, { w: p.w, tag: 'div', cls: 'hole' });
+const row = (n, o = {}, unit) => n > 6 ? grid(n, unit) : lay('play', n, { w: 128, gap: 18, v: .5, ...o }), slot = (k, p) => card(face(k), p.x, p.y, { w: p.w, tag: 'div', cls: look(k) || 'nstone' }), hole = (p) => card('', p.x, p.y, { w: p.w, tag: 'div', cls: 'hole' });
 const show = async (c, e, k, w = .4) => { glow(e, true); kit.hopEl(e); if (SAY[k]) await talk(c.t, SAY[k], { tight: true, min: w }); else { sfx('pop'); await J.wait(w, c.t); } glow(e, false); };
 // 징검다리: 놓인 것 다음에 올 것 · 점 하나 돌부터 차례로
 export async function stones(c, r) {
-  const { t } = c, cnt = r.kind === 'count', key = (k) => (cnt ? 'dots.' + k : k), S = r.shown || [], L = S.length + r.steps.length, P = row(L); await J.want(['jump'], t); await J.place(...DOG.left, t);
+  const { t } = c, cnt = r.kind === 'count', key = (k) => (cnt ? 'dots.' + k : k), S = r.shown || [], L = S.length + r.steps.length, P = row(L, {}, r.unit && r.unit.length); await J.want(['jump'], t); await J.place(...DOG.left, t);
   const E = P.map((p, i) => { const e = i < S.length ? slot(S[i], p) : hole(p); e.style.opacity = i < S.length ? 0 : 1; return e; }), K = [...S]; await c.enter(); for (const [i, k] of S.entries()) { E[i].style.opacity = 1; pop(E[i]); await show(c, E[i], k, .35); }
   await c.ask();
   for (const [i, s] of r.steps.entries()) {
@@ -32,9 +33,9 @@ export async function stones(c, r) {
   await quiet(t); if (cnt) await recount(c, E); else for (const [i, e] of E.entries()) await show(c, e, K[i], .28); await c.right(true); leave(E);
 }
 // 고쳐 주기: 줄에서 틀린 하나. 두 자리만 눌린다
-const fixed = (r) => r.row[r.ans >= 2 ? r.ans - 2 : r.ans + 2];
+const fixed = (r) => r.unit ? r.unit[r.ans % r.unit.length] : r.row[r.ans >= 2 ? r.ans - 2 : r.ans + 2];
 export async function fixRow(c, r) {
-  const { t } = c, P = row(r.row.length), E = r.row.map((k, i) => card(face(k), P[i].x, P[i].y, { w: P[i].w, tag: r.opts.includes(i) ? 'button' : 'div', cls: look(k) || 'nstone' })); await J.place(...DOG.left, t); await c.enter(); for (const [i, k] of r.row.entries()) await show(c, E[i], k, .3);
+  const { t } = c, P = row(r.row.length, {}, r.unit && r.unit.length), E = r.row.map((k, i) => card(face(k), P[i].x, P[i].y, { w: P[i].w, tag: r.opts.includes(i) ? 'button' : 'div', cls: look(k) || 'nstone' })); await J.place(...DOG.left, t); await c.enter(); for (const [i, k] of r.row.entries()) await show(c, E[i], k, .3);
   const B = r.opts.map((i) => E[i]).sort((a, b) => a._x - b._x), R = E[r.ans]; B.forEach((e) => e.classList.add('twk2')); await c.ask();
   for (;;) { const e = await c.pick(B, R); if (e === R) break; await c.wrong(); for (const [i, k] of r.row.entries()) { await show(c, E[i], k, .3); if (i === r.ans) break; } c.again(); }
   B.forEach((e) => e.classList.remove('twk2')); await swap(c, r, E); await c.right(true); leave(E);
@@ -71,7 +72,7 @@ export async function claim(c, r) {
   await E.line(true); G.push(same ? gtag(relWord('same'), 338, (E[0]._y + E[1]._y) / 2, { line: REL.same }) : says(r.claim, T[0])); await tell(T, r.after); await c.right(true); leave(E, G);
 }
 async function claimRow(c, r) {
-  const { t } = c, q = r.from, P = row(q.row.length), E = q.row.map((k, i) => card(face(k), P[i].x, P[i].y, { w: P[i].w, tag: 'div', cls: look(k) || 'nstone' })), bad = r.right ? q.ans : q.opts.find((i) => i !== q.ans); await J.place(...DOG.left, t); await c.enter(); const run = async () => { for (const [i, k] of q.row.entries()) await show(c, E[i], k, .3); };
+  const { t } = c, q = r.from, P = row(q.row.length, {}, q.unit && q.unit.length), E = q.row.map((k, i) => card(face(k), P[i].x, P[i].y, { w: P[i].w, tag: 'div', cls: look(k) || 'nstone' })), bad = r.right ? q.ans : q.opts.find((i) => i !== q.ans); await J.place(...DOG.left, t); await c.enter(); const run = async () => { for (const [i, k] of q.row.entries()) await show(c, E[i], k, .3); };
   await run(); await point(c, E[bad], () => c.talk('여기가 틀렸어')); glow(E[bad], true); await yesNo(c, r.right, run); glow(E[bad], false); await swap(c, q, E); await c.right(true); leave(E);
 }
 // 똑같이 나누기: 접시를 누르면 가운데 것이 하나씩 그 접시로 간다
@@ -86,11 +87,13 @@ export async function share(c, r) {
 }
 // 그림책 장면: 점 넷을 눌러 보고, 물음 둘. 물을 때는 둘만 반짝이고 눌린다
 const ASK = { circle: '동그란 걸 찾아 봐', triangle: '세모난 걸 찾아 봐', square: '네모난 걸 찾아 봐' };
+// 둘째 물음의 말: 이름으로 묻는 줄이 있으면 그것, 없으면 모양으로
+const again = (k, nameOf) => [`${nameOf(k)} 눌러 봐`, `${nameOf(k)} 찾아 봐`].find(hasLine) || ASK[SHAPE(k)] || '하고 싶은 것을 눌러 봐';
 export async function scene(c, r, nameOf) {
   const { t } = c, E = lay([Z.side[0], Z.side[1], 150, 700], 4, { w: 200, per: 2, gap: 200, gy: 54 }).map((p, i) => { const e = card(face(r.spots[i]), p.x, p.y, { w: p.w, cls: 'thing' }); e._k = r.spots[i]; e._d = mk('div', 'twk', p.x + 70, p.y - 70); e._d.style.zIndex = 840; return e; }); await J.place(...DOG.left, t); await c.enter(); if (c.demo) { await c.talk(kit.UI.demo); c.shown = 1; } let left = [...E]; c.line = '하고 싶은 것을 눌러 봐'; if (!c.demo) c.say(c.line);
   while (left.length) { const e = await c.pick(E.filter((x) => left.includes(x)), left[0], { quiet: true, pause: .1 }); left = left.filter((x) => x !== e); e._d.remove(); glow(e, true); tag(e); await talk(t, nameOf(e._k), { min: .5, tight: true }); glow(e, false); }
   for (const [i, q] of r.asks.entries()) {
-    const B = E.filter((e) => q.opts.includes(e._k)), R = B.find((e) => e._k === q.ans); E.forEach((e) => { const on = B.includes(e); e.style.opacity = on ? 1 : .3; e.classList.toggle('twk2', on); }); c.shown = 1; await c.ask(i ? ASK[SHAPE(q.ans)] : r.say);
+    const B = E.filter((e) => q.opts.includes(e._k)), R = B.find((e) => e._k === q.ans); E.forEach((e) => { const on = B.includes(e); e.style.opacity = on ? 1 : .3; e.classList.toggle('twk2', on); }); c.shown = 1; await c.ask(i ? again(q.ans, nameOf) : r.say);
     for (;;) { const e = await c.pick(B, R); if (e === R) break; await c.wrong(nameOf(e._k)); c.again(); } glow(R, true); J.sparks(R._x, R._y - 90); await talk(t, nameOf(q.ans), { min: .6 }); glow(R, false);
   }
   E.forEach((e) => { e.style.opacity = 1; e.classList.remove('twk2'); }); await c.right(true); leave(E);

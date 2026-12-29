@@ -9,22 +9,22 @@
 </head>
 <body>
 <script type="module">
-// 칸 하나: ?c=num-1-001 → 머리말 → 다섯 판 → 그곳의 끝 장면 → 적기 → 온 곳으로.   졸업선: ?grad=1 → 물음 여덟(보여 주기 없이)
+// 칸 하나: ?c=num-1-001 → 머리말 → 다섯 판 → 그곳의 끝 장면 → 적기 → 온 곳으로.   졸업선: ?grad=1(2 · 3) → 물음 여덟(보여 주기 없이)
 // 오늘의 놀이에서 오면 ?from=day&step=1&of=3 이 붙는다
-const q = new URLSearchParams(location.search), grad = q.has('grad'), STAGE = +(/^num-([1-6])-/.exec(q.get('c') || '') || [0, 1])[1];
+const q = new URLSearchParams(location.search), grad = q.has('grad'), STAGE = Math.max(1, Math.min(3, grad ? +q.get('grad') || 1 : +(/^num-([1-6])-/.exec(q.get('c') || '') || [0, q.get('stage') || 1])[1]));
 // 칸의 단계로 본다(말 빠르기 · 글자 없음). 아이에게 적힌 단계는 바뀌지 않는다
 if (+q.get('stage') !== STAGE) { q.set('stage', STAGE); history.replaceState(null, '', '?' + q); }
 const { area, start, HERE, F, J, Place } = await import('../../api.js'), N = await import('../methods/index.js');
-const id = grad ? 'num-1-grad' : q.get('c') || await area.next(HERE), cell = grad ? null : (await area.cells(HERE, STAGE)).find((c) => c.id === id), G = grad ? (await fetch('../s1/grad.json').then((r) => r.json())).grad : null;
+const id = grad ? `num-${STAGE}-grad` : q.get('c') || await area.next(HERE), cell = grad ? null : (await area.cells(HERE, STAGE)).find((c) => c.id === id), G = grad ? (await fetch(`../s${STAGE}/grad.json`).then((r) => r.json())).grad : null;
 // 곧 할 말을 미리 받아 둔다(누르고 나서 늦게 들리지 않게)
-fetch('../voice/s1/manifest.json').then((r) => r.json()).then((m) => { for (const g of ['count', 'common', id]) for (const x of (m.groups || {})[g] || []) fetch('../voice/' + x).catch(() => {}); }).catch(() => {});
+fetch(`../voice/s${STAGE}/manifest.json`).then((r) => r.json()).then((m) => { for (const g of ['count', 'common', id]) for (const x of (m.groups || {})[g] || []) fetch('../voice/' + x).catch(() => {}); }).catch(() => {});
 // 아직 안 열린 곳이면 다른 곳에서(열린 곳은 하루를 지내며 opened 에 적힌다)
 const placeOf = (c) => (c.place_alt && !((F.load().opened || []).includes(c.place)) ? c.place_alt : c.place);
 const over = (o) => { window.__area = o; if (q.has('stay')) return; area.back(); };      // stay 는 검사가 끝 화면을 볼 때
 if (!cell && !G) area.back(); else start(async (t) => {
   await N.ready; F.clearUI(); Place.show(G ? 'yard' : placeOf(cell)); Place.sleepToys();
   if (G) {
-    await area.header({ area: HERE, head: '', adult: '졸업선 — 다섯까지 세어 가져오기와 되풀이 무늬의 다음 잇기' }); const miss = await N.run(id, G.questions, t), right = miss.filter((n) => !n).length, pass = right >= G.pass_at;
+    await area.header({ area: HERE, head: '', adult: ['', '졸업선 — 다섯까지 세어 가져오기와 되풀이 무늬의 다음 잇기', '졸업선 — 열까지 세어 놓기와 숫자 카드 읽기', '졸업선 — 열까지 가르고 모으기와 숫자 쓰기'][STAGE] }); const miss = await N.run(id, G.questions, t), right = miss.filter((n) => !n).length, pass = right >= G.pass_at;
     area.done(id, { tries: miss.reduce((a, b) => a + b, 0), skipped: false }); F.clearUI(); N.noDots(); if (pass) { area.graduate(HERE); await N.talk(t, '잘했어'); await Place.finale(t); } else { await J.place(640, 640, t); await N.talk(t, '한 번 더 해 볼까'); await J.hopUp(t, 90); }
     return over({ done: id, right, pass });
   }
