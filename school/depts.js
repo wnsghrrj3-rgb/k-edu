@@ -20,11 +20,11 @@ window.SCHOOL_DEPTS=[
 ];
 /* 정기 제출 — 매주·매달 내는 것. 낸 것은 학년부장 → 교감 → 교장 차례로 검토한다(/school/submit/).
    book:true 는 파일 대신 기록부 화면(/school/book/)에서 바로 적어 낸다.
+   나이스 출석부는 근거 자료(원본 서류)를 함께 붙여 내야 해서 여기 넣지 않는다 — 종이로 낸다(준호 2026-12-29).
    더할 때는 {key(영어 소문자), title, every:'week'|'month', dept} 한 줄. key 는 한번 정하면 바꾸지 않는다(이미 낸 것과 이어지는 열쇠). */
 window.SCHOOL_SUBMITS=[
   {key:'dajigi',title:'다지기 계산학습 결과',every:'week',dept:'yeongu',book:true},
   {key:'mathdr',title:'수학박사 결과',every:'week',dept:'yeongu',book:true},
-  {key:'neis',title:'나이스 출석부',every:'month',dept:'gyomu'},
   {key:'intl',title:'국제이해교육(영어) 출석부',every:'month',dept:'after'},
   {key:'merit',title:'상벌점 통계표',every:'month',dept:'anjeon'}
 ];
