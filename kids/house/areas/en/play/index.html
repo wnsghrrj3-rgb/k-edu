@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>영어 놀이 — 케이키즈</title>
+</head>
+<body>
+<script type="module">
+// 영어 1단계의 칸 하나: ?c=<칸 번호>. 머리말 → 다섯 판 → 끝 장면 → 마쳤다고 적기 → 온 곳으로. ?c=en-1-grad 졸업선 · ?c=en-1-probe 살펴보기
+// 오늘의 놀이에서 왔으면 ?from=day&step=1&of=3 이 붙어 온다
+import { area, start, stay, HERE, N } from '../en.js';
+import { playCell, grad, probe } from './run.js';
+if (stay()) {
+  const q = new URLSearchParams(location.search), id = q.get('c') || await area.next(HERE), tail = (/^en-1-(grad|probe)$/.exec(id || '') || [])[1], cell = tail ? null : (await area.cells(HERE, N)).find((c) => c.id === id);
+  if (!cell && !tail) area.back(); else start(async (t) => {
+    window.__area = { id };      // 검사가 읽는다
+    if (tail === 'grad') window.__area.ok = await grad(t);
+    else if (tail === 'probe') window.__area.ok = await probe(t);
+    else area.done(cell.id, { tries: await playCell(t, cell, q), skipped: false });
+    window.__area.done = id; if (!window.__stay) area.back();
+  });
+}
+</script>
+</body>
+</html>
