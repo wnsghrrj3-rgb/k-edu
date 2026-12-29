@@ -1,5 +1,5 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=23';
+import { createScene } from './scene.js?v=24';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
@@ -25,7 +25,7 @@ const size = () => [window.innerWidth, window.innerHeight, Math.min(window.devic
 // ── 얹는 층: 할 일 카드 · 지금 할 일 줄 · 말소리 · 물어보기 · 「보이는 것」 판(special/js/guide.js). 넷을 모두 끄면 지금까지와 같다
 // 수준 층 3(?level=3)은 기억해서 하기: 할 일 카드 없이, 진짜 가게 같은 눈높이 화면으로 연다
 const level3 = q.get('level') === '3', muted = () => q.has('mute') || shot;
-const view = q.get('view') === 'eye' || (level3 && q.get('view') !== 'clear') ? 'eye' : 'clear';
+const view = q.get('view') === 'top' ? 'top' : q.get('view') === 'eye' || (level3 && q.get('view') !== 'clear') ? 'eye' : 'clear';
 // 살 것: 주소 ?list=…(없으면 ?item=…) → 창이 기억한 것 → 우유. 표(assets/items.json)에 자리가 있는 물건만 살 수 있다. 옛 열쇠 milk · water · snack 도 그대로 받는다
 // 판에서 바꾸면 그 살 것으로 처음부터 다시 연다(가게에 놓인 것이 달라지므로)
 const SPOTS = await fetch('./assets/items.json?v=3').then((r) => r.json()).catch(() => ({}));

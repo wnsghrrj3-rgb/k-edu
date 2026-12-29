@@ -19,7 +19,7 @@ export function createFlow(c) {
   const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
   const F = { step: 1, sub: '', busy: false, idle: 0, pending: null, done: false, stuck: false, askCam: null, hold: !!c.hold };      // hold: 시작에서 아이가 고르는 동안(고르기 판) 장면은 기다린다
   // 얹는 층(할 일 카드 · 글씨 · 말소리 · 물어보기)에 알리는 길. 없으면 지금까지처럼 돈다
-  const g = c.guide || null, CLEAR = c.view === 'clear';
+  const g = c.guide || null, CLEAR = c.view === 'clear' || c.view === 'top', TOP = c.view === 'top';      // TOP(?view=top): 찾기 · 줄 · 인사를 위에서 내려다보는 옛 화면. 보통은 아이 어깨 뒤에서 따라간다(걷는 것이 보인다)
   const span = (t) => (g ? g.span(t) : 1.6);
   const listeners = [];
   const setStep = (n, sub = '') => { F.step = n; F.sub = sub; F.idle = 0; listeners.forEach((f) => f(n, sub)); };
@@ -718,14 +718,16 @@ export function createFlow(c) {
   // 카드로 내는 화면: 아이 등 뒤를 따라가는 화면에서는 단말기 앞으로 한 걸음 가면 아이가 화면 아래로 빠져 머리 꼭대기만 남는다. 아이 · 든 팔 · 단말기 · 점원이 한 화면에 드는 자리에 세워 둔다
   const CARDV = { pos: [1.9, 0.5, 1.7], look: [2.5, 2.4, 1.0], zoom: 1.1 };      // 문 쪽에서 계산대를 따라 본다: 아이 온몸 · 손의 카드 · 단말기가 서로 가리지 않는다(아이 뒤에서 보면 단말기 앞에 섰을 때 등이 카드를 가린다)
   const payCam = () => (F.step === 8 && PY.how === 'card' && (F.sub === 'card' || F.sub === 'cardback' || F.sub === 'cardrc' || F.sub === 'change') ? CARDV : F.step === 8 && PY.how && PY.how !== 'card' && !PY.paid && at(CPAY, 0.7) ? PAYV : null);
+  let stayV = null;      // 물건을 집은 뒤 다음 걸음을 떼기 전까지는 「집은 뒤 화면」에 머문다(어깨 뒤 화면은 진열대에 막혀 아이가 화면 밖으로 빠진다)
   function clearCam() {
     const s = F.step; if (s !== 5) lineV = null; { const pv = payCam(); if (pv) return pv; }
     if (s === 2 && F.sub === 'basket') return BKT.view;
-    if (s === 3) return findView();
-    if (s === 5) return lineView();
-    if (s === 8 && F.sub === 'bye' && !kid.path && at(CPAY, 0.7)) return BYE;
+    if (kid.path || (s !== 3 && s !== 4 && s !== 5)) stayV = null;
+    if (s === 3) return TOP ? findView() : stayV;
+    if (s === 5) return TOP ? lineView() : stayV;
+    if (s === 8 && F.sub === 'bye' && !kid.path && at(CPAY, 0.7)) return TOP ? BYE : null;
     if (s === 4 && CH.view) return GRP.view;      // 갈래에서 고르는 동안, 그리고 고른 것 앞으로 옮겨 설 때까지: 나란히 보이는 화면 그대로
-    if (s === 4 && at(cur.stand, 0.5)) return M.at === 'hand' || M.at === 'basket' ? VIEWS.after : VIEWS.pick;      // 바구니에 담는 동안에도 그 화면 그대로(든 바구니와 담기는 물건이 보인다)      // 물건이 손에 오면: 돌아선 아이와 든 물건이 다 들어오는 화면으로(집기 화면은 선반에 바짝 붙어 있어 든 것이 화면을 넘친다)
+    if (s === 4 && at(cur.stand, 0.5)) { if (M.at === 'hand' || M.at === 'basket') return (stayV = VIEWS.after); return VIEWS.pick; }      // 바구니에 담는 동안에도 그 화면 그대로(든 바구니와 담기는 물건이 보인다)      // 물건이 손에 오면: 돌아선 아이와 든 물건이 다 들어오는 화면으로(집기 화면은 선반에 바짝 붙어 있어 든 것이 화면을 넘친다)
     if ((s === 7 || (s === 8 && F.sub !== 'leave' && F.sub !== 'bye')) && (at(CPAY, 0.7) || (s === 8 && F.sub.startsWith('card')))) return VIEWS.pay;
     return null;
   }
@@ -755,7 +757,7 @@ export function createFlow(c) {
     for (const dist of [2.6, 3.4, 1.9]) for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6, x = tx + Math.cos(an) * dist, y = ty + Math.sin(an) * dist;
       if (!nav.clear(x, y) || !c.sees([x, y, 1.7], [tx, ty, tz]) || !c.sees([x, y, 1.7], [tx, ty, 0.12])) continue;
       const sc = -(Math.cos(an) * ex + Math.sin(an) * ey) / EL - Math.abs(dist - 2.6) * 0.3; if (sc > bq) { bq = sc; cq = [x, y]; } }
-    const camPoint = CLEAR && F.step === 3 ? VIEWS.find : cq ? { pos: [cq[0], cq[1], 1.7], look: [tx, ty, tz] } : null;
+    const camPoint = TOP && F.step === 3 ? VIEWS.find : cq ? { pos: [cq[0], cq[1], 1.7], look: [tx, ty, tz] } : null;
     // 다 팔린 것을 물을 때: 선반 바짝 앞의 화면에서 몸을 돌리면 아이의 팔이 화면을 가린다. 먼저 아이가 손을 들고 묻는 모습이 온전히 보이는 자리로 옮긴다(점원 쪽에서 아이를 본다)
     if (soldAsk) { let ck = null, bk = -1e9;
       for (const far of [2.3, 1.9, 2.8, 1.5]) for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8, x = kid.x + Math.cos(an) * far, y = kid.y + Math.sin(an) * far;
