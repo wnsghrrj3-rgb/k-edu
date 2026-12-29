@@ -44,7 +44,7 @@
       done:D.filter(function(d){return d.status==='done'}).map(function(d){return sj(s,d)})}},
     sch_sign_submit:function(s,a){sg(s);var me=s.sign.who,d=s.sign.docs.find(function(x){return x.kind===a.p_kind&&x.key===a.p_key});
       if(d&&(d.status==='going'||d.status==='done'))return {ok:false,reason:'state'};if(d&&d.status==='returned'&&d.author!==me)return {ok:false,reason:'not_author'};
-      var line=[['author','작성',me],['head','학년부장','head'],['vice','교감','vice'],['principal','교장','principal']].map(function(x){return {role:x[0],label:x[1],teacher:x[2],name:WHO[x[2]],at:x[2]===me?new Date().toISOString():null,act:x[2]===me?'ok':null,note:null}});
+      var line=[['author','작성',me],['head',a.p_kind==='weekly'?'연구부장':'학년부장','head'],['vice','교감','vice'],['principal','교장','principal']].map(function(x){return {role:x[0],label:x[1],teacher:x[2],name:WHO[x[2]],at:x[2]===me?new Date().toISOString():null,act:x[2]===me?'ok':null,note:null}});
       var step=line.findIndex(function(x){return !x.act});if(!d){d={id:uid(),kind:a.p_kind,key:a.p_key};s.sign.docs.push(d)}
       Object.assign(d,{title:a.p_title,grade:a.p_grade,body:a.p_body,author:me,line:line,step:step<0?3:step,status:step<0?'done':'going',updated_at:new Date().toISOString()});return {ok:true,doc:sj(s,d,true)}},
     sch_sign_act:function(s,a){sg(s);var me=s.sign.who,d=s.sign.docs.find(function(x){return x.id===a.p_id});if(!d)return {ok:false,reason:'doc'};
