@@ -32,7 +32,7 @@ const backTo = q.get('back') === 'map' || (trial && !q.get('back')) ? '../map/' 
 const lent = visitOnly && !state.buddy;      // 구경에 빌려 온 단짝(아직 알을 고르지 않은 어른): 깨어난 모습으로
 if (visitOnly) state = { ...state, buddy: state.buddy || { kind: 'tori', name: '' } };
 if (lesson) voice.preload(lesson.id, lesson.review_from || [], lesson.mix || [], 'shell');      // 이 차시(와 되살릴 차시)의 소리 파일을 미리 받는다
-if (!state.buddy) go('../');                     // 단짝이 없으면 알 고르기부터
+if (!state.buddy) go('../isle/');                     // 단짝이 없으면 알 고르기부터
 else if (!lesson || !stage) go('../island/');
 const kind = (state.buddy && KIND[state.buddy.kind]) ? state.buddy.kind : 'tori', bname = (state.buddy && state.buddy.name) || '';
 const board = puzzleBoard(stage.cells || stage.lessons.length, stage.hero), FLOWER_COL = { math: 'sun', korean: 'coral', english: 'grape' };

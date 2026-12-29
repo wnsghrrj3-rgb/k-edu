@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<style id="veil">html{visibility:hidden}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>업무 분장</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.top select{background:transparent;border:0;border-bottom:2px solid #ffffff80;color:#fff;font-weight:700;height:38px;padding:0 4px;font-size:15px}
+.top select option{color:#101936}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}
+.pick button{min-height:38px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:14.5px}
+.pick button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.pick select{min-height:38px;border:1.5px solid var(--line);border-radius:999px;padding:0 12px;background:#fff;font-size:14.5px}
+.dept{margin:26px 0 0;max-width:60em}
+.dept h2{font-size:22px;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+.dept h2 small{font:500 13.5px "IBM Plex Sans KR",sans-serif;color:var(--mute)}
+.duty{display:grid;grid-template-columns:9.5em minmax(0,1fr) 11em;gap:4px 18px;padding:13px 0;border-top:1px solid var(--line);font-size:15px}
+.dept .duty:first-of-type{border-top:2px solid var(--ink)}
+.duty .a{font-weight:700}
+.duty .b{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.duty .w{font-size:14.5px;line-height:1.7}
+.duty .w span{display:block}.duty .w small{color:var(--mute);font-size:12.5px;margin-left:4px}
+.duty .w .me{color:var(--red);font-weight:700}
+.duty .w .off{color:var(--mute)}
+.duty.mine{background:linear-gradient(90deg,#fdf3e7,#fdf3e700 70%);margin-inline:-10px;padding-inline:10px;border-radius:8px}
+.duty .ed{grid-column:1/-1;display:flex;gap:10px}
+@media (max-width:720px){.duty{grid-template-columns:1fr}.duty .w span{display:inline;margin-right:10px}}
+.none{padding:14px 0;color:var(--mute)}
+.box{max-width:60em;padding:20px 0;border-top:1px solid var(--line)}
+.box:first-of-type{border-top:2px solid var(--ink)}
+.box h3{margin:0 0 6px;border:0;padding:0;font-size:20px}
+.box>p{margin:0 0 12px;color:var(--mute);font-size:14.5px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row input[type=number]{width:6.5em}
+.row input,.row select,table.t select{min-height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fff}
+table.t select{min-height:36px;max-width:11em}
+table.t td.b{white-space:pre-wrap;max-width:26em;font-size:13.5px;color:var(--mute)}
+tr.bad td{background:#fdecea}
+form.new{display:grid;gap:12px;max-width:46em}
+.warn{padding:10px 14px;border-radius:10px;background:#fdf3e7;color:#8a4b08;font-size:14.5px;margin:10px 0}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><h1>업무 분장</h1><span><select id="year" aria-label="학년도"></select> &nbsp; <a href="/school/">학교 업무 처음으로</a></span></div>
+  <nav class="tabs" id="tabs">
+    <button data-v="mine" aria-pressed="true">내 업무</button>
+    <button data-v="all" aria-pressed="false">분장표</button>
+    <button data-v="set" aria-pressed="false" id="setTab" hidden>관리</button>
+  </nav>
+</div></header>
+<main class="wrap page">
+  <div class="msg bad" id="err"></div><div class="msg" id="note"></div>
+
+  <section id="v-mine"><div id="mine"></div></section>
+
+  <section id="v-all" hidden>
+    <div class="pick" id="pickDept"></div>
+    <div class="pick"><select id="who" aria-label="선생님"></select></div>
+    <div id="all"></div>
+  </section>
+
+  <section id="v-set" hidden>
+    <div class="box">
+      <h3>분장표 파일 들이기</h3>
+      <p>학교에서 쓰는 업무 분장표(한글 hwpx)를 그대로 고르면 부서, 영역, 추진 내용, 담당을 읽어 옵니다. 무엇이 들어오는지 먼저 보여 주고, 「들이기」를 눌러야 저장됩니다. 옛 hwp 파일은 한글에서 hwpx로 저장해 주세요.</p>
+      <div class="row"><input id="file" type="file" accept=".hwpx,.json"></div>
+      <div id="pre"></div>
+    </div>
+    <div class="box">
+      <h3>이름 잇기</h3>
+      <p>분장표에 적힌 이름을 가입한 선생님과 잇습니다. 이어야 그 선생님 화면에 「내 업무」로 뜹니다. 가입하지 않은 사람은 이름만 남습니다.</p>
+      <div class="row" style="margin-bottom:10px"><button class="btn sm" id="relink">가입한 이름으로 다시 잇기</button></div>
+      <div class="scroll" id="names"></div>
+    </div>
+    <div class="box">
+      <h3 id="fTitle">업무 더하기</h3>
+      <form class="new" id="f">
+        <div class="grid"><label class="field">부서<select id="fDept"></select></label><label class="field">영역<input id="fArea" maxlength="120"></label></div>
+        <label class="field">추진 내용<textarea id="fBody" rows="4" maxlength="4000" required></textarea></label>
+        <label class="field">담당<textarea id="fWho" rows="2" placeholder="한 줄에 한 사람. 예: 홍길동(3G)"></textarea><span class="hint">괄호 안은 이름 옆에 붙는 표시입니다.</span></label>
+        <div class="row"><button class="btn pri" id="fGo">더하기</button><button type="button" class="btn" id="fCancel" hidden>그만두기</button></div>
+      </form>
+    </div>
+    <div class="box">
+      <h3>다음 학년도로 복사</h3>
+      <p>지금 보는 학년도의 분장표를 다음 학년도로 그대로 복사합니다. 복사한 뒤 바뀐 담당만 고치면 됩니다. 다음 학년도에 이미 분장표가 있으면 복사되지 않습니다.</p>
+      <div class="row"><button class="btn" id="copy">다음 학년도로 복사</button></div>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/depts.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Q=new URLSearchParams(location.search);
+let db,D={year:null,years:[],duties:[],teachers:[],can_set:false,me:null},fDept=Q.get('dept')||'',fWho='',PRE=null,editId=null,busy=false;
+const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t;if(t)scrollTo({top:0,behavior:'smooth'})};
+async function rpc(fn,a){const {data,error}=await db.rpc(fn,a||{});if(error)throw new Error(/not allowed/.test(error.message)?'학교 관리자만 할 수 있습니다.':/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 업무 분장 표가 아직 없습니다. sql/setup_school_duty.sql 을 먼저 실행해야 합니다.':error.message);return data}
+const dname=k=>(SCHOOL_DEPTS.find(d=>d.key===k)||{}).name||k;
+const schoolYear=()=>{const d=new Date();return d.getMonth()>=2?d.getFullYear():d.getFullYear()-1};
+const VIEWS=['mine','all','set'];
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+function show(v){if(v==='set'&&!D.can_set)v='all';say('');for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===v);for(const s of VIEWS)$('v-'+s).hidden=s!==v;draw()}
+async function load(y){D=await rpc('sch_duty_list',{p_year:y||null});
+  const ys=[...new Set([...(D.years||[]),D.year||schoolYear()])].sort((a,b)=>b-a);
+  $('year').innerHTML=ys.map(x=>`<option value="${x}" ${x===(D.year||schoolYear())?'selected':''}>${x}학년도</option>`).join('');
+  $('setTab').hidden=!D.can_set}
+$('year').onchange=async()=>{try{await load(+$('year').value);draw()}catch(e){say(e.message,true)}};
+
+// ── 보기 ──
+const whoHtml=d=>d.people.map(p=>`<span class="${p.teacher===D.me?'me':p.teacher?'':D.can_set?'off':''}">${esc(p.name)}${p.tag?`<small>${esc(p.tag)}</small>`:''}</span>`).join('')||'<span class="off">담당 없음</span>';
+const dutyHtml=d=>`<div class="duty${d.mine?' mine':''}"><div class="a">${esc(d.area)}</div><div class="b">${esc(d.body)}</div><div class="w">${whoHtml(d)}</div>${D.can_set?`<div class="ed"><button class="link" data-edit="${d.id}">고치기</button><button class="link" data-del="${d.id}">지우기</button></div>`:''}</div>`;
+function groups(list){return SCHOOL_DEPTS.map(dp=>({dp,rows:list.filter(d=>d.dept===dp.key)})).concat([{dp:{key:'',name:'그 밖'},rows:list.filter(d=>!SCHOOL_DEPTS.some(x=>x.key===d.dept))}]).filter(g=>g.rows.length)}
+function draw(){
+  const yr=D.year||+$('year').value,mine=D.duties.filter(d=>d.mine);
+  $('mine').innerHTML=!D.duties.length?`<p class="none">${yr}학년도 업무 분장표가 아직 없습니다.${D.can_set?' 「관리」에서 분장표 파일을 들여 주세요.':''}</p>`:
+    mine.length?`<p class="lead">${yr}학년도에 내가 맡은 업무 ${mine.length}가지입니다.</p>`+groups(mine).map(g=>`<div class="dept"><h2>${esc(g.dp.name)}</h2>${g.rows.map(dutyHtml).join('')}</div>`).join('')
+    :`<p class="none">분장표에 내 이름으로 이어진 업무가 없습니다. 「분장표」에서 내 이름을 찾아보고, 있는데 안 뜨면 학교 관리자에게 이름을 이어 달라고 해 주세요.</p>`;
+  const keys=[...new Set(D.duties.map(d=>d.dept))];if(fDept&&!keys.includes(fDept))fDept='';
+  $('pickDept').innerHTML=`<button data-d="" aria-pressed="${!fDept}">모든 부서</button>`+SCHOOL_DEPTS.filter(d=>keys.includes(d.key)).map(d=>`<button data-d="${d.key}" aria-pressed="${fDept===d.key}">${esc(d.name)}</button>`).join('');
+  const cnt={};for(const d of D.duties)for(const p of d.people)cnt[p.name]=(cnt[p.name]||0)+1;const ns=Object.keys(cnt).sort((a,b)=>a.localeCompare(b,'ko'));if(fWho&&!cnt[fWho])fWho='';
+  $('who').innerHTML='<option value="">선생님별로 보기</option>'+ns.map(n=>`<option value="${esc(n)}" ${n===fWho?'selected':''}>${esc(n)} (${cnt[n]})</option>`).join('');
+  const list=D.duties.filter(d=>(!fDept||d.dept===fDept)&&(!fWho||d.people.some(p=>p.name===fWho)));
+  $('all').innerHTML=groups(list).map(g=>`<div class="dept"><h2>${esc(g.dp.name)} <small>${g.rows.length}줄</small></h2>${g.rows.map(dutyHtml).join('')}</div>`).join('')||`<p class="none">${D.duties.length?'고른 조건에 맞는 업무가 없습니다.':yr+'학년도 업무 분장표가 아직 없습니다.'}</p>`;
+  if(D.can_set)drawSet()}
+$('pickDept').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fDept=b.dataset.d;draw()});
+$('who').onchange=()=>{fWho=$('who').value;draw()};
+
+// ── 분장표 파일 읽기 (hwpx 표: 부서 | 영역 | 추진 내용 | 담당) ──
+function deptKey(t){const s=String(t).replace(/\s+/g,'');for(const [w,k] of [['방과후','after'],['교무','gyomu'],['연구','yeongu'],['진로','jinro'],['정보','jeongbo'],['과학','gwahak'],['안전','anjeon'],['생활','anjeon']])if(s.includes(w))return k;
+  const d=SCHOOL_DEPTS.find(x=>x.name.replace(/\s+/g,'')===s);return d?d.key:''}
+function tidy(line){const o=[];for(const w of line.trim().split(/\s+/)){if(/^[가-힣]$/.test(w)&&o.length&&o[o.length-1].one)o[o.length-1].t+=w;else o.push({t:w,one:/^[가-힣]$/.test(w)})}return o.map(x=>x.t).join(' ')}
+function areaText(t){const L=String(t).split('\n').map(tidy).filter(Boolean);let s='';for(const l of L)s+=!s?l:(/(및|,|·|․)$/.test(s)?' ':' · ')+l;return s}
+function people(t){const L=[];for(const raw of String(t).split('\n')){const l=raw.trim();if(!l)continue;if(/^\(/.test(l)&&L.length)L[L.length-1]+=l;else L.push(l)}
+  const out=[];for(const l of L)for(const piece of l.split(/[,\/](?![^(]*\))/)){const m=piece.trim().match(/^(?:(보건|영양|사서|상담)\s+)?([^\s(]+)\s*(?:\((.*)\))?$/);if(!m)continue;const name=m[2].trim(),tag=(m[3]||m[1]||'').replace(/\s+/g,' ').trim();if(name&&!out.some(p=>p.name===name))out.push({name,tag})}
+  return out}
+async function readHwpx(file){
+  const zip=await JSZip.loadAsync(file),secs=Object.keys(zip.files).filter(n=>/^Contents\/section\d+\.xml$/i.test(n)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  if(!secs.length)throw new Error('한글(hwpx) 파일이 아닌 것 같습니다. 옛 hwp 파일이면 한글에서 hwpx로 저장해 주세요.');
+  const kid=(e,n)=>[...e.children].find(c=>c.localName===n),tcText=tc=>{const P=[];for(const p of tc.getElementsByTagName('*')){if(p.localName!=='p')continue;let own=p.parentElement;while(own&&own.localName!=='tc')own=own.parentElement;if(own!==tc)continue;
+      let s='';for(const t of p.getElementsByTagName('*'))if(t.localName==='t')s+=t.textContent;if(s.trim())P.push(s)}return P.join('\n')};
+  let year=null;const rows=[];
+  for(const n of secs){const xml=await zip.file(n).async('string'),doc=new DOMParser().parseFromString(xml,'application/xml');
+    if(!year){const m=doc.documentElement.textContent.match(/(20\d\d)\s*학년도/);if(m)year=+m[1]}
+    for(const tbl of doc.getElementsByTagName('*')){if(tbl.localName!=='tbl')continue;const g={};let R=0,C=0;
+      for(const tr of tbl.children){if(tr.localName!=='tr')continue;for(const tc of tr.children){if(tc.localName!=='tc')continue;const a=kid(tc,'cellAddr'),s=kid(tc,'cellSpan');if(!a)continue;
+        const r=+a.getAttribute('rowAddr'),c=+a.getAttribute('colAddr'),rs=+(s&&s.getAttribute('rowSpan'))||1,cs=+(s&&s.getAttribute('colSpan'))||1,cell={t:tcText(tc),id:r+':'+c};
+        for(let i=0;i<rs;i++)for(let j=0;j<cs;j++){g[(r+i)+':'+(c+j)]=cell;R=Math.max(R,r+i+1);C=Math.max(C,c+j+1)}}}
+      if(C<4)continue;
+      for(let r=0;r<R;r++){const c=k=>g[r+':'+k]||{t:'',id:'x'+r+k};if(c(0).t.replace(/\s+/g,'')==='부서')continue;rows.push({tbl,dept:c(0),area:c(1),body:c(2),who:c(C-1)})}}}
+  const items=[],seen=new Map(),roster=new Set();
+  for(const x of rows){if(x.who.id!==x.body.id)for(const p of people(x.who.t))roster.add(p.name)}
+  for(const x of rows){const body=x.body.t.split('\n').map(s=>s.trim()).filter(Boolean).join('\n');if(!body)continue;const key=rows.findIndex(y=>y.tbl===x.tbl)+'/'+x.body.id;
+    const ps=x.who.id===x.body.id?[...roster].filter(n=>body.includes(n)).map(name=>({name,tag:''})):people(x.who.t);
+    if(seen.has(key)){const it=seen.get(key);for(const p of ps)if(!it.people.some(q=>q.name===p.name))it.people.push(p);continue}
+    const deptName=x.dept.t.replace(/\s+/g,''),it={dept:deptKey(deptName),deptName,area:areaText(x.area.id===x.body.id?'':x.area.t),body,people:ps};seen.set(key,it);items.push(it)}
+  return {year,items}}
+async function readFile(file){
+  if(/\.json$/i.test(file.name)){const J=JSON.parse((await file.text()).replace(/^\uFEFF/,''));if(!J||!Array.isArray(J.items))throw new Error('items 가 없는 파일입니다.');
+    return {year:+J.year||null,items:J.items.map(i=>({dept:i.dept||'',deptName:i.dept||'',area:i.area||'',body:String(i.body||''),people:(i.people||[]).map(p=>({name:String(p.name||'').trim(),tag:p.tag||''})).filter(p=>p.name)}))}}
+  return readHwpx(file)}
+$('file').onchange=async()=>{PRE=null;$('pre').innerHTML='';say('');const f=$('file').files[0];if(!f)return;
+  try{const r=await readFile(f);if(!r.items.length)throw new Error('이 파일에서 「부서 | 영역 | 추진 내용 | 담당」 표를 찾지 못했습니다.');
+    const links={},byName={};for(const t of D.teachers)(byName[t.name]=byName[t.name]||[]).push(t.id);
+    for(const it of r.items)for(const p of it.people)if(!(p.name in links))links[p.name]=(byName[p.name]||[]).length===1?byName[p.name][0]:'';
+    PRE={year:r.year||+$('year').value||schoolYear(),items:r.items,links};drawPre()}catch(x){say(x.message,true)}};
+function drawPre(){const P=PRE,cnt={},tag={};for(const it of P.items)for(const p of it.people){cnt[p.name]=(cnt[p.name]||0)+1;if(p.tag&&!tag[p.name])tag[p.name]=p.tag}
+  const ns=Object.keys(cnt).sort((a,b)=>a.localeCompare(b,'ko')),bad=P.items.filter(i=>!i.dept).length,un=ns.filter(n=>!P.links[n]).length,has=(D.years||[]).includes(P.year);
+  const dsel=(v,i)=>`<select data-pd="${i}"><option value="">부서 고르기</option>${SCHOOL_DEPTS.map(d=>`<option value="${d.key}" ${d.key===v?'selected':''}>${esc(d.name)}</option>`).join('')}</select>`;
+  const tsel=n=>`<select data-pn="${esc(n)}"><option value="">가입 전 (이름만)</option>${D.teachers.map(t=>`<option value="${t.id}" ${P.links[n]===t.id?'selected':''}>${esc(t.name||'이름 없음')}</option>`).join('')}</select>`;
+  $('pre').innerHTML=`<p class="row" style="margin-top:14px"><label>학년도 <input type="number" id="preYear" min="2000" max="2100" value="${P.year}"></label></p>
+    <p class="lead" style="margin:10px 0 6px">업무 ${P.items.length}줄, 사람 ${ns.length}명을 읽었습니다.${un?` 그 가운데 ${un}명은 가입한 선생님과 아직 안 이어졌습니다.`:''}</p>
+    ${bad?`<p class="warn">부서를 알 수 없는 줄이 ${bad}개 있습니다. 붉은 줄의 부서를 골라 주세요.</p>`:''}
+    <div class="scroll"><table class="t"><tr><th>부서</th><th>영역</th><th>추진 내용</th><th>담당</th></tr>${P.items.map((it,i)=>`<tr class="${it.dept?'':'bad'}"><td>${dsel(it.dept,i)}${it.dept?'':`<br><small>${esc(it.deptName)}</small>`}</td><td>${esc(it.area)}</td><td class="b">${esc(it.body.length>90?it.body.slice(0,90)+'…':it.body)}</td><td>${it.people.map(p=>esc(p.name)).join(', ')||'<span class="s wt">없음</span>'}</td></tr>`).join('')}</table></div>
+    <h3 style="margin-top:22px;border:0;font-size:17px">이름 잇기</h3>
+    <div class="scroll"><table class="t"><tr><th>분장표의 이름</th><th>표시</th><th>업무</th><th>가입한 선생님</th></tr>${ns.map(n=>`<tr><td>${esc(n)}</td><td>${esc(tag[n]||'')}</td><td>${cnt[n]}</td><td>${tsel(n)}</td></tr>`).join('')}</table></div>
+    ${has?`<p class="warn">${P.year}학년도 분장표가 이미 있습니다. 들이면 그 학년도 분장표가 이 파일 내용으로 통째로 바뀝니다.</p>`:''}
+    <p style="margin-top:14px"><button class="btn pri" id="preGo" ${bad?'disabled':''}>${P.year}학년도 분장표로 들이기</button></p>`}
+$('pre').addEventListener('change',e=>{const t=e.target;if(!PRE)return;if(t.dataset.pd!==undefined){PRE.items[+t.dataset.pd].dept=t.value;drawPre()}else if(t.dataset.pn!==undefined)PRE.links[t.dataset.pn]=t.value;else if(t.id==='preYear'){PRE.year=+t.value;drawPre()}});
+$('pre').addEventListener('click',async e=>{if(!e.target.closest('#preGo')||!PRE||busy)return;busy=true;
+  try{const links={};for(const n in PRE.links)if(PRE.links[n])links[n]=PRE.links[n];
+    const r=await rpc('sch_duty_import',{p_year:PRE.year,p_items:PRE.items.map(i=>({dept:i.dept,area:i.area,body:i.body,people:i.people})),p_links:links});
+    if(!r.ok)throw new Error({year:'학년도를 다시 확인해 주세요.',items:'들일 업무가 없습니다.',row:'부서나 내용이 빈 줄이 있습니다.'}[r.reason]||'들이지 못했습니다.');
+    const y=PRE.year;PRE=null;$('pre').innerHTML='';$('file').value='';await load(y);show('all');
+    say(`${y}학년도 분장표를 들였습니다. 업무 ${r.duties}줄, 사람 ${r.names}명.`+(r.unlinked.length?`\n아직 가입한 선생님과 안 이어진 이름: ${r.unlinked.join(', ')}`:''));
+  }catch(x){say(x.message,true)}busy=false});
+
+// ── 관리: 이름 잇기 · 더하기/고치기 · 복사 ──
+function drawSet(){const cnt={},tag={},link={};for(const d of D.duties)for(const p of d.people){cnt[p.name]=(cnt[p.name]||0)+1;if(p.tag&&!tag[p.name])tag[p.name]=p.tag;if(p.teacher)link[p.name]=p.teacher}
+  const ns=Object.keys(cnt).sort((a,b)=>(!!link[a]-!!link[b])||a.localeCompare(b,'ko'));
+  $('names').innerHTML=ns.length?`<table class="t"><tr><th>분장표의 이름</th><th>표시</th><th>업무</th><th>가입한 선생님</th></tr>${ns.map(n=>`<tr><td>${esc(n)}</td><td>${esc(tag[n]||'')}</td><td>${cnt[n]}</td><td><select data-ln="${esc(n)}"><option value="">가입 전 (이름만)</option>${D.teachers.map(t=>`<option value="${t.id}" ${link[n]===t.id?'selected':''}>${esc(t.name||'이름 없음')}</option>`).join('')}</select></td></tr>`).join('')}</table>`:'<p class="none">분장표를 들이면 여기에 이름이 나옵니다.</p>';
+  if(!$('fDept').options.length)$('fDept').innerHTML=SCHOOL_DEPTS.map(d=>`<option value="${d.key}">${esc(d.name)}</option>`).join('');
+  $('copy').textContent=`${(D.year||schoolYear())}학년도 분장표를 ${(D.year||schoolYear())+1}학년도로 복사`;$('copy').disabled=!D.duties.length}
+$('names').addEventListener('change',async e=>{const s=e.target;if(s.dataset.ln===undefined)return;try{await rpc('sch_duty_link',{p_year:D.year,p_name:s.dataset.ln,p_teacher:s.value||null});await load(D.year);draw()}catch(x){say(x.message,true)}});
+$('relink').onclick=async()=>{if(!D.year)return;try{const r=await rpc('sch_duty_relink',{p_year:D.year});await load(D.year);draw();say(r.rows?`${r.rows}곳을 새로 이었습니다.`:'새로 이을 이름이 없습니다.')}catch(x){say(x.message,true)}};
+function formReset(){editId=null;$('f').reset();$('fTitle').textContent='업무 더하기';$('fGo').textContent='더하기';$('fCancel').hidden=true}
+$('fCancel').onclick=formReset;
+$('f').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;
+  try{const link={};for(const d of D.duties)for(const p of d.people)if(p.teacher)link[p.name]=p.teacher;
+    const ps=people($('fWho').value).map(p=>({name:p.name,tag:p.tag,teacher:link[p.name]||''}));
+    const r=await rpc('sch_duty_save',{p:{id:editId||'',year:D.year||+$('year').value,dept:$('fDept').value,area:$('fArea').value,body:$('fBody').value,people:ps}});
+    if(!r.ok)throw new Error('추진 내용을 적어 주세요.');const was=editId;formReset();await load(D.year||+$('year').value);show('all');say(was?'고쳤습니다.':'더했습니다.');
+  }catch(x){say(x.message,true)}busy=false};
+document.querySelector('main').addEventListener('click',async e=>{const b=e.target.closest('[data-edit],[data-del]');if(!b)return;
+  try{if(b.dataset.edit){const d=D.duties.find(x=>x.id===b.dataset.edit);if(!d)return;show('set');editId=d.id;$('fDept').value=d.dept;$('fArea').value=d.area;$('fBody').value=d.body;$('fWho').value=d.people.map(p=>p.name+(p.tag?`(${p.tag})`:'')).join('\n');
+      $('fTitle').textContent='업무 고치기';$('fGo').textContent='고친 내용 저장';$('fCancel').hidden=false;$('f').scrollIntoView({behavior:'smooth',block:'center'});return}
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 지워집니다';return}
+    await rpc('sch_duty_delete',{p_id:b.dataset.del});await load(D.year);draw()}catch(x){say(x.message,true)}});
+$('copy').onclick=async()=>{const b=$('copy');if(!D.year)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 복사합니다';return}b.dataset.sure='';
+  try{const r=await rpc('sch_duty_copy',{p_from:D.year,p_to:D.year+1});if(!r.ok)throw new Error(r.reason==='exists'?`${D.year+1}학년도 분장표가 이미 있습니다.`:'복사할 분장표가 없습니다.');await load(D.year+1);show('all');say(`${D.year}학년도로 복사했습니다. 바뀐 담당만 고치면 됩니다.`)}catch(x){say(x.message,true);drawSet()}};
+
+schoolReady.then(async s=>{if(!s)return;db=getKeduDb();
+  try{await load()}catch(e){say(e.message,true);return}
+  const v=Q.get('v');show(VIEWS.includes(v)?v:Q.get('dept')?'all':D.duties.some(d=>d.mine)||!D.duties.length?'mine':'all')});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
+}
+</script>
+<script src="/school/vendor/jszip.min.js" defer></script>
+</body>
+</html>

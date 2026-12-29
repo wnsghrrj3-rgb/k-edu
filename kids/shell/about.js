@@ -6,7 +6,7 @@ import { island } from '../art/ui.js';
 installDefs();
 const root = document.getElementById('app');
 const h = (tag, props = {}, kids = []) => { const n = document.createElement(tag); Object.assign(n, props); for (const k of [].concat(kids)) if (k) n.append(k); return n; };
-const back = h('a', { className: 'back', href: '../', textContent: '← 아이 화면으로' });
+const back = h('a', { className: 'back', href: '../isle/', textContent: '← 아이 화면으로' });
 back.addEventListener('click', (e) => { if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) { e.preventDefault(); history.back(); } });
 const isle = (s, name, line) => { const d = h('div'); d.innerHTML = svg(island(s), 360, 300); d.append(h('b', { textContent: name }), h('span', { textContent: line })); return d; };
 root.append(

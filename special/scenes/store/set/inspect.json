@@ -1,0 +1,19 @@
+{ "name": "편의점 · 살 것 정하기", "steps": [
+  { "expect": "오늘 살 것" },
+  { "click": "#it-cup_mild" }, { "expect": "순한 라면을 사러 가요" },
+  { "click": "두 사람" },
+  { "click": "아이가 고름" }, { "expect": "셋 가운데 하나" }, { "shot": "아이가 고름" },
+  { "click": "#it-milk_white" }, { "expect": "넷 가운데 하나" }, { "click": "[data-out=\"milk_white\"]" }, { "expect": "셋 가운데 하나" },
+  { "click": "마실 것 가운데 하나" }, { "expect": "가게 안에서 아이가 골라요" }, { "shot": "갈래째" },
+  { "click": "정해 줌" }, { "click": "#it-cup_mild" },
+  { "click": "#bundles button[data-k=\"three\"]" }, { "expect": "우유 · 새우 과자 · 부드러운 휴지" }, { "shot": "심부름 셋" },
+  { "click": "[data-out=\"1\"]" }, { "expect": "우유 · 부드러운 휴지" }, { "click": "#add" }, { "click": "#it-pet_water" }, { "expect": "우유 · 부드러운 휴지 · 맑은 물" }, { "shot": "빼고 더 넣기" },
+  { "click": "#bundles button[data-k=\"milk1\"]" }, { "click": "#it-cup_mild" },
+  { "click": "#fold" }, { "expect": "누르는 방법" }, { "shot": "더 맞추기" }, { "click": "#extraveil [data-close]" },
+  { "click": "#qr" }, { "expect": "아이 태블릿에서 열기" }, { "shot": "큐알" }, { "click": "#qrveil [data-close]" },
+  { "click": "#payfold" }, { "expect": "계산대에서 무엇으로" }, { "click": "#payway button[data-v=\"cash\"]" }, { "click": "#paymore button[data-v=\"1\"]" }, { "expect": "넉넉히 내기" }, { "shot": "계산 맞추기" }, { "click": "#payveil [data-close]" },
+  { "click": "#odd button[data-v=\"line\"]" }, { "expect": "앞에 손님이 둘" }, { "shot": "뜻밖의 일" },
+  { "click": "#ownadd" }, { "expect": "이 사진은 이 기기에만 있습니다" }, { "click": "#ownshape button[data-v=\"cup\"]" }, { "click": "#ownmore" }, { "expect": "1,100원" }, { "shot": "물건 직접 넣기" }, { "click": "#ownok" }, { "expect": "이름을 적어 주세요" }, { "click": "#ownveil [data-close]" },
+  { "click": "#go" }, { "wait": 4000 },
+  { "eval": "location.pathname.endsWith('/scenes/store/') && /list=cup_mild/.test(location.search) && /guests=2/.test(location.search) && /pay=cash2/.test(location.search) && /price=1/.test(location.search) && /odd=line/.test(location.search)" }
+] }

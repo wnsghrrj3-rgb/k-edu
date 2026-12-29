@@ -1,15 +1,18 @@
 // 규칙으로 만드는 문장. 바깥 서비스를 부르지 않는다. 같은 기록이면 늘 같은 글이 나온다.
 // 들어오는 것: 가장 최근 한 판의 여덟 줄(run.steps)과, 있으면 그 앞 한 판. 내놓는 것: 선생님이 보는 요약 · 한마디, 가정으로 가는 한 줄 · 집에서 해 볼 것.
 // 가정으로 가는 글에는 못한 것 · 오래 걸린 것 · 도움의 이름을 넣지 않는다.
-import { GARDEN_STEP, STEPS, CLINIC_STEP, CROSSING_STEP, HAIRCUT_STEP, BUS_STEP } from './steps.js?v=5';
+import { GARDEN_STEP, STEPS, stepName, CLINIC_STEP, CROSSING_STEP, HAIRCUT_STEP, BUS_STEP } from './steps.js?v=6';
+import { join as joinNames, eul as eulOf, eun as eunOf } from './josa.js?v=1';
 
-let NAME = '우유';                                              // 지금 글을 짓는 판의 살 것(단계 이름의 「우유」를 이것으로 바꿔 읽는다)
-const q = (n) => `「${STEPS[n - 1].replace('우유', NAME)}」`;
+let NAME = '우유';                                              // 지금 글을 짓는 판의 살 것(「살 것 찾으러 가기」를 「초코 우유 찾으러 가기」로 읽는다)
+const q = (n) => `「${stepName(n, NAME)}」`;
 const steps = (run) => (run && Array.isArray(run.steps) ? run.steps : []);
 const stay = (s) => (s.idle ?? s.ms) || 0;                      // 누르기를 기다린 시간(없으면 걸린 시간)
-// 살 것의 이름(편의점). 기록에 없으면 우유
+// 살 것의 이름(편의점): 그 판의 기록에 적힌 이름(run.names)을 그대로 쓴다. 예전 기록(이름 없이 열쇠만)은 그때의 이름으로, 아무것도 없으면 우유
 const ITEM = { milk: '우유', water: '물', snack: '과자' };
-export const itemName = (run) => ITEM[run && run.item] || '우유';
+export const itemName = (run) => (run && Array.isArray(run.names) && run.names.length ? joinNames(run.names.map(String)) : ITEM[run && run.item]) || '우유';
+// 그 판의 단계 이름(선생님 화면의 순서 띠 아래 글)
+export const storeStep = (run, n) => stepName(n, itemName(run));
 // 물어본 것: 그 단계에서 물어보기를 눌렀다. 도움과 따로 센다(물어봐서 한 것은 스스로 한 것이다)
 export const askedStep = (run) => steps(run).find((s) => s.asked) || null;
 const askQ = (run, s) => s.q || (s.n === 5 ? '여기가 줄이에요?' : `${itemName(run)} 어디 있어요?`);
@@ -35,22 +38,38 @@ export function better(run, prev) {
   return best;
 }
 
+// 아이가 고른 것(run.chose: 시작의 고르기 판 · 가게 안 갈래에서). 이름은 그 판의 기록(run.names)에서 읽는다. 고른 것이 없으면 빈 글
+const COUNT = ['', '', '둘', '셋', '넷', '다섯'];
+const chosen = (run) => { const c = run && Array.isArray(run.chose) ? run.chose.find((x) => x && (x.at === 'start' || x.at === 'shelf') && x.got) : null; if (!c) return null;
+  const at = Array.isArray(run.list) ? run.list.indexOf(c.got) : -1, name = (at >= 0 && Array.isArray(run.names) && run.names[at]) || (Array.isArray(run.names) && run.names.length === 1 ? run.names[0] : ''); return name ? { name: String(name), of: Array.isArray(c.from) ? c.from.length : 0 } : null; };
+// 선생님 한 줄: 「셋 가운데 초코 우유를 스스로 골랐어요.」
+// 장보기 목록(둘 · 셋): 바구니에 담아 온 것. 도움 없이 찾은 것이 몇인지(run.items: 물건마다의 도움)
+export function listLine(run) { const it = run && Array.isArray(run.items) ? run.items : []; if (it.length < 2) return ''; const n = it.length, alone = it.filter((x) => x && !x.help && !x.asked).length;
+  return `목록 ${COUNT[n] || n + '가지'}을 보고 바구니에 차례로 담았어요.` + (alone === n ? ' 모두 혼자 찾았어요.' : alone ? ` ${COUNT2[alone]} 가지는 혼자 찾았어요.` : ''); }
+const COUNT2 = ['', '한', '두', '세'];
+export function choseLine(run) { const c = chosen(run); return c ? `${COUNT[c.of] ? COUNT[c.of] + ' 가운데 ' : ''}${eulOf(c.name)} 스스로 골랐어요.` : ''; }
+// 돈으로 낸 판(run.pay · run.bills): 「천 원 석 장으로 넉넉히 냈어요.」 카드로 낸 판은 적지 않는다. 셈이 맞았는지는 적지 않는다(셈을 시키지 않았다)
+const SHEETS = ['', '한', '두', '석', '넉', '다섯', '여섯', '일곱', '여덟', '아홉'];
+// 뜻밖의 일(다 팔렸어요): 물어보고 다른 것을 골랐다. 대신할 것이 없어 다음으로 미룬 판도 물어본 것은 적는다. 줄이 길었던 판은 기다린 것만 적는다
+export function oddLine(run) { if (!run || !run.odd) return ''; if (run.odd === 'line') return '줄이 길었는데 끝까지 기다렸어요.'; const c = Array.isArray(run.chose) ? run.chose.find((x) => x && x.at === 'sold') : null; return !c ? '' : c.got ? '다 팔린 것을 물어보고 다른 것을 골랐어요.' : '다 팔린 것을 물어봤어요. 그것은 다음에 사기로 했어요.'; }
+export function payLine(run) { if (!run || !run.pay || run.pay === 'card') return ''; const n = Number(run.bills) || 0, c = Array.isArray(run.chose) && run.chose.some((x) => x && x.at === 'pay');
+  return (c ? '카드와 돈 가운데 돈을 골랐어요. ' : '') + (n && SHEETS[n] ? `천 원 ${SHEETS[n]} 장${run.pay === 'cash2' ? '으로 넉넉히 냈어요.' : '을 냈어요.'}` : '돈으로 냈어요.'); }
 // 선생님이 보는 요약
-export function summary(run) { NAME = ITEM[run && run.item] || '우유';
+export function summary(run) { NAME = itemName(run);
   const n = aloneCount(run), slow = slowest(run);
-  return (n === 8 ? '여덟 가지를 모두 혼자 했어요.' : n === 0 ? '여덟 가지를 도움을 받아 끝까지 했어요.' : `여덟 가운데 ${['', '한', '두', '세', '네', '다섯', '여섯', '일곱'][n]} 가지를 혼자 했어요.`) + (slow ? ` ${q(slow.n)}에서 가장 오래 머물렀어요.` : '');
+  return (n === 8 ? '여덟 가지를 모두 혼자 했어요.' : n === 0 ? '여덟 가지를 도움을 받아 끝까지 했어요.' : `여덟 가운데 ${['', '한', '두', '세', '네', '다섯', '여섯', '일곱'][n]} 가지를 혼자 했어요.`) + (slow ? ` ${q(slow.n)}에서 가장 오래 머물렀어요.` : '') + (choseLine(run) ? ' ' + choseLine(run) : '') + (listLine(run) ? ' ' + listLine(run) : '') + (payLine(run) ? ' ' + payLine(run) : '') + (oddLine(run) ? ' ' + oddLine(run) : '');
 }
-export function compare(run, prev) { NAME = ITEM[run && run.item] || '우유';
+export function compare(run, prev) { NAME = itemName(run);
   const b = better(run, prev); if (!b) return '';
   const was = ['', '살짝 알려 줬는데', '길을 알려 줬는데', '친구가 먼저 보여 줬는데'][b.from], now = ['혼자 했어요', '살짝만 알려 줘도 됐어요', '길만 알려 줘도 됐어요'][b.to];
   return `지난번에는 ${q(b.n)}에서 ${was}, 이번에는 ${now}.`;
 }
 // 오늘의 한마디
-export function word(run) { NAME = ITEM[run && run.item] || '우유'; const h = hardest(run); return h ? `오늘은 ${q(h.n)}에서 조금 기다려 주세요.` : '오늘은 옆에서 지켜보기만 해 주세요.'; }
+export function word(run) { NAME = itemName(run); const h = hardest(run); return h ? `오늘은 ${q(h.n)}에서 조금 기다려 주세요.` : '오늘은 옆에서 지켜보기만 해 주세요.'; }
 
 // 가정으로 가는 한 줄(두 문장까지)
-export function line(run, prev) { NAME = ITEM[run && run.item] || '우유';
-  const first = `오늘 편의점에서 ${itemName(run)} 사기를 연습했어요.`, ss = steps(run), n = aloneCount(run), ask = askedStep(run);
+export function line(run, prev) { NAME = itemName(run);
+  const c = chosen(run), first = `오늘 편의점에서 ${itemName(run)} 사기를 연습했어요.` + (c ? ` ${eunOf(c.name)} 스스로 골랐어요.` : ''), ss = steps(run), n = aloneCount(run), ask = askedStep(run);
   let second;
   if (ask) return `${first} 모를 때 「${askQ(run, ask)}」 하고 물어봤어요.`;      // 물어본 날에는 그것을 전한다
   const won = (() => { let best = null; const old = steps(prev); for (const s of ss) { const o = old.find((x) => x.n === s.n); if (o && o.help > 0 && s.help === 0 && (!best || o.help >= best.from)) best = { n: s.n, from: o.help }; } return best; })();
@@ -70,7 +89,7 @@ const TRY = [
 ];
 export function tryit(run) {
   if (askedStep(run)) return '가게에서 찾는 것이 안 보이면 같이 물어보는 연습을 해 보세요.';
-  const h = hardest(run); return h ? TRY[h.n - 1].replace('우유', itemName(run)) : '이번 주에 진짜 가게에 같이 가 보세요. 살 것은 하나만요.'; }
+  const h = hardest(run); return h ? TRY[h.n - 1].replace('우유', itemName(run)) : chosen(run) ? '가게에 갈 때 둘 가운데 하나를 고르게 해 주세요.' : '이번 주에 진짜 가게에 같이 가 보세요. 살 것은 하나만요.'; }
 
 // ── 학습(수와 한글): 한 판의 기록은 혼자 하기의 문제마다 어느 도움으로 했는지(run.steps)뿐이다. 통과 · 탈락은 없다
 export const LEARN_HELP = ['혼자', '누를 것을 밝혀 줌', '손 그림이 가리킴', '손 그림이 같이 함'];
