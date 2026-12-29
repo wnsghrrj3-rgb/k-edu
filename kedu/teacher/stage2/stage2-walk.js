@@ -211,6 +211,17 @@
     this.box.play([{ t: b.say, count: b.count, hi: b.hi, seq: b.seq }], () => { if (b.ask) { this.wkChoices(b.ask.choices); this.wkArm(); } else if (S.bi === sl.beats.length - 1) { S.done = true; this.wkDecor(s, this.wkKey(s)); } this.paintBar(); });
     this.paintBar(); return true;
   };
+  // 짚는 테두리 — 화면 끝에서 잘리지 않게. 장이 들어오는 움직임이 끝난 뒤에도 한 번 더 잰다
+  LP.wkRing = function (paper, el) {
+    paper.querySelectorAll('.wk-pt').forEach(e => e.classList.remove('wk-pt', 'wk-in', 'wk-cut'));
+    const z = (this.scale || 1) * (el.currentCSSZoom || 1), pic = el.matches('.fig-card') && el.querySelector('.fig-emo,.fig-ico'), out = r => Math.max(-r.left, r.right - innerWidth);
+    if (pic && out(el.getBoundingClientRect()) + 4 * z > 0) { pic.classList.add('wk-pt', 'wk-in'); return; } // 카드 상자가 화면보다 넓으면 그림에 두른다
+    const bd = paper.querySelector('.kt2-body'), R = bd && bd.getBoundingClientRect(), r = el.getBoundingClientRect(), g = 14 * z, cut = out(r) + 6 * z;
+    if (cut > 14 * z) return; // 그림이 화면보다 넓으면 두르지 않는다(안쪽으로 들이면 글자를 가로지른다)
+    el.classList.add('wk-pt'); if (!R || el === bd) return;
+    el.classList.toggle('wk-in', r.left - Math.max(R.left, 0) < g || Math.min(R.right, innerWidth) - r.right < g);
+    if (cut > 0) { el.classList.add('wk-cut'); el.style.setProperty('--wk-o', -(cut / z).toFixed(1) + 'px'); }
+  };
   LP.wkHint = (h, ch, no) => no.length > 1 && ch.length - no.length === 1 ? { t: BASE.left } : Object.assign({}, h, { t: h.say }); // 두 번째부터는 같은 도움말을 되풀이하지 않는다
   LP.wkChoices = function (ch, no) { this.box.buttons(ch.map((c, i) => '<button class="wk-ch' + (no && no.indexOf(i) >= 0 ? ' off" disabled' : '"') + ' data-wk="ch" data-i="' + i + '">' + esc(c) + '</button>').join('')); };
   LP.wkMain = function (p, S) { // 본 물음을 받는 상태 — 도움 단추와 멈춤 지켜보기
@@ -267,7 +278,7 @@
         its.forEach((el, n) => { const open = S.done || sl.beats.some((b, i) => (b.point && b.point.at === 'item:' + n && (S.bi > i || (S.bi === i && !(b.ask && S.asked)))) || (S.bi >= i && b.hi && b.hi.words.some(q => el.textContent.indexOf(q) >= 0))); el.querySelectorAll('.hi,strong').forEach(h => h.classList.toggle('wk-mask', !open)); });
         if (!sl.beats.some(b => b.point && /^flow/.test(b.point.at || ''))) paper.querySelectorAll('.kt2-body > .arrow-flow').forEach(e => { e.classList.add('wk-tg'); e.classList.toggle('wk-hide', !S.done); }); }
       paper.querySelectorAll('.kt2-body .fig-panel').forEach(pn => { const rows = pn.querySelectorAll('.eqt-row'); if (!rows.length) return; pn.classList.add('wk-tg'); pn.classList.toggle('wk-hidep', [].every.call(rows, r => r.classList.contains('wk-hide'))); }); // 줄이 다 가려진 빈 판은 같이 숨긴다
-      const cur = sl.beats[S.bi]; if (cur && cur.point) { let el = target(paper, cur.point.at); if (el && el.matches('.rw2-row') && el.querySelector('.rw2-sc.wk-hide')) el = el.querySelector('.rw2-ic') || el; /* 옆 글이 아직 숨어 있으면 보이는 그림만 — 빈 자리까지 두른 테두리가 화면 밖으로 나갔다 */ if (el) { el.classList.add('wk-pt'); const bd = paper.querySelector('.kt2-body'), R = bd && bd.getBoundingClientRect(), r = el.getBoundingClientRect(), g = 14 * (this.scale || 1) * (el.currentCSSZoom || 1); el.classList.toggle('wk-in', !!R && el !== bd && (r.left - R.left < g || R.right - r.right < g)); } } // 본문 끝에 붙은 것은 테두리가 잘리지 않게 안쪽으로
+      const cur = sl.beats[S.bi]; if (cur && cur.point) { let el = target(paper, cur.point.at); if (el && el.matches('.rw2-row') && el.querySelector('.rw2-sc.wk-hide')) el = el.querySelector('.rw2-ic') || el; /* 옆 글이 아직 숨어 있으면 보이는 그림만 — 빈 자리까지 두른 테두리가 화면 밖으로 나갔다 */ if (el) { const ring = () => this.wkRing(paper, el), bi = S.bi, id = s.id; ring(); setTimeout(() => { const c = this.cur(); if (c && c.id === id && S.bi === bi && doc.contains(el)) ring(); }, 700); } } // 본문 끝에 붙은 것은 테두리가 잘리지 않게 안쪽으로
     }
     paper.querySelectorAll('.lw-note').forEach(e => { const tw = doc.createTreeWalker(e, 4); let t; while ((t = tw.nextNode())) if (/힌트:\s*/.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(/힌트:\s*/, ''); }); // 「풀이: 힌트: …」
     paper.classList.toggle('wk-prob', !!this.wkProb(s));
