@@ -322,7 +322,7 @@
     if (String(bt.ask.choices[i]) === String(bt.ask.answer)) { this.pop && this.pop(); S.asked = false; if (S.bi === sl.beats.length - 1) S.done = true; this.wkDecor(s, k); box.play([bt.ask.right], () => this.paintBar()); this.paintBar(); }
     else { b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); const no = (S.no = S.no && S.no.of === bt ? S.no : { of: bt, i: [] }).i; no.push(i); box.play([this.wkHint(bt.ask.help, bt.ask.choices, no), bt.say], () => { this.wkChoices(bt.ask.choices, no); this.wkArm(); }); }
   };
-  LP.wkQ = function (p, S, low) { const q = S.q || p.q; return q; };
+  LP.wkQ = function (p, S, low) { const q = S.q || p.q; return low ? q.replace(/^(그러면|그럼|이제|이번에는|자,?)\s+/, '') : q; }; // low = 앞에 「그럼」 같은 잇는 말이 붙음 → 겹치지 않게 뗀다
   LP.wkNote = function (k) { return this.wkLog[k] || (this.wkLog[k] = { tries: 0, rungs: 0, subMiss: 0, sol: false, ok: false, wrong: [] }); };
 
   // 이번에 틀린 곳을 묻는 단을 먼저 꺼낸다. 이미 맞게 한 것만 묻는 단은 건너뛴다(고르기 여럿 · 짝 · 나눠 담기 · 차례 · 수 여럿)
@@ -345,7 +345,7 @@
     S.asks = (S.asks || 0) + 1; if (r.type === 'ask') { S.sub = r; this.wkLock(true); return box.play([r.pre, r.q], () => this.wkChoices(r.choices)); }
     S.rung++; if (r.point) { S.sub = r; this.wkSubPoint(); S.sub = null; }
     if (p.kind === 'self') { if (p.ladder[S.rung]) return box.play([Object.assign({}, r, { t: r.say })], () => this.wkHelp('chain')); S.q = p.open || this.wkOpen(p); return box.play([Object.assign({}, r, { t: r.say }), S.q], () => this.wkMain(p, S)); }
-    return box.play([Object.assign({}, r, { t: r.say }), (r.lead ? r.lead + ' ' : '') + this.wkQ(p, S)], () => this.wkMain(p, S));
+    return box.play([Object.assign({}, r, { t: r.say }), (r.lead ? r.lead + ' ' : '') + this.wkQ(p, S, !!r.lead)], () => this.wkMain(p, S));
   };
   // 풀이를 한 문장씩 — 「」 안에 문장이 둘이면 끊긴 자리에 따옴표를 채워 줄마다 온전하게 보인다(소리 목록 voice_list.js 도 이것을 그대로 쓴다)
   const solParts = (t) => { let open = false; return String(t).split(/(?<=[.?!])\s+/).map(x => { const y = (open ? '「' : '') + x; open = y.lastIndexOf('「') > y.lastIndexOf('」'); return open ? y + '」' : y; }); };
