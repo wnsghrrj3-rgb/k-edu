@@ -41,7 +41,10 @@ for (const [id, L, head] of [...D.cells.map((c) => [c.id, c.items.rounds, c.head
     if (r.song) (r.lines || [1, 2]).forEach((n) => sing(`song.${r.song}.${n}`, id)); if (/^song\./.test(r.sound || '')) sing(r.sound, id); (r.spots || []).forEach((s) => sing(s + '.1', id));
   }
 }
-const known = new Set([...D.lines, DOOR]), bad = [...where.keys()].filter((s) => !known.has(s)); if (bad.length) throw new Error('자료의 말 줄에 없는 말: ' + bad.join(' | '));
+// 놀이 방법이 끝에 하는 말. 자료의 말 줄에 없는 단계도 있어 쓰는 방법에 따라 더한다
+const PLUS = { a1: '다 칠했다!', m06: '다 그렸다!', a5: '다 찍었다!', a6: '다 만들었다!', a2: '멋진 그림이야' }, added = []; for (const [id, L] of [...D.cells.map((c) => [c.id, c.items.rounds]), [`art-${N}-grad`, D.grad.questions], [`art-${N}-peek`, D.peek.questions]]) for (const r of L) { const s = PLUS[r.m]; if (!s) continue; if (!D.lines.includes(s) && !added.includes(s)) added.push(s); use(s, id); }
+if (added.length) console.log('자료의 말 줄에 없어 더한 말: ' + added.join(' | '));
+const known = new Set([...D.lines, ...added, DOOR]), bad = [...where.keys()].filter((s) => !known.has(s)); if (bad.length) throw new Error('자료의 말 줄에 없는 말: ' + bad.join(' | '));
 // 낱말 글자를 누르면 그 낱말이 들린다. 말 줄에도 집의 목소리에도 없는 낱말은 2단계부터 한 줄씩 더한다(1단계는 고침 지시문이 새 말 줄을 넷으로 정했다)
 const songText = new Set(Object.values(D.song_lines)), HV = JSON.parse(fs.readFileSync(path.join(ROOT, 'kids/house/voice/manifest.json'), 'utf8')).files, words = D.words;
 const mute = [...new Set(Object.values(words))].filter((w) => !where.has(w) && !songText.has(w) && !HV['guide|' + w]); if (N > 1) mute.forEach((w) => use(w, 'word'));
@@ -56,7 +59,7 @@ const lines = [...all.values()].filter((l) => l.stages.length);
 
 // 그림 자리표. use = 공통 자리표의 같은 사물, 없으면 art/ 의 코드 그림. file 에 진짜 그림을 적으면 그것이 앞선다(다시 돌려도 지킨다). kind 가 pic 인 것은 늘 코드 그림
 const USE = { sun: 'card.sun', drum: 'prop.drum', apple: 'card.apple', banana: 'card.banana', milk: 'card.milk', car: 'card.car', train: 'card.train', bike: 'card.bike', plane: 'card.airplane', umbrella: 'card.umbrella', boots: 'prop.shoe.boot', rain: 'card.rain', dog: 'card.dog', s1: 'card.star', bell: 'gift.bell', curtain: 'prop.curtain', tail: 'card.tail', ...(N > 1 ? USE23() : {}) };
-function USE23() { return {}; }
+function USE23() { return { clock: 'card.clock', frog: 'card.frog', moon: 'card.moon', bird: 'card.bird', home: 'card.house', house: 'card.house', bubble: 'card.bubble', rabbit: 'card.rabbit', elephant: 'card.elephant', door: 'card.door', snowman: 'gift.snowman' }; }
 const HOUSE = JSON.parse(fs.readFileSync(path.join(ROOT, 'kids/house/art/registry.json'), 'utf8')).items, reg = old('art/registry.json') || {}, was = reg.items || {};
 for (const u of Object.values(USE)) if (!HOUSE[u]) throw new Error('공통 자리표에 없다: ' + u);
 const items = { ...was }; for (const a of D.art) { if (N > 1 && was[a.key]) continue; const u = USE[a.key.slice(4)]; items[a.key] = { name: a.name, kind: a.kind, ...(u ? { use: u } : { code: true }), ...(a.kind === 'pic' ? {} : { file: (was[a.key] || {}).file || '' }) }; }

@@ -72,8 +72,8 @@ async function songs(t, page = 0) {
   }
 }
 async function whole(t, id) {
-  view = 'play'; top(); const s = N.songOf(id), beat = 60 / s.bpm, ks = [...new Set(s.lines.map((l) => l.button))], P = lay([48, 1232, 136, 322], ks.length, { w: ks.length > 4 ? 182 : 186, gap: 40 }), B = ks.map((k, i) => { const e = put('art.' + k, P[i], { tag: 'div', cls: 'chb' }); e._k = k; return e; }); await J.place(640, 634, t);
-  window.__whole = null; await N.sing(id, t, { on: { line: (n, l) => B.forEach((e) => e.classList.toggle('off', e._k !== l.button)), tune: (n, l, sec) => { const e = B.find((x) => x._k === l.button); glow(e, true); kit.hopEl(e); N.motion(l.button, t, sec, beat).catch(() => {}); }, end: () => B.forEach((e) => glow(e, false)) } });
+  view = 'play'; top(); const s = N.songOf(id), ks = [...new Set(s.lines.map((l) => l.button))], P = lay([48, 1232, 136, 322], ks.length, { w: ks.length > 4 ? 182 : 186, gap: 40 }), B = ks.map((k, i) => { const e = put('art.' + k, P[i], { tag: 'div', cls: 'chb' }); e._k = k; return e; }); await J.place(640, 634, t);
+  window.__whole = null; await N.sing(id, t, { on: { line: (n, l) => B.forEach((e) => e.classList.toggle('off', e._k !== l.button)), tune: (n, l, sec) => { const e = B.find((x) => x._k === l.button); glow(e, true); kit.hopEl(e); N.motion(l.button, t, sec, sec / 4).catch(() => {}); }, end: () => B.forEach((e) => glow(e, false)) } });
   N.stopMotion(); await J.good(t, true); window.__whole = id;
 }
 // ── 내 그림 벽: 가장 새 것 여섯. 누르면 크게

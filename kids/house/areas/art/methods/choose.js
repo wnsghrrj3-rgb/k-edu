@@ -2,6 +2,7 @@
 // 모양과 흐름은 공통 방법과 같다. 공통 방법은 제 말(집의 말 줄)을 하고 노래와 악기 소리를 받지 못해서 여기에 다시 묶었다
 import { F, J, V, mk, lay, at, put, card, glow, sfx, leave, shuffle, pop, hopEl, DOG, kit, art, Tone, motion } from './core.js';
 import { sing } from '../sound/song.js';
+import { heard, patCard } from './rhythm.js';
 
 // 들려줄 것: song.<노래>.<줄> 은 그 줄(읊는 소리와 가락), inst.<악기> 는 그 소리 세 번. 누르면 거기서 그친다
 export async function hear(snd, t) {
@@ -9,12 +10,13 @@ export async function hear(snd, t) {
   const x = V.ctx(), gap = a === 'tri' ? 1.05 : .75, hold = x ? V.playBuf(x.createBuffer(1, Math.ceil(x.sampleRate * gap * 3), x.sampleRate)) : J.wait(gap * 3, t); let over = false; hold.then(() => { over = true; });
   for (let i = 0; i < 3 && !over; i++) { Tone.inst(a); await J.wait(gap, t); }
 }
+const soundOf = (r, t) => (r.kind ? () => heard(r, t) : r.sound ? () => hear(r.sound, t) : null);
 export const listen = {
   async run(c, r) {
-    const { t } = c; await J.place(...DOG.mid, t); const L = shuffle(r.opts), C = lay('top', 2, { w: 192, gap: 150 }).map((p, i) => { const e = put(art(L[i]), p); e._k = L[i]; return e; }), R = C.find((e) => e._k === r.ans);
-    const ear = card('spk', ...at('low', .5, .45), { w: 124, cls: 'ear' }); ear.setAttribute('aria-label', '다시 듣기'); await c.ask(r.say, r.sound ? () => { pop(ear); return hear(r.sound, t); } : null);
+    const { t } = c, snd = soundOf(r, t), O = r.kind === 'beat' ? r.pats : r.opts; await J.place(...DOG.mid, t); const L = shuffle(O), C = lay('top', L.length, r.kind === 'beat' ? { w: 400, h: 190, gap: 70 } : { w: 192, gap: L.length > 2 ? 90 : 150 }).map((p, i) => { const e = r.kind === 'beat' ? patCard(L[i], p) : put(art(L[i]), p); e._k = L[i]; return e; }), R = C.find((e) => e._k === r.ans);
+    const ear = card('spk', ...at('low', .5, .45), { w: 124, cls: 'ear' }); ear.setAttribute('aria-label', '다시 듣기'); await (r.kind === 'tempo' || r.kind === 'loud' ? c.ask(r.say, null, () => { pop(ear); return snd(); }) : c.ask(r.say, snd && (() => { pop(ear); return snd(); })));
     for (;;) {
-      const e = await c.pick([...C, ear], R); if (e === ear) { pop(ear); J.dog.s = .06; if (r.sound) hear(r.sound, t).catch(() => {}); else c.again(); continue; }
+      const e = await c.pick([...C, ear], R); if (e === ear) { pop(ear); J.dog.s = .06; if (snd) snd().catch(() => {}); else c.again(); continue; }
       if (e === R) break; await c.wrong(); if (c.once) break; c.again();
     }
     glow(R, true); R.classList.add('alive'); if (/^inst\./.test(r.sound || '')) Tone.inst(r.ans); await J.wait(.6, t); await c.right(); leave(C, ear);
@@ -22,7 +24,7 @@ export const listen = {
 
 export const command = {
   async run(c, r) {
-    const { t } = c; await J.place(...DOG.mid, t); const L = shuffle(r.cmds), C = lay('top', 2, { w: 192, gap: 150 }).map((p, i) => { const e = put(art(L[i]), p); e._k = L[i]; return e; }), R = C.find((e) => e._k === r.ans); await c.ask();
+    const { t } = c; await J.place(...DOG.mid, t); const L = shuffle(r.cmds), C = lay('top', L.length, { w: 192, gap: L.length > 2 ? 90 : 150 }).map((p, i) => { const e = put(art(L[i]), p); e._k = L[i]; return e; }), R = C.find((e) => e._k === r.ans); await c.ask();
     for (;;) { const e = await c.pick(C, R); hopEl(e); await motion(e._k, t, 2.2, .55); if (e === R) break; await c.wrong(); if (c.once) break; c.again(); }
     glow(R, true); await c.right(true); leave(C);
   } };
@@ -41,7 +43,7 @@ export const hide = {
 // 노래 그림 넷을 하나씩 눌러 듣고(그 노래의 첫 줄), 그다음 한 줄을 들려주고 둘 가운데 고른다
 export const picture = {
   async run(c, r) {
-    const { t } = c; await J.place(...DOG.left, t); const C = lay([352, 1240, 138, 648], r.spots.length, { w: 262, h: 238, per: 2, gap: 60, gy: 26 }).map((p, i) => { const e = put(art(r.spots[i]), p); e._k = r.spots[i]; return e; }), left = new Set(C); await c.ask();
+    const { t } = c; await J.place(...DOG.left, t); const C = lay([352, 1240, 138, 648], r.spots.length, { w: 262, h: 238, per: r.spots.length > 4 ? 3 : 2, gap: r.spots.length > 4 ? 24 : 60, gy: 26 }).map((p, i) => { const e = put(art(r.spots[i]), p); e._k = r.spots[i]; return e; }), left = new Set(C); await c.ask();
     while (left.size) { const e = await c.pick(C, [...left], { quiet: true }); C.forEach((x) => glow(x, x === e)); hopEl(e); left.delete(e); J.dog.s = .08; const p = sing(e._k.slice(5), t, { lines: [1], x: 796 }); if (c.demo || !left.size) await p; else p.then((ok) => { if (ok) { glow(e, false); [...left].forEach(hopEl); } }).catch(() => {}); }
     C.forEach((x) => glow(x, false)); await J.wait(.6, t);
     for (const q of r.asks) {

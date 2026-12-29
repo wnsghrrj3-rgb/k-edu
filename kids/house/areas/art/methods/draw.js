@@ -1,39 +1,41 @@
 // 손가락으로 하는 방법들: 따라 그리기(6) · 색 칠하기 · 마음대로 그리기 · 콕콕 찍기. 틀림이 없다(말한 색으로 칠하는 판만 색을 고른다)
 import { F, J, mk, lay, put, plate, glow, sfx, leave, hopEl, DOG, art, Tone, COLORS, mine, todo, toStage, toPage, tapped, finger, hang, framed, AUTO, nameOf, kit, soft } from './core.js';
 import { PAINT, LINE, DOT, paintSvg } from '../art/pics.js';
+import '../art/pics2.js';
+import { MARK } from '../art/more.js';
 import { keep } from './gallery.js';
 const ALL_DONE = '다 칠했다!', DREW = '다 그렸다!', NICE = '멋진 그림이야', dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const sheet = (x, y, w, h, html, cls = '') => { const e = mk('div', 'asheet ' + cls, x, y, html); e.style.width = F.pc(w); e.style.height = F.pc(h); Object.assign(e, { _x: x, _y: y, _w: w, _h: h }); return e; };
+export const sheet = (x, y, w, h, html, cls = '') => { const e = mk('div', 'asheet ' + cls, x, y, html); e.style.width = F.pc(w); e.style.height = F.pc(h); Object.assign(e, { _x: x, _y: y, _w: w, _h: h }); return e; };
 // 판 위에서 손가락이 하는 일을 듣는다. 좌표는 그림판의 것(vw×vh). 끝나면 떼어 낸다
-function listenTo(e, vw, vh, o) {
+export function listenTo(e, vw, vh, o) {
   let on = false, last = null; const xy = (ev) => { const [x, y] = toStage(ev); return [(x - e._x + e._w / 2) / e._w * vw, (y - e._y + e._h / 2) / e._h * vh]; };
   const dn = (ev) => { ev.preventDefault(); ev.stopPropagation(); on = true; last = xy(ev); if (o.down) o.down(last); }, mv = (ev) => { if (!on) return; for (const q of ev.getCoalescedEvents && ev.getCoalescedEvents().length ? ev.getCoalescedEvents() : [ev]) { const p = xy(q); if (o.move) o.move(p, last); last = p; } }, up = () => { if (!on) return; on = false; if (o.up) o.up(last); };
   e.addEventListener('pointerdown', dn); addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   return () => { e.removeEventListener('pointerdown', dn); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
 }
 // 아이가 다 할 때까지: 끝났다는 신호(fin)를 기다리며 여섯 초마다 다시 들려준다. busy() 가 참이면(긋는 중) 시계를 세지 않는다
-function until(c, els, start, onIdle, busy) {
+export function until(c, els, start, onIdle, busy) {
   const { t } = c; return new Promise((res, rej) => {
     const off = mine(els); let stop = null, over = false; const end = (v) => { if (over) return; over = true; clearInterval(id); offI(); if (stop) stop(); off(); todo(null); if (v instanceof Error) rej(v); else res(v); };
     const id = setInterval(() => { if (t !== J.seq) end(new J.Stop()); }, 200), offI = F.idler(t, 6, (one) => { if (busy && busy()) return; c.again(); if (onIdle) onIdle(one); }); stop = start(end);
   });
 }
-const pageOf = (e, vw, vh) => ([x, y]) => toPage([e._x - e._w / 2 + x / vw * e._w, e._y - e._h / 2 + y / vh * e._h]);
-const stageOf = (e, vw, vh) => ([x, y]) => [e._x - e._w / 2 + x / vw * e._w, e._y - e._h / 2 + y / vh * e._h];
+export const pageOf = (e, vw, vh) => ([x, y]) => toPage([e._x - e._w / 2 + x / vw * e._w, e._y - e._h / 2 + y / vh * e._h]);
+export const stageOf = (e, vw, vh) => ([x, y]) => [e._x - e._w / 2 + x / vw * e._w, e._y - e._h / 2 + y / vh * e._h];
 const $ = (e, q) => e.querySelector(q), poly = (p) => p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('');
 let uid = 0; const line1 = (d, k, w, dash, cap) => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="${cap || 'round'}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
 
 // ── 6 따라 그리기. 넓은 길을 손가락으로 긋는다. 어느 쪽에서 시작해도, 손을 떼었다 이어도 된다. 지나간 자리가 그림이 된다
-const VW = 888, VH = 570, NEAR = 104, STEP = 12;
+const VW = 888, VH = 570, STEP = 12;
 export const trace = {
   async run(c, r) {
-    const { t } = c, S = LINE[r.pic](r.n, r), id = 'ak' + ++uid; await J.place(...DOG.left, t);
-    const e = sheet(796, 423, VW, VH, `<svg viewBox="0 0 ${VW} ${VH}"><defs>${S.paths.map((p, i) => `<mask id="${id}${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${VW}" height="${VH}"><path class="mk" d="" fill="none" stroke="#fff" stroke-width="${Math.max(...p.ink.map((k) => k[1])) + 14}" stroke-linecap="round" stroke-linejoin="round"/></mask>`).join('')}</defs>${S.bg}<path class="aroad" d="" stroke-width="150"/><path class="aguide" d=""/>${S.paths.map((p, i) => `<g mask="url(#${id}${i})">${p.ink.map(([k, w, d, cap]) => line1(p.d, k, w, d, cap)).join('')}</g>`).join('')}<g class="dn" style="opacity:0;transition:opacity .5s">${S.done || ''}</g><circle class="adot" r="26" cx="-99" cy="-99"/></svg>`);
+    const { t } = c, S = LINE[r.pic](r.n, r), mid = r.width === 'mid', NEAR = mid ? 84 : 104, id = 'ak' + ++uid; await J.place(...DOG.left, t);
+    const e = sheet(796, 423, VW, VH, `<svg viewBox="0 0 ${VW} ${VH}"><defs>${S.paths.map((p, i) => `<mask id="${id}${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${VW}" height="${VH}"><path class="mk" d="" fill="none" stroke="#fff" stroke-width="${Math.max(...p.ink.map((k) => k[1])) + 14}" stroke-linecap="round" stroke-linejoin="round"/></mask>`).join('')}</defs>${S.bg}<path class="aroad" d="" stroke-width="${mid ? 116 : 150}"/><path class="aguide" d=""/>${S.paths.map((p, i) => `<g mask="url(#${id}${i})">${p.ink.map(([k, w, d, cap]) => line1(p.d, k, w, d, cap)).join('')}</g>`).join('')}<g class="dn" style="opacity:0;transition:opacity .5s">${S.done || ''}</g><g class="acor"></g><circle class="adot" r="26" cx="-99" cy="-99"/></svg>`);
     const road = $(e, '.aroad'), guide = $(e, '.aguide'), dot = $(e, '.adot'), probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     const P = S.paths.map((p, i) => { probe.setAttribute('d', p.d); const len = probe.getTotalLength(), n = Math.max(4, Math.round(len / STEP)); return { ...p, len, pts: Array.from({ length: n + 1 }, (_, k) => { const q = probe.getPointAtLength(len * k / n); return [q.x, q.y]; }), mk: $(e, `#${id}${i} path`), has: new Set() }; });
     const ink = (p) => { let d = '', run = []; p.pts.forEach((q, i) => { if (p.has.has(i)) run.push(q); else { if (run.length) d += poly(run.length > 1 ? run : [run[0], [run[0][0] + .1, run[0][1]]]); run = []; } }); if (run.length) d += poly(run.length > 1 ? run : [run[0], [run[0][0] + .1, run[0][1]]]); p.mk.setAttribute('d', d); };
     const fill = (p) => { p.pts.forEach((_, i) => p.has.add(i)); ink(p); }, at = stageOf(e, VW, VH);
-    const focus = (p) => { road.setAttribute('d', p ? p.d : ''); guide.setAttribute('d', p ? p.d : ''); const q = p ? p.pts[0] : [-99, -99]; dot.setAttribute('cx', q[0]); dot.setAttribute('cy', q[1]); };
+    const focus = (p) => { road.setAttribute('d', p ? p.d : ''); guide.setAttribute('d', p ? p.d : ''); $(e, '.acor').innerHTML = p && p.corners && p.corners.length > 1 ? p.corners.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="24" fill="#ffd42e" stroke="#c98f0a" stroke-width="6"/>`).join('') : ''; const q = p ? p.pts[0] : [-99, -99]; dot.setAttribute('cx', q[0]); dot.setAttribute('cy', q[1]); };
     const walk = async (p, draw) => { const f = finger(...at(p.pts[0])); f.el.classList.add('demo'); try { await J.wait(.25, t); await J.tween(Math.max(1.1, p.len / 420), (k) => { const i = Math.round(k * (p.pts.length - 1)); f.to(...at(p.pts[i])); if (draw) { for (let j = 0; j <= i; j++) p.has.add(j); ink(p); Tone.rub(); } }, t); } finally { f.remove(); } };
     focus(P[0]); await c.ask();
     for (const [i, p] of P.entries()) {
@@ -117,21 +119,21 @@ const PW = 708, PH = 570, PEN = 28;
 export const free = {
   async run(c, r) {
     const { t } = c, k = 1.5; await J.place(...DOG.left, t); const e = sheet(706, 423, PW, PH, `<canvas width="${PW * k}" height="${PH * k}"></canvas>`), cv = $(e, 'canvas'), g = cv.getContext('2d'); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; g.lineWidth = PEN; g.fillStyle = '#fffdf6'; g.fillRect(0, 0, PW, PH); let drawn = 0;
-    const cp = lay([1076, 1240, 138, 708], 3, { w: 152, per: 1, gy: 38 }), C = r.palette.map((x, i) => { const b = put(art(x), cp[i], { cls: 'crb' }); b._k = x; b.setAttribute('aria-label', nameOf(x)); return b; }), D = put(art('frame'), cp[2]); D.setAttribute('aria-label', '다 했어');
-    let sel = C[0]; const choose = (b) => { sel = b; C.forEach((x) => x.classList.toggle('sel', x === b)); }; choose(C[0]); const at = stageOf(e, PW, PH), line = (a, b) => { g.strokeStyle = COLORS[sel._k]; g.beginPath(); g.moveTo(...a); g.lineTo(b[0] + .01, b[1]); g.stroke(); drawn += dist(a, b) + 1; };
+    const T = r.stamps || [], cp = lay([1076, 1240, 138, 708], 3 + T.length, { w: T.length ? 130 : 152, per: 1, gy: T.length ? 14 : 38 }), S = T.map((k, i) => { const b = put(art('stp.' + k), cp[2 + i], { cls: 'crb' }); b._stamp = k; b._k = k; return b; }), stampAt = (q, k, col) => { const im = new Image(), z = 132; im.onload = () => g.drawImage(im, q[0] - z / 2, q[1] - z / 2, z, z); im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${z * 2}" height="${z * 2}" viewBox="0 0 120 120">${MARK(k, col)}</svg>`); drawn += 80; Tone.stampSnd(); }, C = r.palette.map((x, i) => { const b = put(art(x), cp[i], { cls: 'crb' }); b._k = x; b.setAttribute('aria-label', nameOf(x)); return b; }), D = put(art('frame'), cp[2 + T.length]); D.setAttribute('aria-label', '다 했어');
+    let sel = C[0], ink = C[0]; const choose = (b) => { sel = b; if (!b._stamp) ink = b; [...C, ...S].forEach((x) => x.classList.toggle('sel', x === b)); }; choose(C[0]); const at = stageOf(e, PW, PH), line = (a, b) => { g.strokeStyle = COLORS[sel._k]; g.beginPath(); g.moveTo(...a); g.lineTo(b[0] + .01, b[1]); g.stroke(); drawn += dist(a, b) + 1; };
     // 조림이 꼬리로 긋기. ghost 면 아이의 종이에는 남기지 않는다
     const tail = async (Q, sec, ghost) => { const f = finger(...at(Q[0]), kit.Art.html(art('tail'))); let i = 0; try { await J.tween(sec, (p) => { for (const to = Math.round(p * (Q.length - 1)); i < to; i++) if (!ghost) { line(Q[i], Q[i + 1]); Tone.rub(); } f.to(...at(Q[i])); }, t); } finally { f.remove(); } };
     const stroke = Array.from({ length: 30 }, (_, i) => [120 + i * 9, 330 - Math.sin(i / 29 * 3.14) * 90]), ringQ = Array.from({ length: 41 }, (_, i) => [500 + 96 * Math.sin(i / 40 * 6.29), 260 - 96 * Math.cos(i / 40 * 6.29)]);
     await c.ask();
-    if (c.demo) { await tail(stroke, 1.4); if (C[1]) choose(await c.pick(C, C[1])); await tail(ringQ, 1.8); await J.wait(.3, t); await c.pick([D], D); }
-    else await until(c, [e, ...C, D], (end) => {
-      const B = [...C, D].map((b) => { const h = (ev) => { ev.stopPropagation(); b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 170); if (b === D) return end(); choose(b); Tone.tick(); soft(t, nameOf(b._k)); }; b.addEventListener('pointerdown', h); return [b, h]; });
+    if (c.demo) { await tail(stroke, 1.4); if (C[1]) choose(await c.pick(C, C[1])); await tail(ringQ, 1.8); if (S[0]) { choose(await c.pick(S, S[0])); for (const q of [[180, 440], [520, 430]]) { await F.showTap(...at(q), t); stampAt(q, sel._stamp, COLORS[ink._k]); await J.wait(.3, t); } } await J.wait(.3, t); await c.pick([D], D); }
+    else await until(c, [e, ...C, ...S, D], (end) => {
+      const B = [...C, ...S, D].map((b) => { const h = (ev) => { ev.stopPropagation(); b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 170); if (b === D) return end(); choose(b); Tone.tick(); soft(t, nameOf(b._k)); }; b.addEventListener('pointerdown', h); return [b, h]; });
       todo({ kind: 'free', drag: true, pts: () => ringQ.map(([x, y]) => [x - 140, y + 20]).map(pageOf(e, PW, PH)), done: () => toPage([D._x, D._y]) }); if (AUTO()) { sel = C[0]; for (let i = 0; i < ringQ.length - 1; i++) line(ringQ[i], ringQ[i + 1]); setTimeout(end, 30); }
-      const off = listenTo(e, PW, PH, { down: (q) => { tapped(); F.stopNudge(); e._on = 1; line(q, q); Tone.rub(); }, move: (q, l) => { line(l, q); Tone.rub(); }, up: () => { e._on = 0; } }); return () => { off(); B.forEach(([b, h]) => b.removeEventListener('pointerdown', h)); };
+      const off = listenTo(e, PW, PH, { down: (q) => { tapped(); F.stopNudge(); if (sel._stamp) return stampAt(q, sel._stamp, COLORS[ink._k]); e._on = 1; line(q, q); Tone.rub(); }, move: (q, l) => { if (sel._stamp) return; line(l, q); Tone.rub(); }, up: () => { e._on = 0; } }); return () => { off(); B.forEach(([b, h]) => b.removeEventListener('pointerdown', h)); };
     }, (one) => { if (drawn) hopEl(D); else if (one) tail(stroke, 1.4, true).catch(() => {}); }, () => e._on);
     // 액자에 들어가 벽으로 날아간다
     const has = drawn > 40, url = cv.toDataURL('image/webp', .9), html = `<img src="${url}" alt="">`; if (has && !c.demo) { keep(cv); hang(html); }
-    const fr = mk('div', 'aflyf', e._x, e._y, framed(html)); fr.style.width = F.pc(PW); leave(C, D); e.remove(); sfx('spark'); await J.wait(.3, t); fr.style.width = F.pc(380); F.mv(fr, 796, 300); await J.wait(.9, t); hopEl(fr); await c.talk(NICE, .7); await c.right(true); leave(fr);
+    const fr = mk('div', 'aflyf', e._x, e._y, framed(html)); fr.style.width = F.pc(PW); leave(C, S, D); e.remove(); sfx('spark'); await J.wait(.3, t); fr.style.width = F.pc(380); F.mv(fr, 796, 300); await J.wait(.9, t); hopEl(fr); await c.talk(NICE, .7); await c.right(true); leave(fr);
   } };
 
 // ── 콕콕 찍기. 아무 데나 n 번. 점은 바탕에 맞는 것으로 바뀐다

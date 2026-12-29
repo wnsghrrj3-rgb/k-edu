@@ -12,7 +12,8 @@ let WHERE = null;      // 마지막으로 누른 카드와, 글자를 눌렀는�
 addEventListener('pointerdown', (e) => { const x = e.target.closest && e.target.closest('[data-tap]'); if (x) { TAP++; WHERE = onWord(x, e) ? x : null; } }, { capture: true });
 export const byWord = (e) => { const y = WHERE === e; WHERE = null; return y; };
 // 말 한 줄(글이나 열쇠). 끝까지 말했으면 true, 누르거나 다른 말이 나와 끊겼으면 false
-export async function speak(s) { const k = KEYS.has(s) ? s : ID.get(s); if (!k) throw new Error('말 줄에 없다: ' + s); const m = V.mark(), off = light((lines.find((l) => l.id === k) || {}).text || ''); try { await area.say(lines, k); } finally { off(); } endAt = performance.now(); return V.mark() <= m + 1; }      // 말 하나가 V 의 번호를 하나 올린다. 더 올랐으면 도중에 끊긴 것
+export async function speak(s) { const k = KEYS.has(s) ? s : ID.get(s); if (!k) throw new Error('말 줄에 없다: ' + s); const m = V.mark(), off = light((lines.find((l) => l.id === k) || {}).text || ''); const g = k.startsWith('song.') && area.stage(HERE) > 1 && (document.querySelector('#guide .gt') || {}), was = g && (g.innerHTML || '');      // 2단계부터 안내 줄이 보인다. 노랫말은 아래 띠에 뜨므로 안내 줄에는 하던 말을 그대로 둔다
+  try { const p = area.say(lines, k); if (g) F.guide(was); await p; } finally { off(); } endAt = performance.now(); return V.mark() <= m + 1; }      // 말 하나가 V 의 번호를 하나 올린다. 더 올랐으면 도중에 끊긴 것
 const rest = () => Math.max(0, area.rules(area.stage(HERE)).gap - (performance.now() - endAt) * J.speed / 1000);
 export async function quiet(t) { for (let p; p !== last;) { p = last; await p; } await V.idle(); F.chk(t); }
 // 낱말 하나(글자를 눌렀을 때). 영역의 소리 → 집의 소리 → 악기면 그 악기의 소리. 셋 다 없으면 글자만 빛난다

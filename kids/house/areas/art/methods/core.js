@@ -5,10 +5,13 @@ import { ownHtml, COLORS, REG } from '../art/art.js';
 import { LETS, hasLine, quiet, talk, soft, tapped, sayWord, byWord } from './say.js';
 import { tag, plate, wordOf } from './word.js';
 import * as Tone from '../sound/tone.js';
+import { setSign } from '../sound/song.js';
+import '../art/more.js';
 export { area, HERE, F, J, Place, kit, Tone, COLORS, LETS, quiet, talk, soft, tapped, hasLine, sayWord, tag, plate, wordOf };
 export const { V, mk } = F, { lay, at, glow, sfx, leave, shuffle, pop, hopEl, DOG, Z } = kit, art = (k) => 'art.' + k, nameOf = (k) => (REG.items['art.' + k] || {}).name || k;
 // 카드 하나. 자리표에 낱말이 있으면 그림 아래에 글자가 붙는다(word: false 면 붙이지 않는다)
-export const card = (f, x, y, o = {}) => { const e = kit.card(f, x, y, o); if (o.word === false) e.dataset.noword = 1; return o.word === false || !f.startsWith('art.') ? e : tag(e, f.slice(4)); }, put = (f, p, o = {}) => card(f, p.x, p.y, { w: p.w, h: p.h, ...o });
+export const card = (f, x, y, o = {}) => { const e = kit.card(f, x, y, o); if (o.word === false) e.dataset.noword = 1; return o.word === false || !f.startsWith('art.') ? e : tag(e, f.slice(4).replace(/^(stp|tube)\./, ''), o.text ? { text: o.text } : {}); }, put = (f, p, o = {}) => card(f, p.x, p.y, { w: p.w, h: p.h, ...o });
+setSign((k) => { const e = card('art.' + k, 1150, 430, { w: 150, tag: 'div', z: 870 }); e.classList.add('speedsign'); return e; });
 export const AUTO = () => !!window.__auto;      // 자리 검사가 스스로 누를 때
 
 export function makeArt(t, r, mode, o = {}) {
@@ -39,7 +42,7 @@ let turnNo = 0;
 export const stopMotion = () => { turnNo++; J.dog.rock = false; if (J.dog.cyc == null) J.dog.lean = 0; };
 const show = (k, my) => { const e = mk('div', 'ashow', 0, 0, ownHtml(k)); (async () => { while (e.isConnected && my === turnNo) { const [x, y] = J.point(1.02, .3); F.mv(e, Math.min(1180, x + 40), Math.max(230, y)); await new Promise((r) => setTimeout(r, 60)); } e.remove(); })(); return e; };
 export async function motion(k, t, sec = 3, beat = .75) {
-  const my = ++turnNo, on = () => my === turnNo, d = J.dog; await J.want(['laugh', 'wave', 'wink', 'sit0', 'sit1', 'sit2', 'sit3', 'sleep', 'jump'], t); if (!on()) return; J.calm(); d.rock = true;
+  const my = ++turnNo, on = () => my === turnNo, d = J.dog; await J.want(['laugh', 'wave', 'wink', 'sit0', 'sit1', 'sit2', 'sit3', 'sleep', 'jump', 'side0'], t); if (!on()) return; J.calm(); d.rock = true;
   const each = async (fn) => { const n = Math.max(1, Math.round(sec / beat)); for (let i = 0; i < n && on(); i++) { fn(i); await J.wait(beat, t); } }, sway = async (deg, f = 1) => J.tween(sec, (p) => { if (on()) d.lean = Math.sin(p * sec / beat * Math.PI * f) * deg; }, t), hit = () => { d.s = .1; };
   let e = null; const set = (s) => { if (d.sprite !== s) J.setSprite(s, .1); };
   if (k === 'dori') { set('sit0'); await sway(.2, 2); }                                                                                     // 고개를 도리도리
@@ -51,6 +54,11 @@ export async function motion(k, t, sec = 3, beat = .75) {
   else if (k === 'hide') { set('sit3'); await each((i) => { d.s = i % 2 ? .05 : -.18; }); }
   else if (k === 'yum') { set('laugh'); await each(() => { hit(); J.fx('crumb', ...J.point(.6, .42), null, { '--dx': (Math.random() * 6 - 3) + 'cqw', '--dy': '4cqw' }); }); }
   else if (k === 'jorim' || k === 'all' || k === 'drum' || k === 'janggu' || k === 'pat') { set('laugh'); if (k !== 'jorim') e = show(k, my); await each(() => { hit(); if (e) hopEl(e); }); }
+  else if (k === 'hop' || k === 'hurray' || k === 'boo') { e = show(k, my); await each((i) => { set(i % 2 ? 'laugh' : 'jump'); d.s = i % 2 ? .12 : -.16; }); }                  // 폴짝 · 만세 · 왁
+  else if (k === 'turn') { e = show(k, my); await each((i) => { set(['sit1', 'side0', 'sit2', 'sit0'][i % 4]); }); }                                          // 뒤를 돈다
+  else if (k === 'ground' || k === 'sit') { e = show(k, my); set('sit3'); await each((i) => { d.s = i % 2 ? .04 : .2; }); }                                      // 땅을 짚는다
+  else if (k === 'legs' || k === 'knee') { e = show(k, my); set('laugh'); await each(() => { hit(); if (e) hopEl(e); const [x, y] = J.point(k === 'knee' ? .3 : .6, .92); J.sparks(x, y); }); }
+  else if (k === 'loud' || k === 'soft') { e = show(k, my); set(k === 'loud' ? 'laugh' : 'sit0'); await each(() => { d.s = k === 'loud' ? .16 : .04; if (e) hopEl(e); Tone.inst(k === 'loud' ? 'bigdrum' : 'smalldrum'); }); }      // 크게 · 작게 친다
   else { e = show(k, my); set('laugh'); await Promise.all([sway(.08), each(() => { if (e) hopEl(e); })]); }                                              // 그 줄의 그림을 들어 보인다
   if (e) e.remove(); if (on()) { d.rock = false; d.lean = 0; J.setSprite('sit0', .14); J.calm(); }
 }
@@ -72,6 +80,7 @@ const css = document.createElement('style'); css.textContent = `.ui.ashow{width:
 .ui.afinger{width:5.6cqw;pointer-events:none;z-index:990;transition:none;transform:translate(-34%,-6%);filter:drop-shadow(0 .4cqw .3cqw rgba(60,40,10,.35))}.afinger.own{width:8cqw;transform:translate(-22%,-78%)}.afinger svg{display:block;width:100%}
 .ui.asheet{border-radius:2.6cqw;background:#fff;box-shadow:0 .7cqw 0 rgba(120,90,40,.22);touch-action:none;cursor:pointer;overflow:hidden;padding:0}.asheet svg,.asheet canvas{display:block;width:100%;height:100%;pointer-events:none}.asheet.hopa,.hopa{animation:hopa .42s ease-in-out 3 alternate}@keyframes hopa{to{translate:0 -1.3cqw;scale:1.03}}
 .cell.want{stroke:#ffc400!important;stroke-width:12!important;animation:cwant .7s ease-in-out infinite alternate}@keyframes cwant{to{stroke:#ff9a3d}}
+.fc.patc .wpic .art{width:94%!important}.fc.patc .wpic svg{width:100%;height:auto}.speedsign{animation:hopa .4s ease-in-out 4 alternate}.ui.floatw{pointer-events:none;z-index:950;transition:none}
 .crb{border-radius:2cqw}.fc.crb .wpic .art{width:calc(var(--w)*.9)!important}.fc.crb.sel{box-shadow:0 0 0 .5cqw var(--gold),0 .6cqw 0 .5cqw rgba(120,90,40,.2);transform:translate(-50%,-58%) scale(1.06)}
 .ainst{background:none!important;box-shadow:none!important}.ainst .art{width:calc(var(--w)*.96)!important}.ainst.beat .art{animation:abeat .32s}.ainst.beat::after{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 1cqw #ffd84d,0 0 4cqw 1.6cqw rgba(255,216,77,.85);animation:aring .5s both;pointer-events:none}.ainst.hitt .art{animation:hitt .16s}@keyframes abeat{40%{scale:1.05}}@keyframes aring{to{opacity:0;scale:1.1}}@keyframes hitt{40%{scale:1.04 .92}}
 .ui.apaw{filter:drop-shadow(0 0 .3cqw #fff) drop-shadow(0 0 .3cqw #fff) drop-shadow(0 .3cqw .3cqw rgba(60,30,10,.4))!important}.ui.anote{width:5cqw;pointer-events:none;z-index:930;animation:anote .9s ease-out both;transition:none}@keyframes anote{0%{opacity:0;translate:0 2cqw;scale:.4}25%{opacity:1;scale:1.1}100%{opacity:0;translate:var(--nx) -13cqw;scale:.9}}
