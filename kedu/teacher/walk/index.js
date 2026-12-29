@@ -57,7 +57,8 @@ window.KT2_WALK_INDEX = {
  "g3_math_u5": ["u5_l01","u5_l02","u5_l04","u5_l05","u5_l06","u5_l07","u5_l08","u5_l10"],
  "g3_math_u6": ["u6_l01","u6_l03","u6_l04","u6_l05","u6_l06","u6_l07","u6_l08","u6_l09","u6_l10","u6_l11"],
  "g3_science_u1": ["u1_l02","u1_l03","u1_l04","u1_l05","u1_l06","u1_l07","u1_l09","u1_l10"],
- "g3_science_u2": ["u2_l01","u2_l02","u2_l06"]
+ "g3_science_u2": ["u2_l01","u2_l02","u2_l06"],
+ "g3_science_u3": ["u3_l03","u3_l10"]
 };
 window.KT2_WALK_READY = {
  "g1s2_korean_u1": ["u1_l01","u1_l03","u1_l05","u1_l07","u1_l09","u1_l11","u1_l13"],

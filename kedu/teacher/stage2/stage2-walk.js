@@ -18,7 +18,7 @@
     mid: { ms: 34, step: 2, chip: 400, help: '힌트 볼래요', who: 'chr', len: 44, voice: true, grade: 3 },
     high: { ms: 55, step: 0, chip: 280, help: '실마리 보기', who: '', len: 54, voice: false, grade: 5 }
   };
-  Object.keys(TIER).forEach(k => { TIER[k].txt = Object.assign({}, BASE, { help: TIER[k].help, stall: '천천히 해도 돼요. 어려우면 「' + TIER[k].help + '」를 눌러요.', stallSelf: '천천히 해도 돼요. 어려우면 「' + BASE.think + '」를 눌러요.' }); });
+  Object.keys(TIER).forEach(k => { TIER[k].txt = Object.assign({}, BASE, { help: TIER[k].help, stall: '천천히 해도 돼요. 어려우면 「' + TIER[k].help + '」를 눌러요.', stallSelf: '천천히 해도 돼요. 어려우면 「' + BASE.think + '」를 눌러요.', stallHow: '답을 말하거나 공책에 써 봐요. 어려우면 「' + BASE.think + '」를 눌러요.' }); });
   TIER.high.txt.stall = '천천히 생각해도 돼요. 막히면 「' + TIER.high.help + '」를 눌러요.';
 
   // ── 대본 찾기 ─────────────────────────────────────────────
@@ -238,7 +238,7 @@
     const S = this.wkS(pk), st = this.ls(pk), p = this.walk.problems[pk]; if (S.sub || st.done || st.gaveUp || st.shown || this.box.busy) return;
     if (S.stalled && p.kind === 'self') return; // 공책에 쓰거나 소리 내어 말하는 중 — 할 일이 화면에서 사라지지 않게 그대로 둔다(도움은 단추로)
     if (S.stalled) { if (S.rung < p.ladder.length) this.wkHelp('stall'); return; } // 풀이까지 저절로 열지는 않는다
-    S.stalled = true; if (p.kind === 'self' && S.rung >= p.ladder.length) return; this.box.play([p.kind === 'self' ? this.wkTxt.stallSelf : this.wkTxt.stall, S.q || p.q], () => this.wkMain(p, S));
+    S.stalled = true; if (p.kind === 'self' && S.rung >= p.ladder.length) return; this.box.play([p.kind !== 'self' ? this.wkTxt.stall : /(읽어|써|적어|말해) (볼까요|봐요|보세요)|쓸까요/.test(p.q || '') ? this.wkTxt.stallSelf : this.wkTxt.stallHow, S.q || p.q], () => this.wkMain(p, S));
   };
   LP.wkTouch = function () { if (this.walk && this._stallT) { const s = this.cur(); if (s && this.wkProb(s) && !this.wkS(this._wkKey).sub) this.wkArm(); } };
   LP.wkLock = function (on) { this._wkLock = !!on; const lw = doc.querySelector('#kt2-paper .lw'); if (lw) lw.classList.toggle('wk-wait', !!on); this.wkSubPoint(); };
