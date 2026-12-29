@@ -42,7 +42,8 @@ const CSS = `.stage .fx.word{display:none!important}
 .elabel{display:grid;place-items:center;border-radius:1.8cqw;background:#fff}.elabel .aword{background:none;box-shadow:none}
 .stage .fc.peek:not(.inn):not(.bye){animation:none}      /* 장소 그림의 .peek 움직임(1.5초 뒤 사라짐)이 숨바꼭질 카드에 걸리지 않게 */
 .peek:has(.eglyph){margin-top:-4.2cqw}.bye .eglyph{animation:none}
-.esent{white-space:pre}.esent i{font-style:normal;border-radius:.22em;padding:0 .08em;margin:0 -.08em;transition:background .12s}.esent i.v{color:var(--coral)}.esent i.on{background:#ffe07a}.eblank{display:inline-block;width:.95em;height:.95em;border-radius:50%;border:.12em dashed #9cc3e6;vertical-align:-.14em;margin:0 .1em}
+.fc:is([data-f="word.pillow"],[data-f="prop.plate"],[data-f="word.soft"],[data-f="word.paper"]) .art{filter:drop-shadow(0 0 .12cqw #5f7f9f) drop-shadow(0 0 .3cqw #8fb0cf)}      /* 흰 카드 위의 흰 그림: 가장자리를 또렷하게 */
+.esent{white-space:pre}.esent i{font-style:normal;border-radius:.22em;padding:0 .08em;margin:0 -.08em;transition:background .12s}.esent i.v{color:var(--coral)}.esent i.on{background:#ffe07a}.ear.haswd>.wpic{top:0!important;height:100%!important}.ear>.aword{left:50%;right:auto;top:calc(100% + .7cqw);bottom:auto;transform:translateX(-50%);width:max-content;font-size:3cqw!important;padding:.1em .4em;border-radius:1.2cqw;background:#fff}.ear>.aword.lit{background:#ffe07a}.eanc{display:inline-grid;place-items:center;width:4.4cqw;height:4.4cqw;--w:4.4cqw;margin-left:.8cqw;vertical-align:middle}.eanc .art,.eanc .fj{width:4.4cqw;max-height:4.4cqw}.eblank{display:inline-block;width:.95em;height:.95em;border-radius:50%;border:.12em dashed #9cc3e6;vertical-align:-.14em;margin:0 .1em}
 .stage #guide .gt:has(.esent){font-family:"Andika","Jua",sans-serif;font-weight:700;color:var(--en);font-size:1.3em;line-height:1.35}.stage #guide.mute{padding:.25cqw 1.4cqw .25cqw .5cqw}
 .estone{width:100%;height:100%;border-radius:50%}
 .eyn{overflow:visible!important}.eyn>.fj{height:78%}.eyn>svg{position:absolute;right:-4%;top:-6%;width:44%;overflow:visible}
@@ -100,7 +101,7 @@ const FRAME = /^(I see an? |I like |It is |I have (?:an? )?|I can |I want (?:an?
 export function sentence(id) {
   const l = LINE[id]; if (!l) return ''; if (l.role !== 'en') return esc(l.text); const P = l.text.split(' '), m = id.startsWith('f.') && FRAME.exec(l.text), w = wordsIn(id)[0], [p] = id.split('.'); let v0 = P.length, v1 = P.length;
   if (m) v0 = m[1].trim().split(' ').length; else if (w && !/^(w|tw|ln|cmd)$/.test(p)) { const n = w.split(' ').length, k = P.findIndex((_, i) => bare(P.slice(i, i + n).join(' ')).replace(/s$/, '') === bare(w).replace(/s$/, '')); if (k >= 0) { v0 = k; v1 = k + n; } }
-  return `<span class="esent" data-k="${id}">${P.map((x, i) => { let s = esc(x); if (blank && /^(ln|lq)$/.test(p) && /^[A-Z][.?]$/.test(x)) s = '<b class="eblank"></b>' + x.slice(1); if (mask && bare(x) === bare(mask)) s = '_' + esc(x.slice(1)); return `<i${i >= v0 && i < v1 ? ' class="v"' : ''}>${s}</i>`; }).join(' ')}</span>`;
+  return `<span class="esent" data-k="${id}">${P.map((x, i) => { let s = esc(x); if (blank && /^(ln|lq)$/.test(p) && /^[A-Z][.?]$/.test(x)) s = '<b class="eblank"></b>' + x.slice(1); if (mask && bare(x) === bare(mask)) s = '_' + esc(x.slice(1)); return `<i${i >= v0 && i < v1 ? ' class="v"' : ''}>${s}</i>`; }).join(' ')}</span>` + (p === 'lf' && BYKEY[id.split('.')[2]] ? `<span class="eanc">${kit.face(pic(BYKEY[id.split('.')[2]].en))}</span>` : '');      // 「C is for cat.」: 닻 낱말의 그림도 띠에
 }
 let shown = '';
 export const show = (html) => { if (N === 1) return; shown = html || ''; F.guide(shown || '<i></i>'); };

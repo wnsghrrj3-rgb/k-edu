@@ -11,7 +11,7 @@ async function show(c, w, old) {
   kit.move(e, X, HY); sfx('pop'); await J.wait(.3, t); await J.go(...kit.DOG.left, 'walk', t); J.dog.flip = 1; await J.sitDown(t); return e;
 }
 export async function run(c, r) {
-  const { t } = c, ok = r.did === r.target; r.no = !ok; await J.place(...kit.DOG.left, t); const E = ear('cue', .5), _w = r.kind === 'word' || r.kind === 'phrase' ? word(E, textOf(r.target)) : null, K = r.ref ? kit.card(r.ref, HX - 130, HY, { w: 230, tag: 'div' }) : null; await c.enter(); c.asked = c.quiz(); await c.asked; F.chk(t);
+  const { t } = c, ok = r.did === r.target; r.no = !ok; await J.place(...kit.DOG.left, t); const E = ear('cue', .33), _w = r.kind === 'word' || r.kind === 'phrase' ? word(E, textOf(r.target)) : null, K = r.ref ? kit.card(r.ref, HX - 130, HY, { w: 230, tag: 'div' }) : null; await c.enter(); c.asked = c.quiz(); await c.asked; F.chk(t);
   let S = await show(c, r.did); const [a, b] = kit.lay('hold', 2, { w: 204, h: 200, gap: 170 }), yes = kit.put('jo:laugh', a, { cls: 'eyn y' }), no = kit.put('jo:sit1', b, { cls: 'eyn n' }), right = ok ? yes : no, name = r.names[r.W.indexOf(r.did)];
   yes.insertAdjacentHTML('beforeend', UP); no.insertAdjacentHTML('beforeend', SIDE); yes.setAttribute('aria-label', 'Yes'); no.setAttribute('aria-label', 'No'); c.inn = 0; await c.enter();
   for (;;) {
