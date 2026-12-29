@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<style id="veil">html{visibility:hidden}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>학년·반 배정</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}.bar select{min-height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fff}
+#tb input{width:100%;min-width:5.5em;min-height:42px}#tb td{padding:5px 4px}#tb .x{min-width:11em}#tb td:first-child{white-space:nowrap;font-weight:700;vertical-align:middle}
+#tb input.un{border-color:#d08a1d;background:#fdf3e7}#tb input.dup{border-color:var(--red);background:#fdecea}
+.key{display:inline-block;width:14px;height:14px;border:1.5px solid #d08a1d;background:#fdf3e7;border-radius:4px;vertical-align:-2px}
+#cnt button{min-height:40px;width:100%;border:1.5px solid var(--line);background:#fff;border-radius:8px}#cnt button.on{background:var(--navy);color:#fff;border-color:var(--navy)}#cnt .z{color:var(--mute)}
+textarea{width:100%;max-width:46em}
+#kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 16px;max-width:60em}#kids div{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:38px}#kids i{font-style:normal;width:2em;color:var(--mute)}#kids span{flex:1}#kids .out span{text-decoration:line-through;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><h1>학년·반 배정</h1><a href="/school/">학교 업무 처음으로</a></div>
+  <nav class="tabs" id="tabs"><button data-v="tab" aria-pressed="true">배정표</button><button data-v="kid" aria-pressed="false" id="kidTab" hidden>아이 명단</button></nav>
+</div></header>
+<main class="wrap page">
+  <div class="msg bad" id="err"></div><div class="msg" id="note"></div>
+  <div class="bar"><select id="year" aria-label="학년도"></select><span class="hint" id="when"></span></div>
+  <section id="v-tab">
+    <div class="scroll"><table class="t" id="tb"></table></div>
+    <div id="ed" hidden>
+      <p class="hint" style="margin-top:10px"><span class="key"></span> 아직 가입하지 않았거나 이름이 다른 선생님입니다. 이름만 넣어 두면 가입했을 때 이어집니다. 「그 밖의 선생님」은 쉼표로 나눠 적습니다.</p>
+      <div class="bar" style="margin-top:12px"><button class="btn pri" id="save">배정표 저장</button></div>
+      <h3>배정표 붙여 넣기</h3>
+      <p class="lead">한글이나 엑셀의 표를 복사해 붙이면 위 표에 채워집니다. 첫 줄에 반 이름(아름, 슬기, 바름, 용기)이 있으면 그 차례로, 없으면 위 표의 차례로 넣습니다.</p>
+      <textarea id="tp" rows="5" aria-label="배정표 붙여 넣기"></textarea>
+      <div class="bar" style="margin-top:8px"><button class="btn" id="tpGo">위 표에 채우기</button></div>
+    </div>
+  </section>
+  <section id="v-kid" hidden>
+    <p class="lead">아이 명단을 한 번 넣으면 담임 선생님의 수학박사 기록부와 다지기 기록부에 저절로 채워집니다. 명단은 학교 관리자와 그 반 담임만 봅니다.</p>
+    <h3>명단 붙여 넣기</h3>
+    <p class="lead">엑셀에서 학년, 반, 번호, 이름 네 칸을 복사해 붙여 주세요. 여러 반을 한꺼번에 붙여도 됩니다. 한 반만 넣을 때는 아래 표에서 반을 먼저 고르고 이름만 붙여도 됩니다.</p>
+    <textarea id="kp" rows="7" aria-label="아이 명단 붙여 넣기" placeholder="1&#9;아름&#9;1&#9;홍길동"></textarea>
+    <p class="hint" id="kSum"></p>
+    <div class="bar"><button class="btn pri" id="kGo" disabled>명단 넣기</button><label id="afL" hidden><input type="checkbox" id="af"> 방과후 신청 명단에도 넣기</label></div>
+    <h3>반마다 몇 명인가</h3>
+    <div class="scroll"><table class="t" id="cnt"></table></div>
+    <div id="one" hidden><h3 id="oneT"></h3><div id="kids"></div><div class="bar" style="margin-top:12px"><button class="btn sm" id="wipe">이 반 명단 번호까지 새로 넣기</button></div></div>
+  </section>
+</main>
+<datalist id="tl"></datalist>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let KL=['아름','슬기','바름','용기'],db,P=null,y=0,sel=null,rows=[],fresh=false,busy=false;
+const G=[1,2,3,4,5,6],say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t;if(t)scrollTo({top:0,behavior:'smooth'})};
+async function rpc(f,a){const {data,error}=await db.rpc(f,a||{});if(error)throw new Error(/not allowed/.test(error.message)?'학교 관리자나 그 반 담임만 할 수 있습니다.':/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 배정표 준비가 아직 안 되어 있습니다. sql/setup_school_class.sql 을 먼저 실행해야 합니다.':error.message);return data}
+const nm=s=>String(s||'').replace(/\(.*?\)/g,'').replace(/(선생님|교사)$/,'').replace(/\s+/g,''),kl=s=>String(s||'').trim().replace(/반$/,'').trim();
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;say('');for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b);$('v-tab').hidden=b.dataset.v!=='tab';$('v-kid').hidden=b.dataset.v!=='kid'};
+const val=(g,k)=>(P.rows.find(r=>r.grade===g&&r.klass===k)||{}).name||'';
+function draw(){const e=P.can_set;$('ed').hidden=!e;$('kidTab').hidden=!e&&!P.rows.some(r=>r.me&&!/^[*+]/.test(r.klass));$('afL').hidden=!e;$('kGo').textContent='명단 넣기';
+  KL=['아름','슬기','바름','용기'].concat([...new Set(P.rows.map(r=>r.klass))].filter(k=>!/^[*+]/.test(k)&&!['아름','슬기','바름','용기'].includes(k)));
+  $('when').textContent=y===P.now?'이번 학년도입니다. 저장하면 결재 차례에 바로 반영됩니다.':y>P.now?`${y}년 3월 1일부터 반영됩니다. 그 전에는 지금 학년도 그대로입니다.`:'지난 학년도입니다.';
+  $('tl').innerHTML=(P.teachers||[]).map(t=>`<option value="${esc(t)}">`).join('');
+  const cell=(g,k,v,c)=>e?`<input ${c?'':'list="tl"'} class="${c||''}" data-g="${g}" data-k="${k}" value="${esc(v)}" aria-label="${g}학년 ${k==='*'?'학년부장':k==='+'?'그 밖의 선생님':k+'반 담임'}" autocomplete="off">`:esc(v||'');
+  $('tb').innerHTML=`<tr><th>학년</th>${KL.map(k=>`<th>${esc(k)}반</th>`).join('')}<th>학년부장</th><th>그 밖의 선생님</th></tr>`+G.map(g=>`<tr><td>${g}학년</td>${KL.map(k=>`<td>${cell(g,k,val(g,k))}</td>`).join('')}<td>${cell(g,'*',val(g,'*'))}</td><td>${cell(g,'+',P.rows.filter(r=>r.grade===g&&r.klass[0]==='+').map(r=>r.name).join(', '),'x')}</td></tr>`).join('');mark();drawCnt()}
+function mark(){const I=[...$('tb').querySelectorAll('input')],T=P.teachers||[],seen={};for(const i of I)if(!/^[*+]/.test(i.dataset.k)&&nm(i.value))(seen[nm(i.value)]=seen[nm(i.value)]||[]).push(i);
+  for(const i of I){const N=i.dataset.k==='+'?i.value.split(',').map(nm).filter(Boolean):[nm(i.value)].filter(Boolean);i.className=(i.dataset.k==='+'?'x ':'')+(!/^[*+]/.test(i.dataset.k)&&(seen[nm(i.value)]||[]).length>1?'dup':N.some(n=>T.filter(t=>t.replace(/\s+/g,'')===n).length!==1)?'un':'')}}
+$('tb').addEventListener('input',mark);
+$('save').onclick=async()=>{const I=[...$('tb').querySelectorAll('input')];if(I.some(i=>i.className==='dup')){say('한 선생님이 두 반의 담임으로 들어 있습니다. 붉은 칸을 확인해 주세요.',true);return}
+  const out=[];for(const i of I){const g=+i.dataset.g,k=i.dataset.k,T=P.teachers||[],fix=n=>T.find(t=>t.replace(/\s+/g,'')===n)||n;if(k==='+')i.value.split(',').map(nm).filter(Boolean).forEach((n,j)=>out.push({grade:g,klass:'+'+(j+1),name:fix(n)}));else if(nm(i.value))out.push({grade:g,klass:k,name:fix(nm(i.value))})}
+  const heads={};for(const o of out)if(o.klass==='*'){if(heads[o.name]){say(`${o.name} 선생님이 두 학년의 학년부장으로 들어 있습니다.`,true);return}heads[o.name]=o.grade;const c=out.find(x=>x.name===o.name&&x.klass!=='*'&&x.grade!==o.grade);if(c){say(`${o.name} 선생님이 ${c.grade}학년 선생님인데 ${o.grade}학년 학년부장으로 들어 있습니다.`,true);return}}
+  try{if(!await rpc('sch_class_set',{p_year:y,p_rows:out}))throw new Error('저장하지 못했습니다.');await load();const no=G.filter(g=>P.rows.some(r=>r.grade===g)&&!P.rows.some(r=>r.grade===g&&r.klass==='*'));say('배정표를 저장했습니다.'+(no.length?` 학년부장이 빈 학년: ${no.map(g=>g+'학년').join(', ')} — 그 학년은 결재를 올릴 수 없습니다.`:''))}catch(e){say(e.message,true)}};
+$('tpGo').onclick=()=>{const L=$('tp').value.replace(/\r/g,'').split('\n').map(l=>l.split('\t').map(s=>s.trim())).filter(l=>l.some(Boolean));if(!L.length)return;let H=null,n=0,g=0;
+  for(const l of L){if(!H&&l.filter(c=>KL.includes(kl(c))).length>=2){H=l.map(c=>KL.includes(kl(c))?kl(c):/부장/.test(c)?'*':null);continue}
+    const gi=l.findIndex(c=>/^[1-6]\s*(학년)?$/.test(c));if(gi>=0)g=+l[gi][0];else g++;if(g<1||g>6)continue;
+    const h=H||l.map((c,i)=>i<=gi?null:[...KL,'*'][i-gi-1]||null);l.forEach((c,i)=>{if(!h[i]||!c||i===gi)return;const q=$('tb').querySelector(`input[data-g="${g}"][data-k="${h[i]}"]`);if(!q)return;q.value=nm(c);n++;const rest=nm(c.replace(/\(?(학년)?부장\)?/g,''));if(h[i]!=='*'&&/부장/.test(c)&&rest){q.value=rest;$('tb').querySelector(`input[data-g="${g}"][data-k="*"]`).value=q.value}})}
+  mark();say(n?`${n}칸을 채웠습니다. 확인한 뒤 「배정표 저장」을 눌러 주세요.`:'표에서 학년과 이름을 찾지 못했습니다.',!n)};
+// ── 아이 명단 ──
+const mineOnly=()=>P.can_set?null:P.rows.find(r=>r.me&&!/^[*+]/.test(r.klass));
+function drawCnt(){const m=mineOnly();$('cnt').innerHTML=P.can_set?`<tr><th>학년</th>${KL.map(k=>`<th>${esc(k)}반</th>`).join('')}</tr>`+G.map(g=>`<tr><td>${g}학년</td>${KL.map(k=>{const c=(P.counts||[]).find(c=>c.grade===g&&c.klass===k);return `<td><button data-g="${g}" data-k="${esc(k)}" class="${sel&&sel.g===g&&sel.k===k?'on':''} ${c?'':'z'}">${c?c.n+'명':'없음'}</button></td>`}).join('')}</tr>`).join(''):'';if(m&&!sel)pick(m.grade,m.klass)}
+async function pick(g,k){sel={g,k};fresh=false;drawCnt();$('one').hidden=false;$('oneT').textContent=`${g}학년 ${k}반`;try{const L=await rpc('sch_kids_get',{p_year:y,p_grade:g,p_klass:k});sel.n=L.length;$('kids').innerHTML=L.map(x=>`<div class="${x.out?'out':''}"><i>${x.n}</i><span>${esc(x.name)}</span><button class="link" data-n="${x.n}" data-o="${x.out?'':1}">${x.out?'되살리기':'줄 긋기'}</button></div>`).join('')||'<p class="hint">아직 명단이 없습니다. 위 칸에 이름을 붙여 넣어 주세요.</p>';$('wipe').hidden=!L.length}catch(e){say(e.message,true)}parse()}
+$('cnt').onclick=e=>{const b=e.target.closest('[data-g]');if(b)pick(+b.dataset.g,b.dataset.k)};
+$('kids').onclick=async e=>{const b=e.target.closest('[data-n]');if(!b)return;try{await rpc('sch_kids_out',{p_year:y,p_grade:sel.g,p_klass:sel.k,p_num:+b.dataset.n,p_out:!!b.dataset.o});await load();pick(sel.g,sel.k)}catch(x){say(x.message,true)}};
+function parse(){rows=[];const L=$('kp').value.replace(/\r/g,'').split('\n').map(l=>l.split(/\t|,/).map(s=>s.trim())).filter(l=>l.some(Boolean));let H=null,g='',k='',bad=0;
+  for(let l of L){if(!H&&l.some(c=>/^(이름|성명|학생명|학생이름)$/.test(c.replace(/\s/g,'')))){H={};l.forEach((c,i)=>{c=c.replace(/\s/g,'');if(/^학년$/.test(c))H.g=i;else if(/^(반|학급|반이름)$/.test(c))H.k=i;else if(/번호|^번$/.test(c))H.n=i;else if(/이름|성명|학생명/.test(c)&&H.m===undefined)H.m=i});continue}
+    if(l.length===1){const m=l[0].match(/^([1-6])\s*(?:학년)?\s+(\S+?)반?\s+(\d{1,3})번?\s+(\S.*)$/);if(m)l=[m[1],m[2],m[3],m[4]]}
+    let num,name;if(H){const v=i=>i===undefined?'':l[i]||'';if(v(H.g))g=v(H.g).replace(/\D/g,'');const c=v(H.k),q=c.match(/^([1-6])\s*(?:학년|-)\s*(.+)$/);if(q){g=q[1];k=kl(q[2])}else if(c)k=kl(c);num=v(H.n);name=v(H.m)}
+    else if(l.length>=4){if(l[0])g=l[0].replace(/\D/g,'');if(l[1])k=kl(l[1]);num=l[2];name=l[3]}
+    else{const z=l.length>1?l:(l[0].match(/^(\d{1,3})[\s.)]+(.+)$/)||[0,'',l[0]]).slice(1);num=z[0]&&/^\d+$/.test(z[0])?z[0]:'';name=l.length>1?l[1]:z[1];if(sel){g=String(sel.g);k=sel.k}}
+    name=String(name||'').replace(/\s+/g,'');const m=mineOnly();if(m&&(H||l.length>=4)&&(+g!==m.grade||k!==m.klass)){bad++;continue}if(!/^[1-6]$/.test(g)||!k||!name||/^\d+$/.test(name)){bad++;continue}rows.push({grade:+g,klass:k,num:String(num||'').replace(/\D/g,''),name})}
+  const by={};for(const r of rows)by[`${r.grade}학년 ${r.klass}반`]=(by[`${r.grade}학년 ${r.klass}반`]||0)+1;$('kSum').textContent=L.length?(rows.length?`${rows.length}명을 읽었습니다: ${Object.keys(by).map(b=>`${b} ${by[b]}명`).join(', ')}.`:'읽은 이름이 없습니다. 이름만 붙였다면 아래 표에서 반을 먼저 골라 주세요.')+(bad?` 못 읽은 줄 ${bad}줄.`:''):'';$('kGo').disabled=!rows.length}
+$('kp').oninput=parse;
+$('wipe').onclick=()=>{fresh=!fresh;$('wipe').textContent=fresh?'그만두기':'이 반 명단 번호까지 새로 넣기';$('kGo').textContent=fresh?`${sel.g}학년 ${sel.k}반 명단을 통째로 새로 넣기`:'명단 넣기';if(fresh)say('이미 적은 기록부 점수는 번호를 따라갑니다. 번호가 바뀌면 다른 아이 줄에 보일 수 있으니, 학년 초 점수를 적기 전에만 써 주세요. 위 칸에 이 반 명단을 붙이고 단추를 누르면 바뀝니다.',true);else say('')};
+$('kGo').onclick=async()=>{if(busy||!rows.length)return;if(fresh&&rows.some(r=>r.grade!==sel.g||r.klass!==sel.k)){say('다른 반 아이가 섞여 있습니다. 이 반 명단만 붙여 주세요.',true);return}busy=true;$('kGo').disabled=true;
+  try{const n=await rpc('sch_kids_set',{p_year:y,p_rows:rows,p_mode:fresh?'new':'sync'});if(n<0)throw new Error('명단을 넣지 못했습니다.');let t=`${n}명을 넣었습니다. 담임 선생님의 기록부에 바로 채워집니다.`;
+    if(P.can_set&&$('af').checked){const a={};const send=[];for(const r of rows){const q=`${r.grade}|${r.klass}`;a[q]=a[q]||await rpc('sch_kids_get',{p_year:y,p_grade:r.grade,p_klass:r.klass});}for(const q in a){const [g,k]=q.split('|');for(const x of a[q])if(!x.out)send.push({grade:+g,klass:k,num:x.n,name:x.name})}
+      try{await rpc('sch_after_import_students',{p_year:y,p_rows:send});t+=' 방과후 신청 명단에도 넣었습니다.'}catch(e){t+=' 방과후 신청 명단에는 넣지 못했습니다.'}}
+    const f=rows[0];$('kp').value='';$('wipe').textContent='이 반 명단 번호까지 새로 넣기';await load();await pick(f.grade,f.klass);say(t)}catch(e){say(e.message,true)}busy=false;parse()};
+async function load(){P=await rpc('sch_class_get',{p_year:y});draw()}
+$('year').onchange=async()=>{y=+$('year').value;sel=null;$('one').hidden=true;try{await load();parse()}catch(e){say(e.message,true)}};
+schoolReady.then(async s=>{if(!s)return;db=getKeduDb();try{const n=new Date();y=n.getMonth()>=2?n.getFullYear():n.getFullYear()-1;await load();y=P.now;$('year').innerHTML=[y+1,y,y-1].map(v=>`<option value="${v}" ${v===y?'selected':''}>${v}학년도</option>`).join('');
+  if(new URLSearchParams(location.search).get('v')==='kid'&&!$('kidTab').hidden)$('kidTab').click()}catch(e){say(e.message,true)}});
+}
+</script>
+</body>
+</html>

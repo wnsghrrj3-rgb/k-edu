@@ -89,7 +89,7 @@ function tableHtml(T,klass,edit){
 async function paint(){
   const w=IDX.weeks[wkKey()];$('err').textContent='';
   if(!w||!w[$('grade').value]){$('paper').innerHTML='';$('lead').textContent='';$('err').textContent='이 주는 지난해 학습계획표가 없어서 불러올 바탕이 없습니다.';return}
-  const ks=w[$('grade').value];if(!ks.includes($('klass').value))$('klass').innerHTML=ks.map(k=>`<option value="${esc(k)}">${esc(k)}반</option>`).join('');
+  const ks=w[$('grade').value];if(!ks.includes($('klass').value)){$('klass').innerHTML=ks.map(k=>`<option value="${esc(k)}">${esc(k)}반</option>`).join('');const m=(localStorage.getItem('school:mine')||'').split('|');if(m[0]===$('grade').value&&ks.includes(m[1]))$('klass').value=m[1]}
   BASE=await base();if(!BASE){$('err').textContent='자료를 불러오지 못했습니다.';return}
   // 서버에 저장된 고친 칸을 먼저 받는다(서버 것이 앞선다). 서버에 없고 이 컴퓨터에만 있으면 서버로 올린다.
   const pre=`${tYear()}:${wkKey()}:g${$('grade').value}:`,sv=await SchoolStore.many('weekly',pre);

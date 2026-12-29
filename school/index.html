@@ -62,7 +62,7 @@ header.band{padding-bottom:22px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1>학교 업무</h1><span><a href="/school/people/" id="peopleLink" hidden>구성원 설정</a> &nbsp; <a href="/school/submit/" id="subLink">정기 제출</a> &nbsp; <a href="/school/attend/" id="attendLink">출근명부</a> &nbsp; <a href="/school/send/" id="sendLink">파일 전달</a> &nbsp; <a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a href="/school/seal/">내 서명</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
+  <div class="top"><h1>학교 업무</h1><span><a href="/school/people/" id="peopleLink" hidden>구성원 설정</a> &nbsp; <a href="/school/class/" id="classLink" hidden>학년·반 배정</a> &nbsp; <a href="/school/submit/" id="subLink">정기 제출</a> &nbsp; <a href="/school/attend/" id="attendLink">출근명부</a> &nbsp; <a href="/school/send/" id="sendLink">파일 전달</a> &nbsp; <a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a href="/school/seal/">내 서명</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
   <nav class="depts" id="depts" aria-label="부서"></nav>
   <p id="school"></p>
   <button id="install" hidden>이 컴퓨터에 앱으로 설치</button>
@@ -170,14 +170,15 @@ schoolReady.then(async session=>{if(!session)return;
   GUEST=guest;tasks();daily();
   const PAGE={weekly:'/school/weekly/',mathdr:'/school/mathdr/',submit:'/school/submit/',jubeon:'/school/jubeon/'},doc=d=>`<li class="plain"><a href="${PAGE[d.kind]||'/school/sign/'}?doc=${d.id}"><b>${esc(d.title)}</b><p>${esc(d.author_name)} 선생님이 올림</p></a><small class="${d.my_turn?'late':''}">${d.status==='returned'?'반려됨':d.line[d.step].label+' 차례'}</small></li>`;
   // 내 자리(교감·교장·부장·계원·학년부장)에 따라 화면을 달리한다
-  let me=null,can=false;try{const r=await db.rpc('sch_people_get');if(r.data){me=r.data.me;can=r.data.can_set}}catch(e){}
+  let me=null,can=false;try{const c=await db.rpc('sch_class_sync');if(c.data){const v=c.data.grade+'|'+c.data.klass;if(localStorage.getItem('school:mine')!==v){localStorage.setItem('school:mine',v);localStorage.setItem('weekly:grade',c.data.grade)}}}catch(e){}
+  try{const r=await db.rpc('sch_people_get');if(r.data){me=r.data.me;can=r.data.can_set}}catch(e){}
   ME=me;loadBR();
   const signer=me&&(me.position!=='teacher'||me.grade_head);
   if(me){const D=SCHOOL_DEPTS.find(d=>d.key===me.dept),bits=[me.position==='vice'?'교감':me.position==='principal'?'교장':null,D?D.name+(me.dept_role==='head'?' 부장':' 계원'):null,me.grade?me.grade+'학년'+(me.grade_head?' 학년부장':''):null].filter(Boolean);
     $('school').textContent=(me.name?me.name+' 선생님':'')+(bits.length?' · '+bits.join(' · '):'');
     if(D){$('depts').innerHTML=[D,...SCHOOL_DEPTS.filter(d=>d!==D)].map(d=>`<a href="/school/dept/?d=${d.key}" ${d===D?'aria-current="true"':''}>${esc(d.name)}${d===D?' (내 부서)':''}</a>`).join('');
       if(me.dept_role==='head'){$('deptSend').hidden=false;$('deptSend').href='/school/tasks/?dept='+D.key}}}
-  $('peopleLink').hidden=!can;
+  $('peopleLink').hidden=!can;$('classLink').hidden=!can;
   if(window.schoolAttend)schoolAttend.then(v=>{if(!v||!v.at)return;const d=new Date(v.at);$('attendLink').textContent=`출근 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`});
   db.rpc('sch_sign_list').then(({data})=>{if(!data)return;const n=data.todo.length,r=data.mine.filter(d=>d.status==='returned').length;
     if(n)$('signLink').textContent='결재함 '+n;

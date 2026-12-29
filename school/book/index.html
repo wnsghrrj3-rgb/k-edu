@@ -47,7 +47,7 @@
     <div id="kids"></div>
     <label class="field"><span id="addL">아이 이름 (한 줄에 한 명, 번호 차례대로)</span><textarea id="add" rows="5"></textarea></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="addGo">명단에 더하기</button><button class="btn" id="rosClose">닫기</button></div>
-    <span class="hint">명단과 점수는 나만 볼 수 있습니다. 결재로 올린 기록부는 학년부장, 교감, 교장도 봅니다. 수학박사와 다지기 기록부가 같은 명단을 씁니다.</span>
+    <span class="hint"><b id="rosHow"></b>점수는 나만 볼 수 있습니다. 결재로 올린 기록부는 학년부장, 교감, 교장도 봅니다. 수학박사와 다지기 기록부가 같은 명단을 씁니다.</span>
   </section>
   <div id="strip" class="noprint"></div>
   <div class="bar noprint" id="tools"><button class="btn sm" id="tt" hidden>이 주 화·목 칸 만들기</button><input type="date" id="nd" aria-label="더할 날짜"><button class="btn sm" id="addD">날짜 칸 더하기</button><button class="btn sm" id="delD">이 날짜 칸 지우기</button><span class="hint" id="tip"></span></div>
@@ -62,7 +62,7 @@
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const Q=new URLSearchParams(location.search),INFO={mathdr:{t:'數學博士 記錄簿',n:'수학박사 결과',two:false},dajigi:{t:'다지기 計算學習 記錄簿',n:'다지기 계산학습 결과',two:true}},PER=10;
-let db,K=INFO[Q.get('k')]?Q.get('k'):'mathdr',B={},R={grade:'',klass:'',kids:[]},C=[],year=0,wk,SIGN=null,snap=null,ro=false,locked=new Set(),foreign=false,seq=0,dirty={},timer=0;
+let db,K=INFO[Q.get('k')]?Q.get('k'):'mathdr',B={},R={grade:'',klass:'',kids:[]},C=[],year=0,wk,SIGN=null,snap=null,ro=false,locked=new Set(),foreign=false,seq=0,dirty={},timer=0,shared=false;
 const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t};
 async function rpc(f,a){const {data,error}=await db.rpc(f,a||{});if(error)throw new Error(/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 기록부 준비가 아직 안 되어 있습니다. sql/setup_school_book.sql 을 먼저 실행해야 합니다.':error.message);return data}
 const p2=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,D=s=>new Date(s+'T00:00:00'),plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return ymd(d)},mon=s=>plus(s,-((D(s).getDay()+6)%7)),md=s=>`${+s.slice(5,7)}/${+s.slice(8)}`,yOf=s=>+s.slice(5,7)>=3?+s.slice(0,4):+s.slice(0,4)-1;
@@ -100,11 +100,11 @@ $('addD').onclick=()=>{const d=$('nd').value;if(!d){say('날짜를 골라 주세
 $('delD').onclick=()=>{const d=$('nd').value,b=$('delD'),c=C.find(c=>c.d===d);if(!c){say('지울 날짜를 왼쪽 칸에서 골라 주세요.',true);return}if(locked.has(mon(d))){say('이미 결재를 올린 날짜는 지울 수 없습니다.',true);return}if(b.dataset.s!==d){b.dataset.s=d;b.textContent=`한 번 더 누르면 ${md(d)} 기록이 지워집니다`;return}b.dataset.s='';b.textContent='이 날짜 칸 지우기';C.splice(C.indexOf(c),1);save(K);draw()};
 $('nd').onchange=()=>{$('delD').dataset.s='';$('delD').textContent='이 날짜 칸 지우기'};
 // ── 명단 ──
-function drawRos(){$('rg').value=R.grade||'';$('rk').value=R.klass||'';$('kids').innerHTML=R.kids.map(k=>`<div class="${k.out?'out':''}"><i>${k.n}</i><span>${esc(k.name)}</span><button class="link" data-n="${k.n}">${k.out?'되살리기':'줄 긋기'}</button></div>`).join('');$('addL').textContent=R.kids.length?'새로 온 아이 이름 (한 줄에 한 명, 맨 아래에 더해집니다)':'아이 이름 (한 줄에 한 명, 번호 차례대로)'}
+function drawRos(){$('rg').disabled=$('rk').disabled=shared;$('rosHow').textContent=shared?'학교에서 넣은 우리 반 명단입니다. 여기서 고치면 학교 명단도 같이 바뀝니다. ':'';$('rg').value=R.grade||'';$('rk').value=R.klass||'';$('kids').innerHTML=R.kids.map(k=>`<div class="${k.out?'out':''}"><i>${k.n}</i><span>${esc(k.name)}</span><button class="link" data-n="${k.n}">${k.out?'되살리기':'줄 긋기'}</button></div>`).join('');$('addL').textContent=R.kids.length?'새로 온 아이 이름 (한 줄에 한 명, 맨 아래에 더해집니다)':'아이 이름 (한 줄에 한 명, 번호 차례대로)'}
 $('rosBtn').onclick=()=>{$('ros').hidden=!$('ros').hidden;drawRos()};$('rosClose').onclick=()=>{$('ros').hidden=true};
 $('rg').onchange=()=>{R.grade=$('rg').value;save('roster');draw()};$('rk').oninput=()=>{R.klass=$('rk').value.trim().replace(/반$/,'');save('roster');draw()};
-$('kids').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const k=R.kids.find(k=>k.n===+b.dataset.n);k.out=!k.out;save('roster');drawRos();draw()};
-$('addGo').onclick=()=>{const N=$('add').value.split('\n').map(s=>s.replace(/^\s*\d+[\s.)]*/,'').replace(/\s+/g,'').slice(0,12)).filter(Boolean);if(!N.length){say('이름을 한 줄에 한 명씩 적어 주세요.',true);return}let n=R.kids.reduce((m,k)=>Math.max(m,k.n),0);for(const name of N)R.kids.push({n:++n,name});$('add').value='';save('roster');drawRos();draw();say(`${N.length}명을 더했습니다.`)};
+$('kids').onclick=async e=>{const b=e.target.closest('[data-n]');if(!b)return;const k=R.kids.find(k=>k.n===+b.dataset.n);if(shared){try{await rpc('sch_kids_out',{p_year:year,p_grade:+R.grade,p_klass:R.klass,p_num:k.n,p_out:!k.out});await reKids()}catch(x){say(x.message,true)}return}k.out=!k.out;save('roster');drawRos();draw()};
+$('addGo').onclick=async()=>{const N=$('add').value.split('\n').map(s=>s.replace(/^\s*\d+[\s.)]*/,'').replace(/\s+/g,'').slice(0,12)).filter(Boolean);if(!N.length){say('이름을 한 줄에 한 명씩 적어 주세요.',true);return}if(shared){try{await rpc('sch_kids_set',{p_year:year,p_rows:N.map(name=>({grade:+R.grade,klass:R.klass,name})),p_mode:'add'});$('add').value='';await reKids();say(`${N.length}명을 더했습니다.`)}catch(x){say(x.message,true)}return}let n=R.kids.reduce((m,k)=>Math.max(m,k.n),0);for(const name of N)R.kids.push({n:++n,name});$('add').value='';save('roster');drawRos();draw();say(`${N.length}명을 더했습니다.`)};
 // ── 주 · 결재 ──
 async function mount(key,w,mine){const me=++seq;snap=null;ro=true;SIGN=null;$('strip').innerHTML='';const el=document.createElement('div');$('strip').appendChild(el);draw();
   SIGN=SchoolSign.mount({el,db,guest:false,kind:'submit',key:()=>key,title:()=>`${INFO[K].n} (${wLabel(w)})`,grade:()=>B.grade||+R.grade||0,onSeals:()=>{if(me===seq)draw()},
@@ -112,8 +112,17 @@ async function mount(key,w,mine){const me=++seq;snap=null;ro=true;SIGN=null;$('s
     show:(b,r)=>{if(me!==seq)return;const d=SIGN&&SIGN.doc();if(b&&!b.book&&mine){location.replace(`/school/submit/?item=${K}&p=${w}&file=1`);return}
       ro=!!r;snap=b&&r?b.book:null;if(d&&mine){if(r)locked.add(w);else locked.delete(w)}draw()}});
   await SIGN.refresh()}
+// 학교에서 넣은 우리 반 명단이 있으면 그것을, 없으면 내가 넣은 명단을 쓴다
+async function roster(S){const own=Object.assign({grade:B.grade?String(B.grade):'',klass:'',kids:[]},S.roster);let m=null;try{const r=await db.rpc('sch_kids_mine',{p_year:year});m=r.error?null:r.data}catch(e){}
+  shared=!!m;if(!m){R=own;return}
+  if(!m.kids.length&&own.kids.length){R=Object.assign(own,{grade:m.grade,klass:m.klass});shared=false;return}
+  if(own.kids.length&&!own.moved){const to={},used=new Set();for(const k of own.kids){const h=m.kids.find(x=>x.name===k.name&&!used.has(x.n));if(h){to[k.n]=h.n;used.add(h.n)}}
+    for(const kd of ['mathdr','dajigi'])if(S[kd]&&own.kids.some(k=>to[k.n]!==k.n)){for(const c of S[kd].cols)for(const f of ['s','t']){const o={};for(const n in c[f]||{})o[to[n]||'x'+n]=c[f][n];c[f]=o}await rpc('sch_book_set',{p_year:year,p_kind:kd,p_body:S[kd]})}
+    own.moved=true;await rpc('sch_book_set',{p_year:year,p_kind:'roster',p_body:own})}
+  R=m}
+async function reKids(){const r=await rpc('sch_kids_mine',{p_year:year});if(r)R=r;drawRos();draw()}
 async function go(w){if(!await flush())return;const y=yOf(plus(w,3));wk=w;
-  try{if(y!==year){year=y;const S=await rpc('sch_book_get',{p_year:y});R=Object.assign({grade:B.grade?String(B.grade):'',klass:'',kids:[]},S.roster);C=(S[K]&&S[K].cols)||[]}
+  try{if(y!==year){year=y;const S=await rpc('sch_book_get',{p_year:y});await roster(S);C=(S[K]&&S[K].cols)||[]}
     const ws=[...new Set(C.map(c=>mon(c.d)))];const L=ws.length?await rpc('sch_submit_board',{p_periods:ws}):{docs:[]};locked=new Set(L.docs.filter(d=>d.author===B.me&&d.item===K&&(d.status==='going'||d.status==='done')).map(d=>d.period))}catch(e){say(e.message,true);return}
   history.replaceState(null,'',`?k=${K}&p=${w}`);$('nd').value=ymd(new Date())>=w&&ymd(new Date())<=plus(w,6)?ymd(new Date()):plus(w,1);
   if(!R.kids.length){$('ros').hidden=false;drawRos()}
