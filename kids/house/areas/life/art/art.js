@@ -1,8 +1,10 @@
 // 생활과 마음의 그림. pic('hana.happy') → html. 자리표는 registry.json('life.<이름>'): file(진짜 그림) → temp(공통 그림의 이름) → 'code'(여기서 그린 임시 그림)
 // 얼굴 열여덟 장은 한 틀이다: 둥근 얼굴 + 사람마다 다른 머리 + 표정 둘(기쁨 = 노란 딱지 · 반달 눈 · 큰 웃음 / 슬픔 = 파란 딱지 · 처진 눈썹 · 내려간 입 · 눈물 한 방울)
-import { F, J } from '../../api.js';
-const BASE = new URL('./', import.meta.url).href; let REG = {};
-export const ready = fetch(BASE + 'registry.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => { REG = j.items; });
+import { F, J, area, HERE } from '../../api.js'; import { more } from './more.js';
+const BASE = new URL('./', import.meta.url).href, N = area.stage(HERE); let REG = {}, ALT = {};
+export const ready = fetch(BASE + 'registry.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => { REG = j.items; ALT = (j.alt || {})[N] || {}; });
+const row = (k) => REG[ALT['life.' + k] || 'life.' + k];
+export const wordOf = (k) => (row(k) || {}).word || '', nameOf = (k) => (row(k) || {}).name || '';
 const st = (s, w = 3) => (s ? ` stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"` : '');
 const C = (x, y, r, f, s, w) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f || 'none'}"${st(s, w)}/>`, E = (x, y, a, b, f, s, w) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f || 'none'}"${st(s, w)}/>`, R = (x, y, w, h, r, f, s, k) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f || 'none'}"${st(s, k)}/>`, P = (d, f, s, w) => `<path d="${d}" fill="${f || 'none'}"${st(s, w)}/>`, L = (d, s, w) => P(d, 'none', s, w), G = (t, ...k) => `<g transform="${t}">${k.join('')}</g>`;
 const INK = '#4a3428', SKIN = '#ffdcc0', LINE = '#e3a985', DROP = '#4aa8ee';
@@ -38,7 +40,9 @@ const HANDS = {
 };
 export const soapy = () => `<span class="art"><svg viewBox="0 0 120 120" overflow="visible" aria-hidden="true">${two(64)}${foam([[30, 58, 12], [50, 46, 15], [74, 50, 14], [66, 70, 12], [40, 78, 11], [90, 68, 10], [84, 86, 8]])}</svg></span>`;
 export const bare = () => `<svg viewBox="0 0 120 120" overflow="visible" aria-hidden="true">${palm()}</svg>`;
-export const spot = (kind, i) => `<svg viewBox="0 0 40 40" overflow="visible" aria-hidden="true">${blot(20, 20, 16, { mud: '#8a5a34', jam: '#d3223f', paint: ['#3f86e0', '#ef4a3e', '#4fb556', '#ffc22e', '#a07be0'][i % 5] }[kind])}</svg>`;
+export const spot = (kind, i) => `<svg viewBox="0 0 40 40" overflow="visible" aria-hidden="true">${blot(20, 20, 16, { mud: '#8a5a34', jam: '#d3223f', tooth: ['#e8c34a', '#c98a52', '#9ccf5a'][i % 3], paint: ['#3f86e0', '#ef4a3e', '#4fb556', '#ffc22e', '#a07be0'][i % 5] }[kind])}</svg>`;
+// 지퍼 달린 겉옷(p = 0 열림 ~ 1 다 올림) · 단추 셋을 끼울 옷 · 손잡이들
+export const jacket = (p) => M.jacket(p), shirt = () => M.shirt(), knob = (k, i) => M.knob(k, i);
 const two = (y = 66) => G(`translate(60 ${y})`, P('M-52 30 L-30 -2 Q-24 -12 -12 -14 L16 -18 Q24 -18 23 -11 Q22 -6 14 -5 L4 -3 L26 -4 Q33 -3 32 3 Q31 8 24 8 L30 9 Q34 12 31 17 Q28 21 20 20 L-6 22 Q-18 24 -30 42z', SKIN, LINE, 3), P('M52 32 L36 4 Q30 -6 20 -6 L-4 -4 Q-12 -2 -11 4 Q-10 9 -2 9 L-10 12 Q-15 16 -11 21 L8 24 Q20 26 30 44z', '#ffd2b0', LINE, 3));
 const tap = (x = 60, y = 6) => G(`translate(${x} ${y})`, R(-30, 4, 44, 13, 5, '#c3ccd6', '#8d99a8', 2.6), R(2, 4, 13, 24, 5, '#c3ccd6', '#8d99a8', 2.6), R(-20, -5, 18, 7, 3, '#ef6f5a')), pour = (x, y, h, w = 12) => R(x - w / 2, y, w, h, 4, '#8fd3f8') + L(`M${x - 2} ${y + 3} v${h - 8}`, '#fff', 2.4);
 // 손 씻는 차례 넷: 늘 같은 그림 · 같은 색 테두리(물 파랑 · 비누 분홍 · 헹구기 하늘 · 수건 노랑)
@@ -112,14 +116,18 @@ const OBJ = {
   happy: () => mood('happy') + G('translate(60 58) scale(1.6)', FACE.happy()), sad: () => mood('sad') + G('translate(60 58) scale(1.6)', FACE.sad()),
 };
 const basket = (who) => (who === 'jorim' ? img('sit0', 24, -6, 72, 80) : G('translate(60 40) scale(1)', HEAD[who]('happy'))) + P('M12 68 H108 L98 108 Q97 114 90 114 H30 Q23 114 22 108z', '#d9a05a', '#a56a2e', 3.4) + L('M20 82 H101 M24 97 H97 M40 70 l3 42 M60 70 v42 M80 70 l-3 42', '#b97c3c', 3) + R(7, 62, 106, 12, 6, '#eab676', '#a56a2e', 3);
-function draw(k) {
-  const [g, r] = k.split('.'); if (OBJ[k]) return OBJ[k](); if (g === 'jorim' && r) return jorim(r); if (HEAD[g] && r) return person(g, r); if (g === 'who') return r === 'grandma' ? C(60, 60, 57, '#fff', '#e0c9a0', 4) + G('translate(60 68) scale(1.2)', HEAD.grandma('happy')) : basket(r);
-  const set = { w: W, hand: HANDS, t: T, s: S, a: A, e: EV, x: X, ok: X }[g]; return set && set[r] ? set[r]() : '';
+const tag = (who) => C(60, 60, 57, '#fff', '#ffb84d', 5) + (who === 'jorim' ? img('sit0', 18, 12, 84, 94) : G('translate(60 68) scale(1.16)', HEAD[who]('happy')));      // 얼굴 딱지(2단계부터)
+const M = more({ C, E, R, P, L, G, HEAD, FACE, INK, SKIN, LINE, drop, star, glint, car, foam, img, pane, plate, FLOOR, BREAD, palm, wash, N });
+function draw(k, me) {
+  const [g, r] = k.split('.'); if (N > 1) { if (M.OBJ[k]) return M.OBJ[k](); if (HEAD[g] && g !== 'who' && /^(happy|sad|angry|scared|surprised|shy)$/.test(r || '')) return M.faceOf(g, r); const m = M.SET[g]; if (m && m[r]) return m[r](me); } if (OBJ[k]) return OBJ[k](); if (g === 'jorim' && r) return jorim(r); if (HEAD[g] && r) return person(g, r); if (g === 'who' && N > 1) return tag(r); if (g === 'who') return r === 'grandma' ? C(60, 60, 57, '#fff', '#e0c9a0', 4) + G('translate(60 68) scale(1.2)', HEAD.grandma('happy')) : basket(r);
+  const set = { w: W, hand: HANDS, t: T, s: S, a: A, e: EV, x: X, ok: X }[g]; return set && set[r] ? set[r](me) : '';
 }
 const KEEP = {};
-export const has = (k) => { const r = REG['life.' + k]; return !!r && (r.file || r.temp !== 'code' || !!draw(k)); };
-export const keys = () => Object.keys(REG).map((k) => k.slice(5));
-export function pic(k) {
-  const r = REG['life.' + k]; if (!r) return F.Art.html(k); if (r.file) return `<img class="art" src="${BASE + r.file}" alt="" draggable="false">`; if (r.temp !== 'code') return F.Art.html(r.temp);
-  return KEEP[k] || (KEEP[k] = `<span class="art"><svg viewBox="0 0 120 120" overflow="visible" aria-hidden="true">${draw(k)}</svg></span>`);
+export const has = (k) => { const r = row(k); return !!r && (r.file || r.temp !== 'code' || /^say\./.test(k) || !!draw(k)); };
+export const keys = () => Object.keys(REG).filter((k) => (REG[k].stage || 1) <= N).map((k) => k.slice(5).split('@')[0]);
+// me: 장면 속 아이가 하나인가 두리인가(없으면 하나)
+export function pic(k, me) {
+  if (k === 'b.kid') return M.kidPic(...String(me || 'hana').split('.')); if (/^say\./.test(k)) return M.sayPic(k.slice(4));
+  const r = row(k); if (!r) return F.Art.html(k); if (r.file) return `<img class="art" src="${BASE + r.file}" alt="" draggable="false">`; if (r.temp !== 'code') return F.Art.html(r.temp); const id = k + '/' + (me || '');
+  return KEEP[id] || (KEEP[id] = `<span class="art"><svg viewBox="0 0 120 120" overflow="visible" aria-hidden="true">${draw(k, me)}</svg></span>`);
 }
