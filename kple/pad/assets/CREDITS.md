@@ -8,13 +8,14 @@
 | 모형 | 어디에 쓰나 | 들어 있는 움직임 |
 | --- | --- | --- |
 | `Characters_Anne` | 셈 줄다리기 왼편 셋(빨간 빛을 옅게). 도끼(`Weapon_DoubleAxe`)는 숨김 | Death · Duck · HitReact · Idle · Jump · Jump_Idle · Jump_Land · No · Punch · Run · Sword · Walk · Wave · Yes |
+| `Characters_Anne` · `Characters_Henry`(통통 물고기) | 팻말 옆에 서서 자기 편이 건지면 좋아하는 아이 둘(가벼운 판에서는 안 세움). Idle · Yes · Jump · HitReact · Wave | 위와 같음 |
 | `Characters_Henry` | 셈 줄다리기 오른편 셋(파란 빛을 옅게). 류트(`Weapon_Lute`)는 숨김 | 위와 같음 |
 | `Environment_Dock` | 선착장(여러 개를 이어 놓음) | 없음 |
 | `Environment_Dock_Pole` | 가운데를 알리는 물 위 말뚝 · 현황판의 결승 말뚝 | 없음 |
 | `Env2_Dock_Wide` · `Env2_Dock_Long` | 넓은 선착장(묶음 2에서 쓸 것) | 없음 |
 | `Prop_Rowboat` | 현황판의 모둠 배 일곱 척 | 없음 |
 | `Prop_Barrel` | 통통 물고기의 통 열둘 | 없음 |
-| `Fish_Clownfish` · `Fish_Tetra` · `Fish_Koi` · `Fish_YellowTang` | 통통 물고기의 물고기(노란 것은 황금 물고기 — 빛을 더함). Quaternius CC0, `math/play/count/assets/` 에서 복사 | `Swimming_Normal`(빠르게 = 파닥임) |
+| `Fish_Clownfish` · `Fish_Goldfish` · `Fish_Koi` · `Fish_YellowTang` | 통통 물고기의 물고기(노란 것은 황금 물고기 — 빛을 더함). Quaternius CC0, `math/play/count/assets/` 에서 복사 | `Swimming_Normal`(빠르게 = 파닥임) |
 | `Prop_Bucket_Fishes` | 통통 물고기의 양동이 둘. Quaternius CC0, `math/play/bridge/assets/` 에서 복사 | 없음 |
 
 - 쓰는 움직임은 설계가 허락한 것만: Idle · Walk · Run · Jump · Wave · Yes · No · HitReact · Duck. 줄 당기는 몸짓은 없어서 「몸 기울이기 + 걷기를 거꾸로」로 만든다.
