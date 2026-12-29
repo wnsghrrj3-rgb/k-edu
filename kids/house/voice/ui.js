@@ -26,3 +26,7 @@ Object.assign(UI, {
   charm: '한 단계를 다 했어! 목줄에 장식을 달아 줘.', charmOn: '정말 멋지다!', bookNew: '그림책이 생겼어! 책꽂이에 꽂아 줘.', dayEnd: '오늘 놀이 끝! 내일 또 만나.', storyIn: '이제 이야기 들을 시간이야.',
   boxPick: '다시 하고 싶은 놀이를 골라 봐.', boxEmpty: '오늘의 놀이를 하고 나면 여기에 놀이가 모여.', shelf: '보고 싶은 그림책을 골라 봐.', shelfEmpty: '이야기가 끝나면 여기에 그림책이 꽂혀.', stickers: '스티커를 눌러 봐.', stickersEmpty: '놀이를 하고 나면 여기에 스티커가 모여.', basket: '빵을 눌러 봐.', basketEmpty: '하루 놀이가 끝나면 빵이 담겨.', bookroom: '보고 싶은 걸 골라 봐.', againEnd: '재미있었어! 또 할까?',
 });
+// 오늘의 낱말
+Object.assign(UI, {
+  wordTap: '그림이나 글자를 눌러 봐.', wordAgain: '지난번 낱말을 다시 만나 볼까?', wordNew: '오늘의 새 낱말이야!', wordNew1: '새 낱말 하나를 만나 보자!', wordFind: '오늘 낱말을 찾아볼까?', wordDeep: '아는 낱말로 더 놀아 보자!', wordBoard: '이번 주 낱말이 다 모였어. 찾아볼까?', wordGather: '이번 주 낱말로 놀자!', wordBook: '낱말 책에 꽂았어!',
+});

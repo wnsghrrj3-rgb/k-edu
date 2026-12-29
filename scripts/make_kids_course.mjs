@@ -14,3 +14,6 @@ for (const [f, S, D, name] of [['num', 'N', N, '수'], ['han', 'H', H, '한글']
 }
 const miss = Object.keys(WORDS).filter((k) => !THINGS.words[k]); if (miss.length) throw new Error('힌트 없는 사물 ' + miss);
 fs.writeFileSync(path.join(out, 'things.json'), `{\n "_": ${JSON.stringify(THINGS._)},\n "groupOrder": ${JSON.stringify(THINGS.groupOrder)},\n "games": ${JSON.stringify(THINGS.games)},\n "words": {\n${Object.entries(THINGS.words).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n }\n}\n`); console.log('things', Object.keys(THINGS.words).length);
+// 낱말 방: 나선 표(spiral.json, 핸드오프에서 온 그대로) + kids_course/words.mjs → words.json
+{ const { build } = await import('./kids_course/words.mjs'), S = JSON.parse(fs.readFileSync(path.join(out, 'spiral.json'), 'utf8')), { W, only, letter } = build(S), row = (o) => Object.values(o).map((w) => '  ' + JSON.stringify(w)).join(',\n');
+  fs.writeFileSync(path.join(out, 'words.json'), `{\n "_": "낱말 방 — 손으로 고치지 말고 scripts/kids_course/words.mjs 를 고친 뒤 node scripts/make_kids_course.mjs",\n "words": [\n${row(W)}\n ],\n "only": [\n${row(only)}\n ],\n "letter": [\n${row(letter)}\n ]\n}\n`); console.log('words', Object.keys(W).length, '책에서만', only.length, '글자 낱말', letter.length); }

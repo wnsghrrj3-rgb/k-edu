@@ -1,6 +1,6 @@
 // 케이키즈 화면마다의 index.html 을 만든다(내용은 모두 app.js 하나가 띄운다). node scripts/make_kids_pages.mjs
 import { writeFileSync, mkdirSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
-const V = 70, ROOT = fileURLToPath(new URL('../kids/', import.meta.url));      // V: 어린이 집 모든 부품의 꼬리표(다 같은 번호)
+const V = 71, ROOT = fileURLToPath(new URL('../kids/', import.meta.url));      // V: 어린이 집 모든 부품의 꼬리표(다 같은 번호)
 const page = (up, title) => `<!doctype html>
 <html lang="ko">
 <head>

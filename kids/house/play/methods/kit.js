@@ -1,9 +1,9 @@
 // 놀이 방법의 공통 도구 — 얼굴(카드에 무엇이 보이나) · 카드 놓기 · 고르기 · 끌기 · 틀림 두 단계.
 // 얼굴 글: 'card.apple' 'prop.sock.red'(그림) · 'num:3' · 'dots:3' · 'txt:사과' · 'txt:사과/사'(그 글자만 산호색) · 'en:Apple' · 'grp:3:card.bread'(셋)
 //   'jo:sit0'(조림이) · 'spk'(소리) · 'tag:card.apple|사과'(그림 + 낱말, 낱말에 / 가능) · 'shade:shape.star.blue'(그림자) · 'x0.6:얼굴'(크기) · 'many:a+b+c'(나란히)
-import * as F from '../frame.js?v=70';
-import { UI } from '../../voice/ui.js?v=70';
-import { KNUM, ENUM } from '../../course/words.js?v=70';
+import * as F from '../frame.js?v=71';
+import { UI } from '../../voice/ui.js?v=71';
+import { KNUM, ENUM } from '../../course/words.js?v=71';
 export { F, UI, KNUM, ENUM };
 export const { J, V, Place, Art, mk, mv, guide, glow, wobble, sfx } = F;
 // ── 무대 구역(1280×720). 스무 방법은 모두 여기서 자리를 받는다. 방법 파일에는 자리 숫자를 적지 않는다.
@@ -31,6 +31,13 @@ export const seq = (n, a = 0) => Array.from({ length: n }, (_, i) => i + a);
 const SPK = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="#ef6f5a"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#ef6f5a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 const hl = (s) => { const [w, h] = s.split('/'); return h ? w.split(h).join('<b>' + h + '</b>') : w; };
 const fs = (w, en) => { const n = w.length; const k = en ? [0, .62, .46, .36, .3, .27, .235, .2, .18, .16][Math.min(9, n)] : [0, .62, .4, .29, .225, .185, .155][Math.min(6, n)]; return n > 9 ? .13 : k; };
+// 'act:run:card.bear'(그 그림이 달린다 — 그림 둘레에 움직임 표시를 얹는다) · 'with:card.cup~word.hot'(그림 + 구석의 작은 그림)
+const ln = (d, c, w = 5) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, dr = (x, y) => `<path d="M${x} ${y - 9} q8 10 8 15 a8 8 0 0 1 -16 0 q0 -5 8 -15z" fill="#5fb4ec"/>`, nt = (x, y, c) => `<path d="M${x} ${y} v-20 l12 -4 v20" fill="none" stroke="${c}" stroke-width="4"/><ellipse cx="${x - 4}" cy="${y}" rx="6" ry="4.6" fill="${c}"/><ellipse cx="${x + 8}" cy="${y - 4}" rx="6" ry="4.6" fill="${c}"/>`;
+const ACT = {
+  run: ln('M-8 44 h22 M-14 62 h24 M-8 80 h22', '#5aa7e6', 6), fast: ln('M-10 40 h26 M-16 58 h30 M-10 76 h26 M-14 94 h20', '#ef6f5a', 6), slow: ln('M2 108 h8 M24 108 h8 M46 108 h8 M68 108 h8 M90 108 h8', '#9aa8b8', 6), walk: ln('M8 112 h14 M42 112 h14 M76 112 h14', '#b98a4a', 6), sleep: ln('M84 6 h14 l-14 16 h14 M104 -12 h18 l-18 20 h18', '#7a55bd', 5), jump: ln('M34 118 q26 8 52 0', '#b9a67a', 6) + ln('M12 84 v18 M108 84 v18', '#5fb86a', 6),
+  laugh: ln('M8 26 l-10 -8 M22 10 l-6 -12 M112 26 l10 -8 M98 10 l6 -12', '#ffb02e', 6), cry: dr(22, 76) + dr(98, 76) + dr(16, 100) + dr(104, 100), sing: nt(6, 34, '#a07be0') + nt(104, 22, '#ef6f5a'), eat: '<g transform="translate(74 70) scale(.44)"><path d="M10 60 q0 -40 50 -40 q50 0 50 40 v30 q0 10 -10 10 h-80 q-10 0 -10 -10z" fill="#e8a95a" stroke="#b9742e" stroke-width="5"/></g>' + ln('M72 66 l-8 -4 M74 78 l-8 2', '#b9742e', 4), drink: '<g transform="translate(76 66)"><path d="M0 6 h34 l-4 38 h-26z" fill="#bfe6fb" stroke="#4f98cc" stroke-width="4"/></g>' + ln('M96 74 L104 50 h10', '#ef6f5a', 5),
+  wash: [[10, 30, 9], [104, 24, 11], [112, 62, 8], [6, 74, 11], [96, 100, 9], [24, 104, 7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#eafaff" stroke="#7cc6ee" stroke-width="3"/>`).join(''), hear: ln('M104 34 q14 18 0 36 M116 24 q22 28 0 56', '#ef6f5a', 6), look: '<circle cx="98" cy="42" r="17" fill="#dff3fc" fill-opacity=".8" stroke="#5b6470" stroke-width="5"/>' + ln('M110 55 l13 14', '#5b6470', 7), give: '<rect x="84" y="62" width="36" height="32" rx="4" fill="#ffd34d" stroke="#dba51c" stroke-width="3"/>' + ln('M102 62 v32 M84 76 h36 M102 62 q-14 -14 -4 -14 q6 2 4 14 q14 -14 4 -14 q-6 2 -4 14', '#ef4a3e', 4), toss: '<circle cx="106" cy="14" r="14" fill="#ef4a3e" stroke="#c93529" stroke-width="3"/>' + ln('M84 56 q4 -22 12 -30', '#ffb02e', 5),
+};
 export function face(f) {
   let m; if ((m = /^x([\d.]+):(.*)$/.exec(f))) return `<span class="fz" style="--k:${m[1]}">${face(m[2])}</span>`;
   if (f.startsWith('num:')) return `<span class="ft fn" style="--f:.66">${f.slice(4)}</span>`;
@@ -41,6 +48,8 @@ export function face(f) {
   if (f.startsWith('jo:')) return `<img class="fj" src="${J.img(f.slice(3))}" alt="" draggable="false">`;
   if (f === 'spk') return `<span class="fs">${SPK}</span>`;
   if ((m = /^tag:([^|]*)\|(.*)$/.exec(f))) return `<span class="ftag">${face(m[1])}<em class="${/^[A-Za-z ,.!?']+$/.test(m[2]) ? 'fe' : ''}">${hl(m[2])}</em></span>`;
+  if ((m = /^act:([a-z]+):(.*)$/.exec(f))) return `<span class="fact a-${m[1]}"><span class="fin">${face(m[2])}</span>${ACT[m[1]] ? `<svg viewBox="0 0 120 120" overflow="visible" aria-hidden="true">${ACT[m[1]]}</svg>` : ''}</span>`;
+  if (f.startsWith('with:')) { const [a, b] = f.slice(5).split('~'); return `<span class="fwith">${face(a)}<i>${face(b)}</i></span>`; }
   if (f.startsWith('shade:')) return `<span class="fshade">${face(f.slice(6))}</span>`;
   if (f.startsWith('many:')) return `<span class="fmany">${f.slice(5).split('+').map(face).join('')}</span>`;
   return Art.html(f);

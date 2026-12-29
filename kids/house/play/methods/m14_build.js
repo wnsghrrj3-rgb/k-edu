@@ -1,7 +1,7 @@
 // 14 글자 조립 — 조각을 자음 · 모음 · 받침 칸에 끼운다. (넷째 묶음 「글자 만들기」의 흐름과 말)
 // 판: { s: '가', blank: 'c'|'v'|'cv'|'f'|'cvf', tiles: [조각…], w: '가방', pic: 얼굴, say, blend: 다 되면 들리는 말, no: { 조각: 말 } } · 낱말 잇기: { word: '나무', tiles: ['나', '무', '다'], pic, say }
-import { J, F, card, mk, move, glow, wobble, guide, leave, lay, at, DOG, sfx, UI } from './kit.js?v=70';
-import { split, join, isDown } from './strokes.js?v=70';
+import { J, F, card, mk, move, glow, wobble, guide, leave, lay, at, DOG, sfx, UI } from './kit.js?v=71';
+import { split, join, isDown } from './strokes.js?v=71';
 export async function run(c, r) {
   const { t } = c; await J.want(['wink', 'laugh'], t); await J.place(...DOG.left, t); const word = !!r.word, S = word ? null : split(r.s); const blank = word ? r.word.split('').map((_, i) => i) : [...r.blank], want = word ? r.word.split('') : blank.map((k) => S[k]); const [px, py] = at('play', r.pic ? .3 : .5), TP = lay('hold', r.tiles.length, { w: 164, gap: 40 });
   const cell = (k) => `<span class="slot" data-k="${k}"></span>`, part = (k) => (blank.includes(k) ? cell(k) : S[k] ? `<span class="${k === 'v' ? 'vow' : ''} pt">${S[k]}</span>` : '');

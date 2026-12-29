@@ -1,8 +1,8 @@
 // 책방 — 열한 번째 곳(85번 2절). 낮은 책장 위에 넷: 옛이야기 책장 · 낱말 책 · 글자 공책 · 조림이 그림책. 조림이는 방석에 엎드려 기다린다.
-import * as F from '../play/frame.js?v=70';
-import * as S from '../store.js?v=70';
-import { UI } from '../voice/ui.js?v=70';
-import { weatherOf } from '../day/parts.js?v=70';
+import * as F from '../play/frame.js?v=71';
+import * as S from '../store.js?v=71';
+import { UI } from '../voice/ui.js?v=71';
+import { weatherOf } from '../day/parts.js?v=71';
 const { J, Place, mk } = F;
 const V = (s) => `<svg viewBox="0 0 120 120" aria-hidden="true">${s}</svg>`, book = (x, y, r, a, b, in2 = '') => `<g transform="translate(${x} ${y}) rotate(${r})"><rect width="50" height="66" rx="5" fill="${a}"/><rect width="8" height="66" rx="3" fill="${b}"/>${in2}</g>`;
 export const PIC = {
@@ -12,7 +12,7 @@ export const PIC = {
   jorim: () => `<span class="jbook"><i></i><img src="${J.img('laugh')}" alt=""></span>`,
 };
 // 아직 안 만든 것은 흐리게 두고, 누르면 조림이가 도리도리만 한다
-const THINGS = [['tales/', '옛이야기 책장', () => PIC.tales, false], ['words/', '낱말 책', () => PIC.words, false], ['letters/', '글자 공책', () => PIC.letters, false], ['books/', '조림이 그림책', PIC.jorim, true]];
+const THINGS = [['tales/', '옛이야기 책장', () => PIC.tales, S.READY.tales], ['words/', '낱말 책', () => PIC.words, S.READY.words], ['letters/', '글자 공책', () => PIC.letters, S.READY.letters], ['books/', '조림이 그림책', PIC.jorim, true]];
 export const BACK = V('<rect x="16" y="80" width="88" height="12" rx="5" fill="#a9673a"/><rect x="26" y="28" width="18" height="52" rx="4" fill="#ef6f5a"/><rect x="47" y="38" width="17" height="42" rx="4" fill="#f5b83d"/><path d="m68 34 17-5 14 47-17 5z" fill="#5fb86a"/>');
 // 책방에서 들어간 화면의 구석 단추: 책방으로 돌아간다
 export const back = (go) => F.corner(BACK, '책방으로', () => go('bookroom/'));

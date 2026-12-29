@@ -1,7 +1,9 @@
 // 살림(저장) — 열쇠 kedu.kids.house.v1. 부모가 동의하기 전에는 이 창이 열려 있는 동안만(sessionStorage) 두고, 동의하면 기기(localStorage)에 둔다.
 // 주소에 ?day=N 이 있으면 진짜 저장은 읽지도 쓰지도 않고, 앞날을 다 마친 아이를 만들어 N일째로 연다(확인용).
-import { planDay, cardsFor, settle, fresh, OPEN } from './course/plan.js?v=70';
-import * as K from './course/course.js?v=70';
+import { planDay, settle, fresh, OPEN } from './course/plan.js?v=71';
+import * as K from './course/course.js?v=71';
+import * as Q from './course/spiral.js?v=71';
+import { canGather } from './course/wordgames.js?v=71';
 export const KEY = 'kedu.kids.house.v1';
 export const DAY = +((/[?&]day=(\d+)/.exec(location.search) || [])[1] || 0), TESTKEY = KEY + '.day';
 const box = (n) => { try { return window[n]; } catch (e) { return null; } }, read = (s, k) => { try { const v = JSON.parse((s && s.getItem(k)) || 'null'); return v && v.v === 1 ? v : null; } catch (e) { return null; } };
@@ -20,15 +22,23 @@ const hop = (s) => { if (!s.skip) return; while (K.C.E[s.pos.E] && [7, 19].inclu
 export const startOf = (s, stage) => Math.max(0, K.C[s].findIndex((c) => c.stage === stage));
 export function begin({ N, H, skip, name, consent }) { const s = get(); s.pos = { N: startOf('N', N), H: startOf('H', H), E: 0 }; s.skip = !!skip; hop(s); s.name = name || ''; s.setup = true; s.today = null; if (consent) s.consent = true; save(); }
 const ymd = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-const steps = (n) => (n === 1 ? ['story', 'g0', 'g1', 'g2', 'c0', 'c1', 'bread'] : ['g0', 'g1', 'g2', 'c0', 'c1', 'story', 'bread']);
-// 카드를 다 만난 뒤에는 만난 차례대로 다시 본다
-const twoCards = (s) => { const l = cardsFor(s, K.C, K.T, K.GROUPS), m = s.cards.length; for (let i = 0; l.length < 2 && m; i++) { const k = s.cards[(s.n * 2 + i) % m]; if (!l.includes(k)) l.push(k); } return l; };
-const plan = (s) => ({ n: s.n, date: ymd(), plan: planDay(s, K.C, K.T), cards: twoCards(s), ok: [], done: false });
+const steps = (n) => (n === 1 ? ['story', 'g0', 'g1', 'g2', 'w0', 'w1', 'w2', 'bread'] : ['g0', 'g1', 'g2', 'w0', 'w1', 'w2', 'story', 'bread']);
+// ── 오늘의 낱말(86번). 살림은 st.w. 예전에 받은 사물 스티커는 「만난 낱말」(상자 2)로 옮긴다
+export const stageNo = (sub, s = get()) => { const L = K.C[sub]; return +L[Math.min(s.pos[sub], L.length - 1)].stage.slice(1); };
+export function words(s = get()) { if (!s.w) { s.w = Q.freshW(); for (const k of s.cards || []) { const W = K.WD.list.find((x) => x.k === k); if (W) Q.meet(s.w, W.id, s.n, { b: 2 }); } } return s.w; }
+export const wctx = (s = get()) => ({ w: words(s), D: K.WD, n: s.n, han: stageNo('H', s), eng: s.pos.E > 0, num: Math.max(3, Math.min(10, [0, 3, 3, 5, 5, 10][stageNo('N', s)] || 10)), today: s.today && s.today.words ? s.today.words.fresh : [] });
+export function meetWord(id, en, b, s = get()) { Q.meet(words(s), id, s.n, b ? { b } : {}); if (en) s.w.m[id].en = 1; const k = K.WD.W[id].k; if (k && !s.cards.includes(k)) s.cards.push(k); }
+// 어제 새 낱말을 모두 한 번에 맞힌 아이는 카드가 짧아진다
+export const quick = (s = get()) => { const p = s.last && s.last.words && s.last.words.fresh; return !!(p && p.length && p.every((id) => s.w.m[id] && !s.w.m[id].x && s.w.m[id].b > 1)); };
+const planW = (s, rest) => { const c = { ...wctx(s), today: [] }, P = Q.planWords(c.w, s.n, K.WD, { num: c.num, rest, can: (g, ids) => canGather(c, K.T, g, ids) }); P.did = { again: 0, fresh: [], find: 0 }; return P; };
+const plan = (s, rest) => { const w = planW(s, rest); return { n: s.n, date: ymd(), plan: planDay(s, K.C, K.T), words: w, cards: w.fresh.map((id) => K.WD.W[id].k).filter(Boolean), ok: [], done: false }; };
+const daysSince = (a) => { const [y, m, d] = a.split('-').map(Number), n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(y, m - 1, d)) / 864e5); };
 // 오늘: 어제 것을 다 했으면 다음 날로, 덜 했으면 그 뒤부터 잇는다
-export function today() { const s = get(); if (s.today && s.today.done && !s.testDay && s.today.date !== ymd()) { s.last = s.today; s.n++; s.today = null; } if (!s.today) { s.today = plan(s); save(); } return s.today; }
-export const nextStep = (d) => steps(d.n).find((x) => !d.ok.includes(x) && !(x[0] === 'c' && !d.cards[+x[1]])) || null;
+export function today() { const s = get(); if (s.today && s.today.done && !s.testDay && s.today.date !== ymd()) { s.last = s.today; s.n++; s.today = null; } if (!s.today) { s.today = plan(s, s.last && s.last.date && daysSince(s.last.date) > 10); save(); } else if (!s.today.words && !s.today.done) { s.today.words = planW(s); save(); } return s.today; }
+export const nextStep = (d) => steps(d.n).find((x) => !d.ok.includes(x) && !(x[0] === 'w' && !hasStep(d.words, x))) || null;
+const hasStep = (P, x) => !!P && (x === 'w0' ? P.again.length > 0 : x === 'w1' ? P.fresh.length > 0 && P.kind !== 'fast' : P.fresh.length + P.deep.length > 0 || !!P.gather);
 export const doneGames = (d) => d.ok.filter((x) => x[0] === 'g').length;
-export function stepDone(k) { const s = get(); if (!s.today.ok.includes(k)) s.today.ok.push(k); if (k === 'bread') s.today.done = true; save(); }
+export function stepDone(k) { const s = get(); if (!s.today.ok.includes(k)) s.today.ok.push(k); if (k === 'bread' && !s.today.done) { s.today.done = true; Q.closeDay(words(s), s.today.words, K.WD); } save(); }
 // 놀이 하나 끝. 돌려주는 것 { sticker: 새 스티커인가, stage: 방금 끝낸 단계 }
 export function gameDone(i, again, s = get()) {
   const x = s.today.plan[i]; const before = s.pos[x.s]; settle(s, x, again); x.done = true; if (!s.methods.includes(x.m)) s.methods.push(x.m); const isNew = !s.stickers.includes(x.id); if (isNew) s.stickers.push(x.id); let stage = null;
@@ -45,9 +55,14 @@ export const storyNo = (n) => (n - 1) % 20 + 1, isNewStory = (n) => n <= 20;
 export function storyDone(n, s = get()) { if (isNewStory(n) && n % 5 === 0 && !s.books.includes(n / 5)) { s.books.push(n / 5); return n / 5; } return 0; }
 // 더 쉽게 · 더 어렵게: 한 단계씩. 오늘 놀이를 아직 안 했으면 오늘부터
 export function level(sub, dir) { const s = get(), L = K.stagesOf(sub), c = K.C[sub][Math.min(s.pos[sub], K.C[sub].length - 1)], i = Math.max(0, Math.min(L.length - 1, L.indexOf(c.stage) + dir)); s.pos = { ...s.pos, [sub]: startOf(sub, L[i]) }; if (sub === 'E') hop(s); s.again = { ...s.again, [sub]: false }; if (s.today && !s.today.done && !doneGames(s.today)) { const ok = s.today.ok; s.today = plan(s); s.today.ok = ok; } save(); return L[i]; }
+// 다 만든 방(책방의 것들과 부모 화면이 같이 본다). tales 는 만든 책의 수
+export const READY = { words: false, letters: false, tales: 0 };
+// 낱말의 더 쉽게 · 더 어렵게(부모 화면). 오늘 낱말을 아직 안 했으면 오늘부터
+export function tuneWords(dir) { const s = get(); Q.tune(words(s), dir); if (s.today && !s.today.done && !s.today.ok.some((x) => x[0] === 'w') && !s.today.words.did.again && !s.today.words.did.fresh.length && !s.today.words.did.find) s.today.words = planW(s); save(); return s.w.fast ? 'fast' : s.w.easy ? 'easy' : ''; }
+function simWords(s) { const P = s.today.words, w = s.w; P.fresh.forEach((id) => meetWord(id, true, 0, s)); [...P.again.map((id) => [id, 0]), ...P.fresh.map((id) => [id, 0]), ...P.deep, ...(P.gather ? P.gather.ids.map((id) => [id, 0]) : [])].forEach(([id, L]) => Q.settleWord(w, id, s.n, true, { layer: L, way: 'L' })); Q.closeDay(w, P, K.WD); }
 // 확인용: 앞날을 모두 마친 아이
 function simulate(N) {
-  const s = blank(); s.testDay = N; s.setup = true; for (let d = 1; d <= N; d++) { s.n = d; s.today = plan(s); if (d === N) break; s.last = s.today; [0, 1, 2].forEach((i) => gameDone(i, false, s)); s.cards.push(...s.today.cards.filter((k) => !s.cards.includes(k))); storyDone(d, s); s.breads++; Object.keys(OPEN).forEach((k) => { if (OPEN[k] <= d && !s.opened.includes(k)) s.opened.push(k); });
+  const s = blank(); s.testDay = N; s.setup = true; for (let d = 1; d <= N; d++) { s.n = d; s.today = plan(s); if (d === N) break; s.last = s.today; [0, 1, 2].forEach((i) => gameDone(i, false, s)); simWords(s); storyDone(d, s); s.breads++; Object.keys(OPEN).forEach((k) => { if (OPEN[k] <= d && !s.opened.includes(k)) s.opened.push(k); });
     while (giftDue(s)) { const k = ORDER.find((p) => isPlaceOpen(p, d) && freeSlots(p, s).length); s.gifts.push({ id: nextGift(s)[0], place: k, slot: freeSlots(k, s)[0] }); } }
   st = s; save(); return s;
 }

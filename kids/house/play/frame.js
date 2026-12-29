@@ -9,12 +9,12 @@
 //   say(id) 목소리 · talk(id, 최소 초, t) 말이 끝날 때까지(그리고 최소 초만큼) 기다리기
 //   round(놀이, 판) 새 판 · miss() 틀림 하나(아이에게는 보이지 않고 기록에만) · wrong(t, { answer, reason }) 틀렸을 때 두 단계 도움
 //   bread(t) 빵 받아먹고 부비부비 · end(놀이, t) 폴짝 → 「다음 놀이 / 그만할래」
-import { Jorim as J } from '../jorim/jorim.js?v=70';
-import * as V from '../voice/voice.js?v=70';
-import { sfx } from '../voice/sfx.js?v=70';
-import { Place } from '../place/place.js?v=70';
-import { Art } from '../art/art.js?v=70';
-import * as Store from '../store.js?v=70';
+import { Jorim as J } from '../jorim/jorim.js?v=71';
+import * as V from '../voice/voice.js?v=71';
+import { sfx } from '../voice/sfx.js?v=71';
+import { Place } from '../place/place.js?v=71';
+import { Art } from '../art/art.js?v=71';
+import * as Store from '../store.js?v=71';
 export { J, V, sfx, Place, Art };
 
 const ICON = {

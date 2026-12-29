@@ -1,7 +1,7 @@
 // 8 정리하기 — 쏟아진 것을 끌어서(또는 차례로 눌러서) 딱지가 붙은 상자에 넣는다.
 // 판: { bins: [딱지 얼굴…], bnames: [말…], items: [[얼굴, 상자 번호, 말]…], run(조림이가 하나를 물고 달아났다 돌아온다), why, hear(하나씩 말로 시킨다) }
-import { J, F, card, put, move, mk, wobble, guide, leave, sfx, shuffle, face, lay, pop, DOG, UI } from './kit.js?v=70';
-import { carry } from '../../place/place.js?v=70';
+import { J, F, card, put, move, mk, wobble, guide, leave, sfx, shuffle, face, lay, pop, DOG, UI } from './kit.js?v=71';
+import { carry } from '../../place/place.js?v=71';
 export async function run(c, r) {
   const { t } = c, nb = r.bins.length; await J.place(...DOG.left, t);
   const B = lay('hold', nb, { w: 240, h: 214, gap: nb === 2 ? 150 : 56 }).map((p, i) => { const f = r.bins[i], e = put('prop.box', p, { cls: 'bin thing' }); const l = mk('div', 'binl', p.x, p.y + 36, face(f)); l.style.zIndex = 812; e._l = l; return e; });
