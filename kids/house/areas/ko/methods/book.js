@@ -40,7 +40,7 @@ export async function book(t, cell, dots, c) {
     const key = no + '.' + (i + 1), d = page(key); d.style.opacity = 0; F.ui.append(d); if (i) sfx("paper"); await J.tween(.45, (p) => { d.style.opacity = p; }, t); if (old) old.remove(); old = d;
     F.turn('jo'); await say(s.say); F.chk(t);
     if (s.press) { const D = DO[key], a = D.at || HOT[key], h = hot(...a); h.dataset.press = s.press; glow(h, true); for (let n = 0; n < D.n; n++) { F.nudge(a[0], a[1]); await tap([h], t, () => { say(s.say); F.nudge(a[0], a[1]); }, h); J.sparks(a[0], a[1] - 60); await D.on(t, n, d); } h.remove(); F.chk(t); await rest(t); }
-    const go = kcard('ko:arrow', 1170, 610, { w: 140, cls: 'karrow round call', label: '다음 장' }); kit.pop(go); await tap([go], t, () => { say(s.say); F.nudge(1170, 610); }, go); go.remove(); if (dots) dots(i + 1, scenes.length + 1);
+    const go = kcard('ko:arrow', 1170, 610, { w: 140, cls: 'karrow round call', label: '다음 장' }); kit.pop(go); await tap([go], t, () => { say(s.say); F.nudge(1170, 610); }, go); F.ui.querySelectorAll('.kc').forEach((e) => e.remove()); if (dots) dots(i + 1, scenes.length + 1);
   }
   old.remove(); const nm = (x) => KEY[x], f = (x) => T.ASK[x]; c.tries += await round(t, { m: 'listen', mode: 'alone', a: { f: f(ask.right), name: nm(ask.right) }, b: { f: f(ask.other), name: nm(ask.other) }, q: ask.say, full: true, big: 340 }, c); if (dots) dots(scenes.length + 1, scenes.length + 1);
 }

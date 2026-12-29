@@ -21,7 +21,8 @@ if (stay()) start(async (t) => {
   const first = (I) => { for (const s of I.scenes) { const w = SCENES[s.say][0]; if (w && w.f) return w.f; } return 'jo:laugh'; }, cover = (c) => T.cover(c, W, first), open = (c) => (c.side ? side(c) : !!done[c.id] || c.id === nx);
   const side = (c) => L.some((x) => done[x.id] && x.items.kind === c.items.kind && (c.items.kind !== 'name4' || W[x.items.words[0]].theme === W[c.items.words[0]].theme)), heard = () => L.filter((c) => (c.items.kind === 'story' || c.items.kind === 'book') && done[c.id]);
   const last = weeks.length + (all ? 1 : 0); let page = nx ? weeks.findIndex((w) => w.cells.includes(nx)) : weeks.length - (all ? 0 : 1), room = '', sheet = 0, sel = '';
-  Place.show('park', { weather: 'sunny' }); Place.sleepToys(); await head({ head: '', adult: '한 화면이 한 주예요. 통통 뛰는 것을 누르면 할 일을 말해 주고, 한 번 더 누르면 들어가요. 표로 보기: 주소 뒤에 lab/' }); await J.place(170, 672, t);
+  Place.show('park', { weather: 'sunny' }); Place.sleepToys(); await head({ head: '', adult: '한 화면이 한 주예요. 통통 뛰는 것을 누르면 할 일을 말해 주고, 한 번 더 누르면 들어가요. 표로 보기: 주소 뒤에 lab/' }); J.place(170, 672, t).catch(() => {});      // 디딤돌은 조림이를 기다리지 않는다
+ 
   const enter = (id) => go(DOOR + 'play/', 'c=' + id), arrows = (n, k) => [k > 0 ? kcard('ko:back', 66, 290, { w: 118, cls: 'round', label: '앞으로' }) : null, k < n - 1 ? kcard('ko:arrow', 1214, 290, { w: 118, cls: 'round', label: '다음으로' }) : null];
   const stone = (c, x, y, w) => { const e = kcard(cover(c), x, y, { w, cls: 'stone' + (done[c.id] ? ' did' : '') + (c.id === nx ? ' next' : '') + (open(c) ? '' : ' shut'), label: c.learn }); e._c = c; return e; };
   for (;;) {

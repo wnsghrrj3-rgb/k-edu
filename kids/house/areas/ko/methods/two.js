@@ -14,7 +14,7 @@ const M = {
   async listen(t, r) { await home(t); const L = on('side', r, { w: r.big || 330, gap: 56 }), sp = ear(...kit.at('cue')); sp.addEventListener('pointerdown', () => speak(r.q, t)); return { L, extra: [sp], right: async (e) => win(e) }; },
   async fetch(t, r) {
     await home(t); const L = on('side', r, { w: Math.min(290, r.big || 250), gap: 90, v: .82, cls: 'bare' });
-    return { L, right: async (e) => { J.sparks(e._x, e._y - 60); await J.go(e._x - 190, 650, 'run', t); J.dog.flip = 1; await J.show('sniff', .1, 0, t); await J.wait(.25, t); sfx('pop'); e.classList.add('carried'); J.setSprite('walk0', .1); follow(e, .97, .5); await J.go(420, 652, 'walk', t); J.dog.flip = 1; await J.sitDown(t); e._fol = 0; move(e, 680, 540); pop(e); } };
+    return { L, right: async (e) => { J.sparks(e._x, e._y - 60); await J.go(e._x - 190, 650, 'run', t); J.dog.flip = 1; await J.show('sniff', .1, 0, t); await J.wait(.25, t); sfx('pop'); L.forEach((x) => { if (x !== e) x.style.opacity = 0; }); e.classList.add('carried'); J.setSprite('walk0', .1); follow(e, .97, .5); await J.go(420, 652, 'walk', t); J.dog.flip = 1; await J.sitDown(t); e._fol = 0; move(e, 680, 540); pop(e); } };
   },
   async hide(t, r) {
     await home(t); const P = kit.lay('side', 2, { w: 300, h: 330, gap: 70, v: .6 }), C = shuffle(COVER).slice(0, 2), L = sides(r).map((x, i) => { const p = P[i], e = kcard('x', p.x, p.y, { w: p.w, h: p.h, cls: 'bare', html: `<span class="hid"><i class="pk" style="--w:${F.pc(p.w * .7)}">${x.html || pic(x.f, p.w * .7)}</i><i class="cv" style="--w:${F.pc(p.w)}">${pic(C[i], p.w)}</i></span>` }); e._it = x; e.dataset.f = x.f || 'name'; return e; });
@@ -35,8 +35,8 @@ const M = {
   async stamp(t, r) { await home(t); const L = on('side', r, { w: r.big || 330, gap: 56 }), X = []; return { L, extra: X, right: async (e) => { sfx('thud'); const s = mk('div', 'kstamp', e._x + 95, e._y + 95, pic('paw')); X.push(s); J.sparks(e._x + 95, e._y + 40); again(e, 'kwig'); await J.wait(.3, t); } }; },
   async command(t, r) { await home(t); const L = on('side', r, { w: Math.min(330, r.big || 300), gap: 56 }); return { L, right: async (e, first) => { glow(e, true); if (first) await first; await act(t, e._it.text || ''); } }; },
   async teach(t, r) {
-    await home(t); const L = on('play', r, { w: 290, gap: 90, v: .7 });
-    return { L, after: async (bad) => { await J.go(bad._x - 60, 662, 'walk', t); J.dog.flip = 1; J.setSprite('sit1', .18); wobble(bad); sfx('tick'); await J.wait(.7, t); }, right: async (e) => { win(e); await J.go(e._x - 60, 662, 'walk', t); J.dog.flip = 1; await J.sitDown(t); } };
+    await home(t); const L = on('play', r, { w: 226, gap: 140, v: 0 });
+    return { L, after: async (bad) => { await J.go(bad._x - 60, 695, 'walk', t); J.dog.flip = 1; J.setSprite('sit1', .18); wobble(bad); sfx('tick'); await J.wait(.7, t); }, right: async (e) => { win(e); await J.go(e._x - 60, 695, 'walk', t); J.dog.flip = 1; await J.sitDown(t); } };
   },
   // 그림책 장면: 그곳의 배경에 넷이 놓여 있고, 물을 때는 둘만 밝고 눌린다
   async picture(t, r, c) {
@@ -66,7 +66,7 @@ export async function round(t, r, c) {
     if (r.mode === 'together' || miss > 1) hint(); const e = await tap(L, t, () => { speak(r.q, t); if (miss > 1 || r.mode === 'together') F.nudge(good._x, good._y); }, good); glow(good, false); if (e === good) break;
     miss++; if (c.onMiss) c.onMiss(r); wobble(e); await Promise.all([J.hmm(t), e._it.name ? (typeof e._it.name === 'function' ? say('fb.this').then(() => e._it.name(t)) : say('fb.this', e._it.name)) : say('fb.again.1')]); chk(t); await rest(t);
   }
-  V.stop(); sfx('spark'); L.forEach((e) => e !== good && e.classList.add('off')); const nm = r.a.name ? speak(r.a.name, t) : J.wait(.2, t); await Promise.all([s.right(good, nm), nm]); chk(t);
+  V.stop(); if (r.mode === 'demo') F.turn('jo', 'bright'); sfx('spark'); L.forEach((e) => e !== good && e.classList.add('off')); const nm = r.a.name ? speak(r.a.name, t) : J.wait(.2, t); await Promise.all([s.right(good, nm), nm]); chk(t);
   if (r.mode !== 'demo' && !miss && !r.quiet && (c.n = (c.n || 0) + 1) % 2 === 0) praise = rest(t).then(() => say('fb.good.' + (c.p = ((c.p || 0) % 3) + 1)));
   if (!r.still) await Promise.all([r.m === 'command' ? null : J.good(t), praise]); if (r.after) await r.after(good); await J.wait(.35, t); L.forEach((e) => e.classList.remove('off', 'up', 'glow'));
   if (s.extra) leave(s.extra); if (r.next) c.set = L; else if (!s.keep) { leave(L); c.set = null; await J.wait(.5, t); } return miss;
