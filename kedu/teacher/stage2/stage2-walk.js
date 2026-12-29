@@ -65,7 +65,7 @@
     const cs = chips(ln), T = this.T, end = () => { if (vo && this.q.length && !vo.ended && !vo.error && !vo.paused) { let once = false; const go = () => { if (once || this.cur !== ln) return; once = true; clearTimeout(this.tm); this.step(); }; vo.addEventListener('ended', go); this.tm = setTimeout(go, 12000); return; } this.tm = setTimeout(() => this.step(), this.q.length ? (cs ? 1100 : 650 + ln.t.length * 55) : 0); };
     const tick = () => {
       if (T.step) this.pos += T.step; else { const m = /^\s*\S+/.exec(ln.t.slice(this.pos)); this.pos += m ? m[0].length : ln.t.length; } // 고학년은 낱말씩
-      this.say.textContent = ln.t.slice(0, this.pos);
+      this.say.textContent = glue(ln.t).slice(0, this.pos);
       if (this.pos < ln.t.length) { this.tm = setTimeout(tick, T.ms); return; }
       if (cs) { let i = 0; const one = () => { if (i < cs.length) { this.cnt.insertAdjacentHTML('beforeend', chipHtml(cs[i])); if (cs[i].w) this.L.wkLight(ln.hi.words.slice(0, i + 1)); i++; this.tm = setTimeout(one, T.chip); } else end(); }; this.tm = setTimeout(one, 300); return; }
       end();
@@ -79,8 +79,9 @@
     this.step(); return true;
   };
   Box.prototype.stop = function () { clearTimeout(this.tm); if (this.L.wkHush) this.L.wkHush(); this.busy = false; this.q = []; this.then = null; this.el.classList.remove('talk'); };
-  Box.prototype.show = function (t) { this.stop(); this.L.wkLight(null); this.last = t; this.say.textContent = t; this.cnt.innerHTML = ''; };
-  LP.wkFinishLine = function (ln) { this.box.say.textContent = ln.t; const cs = chips(ln); this.box.cnt.innerHTML = cs ? cs.map(chipHtml).join('') : ''; this.wkLight(ln.hi ? ln.hi.words : null); };
+  const glue = (t) => String(t).replace(/([×÷+−=-]) (?=[\d□])/g, '$1\u00a0').replace(/(^|[^×÷+−=\d□-][^\d□]?)([\d□]+) ([×÷+−-])\u00a0/g, (m, a, n, o) => /\u00a0$/.test(a) ? m : a + n + '\u00a0' + o + '\u00a0'); // 식이 줄 끝에서 「24 × / 13」으로 갈라지지 않게. 셋 넘게 이은 식은 기호 앞에서만 갈라진다(글자 수는 그대로)
+  Box.prototype.show = function (t) { this.stop(); this.L.wkLight(null); this.last = t; this.say.textContent = glue(t); this.cnt.innerHTML = ''; };
+  LP.wkFinishLine = function (ln) { this.box.say.textContent = glue(ln.t); const cs = chips(ln); this.box.cnt.innerHTML = cs ? cs.map(chipHtml).join('') : ''; this.wkLight(ln.hi ? ln.hi.words : null); };
   Box.prototype.buttons = function (html) { this.ctl.innerHTML = html; };
 
   // ── 켜기 ─────────────────────────────────────────────
