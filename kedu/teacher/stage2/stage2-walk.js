@@ -161,6 +161,7 @@
     c.style.left = '0'; c.style.top = '0'; c.style.transformOrigin = '0 0'; c.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
     c.style.visibility = B ? '' : 'hidden'; this.scale = k;
     if (jump) { void c.offsetWidth; c.style.transition = ''; }
+    if (global.__keduBackMO) { global.__keduBackMO.disconnect(); global.__keduBackMO = null; } // 공용 「나가기」가 장마다 제 자리를 다시 고르지 않게 한다
     { const kb = doc.getElementById('kedu-back'); if (kb && kb.classList.contains('kb-fixed') && (kb.style.top || kb.style.left || kb.style.right)) { kb.style.top = ''; kb.style.left = ''; kb.style.right = ''; } } // 맨 위 띠는 늘 비워 두므로 「나가기」는 제자리(왼쪽 위)에 둔다
     this.wkTop(side ? sw + 2 * G : 0);
     this._wkF = { k: k, side: side, solo: !B, x0: tx + k * b.x0, y0: ty + k * b.y0, x1: tx + k * b.x1, y1: ty + k * b.y1, R: R, W: Wc, H: Hc, key: this._wkKey };
