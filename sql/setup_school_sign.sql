@@ -125,6 +125,7 @@ DECLARE v_me uuid := sch_sign_me(); v_sid text := kedu_my_school_id(); d sch_sig
         v_head uuid; v_vice uuid; v_prin uuid; v_miss text := '';
 BEGIN
   IF length(p_body::text) > 600000 THEN RETURN jsonb_build_object('ok', false, 'reason', 'too_big'); END IF;
+  IF p_kind = 'jubeon' AND NOT sch_jubeon_writer(p_key) THEN RETURN jsonb_build_object('ok', false, 'reason', 'not_writer'); END IF;
   IF p_kind = 'jubeon' THEN   -- 주번일지: 학년부장 자리에 안전생활부장
     SELECT p.teacher_id INTO v_head FROM sch_people p JOIN teachers t ON t.id = p.teacher_id
      WHERE p.school_id = v_sid AND t.school_id = v_sid AND p.dept = 'anjeon' AND p.dept_role = 'head' ORDER BY p.updated_at DESC LIMIT 1;

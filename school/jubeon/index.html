@@ -26,6 +26,8 @@
 .sheet td{border:.35mm solid #000;padding:0 .6mm;text-align:center;vertical-align:middle;overflow:hidden}
 .sheet .ap{left:136.6mm;top:47mm;width:51.6mm;font-family:"바탕",Batang,"Nanum Myeongjo",serif;font-size:12pt}
 .sheet .ap .st{font-size:9pt;line-height:1.15}.sheet .ap em{font-style:normal;color:#d00000;display:block}
+.sheet .ap img{display:block;margin:0 auto;max-width:14mm;max-height:7.2mm}.sheet .who img{max-width:15mm;max-height:6mm;align-self:center}.sheet .who em{font-style:normal;color:#d00000}.sg{font:500 12px "IBM Plex Sans KR",sans-serif;border:1px solid var(--navy);border-radius:6px;background:#fff;color:var(--navy);padding:0 6px}
+#strip.nw [data-a=submit]{display:none}
 .sheet .wk{position:absolute;left:23.4mm;top:67.5mm;font-family:"바탕체",BatangChe,"Nanum Myeongjo",serif;white-space:pre}
 .sheet .t1{left:20.4mm;top:76mm;width:168.1mm}.sheet .t1 .sm10{font-size:10pt}
 .sheet .t1 .who{display:grid;grid-template-rows:1fr 1fr;height:12.4mm}.sheet .t1 .who span:last-child{display:flex;justify-content:flex-end;gap:2mm}
@@ -44,7 +46,7 @@
 table.t input{width:100%;min-width:5em;min-height:36px}table.t td{padding:5px 4px}table.t input.w{min-width:12em}table.t .now td{background:#fdf3e7}
 .fill{display:grid;gap:10px;max-width:46em;margin:0 0 18px}.fill .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fill select{min-height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fff}
 @page{size:A4 portrait;margin:0}
-@media print{header,.bar,.hint2,.ev,.msg,#strip,#v-plan{display:none!important}body,.wrap,.page{margin:0;padding:0;max-width:none}.view{overflow:visible;padding:0}.sheet{border:0;break-after:page;height:296.5mm}.sheet:last-child{break-after:auto}.edit .e[contenteditable]{background:none;box-shadow:none!important}
+@media print{.sg,header,.bar,.hint2,.ev,.msg,#strip,#v-plan{display:none!important}body,.wrap,.page{margin:0;padding:0;max-width:none}.view{overflow:visible;padding:0}.sheet{border:0;break-after:page;height:296.5mm}.sheet:last-child{break-after:auto}.edit .e[contenteditable]{background:none;box-shadow:none!important}
  .sheet,.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}body.pall #one{display:none}body.pall #all{display:block}}
 </style>
 </head>
@@ -59,6 +61,7 @@ table.t input{width:100%;min-width:5em;min-height:36px}table.t td{padding:5px 4p
     <button class="btn sm" id="print">이 주 인쇄</button><button class="btn sm" id="printAll">한 해 모두 인쇄</button><span class="hint" id="saved"></span></div>
   <section id="v-sheet">
     <div id="strip"></div>
+    <p class="hint2" id="lock" hidden>이 주 일지는 순번표에 적힌 주번 교사와 학급담임, 안전생활부장, 학교 관리자만 적을 수 있습니다. 지금은 보기와 인쇄만 됩니다.</p>
     <p class="hint2" id="est" hidden></p>
     <div class="ev" id="ev" hidden></div>
     <div class="view" id="one"></div>
@@ -83,7 +86,7 @@ table.t input{width:100%;min-width:5em;min-height:36px}table.t td{padding:5px 4p
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const Q=new URLSearchParams(location.search),PLACE=['5용기 앞','강당 앞','2용기 앞','교무실 앞','특활실3 앞','1학년 앞'],DAY='월화수목금';
-let db,ALL={},EV=[],y='',cur='',PLAN={weeks:{}},BODY={},SIGN=null,ro=false,snap=null,can=false,view='sheet',seq=0;
+let db,ALL={},EV=[],y='',cur='',PLAN={weeks:{}},BODY={},SIGN=null,ro=false,snap=null,can=false,meName='',BOOK={docs:{},signs:{}},writer=false,view='sheet',seq=0;
 const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t};
 const p2=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,at=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return d};
 const wk=id=>ALL[y].find(w=>w.id===id),wName=w=>{const [s,n]=w.id.split('-'),a=at(w.mon,0),b=at(w.mon,4);return `${s}학기 ${n}주 (${a.getMonth()+1}/${a.getDate()}~${b.getMonth()+1}/${b.getDate()})`};
@@ -91,15 +94,16 @@ function plan(w){const o=PLAN.weeks[w.id]||{};return {f:o.f||'',b:o.b||'',h:o.h|
 const lkey=k=>`school:jubeon:${y}:${k}`,local=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(lkey(k)));localStorage.setItem(lkey(k),JSON.stringify(v))}catch(e){return null}};
 const blank=()=>({s:['','','','','',''],day:['','','','',''],r1:'',r2:'',bc:''}),norm=b=>Object.assign(blank(),b||{});
 
-function sheet(w,P,B,doc,edit){const a=at(w.mon,0),b=at(w.mon,4),n=w.id.split('-')[1],E=(k,cls,v)=>`<div class="e ${cls}" ${edit?`contenteditable="true" data-k="${k}" role="textbox"`:''}>${esc(v)}</div>`;
-  const ap=i=>{const s=doc&&doc.status!=='withdrawn'&&doc.line[i];return s&&s.act==='ok'?`${esc(s.name)}<em>(인)</em>`:''};
+const mark=(g,nm,img)=>img?`<img src="${esc(img)}" alt="서명">`:g?'<em>(인)</em>':'(인)';
+function sheet(w,P,B,doc,edit,seals,signs,btn){seals=seals||{};signs=signs||{};const a=at(w.mon,0),b=at(w.mon,4),n=w.id.split('-')[1],E=(k,cls,v)=>`<div class="e ${cls}" ${edit?`contenteditable="true" data-k="${k}" role="textbox"`:''}>${esc(v)}</div>`;
+  const ap=i=>{const s=doc&&doc.status!=='withdrawn'&&doc.line[i];return s&&s.act==='ok'?`${esc(s.name)}${mark(1,'',seals[i])}`:''};
   const day=i=>`<tr style="height:15.3mm"><td>${DAY[i]}</td><td colspan="4">${P.off[i]?`<div class="off">${esc(P.off[i])}</div>`:E('day'+i,'d',B.day[i])}</td></tr>`;
-  const lab='<td class="lb">지도<br>결과<br>및<br>종합<br>의견</td>',who=(t,nm)=>`<div class="who"><span>${t}</span><span>${nm?`<b>${esc(nm)}</b>`:''}(인)</span></div>`;
+  const lab='<td class="lb">지도<br>결과<br>및<br>종합<br>의견</td>',who=(t,nm,k)=>{const g=signs[k]&&nm&&signs[k].name===nm.trim()?signs[k]:null;return `<div class="who"><span>${t}</span><span>${btn&&nm.trim()===meName&&meName?`<button class="sg" data-sg="${k}" data-on="${g?'':1}">${g?'서명 지우기':'서명하기'}</button>`:''}${nm?`<b>${esc(nm)}</b>`:''}${mark(!!g,nm,g&&g.img)}</span></div>`};
   return `<div class="sheet${edit?' edit':''}"><h2>생활지도 계획 및 실천 사항</h2>
   <table class="ap"><colgroup><col style="width:6.2mm"><col style="width:15.1mm"><col style="width:15.1mm"><col style="width:15.2mm"></colgroup><tr style="height:5.5mm"><td rowspan="2">결<br><br>재</td><td>부장</td><td>교감</td><td>교장</td></tr><tr style="height:11.5mm"><td class="st">${ap(1)}</td><td class="st">${ap(2)}</td><td class="st">${ap(3)}</td></tr></table>
   <div class="wk">제 ${n} 주(  ${a.getMonth()+1} 월 ${a.getDate()} 일  －  ${b.getMonth()+1} 월 ${b.getDate()} 일)</div>
   <table class="t1"><colgroup><col style="width:28mm"><col style="width:23.3mm"><col style="width:1.8mm"><col style="width:21.5mm"><col style="width:23.3mm"><col style="width:6.2mm"><col style="width:17.1mm"><col style="width:23.3mm"><col style="width:23.6mm"></colgroup>
-   <tr style="height:12.6mm"><td colspan="3">${who('전(前)반부 주번 교사',P.f)}</td><td colspan="3">${who('후(後)반부 주번 교사',P.b)}</td><td colspan="3">${who('주번활동 학급담임',P.h)}</td></tr>
+   <tr style="height:12.6mm"><td colspan="3">${who('전(前)반부 주번 교사',P.f,'f')}</td><td colspan="3">${who('후(後)반부 주번 교사',P.b,'b')}</td><td colspan="3">${who('주번활동 학급담임',P.h,'h')}</td></tr>
    <tr class="sm10" style="height:8.9mm"><td>주번 학급</td><td colspan="8">(&emsp;${esc(P.g)||'&emsp;&emsp;'}&emsp;)학년&emsp;(&emsp;${esc(P.k)||'&emsp;&emsp;'}&emsp;)반</td></tr>
    <tr class="sm10" style="height:8.9mm"><td>장&emsp;소</td>${PLACE.map((p,i)=>`<td ${i===1||i===3?'colspan="2"':''}>${p}</td>`).join('')}</tr>
    <tr class="sm10" style="height:8.9mm"><td>학생 이름</td>${PLACE.map((p,i)=>`<td ${i===1||i===3?'colspan="2"':''}>${E('s'+i,'n',B.s[i])}</td>`).join('')}</tr></table>
@@ -111,9 +115,10 @@ function sheet(w,P,B,doc,edit){const a=at(w.mon,0),b=at(w.mon,4),n=w.id.split('-
    <tr style="height:23.3mm">${lab}<td colspan="4">${E('r2','r',B.r2)}</td></tr></table></div>`}
 
 function draw(){const w=wk(cur);if(!w)return;const doc=SIGN&&SIGN.doc(),P=snap?snap.plan:plan(w),B=norm(snap?snap.week:BODY[cur]);
-  $('one').innerHTML=sheet(w,P,B,doc,!ro);
+  $('one').innerHTML=sheet(w,P,B,doc,!ro&&writer,SIGN&&SIGN.seals(),BOOK.signs[`${y}:${cur}`],!snap);
+  $('lock').hidden=writer||!!snap;
   const e=w.est&&!snap;$('est').hidden=!e;if(e)$('est').textContent='방학 날짜는 세 해 학사력으로 짐작한 것입니다. 학교 학사력이 나오면 「순번표」의 쉬는 날에서 고쳐 주세요.';
-  const L=[];if(!ro)for(let i=0;i<5;i++){if(P.off[i])continue;const k=ymd(at(w.mon,i));for(const x of EV){const ds=y==='2026'?String(x.d[2]).split(',').map(s=>s.trim()).filter(s=>/^\d\d-\d\d$/.test(s)).map(s=>(+s.slice(0,2)>=3?2026:2027)+'-'+s):x.p;if(ds.includes(k)&&!L.some(l=>l.i===i&&l.n===x.name))L.push({i,n:x.name})}}
+  const L=[];if(!ro&&writer)for(let i=0;i<5;i++){if(P.off[i])continue;const k=ymd(at(w.mon,i));for(const x of EV){const ds=y==='2026'?String(x.d[2]).split(',').map(s=>s.trim()).filter(s=>/^\d\d-\d\d$/.test(s)).map(s=>(+s.slice(0,2)>=3?2026:2027)+'-'+s):x.p;if(ds.includes(k)&&!L.some(l=>l.i===i&&l.n===x.name))L.push({i,n:x.name})}}
   $('ev').hidden=!L.length;$('ev').innerHTML='<span>이 주 학사력'+(y==='2026'?'':' (짐작 날짜)')+' · 누르면 그 요일에 들어갑니다</span>'+L.map(l=>`<button data-i="${l.i}" data-n="${esc(l.n)}">${DAY[l.i]} ${esc(l.n)}</button>`).join('')}
 function saveWeek(){const b=BODY[cur];local(cur,b);SchoolStore.set('jubeon',`${y}:${cur}`,b)}
 $('one').addEventListener('input',e=>{const el=e.target.closest('[data-k]');if(!el||ro)return;const k=el.dataset.k,v=el.innerText.replace(/\n$/,''),b=BODY[cur]=norm(BODY[cur]);
@@ -121,10 +126,13 @@ $('one').addEventListener('input',e=>{const el=e.target.closest('[data-k]');if(!
 $('one').addEventListener('paste',e=>{if(!e.target.closest('[data-k]'))return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});
 $('ev').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||ro)return;const B=BODY[cur]=norm(BODY[cur]),i=+b.dataset.i;if(!B.day[i].includes(b.dataset.n))B.day[i]=(B.day[i]?B.day[i]+'\n':'')+b.dataset.n;saveWeek();draw()});
 
+const setWriter=id=>{const p=plan(wk(id));writer=can||(!!meName&&[p.f,p.b,p.h].some(n=>n.trim()===meName))};
+async function book(id){setWriter(id);const r=await db.rpc('sch_jubeon_book',{p_prefix:`${y}:${id}`}).catch(()=>({}));if(r.data)BOOK=r.data}
+$('one').addEventListener('click',async e=>{const b=e.target.closest('[data-sg]');if(!b)return;b.disabled=true;await SchoolStore.flush();const {data,error}=await db.rpc('sch_jubeon_sign',{p_key:`${y}:${cur}`,p_slot:b.dataset.sg,p_on:!!b.dataset.on});if(error||!data)say('서명하지 못했습니다. 순번표의 이름과 내 이름이 같은지 확인해 주세요.',true);await book(cur);draw()});
 async function go(id){await SchoolStore.flush();cur=id;$('week').value=id;const me=++seq;snap=null;ro=true;$('strip').innerHTML='';
-  const v=await SchoolStore.get('jubeon',`${y}:${id}`);if(me!==seq)return;BODY[id]=norm(v||local(id));ro=false;draw();
-  const el=document.createElement('div');$('strip').appendChild(el);
-  SIGN=SchoolSign.mount({el,db,guest:false,kind:'jubeon',headLabel:'부장',headName:'안전생활부장',key:()=>`${y}:${id}`,title:()=>`${y}학년도 ${wName(wk(id))} 주번일지`,grade:()=>0,
+  const v=await SchoolStore.get('jubeon',`${y}:${id}`);if(me!==seq)return;BODY[id]=norm(v||local(id));ro=false;await book(id);if(me!==seq)return;draw();
+  const el=document.createElement('div');$('strip').appendChild(el);$('strip').classList.toggle('nw',!writer);
+  SIGN=SchoolSign.mount({el,db,guest:false,kind:'jubeon',headLabel:'부장',headName:'안전생활부장',key:()=>`${y}:${id}`,title:()=>`${y}학년도 ${wName(wk(id))} 주번일지`,grade:()=>0,onSeals:()=>{if(me===seq)draw()},
     getBody:()=>({plan:plan(wk(id)),week:norm(BODY[id])}),
     show:(body,r)=>{if(me!==seq)return;ro=!!r;snap=body&&r?{plan:body.plan,week:body.week}:null;draw()}});
   SIGN.refresh();history.replaceState(null,'',`?y=${y}&w=${id}`)}
@@ -146,8 +154,8 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)}
 $('week').onchange=()=>go($('week').value);
 const step=n=>{const i=ALL[y].findIndex(w=>w.id===cur)+n;if(ALL[y][i])go(ALL[y][i].id)};$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('print').onclick=()=>window.print();
-$('printAll').onclick=async()=>{await SchoolStore.flush();const S=await SchoolStore.many('jubeon',y+':')||{};$('v-sheet').hidden=false;
-  $('all').innerHTML=ALL[y].map(w=>sheet(w,plan(w),norm(S[`${y}:${w.id}`]||(w.id===cur?BODY[cur]:null)),null,false)).join('');document.body.classList.add('pall');window.print();document.body.classList.remove('pall');$('all').innerHTML='';$('v-sheet').hidden=view!=='sheet'};
+$('printAll').onclick=async()=>{await SchoolStore.flush();const S=await SchoolStore.many('jubeon',y+':')||{};$('v-sheet').hidden=false;const R=await db.rpc('sch_jubeon_book',{p_prefix:y+':'}),K=R.data||{docs:{},signs:{}};
+  $('all').innerHTML=ALL[y].map(w=>{const k=`${y}:${w.id}`,d=K.docs[k];return sheet(w,d?d.body.plan:plan(w),norm(d?d.body.week:S[k]||(w.id===cur?BODY[cur]:null)),d,false,d&&d.seals,K.signs[k])}).join('');document.body.classList.add('pall');await Promise.all([...$('all').querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));window.print();document.body.classList.remove('pall');$('all').innerHTML='';$('v-sheet').hidden=view!=='sheet'};
 async function setYear(v,w){y=v;$('year').value=v;const opt=ALL[y].map(x=>`<option value="${x.id}">${esc(wName(x))}</option>`).join('');$('week').innerHTML=opt;$('from').innerHTML=opt;
   const p=await SchoolStore.get('jubeon',`${y}:plan`);PLAN=p||local('plan')||{weeks:{}};PLAN.weeks=PLAN.weeks||{};
   const t=ymd(new Date()),n=ALL[y].find(x=>ymd(at(x.mon,6))>=t);await go(w&&wk(w)?w:(n||ALL[y][0]).id);if(view==='plan')drawPlan()}
@@ -156,7 +164,7 @@ $('year').onchange=()=>setYear($('year').value);
 schoolReady.then(async s=>{if(!s)return;db=getKeduDb();SchoolStore.init(db,false,$('saved'));
   try{[ALL,EV]=await Promise.all(['/school/jubeon/weeks.json','/school/year/events.json'].map(u=>fetch(u).then(r=>r.json())))}catch(e){say('자료를 불러오지 못했습니다. 새로 고쳐 주세요.',true);return}
   $('year').innerHTML=Object.keys(ALL).sort().reverse().map(k=>`<option value="${k}">${k}학년도</option>`).join('');
-  try{const r=await db.rpc('sch_jubeon_can');if(r.error)say('서버에 주번일지 준비가 아직 안 되어 있어 적은 것이 저장되지 않습니다. sql/setup_school_jubeon.sql 을 먼저 실행해야 합니다.',true);can=r.data===true}catch(e){}
+  try{const r=await db.rpc('sch_jubeon_can');if(r.error)say('서버에 주번일지 준비가 아직 안 되어 있어 적은 것이 저장되지 않습니다. sql/setup_school_jubeon.sql 을 먼저 실행해야 합니다.',true);can=r.data===true;const q=await db.rpc('sch_people_get');meName=((q.data&&q.data.me&&q.data.me.name)||'').trim()}catch(e){}
   const keep=$('err').textContent;let yy=Q.get('y'),ww=Q.get('w');const id=Q.get('doc');
   if(id){const {data}=await db.rpc('sch_sign_by_id',{p_id:id});if(data&&data.kind==='jubeon')[yy,ww]=data.key.split(':')}
   const now=new Date(),sy=String(now.getMonth()>=2?now.getFullYear():now.getFullYear()-1);

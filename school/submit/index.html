@@ -42,6 +42,8 @@ table.t td.no{color:var(--mute)}
 table.t td.turn{font-weight:700;color:var(--red)}
 table.t th.g{border-top:0;font-size:12.5px;padding-bottom:0}
 .none{padding:14px 0;color:var(--mute)}
+@page{size:A4 portrait;margin:18mm}
+@media print{header,.noprint,.msg,#f,.files button{display:none!important}.wrap,.page{padding:0;margin:0;max-width:none}#v-one{padding-top:34mm;position:relative}#v-one h2{margin:0}.files li small{color:#000}.sgn .box{right:0!important;top:0!important}.sgn .box span{min-height:15mm}}
 </style>
 </head>
 <body>
@@ -64,7 +66,7 @@ table.t th.g{border-top:0;font-size:12.5px;padding-bottom:0}
   </section>
 
   <section id="v-one" hidden>
-    <button class="link" id="back">목록으로</button>
+    <div class="noprint"><button class="link" id="back">목록으로</button> <button class="btn sm" id="print">결재 확인서 인쇄</button></div>
     <h2 id="oneTitle"></h2>
     <p class="lead" id="oneSub"></p>
     <form class="new" id="f" hidden>
@@ -134,6 +136,7 @@ function draw(){
     :'<tr><td class="none">학년을 맡은 선생님이 아직 없습니다. 구성원 설정에서 학년을 정해 주세요.</td></tr>'}
 $('wList').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)open(b.dataset.open,b.dataset.p)});
 $('mList').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)open(b.dataset.open,b.dataset.p)});
+$('print').onclick=()=>window.print();
 $('back').onclick=async()=>{if(Q.get('doc')){location.href='/school/submit/'+(B&&B.scope!=='me'?'?v=board':'');return}try{await load()}catch(e){}show('mine')};
 
 // ── 한 건: 파일 · 메모 · 결재 ──
