@@ -2,6 +2,7 @@
 //   area.stage(id)      이 아이의 그 영역 단계(1~6). 적힌 것이 없으면 나이로, 나이도 모르면 3
 //   area.rules(stage)   { stage, name, age, min 하루 분, pick 보기 수, rate 말 빠르기, gap 문장 사이 쉼(초), plays [적게, 많게] 하루 놀이 수, sent 한 번에 듣는 말 }
 //   area.header({ area, head, adult, step, of })   화면 위의 띠. 띠는 곧바로 서고, 머리말을 다 말하면 끝나는 약속을 돌려준다. step 은 1부터
+//                       1단계에서는 글을 보이지 않는다: 머리말은 소리로만, 차례는 동그라미로, 글은 물음표 안에만(안내 줄과 area.say 도 같다)
 //   area.done(cellId, { tries, skipped })   칸을 마쳤다고 적는다
 //   area.next(id)       약속 → 다음에 할 칸의 번호. 단계가 아직 안 열렸거나(ready 거짓) 다 했으면 null
 //   area.cells(id, stage)   약속 → 그 단계의 칸 목록. 없으면 []
@@ -74,7 +75,11 @@ async function say(lines, key) {
 }
 
 // ── 화면 위의 띠: 영역 색과 그림 · 머리말(없으면 영역 이름, 이때는 말하지 않는다) · 「셋 가운데 첫째」 · 어른 한 줄 물음표. 집 단추 · 차례 딱지 · 안내 줄은 놀이 틀의 것을 그대로 쓴다
-const CSS = `.aband{position:absolute;left:0;right:0;top:0;height:3.9cqw;z-index:950;background:var(--ac);color:#3b2f25;font-family:"Jua",sans-serif;pointer-events:none;box-shadow:0 .25cqw 0 rgba(60,40,10,.14)}
+// 1단계(씨앗)는 그림과 소리만(지도 3절 · 준호 12-29): 띠의 머리말과 안내 줄 · 끝 단추의 글을 숨기고, 「셋 가운데 첫째」는 동그라미로 보인다. 글은 물음표 안에만
+const NOTEXT = 1, hideText = (id) => F.stage.classList.toggle('notext', !!id && stage(id) === NOTEXT);
+const CSS = `.stage.notext #guide .gt,.stage.notext .fx.word:not(.q):not(.x){display:none}.stage.notext #guide{padding:.25cqw 1.4cqw .25cqw .5cqw}.stage.notext .endbtn{font-size:0}
+.aband .st i{width:1.7cqw;height:1.7cqw;border-radius:50%;box-shadow:inset 0 0 0 .3cqw var(--ac)}.aband .st i.on{background:var(--ac)}.aband .st i+i{margin-left:.6cqw}
+.aband{position:absolute;left:0;right:0;top:0;height:3.9cqw;z-index:950;background:var(--ac);color:#3b2f25;font-family:"Jua",sans-serif;pointer-events:none;box-shadow:0 .25cqw 0 rgba(60,40,10,.14)}
 .aband .ic{position:absolute;left:7.2cqw;top:.35cqw;width:3.2cqw;height:3.2cqw;border-radius:50%;background:#fff;display:grid;place-items:center}.aband .ic>*{width:80%;height:80%}
 .aband .hd,.aband .st{position:absolute;top:.45cqw;height:3cqw;display:flex;align-items:center;border-radius:99px;background:rgba(255,255,255,.88);padding:0 1.1cqw;white-space:nowrap}
 .aband .hd{left:11.2cqw}.aband .st{right:13.4cqw;font-size:1.8cqw}
@@ -84,12 +89,15 @@ const ln = (d) => `<path d="${d}" fill="none" stroke="#4a3a2a" stroke-width="2.4
 const ICON = { ko: tx('가'), en: tx('A', 19), num: tx('3', 19), sci: ln('M12 21v-9 M12 12q-8 0-8-7q8 0 8 7 M12 14q7 0 7-6q-7 0-7 6'), life: ln('M12 20l-7-7a4.4 4.4 0 0 1 7-5a4.4 4.4 0 0 1 7 5z'), art: ln('M9 18V6l10-2v12') + '<circle cx="7" cy="18" r="2.6" fill="#4a3a2a"/><circle cx="17" cy="16" r="2.6" fill="#4a3a2a"/>' };
 const NTH = ['', '첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째'], CNT = ['', '하나', '둘', '셋', '넷', '다섯', '여섯'];
 export const stepText = (step, of) => (step && of > 1 ? `${CNT[of] || of} 가운데 ${NTH[step] || step + '째'}` : '');
-export const clearHeader = () => { if (band) band.forEach((e) => e.remove()); band = null; };
+export const clearHeader = () => { if (band) band.forEach((e) => e.remove()); band = null; if (F.stage) hideText(HERE); };
+function addCss() { if (document.getElementById('aband-css')) return; const s = document.createElement('style'); s.id = 'aband-css'; s.textContent = CSS; document.head.append(s); }
 function header({ area: id, head = '', adult = '', step, of } = {}) {
-  if (!F.stage) throw new Error('무대가 아직 없다: start() 안에서 부른다'); if (!document.getElementById('aband-css')) { const s = document.createElement('style'); s.id = 'aband-css'; s.textContent = CSS; document.head.append(s); }
-  clearHeader(); now = id; const mk = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+  if (!F.stage) throw new Error('무대가 아직 없다: start() 안에서 부른다'); addCss();
+  clearHeader(); now = id; const bare = hideText(id); const mk = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
   const b = mk('div', 'aband'), ic = mk('span', 'ic'), label = head || (MAP.areas.find((a) => a.id === id) || {}).name || '', hd = mk('span', 'hd', label), st = stepText(step, of), color = AREA_COLORS[id] || '#f5b83d'; b.dataset.area = id; b.style.setProperty('--ac', color);
-  ic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id] || '<circle cx="12" cy="12" r="6" fill="#4a3a2a"/>'}</svg>`; hd.style.fontSize = Math.max(1.3, Math.min(1.9, 27 / Math.max(1, label.length))) + 'cqw'; b.append(ic); if (label) b.append(hd); if (st) b.append(mk('span', 'st', st)); band = [b]; F.stage.append(b);
+  ic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id] || '<circle cx="12" cy="12" r="6" fill="#4a3a2a"/>'}</svg>`; hd.style.fontSize = Math.max(1.3, Math.min(1.9, 27 / Math.max(1, label.length))) + 'cqw'; b.append(ic); if (label && !bare) b.append(hd); if (label) { b.setAttribute('role', 'img'); b.setAttribute('aria-label', [label, st].filter(Boolean).join(' · ')); }
+  if (st) { const e = mk('span', 'st', bare ? '' : st); if (bare) for (let i = 1; i <= of; i++) e.append(mk('i', i === step ? 'on' : '')); b.append(e); }
+  band = [b]; F.stage.append(b);
   manifest(id).then((m) => { if (!m || !m.icon || !b.isConnected) return; const im = new Image(); im.alt = ''; im.onload = () => ic.replaceChildren(im); im.src = dirOf(id) + m.icon; if (!AREA_COLORS[id] && m.color) b.style.setProperty('--ac', m.color); });
   if (adult) {      // 물음표: 어른 한 줄이 글로 뜬다. 다시 누르거나 여덟 초가 지나면 들어간다. 놀이는 멈추지 않는다
     const q = mk('button', 'corner aq', '?'); let box = null, tm = 0; const shut = () => { clearTimeout(tm); if (box) box.remove(); box = null; }; q.setAttribute('aria-label', '어른을 위한 한 줄');
@@ -110,7 +118,7 @@ export async function start(fn, { onHome } = {}) {
   css('https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap');      // 글꼴은 기다리지 않는다
   await Promise.all([css(HOUSE + 'play/frame.css?v=75').then(() => css(HOUSE + 'house.css?v=75')), S.DAY ? K.load() : null]);
   const v = voiceOf(HERE, stage(HERE)); V.setOwn((key) => fileFor(HERE, v, key));
-  await Promise.all([F.build({ onHome: onHome || back }), v.ready]); V.setVolume(S.get().vol); F.stage.dataset.screen = 'area';
+  await Promise.all([F.build({ onHome: onHome || back }), v.ready]); V.setVolume(S.get().vol); F.stage.dataset.screen = 'area'; addCss(); hideText(HERE);
   V.unlock(); if (!V.unlocked()) await new Promise((r) => setTimeout(r, 200)); if (V.unlocked()) return F.run(fn);
   const c = document.createElement('div'); c.className = 'startcover'; c.innerHTML = '<button class="play" aria-label="시작">' + F.ICON.play + '</button>'; F.stage.append(c);
   await new Promise((r) => c.addEventListener('pointerdown', r, { once: true })); V.unlock(); c.remove(); return F.run(fn);
