@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS sch_send_rules (
 
 CREATE TABLE IF NOT EXISTS sch_store (
   school_id  text NOT NULL,
-  kind       text NOT NULL CHECK (kind IN ('ilji','weekly','mathdr','year')),
+  kind       text NOT NULL CHECK (kind IN ('ilji','weekly','mathdr','year','jubeon')),
   key        text NOT NULL,
   body       jsonb NOT NULL,
   updated_by uuid REFERENCES teachers(id) ON DELETE SET NULL,
@@ -258,7 +258,8 @@ CREATE OR REPLACE FUNCTION sch_store_set(p_kind text, p_key text, p_body jsonb) 
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE v_me uuid := sch_sign_me(); v_sid text := kedu_my_school_id(); v_at timestamptz;
 BEGIN
-  IF p_kind NOT IN ('ilji','weekly','mathdr','year') OR length(COALESCE(p_key,'')) NOT BETWEEN 1 AND 120 THEN RAISE EXCEPTION 'bad key'; END IF;
+  IF p_kind NOT IN ('ilji','weekly','mathdr','year','jubeon') OR length(COALESCE(p_key,'')) NOT BETWEEN 1 AND 120 THEN RAISE EXCEPTION 'bad key'; END IF;
+  IF p_kind = 'jubeon' AND p_key LIKE '%:plan' AND NOT sch_jubeon_can() THEN RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege'; END IF;
   IF p_body IS NULL OR p_body = 'null'::jsonb THEN
     DELETE FROM sch_store WHERE school_id = v_sid AND kind = p_kind AND key = p_key; RETURN now();
   END IF;

@@ -14,7 +14,7 @@ window.SCHOOL_DEPTS=[
     {title:'주간 학습 계획',desc:'지난해 같은 주를 불러와 날짜를 올해에 맞추고, 고쳐서 인쇄합니다',href:'/school/weekly/'},
     {title:'수학박사',desc:'화·목 문제지를 진도에 맞춰 뽑고, 고친 뒤 인쇄합니다',href:'/school/mathdr/'}]},
   {key:'anjeon',name:'안전생활부',items:[
-    {title:'주번일지',desc:'주번이 돌아가며 적고, 안전생활부장이 맡아 관리합니다'}]},
+    {title:'주번일지',desc:'주번이 돌아가며 적고, 안전생활부장, 교감, 교장 차례로 결재합니다',href:'/school/jubeon/'}]},
   {key:'jeongbo',name:'정보부',items:[]},
   {key:'gwahak',name:'과학부',items:[]}
 ];

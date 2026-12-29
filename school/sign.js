@@ -22,11 +22,11 @@
     function rpc(fn,a){return o.db.rpc(fn,a||{}).then(function(r){if(r.error)throw new Error(/not allowed/.test(r.error.message)?'교사 확인이 끝난 계정만 결재를 쓸 수 있습니다.':/does not exist|schema cache|PGRST202/.test(r.error.message+(r.error.code||''))?'서버에 결재 표가 아직 없습니다. sql/setup_school_sign.sql 을 먼저 실행해야 합니다.':r.error.message);return r.data})}
     function day(t){var d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()}
     function paint(msg){
-      var live=doc&&doc.status!=='withdrawn',line=live?doc.line:[{label:'작성'},{label:'학년부장'},{label:'교감'},{label:'교장'}];
+      var live=doc&&doc.status!=='withdrawn',line=live?doc.line:[{label:'작성'},{label:o.headLabel||'학년부장'},{label:'교감'},{label:'교장'}];
       var head=!live?'아직 결재를 올리지 않았습니다':doc.status==='done'?'결재가 끝났습니다':doc.status==='returned'?'반려되었습니다':'결재 중입니다. 지금은 '+doc.line[doc.step].label+' 차례입니다';
       var ret=live&&doc.status==='returned'?doc.line.filter(function(x){return x.act==='return'})[0]:null;
-      var sub=!live?'내용을 고친 뒤 올리면 학년부장, 교감, 교장 차례로 넘어갑니다. 올린 뒤에는 고칠 수 없고, 반려되면 고쳐서 다시 올립니다.':
-        doc.mine?(doc.status==='going'?'결재 중에는 고칠 수 없습니다. 고치려면 거둔 뒤 다시 올려 주세요.':doc.status==='returned'?'고친 뒤 다시 올리면 학년부장부터 다시 봅니다.':''):esc(doc.author_name)+' 선생님이 올린 문서입니다.';
+      var sub=!live?'내용을 고친 뒤 올리면 '+(o.headName||'학년부장')+', 교감, 교장 차례로 넘어갑니다. 올린 뒤에는 고칠 수 없고, 반려되면 고쳐서 다시 올립니다.':
+        doc.mine?(doc.status==='going'?'결재 중에는 고칠 수 없습니다. 고치려면 거둔 뒤 다시 올려 주세요.':doc.status==='returned'?'고친 뒤 다시 올리면 '+(o.headName||'학년부장')+'부터 다시 봅니다.':''):esc(doc.author_name)+' 선생님이 올린 문서입니다.';
       var acts='';
       if(!live)acts='<button class="btn pri" data-a="submit">결재 올리기</button>';
       else if(doc.my_turn)acts='<input data-note placeholder="의견 (반려할 때 적어 주세요)" maxlength="300" aria-label="의견"><button class="btn pri" data-a="ok">승인</button><button class="btn" data-a="return">반려</button>';
@@ -51,7 +51,7 @@
       if(a==='submit')p=rpc('sch_sign_submit',{p_kind:o.kind,p_key:o.key(),p_title:o.title(),p_grade:o.grade(),p_body:o.getBody()});
       else if(a==='withdraw')p=rpc('sch_sign_withdraw',{p_id:doc.id});
       else p=rpc('sch_sign_act',{p_id:doc.id,p_action:a,p_note:note});
-      p.then(function(r){busy=false;if(r&&r.ok===false){paint((WHY[r.reason]||'처리하지 못했습니다.')+(r.missing?': '+r.missing+'. 결재함에서 관리자가 정해 주세요.':''));return}if(r&&r.doc)doc=r.doc;apply();paint()}).catch(function(e){busy=false;paint(e.message)})});
+      p.then(function(r){busy=false;if(r&&r.ok===false){paint((WHY[r.reason]||'처리하지 못했습니다.')+(r.missing?': '+r.missing+'. 구성원 설정에서 관리자가 정해 주세요.':''));return}if(r&&r.doc)doc=r.doc;apply();paint()}).catch(function(e){busy=false;paint(e.message)})});
     paint();return {refresh:refresh,doc:function(){return doc}};
   }
   window.SchoolSign={mount:mount};
