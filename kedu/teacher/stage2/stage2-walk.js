@@ -49,8 +49,9 @@
     this.say.addEventListener('click', () => this.skip());
   }
   // lines: [문장 | {t, count:{words} | hi:{words} | seq:{steps}}] — 한 줄씩 쓰고 지우고, 마지막 줄만 남긴다. 끝나면 then()
-  Box.prototype.play = function (lines, then) {
-    this.stop(); this.q = lines.filter(Boolean).map(x => typeof x === 'string' ? { t: x } : x); this.then = then || null; this.busy = true; this.ctl.innerHTML = ''; this.el.classList.add('talk'); this.step();
+  // more: then 이 곧바로 다른 말을 시작한다 — 마지막 줄도 읽을 틈을 둔다(안 두면 다 써지자마자 지워진다)
+  Box.prototype.play = function (lines, then, more) {
+    this.stop(); this.more = !!more; this.q = lines.filter(Boolean).map(x => typeof x === 'string' ? { t: x } : x); this.then = then || null; this.busy = true; this.ctl.innerHTML = ''; this.el.classList.add('talk'); this.step();
   };
   // 같이 하기의 조각: count 같이 세기(숫자) · hi 밝히기(화면의 그 낱말도 밝아진다) · seq 차례 따라가기
   function chips(ln) {
@@ -62,7 +63,7 @@
     const ln = this.q.shift(); if (!ln) { this.busy = false; this.el.classList.remove('talk'); const f = this.then; this.then = null; if (f) f(); return; }
     this.cur = ln; this.pos = 0; this.last = ln.t; this.say.textContent = ''; this.cnt.innerHTML = ''; this.L.wkLight(null);
     const vo = this.L.wkVoice ? this.L.wkVoice(ln.t) : null; // 목소리 파일이 있는 문장이면 같이 튼다
-    const cs = chips(ln), T = this.T, end = () => { if (vo && this.q.length && !vo.ended && !vo.error && !vo.paused) { let once = false; const go = () => { if (once || this.cur !== ln) return; once = true; clearTimeout(this.tm); this.step(); }; vo.addEventListener('ended', go); this.tm = setTimeout(go, 12000); return; } this.tm = setTimeout(() => this.step(), this.q.length ? (cs ? 1100 : 650 + ln.t.length * 55) : 0); };
+    const cs = chips(ln), T = this.T, end = () => { if (vo && (this.q.length || this.more) && !vo.ended && !vo.error && !vo.paused) { let once = false; const go = () => { if (once || this.cur !== ln) return; once = true; clearTimeout(this.tm); this.step(); }; vo.addEventListener('ended', go); this.tm = setTimeout(go, 12000); return; } this.tm = setTimeout(() => this.step(), this.q.length || this.more ? (cs ? 1100 : 650 + ln.t.length * 55) : 0); };
     const tick = () => {
       if (T.step) this.pos += T.step; else { const m = /^\s*\S+/.exec(ln.t.slice(this.pos)); this.pos += m ? m[0].length : ln.t.length; } // 고학년은 낱말씩
       this.say.textContent = glue(ln.t).slice(0, this.pos);
@@ -75,7 +76,7 @@
   // 누르면: 쓰는 중인 줄을 바로 다 보여 주고, 이미 다 쓴 줄이면 다음 줄로
   Box.prototype.skip = function () {
     if (!this.busy) return false; clearTimeout(this.tm); const ln = this.cur;
-    if (this.pos < ln.t.length) { this.pos = ln.t.length; this.L.wkFinishLine(ln); if (this.q.length) { this.tm = setTimeout(() => this.step(), 1400); return true; } }
+    if (this.pos < ln.t.length) { this.pos = ln.t.length; this.L.wkFinishLine(ln); if (this.q.length || this.more) { this.tm = setTimeout(() => this.step(), 1400); return true; } }
     this.step(); return true;
   };
   Box.prototype.stop = function () { clearTimeout(this.tm); if (this.L.wkHush) this.L.wkHush(); this.busy = false; this.q = []; this.then = null; this.el.classList.remove('talk'); };
@@ -320,7 +321,7 @@
     const pk = this.wkProb(s);
     if (pk && S.sub) { // 사다리의 작은 물음
       const p = this.walk.problems[pk], r = S.sub; const ok = String(r.choices[i]) === String(r.answer);
-      if (ok && p.kind === 'self') { this.pop && this.pop(); S.rung++; S.sub = null; const nx = p.ladder[S.rung]; this.wkSubPoint(); if (nx) return box.play([r.right.say], () => this.wkHelp('chain')); S.q = this.wkOpenQ(p, r.right); return box.play([r.right.say, S.q], () => this.wkMain(p, S)); }
+      if (ok && p.kind === 'self') { this.pop && this.pop(); S.rung++; S.sub = null; const nx = p.ladder[S.rung]; this.wkSubPoint(); if (nx) return box.play([r.right.say], () => this.wkHelp('chain'), true); S.q = this.wkOpenQ(p, r.right); return box.play([r.right.say, S.q], () => this.wkMain(p, S)); }
       if (ok) { this.pop && this.pop(); S.rung++; const R = r.right; if (R.newQ) S.q = R.newQ; const back = (R.lead ? R.lead + ' ' : '') + this.wkQ(p, S, !!R.lead);
         return box.play([R.say, back], () => this.wkMain(p, S)); }
       b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); r.miss = (r.miss || 0) + 1; this.wkNote(k).subMiss++;
@@ -353,7 +354,7 @@
     N.rungs = Math.max(N.rungs, p.ladder.indexOf(r) + 1);
     S.asks = (S.asks || 0) + 1; if (r.type === 'ask') { S.sub = r; this.wkLock(true); return box.play([r.pre, r.q], () => this.wkChoices(r.choices)); }
     S.rung++; if (r.point) { S.sub = r; this.wkSubPoint(); S.sub = null; }
-    if (p.kind === 'self') { if (p.ladder[S.rung]) return box.play([Object.assign({}, r, { t: r.say })], () => this.wkHelp('chain')); S.q = p.open || this.wkOpen(p); return box.play([Object.assign({}, r, { t: r.say }), S.q], () => this.wkMain(p, S)); }
+    if (p.kind === 'self') { if (p.ladder[S.rung]) return box.play([Object.assign({}, r, { t: r.say })], () => this.wkHelp('chain'), true); S.q = p.open || this.wkOpen(p); return box.play([Object.assign({}, r, { t: r.say }), S.q], () => this.wkMain(p, S)); }
     return box.play([Object.assign({}, r, { t: r.say }), (r.lead ? r.lead + ' ' : '') + this.wkQ(p, S, !!r.lead)], () => this.wkMain(p, S));
   };
   // 풀이를 한 문장씩 — 「」 안에 문장이 둘이면 끊긴 자리에 따옴표를 채워 줄마다 온전하게 보인다(소리 목록 voice_list.js 도 이것을 그대로 쓴다)
@@ -409,8 +410,8 @@
     let say = rule ? rule.say.replace('{n}', diff(L, ans).n) : self.wkTxt.notyet;
     if (L.kind === 'multi' && S.asks && say === S.saidLast) { const x = p.ladder.find(r => { const m = /^opt:(\d+)$/.exec((r.point || {}).at || ''); return m && r.right && S.last.indexOf(+m[1]) >= 0; }); if (x) say = self.wkTxt.recall + ' ' + x.right.say.replace(/^맞아요[,.!]?\s*/, ''); } else S.saidLast = say; // 도움을 본 뒤에도 똑같이 틀리면 같은 말 대신 그 칸을 풀며 알아낸 것을 다시 들려준다
     if (S.wrongs >= 2 && S.wrongs % 2 === 0 && S.asks && !S.lastTry && !self.wkRung(p, S)) S.lastTry = true; // 도움을 다 본 뒤에는 방금 들은 말대로 한 번 더 해 볼 틈을 주고, 또 틀리면 같이 푼다
-    else if (S.lastTry) return self.box.play([say], () => self.wkHelp('wrong'));
-    else if (S.wrongs >= 2 && S.wrongs % 2 === 0) return self.box.play([say], () => self.wkHelp('wrong')); // 두 번 틀리면 바로 사다리
+    else if (S.lastTry) return self.box.play([say], () => self.wkHelp('wrong'), true);
+    else if (S.wrongs >= 2 && S.wrongs % 2 === 0) return self.box.play([say], () => self.wkHelp('wrong'), true); // 두 번 틀리면 바로 사다리
     self.box.play([say, self.wkQ(p, S)], () => self.wkMain(p, S));
   }
   const answer0 = LP.answer, answerLv0 = LP.answerLv, lact0 = LP.lact;
