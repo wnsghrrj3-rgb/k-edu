@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { makeTextures } from './textures.js';
-import { createFlow } from './flow.js?v=24';
+import { createFlow } from './flow.js?v=25';
 import { itemId, ITEMS } from './items.js?v=3';
 import { buildOwn } from './ownmesh.js?v=2';
 
@@ -548,7 +548,7 @@ export async function createScene(canvas, opt = {}) {
     const dist = Math.max(0.55, Math.min(BL, far - 0.22)), k = 1 - Math.exp(-dt * 2.6 * S.pace);
     cam.zoomTo = (kid.camFix && kid.camFix.zoom) || 1; sightWant = kid.camFix && kid.camFix.open ? kid.camFix : null;
     // 가는 자리: 단계가 정한 자리(예: 냉장고 앞 옆모습)가 있으면 거기, 없으면 어깨 뒤
-    const fx = kid.camFix || null, tp = fx ? B(...fx.pos) : B(kid.x + bx / BL * dist, kid.y + by / BL * dist, 1.62 + (BL - dist) * 0.3), near = 1 - Math.min(1, dist / BL), ahead = (2.6 - sd) * (1 - 0.6 * near), tl = fx ? B(...fx.look) : B(kid.x + hx * ahead, kid.y + hy * ahead, 0.92 - 0.45 * near);      // 뒤가 막혀 바짝 붙은 때에는 더 가까이 · 더 아래를 본다(아이가 화면 아래로 빠지지 않게)
+    const fx = kid.camFix || null, tp = fx ? B(...fx.pos) : B(kid.x + bx / BL * dist, kid.y + by / BL * dist, 1.62 + (BL - dist) * 0.22), near = 1 - Math.min(1, dist / BL), ahead = (2.6 - sd) * (1 - 0.85 * near), tl = fx ? B(...fx.look) : B(kid.x + hx * ahead, kid.y + hy * ahead, 0.92 - 0.7 * near);      // 뒤가 막혀 바짝 붙은 때에는 더 가까이 · 더 아래를 본다(아이가 화면 아래로 빠지지 않게)
     // 화면이 바뀌는 순간(정한 자리 ↔ 어깨 뒤, 정한 자리 → 다른 정한 자리): 지금 자리에서 새 자리까지 곧게 가는 길에 진열대 · 벽 · 계산대가 있으면 미끄러져 가지 않고 바로 넘어간다(미끄러지면 카메라가 그것을 뚫고 지나간다)
     if (fx !== cam.fixWas) { cam.fixWas = fx; if (st.phase === 'inside' && !(fx && fx.roof) && (camBlocked(cam.pos, tp) || camThruKid(cam.pos, tp) || cam.pos.distanceTo(tp) > 2.6)) kid.camCut = 1; }      /* 멀리 날아가야 하는 자리도 바로 넘어간다(그동안 화면이 가게를 휙 돈다) */
     if (kid.camCut) { kid.camCut = 0; cam.pos.copy(tp); cam.look.copy(tl); cam.zoom = cam.zoomTo; setFov(); return; }

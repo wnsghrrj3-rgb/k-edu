@@ -716,7 +716,7 @@ export function createFlow(c) {
   const PAYV = { pos: [2.04, 1.66, 1.74], look: [2.78, 2.95, 1.02], zoom: 1 };
   // 줄이 긴 날의 기다리는 화면: 아이 등 뒤에서 보면 맨 앞 손님이 둘째 손님에 가려 몇 사람이 앞에 있는지 셀 수 없다. 줄 옆 위에서 비스듬히 본다 — 앞의 두 사람 · 아이 · 계산대 화면의 그림 띠가 한 화면에 들어온다
   const LONGV = { pos: [0.75, 6.35, 2.5], look: [2.2, 3.3, 0.72], roof: true };
-  const longCam = () => (LONG && c2 && F.step === 6 && !kid.path ? LONGV : null);
+  const longCam = () => (LONG && c2 && F.step === 6 ? LONGV : null);
   // 카드로 내는 화면: 아이 등 뒤를 따라가는 화면에서는 단말기 앞으로 한 걸음 가면 아이가 화면 아래로 빠져 머리 꼭대기만 남는다. 아이 · 든 팔 · 단말기 · 점원이 한 화면에 드는 자리에 세워 둔다
   const CARDV = { pos: [1.9, 0.5, 1.7], look: [2.5, 2.4, 1.0], zoom: 1.1 };      // 문 쪽에서 계산대를 따라 본다: 아이 온몸 · 손의 카드 · 단말기가 서로 가리지 않는다(아이 뒤에서 보면 단말기 앞에 섰을 때 등이 카드를 가린다)
   const payCam = () => (F.step === 8 && PY.how === 'card' && (F.sub === 'card' || F.sub === 'cardback' || F.sub === 'cardrc' || F.sub === 'change') ? CARDV : F.step === 8 && PY.how && PY.how !== 'card' && !PY.paid && at(CPAY, 0.7) ? PAYV : null);
