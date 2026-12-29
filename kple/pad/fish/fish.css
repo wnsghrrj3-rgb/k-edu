@@ -14,8 +14,9 @@ html:root{--left:#dc4433;--right:#f29a1f;--band:40vh}
 .fish-sign b{font-weight:900;font-size:12.8vmin;line-height:1.05;letter-spacing:-.02em;word-spacing:-.12em;white-space:nowrap;color:var(--ink);text-shadow:0 .35vmin 0 rgba(255,244,214,.8);font-variant-numeric:tabular-nums}
 .fish-sign b.box{box-sizing:border-box;width:.6em;height:.7em;border:.1em solid var(--ink);border-radius:.09em;align-self:center;background:rgba(255,250,235,.7)}
 .fish-sign em{font-style:normal;font-weight:900;font-size:8.4vmin;margin:0 -.3vmin;line-height:1;color:var(--ink);align-self:center}
-.fish-sign span{font-weight:900;font-size:5vmin;line-height:1.12;white-space:nowrap;color:#5a3210}
+.fish-sign span{font-weight:900;font-size:5.6vmin;line-height:1.12;white-space:nowrap;color:#5a3210}
 .fish-sign.in{animation:signin .32s cubic-bezier(.3,1.5,.5,1)}@keyframes signin{0%{transform:scale(.7) rotate(-4deg);opacity:0}}
+.fish-sign.bump{animation:signbump .5s ease-out}@keyframes signbump{0%{transform:scale(1)}30%{transform:scale(1.14) rotate(-2deg)}60%{transform:scale(.97) rotate(1.5deg)}100%{transform:none}}
 .fish-sign.turn{animation:signturn .4s ease-out}@keyframes signturn{0%{transform:rotateX(90deg)}60%{transform:rotateX(-12deg)}100%{transform:none}}
 .fish-half.gold .fish-sign{box-shadow:0 0 3vmin var(--gold),0 1vmin 0 rgba(60,30,5,.35)}
 /* 짚는 자리(통 하나) — 안 보이는 큰 자리. 그 위에 수 꼬리표 */
@@ -25,7 +26,7 @@ html:root{--left:#dc4433;--right:#f29a1f;--band:40vh}
 .fish-pad.gold .fish-tag{filter:drop-shadow(0 0 2.4vmin #fff3a0) drop-shadow(0 .7vmin 0 rgba(120,70,0,.5))}
 .fish-pad.pad-touch .fish-tag{filter:brightness(1.14) drop-shadow(0 0 10px rgba(255,236,170,.9))}
 .fish-pad.got .fish-tag{transition:transform .22s ease-in;transform:translateX(-50%) scale(.2)}
-.fish-pad.nope .fish-tag{animation:fishnope .3s linear}@keyframes fishnope{25%{transform:translateX(calc(-50% - 1.4vmin)) rotate(-6deg)}75%{transform:translateX(calc(-50% + 1.4vmin)) rotate(6deg)}}
+.fish-pad.nope .fish-tag{animation:fishnope .6s linear;transform:translateX(-50%) scale(1)}@keyframes fishnope{0%{transform:translateX(-50%) scale(1.25)}15%{transform:translateX(calc(-50% - 1.8vmin)) rotate(-8deg) scale(1.2)}35%{transform:translateX(calc(-50% + 1.8vmin)) rotate(8deg) scale(1.15)}55%{transform:translateX(calc(-50% - 1.2vmin)) rotate(-5deg) scale(1.1)}75%{transform:translateX(calc(-50% + 1vmin)) rotate(4deg)}100%{transform:translateX(-50%) scale(1)}}
 .fish-ghost{position:absolute;left:50%;top:26%;width:46%;margin-left:-8%;opacity:0;pointer-events:none;z-index:2;filter:drop-shadow(0 .4vmin .6vmin rgba(60,30,5,.45))}.fish-ghost svg{width:100%;height:auto;display:block}
 .fish-pad.hint .fish-ghost{animation:fishhint .9s ease-in-out}@keyframes fishhint{0%{opacity:0;transform:translateY(5vmin)}30%{opacity:1;transform:translateY(1.2vmin)}45%{opacity:1;transform:translateY(-.6vmin) scale(.92)}60%{opacity:1;transform:translateY(1.2vmin)}100%{opacity:0;transform:translateY(5vmin)}}
 /* 잘못 짚음: 내 반쪽에 물방울이 맺혔다가 흘러내린다(1초) */

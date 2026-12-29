@@ -17,8 +17,8 @@ const T = {
   BARREL: .5, TAG: .4, FISH: .6, FISH_Y: .33, LEAN: -.9,   // 자리 높이에 견준 몫: 통 너비 · 꼬리표 지름(통 앞에 붙는다) · 물고기 길이 · 물고기 가운데의 높이
   TILT: .5,                             // 물고기가 카메라 쪽으로 눕는 각(라디안)
   RISE: .16, SINK: .16, FLY: .42, FLEE: .2, ARC: 1.5,   // 솟기 · 들어가기 · 양동이로 날기 · 달아나기(초) · 포물선 높이
-  BUCKET: 15, KID: 13,                           // 양동이 너비(짧은 변의 %)
-  HINT_AFTER: 4,                        // 한 번도 못 건진 편에 손 그림이 나오기까지(초)
+  BUCKET: 13, KID: 13,                           // 양동이 너비(짧은 변의 %)
+  HINT_AFTER: 4, HINT_AGAIN: 7, NOPE: .6, STAY_BY: { '1-1': 1.4, '1-2': 1.4, '2-1': 1.2, '2-2': 1 }, EASY_STAY: 1.25,                        // 한 번도 못 건진 편에 손 그림이 나오기까지(초)
   DRUM: [.52, .3],                      // 마지막 10초 북 간격(처음 → 끝)
   COUNT: { TOTAL: 1.9, MIN: .03, MAX: .22, SLOW: 2.6, SLOWN: 3 },   // 끝의 세기: 다 세는 데 드는 시간 · 한 마리 간격의 끝값 · 마지막 세 마리는 느리게(다 해서 3초 안)
   CAM_STAY: 1.3, CAM_GRID: [14.5, 45.5] };  // 카메라판: 머무는 시간 30% 길게 · 격자가 비우는 위 · 아래(통이 위쪽 두 줄)
@@ -71,10 +71,10 @@ function makeFish(rig, k, gold){ const bk = rig._baked || (rig._baked = bake(rig
   obj.traverse(m => { if (!m.isMesh) return; m.castShadow = true; if (gold) { m.material = m.material.clone(); m.material.emissive = new THREE.Color('#ffb400'); m.material.emissiveIntensity = .55; } });
   const len = Math.max(b.max.z - b.min.z, .05); return { p, g, tip, k, gold, len, mode: 'hidden', t: 0, v: null, from: new THREE.Vector3(), to: new THREE.Vector3(), s0: 1, s1: 1, ph: Math.random() * 6, land: null }; }
 for (let k = 0; k < 2; k++) { [clownM, tangM, koiM, clownM, tangM, koiM].forEach(m => pool[k].push(makeFish(m, k, false))); pool[k].push(makeFish(goldM, k, true)); }
-// 양동이에 쌓이는 물고기(건진 것과 같은 모형 — 네 마리에 하나씩 더 보인다): 양동이가 「건진 것이 모이는 곳」으로 읽히게
-const HEAP = 8, heap = [[], []];
+// 양동이에 쌓이는 물고기(건진 것과 같은 모형 — 세 마리에 하나씩 더 보인다): 양동이가 「건진 것이 모이는 곳」으로 읽히게
+const HEAP = 12, heap = [[], []];
 for (let k = 0; k < 2; k++) for (let i = 0; i < HEAP; i++) { const rig = [clownM, tangM, koiM][i % 3], bk = rig._baked || (rig._baked = bake(rig)), o = bk.scene.clone(), b = new THREE.Box3().setFromObject(bk.scene), len = b.max.z - b.min.z, a = i / HEAP * 6.28 + k, r = .16 + (i % 2) * .1; o.scale.setScalar(.42 / len); o.rotation.set(-1.2 + (i % 3) * .25, a, 0); o.position.set(Math.cos(a) * r, .62 + (i % 3) * .06, Math.sin(a) * r); o.visible = false; buckets[k].g.add(o); heap[k].push(o); }
-const showHeap = (k, n) => { const m = Math.min(HEAP, Math.ceil(n / 4)); heap[k].forEach((o, i) => { o.visible = i < m; }); };
+const showHeap = (k, n) => { const m = Math.min(HEAP, Math.ceil(n / 3)); heap[k].forEach((o, i) => { o.visible = i < m; }); };
 const freeFish = (k, gold) => pool[k].find(f => f.mode === 'hidden' && f.gold === gold) || (gold ? null : pool[1 - k].find(f => f.mode === 'hidden' && !f.gold));
 
 /** 화면의 점 아래 선착장 바닥의 자리 */
@@ -85,12 +85,12 @@ const XV = new THREE.Vector3(1, 0, 0);
 const V3 = new THREE.Vector3(), seen = (x0, z0, x1, z1) => { let l = 0, r = 0, u = 0, d = 0; for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { V3.set(x, DECK, z).project(stage.camera); if (V3.x < -1.05) l++; if (V3.x > 1.05) r++; if (V3.y > 1.05) u++; if (V3.y < -1.05) d++; } return l < 4 && r < 4 && u < 4 && d < 4; };
 function lay(){ const W = innerWidth, Hh = innerHeight, S = Math.min(W, Hh), u = S / 100, cam = document.body.classList.contains('cam');
   const top = (cam ? T.CAM_GRID[0] : T.TOP) * u, bot = Hh - (cam ? T.CAM_GRID[1] : T.BOTTOM) * u, rowH = (bot - top) / 2, colW = (W / 2 - T.SIDE * 2 * u) / 3;
-  const pw = Math.max(T.PAD[0] * u, Math.min(colW - T.GAP * u, T.PAD[1] * u)), ph = Math.max(T.PAD[0] * u, Math.min(rowH - 1.6 * u, pw * 1.3)), tagPx = Math.max(9.6 * u, Math.min(pw * .56, ph * T.TAG));
+  const pw = Math.max(T.PAD[0] * u, Math.min(colW - T.GAP * u, T.PAD[1] * u)), ph = Math.max(T.PAD[0] * u, Math.min(rowH - (cam ? 1.6 : T.GAP) * u, pw * 1.3)), tagPx = Math.max(9.6 * u, Math.min(pw * .56, ph * T.TAG));
   for (let k = 0; k < 2; k++) for (const v of V[k]) { const c = v.slot % 3, r = v.slot < 3 ? 0 : 1, cx = k * W / 2 + T.SIDE * u + colW * (c + .5), cy = top + rowH * (r + .5), x = cx - pw / 2, y = cy - ph / 2;
     v.rect = { x, y, w: pw, h: ph, cx, cy }; Object.assign(v.pad.style, { left: x + 'px', top: y + 'px', width: pw + 'px', height: ph + 'px' }); Object.assign(v.tag.style, { width: tagPx + 'px', height: tagPx + 'px' }); v.tagPx = tagPx; if (v.n != null) paintTag(v.tag, v.n, { gold: v.gold, px: tagPx });
     const bw = ph * T.BARREL, base = ground(cx, y + ph - bw * .52), ppu = pxAlong(base, XV); v.sb = bw / ppu / .72; v.pos.copy(base); const b = barrels[k][v.slot]; b.position.copy(base); b.scale.setScalar(v.sb);
     v.rim.copy(base); v.rim.y += .6 * v.sb; const kpx = pxAlong(v.rim, UPV), rimY = stage.screenOf(v.rim).y, h = Math.max(.1, (rimY - (y + ph * T.FISH_Y)) / kpx); v.up.copy(v.rim).addScaledVector(UPV, h); v.sf = ph * T.FISH / kpx; }
-  for (let k = 0; k < 2; k++) { const bk = buckets[k], bx = k === 0 ? (T.BUCKET * .62) * u : W - (T.BUCKET * .62) * u, p = ground(bx, Hh - T.BUCKET * .62 * u), ppu = pxAlong(p, XV); bk.pos.copy(p); bk.s = T.BUCKET * u / ppu / .86; bk.g.position.copy(p); bk.g.scale.setScalar(bk.s); }
+  for (let k = 0; k < 2; k++) { const bk = buckets[k], bx = k === 0 ? (T.BUCKET * .7) * u : W - (T.BUCKET * .7) * u, p = ground(bx, Hh - T.BUCKET * .72 * u), ppu = pxAlong(p, XV); bk.pos.copy(p); bk.s = T.BUCKET * u / ppu / .86; bk.g.position.copy(p); bk.g.scale.setScalar(bk.s); }
   for (let k = 0; k < 2; k++) { const sb = sign[k].getBoundingClientRect(), hb = half[k].getBoundingClientRect(), room = k === 0 ? (sb.width ? sb.left : hb.left + hb.width * .3) : W - (sb.width ? sb.right : hb.right - hb.width * .3), p = kids[k], hgt = T.KID * u, x = k === 0 ? Math.max(hgt * .42, room / 2) : W - Math.max(hgt * .42, room / 2), at = ground(x, (cam ? 96 : 31.5) * u), ppu = pxAlong(at, new THREE.Vector3(0, 1, 0)); p.obj.visible = !LITE && room >= hgt * .75;   /* 가벼운 판에서는 아이들을 세우지 않는다(뼈대 모형 둘이 한 장면의 1/5) */ p.obj.position.copy(at); p.obj.scale.setScalar(hgt / ppu / 1.75); }   // 팻말 옆에 자리가 있을 때만 선다
   // 선착장: 가운데 물길을 두고 양쪽에 깐다. 뒤 끝은 위 띠 바로 아래(그 위는 바다)
   const far = ground(W / 2, 10.5 * u), near = ground(W / 2, Hh + 6 * u), wide = Math.max(Math.abs(ground(0, 10.5 * u).x), Math.abs(ground(0, Hh).x)) + .5, nx = Math.ceil((wide - T.CH) / DW) + 1, nz = Math.ceil((near.z - far.z) / DZ) + 1; let n = 0;
@@ -130,8 +130,9 @@ function onEvents(evs){ for (const e of evs) {
   else if (e.type === 'down') sinkFish(e.side, e.slot);
   else if (e.type === 'catch') { const v = V[e.side][e.slot], f = v.fish, p = f ? stage.screenOf(f.g.position) : { x: v.rect.cx, y: v.rect.cy }; padDown(v); anim(v.pad, 'got', 230); const semis = Math.min(9, e.streak - 1) + (e.gold ? 5 : 0);
       feel.hit(p.x, p.y, { n: e.gold ? 20 : 13, semis }); cheer(e.side, e.gold ? 'Jump' : 'Yes'); if (f) intoBucket(f, e.side, semis); if (e.gold) { for (let i = 1; i < e.add; i++) setTimeout(() => { buckets[e.side].bump = 1; const q = bucketScreen(e.side); feel.splash(q.x, q.y, 6, .5); }, 140 * i); half[0].classList.remove('gold'); half[1].classList.remove('gold'); } }
-  else if (e.type === 'wrong') { const v = V[e.side][e.slot], f = v.fish, p = f ? stage.screenOf(f.g.position) : { x: v.rect.cx, y: v.rect.cy }; padDown(v); if (f) { f.mode = 'flee'; f.t = 0; v.fish = null; f.v = v; } v.lockUntil = e.until; v.sprayT = 0; feel.splash(p.x, p.y, 16, 1.1); feel.miss(); cheer(e.side, 'HitReact'); anim(wet[e.side], 'on', 1050); }
-  else if (e.type === 'wet') { anim(V[e.side][e.slot].pad, 'nope', 300); sound.play('slip'); }
+  else if (e.type === 'wrong') { const v = V[e.side][e.slot], f = v.fish, p = f ? stage.screenOf(f.g.position) : { x: v.rect.cx, y: v.rect.cy }; v.pad.classList.remove('hint'); anim(v.pad, 'nope', T.NOPE * 1000); const n0 = v.n; setTimeout(() => { if (v.n === n0 && !v.fish) padDown(v); }, T.NOPE * 1000); anim(sign[e.side], 'bump', 520);   /* 짚은 수를 잠깐 남겨 흔들고 팻말을 튕긴다 — 「내가 짚은 수 ↔ 팻말」을 맞대 보게(✗ 없이) */
+      if (f) { f.mode = 'flee'; f.t = 0; v.fish = null; f.v = v; } v.lockUntil = e.until; v.sprayT = 0; feel.splash(p.x, p.y, 16, 1.1, '#9fb7c4'); feel.miss(); cheer(e.side, 'HitReact'); G.hintT[e.side] = Math.max(G.hintT[e.side], T.HINT_AFTER - 1.5); anim(wet[e.side], 'on', 1050); }
+  else if (e.type === 'wet') { const q = stage.screenOf(V[e.side][e.slot].rim); feel.splash(q.x, q.y, 8, .7, '#9fb7c4'); sound.play('slip'); }   // 물보라 통: 물만 한 번 더 튄다
   else if (e.type === 'jolt') { buckets[e.side].tiltT = .6; showHeap(e.side, G.s.side[e.side].count); sound.play('slip'); feel.shake(6, 160); for (let i = 0; i < e.lost; i++) setTimeout(() => outOfBucket(e.side, true), 90 * i); }
   else if (e.type === 'gold' || e.type === 'final') { sound.play('bolt'); half[0].classList.add('gold'); half[1].classList.add('gold'); if (e.type === 'final') $('.pad-time').classList.add('last'); }
   else if (e.type === 'goldlost') sinkFish(e.side, e.slot);
@@ -150,7 +151,7 @@ function countTick(dt){ const C = G.count; if (!C) return; C.t = (performance.no
   if (C.i >= C.plan.length && C.t >= C.end) { const e = C.e; G.count = null; num[e.winner].classList.add('win'); sound.play('cheer'); buckets[e.winner].bump = 1.6; stage.play(kids[e.winner], 'Wave'); stage.play(kids[1 - e.winner], 'Idle'); round.over({ winner: e.winner, slowest: [null, null], how: e.how, len: e.t }); G.counting = false; } }
 
 // ───────────────────────── 손 — 물고기(통 자리)를 톡 짚는다. 손가락은 처음 닿은 편의 통만 짚는다
-function doTap(k, slot){ if (!G.playing || !G.s) return null; const r = tap(G.s, k, slot); onEvents(drain(G.s)); if (r.ok) G.knows[k] = true; return r; }
+function doTap(k, slot){ if (!G.playing || !G.s) return null; const r = tap(G.s, k, slot); onEvents(drain(G.s)); if (r.ok) { G.knows[k] = true; G.hintT[k] = 0; } return r; }
 seats.on({
   down(f){ const pad = f.el && f.el.closest ? f.el.closest('.fish-pad') : null; if (!pad) return; const k = +pad.dataset.zone, slot = +pad.dataset.slot; if (k !== f.zone || !G.playing || G.auto[k]) return; G.touching.set(f.id, pad); feel.touch(pad, f); doTap(k, slot); },
   up(f){ const pad = G.touching.get(f.id); if (pad) { G.touching.delete(f.id); feel.untouch(pad); } } });
@@ -166,12 +167,12 @@ if (CAMIN) { try { const m = await import('./cam.js'); camIn = await m.createFis
 const round = createRound({ seats, sound, feel, seat: camIn ? camIn.seat : null, other: '/kple/pad/', busy: () => G.counting || G.demo, demo, sleep: sl,
   onPhase: ph => { if (ph === 'seat') { clearSigns(); resetScene(); } if (ph === 'demo') { prep(round.S.terms); resetScene(); for (let k = 0; k < 2; k++) setSign(k, 'in'); } if (ph === 'count') { prep(round.S.terms); resetScene(); for (let k = 0; k < 2; k++) setSign(k, sign[k].classList.contains('on') ? null : 'in'); } },
   begin(info){ prep(info.terms); for (let k = 0; k < 2; k++) setSign(k, null); const no = G.no++, mk = j => seed != null ? rng(seed * 53 + no * 7 + j) : Math.random;
-    G.s = create({ conds: G.conds, rnd: mk(1), rnds: [mk(2), mk(3)], stay: camIn ? T.CAM_STAY : 1, len: LEN });
+    G.s = create({ conds: G.conds, rnd: mk(1), rnds: [mk(2), mk(3)], stay: (camIn ? T.CAM_STAY : 1) * Math.max(...info.terms.map(t => T.STAY_BY[t] || 1)) * (info.auto === 1 && info.solo === 'easy' ? T.EASY_STAY : 1), len: LEN });   /* 물고기가 머무는 시간: 낮은 학기일수록 길게(둘이 같은 물결이라 느린 쪽에 맞춘다) · 혼자 연습 쉬움은 더 길게 */
     G.auto = [info.auto === 2, info.auto >= 1]; G.hands = [0, 1].map(k => { if (!G.auto[k]) return null; const hd = createHand(LEVELS[levelOf(k) || (info.auto === 1 ? info.solo : 'test')] || LEVELS.test, mk(4 + k)); hd.reset(0); return hd; });
     G.hintT = [0, 0]; G.drumT = 0; G.playing = true; } });
 async function demo(hand){   // 보여 주기 3초: 이 판의 팻말 아래 물고기 둘이 솟고, 손 그림이 맞는 것을 톡 짚어 양동이에 담는다. 글 없음.
   G.demo = true; const fast = () => round.S.auto === 2, w = ms => fast() ? Promise.resolve() : sl(ms); await w(450);
-  for (let k = 0; k < 2; k++) { const c = G.conds[k], r = Math.random, yes = c.gen(true, r, []), no = c.gen(false, r, [yes]), a = k === 0 ? 4 : 3, b = k === 0 ? 2 : 0; showFish(k, a, yes, false); showFish(k, b, no, false); sound.play('tick'); await w(520);
+  for (let k = 0; k < 2; k++) { const c = G.conds[k], r = Math.random, yes = c.gen(true, r, []), no = c.gen(false, r, [yes]), a = k === 0 ? 4 : 3, b = k === 0 ? 2 : 0; anim(sign[k], 'bump', 520); sound.play('tick', { semis: 7 }); await w(420); showFish(k, a, yes, false); showFish(k, b, no, false); sound.play('tick'); await w(520);
     const v = V[k][a], x = v.rect.cx, y = v.rect.y + v.rect.h * .34; hand.show(x + innerHeight * .03, y + innerHeight * .12); await hand.to(x, y, 300); const f = v.fish, p = f ? stage.screenOf(f.g.position) : { x, y }; padDown(v); anim(v.pad, 'got', 230); feel.splash(p.x, p.y, 12); sound.play('pull', { semis: k * 2 }); if (f) intoBucket(f, k, 0); await w(260); hand.hide(); sinkFish(k, b); await w(330); }
   await w(250); G.demo = false; }
 
@@ -179,7 +180,7 @@ stage.frame((dt, t) => { round.tick(dt); if (camIn) camIn.tick(dt / (feel.st.bas
   if (G.playing && G.s) { let acc = dt; while (acc > 1e-6 && G.playing) { const h = Math.min(.05, acc); acc -= h; step(G.s, h); if (G.hands[0] || G.hands[1]) autoPlay(G.s, G.hands); onEvents(drain(G.s)); }
     const s = G.s; $('.pad-time i').style.transform = `scaleX(${s.final ? 1 : Math.max(0, 1 - s.t / s.len)})`;
     for (let k = 0; k < 2; k++) { for (const v of V[k]) if (v.lockUntil && s.t < v.lockUntil) { v.sprayT -= dt; if (v.sprayT <= 0) { v.sprayT = .2; const p = stage.screenOf(v.rim); feel.splash(p.x, p.y, 4, .45); } } else v.lockUntil = 0;   // 물보라가 이는 통은 못 짚는다
-      if (G.auto[k] || G.knows[k] || camIn) continue; G.hintT[k] += dt / (feel.st.base || 1); if (G.hintT[k] >= T.HINT_AFTER) { const f = upFish(s, k).find(x => x.match); if (f && s.wave.until - s.t > .7) { G.hintT[k] = 0; anim(V[k][f.slot].pad, 'hint', 900); } } }
+      if (G.auto[k] || camIn) continue; G.hintT[k] += dt / (feel.st.base || 1); if (G.hintT[k] >= (G.knows[k] ? T.HINT_AGAIN : T.HINT_AFTER)) { const f = upFish(s, k).find(x => x.match); if (f && s.wave.until - s.t > .7) { G.hintT[k] = 0; anim(V[k][f.slot].pad, 'hint', 900); } } }
     if (G.last && G.playing) { G.drumT -= dt; if (G.drumT <= 0) { const left = Math.max(0, s.len - s.t) / R.LAST; G.drumT = T.DRUM[1] + (T.DRUM[0] - T.DRUM[1]) * left; sound.play('drum'); } } }
   countTick(dt); fishTick(dt, t); });
 

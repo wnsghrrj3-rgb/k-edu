@@ -16,7 +16,7 @@ for (const term of TERM_IDS) test(`조건 ${term}: 조건마다 맞는 수도 �
         assert.equal(c.test(a), true, `${c.id} ${signText(sign)}: 맞다고 뽑은 ${a} 가 안 맞음`); assert.equal(c.test(b), false, `${c.id} ${signText(sign)}: 안 맞다고 뽑은 ${b} 가 맞음`); yes.add(a); no.add(b); }
       assert.ok(yes.size >= 1 && no.size >= 2, c.id + ' 수가 너무 적다'); if (c.turn) c.turn(r); } } });
 test('토씨: 받침에 맞게(6과 · 4와) · 팻말 글', () => { const seen = new Set(); for (let seed = 1; seed <= 200; seed++) for (const term of TERM_IDS) for (const c of allConds(term, rng(seed))) { const t = signText(c.sign()); seen.add(t); const m = t.match(/(\d+)(과|와) /); if (m) assert.equal(m[2], [0, 1, 3, 6, 7, 8].includes(+m[1] % 10) ? '과' : '와', t); }
-  assert.ok(seen.has('짝수') && seen.has('홀수') && [...seen].some(t => /^\d보다 큰 수$/.test(t)) && [...seen].some(t => /^\d단 곱셈구구$/.test(t)), [...seen].slice(0, 12).join(' / ')); });
+  assert.ok(seen.has('짝수') && seen.has('홀수') && [...seen].some(t => /^\d보다 큰 수$/.test(t)) && [...seen].some(t => /^\d단 곱셈구구의 값$/.test(t)), [...seen].slice(0, 12).join(' / ')); });
 test('판마다 조건이 바뀐다(같은 학기 세 판)', () => { for (const term of TERM_IDS) { const ids = [0, 1, 2].map(no => makeCond(term, rng(4), no, 0).id); assert.equal(new Set(ids).size, 3, term + ' ' + ids.join(',')); } });
 
 // ── 규칙

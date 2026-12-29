@@ -12,7 +12,7 @@ export const R = {
   UP: [2, 2, 3, 3],                // 한꺼번에 나오는 수
   TWO: .35,                        // 세 마리 무리에서 맞는 것이 둘일 몫(→ 맞는 것 45% 안팎)
   GAP: .45,                        // 무리와 무리 사이(초)
-  SPLASH: 1.0,                     // 안 맞는 것을 짚은 통의 물보라(초)
+  READ: 1.2, SPLASH: 1.0,                     // 팻말이 바뀐 뒤 읽을 틈 · 안 맞는 것을 짚은 통의 물보라(초)
   JOLT_EVERY: 3, JOLT: 2,          // 세 번째마다 덜컹 · 나가는 마리
   GOLD_AT: [20, 40], GOLD: 3, GOLD_STAY: 3.2,   // 황금 물고기: 오는 때 · 마리 · 머무는 시간
   LAST: 10,                        // 마지막 10초(통 뚜껑 · 북)
@@ -37,7 +37,8 @@ export function step(s, dt){ if (s.over) return s; s.t += dt;
   if (!s.wave && s.t >= s.nextWave) {
     if (s.t >= s.len - .3 && !s.final) { const a = s.side[0].count, b = s.side[1].count; if (a !== b) return finish(s, a > b ? 0 : 1, 'count'), s; s.final = true; spawn(s, slots(s, 1), [true], Infinity, true); return s; }   // 같으면 황금 물고기 한 마리 — 먼저 건진 편
     if (s.final) return s;
-    for (let k = 0; k < 2; k++) if (s.t >= s.side[k].turnAt && s.conds[k].turn) { s.conds[k].turn(s.rnds[k]); s.side[k].turnAt = s.t + s.conds[k].every; s.ev.push({ type: 'sign', side: k }); }   // 팻말의 수는 무리와 무리 사이에만 바뀐다
+    let turned = false; for (let k = 0; k < 2; k++) if (s.t >= s.side[k].turnAt && s.conds[k].turn) { s.conds[k].turn(s.rnds[k]); s.side[k].turnAt = s.t + s.conds[k].every * s.stay; s.ev.push({ type: 'sign', side: k }); turned = true; }   // 팻말의 수는 무리와 무리 사이에만 바뀐다
+    if (turned) { s.nextWave = s.t + R.READ; return s; }   // 바뀐 팻말을 읽을 틈을 두고 다음 무리
     const ph = phase(s);
     if (s.golds < R.GOLD_AT.length && s.t >= R.GOLD_AT[s.golds]) { s.golds++; spawn(s, slots(s, 2), [true, false], Math.min(R.GOLD_STAY * s.stay, s.len - s.t), true); }
     else { const n = R.UP[ph], stay = Math.min(R.STAY[ph] * s.stay, Math.max(.3, s.len - s.t)), m = n >= 3 && s.rnd() < R.TWO ? 2 : 1, flags = Array.from({ length: n }, (_, i) => i < m), where = slots(s, n);
