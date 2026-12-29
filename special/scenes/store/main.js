@@ -1,5 +1,5 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=24';
+import { createScene } from './scene.js?v=25';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
@@ -293,7 +293,11 @@ if (q.has('hand')) motion.start();
 const nextB = document.getElementById('next'); let nextDead = '';
 const nextKey = () => { const F = s.flow.state; return F.step + ':' + (F.sub || '') + ':' + s.flow.list.i; };
 nextB.addEventListener('click', () => { if (intro || resting || picking || guide.blocking()) return; if (!easeTap()) nextDead = nextKey(); });
-const nextTick = () => { const F = s.flow.state, off = shot || intro || resting || picking || F.done || guide.blocking() || nextDead === nextKey(); nextB.classList.toggle('on', !off); nextB.classList.toggle('wait', !off && (F.busy || !!s.kid.path)); };
+// 가야 할 곳(바닥 고리)이 화면에 없을 때(진열대 뒤 · 등 뒤): 단추의 주황 테가 굵어져 「이것을 누르면 된다」고 나선다. 움직임을 낮춘 판(처음 값)에서는 한 번 굵어져 머물고, 움직임을 켠 판에서는 천천히 숨 쉬듯 굵어졌다 가늘어진다
+let lostAt = 0;
+const nextTick = () => { const F = s.flow.state, off = shot || intro || resting || picking || F.done || guide.blocking() || nextDead === nextKey(); nextB.classList.toggle('on', !off); nextB.classList.toggle('wait', !off && (F.busy || !!s.kid.path));
+  const walk = F.step === 3 || F.step === 5 || (F.step === 2 && F.sub === 'basket') || (F.step === 8 && F.sub === 'bye'), lost = !off && walk && !F.busy && !s.kid.path && s.phase === 'inside' && !s.goSeen(), now = performance.now(); if (!lost) lostAt = 0; else if (!lostAt) lostAt = now;
+  const call = lost && now - lostAt > 1500; nextB.classList.toggle('call', call); nextB.classList.toggle('breathe', call && sense.get().motion > 0); };
 
 if (shot) {
   // 확인용: 시간을 손으로 돌린다
