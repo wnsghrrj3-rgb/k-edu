@@ -35,6 +35,7 @@
   <h3 style="margin-top:0">내가 결재할 문서</h3><ul class="docs" id="todo"></ul>
   <h3>내가 올린 문서</h3><ul class="docs" id="mine"></ul>
   <h3>끝난 문서</h3><ul class="docs" id="done"></ul>
+  <section id="allBox" hidden><h3>우리 학교 문서 전체 (점검용)</h3><p class="lead">점검하는 사람에게만 보입니다. 다른 분 차례의 승인은 그분만 할 수 있습니다.</p><ul class="docs" id="all"></ul></section>
   <section id="lineBox" hidden>
     <h3>결재선</h3>
     <p class="lead">문서는 올린 교사, 그 학년 학년부장, 교감, 교장 차례로 넘어갑니다. 주번일지는 학년부장 대신 안전생활부장이 보고, 학습계획표는 학년부장이 올려 연구부장, 교감, 교장이 봅니다. 올린 사람이 그 자리를 함께 맡고 있으면 그 칸은 건너뜁니다.</p>
@@ -58,6 +59,7 @@ const item=d=>{const st=d.status==='done'?['결재 끝','g']:d.status==='returne
 async function draw(){$('err').textContent='';
   try{const L=await rpc('sch_sign_list');
     for(const k of ['todo','mine','done'])$(k).innerHTML=L[k].map(item).join('')||`<li class="none">${{todo:'결재할 문서가 없습니다.',mine:'올려서 진행 중인 문서가 없습니다.',done:'끝난 문서가 없습니다.'}[k]}</li>`;
+    $('allBox').hidden=!L.all;if(L.all)$('all').innerHTML=L.all.map(item).join('')||'<li class="none">올라온 문서가 없습니다.</li>';
     const R=await rpc('sch_sign_roles_get'),get=(r,g)=>(R.roles.find(x=>x.role===r&&(r!=='head'||x.grade===g))||{}).teacher||'';
     const sel=(r,g,label)=>`<label class="field">${label}<select data-r="${r}" data-g="${g}" disabled><option value="">정하지 않음</option>${R.teachers.map(t=>`<option value="${t.id}" ${t.id===get(r,g)?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>`;
     $('lineBox').hidden=false;$('line').innerHTML=guest?['학년부장','교감','교장'].map((l,i)=>`<label class="field">${l}<select disabled><option>${esc(R.roles[i].name)}</option></select></label>`).join(''):[1,2,3,4,5,6].map(g=>sel('head',g,g+'학년 학년부장')).join('')+sel('vice',0,'교감')+sel('principal',0,'교장');
