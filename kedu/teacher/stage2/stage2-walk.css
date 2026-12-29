@@ -168,6 +168,9 @@ body.walk-narrow .options,body.walk-narrow .prob-split .options.n3{grid-template
 body.walk-narrow .opt{min-width:0;box-sizing:border-box}
 body.walk-narrow .options.revealed .opt.ok{animation:none}
 body.walk-narrow .lw{max-width:100%;min-width:0;box-sizing:border-box}
+/* 「모두 고르기」 안내: 「…이 아닌 것 둘은」을 묻는 장에서도 「알맞은 것을」이라고 떠서 거꾸로 고르게 된다. 뜻이 맞는 말로 바꿔 보여 준다 */
+body.walk-on .lw-multi .lw-row > .lw-tip:has(+ button[data-lact="check"]){font-size:0}
+body.walk-on .lw-multi .lw-row > .lw-tip:has(+ button[data-lact="check"])::before{content:'☑ 물음에 맞는 것을 모두 골라요';font-size:26px}
 /* 긴 정답: 상자가 글을 따라 늘어난다(둘째 줄이 상자 밖으로 나와 풀이를 덮지 않게) */
 body.walk-on .answer .box{height:auto;min-height:110px;min-width:150px;box-sizing:border-box;line-height:1.25;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 body.walk-narrow .answer{max-width:100%;box-sizing:border-box}
