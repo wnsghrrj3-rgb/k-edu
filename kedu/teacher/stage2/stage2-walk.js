@@ -234,7 +234,7 @@
     S.sub = null; const st = this.ls(this._wkKey), T = this.wkTxt; if (st.done || st.gaveUp || st.shown) { this.wkLock(false); return this.box.buttons(''); }
     if (p.kind === 'self' && S.rung >= p.ladder.length) { this.wkLock(false); return this.box.buttons(''); } // 생각하는 물음을 다 거쳤다 — 「정답 보기」가 열린다
     this.wkLock(p.kind === 'self');
-    this.box.buttons('<button class="wk-help" data-wk="help">' + esc(p.kind === 'self' ? T.think : this.wkLeft(p, S) ? T.help : T.solve) + '</button>' + (p.kind === 'self' ? '<button class="wk-help" data-wk="did">' + esc(T.did) + '</button>' : '')); this.wkArm();
+    this.box.buttons('<button class="wk-help' + (p.kind === 'self' || this.wkLeft(p, S) ? '' : ' wk-solve') + '" data-wk="help">' + esc(p.kind === 'self' ? T.think : this.wkLeft(p, S) ? T.help : T.solve) + '</button>' + (p.kind === 'self' ? '<button class="wk-help" data-wk="did">' + esc(T.did) + '</button>' : '')); this.wkArm();
   };
   LP.wkLeft = function (p, S) { return !!this.wkRung(p, Object.assign({}, S, { ord: S.ord && S.ord.slice() })); }; // 아직 물어볼 단이 남았나 — 다 물었으면 단추 말이 「힌트」가 아니라 「풀이」다(누르면 답이 나오므로)
   LP.wkArm = function () { clearTimeout(this._stallT); const self = this, k = this._wkKey; this._stallT = setTimeout(() => { const s = self.cur(); if (s && self.wkKey(s) === k) self.wkStall(); }, STALL_MS); };
