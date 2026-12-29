@@ -4,10 +4,15 @@
     python voice/tools/make_voice.py --root kids/voice --all          모두 다시
     python voice/tools/make_voice.py --root kids/voice --samples      고르는 화면의 후보
     python voice/tools/make_voice.py --root kids/voice --letters      글자 소리 확인판의 후보(kids 만)
+    python voice/tools/make_voice.py --root kids/house/areas/num/voice --rate 0.8 --out-sub s1    케이키즈 영역의 1단계 소리
     python voice/tools/make_voice.py --voices                         쓸 수 있는 구글 목소리 목록 → voice/tools/google_voices.json
 
 <root> 에 있는 것:  lines.json [{ id, text, role, where, speak?, ssml? }] · voices.json { 역할: { engine, voice, rate, pitch? } }
 만드는 것:          audio/<역할>/<id>.mp3 · manifest.json { voices, files: { '역할|글': 파일 }, groups: { 화면: [파일] }, len: { 파일: ms } } · tools/made.json
+
+--rate 0.80~1.00   역할마다의 빠르기에 곱한다(천천히 읽는 역할은 그만큼 더 천천히). --out-sub s1  소리와 목록을 <root>/s1/ 아래에 따로 만든다:
+                   s1/<역할>/<id>.mp3 · s1/manifest.json · s1/tools/made.json. 다른 단계와 audio/ 는 건드리지 않는다. 둘 다 안 주면 예전과 똑같다.
+                   <root> 에 voices.json 이 없으면 kids/house/voice/voices.json 의 목소리를 쓴다(영역 폴더)
 
 엔진(voices.json 의 역할마다 engine)
   google  구글 클라우드 음성 Chirp 3 HD. rate = speakingRate(숫자, 1.0 보통). 높낮이는 보내지 않는다(이 목소리가 받지 않는다)
@@ -19,7 +24,7 @@
 다듬기: ffmpeg(imageio-ffmpeg 꾸러미의 것)로 앞뒤 빈 소리를 자르고 크기를 고르게(loudnorm) 맞춘 작은 mp3(모노 48kbps).
 준비: pip install imageio-ffmpeg truststore  (edge 엔진을 쓸 때만 edge-tts)
 """
-import argparse, asyncio, base64, datetime, hashlib, json, os, subprocess, sys, tempfile, urllib.error, urllib.request
+import argparse, asyncio, base64, datetime, hashlib, json, os, re, subprocess, sys, tempfile, urllib.error, urllib.request
 from pathlib import Path
 
 try:
@@ -162,17 +167,28 @@ def log_usage(root, what):
     print(f"구글 음성에 보낸 글자 수: {USED['chars']}")
 
 
-async def lines(root, force=False):
+def slower(v, rate):
+    """그 역할의 빠르기에 rate 를 곱한다. edge 는 '+0%' 꼴"""
+    if v.get('engine', 'edge') == 'google':
+        return {**v, 'rate': round(float(v.get('rate') or 1) * rate, 3)}
+    return {**v, 'rate': f"{round((1 + float(v.get('rate', '+0%').rstrip('%')) / 100) * rate * 100 - 100):+d}%"}
+
+
+async def lines(root, force=False, rate=None, sub=None):
     L = json.loads((root / 'lines.json').read_text('utf-8'))
-    V = json.loads((root / 'voices.json').read_text('utf-8'))
-    made_p = root / 'tools' / 'made.json'
+    vp = root / 'voices.json'
+    V = json.loads((vp if vp.exists() else REPO / 'kids/house/voice/voices.json').read_text('utf-8'))
+    if rate is not None:
+        V = {k: slower(v, rate) if isinstance(v, dict) else v for k, v in V.items()}
+    home, pre = (root / sub, sub) if sub else (root, 'audio')      # 목록이 놓이는 곳 · 소리 파일의 앞머리(root 에서부터)
+    made_p = home / 'tools' / 'made.json'
     made = json.loads(made_p.read_text('utf-8')) if made_p.exists() else {}
-    old = json.loads((root / 'manifest.json').read_text('utf-8')) if (root / 'manifest.json').exists() else {}
+    old = json.loads((home / 'manifest.json').read_text('utf-8')) if (home / 'manifest.json').exists() else {}
     files, groups, lens, n = {}, {}, dict(old.get('len') or {}), {'new': 0, 'bad': 0}
     sem = asyncio.Semaphore(4); stop = []
 
     async def one(x):
-        v = V[x['role']]; rel = f"audio/{x['role']}/{x['id']}.mp3"; out = root / rel; s = sig(x, v)
+        v = V[x['role']]; rel = f"{pre}/{x['role']}/{x['id']}.mp3"; out = root / rel; s = sig(x, v)
         if force or made.get(rel) != s or not out.exists() or out.stat().st_size == 0:
             async with sem:
                 if stop:
@@ -198,7 +214,7 @@ async def lines(root, force=False):
         print('멈춤: 구글 음성이 받아 주지 않는다 ·', stop[0]); print('이미 있는 파일과 manifest.json 은 그대로 두었다.')
         return 2
     keep = set(files.values())
-    for f in (root / 'audio').rglob('*.mp3'):      # 표에서 빠진 문장의 파일은 지운다
+    for f in (root / pre).rglob('*.mp3'):      # 표에서 빠진 문장의 파일은 지운다
         rel = f.relative_to(root).as_posix()
         if rel not in keep:
             f.unlink(); made.pop(rel, None)
@@ -208,7 +224,7 @@ async def lines(root, force=False):
            'voices': {k: V[k] for k in roles if k in V},
            'files': dict(sorted(files.items())), 'groups': {k: sorted(set(v)) for k, v in sorted(groups.items())},
            'len': {k: lens[k] for k in sorted(keep)}}
-    (root / 'manifest.json').write_text(json.dumps(man, ensure_ascii=False, indent=1) + '\n', 'utf-8')
+    (home / 'manifest.json').write_text(json.dumps(man, ensure_ascii=False, indent=1) + '\n', 'utf-8')
     size = sum((root / p).stat().st_size for p in keep)
     print(f"문장 {len(L)} · 파일 {len(keep)} · 새로 {n['new']} · 안 됨 {n['bad']} · 모두 {size // 1024} kB")
     log_usage(root, 'lines')
@@ -318,13 +334,20 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--root'); ap.add_argument('--all', action='store_true'); ap.add_argument('--samples', action='store_true')
     ap.add_argument('--letters', action='store_true'); ap.add_argument('--voices', action='store_true')
+    ap.add_argument('--rate', type=float); ap.add_argument('--out-sub')
     a = ap.parse_args()
+    if a.rate is not None and not 0.8 <= a.rate <= 1:
+        ap.error('--rate 는 0.80 에서 1.00 사이')
+    if a.out_sub is not None and (not re.fullmatch(r'[A-Za-z0-9_-]+', a.out_sub) or a.out_sub in ('audio', 'tools')):
+        ap.error('--out-sub 는 폴더 이름 하나(s1 처럼)')
+    if (a.rate is not None or a.out_sub) and (a.samples or a.letters or a.voices):
+        ap.error('--rate 와 --out-sub 는 문장을 만들 때만 쓴다')
     try:
         if a.voices:
             fetch_voices(); sys.exit(0)
         if not a.root:
             ap.error('--root special/voice 처럼 자리를 준다')
         root = (REPO / a.root).resolve()
-        sys.exit(asyncio.run(samples(root) if a.samples else letters(root) if a.letters else lines(root, a.all)))
+        sys.exit(asyncio.run(samples(root) if a.samples else letters(root) if a.letters else lines(root, a.all, a.rate, a.out_sub)))
     except Stop as e:
         print('멈춤: 구글 음성이 받아 주지 않는다 ·', e); sys.exit(2)

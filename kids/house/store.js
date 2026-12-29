@@ -56,6 +56,18 @@ export const storyNo = (n) => (n - 1) % 20 + 1, isNewStory = (n) => n <= 20;
 export function storyDone(n, s = get()) { if (isNewStory(n) && n % 5 === 0 && !s.books.includes(n / 5)) { s.books.push(n / 5); return n / 5; } return 0; }
 // 더 쉽게 · 더 어렵게: 한 단계씩. 오늘 놀이를 아직 안 했으면 오늘부터
 export function level(sub, dir) { const s = get(), L = K.stagesOf(sub), c = K.C[sub][Math.min(s.pos[sub], K.C[sub].length - 1)], i = Math.max(0, Math.min(L.length - 1, L.indexOf(c.stage) + dir)); s.pos = { ...s.pos, [sub]: startOf(sub, L[i]) }; if (sub === 'E') hop(s); s.again = { ...s.again, [sub]: false }; if (s.today && !s.today.done && !doneGames(s.today)) { const ok = s.today.ok; s.today = plan(s); s.today.ok = ok; } save(); return L[i]; }
+// ── 영역의 기억(약속 93번 6절): st.areas.<id> = { stage, done: { 칸 번호: 날 }, grad: { 단계: 날 } }. 영역 화면은 areas/api.js 로만 만진다. 처음 적을 때 생기고, 앞에 있던 기억은 그대로 둔다
+// 아이 나이: st.age = { y, m, on: 물은 날 }. 첫 단계는 물은 날의 나이로 정한다(만 3세 앞 반 1 ~ 만 5세 뒤 반 6). 아직 안 물었으면 3단계
+export const NOAGE = 3, stageOfAge = (y, m = 0) => Math.max(1, Math.min(6, Math.floor((y * 12 + m - 36) / 6) + 1));
+export function setAge(y, m = 0) { const s = get(), first = !s.age; s.age = { y, m, on: ymd() }; if (first) for (const a of Object.values(s.areas || {})) if (!Object.keys(a.grad).length) a.stage = stageOfAge(y, m); save(); }      // 묻기 전에 3단계로 놀던 영역도 그 나이의 단계로
+export const areaStage = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].stage) || (s.age ? stageOfAge(s.age.y, s.age.m) : NOAGE);
+export const areaDone = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].done) || {};
+export const areaGrad = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].grad) || {};
+const areaOf = (id, s) => { const A = (s.areas = s.areas || {}); return (A[id] = A[id] || { stage: areaStage(id, s), done: {}, grad: {} }); };
+export function setAreaStage(id, n) { const s = get(); areaOf(id, s).stage = Math.max(1, Math.min(6, n)); save(); }
+// 칸을 마침. 몇 번 틀렸나 · 건너뛰었나는 약속의 자리에 들지 않으므로 st.areaLog 에 따로(마지막 이백)
+export function areaCellDone(id, cell, { tries = 0, skipped = false } = {}) { const s = get(); areaOf(id, s).done[cell] = ymd(); s.areaLog = [...(s.areaLog || []), { cell, tries, skipped: !!skipped, on: ymd() }].slice(-200); save(); }
+export function areaGraduate(id, from) { const s = get(), a = areaOf(id, s); a.grad[from] = ymd(); a.stage = Math.max(a.stage, Math.min(6, from + 1)); save(); return a.stage; }
 // 글자(86번 5절): st.let = 글자마다 마친 겹과 그 주 · st.ink = 아이가 그은 모양(a 처음, b 요즘). 점은 정수로 줄여 적는다
 export function saveInk(g, L) { if (!/^[ㄱ-ㅣA-Za-z]$/.test(g)) return; const s = get(), I = (s.ink = s.ink || {}), v = L.map((p) => p.filter((q, i) => i === 0 || i === p.length - 1 || i % (p.length > 60 ? 2 : 1) === 0).map(([x, y]) => Math.round(x) + ' ' + Math.round(y)).join(' ')); I[g] = I[g] ? { a: I[g].a || I[g].b, b: v } : { b: v }; save(); }
 // 길에서 만난 낱자(그 칸의 스티커를 받은 것)
