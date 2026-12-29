@@ -4,6 +4,7 @@
    바탕 = handoff gate_solo.js 의 24가지(G01~G24)를 학생 화면에 실제로 뜨는 펼친 장 기준으로 옮기고, 더 본다:
    G25 꼴마다 사다리 규칙 · G26 장 종류마다 틀 · G27 낱말 뒤 조사 · G28 읽는 글 · G29 밝히기 낱말이 화면에 있나 · G30 되묻기 간격 · G31 준호에게 보이는 글의 약어 · G32 화면과 어긋나는 가리킴말 · G33 두 뜻으로 읽히는 말 · G34 짚은 카드가 틀린 보기를 보여 줌
    G36 쓰는 문제의 물음에 쓰라는 말이 있나
+   G37 모두 고르는 문제의 본 물음이 여럿을 고르라고 하나 · 두 일을 묻는 물음을 쉼표로 끊었나
    기계로 가릴 수 있는 것만 본다. 말투와 물음의 깊이는 읽는 이(walk-reader)가 본다. 검사는 더하기만 한다(고쳐서 통과시키지 않는다). */
 'use strict';
 const fs = require('fs'), path = require('path'), L = require('./_lib'), R = require('./_read');
@@ -105,6 +106,8 @@ function gate(w, o) {
     if (p.srcIssue !== undefined && String(p.srcIssue).length < 10) F('G18', at0, 'srcIssue 에 무엇이 어긋났는지 적음'); if (p.srcIssue) human(at0 + ' srcIssue', p.srcIssue);
     // 사다리
     if (kind === 'self' && /쓰기/.test(k) && !/(써|적어) (볼까요|봐요|보세요)|쓸까요|공책|종이|그어 볼까요/.test(p.q || '')) F('G36', at0, '쓰는 문제인데 물음에 쓰라는 말이 없음 — 「…을 써 볼까요?」(그래야 「공책에 다 썼으면」으로 이어짐): 「' + p.q + '」');
+    if (kind === 'multi' && !/모두|전부|각각|무엇무엇|누구누구|(두|세|네|다섯) ?(가지|개|곳|명|사람|장|낱말|문장)|둘을|셋을/.test(p.q || '')) F('G37', at0, '여럿을 고르는 문제인데 물음에 「모두」가 없음 — 하나만 고르고 멈춘다: 「' + p.q + '」');
+    [p.q].concat(lad.map(r => r.right && r.right.newQ)).filter(Boolean).forEach(q => { if (/고치고 이어/.test(q)) F('G37', at0, '두 일이 한 덩어리로 읽힘 — 「…을 고치고, 이어 …」처럼 쉼표로 끊음: 「' + q + '」'); });
     if (lad.length < 2) F('G19', at0, '사다리는 두 단 이상(지금 ' + lad.length + ')'); if (lad.length > 6) F('G19', at0, '사다리가 여섯 단을 넘음'); const qs = [];
     lad.forEach((r, i) => { const at = at0 + ' 사다리 ' + (i + 1) + '단'; if (!r.label) F('G19', at, '교사 기록에 쓸 이름(label)이 없음'); else human(at + ' label', r.label); point(at, r.point, s, k);
       if (r.type === 'ask') { keys(at, r, KEYS.rungA); if (!r.name) F('G19', at, '작은 물음 이름(name)이 없음'); text(at + ' 물음', r.q, { max: 1 }); if (r.pre) text(at + ' 앞말', r.pre, { max: 1, noQ: true }); if (norm(r.q) === norm(p.q)) F('G07', at, '작은 물음이 본 물음과 똑같음'); if (qs.includes(norm(r.q))) F('G07', at, '앞 단과 같은 물음'); qs.push(norm(r.q)); ask(at, r.q, r, s, main);
