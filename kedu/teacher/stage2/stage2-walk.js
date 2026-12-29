@@ -10,7 +10,7 @@
   const Learn = global.KT2_LEARN.Learn, LP = Learn.prototype, lvCur = global.KT2_LEARN.lvCur;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const CNT = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘', '열셋', '열넷', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스물'];
-  const STALL_MS = 14000; const HANDS = /공책|(써|적어|읽어|그려|만들어|발표해|외쳐|연습해) 볼까요/;
+  const STALL_MS = 14000;
   const BASE = { keep: '화면을 보고 「다음」을 눌러요.', start: '「다음」을 누르면 시작해요.', askFirst: '물음에 먼저 답해 봐요', together: '같이 풀어 볼게요.', again: '다시 들려줘', think: '생각하는 법 보기', open: '내 생각을 정했으면 「정답 보기」를 눌러요.', notyet: '아직 아니에요.', did: '다 했어요, 정답 볼래요', left: '누르지 않은 보기가 하나 남았어요. 왜 맞는지 생각하며 눌러요.', judge: '하나씩 읽고 스스로 대답해 봐요.' };
   // 학년대마다 다른 것 — 글이 써지는 모양(step: 한 번에 쓰는 글자 수, 0 = 낱말씩) · 도움 단추 말 · 말하는 이 · 한 문장 길이 · 목소리 기본값
   const TIER = {
@@ -236,8 +236,8 @@
     const s = this.cur(), pk = s && this.wkProb(s); if (!pk) { // 설명 장의 되묻기에서 멈추면 도움말을 한 번 먼저 들려준다
       const sl = s && this.walk.slides && this.walk.slides[s.id], S = s && this.wkS(this.wkKey(s)), b = sl && sl.beats && S.asked && sl.beats[S.bi]; if (!b || !b.ask || S.told === b || this.box.busy) return; S.told = b; const no = S.no && S.no.of === b ? S.no.i : null; return this.box.play([Object.assign({}, b.ask.help, { t: b.ask.help.say }), b.say], () => this.wkChoices(b.ask.choices, no)); }
     const S = this.wkS(pk), st = this.ls(pk), p = this.walk.problems[pk]; if (S.sub || st.done || st.gaveUp || st.shown || this.box.busy) return;
-    if (S.stalled && p.kind === 'self' && HANDS.test(S.q || p.q)) return; // 공책에 쓰거나 소리 내어 읽는 중 — 할 일이 화면에서 사라지지 않게 그대로 둔다(도움은 단추로)
-    if (S.stalled) { if (p.kind === 'self' ? S.rung < p.ladder.length : S.rung < p.ladder.length) this.wkHelp('stall'); return; } // 풀이까지 저절로 열지는 않는다
+    if (S.stalled && p.kind === 'self') return; // 공책에 쓰거나 소리 내어 말하는 중 — 할 일이 화면에서 사라지지 않게 그대로 둔다(도움은 단추로)
+    if (S.stalled) { if (S.rung < p.ladder.length) this.wkHelp('stall'); return; } // 풀이까지 저절로 열지는 않는다
     S.stalled = true; if (p.kind === 'self' && S.rung >= p.ladder.length) return; this.box.play([p.kind === 'self' ? this.wkTxt.stallSelf : this.wkTxt.stall, S.q || p.q], () => this.wkMain(p, S));
   };
   LP.wkTouch = function () { if (this.walk && this._stallT) { const s = this.cur(); if (s && this.wkProb(s) && !this.wkS(this._wkKey).sub) this.wkArm(); } };
