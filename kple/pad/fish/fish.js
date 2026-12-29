@@ -6,6 +6,7 @@
  *       시험: ?auto=2 · ?speed=8 · ?seed=3 · ?hands=test,slow · ?nodemo · ?lite */
 import { createStage, THREE, LITE } from '../core/stage3d.js'; import { createSeats } from '../core/seats.js'; import { guard } from '../core/guard.js'; import { createFeel } from '../core/feel.js'; import { createSound } from '../core/sound.js';
 import { createRound } from '../core/round.js'; import { createHand, rng, seedOf } from '../core/auto.js'; import { paintTag, ICON, handSvg } from '../core/woodtag.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { R, create, step, tap, drain, upFish, autoPlay, LEVELS } from './rules.js'; import { makeCond, kinds, signText } from './packs.js';
 
 const T = {
@@ -25,6 +26,7 @@ const Q = new URLSearchParams(location.search), $ = s => document.querySelector(
 document.body.classList.toggle('cam', CAMIN); $('.pad-exit').innerHTML = ICON.back; $('.pad-snd').innerHTML = ICON.sound;
 guard(); const seats = createSeats('side'), sound = createSound();
 const stage = createStage({ canvas: $('#scene'), fit: () => [innerWidth, innerHeight], shadow: { left: -13, right: 13, top: 10, bottom: -10, far: 60 }, fog: [40, 110] }), feel = createFeel({ stage, sound, shakeEl: $('#scene') });
+if (LITE) stage.renderer.setPixelRatio(.5);   // 장면이 화면 전체라 가벼운 판은 점 수를 더 줄인다(띠가 있는 놀이는 .6)
 feel.setBase(+Q.get('speed') || 1); $('.pad-snd').onclick = () => { sound.toggle(); $('.pad-snd').classList.toggle('off', sound.muted); };
 const seed = seedOf(), rnd = seed != null ? rng(seed) : Math.random, sl = ms => new Promise(r => setTimeout(r, ms / (feel.st.base || 1)));
 const G = { s: null, playing: false, counting: false, conds: null, condKey: '', first: {}, auto: [false, false], hands: [null, null], knows: [false, false], hintT: [0, 0], last: false, drumT: 0, lite: LITE, touching: new Map(), camTaps: 0, demo: false, no: 0, count: null };
@@ -45,14 +47,25 @@ const clearSigns = () => { for (let k = 0; k < 2; k++) { sign[k].classList.remov
 const [dockM, poleM, barrelM, bucketM, clownM, tangM, koiM, goldM] = await Promise.all(['Environment_Dock', 'Environment_Dock_Pole', 'Prop_Barrel', 'Prop_Bucket_Fishes', 'Fish_Clownfish', 'Fish_Tetra', 'Fish_Koi', 'Fish_YellowTang'].map(stage.load));
 const kit = stage.dockKit(dockM), dbox = new THREE.Box3().setFromObject(dockM.scene), DECK = kit.plankAt.reduce((m, c) => Math.max(m, c.y), -9) + .06;
 const pxs = kit.plankAt.map(c => c.x).sort((a, b) => a - b), pitch = (pxs[pxs.length - 1] - pxs[0]) / Math.max(1, pxs.length - 1), pz = new THREE.Box3().setFromBufferAttribute(kit.planks[0].attributes.position), DW = pxs[pxs.length - 1] - pxs[0] + pitch, DZ = (pz.max.z - pz.min.z) * .97, PX0 = pxs[0] - pitch / 2, PZ0 = kit.plankAt[0].z + pz.min.z;   /* 판자가 끊기지 않게: 판자 줄의 너비 · 판자 길이로 이어 깐다 */
-const docks = [], poles = [], barrels = [[], []], buckets = [];
-for (let k = 0; k < 2; k++) { for (let i = 0; i < R.SLOTS; i++) barrels[k].push(stage.put(barrelM, 0, DECK, 0, 1, (i * 1.7 + k) % 6.28)); const b = stage.put(bucketM, 0, 0, 0, 1, 0), g = new THREE.Group(), bc = new THREE.Box3().setFromObject(b).getCenter(new THREE.Vector3()); stage.scene.remove(b); b.position.set(-bc.x, 0, -bc.z); g.add(b); g.rotation.y = k === 0 ? .5 : -.5;   /* 모형의 가운데가 자리에 오게 */ stage.scene.add(g); buckets.push({ g, obj: b, pos: new THREE.Vector3(), s: 1, bump: 0, tilt: 0, tiltT: 0 }); }
+/** 모형 하나를 재질마다 한 덩어리로 굽는다 — 양동이 모형은 조각이 142개라 그대로 두면 그리는 횟수가 300을 넘는다 */
+function bake(rig){ rig.scene.updateMatrixWorld(true); const by = new Map(); rig.scene.traverse(m => { if (!m.isMesh) return; let g = m.geometry.clone().applyMatrix4(m.matrixWorld); if (g.index) g = g.toNonIndexed(); const mt = m.material, key = [mt.color ? mt.color.getHexString() : '', mt.map ? mt.map.uuid : '', mt.roughness, mt.metalness, mt.vertexColors, mt.side].join('|'); if (!by.has(key)) by.set(key, { mat: mt, gs: [] }); by.get(key).gs.push(g); });   /* 재질 물건이 달라도 빛깔이 같으면 한 덩어리 */
+  const scene = new THREE.Group(); for (const { mat, gs } of by.values()) { const keep = ['position', 'normal', 'uv', 'color'].filter(k => gs.every(g => g.attributes[k])); for (const g of gs) for (const k of Object.keys(g.attributes)) if (!keep.includes(k)) g.deleteAttribute(k); const one = mergeGeometries(gs, false); if (one) scene.add(new THREE.Mesh(one, LITE ? new THREE.MeshLambertMaterial({ map: mat.map || null, color: mat.color, vertexColors: mat.vertexColors, side: mat.side }) : mat)); }   /* 가벼운 판은 값싼 재질 */ return { scene, animations: [] }; }
+const poleB = bake(poleM), barrelB = bake(barrelM), bucketB = bake(bucketM);
+// 선착장은 같은 모형을 수십 번 깐다 → 한 번에 그린다(InstancedMesh)
+// 판자와 받침만 쓴다(밧줄 감은 기둥은 뺀다 — 통과 물고기가 묻히고, 삼각형이 선착장 하나에 2400개라 느린 기기에서 무겁다)
+const flat = g => { const o = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(o.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') o.deleteAttribute(k); return o; };
+const deckGeo = mergeGeometries([...kit.planks.map((g, i) => flat(g).translate(kit.plankAt[i].x, kit.plankAt[i].y, kit.plankAt[i].z)), ...kit.frame.filter(q => q.size.y < .4 && Math.max(q.size.x, q.size.z) > 1).map(q => flat(q.geo))], false);
+const DOCK_MAX = 200, deckMat = LITE ? new THREE.MeshLambertMaterial({ map: kit.mat.map, color: kit.mat.color }) : kit.mat,   /* 가벼운 판: 화면을 다 덮는 판자는 값싼 재질로 */
+  dockI = [new THREE.Mesh(deckGeo, deckMat)].map(m => { const im = new THREE.InstancedMesh(m.geometry, m.material, DOCK_MAX); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = false; stage.scene.add(im); return im; }), M4 = new THREE.Matrix4();
+const poles = [], barrels = [[], []], buckets = [];
+for (let k = 0; k < 2; k++) { for (let i = 0; i < R.SLOTS; i++) barrels[k].push(stage.put(barrelB, 0, DECK, 0, 1, (i * 1.7 + k) % 6.28)); const b = stage.put(bucketB, 0, 0, 0, 1, 0), g = new THREE.Group(), bc = new THREE.Box3().setFromObject(b).getCenter(new THREE.Vector3()); stage.scene.remove(b); b.position.set(-bc.x, 0, -bc.z); g.add(b); g.rotation.y = k === 0 ? .5 : -.5;   /* 모형의 가운데가 자리에 오게 */ stage.scene.add(g); buckets.push({ g, obj: b, pos: new THREE.Vector3(), s: 1, bump: 0, tilt: 0, tiltT: 0 }); }
 // 물고기: 편마다 여섯(세 가지 모형을 번갈아) + 황금 하나. 통에서 솟고 · 양동이로 날고 · 달아난다
 const UPV = new THREE.Vector3(0, Math.cos(T.TILT), -Math.sin(T.TILT)), FBASIS = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0));   /* 머리가 위 · 옆구리가 카메라 쪽 */
 const pool = [[], []];
-function makeFish(rig, k, gold){ const p = stage.person(rig, { scale: 1 }), g = new THREE.Group(), tip = new THREE.Group(); stage.scene.remove(p.obj); p.obj.quaternion.setFromRotationMatrix(FBASIS); const b = new THREE.Box3().setFromObject(rig.scene), c = b.getCenter(new THREE.Vector3()); p.obj.position.set(-c.y, -c.z, -c.x);   /* 몸 가운데가 중심에 오게 */
-  tip.add(p.obj); tip.rotation.x = -T.TILT; g.add(tip); g.visible = false; stage.scene.add(g); stage.play(p, 'Swimming_Normal'); p.act.timeScale = 2.6; p.mixer.update(Math.random() * 1.5);   /* 헤엄치는 몸짓을 빠르게 = 파닥임(「물 밖」 몸짓은 옆으로 누워 수가 가려진다) */
-  if (gold) p.obj.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color('#ffb400'); m.material.emissiveIntensity = .55; } });
+function makeFish(rig, k, gold){ const bk = rig._baked || (rig._baked = bake(rig)), obj = bk.scene.clone(), g = new THREE.Group(), tip = new THREE.Group();   /* 물고기 모형은 조각이 47~142개 — 구워서 한 덩어리로 쓴다(뼈대 몸짓 대신 몸을 흔든다) */
+  obj.quaternion.setFromRotationMatrix(FBASIS); const b = new THREE.Box3().setFromObject(bk.scene), c = b.getCenter(new THREE.Vector3()); obj.position.set(-c.y, -c.z, -c.x);   /* 몸 가운데가 중심에 오게 */
+  tip.add(obj); tip.rotation.x = -T.TILT; g.add(tip); g.visible = false; stage.scene.add(g); const p = { obj };
+  obj.traverse(m => { if (!m.isMesh) return; m.castShadow = true; if (gold) { m.material = m.material.clone(); m.material.emissive = new THREE.Color('#ffb400'); m.material.emissiveIntensity = .55; } });
   const len = Math.max(b.max.z - b.min.z, .5); return { p, g, tip, k, gold, len, mode: 'hidden', t: 0, v: null, from: new THREE.Vector3(), to: new THREE.Vector3(), s0: 1, s1: 1, ph: Math.random() * 6, land: null }; }
 for (let k = 0; k < 2; k++) { [clownM, tangM, koiM, clownM, tangM, koiM].forEach(m => pool[k].push(makeFish(m, k, false))); pool[k].push(makeFish(goldM, k, true)); }
 const freeFish = (k, gold) => pool[k].find(f => f.mode === 'hidden' && f.gold === gold) || (gold ? null : pool[1 - k].find(f => f.mode === 'hidden' && !f.gold));
@@ -62,6 +75,7 @@ function ground(x, y){ const r = stage.pointerRay({ clientX: x, clientY: y }), t
 const pxAlong = (p, dir) => { const a = stage.screenOf(p), b = stage.screenOf(p.clone().add(dir)); return Math.hypot(b.x - a.x, b.y - a.y) || 1; };
 const XV = new THREE.Vector3(1, 0, 0);
 /** 격자 → 짚는 자리(화면) → 통 · 물고기 · 양동이의 자리(장면). 창 크기가 바뀔 때마다 */
+const V3 = new THREE.Vector3(), seen = (x0, z0, x1, z1) => { let l = 0, r = 0, u = 0, d = 0; for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { V3.set(x, DECK, z).project(stage.camera); if (V3.x < -1.05) l++; if (V3.x > 1.05) r++; if (V3.y > 1.05) u++; if (V3.y < -1.05) d++; } return l < 4 && r < 4 && u < 4 && d < 4; };
 function lay(){ const W = innerWidth, Hh = innerHeight, S = Math.min(W, Hh), u = S / 100, cam = document.body.classList.contains('cam');
   const top = (cam ? T.CAM_GRID[0] : T.TOP) * u, bot = Hh - (cam ? T.CAM_GRID[1] : T.BOTTOM) * u, rowH = (bot - top) / 2, colW = (W / 2 - T.SIDE * 2 * u) / 3;
   const pw = Math.max(T.PAD[0] * u, Math.min(colW - T.GAP * u, T.PAD[1] * u)), ph = Math.max(T.PAD[0] * u, Math.min(rowH - 1.6 * u, pw * 1.3)), tagPx = Math.max(9.6 * u, Math.min(pw * .56, ph * T.TAG));
@@ -72,8 +86,8 @@ function lay(){ const W = innerWidth, Hh = innerHeight, S = Math.min(W, Hh), u =
   for (let k = 0; k < 2; k++) { const bk = buckets[k], bx = k === 0 ? (T.BUCKET * .62) * u : W - (T.BUCKET * .62) * u, p = ground(bx, Hh - T.BUCKET * .62 * u), ppu = pxAlong(p, XV); bk.pos.copy(p); bk.s = T.BUCKET * u / ppu / .86; bk.g.position.copy(p); bk.g.scale.setScalar(bk.s); }
   // 선착장: 가운데 물길을 두고 양쪽에 깐다. 뒤 끝은 위 띠 바로 아래(그 위는 바다)
   const far = ground(W / 2, 10.5 * u), near = ground(W / 2, Hh + 6 * u), wide = Math.max(Math.abs(ground(0, 10.5 * u).x), Math.abs(ground(0, Hh).x)) + .5, nx = Math.ceil((wide - T.CH) / DW) + 1, nz = Math.ceil((near.z - far.z) / DZ) + 1; let n = 0;
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) for (const sgn of [-1, 1]) { let d = docks[n++]; if (!d) { d = stage.put(dockM, 0, 0, 0, 1, 0); docks.push(d); } d.visible = true; d.position.set(sgn > 0 ? T.CH + DW * i - PX0 : -(T.CH + DW * (i + 1)) - PX0, 0, far.z + DZ * j - PZ0); } for (; n < docks.length; n++) docks[n].visible = false;
-  const np = Math.max(2, Math.ceil((near.z - far.z) / 2.1)); for (let i = 0; i < np; i++) { let p = poles[i]; if (!p) { p = stage.put(poleM, 0, .1, 0, 1.25, i * 1.3); poles.push(p); } p.visible = true; p.position.set(0, .1, far.z + .9 + i * 2.1); } for (let i = np; i < poles.length; i++) poles[i].visible = false; }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) for (const sgn of [-1, 1]) { if (n >= DOCK_MAX) break; const x0 = sgn > 0 ? T.CH + DW * i : -(T.CH + DW * (i + 1)), z0 = far.z + DZ * j; if (!seen(x0, z0, x0 + DW, z0 + DZ)) continue; M4.makeTranslation(x0 - PX0, 0, z0 - PZ0); for (const im of dockI) im.setMatrixAt(n, M4); n++; }   /* 화면에 안 걸리는 선착장은 깔지 않는다 */ for (const im of dockI) { im.count = n; im.instanceMatrix.needsUpdate = true; }
+  const np = Math.max(2, Math.ceil((near.z - far.z) / 2.1)); for (let i = 0; i < np; i++) { let p = poles[i]; if (!p) { p = stage.put(poleB, 0, .1, 0, 1.25, i * 1.3); poles.push(p); } p.visible = true; p.position.set(0, .1, far.z + .9 + i * 2.1); } for (let i = np; i < poles.length; i++) poles[i].visible = false; }
 function place(){ const P = T.PITCH * Math.PI / 180, d = (T.SPAN / 2) / Math.tan(T.FOV * Math.PI / 360); stage.camera.fov = T.FOV; stage.camera.position.set(0, DECK + d * Math.sin(P), d * Math.cos(P)); stage.camera.lookAt(0, DECK, 0); stage.camera.updateProjectionMatrix(); stage.camera.updateMatrixWorld(true);
   stage.sun.position.set(-7, 16, 8); stage.sun.target.position.set(0, 0, 0); lay(); }
 stage.onResize = place; stage.resize();
@@ -163,7 +177,7 @@ stage.frame((dt, t) => { round.tick(dt); if (camIn) camIn.tick(dt / (feel.st.bas
 
 // 도구가 읽는 것
 const padOf = (z, want) => { const s = G.s; if (!s || !G.playing) return null; const f = upFish(s, z).find(x => x.match === want && s.wave.until - s.t > .45); return f ? V[z][f.slot].pad : null; };
-window.__padGame = { name: '통통 물고기', zones: 2, G, R, T, V, pool,
+window.__padGame = { name: '통통 물고기', zones: 2, G, R, T, V, pool, stage,
   snapshot: z => { const s = G.s; return s ? `${s.side[z].caught}|${s.side[z].wrongs}|${s.side[z].count}` : '-'; },
   right: z => padOf(z, true), wrong: z => padOf(z, false), pullBy: () => 10, setCond: (k, c) => { G.conds[k] = c; setSign(k, null); }, time: () => G.s ? G.s.t : 0, playing: () => G.playing, calm: () => {}, fast: k => feel.setBase(k), counts: () => G.s ? [G.s.side[0].count, G.s.side[1].count] : [0, 0], sign: k => G.conds ? signText(G.conds[k].sign()) : '',
   camTaps: () => G.camTaps, camPulls: () => G.camTaps, camPlan: () => camIn ? camIn.plan() : null, camCross: () => camIn ? camIn.cross() : null, camHeld: () => camIn ? camIn.held() : [] };
