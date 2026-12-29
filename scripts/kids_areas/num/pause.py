@@ -1,7 +1,8 @@
-"""한 줄에 문장이 여럿인 말(「딩동! 누가 왔을까?」)의 문장 사이를 0.8초로 맞춘다. make_voice.py 를 돌린 다음에 돌린다.
+"""한 줄에 문장이 여럿인 말(「딩동! 누가 왔을까?」)의 문장 사이를 단계의 값(1 · 2단계 0.8초, 3단계 0.6초)으로 맞춘다. voice.py 가 부른다.
 
     python scripts/kids_areas/num/pause.py            맞추기(이미 맞으면 건드리지 않는다)
-    python scripts/kids_areas/num/pause.py --check    재기만. 0.8초에서 0.1초 넘게 벗어난 줄이 있으면 1 로 끝난다
+    python scripts/kids_areas/num/pause.py --stage 2  2단계의 것(주지 않으면 1)
+    python scripts/kids_areas/num/pause.py --check    재기만. 그 값에서 0.1초 넘게 벗어난 줄이 있으면 1 로 끝난다
 
 문장이 N개면 안쪽의 조용한 곳 가운데 가장 긴 N-1 곳이 문장 사이다. manifest.json 의 길이(len)도 같이 고친다.
 """
@@ -11,7 +12,8 @@ from pathlib import Path
 import imageio_ffmpeg
 
 ROOT = Path(__file__).resolve().parents[3] / 'kids/house/areas/num/voice'
-FF, HZ, GAP, STEP = imageio_ffmpeg.get_ffmpeg_exe(), 24000, .8, 240      # STEP = 10ms
+ST = int(sys.argv[sys.argv.index('--stage') + 1]) if '--stage' in sys.argv else 1
+FF, HZ, GAP, STEP = imageio_ffmpeg.get_ffmpeg_exe(), 24000, .6 if ST == 3 else .8, 240      # STEP = 10ms
 
 
 def quiet(pcm, part=.02, run=8):
@@ -52,7 +54,7 @@ def fix(args):
 
 
 def main():
-    check = '--check' in sys.argv; L = json.loads((ROOT / 'lines.json').read_text('utf-8')); mp = ROOT / 's1/manifest.json'; M = json.loads(mp.read_text('utf-8'))
+    check = '--check' in sys.argv; L = [x for x in json.loads((ROOT / 'lines.json').read_text('utf-8')) if ST in x['stages']]; mp = ROOT / f's{ST}/manifest.json'; M = json.loads(mp.read_text('utf-8'))
     S = lambda x: re.split(r'(?<=[.?!])\s+(?=\S)', x['text']); syl = lambda s: len(re.findall('[가-힣]', s))
     J = {M['files'][x['role'] + '|' + x['text']]: (len(S(x)), syl(S(x)[0]) / syl(x['text'])) for x in L if x['role'] + '|' + x['text'] in M['files']}
     with ThreadPoolExecutor(6) as ex:

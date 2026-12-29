@@ -1,6 +1,6 @@
 // 수와 모양의 놀이 다섯 판을 돌린다. 판 하나는 { m: 방법 이름, step: show|together|solo, … }(s1/cells.json).
 // 틀의 방법이 그 판을 그대로 받으면 틀의 것(play)을 부르고, 못 받는 모양(점 카드 · 손가락 · 하나씩 · 다시 세기 · 두 자리만 눌림 …)은 이 폴더의 부품을 쓴다
-import { F, J, kit, N, talk, makeNum, hasLine } from './ctx.js';
+import { F, J, kit, N, talk, makeNum, hasLine, hear, hushFor, tag, gtag, wordOf } from './ctx.js';
 import * as A from './count.js'; import * as B from './choose.js';
 import { play, methodNo } from '../../api.js'; import { ready, nameOf } from '../art/art.js';
 export { ready, talk, hasLine, nameOf };
@@ -19,6 +19,14 @@ const OWN = {
   put: (c, r) => (r.order === 'each' ? A.each(c, r) : A.give(c, r, 'put')), pair: B.match, share: B.share, fetch: (c, r) => A.give(c, r, 'fetch'), hide: A.hide, command: B.next, fix: (c, r) => (r.kind === 'count' ? A.fixCount(c, r) : B.fixRow(c, r)), bakery: (c, r) => A.give(c, r, 'bag'),
   stepping: B.stones, drum: B.drum, compare: B.compare, picture: (c, r) => B.scene(c, r, nameOf), teach: (c, r) => (r.claim ? B.claim(c, r) : A.teachCount(c, r)),
 };
+// 틀의 방법이 그린 카드에 낱말 글자를 덧얹는다(틀의 것은 첫 낱자 빛깔이 있어 끈다). 숨바꼭질은 가리개 아래에, 상자는 딱지에. 돌려주는 것 = 그만두기
+function overlay(r, b) {
+  const bins = [...(r.boxes || [])], see = (L) => {
+    const S = new Set(); for (const m of L) { m.addedNodes.forEach((e) => { if (e.nodeType === 1 && e.parentElement === F.ui) S.add(e); }); if (m.target !== F.ui && m.target.parentElement === F.ui) S.add(m.target); }
+    if (r.m === 'hide') { [...S].filter((e) => e.isConnected && e.matches('.fc.thing:not(.peek)') && !/^num\./.test(e._f || '')).forEach((e, i) => { if (!e._g) e._g = gtag(b.names[i], e._x, Math.min(692, e._y + 122)); }); return; }
+    for (const e of S) { if (!e.isConnected || e.classList.contains('haswd')) continue; if (e.classList.contains('binl')) tag(e, wordOf(f(bins.shift()))); else if (e.classList.contains('fc') && /^num\./.test(e._f || '')) tag(e, wordOf(e._f), { q: true }); }
+  }, O = new MutationObserver(see); O.observe(F.ui, { childList: true, subtree: true }); return () => O.disconnect();
+}
 let bar = null;
 export function dots(n, k) { if (!bar || !bar.isConnected) { bar = document.createElement('div'); bar.className = 'ndots'; F.stage.append(bar); } bar.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join(''); }
 export const noDots = () => { if (bar) bar.remove(); };
@@ -26,10 +34,10 @@ export const noDots = () => { if (bar) bar.remove(); };
 export function rounds(cell) { const R = cell.items.rounds, q = R.find((r) => r.kind === 'row'); return R.map((r) => ({ ...r, ...(r.claim ? { thing: R[0].thing, from: q } : {}), ...(/움직이는/.test(cell.learn) ? { float: true } : {}), ...(/^세어서/.test(cell.learn) ? { count: true } : {}) })); }
 // 돌려주는 것: 판마다 틀린 수
 export async function run(id, R, t) {
-  const miss = []; F.clearUI(); F.Place.sleepToys(); dots(R.length, 0);
+  const miss = []; hear(); F.clearUI(); F.Place.sleepToys(); dots(R.length, 0);
   for (const [i, r] of R.entries()) {
-    const mode = MODE[r.step] || 'alone', b = BASE[r.m] && BASE[r.m](r, mode); window.__num = { id, i, m: r.m, by: b ? 'base' : 'own' };
-    if (b) { if (r.m === 'chant') await talk(t, r.say); const x = await play({ id, m: methodNo(r.m), rounds: [{ ...b, mode }] }, t, { finale: false }); miss.push(x.hard ? 2 : 0); }
+    const mode = MODE[r.step] || 'alone', b = BASE[r.m] && BASE[r.m](r, mode); window.__num = { id, i, m: r.m, by: b ? 'base' : 'own', r };
+    if (b) { F.clearUI(); hushFor(mode === 'alone' ? r.say : null); if (r.m === 'chant') await talk(t, r.say); const off = overlay(r, b); try { const x = await play({ id, m: methodNo(r.m), rounds: [{ ...b, mode }] }, t, { finale: false }); miss.push(x.hard ? 2 : 0); } finally { off(); } }
     else { F.clearUI(); F.round(id, i + 1); const c = makeNum(t, r, mode); await OWN[r.m](c, r); miss.push(c.misses); }
     dots(R.length, i + 1); await F.V.idle(); F.guide(''); await J.wait(.5, t);
   }
