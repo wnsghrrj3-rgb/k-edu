@@ -9,17 +9,18 @@
 </head>
 <body>
 <script type="module">
-// 영어 1단계의 칸 하나: ?c=<칸 번호>. 머리말 → 다섯 판 → 끝 장면 → 마쳤다고 적기 → 온 곳으로. ?c=en-1-grad 졸업선 · ?c=en-1-probe 살펴보기
-// 오늘의 놀이에서 왔으면 ?from=day&step=1&of=3 이 붙어 온다
-import { area, start, stay, HERE, N } from '../en.js';
+// 영어의 칸 하나: ?c=<칸 번호>. 머리말 → 판들 → 끝 장면 → 마쳤다고 적기 → 온 곳으로. ?c=en-N-grad 졸업선 · ?c=en-N-probe 살펴보기
+// 오늘의 놀이에서 왔으면 ?from=day&step=1&of=3 이 붙어 온다. 칸 번호의 단계와 지금 단계가 다르면 그 단계로 다시 연다
+import { area, start, stay, HERE, N, STAGES } from '../en.js';
 import { playCell, grad, probe } from './run.js';
-if (stay()) {
-  const q = new URLSearchParams(location.search), id = q.get('c') || await area.next(HERE), tail = (/^en-1-(grad|probe)$/.exec(id || '') || [])[1], cell = tail ? null : (await area.cells(HERE, N)).find((c) => c.id === id);
+const q = new URLSearchParams(location.search), of = +(/^en-([1-6])-/.exec(q.get('c') || '') || [])[1];
+if (of && of !== N && STAGES.includes(of)) { q.set('stage', of); location.replace(location.pathname + '?' + q); } else if (stay()) {
+  const id = q.get('c') || await area.next(HERE), tail = (/^en-[1-6]-(grad|probe)$/.exec(id || '') || [])[1], cell = tail ? null : (await area.cells(HERE, N)).find((c) => c.id === id);
   if (!cell && !tail) area.back(); else start(async (t) => {
     window.__area = { id };      // 검사가 읽는다
     if (tail === 'grad') window.__area.ok = await grad(t);
     else if (tail === 'probe') window.__area.ok = await probe(t);
-    else area.done(cell.id, { tries: await playCell(t, cell, q), skipped: false });
+    else { const r = await playCell(t, cell, q); area.done(cell.id, { ...r, skipped: false }); }
     window.__area.done = id; if (!window.__stay) area.back();
   });
 }
