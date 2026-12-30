@@ -6,6 +6,7 @@
    G36 쓰는 문제의 물음에 쓰라는 말이 있나
    G38 (알림) 방금 틀렸다고 한 수가 바로 열리는 단의 답이 아닌가(엔진이 건너뛰는 단은 빼고 — 다음 단이 없거나 다음 단도 같은 답이면 알린다)
    G40 모두 고르기에서 틀린 칸과 상관없는 단이 열리나(miss.js) · G41 (알림) 반응이나 맞힌 말이 바로 이어지는 단의 답을 말하나 · G42 (알림) 숫자 바로 뒤의 「만」 · G43 (알림) 틀렸다고 받는 수가 마지막 단의 답인가
+        G44 활동에서 「다음」을 누르라고 한 뒤에 「없으면」 길을 말함 · G45 (알림) 답 낱말이 물음에 그대로 · G46 (알림) 스스로 답하는 문제의 중간 단이 「말해요」로 끝남
         G39 심화 묶음이 이 차시의 것인가(과학 학습지는 번호가 밀려 있어 제목으로 견줌 — more.js)
    G37 모두 고르는 문제의 본 물음이 여럿을 고르라고 하나 · 두 일을 묻는 물음을 쉼표로 끊었나
    기계로 가릴 수 있는 것만 본다. 말투와 물음의 깊이는 읽는 이(walk-reader)가 본다. 검사는 더하기만 한다(고쳐서 통과시키지 않는다). */
@@ -143,6 +144,13 @@ function gate(w, o) {
   }
   for (const k in w.problems || {}) { const p = w.problems[k], last = (p.ladder || []).slice(-1)[0]; if (p.kind !== 'num' || !last || last.type !== 'ask' || !/다른|이번에/.test(String((last.pre && last.pre.t) || last.pre || '') + ' ' + ((last.q && last.q.t) || last.q || ''))) continue; /* 본 물음의 수로 가는 중간 값은 그대로 답한 아이를 받는 바른 반응이라 세지 않는다 */ const n = (/^(-?\d+(?:\.\d+)?)\s*[^\d\s]{0,4}$/.exec(String(last.answer)) || [])[1], hit = n !== undefined && (p.wrong || []).find(r => r.when && r.when.afterStep === undefined && (r.when.in || []).includes(+n)); if (hit) W('G43', k + ' 마지막 단', '틀렸다고 받는 수 ' + n + ' 이 이 단에서는 맞는 답 — 단의 수를 바꾼다(중간에 꼭 나오는 수면 둔다)'); }
   if (!low || /^g2s2/.test(w.lesson)) (JSON.stringify([w.slides, w.problems]).match(/(?:^|[^\d,.])\d+만 (?!명|원|다음|마리|개로|년)(?=[가-힣])/g) || []).forEach(t => W('G42', '숫자 뒤 만', '「' + t.trim() + '」은 큰 수(만)로 읽힘 — 「8을 빼요」 「8 하나만」'));
+  // 3 · 4학년 2학기 묶음에서 되풀이된 흠 — 활동은 끝난 뒤에 「없으면」 길을 말하지 않는다(G44) · 답 낱말이 물음에 그대로(G45 알림) · 스스로 답하는 문제의 중간 단이 「말해요」로 끝남(G46 알림)
+  { const T = x => String(x && x.t || x || '');
+    for (const s in w.slides || {}) { const b = w.slides[s].beats || [], n = b.findIndex(x => /「다음」을 눌러/.test(T(x.say))); if (n >= 0 && !/^s0?2$|^s16$/.test(s)) b.slice(n + 1).forEach((x, i) => { if (/없으면|없는 친구는/.test(T(x.say))) F('G44', s + ' 걸음 ' + (n + i + 2), '「다음」을 누르라고 한 뒤에 없을 때의 길을 말함 — 그 말을 앞으로: 「' + T(x.say) + '」'); }); }
+    const same = (q, a, ch) => { a = norm(T(a)); q = norm(T(q)); return a.length > 2 && !/\d/.test(a) && q.includes(a) && !(ch || []).some(c => norm(T(c)) !== a && q.includes(norm(T(c)))); };
+    if (!low) { for (const s in w.slides || {}) (w.slides[s].beats || []).forEach((x, i) => { if (x.ask && same(x.say, x.ask.answer, x.ask.choices)) W('G45', s + ' 걸음 ' + (i + 1), '답 「' + T(x.ask.answer) + '」이 물음에 그대로 있음'); });
+      for (const k in w.problems || {}) (w.problems[k].ladder || []).forEach((r, i, a) => { if (r.type !== 'ask') return; if (same(r.q, r.answer, r.choices)) W('G45', k + ' 사다리 ' + (i + 1) + '단', '답 「' + T(r.answer) + '」이 물음에 그대로 있음'); if (w.problems[k].kind === 'self' && i < a.length - 1 && /(말해|적어)(요| 봐요)\.$/.test(T((r.right || {}).say))) W('G46', k + ' 사다리 ' + (i + 1) + '단 맞힌 말', '아직 물을 단이 남았는데 「말해요」로 끝나 지금 말하라는 말로 들림'); }); }
+  }
   { const M = require('./more'), want = M.pick(K, M.lessonTitle(K)), now = w.more ? w.more.set : null; if (now && want !== now && fs.existsSync(path.join(L.ROOT, now))) F('G39', 'more', '다른 차시의 심화 묶음으로 이어짐: ' + path.basename(now) + ' 「' + M.titleOf(path.basename(now)) + '」 → ' + (want ? path.basename(want) + ' 「' + M.titleOf(path.basename(want)) + '」' : '잇지 않음')); }
   return end({ slides: ids.length, beats: nb, asks: na, problems: Object.keys(P).length, rungs: nr });
 }
