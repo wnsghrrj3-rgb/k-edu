@@ -58,7 +58,7 @@
   // 같이 하기의 조각: count 같이 세기(숫자) · hi 밝히기(화면의 그 낱말도 밝아진다) · seq 차례 따라가기
   function chips(ln) {
     if (ln.count && ln.count.words) return ln.count.words.map(w => { const n = CNT.indexOf(w) + 1; return { c: 'num', h: n ? String(n) : esc(w) }; });
-    if (ln.hi && ln.hi.words) return ln.hi.words.map(w => ({ c: 'hi', h: esc(w), w })); if (ln.seq && ln.seq.steps) return ln.seq.steps.map(w => ({ c: 'seq', h: esc(w) })); return null;
+    if (ln.hi && ln.hi.words) return ln.hi.words.map(w => ({ c: 'hi', h: mixH(esc(w)), w })); if (ln.seq && ln.seq.steps) return ln.seq.steps.map(w => ({ c: 'seq', h: mixH(esc(w)) })); return null;
   }
   const chipHtml = (c) => '<b class="' + c.c + '">' + c.h + '</b>';
   Box.prototype.step = function () {
