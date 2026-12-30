@@ -12,10 +12,15 @@ const pre = K => 'g' + K.g + '_' + K.t + '_' + ({ korean: 'kor', science: 'sci',
 const LIST = fs.readdirSync(L.ROOT + '/' + DIR).filter(f => f.endsWith('_challenge.json'));
 const T = {}, titleOf = f => T[f] !== undefined ? T[f] : (T[f] = JSON.parse(fs.readFileSync(L.ROOT + '/' + DIR + f, 'utf8')).title || '');
 // 제목으로 못 가리는 것은 내용을 읽고 손으로 정한다
-const HAND = { 'g3_science:u4_l08': 'g3_1_sci_u4_L07_challenge.json', 'g3_science:u4_l10': 'g3_1_sci_u4_L08_challenge.json' };
+const HAND = { 'g3_science:u4_l08': 'g3_1_sci_u4_L07_challenge.json', 'g3_science:u4_l10': 'g3_1_sci_u4_L08_challenge.json',
+  // 두 차시를 한 묶음에 담은 것은 뒤 차시에만 잇는다(앞 차시에서는 아직 안 배운 것이 나온다). null = 잇지 않음
+  'g6s2_social:u1_l06': null, 'g6s2_social:u1_l12': null, 'g6s2_social:u1_l13': 'g6_2_soc_u1_L10_challenge.json', 'g6s2_social:u2_l08': null, 'g6s2_social:u2_l09': 'g6_2_soc_u2_L05_challenge.json', 'g6s2_social:u2_l10': null, 'g6s2_social:u2_l13': null, 'g6s2_social:u2_l14': 'g6_2_soc_u2_L09_challenge.json', 'g6s2_social:u2_l17': 'g6_2_soc_u2_L12_challenge.json', 'g6s2_social:u3_l08': 'g6_2_soc_u3_L06_challenge.json' };
 function pick(K, title) {
-  const h = HAND[K.slug + ':' + K.l]; if (h) return DIR + h;
+  const h = HAND[K.slug + ':' + K.l]; if (h !== undefined) return h && DIR + h;
   const p = pre(K), own = p + K.l.split('_l')[1].toUpperCase() + '_challenge.json', has = LIST.includes(own);
+  if (K.s === 'social' && K.g >= 5) {   // 5·6학년 사회는 단원 도입을 빼고 이어 매겨 한 칸 넘게 밀린다 → 제목이 뚜렷이 가까운 것만 잇는다
+    if (/도입|마무리/.test(title)) return null; const c = LIST.filter(f => f.startsWith(p)).map(f => ({ f, n: near(title, titleOf(f)) })).sort((x, y) => y.n - x.n)[0]; return c && c.n >= .55 ? DIR + c.f : null;
+  }
   if (K.s === 'social') {   // 사회는 학습지 번호를 건너뛰지 않고 이어 매긴 단원이 있다(4학년 2학기). 단원 전체를 견주어 차례 쪽이 가까우면 모두 차례대로 잇는다
     const U = L.unitLessons(K.unit), ls = Object.keys(U).sort(), seqOf = l => p + String(ls.indexOf(l) + 1).padStart(2, '0') + '_challenge.json', ownOf = l => p + l.split('_l')[1].toUpperCase() + '_challenge.json';
     const sum = f => ls.reduce((s, l) => s + (LIST.includes(f(l)) ? near(lessonTitle(L.parseKey(K.slug + ':' + l)), titleOf(f(l))) : 0), 0) / ls.length;

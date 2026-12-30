@@ -41,6 +41,7 @@ function run(key) {
     test(w1, '답 낱말이 단의 물음에 그대로(알림)', w => { Object.assign(w.problems.s15.ladder[0], { q: '놀이터를 고치는 일은 어디를 고치는 일일까요?', choices: ['놀이터', '우체국'], answer: '놀이터' }); }, 'G45');
     test(w1, '중간 단이 말하라는 말로 끝남(알림)', w => { w.problems.s15.ladder[0].right.say = '맞아요, 이 말을 넣어 말해요.'; }, 'G46'); } }
   { const p = L.srcPath(L.parseKey('g4s2_social:u1_l08')); if (fs.existsSync(p)) test(JSON.parse(fs.readFileSync(p, 'utf8')), '번호가 밀린 사회 단원의 심화 묶음', w => { w.more = { label: '심화 문제 더 풀기', set: 'kedu/worksheet/data/g4_2_soc_u1_L08_challenge.json' }; }, 'G39'); }
+  { const p = L.srcPath(L.parseKey('g5s2_social:u1_l07')); if (fs.existsSync(p)) test(JSON.parse(fs.readFileSync(p, 'utf8')), '도입 차시만큼 밀린 사회 단원의 심화 묶음', w => { w.more = { label: '심화 문제 더 풀기', set: 'kedu/worksheet/data/g5_2_soc_u1_L07_challenge.json' }; }, 'G39'); }
   { const p = L.srcPath(L.parseKey('g4_science:u1_l06')); if (fs.existsSync(p)) test(JSON.parse(fs.readFileSync(p, 'utf8')), '다른 차시의 심화 묶음', w => { w.more = { label: '심화 문제 더 풀기', set: 'kedu/worksheet/data/g4_1_sci_u1_L06_challenge.json' }; }, 'G39'); }
   JOSA.forEach(([t, b]) => { all++; if (!!R.josa(t + ' ').length === !!b) ok++; else console.log('  ✗ 조사: ' + t + ' → ' + R.josa(t)); }); READ.forEach(([a, b]) => { all++; if (R.say(a).t === b) ok++; else console.log('  ✗ 읽는 글: ' + a + ' → ' + R.say(a).t); });
   { const ask = (...v) => ({ ladder: v.map(x => x === null ? { type: 'show', say: '' } : { type: 'ask', answer: x }) }); // 엔진의 건너뛰기: 방금 낸 수가 첫 단의 답이면 다음 단부터
