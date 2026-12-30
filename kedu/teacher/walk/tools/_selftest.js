@@ -45,6 +45,8 @@ function run(key) {
   JOSA.forEach(([t, b]) => { all++; if (!!R.josa(t + ' ').length === !!b) ok++; else console.log('  ✗ 조사: ' + t + ' → ' + R.josa(t)); }); READ.forEach(([a, b]) => { all++; if (R.say(a).t === b) ok++; else console.log('  ✗ 읽는 글: ' + a + ' → ' + R.say(a).t); });
   { const ask = (...v) => ({ ladder: v.map(x => x === null ? { type: 'show', say: '' } : { type: 'ask', answer: x }) }); // 엔진의 건너뛰기: 방금 낸 수가 첫 단의 답이면 다음 단부터
     [[ask(1, 3), 0, 1, 1], [ask('1개', 3), 0, 1, 1], [ask(1, 3), 0, 2, 0], [ask(1, 1), 0, 1, 0], [ask(1), 0, 1, 0], [ask('2+2', 4), 0, 2, 0], [ask(null, 4), 0, 4, 0], [ask(5, 1, '넷'), 1, 1, 2], [ask(1, 3), 0, NaN, 0]].forEach(([p, r, v, x]) => { all++; if (G.ENG.knew(p, r, v) === x) ok++; else console.log('  ✗ 건너뛰기: ' + JSON.stringify(p) + ' ' + v); }); }
+  { const B = require('./build'), mk = (cs) => ({ lesson: 'x', slides: { s04: { beats: cs.map(c => ({ say: '물음', ask: { choices: c, answer: c[1] } })) } }, problems: {} }), t = (o, f) => { all++; const k = (z) => JSON.stringify(z.slides.s04.beats.map(b => [b.ask.answer].concat(b.ask.choices.slice().sort()))), was = k(o); B.mix(o); if (k(o) === was && f(B.spread(o))) ok++; else console.log('  ✗ 정답 자리 고르게: ' + B.spread(o).join('/')); }; // 가운데에만 정답이 있는 차시
+    t(mk([...Array(10)].map((_, i) => [i + 1, i + 2, i + 3])), n => Math.max(...n) <= 6); t(mk([...Array(10)].map((_, i) => [i + '개', i + 1 + '개', i + 2 + '개'])), n => Math.max(...n) <= 6); t(mk([...Array(10)].map(() => ['첫째', '둘째', '셋째'])), n => n[1] === 10); }
   console.log('자기 시험: ' + all + '가지 중 ' + ok + '가지' + (none.size ? ' · 아직 바른 대본이 없는 꼴: ' + [...none].join(' ') : '')); return ok === all;
 }
 module.exports = { run };
