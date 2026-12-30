@@ -270,3 +270,8 @@ body.walk-narrow .prob-split .fig-panels.n4{display:grid;grid-template-columns:r
 /* 표가 그림인 문제: 넓은 표가 제 칸에서 넘쳐 말풍선 밑으로 들어가지 않게 표의 너비를 지킨다 */
 body.walk-on:not(.walk-narrow) .prob-split:has(.ps-fig table.pt) .ps-fig{flex-shrink:0;max-width:62%}
 body.walk-on:not(.walk-narrow) .prob-split:has(.ps-fig table.pt) .ps-main{min-width:0;flex:0 1 auto}
+/* 카드가 그림인 문제: 카드 줄이 제 칸보다 넓으면 말풍선 밑으로 들어가지 않게 줄을 바꾼다(넘칠 때만 바뀐다. 화살표로 이은 줄은 그대로) */
+body.walk-on:not(.walk-narrow) .prob-split .ps-fig .fig-cards:not(.chain){flex-wrap:wrap;row-gap:14px}
+body.walk-narrow .prob-split .ps-fig .fig-cards:not(.chain){flex-wrap:wrap;row-gap:12px}
+/* 폰: 카드가 넷 넘게 한 줄로 눌리면 글자가 너무 작아진다 → 두 줄로 */
+body.walk-narrow .cv2-fig .fig-cards:not(.wrap):not(.chain):has(> :nth-child(4)){flex-wrap:wrap;row-gap:12px;justify-content:center}

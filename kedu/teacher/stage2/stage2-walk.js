@@ -96,7 +96,10 @@
     ['input', 'pointerdown', 'keydown'].forEach(ev => doc.addEventListener(ev, () => self.wkTouch(), true));
     // 긴 수(여덟 자리부터)를 쓰면 글자를 줄여 0이 하나도 가려지지 않게 한다. 칸 크기는 그대로
     const fitIn = e => { if (!e || !e.classList || !e.classList.contains('lw-in')) return; e.style.fontSize = ''; if (e.value && e.scrollWidth > e.clientWidth + 1) { const z = parseFloat(getComputedStyle(e).fontSize), pd = 34; e.style.fontSize = Math.max(18, Math.floor(z * (e.clientWidth - pd) / (e.scrollWidth - pd) * .98)) + 'px'; } e._wkv = e.value; };
-    doc.addEventListener('input', e => fitIn(e.target), true); setInterval(() => doc.querySelectorAll('.lw-in').forEach(e => { if (e.value !== (e._wkv || '')) fitIn(e); }), 350);
+    // 수 칸의 자판: 정수 자판(numeric)은 아이폰에서 소수점이 없어 3.6 을 못 쓴다 → 소수점 있는 자판으로. 모든 수 칸이 같아 답이 소수인지는 새지 않는다
+    const pad = e => { if (e && e.classList && e.classList.contains('lw-in') && e.getAttribute('inputmode') === 'numeric') e.setAttribute('inputmode', 'decimal'); };
+    doc.addEventListener('pointerdown', e => pad(e.target), true);
+    doc.addEventListener('input', e => fitIn(e.target), true); setInterval(() => doc.querySelectorAll('.lw-in').forEach(e => { pad(e); if (e.value !== (e._wkv || '')) fitIn(e); }), 350);
     { const t = doc.createElement('div'); t.id = 'wk-top'; t.className = 'wk-top'; doc.body.appendChild(t); const st = doc.getElementById('kt2-stage'); if (st) st.style.bottom = '0'; }
     if (global.ResizeObserver) new global.ResizeObserver(() => self.wkFrame()).observe(this.box.el);
     global.addEventListener('resize', () => self.wkFrame());
