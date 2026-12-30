@@ -209,7 +209,7 @@
     const sl = w.slides && w.slides[s.id];
     if (!sl || sl.keep || !sl.beats) return box.show(this.idx === 0 ? this.wkTxt.start : s.block === 'self_assessment' ? this.wkTxt.judge : this.wkTxt.keep), box.buttons('');
     if (S.done) { const b = sl.beats[sl.beats.length - 1]; box.show(b.ask ? b.ask.right : b.say); box.buttons(''); return this.wkAgain(s); }
-    S.bi = -1; this.wkBeat(s, sl, S);
+    S.bi = s.block === 'offline_activity' ? Math.max(-1, S.bi - 1) : -1; this.wkBeat(s, sl, S); // 활동 장은 앞 장을 보고 와도 하던 말부터 이어진다
   };
   // 설명 장의 다음 걸음
   LP.wkBeat = function (s, sl, S) {
