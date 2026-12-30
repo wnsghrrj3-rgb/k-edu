@@ -36,7 +36,7 @@
   #end.on { opacity: 1; }
   #end button { flex: 1 1 0; width: min(22vw, 210px); min-width: 0; padding: 8px 8px 10px; cursor: pointer; font: 600 clamp(13px, 2.1vh, 17px) system-ui, 'Malgun Gothic', sans-serif; color: #1f2a30; display: flex; flex-direction: column; gap: 6px; align-items: center; word-break: keep-all; }
   #end img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
-  .child #end button { font-size: 0; gap: 0; padding-bottom: 8px; }
+  .child #end button { gap: 4px; padding-bottom: 8px; }      /* 아이 화면에서도 단추 셋에 글자가 있다(그림만으로는 무엇이 되는지 알 수 없다) */
   #real { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(max(24px, env(safe-area-inset-bottom)) + min(22vw, 210px) * 0.75 + 62px); padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); font-size: clamp(13px, 2vh, 16px); white-space: nowrap; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
   #real.on { opacity: 1; pointer-events: auto; } #real a { color: inherit; font-weight: 700; }
   .child #real { display: none; }
@@ -86,6 +86,7 @@
   #intro .eye { font-size: clamp(12px, 1.7vh, 14px); color: #4d5f68; font-weight: 700; margin-bottom: 6px; }
   #intro .do { margin: 0; padding: 0 0 0 1.3em; font-size: clamp(14px, 2vh, 16.5px); line-height: 1.7; word-break: keep-all; }
   #intro .go { display: flex; gap: 12px; margin-top: clamp(16px, 3vh, 26px); flex-wrap: wrap; }
+  #intro .go { position: sticky; bottom: calc(-1 * clamp(18px, 3.4vh, 32px)); z-index: 1; padding: 10px 0 clamp(18px, 3.4vh, 32px); margin-bottom: calc(-1 * clamp(18px, 3.4vh, 32px) + 8px); background: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.97) 10px); }      /* 낮은 화면에서도 시작 단추 둘은 판 아래에 늘 붙어 있다(맞춤 줄이 길어 단추가 화면 아래로 내려가던 것) */
   #intro .go button { flex: 1 1 200px; min-height: 56px; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(31, 42, 48, 0.2); background: #fff; color: #1f2a30; font: 700 clamp(16px, 2.3vh, 19px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; }
   #intro .go button[data-m="explain"] { background: #1f2a30; color: #fff; border-color: #1f2a30; }
   #intro .go button:focus-visible, #shelf button:focus-visible, #end button:focus-visible, #notours:focus-visible, #loud:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
@@ -110,7 +111,7 @@
   #end button.door { flex: 0.7 1 0; width: min(15vw, 150px); align-self: flex-end; font-size: clamp(11px, 1.7vh, 14px); }
   /* 「다음」 단추: 누를 곳을 찾지 못해도 이것만 누르면 지금 할 일이 한 번 나아간다(어느 누르기 방식에서든) */
   #next { position: fixed; z-index: 5; right: max(16px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); min-height: max(13vh, 64px); padding: 0 3.4vh; border: 0; border-radius: 999px; background: #fff8e6; color: #3a2606; box-shadow: 0 0 0 0.6vh #f08a1c, 0 0 0 1vh #3a2606, 0 10px 28px rgba(31, 42, 48, 0.3); font: 800 max(5.4vh, 26px) system-ui, 'Malgun Gothic', sans-serif; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  #next.on { opacity: 1; pointer-events: auto; } #next.on.wait { opacity: 0.3; }
+  #next.on { opacity: 1; pointer-events: auto; } #next.on.wait { opacity: 1; background: #ece7dc; color: #7a7263; box-shadow: 0 0 0 0.6vh #d8ccb4, 0 0 0 1vh #a39a88, 0 6px 16px rgba(31, 42, 48, 0.18); }      /* 기다리는 동안: 뒤가 비치지 않는 바탕 그대로, 테와 글자만 옅게(흐려져 물건 위에 묻히면 막힌 것처럼 보인다) */
   #next:active { transform: translateY(-50%) scale(0.95); }
 </style>
 <script type="importmap">{ "imports": { "three": "../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../labs/vendor/three185/addons/" } }</script>
