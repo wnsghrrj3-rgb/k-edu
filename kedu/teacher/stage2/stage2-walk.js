@@ -399,9 +399,19 @@
   }
   // 선생님 기록에 남길 「낸 답」
   function said(L, ans) { const a = Array.isArray(ans) ? ans : [ans], D = diff(L, ans); if (L.kind === 'pick' || L.kind === 'multi') return '보기 ' + a.map(i => i + 1).join('·'); if (L.kind === 'match' || L.kind === 'sort' || L.kind === 'order') return D.n + '곳 다름'; return a.join(' · '); }
+  // 답 칸에 「100만 명」 「7cm」처럼 단위까지 썼거나, 단위가 「만 명」인데 0까지 다 쓴 맞은 답인가 — 칸마다 본다
+  function unitOnly(L, ans) {
+    if (!L || L.kind !== 'num' && L.kind !== 'nums') return ''; const a = Array.isArray(ans) ? ans : [ans], ps = L.kind === 'nums' ? L.parts : [{ v: Number(L.answer) }]; let odd = 0, man = false;
+    for (let i = 0; i < ps.length; i++) {
+      const t = String(a[i] == null ? '' : a[i]).replace(/[\s,]/g, ''), m = /^(\d+(?:\.\d+)?)([가-힣a-zA-Z℃°㎝㎞㎏%]{1,6})?$/.exec(t), w = Number(ps[i].v), M = /^\s*만/.test(String(ps[i].unit || '')); if (!m || !isFinite(w)) return '';
+      if (Number(m[1]) === w) { if (m[2]) { odd++; man = man || M || m[2][0] === '만'; } } else if (M && !m[2] && Number(m[1]) === w * 10000) { odd++; man = true; } else return '';
+    }
+    return !odd ? '' : man ? '수는 맞게 구했어요. 답 칸에는 「만」 앞의 수만 써요.' : '수는 맞게 구했어요. 답 칸에는 수만 써요.';
+  }
   function after(self, s, ans, run) {
     const pk = self.wkProb(s); if (!pk || self._wkLock) { if (pk && self._wkLock) return; return run(); }
     const p = self.walk.problems[pk], st = self.ls(pk), S = self.wkS(pk), t0 = st.tries, N = self.wkNote(pk);
+    { const u = unitOnly(s.lv ? s.lv.levels[lvCur(s, self.state(s.id))] : s.learn, ans); if (u && !st.done && !self.box.busy) { self.box.play([u, self.wkQ(p, S)], () => self.wkMain(p, S)); return; } } // 수는 맞는데 단위까지 쓴 답 — 틀린 것으로 세지 않고 쓰는 꼴만 알려 준다
     run(); if (st.tries === t0) return; N.tries = st.tries;
     if (st.done) { N.ok = true; clearTimeout(self._stallT); self.box.play([p.done], () => self.box.buttons('')); self.wkSave(); return; }
     const L = s.lv ? s.lv.levels[lvCur(s, self.state(s.id))] : s.learn;
