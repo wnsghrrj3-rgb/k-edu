@@ -152,7 +152,7 @@
       es.top = ''; es.bottom = (vh - B0 + (band && !solo ? 0 : G)) + 'px'; if (solo) { const w = Math.min(R0 - L0, 720); es.left = (L0 + (R0 - L0 - w) / 2) + 'px'; es.right = 'auto'; es.width = w + 'px'; } else { const g = band ? 0 : G; es.left = (I.l + g) + 'px'; es.right = (I.r + g) + 'px'; es.width = ''; } };
     // 말풍선 글이 넘치면(옆 말풍선) 또는 화면을 너무 많이 차지하면(아래 말풍선) 글자를 조금씩 줄인다 — 안에서 스크롤하지 않는다
     const main = el.querySelector('.wk-main'), shrink = (max) => { let f = 1; es.setProperty('--wk-fs', 1); const big = () => main.scrollHeight > main.clientHeight + 1 || main.scrollWidth > main.clientWidth + 1 || el.offsetHeight > max; while (f > 0.56 && big()) { f -= 0.06; es.setProperty('--wk-fs', f.toFixed(2)); } };
-    place(false); shrink(side ? 1e9 : Math.max(150, vh * 0.44));
+    el.classList.remove('noface'); place(false); shrink(side ? 1e9 : Math.max(150, vh * 0.44)); if (side && main.scrollHeight > main.clientHeight + 1) { el.classList.add('noface'); shrink(1e9); } // 작은 가로 화면에서 다 줄여도 넘치면 얼굴을 접어 자리를 낸다
     const bh = el.offsetHeight, R = side ? { x: L0, y: TOP, w: R0 - sw - G - L0, h: B0 - TOP - G } : { x: L0, y: TOP, w: R0 - L0, h: Math.max(80, B0 - TOP - bh - 2 * G) };
     const a = R.w / R.h, Wc = a >= 1.45 ? 1600 : a >= 0.95 ? 1200 : 800; let Hc = Math.max(520, Math.min(1800, Math.round(Wc / a / 20) * 20));
     { const F = this._wkF; if (F && F.key === this._wkKey && F.W === Wc && Math.abs(F.H - Hc) / Hc < 0.18) Hc = F.H; } // 말풍선 높이가 조금 달라졌다고 수업 화면의 모양까지 바꾸지 않는다(그림이 출렁이지 않게)
