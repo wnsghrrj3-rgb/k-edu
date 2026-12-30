@@ -1,7 +1,7 @@
 /* 캡처 — node shot.js <차시> <폴더> --sizes 390x844,… --at s04:4,s09:help [--tier mid] [--name 앞말]
    --at: 장:걸음수 · 장:q(물음) · 장:wrong · 장:help(사다리 첫 단) · 장:help2 · 장:end(맞힘/정답) · last(끝 카드) */
 'use strict';
-const L = require('./_lib'), path = require('path'), fs = require('fs'), C = require('./t_clip');
+const L = require('./_lib'), path = require('path'), fs = require('fs'), C = require('./t_clip'), M = require('./_mock'), B = require('./build');
 async function shots(K, dir, sizes, ats, o) {
   o = o || {}; const sv = process.env.KEDU_BASE ? { base: process.env.KEDU_BASE, close() { } } : await L.serve(o.over), b = await L.browser(); fs.mkdirSync(dir, { recursive: true }); const js = L.DRIVE(), made = [];
   await L.pool(sizes, 3, async ([w, h]) => { const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: o.dpr || (w > 1000 ? 1 : 2) }); await L.fonts(cx); const p = await cx.newPage(); await p.goto(sv.base + L.urlOf(K, o.tier ? '&wktier=' + o.tier : '')); await p.waitForFunction('window.KT2L&&KT2L.walk', null, { timeout: 15000 }); await p.addScriptTag({ content: js }); await p.evaluate('document.fonts.ready.then(()=>1)');
@@ -11,4 +11,4 @@ async function shots(K, dir, sizes, ats, o) {
       if (err) { console.log('  ✗ ' + at + ' ' + err); continue; } await p.waitForTimeout(1100); const f = path.join(dir, [o.name, w + 'x' + h, at.replace(/[:|]/g, '_')].filter(Boolean).join('_') + '.png'); await p.screenshot({ path: f }); made.push(f); } await cx.close(); }); await b.close(); sv.close(); return made;
 }
 module.exports = { shots };
-if (require.main === module) (async () => { const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }; const m = await shots(L.parseKey(A[0]), A[1], C.sizesOf(opt('sizes', '1180x820')), opt('at', 's04:1').split(','), { tier: opt('tier'), name: opt('name'), dpr: +opt('dpr', 0) }); console.log(m.join('\n')); })();
+if (require.main === module) (async () => { const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }; const m = await shots(L.parseKey(A[0]), A[1], C.sizesOf(opt('sizes', '1180x820')), opt('at', 's04:1').split(','), { over: (() => { try { return M.over(L.parseKey(A[0]), B.slim(L.readWalk(L.parseKey(A[0])))); } catch (e) { return null; } })() /* 아직 안 켠 차시도 src 대본을 물려 연다 */, tier: opt('tier'), name: opt('name'), dpr: +opt('dpr', 0) }); console.log(m.join('\n')); })();

@@ -8,7 +8,9 @@
   'use strict';
   const doc = global.document; if (!doc || !global.KT2_LEARN) return;
   const Learn = global.KT2_LEARN.Learn, LP = Learn.prototype, lvCur = global.KT2_LEARN.lvCur;
+  const mix = (s) => String(s == null ? '' : s).replace(/(\d)[ \u00a0](?=[\d□]+\/[\d□])/g, '$1\u00a0\u00a0'); // 대분수 「1 1/5」 — 자연수와 분수 사이를 넉넉히 띄우고 줄이 갈라지지 않게(「11/5」로 읽히지 않게)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const mixH = (h) => h.replace(/(\d) ([\d□]+\/[\d□]+)/g, '<span class="wk-mx">$1 <span>$2</span></span>'); // 보기 단추의 대분수 — 글자는 그대로 두고 사이만 벌린다
   const CNT = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘', '열셋', '열넷', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스물'];
   const STALL_MS = 14000;
   const BASE = { keep: '화면을 보고 「다음」을 눌러요.', start: '「다음」을 누르면 시작해요.', askFirst: '물음에 먼저 답해 봐요', together: '같이 풀어 볼게요.', again: '처음부터', back: '앞의 말', recall: '아까 알아본 것을 떠올려요.', think: '생각하는 법 보기', solve: '풀이 같이 볼래요', stallSolve: '한 번 더 해 봐요. 어려우면 「풀이 같이 볼래요」를 눌러요.', open: '내 생각을 정했으면 「정답 보기」를 눌러요.', notyet: '아직 아니에요.', did: '다 했어요, 정답 볼래요', left: '누르지 않은 보기가 하나 남았어요. 왜 맞는지 생각하며 눌러요.', judge: '하나씩 읽고, 스스로 할 수 있는 만큼 별을 눌러요.' };
@@ -80,7 +82,7 @@
     this.step(); return true;
   };
   Box.prototype.stop = function () { clearTimeout(this.tm); if (this.L.wkHush) this.L.wkHush(); this.busy = false; this.q = []; this.then = null; this.el.classList.remove('talk'); };
-  const glue = (t) => String(t).replace(/([×÷+−=-]) (?=[\d□])/g, '$1\u00a0').replace(/(^|[^×÷+−=\d□-][^\d□]?)([\d□]+) ([×÷+−-])\u00a0/g, (m, a, n, o) => /\u00a0$/.test(a) ? m : a + n + '\u00a0' + o + '\u00a0'); // 식이 줄 끝에서 「24 × / 13」으로 갈라지지 않게. 셋 넘게 이은 식은 기호 앞에서만 갈라진다(글자 수는 그대로)
+  const glue = (t) => mix(t).replace(/([×÷+−=-]) (?=[\d□])/g, '$1\u00a0').replace(/(^|[^×÷+−=\d□-][^\d□]?)([\d□]+) ([×÷+−-])\u00a0/g, (m, a, n, o) => /\u00a0$/.test(a) ? m : a + n + '\u00a0' + o + '\u00a0'); // 식이 줄 끝에서 「24 × / 13」으로 갈라지지 않게. 셋 넘게 이은 식은 기호 앞에서만 갈라진다(글자 수는 그대로)
   Box.prototype.show = function (t) { this.stop(); this.L.wkLight(null); this.last = t; this.say.textContent = glue(t); this.cnt.innerHTML = ''; };
   LP.wkFinishLine = function (ln) { this.box.say.textContent = glue(ln.t); const cs = chips(ln); this.box.cnt.innerHTML = cs ? cs.map(chipHtml).join('') : ''; this.wkLight(ln.hi ? ln.hi.words : null); };
   Box.prototype.buttons = function (html) { this.ctl.innerHTML = html; };
@@ -230,7 +232,7 @@
     if (cut > 0) { el.classList.add('wk-cut'); el.style.setProperty('--wk-o', -(cut / z).toFixed(1) + 'px'); }
   };
   LP.wkHint = (h, ch, no) => no.length > 1 && ch.length - no.length === 1 ? { t: BASE.left } : Object.assign({}, h, { t: h.say }); // 두 번째부터는 같은 도움말을 되풀이하지 않는다
-  LP.wkChoices = function (ch, no) { this.box.buttons(ch.map((c, i) => '<button class="wk-ch' + (no && no.indexOf(i) >= 0 ? ' off" disabled' : '"') + ' data-wk="ch" data-i="' + i + '">' + esc(c) + '</button>').join('')); };
+  LP.wkChoices = function (ch, no) { this.box.buttons(ch.map((c, i) => '<button class="wk-ch' + (no && no.indexOf(i) >= 0 ? ' off" disabled' : '"') + ' data-wk="ch" data-i="' + i + '">' + mixH(esc(c)) + '</button>').join('')); };
   LP.wkMain = function (p, S) { // 본 물음을 받는 상태 — 도움 단추와 멈춤 지켜보기
     S.sub = null; const st = this.ls(this._wkKey), T = this.wkTxt; if (st.done || st.gaveUp || st.shown) { this.wkLock(false); return this.box.buttons(''); }
     if (p.kind === 'self' && S.rung >= p.ladder.length) { this.wkLock(false); return this.box.buttons(''); } // 생각하는 물음을 다 거쳤다 — 「정답 보기」가 열린다
