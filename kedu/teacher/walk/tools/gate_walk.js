@@ -7,6 +7,7 @@
    G38 (알림) 방금 틀렸다고 한 수가 바로 열리는 단의 답이 아닌가(엔진이 건너뛰는 단은 빼고 — 다음 단이 없거나 다음 단도 같은 답이면 알린다)
    G40 모두 고르기에서 틀린 칸과 상관없는 단이 열리나(miss.js) · G41 (알림) 반응이나 맞힌 말이 바로 이어지는 단의 답을 말하나 · G42 (알림) 숫자 바로 뒤의 「만」 · G43 (알림) 틀렸다고 받는 수가 마지막 단의 답인가
         G44 활동에서 「다음」을 누르라고 한 뒤에 「없으면」 길을 말함 · G45 (알림) 답 낱말이 물음에 그대로 · G46 (알림) 스스로 답하는 문제의 중간 단이 「말해요」로 끝남
+        G47 (알림) 차시를 통틀어 정답 혼자 가장 긴 보기 · G48 (알림) 수 보기의 정답이 늘 가운데 크기
         G39 심화 묶음이 이 차시의 것인가(과학 학습지는 번호가 밀려 있어 제목으로 견줌 — more.js)
    G37 모두 고르는 문제의 본 물음이 여럿을 고르라고 하나 · 두 일을 묻는 물음을 쉼표로 끊었나
    기계로 가릴 수 있는 것만 본다. 말투와 물음의 깊이는 읽는 이(walk-reader)가 본다. 검사는 더하기만 한다(고쳐서 통과시키지 않는다). */
@@ -151,6 +152,12 @@ function gate(w, o) {
     if (!low) { for (const s in w.slides || {}) (w.slides[s].beats || []).forEach((x, i) => { if (x.ask && same(x.say, x.ask.answer, x.ask.choices)) W('G45', s + ' 걸음 ' + (i + 1), '답 「' + T(x.ask.answer) + '」이 물음에 그대로 있음'); });
       for (const k in w.problems || {}) (w.problems[k].ladder || []).forEach((r, i, a) => { if (r.type !== 'ask') return; if (same(r.q, r.answer, r.choices)) W('G45', k + ' 사다리 ' + (i + 1) + '단', '답 「' + T(r.answer) + '」이 물음에 그대로 있음'); if (w.problems[k].kind === 'self' && i < a.length - 1 && /(말해|적어)(요| 봐요)\.$/.test(T((r.right || {}).say))) W('G46', k + ' 사다리 ' + (i + 1) + '단 맞힌 말', '아직 물을 단이 남았는데 「말해요」로 끝나 지금 말하라는 말로 들림'); }); }
   }
+  // 5 · 6학년 2학기 묶음에서 되풀이된 흠 — 차시를 통틀어 정답이 드러나는 버릇: 정답 혼자 가장 긴 보기(G47 알림) · 수 보기에서 정답이 늘 가운데 크기(G48 알림)
+  { const T = x => String(x && x.t || x || ''), A = []; for (const s in w.slides || {}) (w.slides[s].beats || []).forEach(x => x.ask && A.push(x.ask)); for (const k in w.problems || {}) (w.problems[k].ladder || []).forEach(r => r.type === 'ask' && A.push(r));
+    const Q = A.filter(r => Array.isArray(r.choices) && r.choices.length > 1), lone = Q.filter(r => r.choices.every(c => T(c) === T(r.answer) || T(c).length < T(r.answer).length)).length;
+    if (Q.length >= 12 && lone / Q.length > .5) W('G47', '차시', '정답 혼자 가장 긴 물음이 ' + Q.length + '개 가운데 ' + lone + '개 — 긴 것만 골라도 맞음. 틀린 보기를 늘리거나 정답을 줄인다');
+    const V = Q.map(r => [r.choices.map(c => /^[\d,.]+\D{0,4}$/.test(T(c)) ? parseFloat(T(c).replace(/,/g, '')) : NaN), parseFloat(T(r.answer).replace(/,/g, ''))]).filter(([v]) => v.length === 3 && v.every(x => !isNaN(x)) && new Set(v).size === 3), mid = V.filter(([v, a]) => [...v].sort((x, y) => x - y)[1] === a).length;
+    if (V.length >= 6 && mid / V.length > .7) W('G48', '차시', '수 보기 ' + V.length + '개 가운데 ' + mid + '개의 정답이 크기로 가운데 — 정답보다 큰 수 둘, 작은 수 둘도 섞는다'); }
   { const M = require('./more'), want = M.pick(K, M.lessonTitle(K)), now = w.more ? w.more.set : null; if (now && want !== now && fs.existsSync(path.join(L.ROOT, now))) F('G39', 'more', '다른 차시의 심화 묶음으로 이어짐: ' + path.basename(now) + ' 「' + M.titleOf(path.basename(now)) + '」 → ' + (want ? path.basename(want) + ' 「' + M.titleOf(path.basename(want)) + '」' : '잇지 않음')); }
   return end({ slides: ids.length, beats: nb, asks: na, problems: Object.keys(P).length, rungs: nr });
 }
