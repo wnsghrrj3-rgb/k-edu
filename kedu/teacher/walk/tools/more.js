@@ -14,7 +14,7 @@ const T = {}, titleOf = f => T[f] !== undefined ? T[f] : (T[f] = JSON.parse(fs.r
 // 제목으로 못 가리는 것은 내용을 읽고 손으로 정한다
 const HAND = { 'g3_science:u4_l08': 'g3_1_sci_u4_L07_challenge.json', 'g3_science:u4_l10': 'g3_1_sci_u4_L08_challenge.json',
   // 두 차시를 한 묶음에 담은 것은 뒤 차시에만 잇는다(앞 차시에서는 아직 안 배운 것이 나온다). null = 잇지 않음
-  'g6s2_social:u1_l06': null, 'g6s2_social:u1_l12': null, 'g6s2_social:u1_l13': 'g6_2_soc_u1_L10_challenge.json', 'g6s2_social:u2_l08': null, 'g6s2_social:u2_l09': 'g6_2_soc_u2_L05_challenge.json', 'g6s2_social:u2_l10': null, 'g6s2_social:u2_l13': null, 'g6s2_social:u2_l14': 'g6_2_soc_u2_L09_challenge.json', 'g6s2_social:u2_l17': 'g6_2_soc_u2_L12_challenge.json', 'g6s2_social:u3_l08': 'g6_2_soc_u3_L06_challenge.json' };
+  'g6s2_math:u3_l08': null, 'g6s2_math:u3_l09': 'g6_2_math_u3_L08_challenge.json', 'g6s2_math:u4_l08': null, 'g6s2_math:u4_l09': 'g6_2_math_u4_L08_challenge.json', 'g6s2_math:u5_l08': null, 'g6s2_math:u5_l09': 'g6_2_math_u5_L08_challenge.json', 'g6s2_math:u6_l09': null, 'g6s2_math:u6_l10': 'g6_2_math_u6_L09_challenge.json', 'g6s2_social:u1_l06': null, 'g6s2_social:u1_l12': null, 'g6s2_social:u1_l13': 'g6_2_soc_u1_L10_challenge.json', 'g6s2_social:u2_l08': null, 'g6s2_social:u2_l09': 'g6_2_soc_u2_L05_challenge.json', 'g6s2_social:u2_l10': null, 'g6s2_social:u2_l13': null, 'g6s2_social:u2_l14': 'g6_2_soc_u2_L09_challenge.json', 'g6s2_social:u2_l17': 'g6_2_soc_u2_L12_challenge.json', 'g6s2_social:u3_l08': 'g6_2_soc_u3_L06_challenge.json' };
 function pick(K, title) {
   const h = HAND[K.slug + ':' + K.l]; if (h !== undefined) return h && DIR + h;
   const p = pre(K), own = p + K.l.split('_l')[1].toUpperCase() + '_challenge.json', has = LIST.includes(own);
