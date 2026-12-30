@@ -358,7 +358,7 @@
     const r = this.wkRung(p, S); const N = this.wkNote(pk);
     if (!r) return p.kind === 'self' ? undefined : this.wkSolve(p, pk);
     N.rungs = Math.max(N.rungs, p.ladder.indexOf(r) + 1);
-    S.asks = (S.asks || 0) + 1; if (r.type === 'ask') { S.sub = r; this.wkLock(true); return box.play(this.wkHold([r.pre]).concat(r.q), () => this.wkChoices(r.choices)); }
+    S.asks = (S.asks || 0) + 1; if (r.type === 'ask') { S.sub = r; this.wkLock(true); this.wkHold([by === 'wrong' && this._wsay, r.pre]); return box.play([r.pre && Object.assign({ keep: 1 }, typeof r.pre === 'string' ? { t: r.pre } : r.pre), r.q], () => this.wkChoices(r.choices)); } // 틀린 까닭을 짚어 준 말은 작은 물음이 열린 뒤에도 「앞의 말」로 다시 듣는다
     this._hint = null;
     S.rung++; if (r.point) { S.sub = r; this.wkSubPoint(); S.sub = null; }
     if (p.kind === 'self') { if (p.ladder[S.rung]) return box.play([Object.assign({}, r, { t: r.say })], () => this.wkHelp('chain'), true); S.q = p.open || this.wkOpen(p); return box.play([Object.assign({}, r, { t: r.say }), S.q], () => this.wkMain(p, S)); }
@@ -427,8 +427,8 @@
     let say = rule ? rule.say.replace('{n}', diff(L, ans).n) : self.wkTxt.notyet;
     if (L.kind === 'multi' && S.asks && say === S.saidLast) { const x = p.ladder.find(r => { const m = /^opt:(\d+)$/.exec((r.point || {}).at || ''); return m && r.right && S.last.indexOf(+m[1]) >= 0; }); if (x) say = self.wkTxt.recall + ' ' + x.right.say.replace(/^맞아요[,.!]?\s*/, ''); } else S.saidLast = say; // 도움을 본 뒤에도 똑같이 틀리면 같은 말 대신 그 칸을 풀며 알아낸 것을 다시 들려준다
     if (S.wrongs >= 2 && S.wrongs % 2 === 0 && S.asks && !S.lastTry && !self.wkRung(p, S)) S.lastTry = true; // 도움을 다 본 뒤에는 방금 들은 말대로 한 번 더 해 볼 틈을 주고, 또 틀리면 같이 푼다
-    else if (S.lastTry) return self.box.play([say], () => self.wkHelp('wrong'), true);
-    else if (S.wrongs >= 2 && S.wrongs % 2 === 0) return self.box.play([say], () => self.wkHelp('wrong'), true); // 두 번 틀리면 바로 사다리
+    else if (S.lastTry && (self._wsay = say)) return self.box.play([say], () => self.wkHelp('wrong'), true);
+    else if (S.wrongs >= 2 && S.wrongs % 2 === 0 && (self._wsay = say)) return self.box.play([say], () => self.wkHelp('wrong'), true); // 두 번 틀리면 바로 사다리
     self.box.play(self.wkHold([say]).concat(self.wkQ(p, S)), () => self.wkMain(p, S));
   }
   const answer0 = LP.answer, answerLv0 = LP.answerLv, lact0 = LP.lact;
