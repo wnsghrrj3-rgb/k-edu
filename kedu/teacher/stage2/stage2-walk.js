@@ -326,13 +326,13 @@
     if (a !== 'ch') return; const i = +b.getAttribute('data-i');
     const pk = this.wkProb(s);
     if (pk && S.sub) { // 사다리의 작은 물음
-      const p = this.walk.problems[pk], r = S.sub; const ok = String(r.choices[i]) === String(r.answer); if (ok) this._hint = null;
+      const p = this.walk.problems[pk], r = S.sub; const ok = String(r.choices[i]) === String(r.answer); if (ok) this.wkHold([S.why, r.right.say]);
       if (ok && p.kind === 'self') { this.pop && this.pop(); S.rung++; S.sub = null; const nx = p.ladder[S.rung]; this.wkSubPoint(); if (nx) return box.play([r.right.say], () => this.wkHelp('chain'), true); S.q = this.wkOpenQ(p, r.right); return box.play([r.right.say, S.q], () => this.wkMain(p, S)); }
       if (ok) { this.pop && this.pop(); S.rung++; const R = r.right; if (R.newQ) S.q = R.newQ; const back = (R.lead ? R.lead + ' ' : '') + this.wkQ(p, S, !!R.lead);
         return box.play([R.say, back], () => this.wkMain(p, S)); }
       b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); r.miss = (r.miss || 0) + 1; this.wkNote(k).subMiss++;
       const no = (S.no = S.no && S.no.of === r ? S.no : { of: r, i: [] }).i; no.push(i); // 이미 눌러 본 보기는 흐려진다
-      { this.wkHold([r.pre, Object.assign({}, r.help, { t: r.help.say })]); return box.play([Object.assign({ keep: 1 }, this.wkHint(r.help, r.choices, no)), r.q], () => this.wkChoices(r.choices, no)); }
+      { this.wkHold([S.why, r.pre, Object.assign({}, r.help, { t: r.help.say })]); return box.play([Object.assign({ keep: 1 }, this.wkHint(r.help, r.choices, no)), r.q], () => this.wkChoices(r.choices, no)); }
     }
     const sl = this.walk.slides[s.id], bt = sl && sl.beats && sl.beats[S.bi]; if (!bt || !bt.ask) return;
     if (String(bt.ask.choices[i]) === String(bt.ask.answer)) { this._hint = null; this.pop && this.pop(); S.asked = false; if (S.bi === sl.beats.length - 1) S.done = true; this.wkDecor(s, k); box.play([bt.ask.right], () => { this.wkAgain(s); this.paintBar(); }); this.paintBar(); }
@@ -358,7 +358,7 @@
     const r = this.wkRung(p, S); const N = this.wkNote(pk);
     if (!r) return p.kind === 'self' ? undefined : this.wkSolve(p, pk);
     N.rungs = Math.max(N.rungs, p.ladder.indexOf(r) + 1);
-    S.asks = (S.asks || 0) + 1; if (r.type === 'ask') { S.sub = r; this.wkLock(true); this.wkHold([by === 'wrong' && this._wsay, r.pre]); return box.play([r.pre && Object.assign({ keep: 1 }, typeof r.pre === 'string' ? { t: r.pre } : r.pre), r.q], () => this.wkChoices(r.choices)); } // 틀린 까닭을 짚어 준 말은 작은 물음이 열린 뒤에도 「앞의 말」로 다시 듣는다
+    S.asks = (S.asks || 0) + 1; if (r.type === 'ask') { S.sub = r; this.wkLock(true); this.wkHold([S.why, r.pre]); return box.play([r.pre && Object.assign({ keep: 1 }, typeof r.pre === 'string' ? { t: r.pre } : r.pre), r.q], () => this.wkChoices(r.choices)); } // 틀린 까닭을 짚어 준 말은 작은 물음이 열린 뒤에도 「앞의 말」로 다시 듣는다
     this._hint = null;
     S.rung++; if (r.point) { S.sub = r; this.wkSubPoint(); S.sub = null; }
     if (p.kind === 'self') { if (p.ladder[S.rung]) return box.play([Object.assign({}, r, { t: r.say })], () => this.wkHelp('chain'), true); S.q = p.open || this.wkOpen(p); return box.play([Object.assign({}, r, { t: r.say }), S.q], () => this.wkMain(p, S)); }
@@ -425,10 +425,10 @@
     if (rule && rule.when.from > S.rung) S.rung = Math.min(rule.when.from, p.ladder.length); // 앞 단은 이미 맞게 한 답이면 틀린 곳을 묻는 단부터 돕는다
     if (L.kind === 'num') S.rung = knew(p, S.rung, Number(ans));
     let say = rule ? rule.say.replace('{n}', diff(L, ans).n) : self.wkTxt.notyet;
-    if (L.kind === 'multi' && S.asks && say === S.saidLast) { const x = p.ladder.find(r => { const m = /^opt:(\d+)$/.exec((r.point || {}).at || ''); return m && r.right && S.last.indexOf(+m[1]) >= 0; }); if (x) say = self.wkTxt.recall + ' ' + x.right.say.replace(/^맞아요[,.!]?\s*/, ''); } else S.saidLast = say; // 도움을 본 뒤에도 똑같이 틀리면 같은 말 대신 그 칸을 풀며 알아낸 것을 다시 들려준다
+    if (L.kind === 'multi' && S.asks && say === S.saidLast) { const x = p.ladder.find(r => { const m = /^opt:(\d+)$/.exec((r.point || {}).at || ''); return m && r.right && S.last.indexOf(+m[1]) >= 0; }); if (x) say = self.wkTxt.recall + ' ' + x.right.say.replace(/^맞아요[,.!]?\s*/, ''); } else S.saidLast = say; S.why = say; // 도움을 본 뒤에도 똑같이 틀리면 같은 말 대신 그 칸을 풀며 알아낸 것을 다시 들려준다
     if (S.wrongs >= 2 && S.wrongs % 2 === 0 && S.asks && !S.lastTry && !self.wkRung(p, S)) S.lastTry = true; // 도움을 다 본 뒤에는 방금 들은 말대로 한 번 더 해 볼 틈을 주고, 또 틀리면 같이 푼다
-    else if (S.lastTry && (self._wsay = say)) return self.box.play([say], () => self.wkHelp('wrong'), true);
-    else if (S.wrongs >= 2 && S.wrongs % 2 === 0 && (self._wsay = say)) return self.box.play([say], () => self.wkHelp('wrong'), true); // 두 번 틀리면 바로 사다리
+    else if (S.lastTry) return self.box.play([say], () => self.wkHelp('wrong'), true);
+    else if (S.wrongs >= 2 && S.wrongs % 2 === 0) return self.box.play([say], () => self.wkHelp('wrong'), true); // 두 번 틀리면 바로 사다리
     self.box.play(self.wkHold([say]).concat(self.wkQ(p, S)), () => self.wkMain(p, S));
   }
   const answer0 = LP.answer, answerLv0 = LP.answerLv, lact0 = LP.lact;
