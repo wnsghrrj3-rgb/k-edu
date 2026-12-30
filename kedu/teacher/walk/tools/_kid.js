@@ -22,7 +22,8 @@
       case '잇기': pair((i, j) => { hit('[data-lact="ml"][data-i="' + i + '"]'); hit('[data-lact="mr"][data-i="' + j + '"]'); }); chk(); break;
       case '담기': pair((i, j) => { hit('[data-lact="si"][data-i="' + i + '"]'); hit('[data-lact="sb"][data-b="' + j + '"]'); }); chk(); break;
       case '차례': list.forEach(n => hit('[data-lact="oi"][data-i="' + (n - 1) + '"]')); chk(); break;
-      case '도와줘': need($('#wk-ctl .wk-help'), '도움 단추가 지금 없음').click(); break;
+      case '도와줘': need($('#wk-ctl .wk-help:not(.wk-hint)'), '도움 단추가 지금 없음').click(); break;
+      case '앞의말': need($('#wk-ctl [data-wk="hint"],#wk-ctl [data-wk="back"]'), '「앞의 말」 단추가 지금 없음').click(); break;
       case '다했어요': need($('#wk-ctl [data-wk=did]'), '그런 단추가 지금 없음').click(); break;
       case '가만히': KT2L.wkStall(); break;
       case '정답보기': hit('[data-lact="show"]'); break;
