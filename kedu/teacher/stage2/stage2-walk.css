@@ -40,6 +40,8 @@ body.walk-on .kt2-paper.wk-prob .guide-say .g-chr{display:none}
 body.walk-on .kt2-paper.wk-prob .guide-say .g-bub::before{display:none} /* 인물이 없는 말풍선의 꼬리 — 옆으로 삐져나와 화면 전체를 줄이게 만든다 */
 body.walk-on .prob-split{width:auto;max-width:100%}
 body.walk-on .prob-split .ps-main{flex:0 1 auto}
+/* 물음 상자가 넓어지며 그림 칸을 눌러, 줄지 않는 그림이 상자 밑으로 들어갔다 */
+body.walk-on:not(.walk-narrow) .prob-split .ps-fig{flex-shrink:0}
 /* 맨 위 띠: 왼쪽은 「나가기」 자리, 그 오른쪽에 단계와 제목 */
 .wk-top{position:fixed;left:calc(112px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));z-index:54;height:36px;line-height:36px;font-family:var(--display);font-size:clamp(14px,1.7vw,20px);font-weight:800;color:var(--wk-ink);white-space:nowrap;overflow:hidden;pointer-events:none;letter-spacing:-.02em}
 .wk-top b{display:inline-block;margin-right:.5em;padding:0 .7em;height:1.7em;line-height:1.7em;border-radius:var(--wk-tag-r);background:var(--acc-soft);color:var(--acc-ink);font-size:.72em;vertical-align:.12em}
@@ -87,6 +89,7 @@ body.wkt-high .wk-cnt b:last-child{background:var(--acc-ink)}
 .wk-ctl{display:flex;flex-wrap:wrap;gap:calc(8px*var(--wk-fs))}
 .wk-ctl:empty{display:none}
 .wk-ch,.wk-help{font:inherit;font-size:calc(var(--wk-ch-fs)*var(--wk-fs));font-weight:900;line-height:1.25;min-height:max(40px,calc(var(--wk-ch-h)*var(--wk-fs)));padding:4px calc(20px*var(--wk-fs));border-radius:var(--wk-ch-r);border:var(--wk-ch-line);box-shadow:var(--wk-ch-sh);background:var(--wk-ch-bg);color:var(--wk-ch-ink);cursor:pointer;word-break:keep-all;text-align:left}
+.wk-mx{white-space:nowrap}.wk-mx>span{margin-left:.28em}
 .wk-ch:active,.wk-help:active{transform:scale(.96)}
 .wk-ch.off{opacity:.38;box-shadow:none;text-decoration:line-through}
 .wk-ch.no{border-color:var(--wk-no);background:var(--wk-no-soft);color:var(--wk-no);animation:wk-shake .3s}
@@ -94,6 +97,9 @@ body.wkt-high .wk-cnt b:last-child{background:var(--acc-ink)}
 .wk-help::before{content:"💡 "}
 body.wkt-low .wk-help::before{content:"🙋 "}
 body.wkt-high .wk-help::before{content:""}
+body .wk-help.wk-solve{border-style:dashed}body:not(.wkt-high) .wk-help.wk-solve::before{content:"📖 "} /* 물을 단이 다 끝나면 「힌트」가 아니라 「풀이」 — 누르면 답이 나오니 모양도 다르게 */
+body .wk-help[data-wk="back"]::before,body .wk-help[data-wk="hint"]::before,body .wk-help[data-wk="again"]::before{content:""}
+.wk-hint{font-weight:700;border-style:dotted}
 .wk-ctl.nudge{animation:wk-shake .35s}
 @keyframes wk-shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 /* 화면에 아직 보일 것이 없을 때: 대사가 가운데로 와서 크게 */
@@ -110,6 +116,8 @@ body.wkt-high .wk-help::before{content:""}
 .wk.side .wk-who{grid-area:who}
 .wk.side .wk-who svg{width:min(var(--wk-face),38px)}
 .wk.side .wk-main{grid-area:main;justify-content:flex-start;overflow:hidden}
+.wk.side .wk-main>*{flex-shrink:0} /* 말 칸이 눌려 줄면 글 칸이 말의 끝줄을 덮고, 넘쳤다는 셈에도 안 걸린다 */
+.wk.side.noface .wk-who{display:none}
 .wk.side .wk-prev{grid-area:prev;align-items:flex-end}
 .wk.side .wk-next{grid-area:next;order:0;align-items:stretch}
 .wk.side .wk-meta{justify-content:flex-end}
@@ -123,6 +131,7 @@ body.wkt-high .wk-help::before{content:""}
 /* 가리키는 곳: 저 = 굵은 테 + 반짝 · 중 = 테 · 고 = 옅은 바탕 + 밑줄 */
 .kt2-paper .wk-pt{border-radius:18px}
 body.walk-on .sc-br .so-chip{white-space:normal;text-align:left}
+body.walk-on .ko-feel{white-space:normal;max-width:100%;text-align:center;word-break:keep-all;border-radius:28px} /* 긴 마음 이름표가 화면 밖으로 나가지 않게 줄을 바꾼다 */
 .kt2-paper .points>.wk-pt{width:fit-content;max-width:calc(100% - 20px)}
 body.wkt-low .kt2-paper .wk-pt{outline:8px solid var(--wk-mark);outline-offset:6px;animation:wk-ring .8s ease-in-out infinite alternate}
 @keyframes wk-ring{to{outline-color:var(--wk-mark-soft);outline-offset:12px}}
@@ -130,14 +139,24 @@ body.wkt-mid .kt2-paper .wk-pt{outline:5px solid var(--wk-mark);outline-offset:6
 body.wkt-low .kt2-paper .wk-pt.wk-in,body.wkt-mid .kt2-paper .wk-pt.wk-in{outline-width:5px;outline-offset:0;animation:none}
 body.wkt-low .kt2-paper .fig-card.wk-pt.wk-in,body.wkt-mid .kt2-paper .fig-card.wk-pt.wk-in{outline-width:4px;outline-offset:-1px}
 body.wkt-low .kt2-paper .points>.wk-pt.wk-in,body.wkt-mid .kt2-paper .points>.wk-pt.wk-in{outline-width:5px;outline-offset:-1px;padding-right:14px}
+body.wkt-low .kt2-paper .wk-pt.wk-wide,body.wkt-mid .kt2-paper .wk-pt.wk-wide{outline:0;animation:none}
+body.wkt-low .kt2-paper .wk-pt.wk-in.wk-cut.wk-cut,body.wkt-mid .kt2-paper .wk-pt.wk-in.wk-cut.wk-cut{outline-offset:var(--wk-o)}
+/* 활동 장의 할 일: 칸에 안쪽 여백이 없어 칸을 두르면 테두리가 글을 지나고 화면 끝에 닿는다 — 숫자 동그라미에 두른다 */
+body.wkt-low .kt2-paper .av2 .offline .steps li.wk-pt,body.wkt-mid .kt2-paper .av2 .offline .steps li.wk-pt,body.wkt-low .kt2-paper.av2 .offline .steps li.wk-pt,body.wkt-mid .kt2-paper.av2 .offline .steps li.wk-pt{outline:0;animation:none}
+body.wkt-low .kt2-paper .offline .steps li.wk-pt::before,body.wkt-mid .kt2-paper .offline .steps li.wk-pt::before{outline:5px solid var(--wk-mark);outline-offset:3px}
+body.wkt-low .kt2-body.av2 .offline .steps li:last-child::before,body.wkt-mid .kt2-body.av2 .offline .steps li:last-child::before,body.wkt-high .kt2-body.av2 .offline .steps li:last-child::before{border-color:var(--acc-soft)} /* 바닥은 마지막 할 일의 동그라미를 늘 진하게 그린다 — 걸음이 첫 일을 말할 때 둘째 일로 보이지 않게 고르게 둔다 */
 body.wkt-high .kt2-paper .wk-pt{border-radius:6px;box-shadow:inset 0 -6px 0 var(--wk-mark),0 0 0 10px var(--wk-mark-soft);background-color:var(--wk-mark-soft)}
 /* 밝히기 */
 .kt2-paper .wk-w{color:var(--wk-mark-ink);border-radius:.2em;background:var(--wk-mark-soft);box-shadow:0 0 0 .12em var(--wk-mark-soft),inset 0 -.18em 0 var(--wk-mark);animation:var(--wk-pop)}
 /* 아직 말하지 않은 것 — 화면이 다시 맞춰진 뒤에 나타난다(--wk-hold) */
 .kt2-paper .wk-tg{transition:opacity .3s ease var(--wk-hold)}
-.kt2-paper .wk-hide,.kt2-paper .wk-hidep{opacity:0 !important;pointer-events:none;animation:none !important;transition:none !important}
+/* 투명하게만 숨기면 공용 「나가기」가 안 보이는 글을 피해 아래로 내려간다 — 정말 안 보이는 것으로 둔다 */
+.kt2-paper .wk-hide,.kt2-paper .wk-hidep{opacity:0 !important;visibility:hidden !important;pointer-events:none;animation:none !important;transition:none !important}
 .kt2-paper .wk-mask{color:transparent !important;position:relative}
 .kt2-paper .wk-mask::after{content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--wk-mark-ink)}
+/* 좁은 화면에서는 가린 말이 두 줄로 꺾여 가운데 「?」가 옆 글자에 붙었다 — 가린 말이 시작하는 자리에 놓는다 */
+body.walk-narrow .kt2-paper .wk-mask::after{content:none}
+body.walk-narrow .kt2-paper .wk-mask::before{content:"?";position:absolute;margin-left:.35em;color:var(--wk-mark-ink)}
 /* 작은 물음에 답하는 동안 본 답 칸은 쉰다 · 작은 물음이 짚은 하나만 또렷하게 */
 .kt2-paper .lw.wk-wait{pointer-events:none}
 .kt2-paper .lw.wk-wait:not(.wk-one){opacity:.32;filter:grayscale(.6)}
@@ -163,8 +182,16 @@ body.walk-narrow .options,body.walk-narrow .prob-split .options.n3{grid-template
 body.walk-narrow .opt{min-width:0;box-sizing:border-box}
 body.walk-narrow .options.revealed .opt.ok{animation:none}
 body.walk-narrow .lw{max-width:100%;min-width:0;box-sizing:border-box}
+/* 「모두 고르기」 안내: 「…이 아닌 것 둘은」을 묻는 장에서도 「알맞은 것을」이라고 떠서 거꾸로 고르게 된다. 뜻이 맞는 말로 바꿔 보여 준다 */
+body.walk-on .lw-multi .lw-row > .lw-tip:has(+ button[data-lact="check"]){font-size:0}
+body.walk-on .lw-multi .lw-row > .lw-tip:has(+ button[data-lact="check"])::before{content:'☑ 물음에 맞는 것을 모두 골라요';font-size:26px}
+/* 긴 정답: 상자가 글을 따라 늘어난다(둘째 줄이 상자 밖으로 나와 풀이를 덮지 않게) */
+body.walk-on .answer .box{height:auto;min-height:110px;min-width:150px;box-sizing:border-box;line-height:1.25;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+body.walk-narrow .answer{max-width:100%;box-sizing:border-box}
+body.walk-narrow .answer .box{padding:12px 24px;min-width:0;font-size:52px}
 body.walk-narrow .kt2-body > .lw{width:calc(100% - 56px);align-self:center}
 body.walk-narrow .lw-note,body.walk-narrow .small-text{max-width:100%;box-sizing:border-box}
+body.walk-narrow .mv2-a .mv2-r::before{display:none} /* 위아래로 쌓이면 옆을 가리키는 화살표가 화면 끝에 반쯤 걸린다 */
 body.walk-narrow .kt2-body.mv2-a,body.walk-narrow .kt2-body.lv2-a,body.walk-narrow .kt2-body.cv2-side,body.walk-narrow .kt2-body.fit-side,body.walk-narrow .kt2-body.fit-split{display:flex !important;flex-direction:column;flex-wrap:nowrap}
 body.walk-narrow .kt2-body.fit-split > *,body.walk-narrow .kt2-body.fit-side > *{flex:0 0 auto !important;max-width:100% !important}
 body.walk-narrow .lv2-a .lv2-tabs{display:flex;flex-direction:row;gap:10px;width:100%}
@@ -211,7 +238,40 @@ body.walk-on .kt2-paper:has(.kt2-body > .cz) .kt2-sub{text-align:center}
 body.walk-on .cq2 .cq-grid.n4 .cq,body.walk-on .cq2 .cq-grid.n5 .cq{height:400px}
 /* 세로로 긴 화면에서는 네 장을 두 줄로 — 한 줄이면 카드가 좁아져 글이 아래로 쏟아진다 */
 @media (orientation:portrait){body.walk-on .cq2 .cq-grid.n4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 세 장은 한 줄 그대로 두되 카드를 길게 — 좁아진 카드에서 글이 테두리 밖으로 넘쳐 아래 안내 글과 겹쳤다 */
+@media (orientation:portrait){body.walk-on .cq2 .cq-grid.n3 .cq{height:560px}body.walk-on .cq2 .cq-grid.n3 .cq .f{padding-left:18px;padding-right:18px}}
 /* 하나를 마치면 아직 안 해 본 단추가 눌리는 것임을 알 수 있게 또렷하게 */
 body.walk-on .kt2-body:has(.lw-tip.sm) .lv2-tabs button:not(.on){color:var(--ink);background:var(--white);outline:3px solid var(--line)}
 /* 띄어쓰기 없는 긴 말은 말풍선 안에서 줄을 바꾼다 */
 body.walk-on .mo2-bub{overflow-wrap:anywhere}
+/* 폰: 세 갈래 통은 그림을 이름 위로 올려 이름이 한 글자씩 끊기지 않게, 네 갈래 통은 두 줄로 */
+body.walk-narrow .so-groups.n3{gap:8px}
+body.walk-narrow .so-groups.n3 .so-bin{padding:0 8px 10px}
+body.walk-narrow .so-groups.n3 .so-binh{flex-direction:column;gap:2px;margin:0 -8px 4px;padding:8px 2px;font-size:21px}
+body.walk-narrow .so-groups.n3 .so-bitems .so-chip{flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 2px;text-align:center}
+body.walk-narrow .so-groups.n4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+/* 폰: 그림 카드와 사회 그림의 글은 낱말 가운데서 끊지 않는다 */
+body.walk-narrow .cv2-fig .fig-cards,body.walk-narrow .cv2-fig .fig-so{word-break:keep-all;overflow-wrap:break-word}
+body.walk-narrow .cv2-fig .fig-card b{text-align:center}
+body.walk-narrow .cv2-fig .fig-cards:not(.wrap){gap:10px}
+body.walk-narrow .cv2:not(.cv2-chain) .cv2-fig .fig-card{padding-left:12px;padding-right:12px}
+body.walk-narrow .so-groups.n2{gap:10px}
+body.walk-narrow .so-groups.n2 .so-bin{padding:0 8px 10px}
+body.walk-narrow .so-groups.n2 .so-binh{margin:0 -8px 4px}
+body.walk-narrow .so-groups.n2 .so-bitems .so-chip{padding:8px;gap:6px}
+body.walk-on .cv2-chain .fig-card b{word-break:keep-all;text-align:center}
+/* 칠판 물음의 굵은 수: 짙은 칠판 위 짙은 파랑이라 안 읽힘 → 칠판 글씨 색을 그대로 받고 밑줄로 구분 */
+body.walk-on .rv2-board .rv2-it .q strong{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.18em}
+/* 그림 네 칸짜리 문제: 가로 화면은 그림을 위에 한 줄로 두고 물음을 아래로(말풍선이 넷째 그림을 덮지 않게), 폰은 두 칸씩 두 줄로 크게 */
+body.walk-on:not(.walk-narrow) .prob-split:has(.fig-panels.n4){flex-direction:column;gap:20px}
+body.walk-on:not(.walk-narrow) .prob-split:has(.fig-panels.n4) .ps-fig{max-width:100%}
+body.walk-on:not(.walk-narrow) .prob-split:has(.fig-panels.n4) .ps-main{flex:0 0 auto}
+body.walk-narrow .prob-split .fig-panels.n4{display:grid;grid-template-columns:repeat(2,auto);justify-content:center}
+/* 표가 그림인 문제: 넓은 표가 제 칸에서 넘쳐 말풍선 밑으로 들어가지 않게 표의 너비를 지킨다 */
+body.walk-on:not(.walk-narrow) .prob-split:has(.ps-fig table.pt) .ps-fig{flex-shrink:0;max-width:62%}
+body.walk-on:not(.walk-narrow) .prob-split:has(.ps-fig table.pt) .ps-main{min-width:0;flex:0 1 auto}
+/* 카드가 그림인 문제: 카드 줄이 제 칸보다 넓으면 말풍선 밑으로 들어가지 않게 줄을 바꾼다(넘칠 때만 바뀐다. 화살표로 이은 줄은 그대로) */
+body.walk-on:not(.walk-narrow) .prob-split .ps-fig .fig-cards:not(.chain){flex-wrap:wrap;row-gap:14px}
+body.walk-narrow .prob-split .ps-fig .fig-cards:not(.chain){flex-wrap:wrap;row-gap:12px}
+/* 폰: 카드가 넷 넘게 한 줄로 눌리면 글자가 너무 작아진다 → 두 줄로 */
+body.walk-narrow .cv2-fig .fig-cards:not(.wrap):not(.chain):has(> :nth-child(4)){flex-wrap:wrap;row-gap:12px;justify-content:center}

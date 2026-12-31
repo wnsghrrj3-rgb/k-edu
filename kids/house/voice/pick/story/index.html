@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>이야기와 말의 목소리 고르기 — 케이키즈</title>
+<style>
+body{margin:0;background:#fff8ec;color:#4a3a2a;font:18px/1.6 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}main{max-width:1060px;margin:0 auto;padding:26px 18px 210px}h1{font-size:28px;margin:0 0 4px}a{color:#2f6ea8;display:inline-block;padding:8px 0}h2{font-size:23px;margin:34px 0 6px}h3{font-size:18px;margin:20px 0 4px}p{margin:4px 0}.sub{color:#7a6650;font-size:16px}
+button{font:inherit;border:0;border-radius:12px;padding:9px 12px;background:#f3e4c8;color:#4a3a2a;cursor:pointer;min-height:44px}button.on{background:#ef6f5a;color:#fff}button.go{background:#3f7d4a;color:#fff}button:focus-visible{outline:3px solid #3f8fd6}
+.vs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.v{background:#fff;border:3px solid #f0dfc6;border-radius:16px;padding:12px;text-align:center}.v.on{border-color:#ef6f5a;background:#fff3ef}.v b{display:block;font-size:20px}.v small{display:block;color:#7a6650;font-size:15px;min-height:2.8em;line-height:1.4}.v .now{color:#b6432e}.v button{width:100%;margin-top:6px}
+.wrap{overflow-x:auto;background:#fff;border-radius:16px;padding:4px 12px 10px}table{border-collapse:collapse;width:100%;min-width:640px}th,td{padding:6px 5px;border-bottom:1px solid #f4ead6;text-align:center;font-weight:400}th:first-child,td:first-child{text-align:left;width:34%}thead th{color:#7a6650;font-size:15px}td button{padding:6px 10px;margin:1px;min-width:62px}td button.play{background:#ffd84d}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#4a3a2a;color:#fff;padding:12px 18px 14px}.bar>div{max-width:1060px;margin:0 auto}.bar code{display:block;background:#33281d;border-radius:10px;padding:8px 12px;font:15px/1.5 Consolas,monospace;overflow-wrap:anywhere;margin:6px 0}.bar p{font-size:16px}pre{background:#fff;border-radius:12px;padding:12px;overflow-x:auto;font:15px/1.6 Consolas,monospace}
+@media(max-width:760px){.vs{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body><main>
+<p><a href="/kids/">← 집 지도로</a></p><h1>목소리와 빠르기와 쉼 고르기</h1>
+<p>같은 글을 목소리마다 두 빠르기로 들을 수 있어요. 마음에 드는 목소리의 「이걸로」를 누르고, 맨 아래 줄을 복사해 클로드 코드에 붙여 주세요.</p>
+<h2>문장 사이 쉼</h2><p class="sub">옛이야기를 읽을 때 문장과 문장 사이에 쉬는 길이예요. 고른 쉼으로 아래의 옛이야기가 들려요.</p><div class="row" id="gaps"></div>
+<h2>말 빠르기</h2><div class="row" id="rates"></div>
+<div id="ko"></div><div id="en"></div><div id="cast"></div>
+<h2>고른 뒤에</h2><p>아래 줄을 복사해 클로드 코드에 붙이면 이 순서로 돌아요. 집의 말 팔천여 개를 다시 만들어서 한 시간 남짓 걸려요.</p>
+<pre>1. kids/house/voice/choice.json 에 고른 것을 적는다
+2. node scripts/make_kids_voice_pick.mjs --apply
+3. python -X utf8 voice/tools/make_voice.py --root kids/house/voice</pre>
+</main>
+<div class="bar"><div><p id="pick"></p><code id="line"></code><button class="go" id="copy">이 줄 복사하기</button> <button id="reset">지금 것으로 되돌리기</button></div></div>
+<script type="module">
+const KEY = 'kedu.kids.voice.choice', $ = (s) => document.querySelector(s), esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const [set, first] = await Promise.all([fetch('set.json').then((r) => r.json()), fetch('../../choice.json', { cache: 'no-cache' }).then((r) => r.json())]);
+const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+let C = { ...first, ...(saved() || {}) }; const keep = () => { C.now = false; try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (e) { /* 저장이 막힌 기기: 이 창에서만 */ } paint(); };
+// 듣기: 문장 파일을 고른 쉼을 두고 잇는다. 다른 것을 누르면 앞의 것은 멈춘다
+let now = 0, au = new Audio(); const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const playOne = (f) => new Promise((r) => { au.pause(); au = new Audio(f); au.onended = au.onerror = r; au.play().catch(r); });
+async function play(files, b, gap = C.gap) { const me = ++now; document.querySelectorAll('.play').forEach((x) => x.classList.remove('play')); b.classList.add('play'); for (let i = 0; i < files.length; i++) { if (i) await wait(gap * 1000); if (me !== now) return; await playOne(files[i]); if (me !== now) return; } b.classList.remove('play'); }
+const table = (S, voices, rates) => S.sets.map((s, i) => `<h3>${s.name}</h3><div class="wrap"><table><thead><tr><th></th>${voices.map(([n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${s.rows.map((r, j) => `<tr><td>${esc(r.text)}</td>${voices.map(([n]) => `<td>${rates.map((q) => `<button data-play="${i},${j},${n}/${q}" aria-label="${n} ${q === 1 ? '보통' : '천천히'} 듣기">${rates.length > 1 ? (q === 1 ? '보통' : '천천히') : '듣기'}</button>`).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
+const cards = (k, voices) => `<div class="vs">${voices.map(([n, say, cur]) => `<div class="v" data-v="${k}:${n}"><b>${n}</b><small>${say}${cur ? ' <span class="now">· 지금 것</span>' : ''}</small><button data-set="${k}:${n}">이걸로</button></div>`).join('')}</div>`;
+const part = (el, title, k, S, rates) => { el.innerHTML = `<h2>${title}</h2>${cards(k, S.voices)}${table(S, S.voices, rates)}`; el.addEventListener('click', (e) => { const b = e.target.closest('[data-play]'); if (!b) return; const [i, j, f] = b.dataset.play.split(','); play(S.sets[i].rows[j].files[f], b); }); };
+part($('#ko'), '우리말 목소리', 'ko', set.ko, set.rates); part($('#en'), '영어 목소리', 'en', set.en, set.rates);
+$('#cast').innerHTML = '<h2>이야기 속 인물의 목소리</h2><p class="sub">토끼와 거북이의 말만 다른 목소리로 하는 견본이에요. 고르지 않으면 읽어 주는 목소리가 그대로 해요.</p>' + set.cast.map(() => '<div></div>').join('');
+set.cast.forEach((c, i) => { const d = $('#cast').children[2 + i]; part(d, c.name, c.k, { voices: c.voices, sets: [{ name: '대사 둘', rows: c.rows }] }, [1]); });
+$('#gaps').innerHTML = set.gaps.map((g) => `<button data-gap="${g}">${g.toFixed(1)}초</button>`).join('') + '<button id="gapplay">이 쉼으로 옛이야기 듣기</button>'; $('#rates').innerHTML = `<button data-rate="1">보통 (1.00)</button><button data-rate="0.85">천천히 (0.85)</button>`;
+$('#gapplay').onclick = (e) => play(set.ko.sets[0].rows[0].files[`${C.voice.ko}/${C.rate}`], e.currentTarget);
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-set],[data-gap],[data-rate]'); if (!b) return; if (b.dataset.gap) C.gap = +b.dataset.gap; else if (b.dataset.rate) C.rate = +b.dataset.rate; else { const [k, n] = b.dataset.set.split(':'); if (k === 'ko' || k === 'en') C.voice = { ...C.voice, [k]: n }; else C[k] = C[k] === n ? undefined : n; } keep(); });
+function paint() {
+  document.querySelectorAll('[data-v]').forEach((v) => { const [k, n] = v.dataset.v.split(':'), on = (C.voice[k] || C[k]) === n; v.classList.toggle('on', on); v.querySelector('button').textContent = on ? '골랐어요' : '이걸로'; v.querySelector('button').classList.toggle('on', on); });
+  document.querySelectorAll('[data-gap]').forEach((b) => b.classList.toggle('on', +b.dataset.gap === C.gap)); document.querySelectorAll('[data-rate]').forEach((b) => b.classList.toggle('on', +b.dataset.rate === C.rate));
+  $('#pick').textContent = `${C.now ? '지금 쓰는 것' : '고른 것'} — 우리말 ${C.voice.ko} · 영어 ${C.voice.en} · 빠르기 ${C.rate.toFixed(2)} · 쉼 ${C.gap}초${C.rabbit ? ' · 토끼 ' + C.rabbit : ''}${C.turtle ? ' · 거북이 ' + C.turtle : ''}`;
+  $('#line').textContent = C.now ? '아직 바꾼 것이 없어요.' : `고른 목소리로 다시 만들어 줘. kids/house/voice/choice.json = ${JSON.stringify(C)}`; $('#copy').disabled = !!C.now;
+}
+$('#copy').onclick = async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText($('#line').textContent); b.textContent = '복사했어요'; } catch (x) { getSelection().selectAllChildren($('#line')); b.textContent = '글을 길게 눌러 복사해 주세요'; } setTimeout(() => { b.textContent = '이 줄 복사하기'; }, 2500); };
+$('#reset').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) { /* 막힘 */ } C = { ...first }; paint(); };
+paint(); window.__ready = true;
+</script>
+</body></html>

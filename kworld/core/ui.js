@@ -9,7 +9,7 @@ export class UI {
     this.hungerBar = $('hungerbar'); this.inv = $('inv'); this.panel = $('panel');
     this.toastTimer = null;
   }
-  setTitle(t, q, short) { $('title').textContent = t; $('question').textContent = q; if ($('eratag')) { $('eratag').textContent = 'KEDU WORLD · ' + (short || ''); $('eratag').style.display = short ? '' : 'none'; } }
+  setTitle(t, q, short) { $('title').textContent = t; $('question').textContent = q; if ($('eratag')) { $('eratag').textContent = '시간 탐험대 · ' + (short || ''); $('eratag').style.display = short ? '' : 'none'; } }
   /** 시대 진입 자막: 큰 제목·질문이 떠올랐다 사라진다(입력을 막지 않음) */
   intro(title, question) {
     const el = $('intro'); if (!el) return;

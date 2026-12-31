@@ -23,5 +23,5 @@
         if(row.approval==='pending'||row.approval==='rejected'){cover('교사 확인을 기다리는 중입니다','가입은 끝났고, 관리자가 확인하면 열립니다.','다시 확인',location.pathname+location.search);return null}
         try{var k='school:attend:'+s.user.id,d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),old=null;try{old=JSON.parse(localStorage.getItem(k))}catch(e){}
           window.schoolAttend=(old&&old.day===day)?Promise.resolve(old):db.rpc('sch_attend_touch').then(function(r){if(r.error||!r.data)return null;var v={day:day,at:r.data.at,fresh:r.data.new};try{localStorage.setItem(k,JSON.stringify({day:day,at:r.data.at}))}catch(e){}return v}).catch(function(){return null})}catch(e){}
-        show();return s})})}).catch(function(){cover('연결을 확인해 주세요','인터넷이 불안정합니다. 잠시 뒤 새로 고쳐 주세요.','새로 고침',location.pathname+location.search);return null});
+        show();load('/school/bell.js').catch(function(){});return s})})}).catch(function(){cover('연결을 확인해 주세요','인터넷이 불안정합니다. 잠시 뒤 새로 고쳐 주세요.','새로 고침',location.pathname+location.search);return null});
 })();

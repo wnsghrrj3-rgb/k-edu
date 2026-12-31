@@ -13,10 +13,12 @@ const JAMO = { ㄱ: '기역', ㄴ: '니은', ㄷ: '디귿', ㄹ: '리을', ㅁ: 
 const ALPHA = { A: '에이', B: '비', C: '씨', D: '디', E: '이', F: '에프', G: '지', H: '에이치', I: '아이', J: '제이', K: '케이', L: '엘', M: '엠', N: '엔', O: '오', P: '피', Q: '큐', R: '알', S: '에스', T: '티', U: '유', V: '브이', W: '더블유', X: '엑스', Y: '와이', Z: '제트' };
 const bat = (c) => { const p = String(c).charCodeAt(0) - 0xac00; return p < 0 || p > 11171 ? null : p % 28; };
 const tight = (s) => s.replace(/ /g, '');
+const mix = (a) => { const n = tight(sino(a)); return n + (bat(n[n.length - 1]) ? '과 ' : '와 '); };
 function say(text) {
   let t = String(text); const un = Object.keys(UNIT).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
   t = t.replace(/(\d),(?=\d{3})/g, '$1').replace(/cm²/g, 'cm2').replace(/([㉠-㉭])/g, c => ['기역', '니은', '디귿', '리을', '미음', '비읍', '시옷', '이응', '지읒', '치읓', '키읔', '티읕', '피읖', '히읗'][c.charCodeAt(0) - 0x3260] || c).replace(/([①-⑩])/g, c => sino(c.charCodeAt(0) - 0x2460 + 1) + '번').replace(/○\s*[×✕]/g, '동그라미 엑스');
-  t = t.replace(/(\d+)\s*(\d+)\/(\d+)/g, (m, a, b, c) => / /.test(m) || a.length + b.length > 1 && +b >= +c ? (/ /.test(m) ? sino(a) + '와 ' + tight(sino(c)) + '분의 ' + tight(sino(b)) : m) : m).replace(/(\d+)\/(\d+)/g, (m, a, b) => tight(sino(b)) + '분의 ' + tight(sino(a)));
+  t = t.replace(/(\d+)·(\d+)\/(\d+)/g, (m, a, b, c) => mix(a) + tight(sino(c)) + '분의 ' + tight(sino(b))); // 대분수 3·1/10 = 삼과 십분의 일(붙여 읽으면 삼십분의 일로 들린다)
+  t = t.replace(/(\d+)\s*(\d+)\/(\d+)/g, (m, a, b, c) => / /.test(m) || a.length + b.length > 1 && +b >= +c ? (/ /.test(m) ? mix(a) + tight(sino(c)) + '분의 ' + tight(sino(b)) : m) : m).replace(/(\d+)\/(\d+)/g, (m, a, b) => tight(sino(b)) + '분의 ' + tight(sino(a)));
   t = t.replace(/(\d+)\.(\d+)/g, (m, a, b) => tight(sino(a)) + ' 점 ' + b.split('').map(d => d === '0' ? '영' : D[+d]).join(' '));
   t = t.replace(new RegExp('([\\d가-힣])\\s?(' + un + ')(?![A-Za-z0-9])', 'g'), (m, a, u) => a + (/\d/.test(a) ? '' : ' ') + '\u0001' + UNIT[u]);
   t = t.replace(/\d+/g, (m, i) => { const r = t.slice(i + m.length).replace(/^ /, ''); if (r[0] === '\u0001') return tight(sino(m)); const c = new RegExp('^(' + CNT + ')').exec(r); if (c && m.length < 3 && +m > 0 && !SINO_FIRST.test(r) && !(/^시간?/.test(r) && +m > 12)) return native(m) + (t[i + m.length] === ' ' ? '' : ' '); return tight(sino(m)); }).replace(/\u0001/g, ' ');
@@ -29,9 +31,9 @@ const OK = { 가: /(평|국|작|증|참|물|창|길|강|냇|친|약|택|갯|돗|
 const YI = /(놀이|아이|나이|종이|차이|사이|높이|길이|넓이|깊이|먹이|어린이|고양이|호랑이|거북이|모둠이|무늬|기러기|부엉이|개구리|나무|바다)이에요/;
 const NOUN = new Set('집 책 말 글 답 식 물 꽃 눈 손 발 입 문 땅 산 강 밥 옷 공 빵 돌 풀 별 달 밤 낮 봄 떡 감 귤 콩 쌀 닭 곰 뱀 낱말 문장 그림 글자판 숫자판 이름 마음 생각 기분 느낌 모습 모양 방법 까닭 물건 물질 물체 동물 식물 사람 친구들 우리들 선생님 부모님 동생 가족 이웃 마을 고장 지역 나라들 계절 날씨 시간 시각 하늘 구름 바람 얼음 수증 고체들 액체들 분수들 분모들 도형 사각형 삼각형 원들 선분 직선 각들 꼭짓점 변들 면들 곱셈 덧셈 뺄셈 나눗셈 묶음 낱개들 십들 규칙 표들 막대 받침 자음 모음 인물 사건 배경 장면 주장 근거들 의견 내용 중심 문단 편지글 일기장 시장 생활 환경 자연 지형 기후들 역사책 조선 고려들 왕들 백성 전쟁 독립 운동 경험 활동 약속 인권 법들 권리들 책임'.split(' '));
 // 숫자 뒤 조사 — 분수는 분자를 마지막에 읽는다(2/3는 = 삼분의 이는)
-function digits(text) { const out = [], t = String(text).replace(/(\d+)\/(\d+)/g, (m, a) => ' '.repeat(m.length - a.length) + a), re = /(\d+)([」』”’]?)(이에요|예요|으로|은|는|이|가|을|를|과|와|로)(?![가-힣])/g; let m;
+function digits(text) { const out = [], t = String(text).replace(/(\d+)\/(\d+)/g, (m, a) => ' '.repeat(m.length - a.length) + a), re = /(\d+)([」』”’]?)(이에요|예요|이라고|라고|이라서|라서|으로|은|는|이|가|을|를|과|와|로)(?![가-힣])/g; let m;
   while ((m = re.exec(t))) { const z = /0+$/.exec(m[1]), b = m[1].length > 1 && z ? (z[0].length >= 4 ? (z[0].length >= 8 ? 1 : 21) : z[0].length === 1 ? 17 : z[0].length === 2 ? 1 : 4) : bat({ 0: '영', 1: '일', 2: '이', 3: '삼', 4: '사', 5: '오', 6: '육', 7: '칠', 8: '팔', 9: '구' }[m[1].slice(-1)]), p = m[3];
-    if (!{ 은: b, 는: !b, 이: b, 가: !b, 을: b, 를: !b, 과: b, 와: !b, 이에요: b, 예요: !b, 으로: b && b !== 8, 로: !b || b === 8 }[p]) out.push(m[0]); } return out; }
+    if (!{ 은: b, 는: !b, 이: b, 가: !b, 을: b, 를: !b, 과: b, 와: !b, 이에요: b, 예요: !b, 이라고: b, 라고: !b, 이라서: b, 라서: !b, 으로: b && b !== 8, 로: !b || b === 8 }[p]) out.push(m[0]); } return out; }
 function josa(text) {
   const out = digits(text), say0 = say(text).t, seen = new Set(), t2 = [String(text).replace(/\*\*/g, ''), say0];
   t2.forEach((t, z) => { const re = /([가-힣]+)([」』”’"')]*)(?=[^가-힣]|$)/g; let m;

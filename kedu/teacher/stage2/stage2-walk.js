@@ -8,17 +8,19 @@
   'use strict';
   const doc = global.document; if (!doc || !global.KT2_LEARN) return;
   const Learn = global.KT2_LEARN.Learn, LP = Learn.prototype, lvCur = global.KT2_LEARN.lvCur;
+  const mix = (s) => String(s == null ? '' : s).replace(/(\d)[ \u00a0](?=[\d□]+\/[\d□])/g, '$1\u00a0\u00a0'); // 대분수 「1 1/5」 — 자연수와 분수 사이를 넉넉히 띄우고 줄이 갈라지지 않게(「11/5」로 읽히지 않게)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const mixH = (h) => h.replace(/(\d) ([\d□]+\/[\d□]+)/g, '<span class="wk-mx">$1 <span>$2</span></span>'); // 보기 단추의 대분수 — 글자는 그대로 두고 사이만 벌린다
   const CNT = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘', '열셋', '열넷', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스물'];
   const STALL_MS = 14000;
-  const BASE = { keep: '화면을 보고 「다음」을 눌러요.', start: '「다음」을 누르면 시작해요.', askFirst: '물음에 먼저 답해 봐요', together: '같이 풀어 볼게요.', again: '다시 들려줘', think: '생각하는 법 보기', open: '내 생각을 정했으면 「정답 보기」를 눌러요.', notyet: '아직 아니에요.', did: '다 했어요, 정답 볼래요', left: '누르지 않은 보기가 하나 남았어요. 왜 맞는지 생각하며 눌러요.', judge: '하나씩 읽고 스스로 대답해 봐요.' };
+  const BASE = { keep: '화면을 보고 「다음」을 눌러요.', start: '「다음」을 누르면 시작해요.', askFirst: '물음에 먼저 답해 봐요', together: '같이 풀어 볼게요.', again: '처음부터', back: '앞의 말', recall: '아까 알아본 것을 떠올려요.', think: '생각하는 법 보기', solve: '풀이 같이 볼래요', stallSolve: '한 번 더 해 봐요. 어려우면 「풀이 같이 볼래요」를 눌러요.', open: '내 생각을 정했으면 「정답 보기」를 눌러요.', notyet: '아직 아니에요.', did: '다 했어요, 정답 볼래요', left: '누르지 않은 보기가 하나 남았어요. 왜 맞는지 생각하며 눌러요.', judge: '하나씩 읽고, 스스로 할 수 있는 만큼 별을 눌러요.' };
   // 학년대마다 다른 것 — 글이 써지는 모양(step: 한 번에 쓰는 글자 수, 0 = 낱말씩) · 도움 단추 말 · 말하는 이 · 한 문장 길이 · 목소리 기본값
   const TIER = {
     low: { ms: 42, step: 1, chip: 520, help: '조금만 도와줘', who: 'chr', len: 34, voice: true, grade: 1 },
     mid: { ms: 34, step: 2, chip: 400, help: '힌트 볼래요', who: 'chr', len: 44, voice: true, grade: 3 },
     high: { ms: 55, step: 0, chip: 280, help: '실마리 보기', who: '', len: 54, voice: false, grade: 5 }
   };
-  Object.keys(TIER).forEach(k => { TIER[k].txt = Object.assign({}, BASE, { help: TIER[k].help, stall: '천천히 해도 돼요. 어려우면 「' + TIER[k].help + '」를 눌러요.', stallSelf: '천천히 해도 돼요. 어려우면 「' + BASE.think + '」를 눌러요.' }); });
+  Object.keys(TIER).forEach(k => { TIER[k].txt = Object.assign({}, BASE, { help: TIER[k].help, stall: '천천히 해도 돼요. 어려우면 「' + TIER[k].help + '」를 눌러요.', stallSelf: '천천히 해도 돼요. 어려우면 「' + BASE.think + '」를 눌러요.', stallHow: '답을 말하거나 공책에 써 봐요. 어려우면 「' + BASE.think + '」를 눌러요.' }); });
   TIER.high.txt.stall = '천천히 생각해도 돼요. 막히면 「' + TIER.high.help + '」를 눌러요.';
 
   // ── 대본 찾기 ─────────────────────────────────────────────
@@ -49,23 +51,24 @@
     this.say.addEventListener('click', () => this.skip());
   }
   // lines: [문장 | {t, count:{words} | hi:{words} | seq:{steps}}] — 한 줄씩 쓰고 지우고, 마지막 줄만 남긴다. 끝나면 then()
-  Box.prototype.play = function (lines, then) {
-    this.stop(); this.q = lines.filter(Boolean).map(x => typeof x === 'string' ? { t: x } : x); this.then = then || null; this.busy = true; this.ctl.innerHTML = ''; this.el.classList.add('talk'); this.step();
+  // more: then 이 곧바로 다른 말을 시작한다 — 마지막 줄도 읽을 틈을 둔다(안 두면 다 써지자마자 지워진다)
+  Box.prototype.play = function (lines, then, more) {
+    this.stop(); this.more = !!more; this.q = lines.filter(Boolean).map(x => typeof x === 'string' ? { t: x } : x); this.then = then || null; this.busy = true; this.ctl.innerHTML = ''; this.el.classList.add('talk'); this.step();
   };
   // 같이 하기의 조각: count 같이 세기(숫자) · hi 밝히기(화면의 그 낱말도 밝아진다) · seq 차례 따라가기
   function chips(ln) {
     if (ln.count && ln.count.words) return ln.count.words.map(w => { const n = CNT.indexOf(w) + 1; return { c: 'num', h: n ? String(n) : esc(w) }; });
-    if (ln.hi && ln.hi.words) return ln.hi.words.map(w => ({ c: 'hi', h: esc(w), w })); if (ln.seq && ln.seq.steps) return ln.seq.steps.map(w => ({ c: 'seq', h: esc(w) })); return null;
+    if (ln.hi && ln.hi.words) return ln.hi.words.map(w => ({ c: 'hi', h: mixH(esc(w)), w })); if (ln.seq && ln.seq.steps) return ln.seq.steps.map(w => ({ c: 'seq', h: mixH(esc(w)) })); return null;
   }
   const chipHtml = (c) => '<b class="' + c.c + '">' + c.h + '</b>';
   Box.prototype.step = function () {
     const ln = this.q.shift(); if (!ln) { this.busy = false; this.el.classList.remove('talk'); const f = this.then; this.then = null; if (f) f(); return; }
     this.cur = ln; this.pos = 0; this.last = ln.t; this.say.textContent = ''; this.cnt.innerHTML = ''; this.L.wkLight(null);
     const vo = this.L.wkVoice ? this.L.wkVoice(ln.t) : null; // 목소리 파일이 있는 문장이면 같이 튼다
-    const cs = chips(ln), T = this.T, end = () => { if (vo && this.q.length && !vo.ended && !vo.error && !vo.paused) { let once = false; const go = () => { if (once || this.cur !== ln) return; once = true; clearTimeout(this.tm); this.step(); }; vo.addEventListener('ended', go); this.tm = setTimeout(go, 12000); return; } this.tm = setTimeout(() => this.step(), this.q.length ? (cs ? 1100 : 650 + ln.t.length * 55) : 0); };
+    const cs = chips(ln), T = this.T, end = () => { if (vo && (this.q.length || this.more) && !vo.ended && !vo.error && !vo.paused) { let once = false; const go = () => { if (once || this.cur !== ln) return; once = true; clearTimeout(this.tm); this.step(); }; vo.addEventListener('ended', go); this.tm = setTimeout(go, 12000); return; } this.tm = setTimeout(() => this.step(), this.q.length || this.more ? (cs ? 1100 : ln.keep ? 900 + ln.t.length * 75 : 650 + ln.t.length * 55) : 0); };
     const tick = () => {
       if (T.step) this.pos += T.step; else { const m = /^\s*\S+/.exec(ln.t.slice(this.pos)); this.pos += m ? m[0].length : ln.t.length; } // 고학년은 낱말씩
-      this.say.textContent = ln.t.slice(0, this.pos);
+      this.say.textContent = glue(ln.t).slice(0, this.pos);
       if (this.pos < ln.t.length) { this.tm = setTimeout(tick, T.ms); return; }
       if (cs) { let i = 0; const one = () => { if (i < cs.length) { this.cnt.insertAdjacentHTML('beforeend', chipHtml(cs[i])); if (cs[i].w) this.L.wkLight(ln.hi.words.slice(0, i + 1)); i++; this.tm = setTimeout(one, T.chip); } else end(); }; this.tm = setTimeout(one, 300); return; }
       end();
@@ -75,12 +78,13 @@
   // 누르면: 쓰는 중인 줄을 바로 다 보여 주고, 이미 다 쓴 줄이면 다음 줄로
   Box.prototype.skip = function () {
     if (!this.busy) return false; clearTimeout(this.tm); const ln = this.cur;
-    if (this.pos < ln.t.length) { this.pos = ln.t.length; this.L.wkFinishLine(ln); if (this.q.length) { this.tm = setTimeout(() => this.step(), 1400); return true; } }
+    if (this.pos < ln.t.length) { this.pos = ln.t.length; this.L.wkFinishLine(ln); if (this.q.length || this.more) { this.tm = setTimeout(() => this.step(), 1400); return true; } }
     this.step(); return true;
   };
   Box.prototype.stop = function () { clearTimeout(this.tm); if (this.L.wkHush) this.L.wkHush(); this.busy = false; this.q = []; this.then = null; this.el.classList.remove('talk'); };
-  Box.prototype.show = function (t) { this.stop(); this.L.wkLight(null); this.last = t; this.say.textContent = t; this.cnt.innerHTML = ''; };
-  LP.wkFinishLine = function (ln) { this.box.say.textContent = ln.t; const cs = chips(ln); this.box.cnt.innerHTML = cs ? cs.map(chipHtml).join('') : ''; this.wkLight(ln.hi ? ln.hi.words : null); };
+  const glue = (t) => mix(t).replace(/([×÷+−=-]) (?=[\d□])/g, '$1\u00a0').replace(/(^|[^×÷+−=\d□-][^\d□]?)([\d□]+) ([×÷+−-])\u00a0/g, (m, a, n, o) => /\u00a0$/.test(a) ? m : a + n + '\u00a0' + o + '\u00a0'); // 식이 줄 끝에서 「24 × / 13」으로 갈라지지 않게. 셋 넘게 이은 식은 기호 앞에서만 갈라진다(글자 수는 그대로)
+  Box.prototype.show = function (t) { this.stop(); this.L.wkLight(null); this.last = t; this.say.textContent = glue(t); this.cnt.innerHTML = ''; };
+  LP.wkFinishLine = function (ln) { this.box.say.textContent = glue(ln.t); const cs = chips(ln); this.box.cnt.innerHTML = cs ? cs.map(chipHtml).join('') : ''; this.wkLight(ln.hi ? ln.hi.words : null); };
   Box.prototype.buttons = function (html) { this.ctl.innerHTML = html; };
 
   // ── 켜기 ─────────────────────────────────────────────
@@ -90,6 +94,12 @@
     const self = this;
     this.box.ctl.addEventListener('click', e => { const b = e.target.closest('[data-wk]'); if (b) self.wkAct(b); });
     ['input', 'pointerdown', 'keydown'].forEach(ev => doc.addEventListener(ev, () => self.wkTouch(), true));
+    // 긴 수(여덟 자리부터)를 쓰면 글자를 줄여 0이 하나도 가려지지 않게 한다. 칸 크기는 그대로
+    const fitIn = e => { if (!e || !e.classList || !e.classList.contains('lw-in')) return; e.style.fontSize = ''; if (e.value && e.scrollWidth > e.clientWidth + 1) { const z = parseFloat(getComputedStyle(e).fontSize), pd = 34; e.style.fontSize = Math.max(18, Math.floor(z * (e.clientWidth - pd) / (e.scrollWidth - pd) * .98)) + 'px'; } e._wkv = e.value; };
+    // 수 칸의 자판: 정수 자판(numeric)은 아이폰에서 소수점이 없어 3.6 을 못 쓴다 → 소수점 있는 자판으로. 모든 수 칸이 같아 답이 소수인지는 새지 않는다
+    const pad = e => { if (e && e.classList && e.classList.contains('lw-in') && e.getAttribute('inputmode') === 'numeric') e.setAttribute('inputmode', 'decimal'); };
+    doc.addEventListener('pointerdown', e => pad(e.target), true);
+    doc.addEventListener('input', e => fitIn(e.target), true); setInterval(() => doc.querySelectorAll('.lw-in').forEach(e => { pad(e); if (e.value !== (e._wkv || '')) fitIn(e); }), 350);
     { const t = doc.createElement('div'); t.id = 'wk-top'; t.className = 'wk-top'; doc.body.appendChild(t); const st = doc.getElementById('kt2-stage'); if (st) st.style.bottom = '0'; }
     if (global.ResizeObserver) new global.ResizeObserver(() => self.wkFrame()).observe(this.box.el);
     global.addEventListener('resize', () => self.wkFrame());
@@ -101,7 +111,7 @@
   // 생각하고 정답을 보는 문제의 끝말은 한 일에 맞춘다 — 읽었으면 「읽었으면」, 썼으면 「썼으면」
   // 스스로 견주는 문제의 사다리가 끝나면: 마지막 단이 좁혀 준 물음(newQ)이 있으면 그 물음을 다시 묻고 「정답 보기」로 이어 준다
   LP.wkOpenQ = function (p, R) { const o = p.open || this.wkOpen(p); return R && R.newQ ? R.newQ + ' ' + o : o; };
-  LP.wkOpen = function (p) { const q = p.q || '', w = /읽어 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 읽었으면' : /(써|적어) (볼까요|봐요|보세요)/.test(q) ? '다 썼으면' : /말해 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 말했으면' : ''; return w ? w + ' 「정답 보기」를 눌러요.' : this.wkTxt.open; };
+  LP.wkOpen = function (p) { const q = p.q || '', w = /읽어 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 읽었으면' : /(써|적어) (볼까요|봐요|보세요)|쓸까요/.test(q) ? '공책에 다 썼으면' : /말해 (볼까요|봐요|보세요)/.test(q) ? '소리 내어 말했으면' : ''; return w ? w + ' 「정답 보기」를 눌러요.' : this.wkTxt.open; };
   LP.wkProb = function (s) { const k = this.wkKey(s); return this.walk.problems && this.walk.problems[k] ? k : null; };
 
   // ── 화면 맞춤: 수업 화면 전체를 줄여 넣지 않는다. 지금 「보이는 내용」만큼만 잡아 남는 자리에 가장 크게 당겨 보여 준다. ─────────────────────────────────────────────
@@ -115,6 +125,8 @@
     const solid = (el, cs) => /^(svg|img|canvas|input|button|table)$/i.test(el.tagName) || (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0;
     const go = (el, d) => { if (el.nodeType !== 1 || !seen(el)) return; const cs = global.getComputedStyle(el); if (cs.visibility === 'hidden') return;
       if (solid(el, cs) || d >= 8) return put(el.getBoundingClientRect());
+      if (el.classList.contains('mv2-w') || el.classList.contains('mv2-r')) put(el.getBoundingClientRect()); // 오개념 장의 두 칸은 짚으면 틀에 테두리가 둘러진다 — 글만 재면 테두리 오른쪽이 화면 밖으로 나간다
+      if (d && el.parentNode.classList.contains('points')) { const rg = doc.createRange(); rg.selectNodeContents(el); const t = [].map.call(rg.getClientRects(), r => (r.top + r.bottom) / 2), lh = parseFloat(cs.fontSize) * k0 * 0.8; if (t.length && Math.max.apply(0, t) - Math.min.apply(0, t) > lh) put(el.getBoundingClientRect()); } // 정리 장의 두 줄짜리 항목도 틀 끝까지 테두리가 둘러진다
       [].forEach.call(el.childNodes, n => { if (n.nodeType === 1) go(n, d + 1); else if (n.nodeType === 3 && n.nodeValue.trim()) { const rg = doc.createRange(); rg.selectNodeContents(n); [].forEach.call(rg.getClientRects(), put); } }); };
     paper.querySelectorAll('.kt2-sub,.kt2-body > *,.co2').forEach(el => go(el, 0));
     return x1 < x0 ? null : { x0, y0, x1, y1 };
@@ -143,7 +155,7 @@
       es.top = ''; es.bottom = (vh - B0 + (band && !solo ? 0 : G)) + 'px'; if (solo) { const w = Math.min(R0 - L0, 720); es.left = (L0 + (R0 - L0 - w) / 2) + 'px'; es.right = 'auto'; es.width = w + 'px'; } else { const g = band ? 0 : G; es.left = (I.l + g) + 'px'; es.right = (I.r + g) + 'px'; es.width = ''; } };
     // 말풍선 글이 넘치면(옆 말풍선) 또는 화면을 너무 많이 차지하면(아래 말풍선) 글자를 조금씩 줄인다 — 안에서 스크롤하지 않는다
     const main = el.querySelector('.wk-main'), shrink = (max) => { let f = 1; es.setProperty('--wk-fs', 1); const big = () => main.scrollHeight > main.clientHeight + 1 || main.scrollWidth > main.clientWidth + 1 || el.offsetHeight > max; while (f > 0.56 && big()) { f -= 0.06; es.setProperty('--wk-fs', f.toFixed(2)); } };
-    place(false); shrink(side ? 1e9 : Math.max(150, vh * 0.44));
+    el.classList.remove('noface'); place(false); shrink(side ? 1e9 : Math.max(150, vh * 0.44)); if (side && main.scrollHeight > main.clientHeight + 1) { el.classList.add('noface'); shrink(1e9); } // 작은 가로 화면에서 다 줄여도 넘치면 얼굴을 접어 자리를 낸다
     const bh = el.offsetHeight, R = side ? { x: L0, y: TOP, w: R0 - sw - G - L0, h: B0 - TOP - G } : { x: L0, y: TOP, w: R0 - L0, h: Math.max(80, B0 - TOP - bh - 2 * G) };
     const a = R.w / R.h, Wc = a >= 1.45 ? 1600 : a >= 0.95 ? 1200 : 800; let Hc = Math.max(520, Math.min(1800, Math.round(Wc / a / 20) * 20));
     { const F = this._wkF; if (F && F.key === this._wkKey && F.W === Wc && Math.abs(F.H - Hc) / Hc < 0.18) Hc = F.H; } // 말풍선 높이가 조금 달라졌다고 수업 화면의 모양까지 바꾸지 않는다(그림이 출렁이지 않게)
@@ -159,6 +171,7 @@
     c.style.left = '0'; c.style.top = '0'; c.style.transformOrigin = '0 0'; c.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
     c.style.visibility = B ? '' : 'hidden'; this.scale = k;
     if (jump) { void c.offsetWidth; c.style.transition = ''; }
+    if (global.__keduBackMO) { global.__keduBackMO.disconnect(); global.__keduBackMO = null; } // 공용 「나가기」가 장마다 제 자리를 다시 고르지 않게 한다
     { const kb = doc.getElementById('kedu-back'); if (kb && kb.classList.contains('kb-fixed') && (kb.style.top || kb.style.left || kb.style.right)) { kb.style.top = ''; kb.style.left = ''; kb.style.right = ''; } } // 맨 위 띠는 늘 비워 두므로 「나가기」는 제자리(왼쪽 위)에 둔다
     this.wkTop(side ? sw + 2 * G : 0);
     this._wkF = { k: k, side: side, solo: !B, x0: tx + k * b.x0, y0: ty + k * b.y0, x1: tx + k * b.x1, y1: ty + k * b.y1, R: R, W: Wc, H: Hc, key: this._wkKey };
@@ -190,40 +203,58 @@
     { const top = doc.getElementById('wk-top'), paper = doc.getElementById('kt2-paper'), tt = paper && paper.querySelector('.kt2-title'); if (top) top.innerHTML = tt ? '<b>' + esc(s.stage || '') + '</b>' + esc(tt.textContent) : ''; }
   };
   LP.wkEnter = function (s, k) {
-    clearTimeout(this._stallT); this._wkLock = false; this._wkSpin = 0; const w = this.walk, S = this.wkS(k), box = this.box;
+    clearTimeout(this._stallT); this._wkLock = false; this._wkSpin = 0; this._hint = null; const w = this.walk, S = this.wkS(k), box = this.box;
     const pk = this.wkProb(s); box.buttons(''); S.asked = false; // 앞 장에서 띄운 보기가 따라오지 않게
     if (pk) { const p = w.problems[pk], st = this.ls(pk); S.sub = null;
       if (st.done) return box.show(p.done); if (st.gaveUp) return box.show(solParts(p.solution).pop());
       if (p.kind === 'self') { if (st.shown) return box.show(p.done), box.buttons(''); if (S.rung < p.ladder.length) this.wkLock(true); }
-      this._wkSpin = 0; return box.play([p.intro, S.q || p.q], () => this.wkMain(p, S)); }
+      this._wkSpin = 0; return box.play(this.wkHold([p.intro]).concat(S.q || p.q), () => this.wkMain(p, S)); }
     const sl = w.slides && w.slides[s.id];
     if (!sl || sl.keep || !sl.beats) return box.show(this.idx === 0 ? this.wkTxt.start : s.block === 'self_assessment' ? this.wkTxt.judge : this.wkTxt.keep), box.buttons('');
-    if (S.done) { const b = sl.beats[sl.beats.length - 1]; box.show(b.ask ? b.ask.right : b.say); return box.buttons(''); }
-    S.bi = -1; this.wkBeat(s, sl, S);
+    if (S.done) { const b = sl.beats[sl.beats.length - 1]; box.show(b.ask ? b.ask.right : b.say); box.buttons(''); return this.wkAgain(s); }
+    S.bi = s.block === 'offline_activity' ? Math.max(-1, S.bi - 1) : -1; this.wkBeat(s, sl, S); // 활동 장은 앞 장을 보고 와도 하던 말부터 이어진다
   };
   // 설명 장의 다음 걸음
   LP.wkBeat = function (s, sl, S) {
     S.bi++; const b = sl.beats[S.bi]; if (!b) { S.done = true; return false; }
     S.asked = !!b.ask; this.wkDecor(s, this.wkKey(s));
-    this.box.play([{ t: b.say, count: b.count, hi: b.hi, seq: b.seq }], () => { if (b.ask) { this.wkChoices(b.ask.choices); this.wkArm(); } else if (S.bi === sl.beats.length - 1) { S.done = true; this.wkDecor(s, this.wkKey(s)); } this.paintBar(); });
+    this.box.play([{ t: b.say, count: b.count, hi: b.hi, seq: b.seq }], () => { if (b.ask) { this.wkChoices(b.ask.choices); this.wkArm(); } else { if (S.bi === sl.beats.length - 1) { S.done = true; this.wkDecor(s, this.wkKey(s)); } this.wkAgain(s); } this.paintBar(); });
     this.paintBar(); return true;
   };
+  // 활동 장: 할 일이 한마디씩 지나가 버리므로, 언제든 앞의 말로 한 걸음 되돌아가고 다 듣고 나면 처음부터 다시 들을 수 있다(공책에 하면서 되돌아보는 길)
+  LP.wkAgain = function (s) { if (s.block !== 'offline_activity') return; const S = this.wkS(this.wkKey(s)), b = (a, t) => '<button class="wk-help" data-wk="' + a + '">' + esc(t) + '</button>'; this.box.buttons((S.bi > 0 ? b('back', this.wkTxt.back) : '') + (S.done && S.bi > 1 ? b('again', this.wkTxt.again) : '')); };
+  // 짚는 테두리 — 화면 끝에서 잘리지 않게. 장이 들어오는 움직임이 끝난 뒤에도 한 번 더 잰다
+  LP.wkRing = function (paper, el) {
+    paper.querySelectorAll('.wk-pt').forEach(e => e.classList.remove('wk-pt', 'wk-in', 'wk-cut', 'wk-wide'));
+    const z = (this.scale || 1) * (el.currentCSSZoom || 1), pic = el.matches('.fig-card') && el.querySelector('.fig-emo,.fig-ico'), out = r => Math.max(-r.left, r.right - innerWidth);
+    if (pic && el.offsetWidth && out(el.getBoundingClientRect()) + 4 * z > 0) { pic.classList.add('wk-pt', 'wk-in'); return; } // 카드 상자가 화면보다 넓으면 그림에 두른다
+    el.classList.add('wk-pt'); // 글줄은 테두리를 두르면 글 길이로 좁아진다 — 두른 다음에 잰다
+    const bd = paper.querySelector('.kt2-body'), R = bd && bd.getBoundingClientRect(), r = el.getBoundingClientRect(), g = 14 * z, cut = out(r) + 6 * z; if (!R || el === bd) return;
+    if (cut > 14 * z) { el.classList.add('wk-wide'); return; } // 그림이 화면보다 넓으면 테두리를 감춘다(안쪽으로 들이면 글자를 가로지른다)
+    el.classList.toggle('wk-in', r.left - Math.max(R.left, 0) < g || Math.min(R.right, innerWidth) - r.right < g);
+    if (cut > 0) { el.classList.add('wk-cut'); el.style.setProperty('--wk-o', -(cut / z).toFixed(1) + 'px'); }
+  };
   LP.wkHint = (h, ch, no) => no.length > 1 && ch.length - no.length === 1 ? { t: BASE.left } : Object.assign({}, h, { t: h.say }); // 두 번째부터는 같은 도움말을 되풀이하지 않는다
-  LP.wkChoices = function (ch, no) { this.box.buttons(ch.map((c, i) => '<button class="wk-ch' + (no && no.indexOf(i) >= 0 ? ' off" disabled' : '"') + ' data-wk="ch" data-i="' + i + '">' + esc(c) + '</button>').join('')); };
+  // 물음이 도움말 · 앞말 자리를 덮으므로, 셈하다가 고개를 들어도 다시 들을 수 있게 붙잡아 둔다(「앞의 말」)
+  LP.wkHold = function (lines) { this._hint = (lines || []).filter(Boolean).map(x => Object.assign({ keep: 1 }, typeof x === 'string' ? { t: x } : x)); if (!this._hint.length) this._hint = null; return this._hint || []; };
+  LP.wkHintBtn = function () { return this._hint ? '<button class="wk-help wk-hint" data-wk="hint">' + esc(this.wkTxt.back) + '</button>' : ''; };
+  LP.wkChoices = function (ch, no) { this.box.buttons(ch.map((c, i) => '<button class="wk-ch' + (no && no.indexOf(i) >= 0 ? ' off" disabled' : '"') + ' data-wk="ch" data-i="' + i + '">' + mixH(esc(c)) + '</button>').join('') + this.wkHintBtn()); };
   LP.wkMain = function (p, S) { // 본 물음을 받는 상태 — 도움 단추와 멈춤 지켜보기
     S.sub = null; const st = this.ls(this._wkKey), T = this.wkTxt; if (st.done || st.gaveUp || st.shown) { this.wkLock(false); return this.box.buttons(''); }
     if (p.kind === 'self' && S.rung >= p.ladder.length) { this.wkLock(false); return this.box.buttons(''); } // 생각하는 물음을 다 거쳤다 — 「정답 보기」가 열린다
     this.wkLock(p.kind === 'self');
-    this.box.buttons('<button class="wk-help" data-wk="help">' + esc(p.kind === 'self' ? T.think : T.help) + '</button>' + (p.kind === 'self' ? '<button class="wk-help" data-wk="did">' + esc(T.did) + '</button>' : '')); this.wkArm();
+    this.box.buttons('<button class="wk-help' + (p.kind === 'self' || this.wkLeft(p, S) ? '' : ' wk-solve') + '" data-wk="help">' + esc(p.kind === 'self' ? T.think : this.wkLeft(p, S) ? T.help : T.solve) + '</button>' + (p.kind === 'self' ? '<button class="wk-help" data-wk="did">' + esc(T.did) + '</button>' : '') + this.wkHintBtn()); this.wkArm();
   };
+  LP.wkLeft = function (p, S) { return !!this.wkRung(p, Object.assign({}, S, { ord: S.ord && S.ord.slice() })); }; // 아직 물어볼 단이 남았나 — 다 물었으면 단추 말이 「힌트」가 아니라 「풀이」다(누르면 답이 나오므로)
   LP.wkArm = function () { clearTimeout(this._stallT); const self = this, k = this._wkKey; this._stallT = setTimeout(() => { const s = self.cur(); if (s && self.wkKey(s) === k) self.wkStall(); }, STALL_MS); };
   // 멈춤: 처음에는 먼저 말을 건다, 계속 멈추면 사다리의 다음 단
   LP.wkStall = function () {
     const s = this.cur(), pk = s && this.wkProb(s); if (!pk) { // 설명 장의 되묻기에서 멈추면 도움말을 한 번 먼저 들려준다
-      const sl = s && this.walk.slides && this.walk.slides[s.id], S = s && this.wkS(this.wkKey(s)), b = sl && sl.beats && S.asked && sl.beats[S.bi]; if (!b || !b.ask || S.told === b || this.box.busy) return; S.told = b; const no = S.no && S.no.of === b ? S.no.i : null; return this.box.play([Object.assign({}, b.ask.help, { t: b.ask.help.say }), b.say], () => this.wkChoices(b.ask.choices, no)); }
+      const sl = s && this.walk.slides && this.walk.slides[s.id], S = s && this.wkS(this.wkKey(s)), b = sl && sl.beats && S.asked && sl.beats[S.bi]; if (!b || !b.ask || S.told === b || this.box.busy) return; S.told = b; const no = S.no && S.no.of === b ? S.no.i : null; return this.box.play(this.wkHold([Object.assign({}, b.ask.help, { t: b.ask.help.say })]).concat(b.say), () => this.wkChoices(b.ask.choices, no)); }
     const S = this.wkS(pk), st = this.ls(pk), p = this.walk.problems[pk]; if (S.sub || st.done || st.gaveUp || st.shown || this.box.busy) return;
-    if (S.stalled) { if (p.kind === 'self' ? S.rung < p.ladder.length : S.rung < p.ladder.length) this.wkHelp('stall'); return; } // 풀이까지 저절로 열지는 않는다
-    S.stalled = true; if (p.kind === 'self' && S.rung >= p.ladder.length) return; this.box.play([p.kind === 'self' ? this.wkTxt.stallSelf : this.wkTxt.stall, S.q || p.q], () => this.wkMain(p, S));
+    if (S.stalled && p.kind === 'self') return; // 공책에 쓰거나 소리 내어 말하는 중 — 할 일이 화면에서 사라지지 않게 그대로 둔다(도움은 단추로)
+    if (S.stalled) { if (S.rung < p.ladder.length) this.wkHelp('stall'); return; } // 풀이까지 저절로 열지는 않는다
+    S.stalled = true; if (p.kind === 'self' && S.rung >= p.ladder.length) return; this.box.play([p.kind !== 'self' ? (this.wkLeft(p, S) ? this.wkTxt.stall : this.wkTxt.stallSolve) : /(읽어|써|적어|말해) (볼까요|봐요|보세요)|쓸까요/.test(p.q || '') ? this.wkTxt.stallSelf : this.wkTxt.stallHow, S.q || p.q], () => this.wkMain(p, S));
   };
   LP.wkTouch = function () { if (this.walk && this._stallT) { const s = this.cur(); if (s && this.wkProb(s) && !this.wkS(this._wkKey).sub) this.wkArm(); } };
   LP.wkLock = function (on) { this._wkLock = !!on; const lw = doc.querySelector('#kt2-paper .lw'); if (lw) lw.classList.toggle('wk-wait', !!on); this.wkSubPoint(); };
@@ -264,7 +295,7 @@
         its.forEach((el, n) => { const open = S.done || sl.beats.some((b, i) => (b.point && b.point.at === 'item:' + n && (S.bi > i || (S.bi === i && !(b.ask && S.asked)))) || (S.bi >= i && b.hi && b.hi.words.some(q => el.textContent.indexOf(q) >= 0))); el.querySelectorAll('.hi,strong').forEach(h => h.classList.toggle('wk-mask', !open)); });
         if (!sl.beats.some(b => b.point && /^flow/.test(b.point.at || ''))) paper.querySelectorAll('.kt2-body > .arrow-flow').forEach(e => { e.classList.add('wk-tg'); e.classList.toggle('wk-hide', !S.done); }); }
       paper.querySelectorAll('.kt2-body .fig-panel').forEach(pn => { const rows = pn.querySelectorAll('.eqt-row'); if (!rows.length) return; pn.classList.add('wk-tg'); pn.classList.toggle('wk-hidep', [].every.call(rows, r => r.classList.contains('wk-hide'))); }); // 줄이 다 가려진 빈 판은 같이 숨긴다
-      const cur = sl.beats[S.bi]; if (cur && cur.point) { const el = target(paper, cur.point.at); if (el) { el.classList.add('wk-pt'); const bd = paper.querySelector('.kt2-body'), R = bd && bd.getBoundingClientRect(), r = el.getBoundingClientRect(), g = 14 * (this.scale || 1) * (el.currentCSSZoom || 1); el.classList.toggle('wk-in', !!R && el !== bd && (r.left - R.left < g || R.right - r.right < g)); } } // 본문 끝에 붙은 것은 테두리가 잘리지 않게 안쪽으로
+      const cur = sl.beats[S.bi]; if (cur && cur.point) { let el = target(paper, cur.point.at); if (el && el.matches('.rw2-row') && el.querySelector('.rw2-sc.wk-hide')) el = el.querySelector('.rw2-ic') || el; /* 옆 글이 아직 숨어 있으면 보이는 그림만 — 빈 자리까지 두른 테두리가 화면 밖으로 나갔다 */ if (el) { const ring = () => this.wkRing(paper, el), bi = S.bi, id = s.id; ring(); setTimeout(() => { const c = this.cur(); if (c && c.id === id && S.bi === bi && doc.contains(el)) ring(); }, 700); } } // 본문 끝에 붙은 것은 테두리가 잘리지 않게 안쪽으로
     }
     paper.querySelectorAll('.lw-note').forEach(e => { const tw = doc.createTreeWalker(e, 4); let t; while ((t = tw.nextNode())) if (/힌트:\s*/.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(/힌트:\s*/, ''); }); // 「풀이: 힌트: …」
     paper.classList.toggle('wk-prob', !!this.wkProb(s));
@@ -293,22 +324,24 @@
     const a = b.getAttribute('data-wk'), s = this.cur(), k = this.wkKey(s), S = this.wkS(k), box = this.box;
     if (a === 'help') return this.wkHelp('button');
     if (a === 'did') { S.rung = this.walk.problems[k].ladder.length; this.wkLock(false); const sb = doc.querySelector('#kt2-paper [data-lact="show"]'); return sb ? this.lact(sb) : this.wkMain(this.walk.problems[k], S); } // 이미 해 본 아이는 곧바로 정답과 견준다
+    if (a === 'again' || a === 'back') { const sl = this.walk.slides[s.id]; S.done = false; S.bi = a === 'back' ? Math.max(-1, S.bi - 2) : -1; box.buttons(''); return this.wkBeat(s, sl, S); }
+    if (a === 'hint') { const h = this._hint || [], pp = this.wkProb(s), sub = pp && S.sub, bk = !pp && ((this.walk.slides[s.id] || {}).beats || [])[S.bi], ask = sub || (bk && bk.ask), no = S.no && S.no.of === (sub || bk) ? S.no.i : null; return box.play(h.concat(sub ? sub.q : bk ? bk.say : this.wkQ(this.walk.problems[pp], S)), () => ask ? this.wkChoices(ask.choices, no) : this.wkMain(this.walk.problems[pp], S)); }
     if (a !== 'ch') return; const i = +b.getAttribute('data-i');
     const pk = this.wkProb(s);
     if (pk && S.sub) { // 사다리의 작은 물음
-      const p = this.walk.problems[pk], r = S.sub; const ok = String(r.choices[i]) === String(r.answer);
-      if (ok && p.kind === 'self') { this.pop && this.pop(); S.rung++; S.sub = null; const nx = p.ladder[S.rung]; this.wkSubPoint(); if (nx) return box.play([r.right.say], () => this.wkHelp('chain')); S.q = this.wkOpenQ(p, r.right); return box.play([r.right.say, S.q], () => this.wkMain(p, S)); }
+      const p = this.walk.problems[pk], r = S.sub; const ok = String(r.choices[i]) === String(r.answer); if (ok) this.wkHold([S.why, r.right.say]);
+      if (ok && p.kind === 'self') { this.pop && this.pop(); S.rung++; S.sub = null; const nx = p.ladder[S.rung]; this.wkSubPoint(); if (nx) return box.play([r.right.say], () => this.wkHelp('chain'), true); S.q = this.wkOpenQ(p, r.right); return box.play([r.right.say, S.q], () => this.wkMain(p, S)); }
       if (ok) { this.pop && this.pop(); S.rung++; const R = r.right; if (R.newQ) S.q = R.newQ; const back = (R.lead ? R.lead + ' ' : '') + this.wkQ(p, S, !!R.lead);
         return box.play([R.say, back], () => this.wkMain(p, S)); }
       b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); r.miss = (r.miss || 0) + 1; this.wkNote(k).subMiss++;
       const no = (S.no = S.no && S.no.of === r ? S.no : { of: r, i: [] }).i; no.push(i); // 이미 눌러 본 보기는 흐려진다
-      return box.play([this.wkHint(r.help, r.choices, no), r.q], () => this.wkChoices(r.choices, no));
+      { this.wkHold([S.why, r.pre, Object.assign({}, r.help, { t: r.help.say })]); return box.play([Object.assign({ keep: 1 }, this.wkHint(r.help, r.choices, no)), r.q], () => this.wkChoices(r.choices, no)); }
     }
     const sl = this.walk.slides[s.id], bt = sl && sl.beats && sl.beats[S.bi]; if (!bt || !bt.ask) return;
-    if (String(bt.ask.choices[i]) === String(bt.ask.answer)) { this.pop && this.pop(); S.asked = false; if (S.bi === sl.beats.length - 1) S.done = true; this.wkDecor(s, k); box.play([bt.ask.right], () => this.paintBar()); this.paintBar(); }
-    else { b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); const no = (S.no = S.no && S.no.of === bt ? S.no : { of: bt, i: [] }).i; no.push(i); box.play([this.wkHint(bt.ask.help, bt.ask.choices, no), bt.say], () => { this.wkChoices(bt.ask.choices, no); this.wkArm(); }); }
+    if (String(bt.ask.choices[i]) === String(bt.ask.answer)) { this._hint = null; this.pop && this.pop(); S.asked = false; if (S.bi === sl.beats.length - 1) S.done = true; this.wkDecor(s, k); box.play([bt.ask.right], () => { this.wkAgain(s); this.paintBar(); }); this.paintBar(); }
+    else { b.classList.add('no'); this.tone && this.tone(200, 0.18, 0.05, 'square'); const no = (S.no = S.no && S.no.of === bt ? S.no : { of: bt, i: [] }).i; no.push(i); this.wkHold([Object.assign({}, bt.ask.help, { t: bt.ask.help.say })]); box.play([Object.assign({ keep: 1 }, this.wkHint(bt.ask.help, bt.ask.choices, no)), bt.say], () => { this.wkChoices(bt.ask.choices, no); this.wkArm(); }); }
   };
-  LP.wkQ = function (p, S, low) { const q = S.q || p.q; return q; };
+  LP.wkQ = function (p, S, low) { const q = S.q || p.q; return low ? q.replace(/^(그러면|그럼|이제|이번에는|자,?)\s+/, '') : q; }; // low = 앞에 「그럼」 같은 잇는 말이 붙음 → 겹치지 않게 뗀다
   LP.wkNote = function (k) { return this.wkLog[k] || (this.wkLog[k] = { tries: 0, rungs: 0, subMiss: 0, sol: false, ok: false, wrong: [] }); };
 
   // 이번에 틀린 곳을 묻는 단을 먼저 꺼낸다. 이미 맞게 한 것만 묻는 단은 건너뛴다(고르기 여럿 · 짝 · 나눠 담기 · 차례 · 수 여럿)
@@ -328,10 +361,11 @@
     const r = this.wkRung(p, S); const N = this.wkNote(pk);
     if (!r) return p.kind === 'self' ? undefined : this.wkSolve(p, pk);
     N.rungs = Math.max(N.rungs, p.ladder.indexOf(r) + 1);
-    S.asks = (S.asks || 0) + 1; if (r.type === 'ask') { S.sub = r; this.wkLock(true); return box.play([r.pre, r.q], () => this.wkChoices(r.choices)); }
+    S.asks = (S.asks || 0) + 1; if (r.type === 'ask') { S.sub = r; this.wkLock(true); this.wkHold([S.why, r.pre]); return box.play([r.pre && Object.assign({ keep: 1 }, typeof r.pre === 'string' ? { t: r.pre } : r.pre), r.q], () => this.wkChoices(r.choices)); } // 틀린 까닭을 짚어 준 말은 작은 물음이 열린 뒤에도 「앞의 말」로 다시 듣는다
+    this._hint = null;
     S.rung++; if (r.point) { S.sub = r; this.wkSubPoint(); S.sub = null; }
-    if (p.kind === 'self') { if (p.ladder[S.rung]) return box.play([Object.assign({}, r, { t: r.say })], () => this.wkHelp('chain')); S.q = p.open || this.wkOpen(p); return box.play([Object.assign({}, r, { t: r.say }), S.q], () => this.wkMain(p, S)); }
-    return box.play([Object.assign({}, r, { t: r.say }), (r.lead ? r.lead + ' ' : '') + this.wkQ(p, S)], () => this.wkMain(p, S));
+    if (p.kind === 'self') { if (p.ladder[S.rung]) return box.play([Object.assign({}, r, { t: r.say })], () => this.wkHelp('chain'), true); S.q = p.open || this.wkOpen(p); return box.play([Object.assign({}, r, { t: r.say }), S.q], () => this.wkMain(p, S)); }
+    return box.play([Object.assign({}, r, { t: r.say }), (r.lead ? r.lead + ' ' : '') + this.wkQ(p, S, !!r.lead)], () => this.wkMain(p, S));
   };
   // 풀이를 한 문장씩 — 「」 안에 문장이 둘이면 끊긴 자리에 따옴표를 채워 줄마다 온전하게 보인다(소리 목록 voice_list.js 도 이것을 그대로 쓴다)
   const solParts = (t) => { let open = false; return String(t).split(/(?<=[.?!])\s+/).map(x => { const y = (open ? '「' : '') + x; open = y.lastIndexOf('「') > y.lastIndexOf('」'); return open ? y + '」' : y; }); };
@@ -366,22 +400,49 @@
     if (when.near !== undefined) return isFinite(D.v) && D.v !== D.tgt && Math.abs(D.v - D.tgt) <= when.near;
     if (when.in) return when.in.map(String).indexOf(String(D.v)) >= 0; return when.part !== undefined;
   }
+  // 방금 낸 수가 바로 열릴 단의 답이면 그 단은 이미 아는 것 — 다음 단부터 묻는다(「1은 아니에요」 해 놓고 답이 1인 것을 묻지 않게)
+  function knew(p, r, v) {
+    const n = (i) => { const x = p.ladder[i], m = x && x.type === 'ask' && /^(\d+(?:\.\d+)?)\s*[^\d\s]{0,4}$/.exec(String(x.answer)); return m ? +m[1] : NaN; };
+    return isFinite(v) && n(r) === v && r + 1 < p.ladder.length && n(r + 1) !== v ? r + 1 : r;
+  }
   // 선생님 기록에 남길 「낸 답」
   function said(L, ans) { const a = Array.isArray(ans) ? ans : [ans], D = diff(L, ans); if (L.kind === 'pick' || L.kind === 'multi') return '보기 ' + a.map(i => i + 1).join('·'); if (L.kind === 'match' || L.kind === 'sort' || L.kind === 'order') return D.n + '곳 다름'; return a.join(' · '); }
+  // 답 칸에 「100만 명」 「7cm」처럼 단위까지 썼거나, 단위가 「만 명」인데 0까지 다 쓴 맞은 답인가 — 칸마다 본다
+  // 쉼표를 소수점처럼 찍은 답(3,14 · 62,8) — 바닥은 쉼표를 지우고 읽어 62,8 을 628 로 본다. 세 자리씩 끊은 쉼표(2,826)는 그대로 둔다
+  function commaOdd(L, ans) {
+    if (!L || L.kind !== 'num' && L.kind !== 'nums') return ''; const a = Array.isArray(ans) ? ans : [ans], ps = L.kind === 'nums' ? L.parts : [{ v: Number(L.answer) }];
+    for (let i = 0; i < ps.length; i++) {
+      const t = String(a[i] == null ? '' : a[i]).replace(/\s/g, ''), w = Number(ps[i].v); if (!/^\d+,\d+$/.test(t) || !isFinite(w)) continue;
+      if (Number(t.replace(',', '.')) === w) return '수는 맞게 구했어요. 쉼표를 소수점 「.」으로 바꾸어 써요.';
+      if (!/^\d{1,3},\d{3}$/.test(t) && Number(t.replace(',', '')) === w) return '쉼표가 소수점인지 봐요. 소수점이면 「.」으로 바꾸고, 아니면 쉼표를 빼고 써요.';
+    }
+    return '';
+  }
+  function unitOnly(L, ans) {
+    if (!L || L.kind !== 'num' && L.kind !== 'nums') return ''; const a = Array.isArray(ans) ? ans : [ans], ps = L.kind === 'nums' ? L.parts : [{ v: Number(L.answer) }]; let odd = 0, man = false;
+    for (let i = 0; i < ps.length; i++) {
+      const t = String(a[i] == null ? '' : a[i]).replace(/[\s,]/g, ''), m = /^(\d+(?:\.\d+)?)([가-힣a-zA-Z℃°㎝㎞㎏%㎠㎡㎢㎤㎥]{1,6}[²³23]?)?$/.exec(t), w = Number(ps[i].v), M = /^\s*만/.test(String(ps[i].unit || '')); if (!m || !isFinite(w)) return '';
+      if (Number(m[1]) === w) { if (m[2]) { odd++; man = man || M || m[2][0] === '만'; } } else if (M && !m[2] && Number(m[1]) === w * 10000) { odd++; man = true; } else return '';
+    }
+    return !odd ? '' : man ? '수는 맞게 구했어요. 답 칸에는 「만」 앞의 수만 써요.' : '수는 맞게 구했어요. 답 칸에는 수만 써요.';
+  }
   function after(self, s, ans, run) {
     const pk = self.wkProb(s); if (!pk || self._wkLock) { if (pk && self._wkLock) return; return run(); }
     const p = self.walk.problems[pk], st = self.ls(pk), S = self.wkS(pk), t0 = st.tries, N = self.wkNote(pk);
+    { const UL = s.lv ? s.lv.levels[lvCur(s, self.state(s.id))] : s.learn, u = unitOnly(UL, ans) || commaOdd(UL, ans); if (u && !st.done) { self.box.play([u, self.wkQ(p, S)], () => self.wkMain(p, S)); return; } } // 수는 맞는데 단위까지 쓴 답 — 틀린 것으로 세지 않고 쓰는 꼴만 알려 준다
     run(); if (st.tries === t0) return; N.tries = st.tries;
-    if (st.done) { N.ok = true; clearTimeout(self._stallT); self.box.play([p.done], () => self.box.buttons('')); self.wkSave(); return; }
+    if (st.done) { N.ok = true; self._hint = null; clearTimeout(self._stallT); self.box.play([p.done], () => self.box.buttons('')); self.wkSave(); return; }
     const L = s.lv ? s.lv.levels[lvCur(s, self.state(s.id))] : s.learn;
     if (L.kind === 'multi') { const D = diff(L, ans); st.wrong = D.extra.slice(); st.sel = [].concat(ans).filter(i => D.extra.indexOf(i) < 0); self.paint(0, true); } // 바닥 화면은 무엇을 골랐든 둘째 보기를 빨갛게 칠한다 — 정말 아닌 것만 칠하고 맞게 고른 것은 남겨 둔다
     const rule = (p.wrong || []).find(r => ruleHit(r.when, L, ans, S.rung)); S.wrongs++; { const D = diff(L, ans); S.last = ['multi', 'match', 'sort', 'order', 'nums'].indexOf(L.kind) >= 0 ? (D.miss ? D.miss.concat(D.extra) : D.bad) : null; S.frac = L.kind === 'frac' ? (D.top ? /분모/ : D.bottom ? /분자/ : null) : null; } N.wrong.push(said(L, ans));
     if (rule && rule.when.from > S.rung) S.rung = Math.min(rule.when.from, p.ladder.length); // 앞 단은 이미 맞게 한 답이면 틀린 곳을 묻는 단부터 돕는다
-    const say = rule ? rule.say.replace('{n}', diff(L, ans).n) : self.wkTxt.notyet;
+    if (L.kind === 'num') S.rung = knew(p, S.rung, Number(ans));
+    let say = rule ? rule.say.replace('{n}', diff(L, ans).n) : self.wkTxt.notyet;
+    if (L.kind === 'multi' && S.asks && say === S.saidLast) { const x = p.ladder.find(r => { const m = /^opt:(\d+)$/.exec((r.point || {}).at || ''); return m && r.right && S.last.indexOf(+m[1]) >= 0; }); if (x) say = self.wkTxt.recall + ' ' + x.right.say.replace(/^맞아요[,.!]?\s*/, ''); } else S.saidLast = say; S.why = say; // 도움을 본 뒤에도 똑같이 틀리면 같은 말 대신 그 칸을 풀며 알아낸 것을 다시 들려준다
     if (S.wrongs >= 2 && S.wrongs % 2 === 0 && S.asks && !S.lastTry && !self.wkRung(p, S)) S.lastTry = true; // 도움을 다 본 뒤에는 방금 들은 말대로 한 번 더 해 볼 틈을 주고, 또 틀리면 같이 푼다
-    else if (S.lastTry) return self.box.play([say], () => self.wkHelp('wrong'));
-    else if (S.wrongs >= 2 && S.wrongs % 2 === 0) return self.box.play([say], () => self.wkHelp('wrong')); // 두 번 틀리면 바로 사다리
-    self.box.play([say, self.wkQ(p, S)], () => self.wkMain(p, S));
+    else if (S.lastTry) return self.box.play([say], () => self.wkHelp('wrong'), true);
+    else if (S.wrongs >= 2 && S.wrongs % 2 === 0) return self.box.play([say], () => self.wkHelp('wrong'), true); // 두 번 틀리면 바로 사다리
+    self.box.play(self.wkHold([say]).concat(self.wkQ(p, S)), () => self.wkMain(p, S));
   }
   const answer0 = LP.answer, answerLv0 = LP.answerLv, lact0 = LP.lact;
   LP.answer = function (s, ans) { if (!this.walk || s.lv) return answer0.call(this, s, ans); const self = this; return after(this, s, ans, () => answer0.call(self, s, ans)); };

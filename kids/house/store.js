@@ -38,8 +38,12 @@ const daysSince = (a) => { const [y, m, d] = a.split('-').map(Number), n = new D
 export function today() { const s = get(); if (s.today && s.today.done && !s.testDay && s.today.date !== ymd()) { s.last = s.today; s.n++; s.today = null; } if (!s.today) { s.today = plan(s, s.last && s.last.date && daysSince(s.last.date) > 10); save(); } else if (!s.today.words && !s.today.done) { s.today.words = planW(s); save(); } return s.today; }
 export const nextStep = (d) => steps(d.n).find((x) => !d.ok.includes(x) && !(x[0] === 'w' && !hasStep(d.words, x))) || null;
 const hasStep = (P, x) => !!P && (x === 'w0' ? P.again.length > 0 : x === 'w1' ? P.fresh.length > 0 && P.kind !== 'fast' : P.fresh.length + P.deep.length > 0 || !!P.gather);
+// 「더 보기」의 옛 놀이: 놀이 셋 다음에 이야기 한 장면. 낱말은 따로 있고 빵은 오늘의 놀이에서만 받는다
+export const nextSide = (d) => ['g0', 'g1', 'g2', 'story'].find((x) => !d.ok.includes(x)) || null;
 export const doneGames = (d) => d.ok.filter((x) => x[0] === 'g').length;
-export function stepDone(k) { const s = get(); if (!s.today.ok.includes(k)) s.today.ok.push(k); if (k === 'bread' && !s.today.done) { s.today.done = true; Q.closeDay(words(s), s.today.words, K.WD); } save(); }
+export function stepDone(k) { const s = get(); if (!s.today.ok.includes(k)) s.today.ok.push(k); if (k === 'bread' && !s.today.done) { s.today.done = true; closeWords(s.today); } save(); }
+// 오늘 낱말을 마감한다(하루에 한 번). 옛 길의 빵에서, 또는 「더 보기」의 오늘의 낱말을 끝까지 했을 때
+export function closeWords(d) { if (d.shut) return; d.shut = true; Q.closeDay(words(), d.words, K.WD); save(); }
 // 놀이 하나 끝. 돌려주는 것 { sticker: 새 스티커인가, stage: 방금 끝낸 단계 }
 export function gameDone(i, again, s = get()) {
   const x = s.today.plan[i]; const before = s.pos[x.s]; settle(s, x, again); x.done = true; if (!s.methods.includes(x.m)) s.methods.push(x.m); const isNew = !s.stickers.includes(x.id); if (isNew) s.stickers.push(x.id); let stage = null;
@@ -59,14 +63,32 @@ export function level(sub, dir) { const s = get(), L = K.stagesOf(sub), c = K.C[
 // ── 영역의 기억(약속 93번 6절): st.areas.<id> = { stage, done: { 칸 번호: 날 }, grad: { 단계: 날 } }. 영역 화면은 areas/api.js 로만 만진다. 처음 적을 때 생기고, 앞에 있던 기억은 그대로 둔다
 // 아이 나이: st.age = { y, m, on: 물은 날 }. 첫 단계는 물은 날의 나이로 정한다(만 3세 앞 반 1 ~ 만 5세 뒤 반 6). 아직 안 물었으면 3단계
 export const NOAGE = 3, stageOfAge = (y, m = 0) => Math.max(1, Math.min(6, Math.floor((y * 12 + m - 36) / 6) + 1));
-export function setAge(y, m = 0) { const s = get(), first = !s.age; s.age = { y, m, on: ymd() }; if (first) for (const a of Object.values(s.areas || {})) if (!Object.keys(a.grad).length) a.stage = stageOfAge(y, m); save(); }      // 묻기 전에 3단계로 놀던 영역도 그 나이의 단계로
+export function setAge(y, m = 0) { const s = get(), first = !s.age; s.age = { y, m, on: ymd() }; if (first) for (const [id, a] of Object.entries(s.areas || {})) if (!Object.keys(a.grad).length && !(s.areaPick || {})[id]) a.stage = stageOfAge(y, m); save(); }      // 묻기 전에 3단계로 놀던 영역도 그 나이의 단계로
 export const areaStage = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].stage) || (s.age ? stageOfAge(s.age.y, s.age.m) : NOAGE);
 export const areaDone = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].done) || {};
 export const areaGrad = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].grad) || {};
 const areaOf = (id, s) => { const A = (s.areas = s.areas || {}); return (A[id] = A[id] || { stage: areaStage(id, s), done: {}, grad: {} }); };
-export function setAreaStage(id, n) { const s = get(); areaOf(id, s).stage = Math.max(1, Math.min(6, n)); save(); }
+export function setAreaStage(id, n) { const s = get(); areaOf(id, s).stage = Math.max(1, Math.min(6, n)); s.areaPick = { ...s.areaPick, [id]: 1 }; save(); }      // 어른이 고른 단계는 나중에 나이를 적어도 바뀌지 않는다(areaPick)
 // 칸을 마침. 몇 번 틀렸나 · 건너뛰었나는 약속의 자리에 들지 않으므로 st.areaLog 에 따로(마지막 이백)
-export function areaCellDone(id, cell, { tries = 0, skipped = false } = {}) { const s = get(); areaOf(id, s).done[cell] = ymd(); s.areaLog = [...(s.areaLog || []), { cell, tries, skipped: !!skipped, on: ymd() }].slice(-200); save(); }
+export function areaCellDone(id, cell, { tries = 0, skipped = false } = {}) { const s = get(); areaOf(id, s).done[cell] = ymd(); s.lastArea = id; s.areaLog = [...(s.areaLog || []), { cell, tries, skipped: !!skipped, on: ymd() }].slice(-200); save(); }
+// 집 지도: 마지막으로 논 방(st.lastArea, 칸을 마칠 때 적힌다) · 소개를 봤나(st.seenIntro). 동의 전의 기억은 창을 닫으면 사라지므로, 남기지 않는 기기에서는 올 때마다 다시 보인다
+export const introDue = (s = get()) => !s.testDay && !s.seenIntro;
+export function introSeen() { get().seenIntro = true; save(); }
+// 오늘의 놀이 셋(영역의 칸): d.areas = [{ area, cell, head, adult, seen }]. 마쳤나는 영역의 기억(areaDone)이 안다. 집 지도가 아래 띠와 「막 마친 놀이」를 이것으로 본다
+export const slotDone = (x, s = get()) => !!areaDone(x.area, s)[x.cell];
+// 「하루 두 번」(st.twice, 부모 화면): 셋을 마친 날 셋을 한 번 더 뽑는다. d.past = 앞 번에 한 수, d.round = 몇 번째
+export const moreToday = (d) => !!(d.done && d.areas && get().twice && (d.round || 1) < 2);
+export function nextRound(d) { d.past = d.areas.length; d.before = d.areas; d.areas = null; d.round = 2; d.done = false; save(); }
+export const dayWait = (d) => !!(d.areas && !d.done && d.areas.every((x) => slotDone(x)));      // 셋을 다 했고 빵이 남았다
+export const slotsOf = (d) => [...(d.before || []), ...(d.areas || [])];
+export const dayMarks = (d) => (d.areas || d.past ? { n: (d.past || 0) + (d.areas || []).filter((x) => slotDone(x)).length, of: (d.past || 0) + (d.areas || [0, 0, 0]).length + (moreToday(d) ? 3 : 0), done: d.done && !moreToday(d) } : { n: d.done ? 3 : doneGames(d), of: 3, done: d.done });
+export const freshDone = (d) => (d.areas || []).find((x) => slotDone(x) && !x.seen) || null;
+export const seenLast = (d) => { const L = (d.areas || []).filter((x) => x.seen).sort((a, b) => a.seen - b.seen); return L.length ? L.at(-1).area : ''; };
+export function markSeen(d, x) { x.seen = Date.now(); save(); }
+// 이 단계에서 마친 칸 수(번호가 세 자리인 칸만. 살펴보기와 졸업선은 세지 않는다)
+export const areaCount = (id, n, s = get()) => Object.keys(areaDone(id, s)).filter((k) => new RegExp(`^${id}-${n}-\\d{3}$`).test(k)).length;
+// 쓰기만 한 단계 쉽게(부모 화면): 쓰는 칸은 한 단계 아래의 것으로. 오늘의 놀이가 칸을 고를 때 본다(day/turn.js)
+export const writeStage = (id, s = get()) => Math.max(1, areaStage(id, s) - (s.writeLow ? 1 : 0));
 export function areaGraduate(id, from) { const s = get(), a = areaOf(id, s); a.grad[from] = ymd(); a.stage = Math.max(a.stage, Math.min(6, from + 1)); save(); return a.stage; }
 // 글자(86번 5절): st.let = 글자마다 마친 겹과 그 주 · st.ink = 아이가 그은 모양(a 처음, b 요즘). 점은 정수로 줄여 적는다
 export function saveInk(g, L) { if (!/^[ㄱ-ㅣA-Za-z]$/.test(g)) return; const s = get(), I = (s.ink = s.ink || {}), v = L.map((p) => p.filter((q, i) => i === 0 || i === p.length - 1 || i % (p.length > 60 ? 2 : 1) === 0).map(([x, y]) => Math.round(x) + ' ' + Math.round(y)).join(' ')); I[g] = I[g] ? { a: I[g].a || I[g].b, b: v } : { b: v }; save(); }

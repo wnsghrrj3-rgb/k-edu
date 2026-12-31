@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<title>케이히스토리 — 우리 집 족보</title>
+<title>시간 탐험대 — 우리 집 족보</title>
 <style>
   :root{--ink:#1d2430;--accent:#e9b65b;--line:rgba(236,208,150,.22);--serif:"Gowun Batang","Nanum Myeongjo",serif;--sans:"Gowun Dodum",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
   html,body{margin:0;background:#0e1214;font-family:var(--sans);color:#fff;min-height:100%}
@@ -28,7 +28,7 @@
 </style>
 </head>
 <body>
-<div id="top"><span class="k">KEDU WORLD · HISTORY</span><span><a href="./scenes.html">← 장면 목록</a> &nbsp;·&nbsp; <a href="./dogam.html">📖 신분 도감</a> &nbsp;·&nbsp; <a href="#" id="print">인쇄</a></span></div>
+<div id="top"><span class="k">시간 탐험대</span><span><a href="./scenes.html">← 장면 목록</a> &nbsp;·&nbsp; <a href="./dogam.html">📖 신분 도감</a> &nbsp;·&nbsp; <a href="#" id="print">인쇄</a></span></div>
 <div id="trail"></div>
 <div id="paper">불러오는 중…</div>
 <script src="/kedu_scope.js"></script>
@@ -55,7 +55,7 @@ try {
   const fromServer = await syncJokbo();   // 정식 좌석이면 서버 족보를 이 기기에 먼저 채운다
   let history = []; try { history = JSON.parse(localStorage.getItem('kworld_jokbo') || '[]'); } catch { }
   const wid = new URLSearchParams(location.search).get('world');   // 145: ?world=city — 연대기 세계는 chain.json 대신 그 세계 world.json 의 chronicle
-  let ch = null; if (wid && wid !== 'history') { const wl = await fetch('./worlds.json').then((r) => r.json()); const start = wl.worlds?.[wid]?.start; if (start) ch = (await fetch(`./eras/${start}/world.json`).then((r) => r.json())).chronicle || null; if (ch) { ch.era = ch.era || start; document.title = `케이월드 — ${ch.title}`; document.querySelector('#top .k').textContent = 'KEDU WORLD · ' + wid.toUpperCase(); document.querySelector('#top a').href = `./?world=${wid}`; document.querySelector('#top a').textContent = '← 시청으로 돌아가기'; } }
+  let ch = null; if (wid && wid !== 'history') { const wl = await fetch('./worlds.json').then((r) => r.json()); const start = wl.worlds?.[wid]?.start; if (start) ch = (await fetch(`./eras/${start}/world.json`).then((r) => r.json())).chronicle || null; if (ch) { ch.era = ch.era || start; document.title = `시간 탐험대 — ${ch.title}`; document.querySelector('#top .k').textContent = '시간 탐험대 · ' + wid.toUpperCase(); document.querySelector('#top a').href = `./?world=${wid}`; document.querySelector('#top a').textContent = '← 시청으로 돌아가기'; } }
   if (ch) document.getElementById('paper').innerHTML = chronicleHtml(ch, chronicle(ch), { tag: `${ch.tag || '연대기'} · ${fromServer ? '우리 집 기록' : '이 기기의 기록'}` });
   else { const chain = await fetch('./eras/chain.json').then((r) => r.json()); document.getElementById('paper').innerHTML = jokboHtml(chain, collect(chain), { history, tag: fromServer ? '족보 · 우리 집 기록' : '족보 · 이 기기의 기록' }); }
 } catch (e) { document.getElementById('paper').textContent = '족보를 못 불러왔어: ' + e; }

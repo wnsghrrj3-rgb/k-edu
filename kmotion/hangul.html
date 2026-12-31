@@ -145,5 +145,6 @@ async function begin(){ await AC.resume(); if (!km.running) { ov.innerHTML = '<h
   words = (tw.length ? tw : base).slice().sort(() => Math.random() - .5).slice(0, TOTAL); if (words.length < TOTAL) words = words.concat(base.slice().sort(() => Math.random() - .5)).slice(0, TOTAL); ov.classList.add('hidden'); state = 'play'; km.emit('hangul:start'); newWord(); }
 setup();
 </script>
+<script src="/kmotion/kmotion-home.js"></script>
 </body>
 </html>

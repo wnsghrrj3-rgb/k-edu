@@ -50,10 +50,12 @@
       if ($('#wk-ctl .wk-ch')) { const sl = W.slides && W.slides[s.id], b = sl && sl.beats && sl.beats[S.bi], q = S.sub ? S.sub.q : b && b.ask ? b.say : null; if (!q || !t.endsWith(q)) bad(w, '마지막 줄이 보기가 받는 물음이 아님', t); return; }
       if (pk) { const st = L.ls(pk), lw = $('#kt2-paper .lw'); if (lw && !lw.classList.contains('wk-wait') && !st.done && !st.gaveUp && !st.shown) { const q = S.q || W.problems[pk].q; if (!t.endsWith(q)) bad(w, '마지막 줄이 본 물음이 아님', t); } }
     };
-    const chk = async (w) => { R.n++; ask1(w); if (!o.clip) return; if (o.slow) await nap(o.slow); window.__AUDIT().forEach(x => { (R.clip[x] = R.clip[x] || []).push(w); }); };
+    const chk = async (w) => { R.n++; ask1(w); if (!o.clip) return; if (o.slow) await nap(o.slow); window.__AUDIT().concat(boxOut()).forEach(x => { (R.clip[x] = R.clip[x] || []).push(w); }); };
+    // 답 상자처럼 테두리가 있는 칸에서 글이 칸 아래로 새어 나와 다음 글을 덮는지(틀에 잘리지는 않아 _audit 이 못 봄)
+    const boxOut = () => { const out = []; document.querySelectorAll('#kt2-paper .answer .box').forEach(e => { const b = e.getBoundingClientRect(); if (!b.height) return; const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(); if (t.height && (t.bottom > b.bottom + 2 || t.top < b.top - 2 || t.right > b.right + 2 || t.left < b.left - 2)) out.push('답 상자 밖으로 글이 나옴'); }); return out; };
     const nope = (a) => a.choices.find(x => String(x) !== String(a.answer));
     // 정답을 본 뒤: 「끝」 말이 나오고, 읽기 · 쓰기 · 말하기가 남았으면 남은 첫 자리로 이끄는 말이 맨 끝에 온다
-    const lines = []; { const p0 = L.box.play; L.box.play = function (ls, cb) { lines.length = 0; (ls || []).filter(Boolean).forEach(l => lines.push(typeof l === 'string' ? l : l.t)); return p0.call(this, ls, cb); }; }
+    const lines = []; { const p0 = L.box.play; L.box.play = function (ls, cb, more) { lines.length = 0; (ls || []).filter(Boolean).forEach(l => lines.push(typeof l === 'string' ? l : l.t)); return p0.call(this, ls, cb, more); }; }
     const endOk = (k, P, t) => { const q = k.split('|'), KO = ['읽기', '쓰기', '말하기'], left = KO.indexOf(q[1]) < 0 ? [] : KO.filter(x => x !== q[1] && W.problems[q[0] + '|' + x] && !(L.wkLog[q[0] + '|' + x] || {}).shown); return left.length ? t === '이제 「' + left[0] + '」를 눌러서 해 봐요.' && lines[lines.length - 2] === P.done : t === P.done; };
     const reset = (k) => { delete L.L[k]; delete L.W[k]; delete L.wkLog[k]; L.box.stop(); L._wkKey = null; L._wkLock = false; L.paint(0, true); settle(); };
     const lockd = () => { const e = $('#kt2-paper .lw'); return !!(e && e.classList.contains('wk-wait')); };

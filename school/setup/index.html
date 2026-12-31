@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<style id="veil">html{visibility:hidden}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>설정</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+.page{max-width:760px}
+.home{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;margin-bottom:12px;border-radius:999px;background:#fff;color:var(--navy);font-weight:700;font-size:15px;text-decoration:none}
+.stp{border-top:2px solid var(--ink);padding:18px 0 26px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px}
+.stp>i{font:800 30px/1 Hahmlet,serif;font-style:normal;color:var(--navy)}
+.stp h2{font-size:22px;margin:0 0 4px}
+.stp p.hint{margin:0 0 12px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pick select{min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:0 12px;font-size:17px;font-weight:700}
+.pick label{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:15px;color:var(--mute)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--navy);flex:none}
+#kp{width:100%;min-height:150px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.6}
+.jobs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+.jobs label{display:flex;gap:10px;align-items:center;min-height:54px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.jobs label:has(input:checked){border-color:var(--navy);background:var(--wash)}
+.jobs b{display:block;font-size:16px}.jobs small{color:var(--mute);font-size:13px}
+.end{border-top:2px solid var(--ink);padding-top:18px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.end .btn.pri{min-height:52px;padding:0 26px;font-size:17px}
+.adm{margin-top:34px;padding:14px 16px;background:var(--wash);border-radius:10px;font-size:14.5px}
+.adm a{font-weight:700}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="wrap">
+  <a class="home" href="/school/" id="back">◀ 홈으로</a>
+  <div class="top"><h1>설정</h1></div>
+</div></header>
+<main class="wrap page">
+  <div class="msg bad" id="err"></div>
+  <p class="lead" id="lead">필요한 것만 고르고 맨 아래 「저장」을 눌러 주세요. 언제든 다시 고칠 수 있습니다.</p>
+
+  <section class="stp"><i>1</i><div>
+    <h2>내 학년·반</h2>
+    <p class="hint">부장·교감·교장 자리는 학교 관리자가 따로 정합니다.</p>
+    <div class="pick"><select id="g" aria-label="학년"></select><select id="k" aria-label="반"></select>
+      <label><input type="checkbox" id="noClass"> 담임이 아닙니다</label></div>
+  </div></section>
+
+  <section class="stp" id="s2"><i>2</i><div>
+    <h2>우리 반 명단</h2>
+    <p class="hint" id="kNow"></p>
+    <textarea id="kp" aria-label="우리 반 명단" placeholder="엑셀에서 번호와 이름 두 칸을 복사해 붙여 넣으세요. 이름만 한 줄에 한 명씩 적어도 됩니다.&#10;1	김가람&#10;2	박나래"></textarea>
+    <p class="hint" id="kSum" style="margin-top:6px"></p>
+  </div></section>
+
+  <section class="stp"><i>3</i><div>
+    <h2>내 업무</h2>
+    <p class="hint">내가 담당하는 것을 고르세요. 고른 것은 홈의 「내 업무」에 뜹니다. 다른 업무도 부서 단추에서 그대로 볼 수 있습니다.</p>
+    <ul class="jobs" id="jobs"></ul>
+  </div></section>
+
+  <div class="end"><button class="btn pri" id="save">저장</button><a class="btn" style="min-height:52px" href="/school/">저장하지 않고 홈으로</a><span class="hint" id="msg"></span></div>
+
+  <div class="adm">메신저가 왔을 때 깜박이기·소리·다시 알리기: <button type="button" class="btn sm" id="bellSet">🔔 메신저 알림 설정</button></div>
+  <div class="adm" id="adm" hidden style="margin-top:12px">학교 관리자: <a href="/school/people/">직책 지정(교감·교장·부장)</a> &nbsp;·&nbsp; <a href="/school/class/">학년·반 배정표와 전체 명단</a></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/depts.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db,S=null,rows=[],busy=false;
+const BASE=['아름','슬기','바름','용기'];
+const bad=t=>{$('err').textContent=t||'';if(t)scrollTo({top:0,behavior:'smooth'})};
+function parse(){rows=[];const L=$('kp').value.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean);let no=0;
+  for(const l of L){const c=l.split(/\t|,/).map(s=>s.trim()).filter(Boolean);let num='',name='';
+    if(c.length>=2){const i=c.findIndex(x=>/^\d{1,3}번?$/.test(x));num=i>=0?c[i].replace(/\D/g,''):'';name=c.filter((x,j)=>j!==i&&!/^\d+$/.test(x)&&!/^[1-6]\s*학년$/.test(x)&&!/반$/.test(x)).pop()||''}
+    else{const m=l.match(/^(\d{1,3})[\s.)번]+(.+)$/);num=m?m[1]:'';name=m?m[2]:l}
+    name=name.replace(/\s+/g,'');if(!name||/^\d+$/.test(name)||/^(이름|성명|번호|학생명)$/.test(name)){no++;continue}rows.push({num,name})}
+  $('kSum').textContent=L.length?`${rows.length}명을 읽었습니다.`+(no?` 못 읽은 줄 ${no}줄.`:''):''}
+function drawClass(){const off=$('noClass').checked;$('g').disabled=$('k').disabled=off;$('s2').hidden=off;
+  const same=S&&S.grade===+$('g').value&&S.klass===$('k').value;
+  $('kNow').innerHTML=same&&S.kids?`지금 ${S.kids}명이 들어 있습니다. 전입·전출이 있으면 새 명단을 통째로 붙여 넣으세요. 같은 이름은 번호가 그대로이고, 빠진 아이는 줄이 그어집니다. 한 명씩 고치려면 <a href="/school/class/?v=kid">명단 화면</a>으로 가세요.`:'넣어 두면 수학박사·다지기 기록부에 이름이 저절로 채워집니다. 지금 비워 두고 나중에 넣어도 됩니다.'}
+$('bellSet').onclick=()=>{if(window.schoolBell)schoolBell.settings()};
+$('kp').oninput=parse;$('g').onchange=$('k').onchange=$('noClass').onchange=drawClass;
+$('save').onclick=async()=>{if(busy)return;busy=true;bad('');$('msg').textContent='저장하는 중입니다.';
+  try{const off=$('noClass').checked,g=off?null:+$('g').value,k=off?null:$('k').value;
+    let r=await db.rpc('sch_setup_class',{p_grade:g,p_klass:k});if(r.error)throw r.error;
+    if(!r.data.ok)throw new Error(r.data.why==='taken'?`${g}학년 ${k}반은 이미 다른 선생님이 담임으로 되어 있습니다. 반을 다시 확인하거나 학교 관리자에게 알려 주세요.`:r.data.why==='school'?'학교가 아직 정해지지 않았습니다. 학교 관리자에게 알려 주세요.':'학년·반을 저장하지 못했습니다. 가입할 때 이름이 비어 있으면 학교 관리자에게 알려 주세요.');
+    if(!off&&rows.length){r=await db.rpc('sch_kids_set',{p_year:S.year,p_rows:rows.map(x=>({grade:g,klass:k,num:x.num,name:x.name})),p_mode:'sync'});if(r.error||r.data<0)throw new Error('학년·반은 저장했지만 명단을 넣지 못했습니다. 다시 눌러 주세요.')}
+    const t=[...$('jobs').querySelectorAll('input:checked')].map(i=>i.value);
+    r=await db.rpc('sch_setup_set',{p_tasks:t});if(r.error||!r.data)throw new Error('내 업무를 저장하지 못했습니다. 다시 눌러 주세요.');
+    try{localStorage.setItem('school:mine',g+'|'+k);if(g)localStorage.setItem('weekly:grade',g)}catch(e){}
+    location.href='/school/'}
+  catch(e){$('msg').textContent='';bad(/does not exist|schema cache|PGRST202/.test((e.message||'')+(e.code||''))?'서버에 설정 준비가 아직 안 되어 있습니다. sql/setup_school_setup.sql 을 먼저 실행해야 합니다.':/not allowed/.test(e.message||'')?'이 반의 담임으로 확인되지 않아 명단을 넣지 못했습니다.':e.message)}
+  busy=false};
+schoolReady.then(async s=>{if(!s)return;db=getKeduDb();
+  const r=await db.rpc('sch_setup_get');
+  if(r.error||!r.data){bad(/does not exist|schema cache|PGRST202/.test((r.error&&r.error.message||'')+(r.error&&r.error.code||''))?'서버에 설정 준비가 아직 안 되어 있습니다. sql/setup_school_setup.sql 을 먼저 실행해야 합니다.':'설정을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.');$('save').disabled=true;return}
+  S=r.data;$('adm').hidden=!S.admin;
+  if(S.done)$('lead').textContent=`${S.year}학년도 설정입니다. 고친 뒤 맨 아래 「저장」을 눌러 주세요.`;
+  const KL=BASE.concat([...new Set(S.classes.map(c=>c.klass))].filter(k=>!BASE.includes(k)));
+  $('g').innerHTML=[1,2,3,4,5,6].map(g=>`<option value="${g}" ${g===S.grade?'selected':''}>${g}학년</option>`).join('');
+  $('k').innerHTML=KL.map(k=>`<option value="${esc(k)}" ${k===S.klass?'selected':''}>${esc(k)}반</option>`).join('');
+  $('noClass').checked=S.done&&!S.grade;
+  $('jobs').innerHTML=SCHOOL_MYTASKS.map(t=>`<li><label><input type="checkbox" value="${t.key}" ${S.tasks.includes(t.key)?'checked':''}><span><b>${esc(t.title)}</b><small>${esc(t.when)}</small></span></label></li>`).join('');
+  drawClass()});
+}
+</script>
+</body>
+</html>

@@ -7,6 +7,7 @@ import { BG } from './temp/bg.js';
 import { TOYS, PROPS, GIFTS, PAWMARK } from './temp/toys.js';
 import { WORDART } from './temp/words.js';
 import { TALES, FIGS } from './temp/tales.js';
+import { HOUSE, ROOMS, roomSvg } from './temp/house.js';
 import { C, P, R } from './temp/kit.js';
 const BASE = new URL('./', import.meta.url).href;
 let REG = {};
@@ -23,12 +24,13 @@ function inner(name) {
 let uid = 0;
 const temp = {};
 export function tempSvg(name) {
+  if (name === 'bg.house') return `<svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${HOUSE()}</svg>`; if (name.startsWith('room.')) return ROOMS[name.slice(5)] ? roomSvg(name.slice(5)) : '';
   if (name.startsWith('bg.')) return `<svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${BG[name.slice(3)]()}</svg>`;
   if (name.startsWith('tale.')) return TALES[name.slice(5)] ? `<svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" class="tl" aria-hidden="true">${TALES[name.slice(5)]()}</svg>` : '';
   const s = temp[name] || (temp[name] = inner(name)); if (!s) return '';
   uid++; return `<svg viewBox="0 0 120 120" overflow="visible" aria-hidden="true">${s.replace(/(id="|url\(#)sk/g, `$1u${uid}sk`)}</svg>`;      // 무늬 틀의 이름이 겹치지 않게
 }
-export const has = (name) => !!REG[name] || (name.startsWith('bg.') ? !!BG[name.slice(3)] : name.startsWith('tale.') ? !!TALES[name.slice(5)] : !!inner(name));
+export const has = (name) => !!REG[name] || name === 'bg.house' || (name.startsWith('room.') && !!ROOMS[name.slice(5)]) || (name.startsWith('bg.') ? !!BG[name.slice(3)] : name.startsWith('tale.') ? !!TALES[name.slice(5)] : !!inner(name));
 export const isTemp = (name) => !(REG[name] && REG[name].file);
 export const names = () => Object.keys(REG);
 export const html = (name, cls = '') => (isTemp(name) ? `<span class="art ${cls}">${tempSvg(name)}</span>` : `<img class="art ${cls}" src="${BASE + REG[name].file}" alt="" draggable="false">`);

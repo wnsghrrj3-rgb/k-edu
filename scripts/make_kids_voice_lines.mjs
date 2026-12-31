@@ -12,6 +12,7 @@ const add = (spec, where) => { if (!spec) return; const parts = typeof spec === 
 const skip = new Set(['shareOk', 'split', 'thatIs', 'over', 'under', 'foundAll', 'allOf', 'seeHid', 'hidIs', 'drumCount', 'placeNew', 'cardClap', 'giftIs', 'fillFirst', 'bigSmall']);
 for (const [k, v] of Object.entries(UI)) if (!skip.has(k)) add(v, 'common'); ['common.finish', 'common.more'].forEach((x) => add(x, 'common')); KNUM.forEach((x) => add(x, 'common')); for (let i = 1; i <= 10; i++) add(UI.drumCount(KNUM[i]), 'common'); for (let i = 1; i <= 10; i++) add(UI.foundAll(KNUM[i]), 'common');
 Object.values(PLACES).forEach((p) => { add(p.name, 'town'); add(UI.placeNew(p.name), 'town'); }); S.GIFTS.forEach(([, n]) => { add(UI.giftIs(n), 'day'); add(n, 'day'); });
+const BYCELL = new Set(['N', 'H', 'E'].flatMap((s) => K.C[s].map((c) => c.id)).concat(K.T.games.map((g) => g.id)));
 // 놀이: 칸마다 두 방법, 이름이 있을 때와 없을 때
 for (const s of ['N', 'H', 'E']) for (const c of K.C[s]) { add(P.nameSay(c.id), 'names'); for (const second of [false, true]) for (const name of ['지우', '']) M.linesOf(K.gameOf({ id: c.id, second }, { name })).forEach((x) => add(x, c.id)); }
 Object.values(OLD).forEach((g) => M.linesOf(g).forEach((x) => add(x, g.id)));
@@ -24,6 +25,8 @@ const WG = await imp('course/wordgames.js'), LT = await imp('letters/letters.js'
 for (const w of ALLW) { const g = 'w.' + w.id; add(w.ko, g); [...w.ko.replace(/\s/g, '')].forEach((c) => add('letter:' + c, g)); add('en:' + w.en, g); for (const p of [...(w.p3 || []), ...(w.p4 || [])]) { add(p.s, g); add('en:' + p.e, g); } }
 { const m = {}; K.WD.list.forEach((w) => (m[w.id] = { b: 3, l: 4, en: 1, n: 1 })); for (const w of K.WD.list) for (let L = 1; L < 6; L++) for (const n of [70, 71, 72, 73, 74]) for (const han of [1, 11]) { const c = { w: { m, wk: 60, d: 0, late: [] }, D: K.WD, n, han, eng: true, num: 10, today: [] }; for (const way of WG.waysOf(c, w, L)) WG.roundsFor(c, w, L, way).forEach((r) => M.linesOf({ rounds: [r], m: r.m }).forEach((x) => add(x, 'w.' + w.id))); } }
 for (const k of [{ han: (n) => Math.min(11, 1 + Math.floor(n / 12)) }, { han: () => 1 }, { han: () => 9, eng: () => false }]) live(366, { ...k, onDay({ P, plays }) { plays.forEach((p) => p.R.forEach((r) => M.linesOf({ rounds: [r], m: r.m }).forEach((x) => add(x, 'w.' + p.id)))); if (P.gather) (P.gather.R || P.gather.rounds || []).forEach((r) => M.linesOf({ rounds: [r], m: r.m }).forEach((x) => add(x, 'words'))); } });
+// 옛 놀이의 머리말
+for (const [k, h] of Object.entries(K.HEADS)) add(h.head, BYCELL.has(k) ? k : 'common');
 // 글자 방 · 옛이야기
 for (const l of K.LET) LT.lines(l).forEach((x) => add(x, 'letters')); ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟'].forEach((x) => add(x, 'letters')); [false, true].forEach((x) => add(UI.fillFirst(x), 'letters'));
 for (const b of [1, 2, 3, 4]) TL.lines(JSON.parse(fs.readFileSync(fileURLToPath(new URL(H + 'tales/' + b + '.json', import.meta.url)), 'utf8'))).forEach((x) => add(x, 'tale.' + b));

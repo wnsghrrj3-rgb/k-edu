@@ -1,31 +1,58 @@
-// 첫 화면(현관) — 가운데 큰 단추 「오늘의 놀이」, 아래 구석에 동네 지도 · 놀이 상자 · 스티커 책 · 책방 · 빵 바구니, 위에 부모 자물쇠(꾹).
+// 첫 화면 — 집 지도(설계 96번 2절). 집을 옆에서 자른 그림에 방 여섯, 방 하나가 영역 하나. 집 앞에 「오늘의 놀이」, 위에 「?」 · 「차례」 · 「더 보기」, 맨 아래 오늘 한 놀이 띠.
+//   방의 자리와 그림은 art/temp/house.js 의 ROOM · room.<영역>, 이름과 열린 단계는 영역의 명함(areas/registry.js)에서. 명함이 없는 방은 불이 꺼져 있고 누르면 조림이가 도리도리
 import * as F from '../play/frame.js?v=75';
 import * as S from '../store.js?v=75';
 import { UI } from '../voice/ui.js?v=75';
-import { weatherOf, wear, gift } from './parts.js?v=75';
-import { pickPlace, MAP } from '../town/town.js?v=75';
-const { J, Place, Art, mk } = F;
-const LOCK = '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#8a7560" stroke-width="2.4"/><rect x="4.5" y="10.5" width="15" height="11" rx="2.6" fill="#c9b08c"/><circle cx="12" cy="15.4" r="1.7" fill="#fff"/></svg>';
-const STK = '<svg viewBox="0 0 24 24"><rect x="3.5" y="3" width="17" height="18" rx="2.6" fill="#7cb7ea"/><rect x="3.5" y="3" width="4" height="18" rx="1.6" fill="#4c8fce"/><path d="M14 7.2l1.4 2.9 3.2.4-2.3 2.2.6 3.2-2.9-1.6-2.8 1.6.5-3.2-2.3-2.2 3.2-.4z" fill="#ffd84d"/></svg>';
-const SHELF = '<svg viewBox="0 0 24 24"><path d="M2.5 20.5h19" stroke="#a9673a" stroke-width="2.6" stroke-linecap="round"/><rect x="4" y="5" width="4.4" height="14" rx="1" fill="#ef6f5a"/><rect x="9" y="7.5" width="4" height="11.5" rx="1" fill="#f5b83d"/><path d="M14.2 7.6l3.7-1 3.2 11.6-3.7 1z" fill="#5fb86a"/></svg>';
-export async function home(t, { go }) {
-  const st = S.get(), d = S.today(); F.clearUI(); Place.show('door', { weather: weatherOf(d.n) }); Place.wakeToys();
-  const more = d.ok.length > 0 && !d.done, s = d.done ? UI.homeDone : more ? UI.homeMore : UI.home;
-  const big = mk('button', 'todayb' + (d.done ? ' done' : ''), 590, 296, `<span class="ic">${d.done ? Art.html('prop.box') : F.ICON.play}</span><em>${d.done ? '한 번 더' : '오늘의 놀이'}</em>`); big.dataset.go = d.done ? 'box/' : 'day/';
-  const B = [['town/', MAP, '동네 지도', 92], ['box/', Art.html('prop.box'), '놀이 상자', 232], ['stickers/', STK, '스티커 책', 372], ['bookroom/', SHELF, '책방', 1008], ['basket/', Art.html('prop.basket'), '빵 바구니', 1160]].map(([p, ic, n, x]) => { const e = mk('button', 'nook', x, 628, `<span class="ic">${ic}</span><em>${n}</em>`); e.dataset.go = p; return e; });
-  if (S.giftDue()) B[4].classList.add('hey');
-  const lock = mk('button', 'corner lockb', 0, 0, LOCK); lock.style.cssText = ''; lock.setAttribute('aria-label', '부모 화면(꾹 누르기)'); let h = 0; const off = () => { clearTimeout(h); lock.classList.remove('hold'); }; lock.addEventListener('pointerdown', (e) => { e.stopPropagation(); lock.classList.add('hold'); h = setTimeout(() => go('parent/'), 1300); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((k) => lock.addEventListener(k, off));
-  if (st.charms.length) wear(st.charms.at(-1));
-  F.guide(s); const tp = F.tapOf([big, ...B], t); F.expect(big);
-  (async () => { F.say(s); await J.place(822, 640, t); await J.show('wave', .16, 0, t); await J.wait(1.2, t); J.setSprite('sit0', .18); J.calm(); for (;;) { await J.wait(9, t); await J.show(['wink', 'laugh', 'wave'][Math.floor(Math.random() * 3)], .14, 0, t); await J.wait(1.2, t); J.setSprite('sit0', .18); } })().catch(() => {});
-  const e = await tp; e.classList.add('pressed'); await J.wait(.15, t); if (e === B[4] && S.giftDue()) { await gift(t, pickPlace); return go(''); } go(e.dataset.go);
+import { AREA_COLORS, area, doorOf, registry, go as leave } from '../areas/api.js?v=75';
+import { MAP, openStage } from '../areas/registry.js?v=75';
+import { ROOM } from '../art/temp/house.js';
+import { road } from './road.js?v=75';
+import { more } from './more.js?v=75';
+import { intro, askAge, needAge } from './intro.js?v=75';
+const { J, Place, Art, mk, pc } = F;
+const LIST = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.4" fill="#fff" stroke="#8a7560" stroke-width="1.8"/><path d="M3 9.500h18M3 14.700h18M9 4v16M15 4v16" stroke="#8a7560" stroke-width="1.6"/><rect x="9.800" y="10.300" width="4.400" height="3.600" fill="#f5b83d"/></svg>';
+const DOTS = '<svg viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="7" height="7" rx="2" fill="#ef6f5a"/><rect x="13.500" y="3.500" width="7" height="7" rx="2" fill="#f5b83d"/><rect x="3.500" y="13.500" width="7" height="7" rx="2" fill="#5fb86a"/><rect x="13.500" y="13.500" width="7" height="7" rx="2" fill="#3f8fd6"/></svg>';
+export const FRONT = [398, 676, .42];
+const at = (id) => (id && ROOM[id] ? ROOM[id].dog : FRONT);
+// 조림이를 그 자리에 바로 앉힌다 · 그 자리로 걸어가게 한다(크기도 가는 동안 바뀐다)
+const seat = ([x, y, k]) => { J.calm(); J.dog.fix = k; J.dog.x = x; J.dog.y = y; J.dog.flip = 1; J.dog.hop = 0; J.setSprite('sit0', 0); };
+async function walk([x, y, k], t) { const a = J.dog.fix || k, D = Math.hypot(x - J.dog.x, y - J.dog.y) || 1; let on = true; (async () => { while (on) { await J.frame(t); J.dog.fix = k + (a - k) * Math.min(1, Math.hypot(x - J.dog.x, y - J.dog.y) / D); } })().catch(() => {}); try { await J.go(x, y, 'walk', t); } finally { on = false; } J.dog.fix = k; await J.sitDown(t); }
+const shake = async (t) => { await J.front(t); await J.show('sit1', .1, 0, t); for (let i = 0; i < 4; i++) { J.dog.flip *= -1; await J.wait(.2, t); } J.dog.flip = 1; J.setSprite('sit0', .16); await J.wait(.2, t); };
+// 방 하나의 지금: { id, m 명함, name 딱지, n 노는 단계(제 단계 mine 이 아직 안 만들어졌으면 그 아래 열린 단계), stage 이름, all 칸 수, did 한 수 }
+export function roomOf({ id, manifest: m }) { const i = MAP.areas.findIndex((a) => a.id === id), mine = area.stage(id), n = openStage(m, mine) || mine, s = m && m.stages[n], all = (s && s.cells) || 0; return { id, m, name: UI.rooms[i], mine, n, stage: MAP.stages[n - 1].name, all, did: Math.min(all, S.areaCount(id, n)) }; }
+function draw(R) {
+  const bg = mk('div', 'townland hmap', 0, 0, Art.html('bg.house')); bg.style.cssText = 'left:0;top:0;width:100%;height:100%;transform:none;z-index:2;pointer-events:none';
+  mk('div', 'hplate', 452, 88, '조림이네 집');
+  return R.map((r) => {
+    const { x, y, w, h } = ROOM[r.id], c = AREA_COLORS[r.id], b = mk('button', 'room' + (r.m ? '' : ' dark'), x + w / 2, y + h / 2, Art.html('room.' + r.id) + (Art.isTemp('room.' + r.id) ? '' : { ko: '<span class="rtx ko">가</span>', en: '<span class="rtx en">ABC</span>' }[r.id] || '')); b.style.width = pc(w); b.style.height = pc(h); b.style.setProperty('--ac', c); b.dataset.room = r.id; b.setAttribute('aria-label', r.name + (r.m ? '' : ' (준비 중)'));
+    const g = mk('span', 'rtag', x + 8, y + 7, r.name); g.style.setProperty('--ac', c); if (!r.m) g.classList.add('dark');
+    const p = mk('span', 'rbar', x + w / 2, y + h - 13, r.m ? `<b>${r.stage}</b><i><u style="width:${r.all ? Math.max(r.did ? 3 : 0, r.did / r.all * 100) : 0}%"></u></i><em>${r.all ? r.did + ' / ' + r.all : '준비 중'}</em>` : '<em>준비 중</em>'); p.style.width = pc(w - 16); p.style.setProperty('--ac', c); return b;
+  });
 }
-// ── 처음 한 번: 부모에게 묻는 세 가지(80번 6-1)와 저장 동의
-const Q = [['N', '수', [['아직 세지 않아요', 'N1'], ['다섯까지 세요', 'N4'], ['열까지 세요', 'N7']]], ['H', '한글', [['글자를 아직 몰라요', 'H1'], ['몇 글자 알아요', 'H3'], ['받침 없는 글자를 읽어요', 'H7']]], ['E', '영어', [['처음이에요', ''], ['낱말을 조금 알아요', 'skip']]]];
-export async function setup(t, { go }) {
-  F.clearUI(); Place.show('door', { weather: 'sunny' }); Place.sleepToys(); J.dog.x = -300; const a = { N: '', H: '', E: null }; let name = '';
-  const e = mk('div', 'pline ask', 640, 372, `<h3>엄마 아빠께 — 처음 한 번만 여쭤봐요</h3><p class="sub">아이가 지금 어디쯤인지 골라 주세요. 언제든 바꿀 수 있어요.</p>${Q.map(([k, n, L]) => `<div class="qr" data-q="${k}"><b>${n}</b>${L.map(([w, v]) => `<button type="button" data-v="${v}">${w}</button>`).join('')}</div>`).join('')}<button type="button" class="okb in" disabled>다음</button>`), ok = e.querySelector('.okb');
-  F.guide(''); await new Promise((res) => { e.querySelectorAll('.qr').forEach((r) => r.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; a[r.dataset.q] = b.dataset.v; r.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); ok.disabled = !(a.N && a.H && a.E !== null); })); ok.addEventListener('click', res, { once: true }); }); F.chk(t);
-  e.innerHTML = '<h3>아이 이름과 놀이 기록</h3><p class="sub">이름은 「내 이름 만나기」 놀이에만 쓰고 밖으로 보내지 않아요. 적지 않아도 됩니다.</p><label class="nm">아이 이름 <input type="text" maxlength="5" placeholder="예: 지우" autocomplete="off"></label><p class="sub big">이 기기에 놀이 기록을 남길까요? 남기지 않으면 창을 닫을 때 지워져요.</p><div class="qr two"><button type="button" class="okb in" data-c="1">남길게요</button><button type="button" class="okb in soft" data-c="0">남기지 않을게요</button></div>';
-  const c = await new Promise((res) => e.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => res(b.dataset.c === '1'), { once: true }))); F.chk(t); name = e.querySelector('input').value.replace(/[^가-힣]/g, '').slice(0, 5); S.begin({ N: a.N, H: a.H, skip: a.E === 'skip', name, consent: c }); e.remove(); go('day/');
+const top = (cls, label, ic, x, txt) => { const b = mk('button', 'htop ' + cls, x, 49, ic + (txt ? `<em>${txt}</em>` : '')); b.setAttribute('aria-label', label); return b; };
+export async function home(t, { go }) {
+  F.clearUI(); Place.sleepToys(); const st = S.get(), set = st.setup, d = set ? S.today() : null, reg = await registry(); F.chk(t);
+  const R = reg.map(roomOf), T = d ? S.dayMarks(d) : { n: 0, of: 3 }, back = d && S.freshDone(d), B = draw(R), room = (id) => B.find((b) => b.dataset.room === id);
+  mk('div', 'htitle', 20, 14, '<b>케이키즈</b><span>조림이네 집에서 놀면서 배워요 · 만 3~5세</span>');
+  const help = top('q', '소개 다시 보기', '', 812, '?'), list = top('l', '차례(어른용 표)', LIST, 920, '차례'), more_ = top('m', '더 보기', DOTS, 1084, '더 보기');
+  const big = mk('button', 'todaybig' + (T.done ? ' done' : ''), 612, 616, `<span class="ic">${F.ICON.play}</span><em>${T.done ? '한 번 더' : '오늘의 놀이'}</em>`);
+  const strip = mk('div', 'hstrip', 640, 703, `<span>오늘 한 놀이</span>${Array.from({ length: T.of }, (_, i) => `<i class="${i < T.n ? 'on' : ''}"></i>`).join('')}`); strip.setAttribute('aria-label', `오늘 한 놀이 ${T.of} 가운데 ${T.n}`);
+  const say = (s) => { F.stage.querySelectorAll('.hsay').forEach((e) => e.remove()); if (!s) return null; mk('div', 'hsay', 1010, 616, s); return F.say(s); };
+  // 처음 왔거나(동의 전이면 올 때마다) 소개를 다시 볼 때
+  const welcome = async (again) => { const w = await intro(t, { again }); if (w === 'map') return go('map/'); seat(FRONT); await point(); return ''; };
+  const point = async () => { F.expect(big); say(UI.mapPoint); const [x, y] = [470, 616]; J.dog.flip = 1; await J.show('wave', .16, 0, t); big.classList.add('here'); F.nudge(x + 60, y + 8); await J.wait(1.6, t); J.setSprite('sit0', .18); J.calm(); };
+  // 오늘 막 마친 놀이가 있으면: 떠난 자리에서 그 방으로 걸어가고 불이 반짝한다
+  seat(at(back ? S.seenLast(d) : st.lastArea));
+  if (S.introDue() && !window.__introShut) { if (await welcome(false) !== '') return; window.__introShut = true; } else if (back) {
+    const b = room(back.area); b.classList.add('flash'); F.sfx('spark'); const [x, y] = ROOM[back.area].dog; await walk(ROOM[back.area].dog, t); J.sparks(x - 30, y - 90); J.sparks(x + 40, y - 80); await J.show('laugh', .12, 0, t); S.markSeen(d, back); await J.wait(.9, t); J.setSprite('sit0', .18); b.classList.remove('flash');
+    if (S.dayWait(d)) return go('day/'); say(UI.mapMore);
+  } else say(T.done ? UI.mapDone : T.n ? UI.mapMore : UI.mapHello);
+  let busy = false; (async () => { for (;;) { await J.wait(9, t); if (busy) continue; await J.show(['wink', 'laugh', 'wave'][Math.floor(Math.random() * 3)], .14, 0, t); await J.wait(1.2, t); if (!busy) J.setSprite('sit0', .18); } })().catch(() => {});
+  for (;;) {
+    F.expect(big); const e = await F.tapIdle([big, ...B, help, list, more_], t, 10, () => say(T.done ? UI.mapDone : UI.mapPoint)); say(''); busy = true; big.classList.remove('here');
+    if (e === help) { if (await welcome(true) !== '') return; } else if (e === list) return go('map/'); else if (e === more_) { const p = await more(t); if (p) return go(...p.split('?')); }
+    else if (e === big) { e.classList.add('pressed'); await J.wait(.15, t); if (needAge()) await askAge(t); return go('day/'); }
+    else { const r = R.find((x) => x.id === e.dataset.room); if (!r.m) { say(UI.roomShut); await shake(t); } else { F.say(r.name); if (await road(t, r)) { if (needAge()) await askAge(t); return leave(doorOf(r.id)); } } }
+    busy = false;
+  }
 }

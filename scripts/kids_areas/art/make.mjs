@@ -45,9 +45,9 @@ for (const [id, L, head] of [...D.cells.map((c) => [c.id, c.items.rounds, c.head
 const PLUS = { a1: '다 칠했다!', m06: '다 그렸다!', a5: '다 찍었다!', a6: '다 만들었다!', a2: '멋진 그림이야' }, added = []; for (const [id, L] of [...D.cells.map((c) => [c.id, c.items.rounds]), [`art-${N}-grad`, D.grad.questions], [`art-${N}-peek`, D.peek.questions]]) for (const r of L) { const s = PLUS[r.m]; if (!s) continue; if (!D.lines.includes(s) && !added.includes(s)) added.push(s); use(s, id); }
 if (added.length) console.log('자료의 말 줄에 없어 더한 말: ' + added.join(' | '));
 const known = new Set([...D.lines, ...added, DOOR]), bad = [...where.keys()].filter((s) => !known.has(s)); if (bad.length) throw new Error('자료의 말 줄에 없는 말: ' + bad.join(' | '));
-// 낱말 글자를 누르면 그 낱말이 들린다. 말 줄에도 집의 목소리에도 없는 낱말은 2단계부터 한 줄씩 더한다(1단계는 고침 지시문이 새 말 줄을 넷으로 정했다)
+// 낱말 글자를 누르면 그 낱말이 들린다. 말 줄에도 집의 목소리에도 없는 낱말은 한 줄씩 더한다
 const songText = new Set(Object.values(D.song_lines)), HV = JSON.parse(fs.readFileSync(path.join(ROOT, 'kids/house/voice/manifest.json'), 'utf8')).files, words = D.words;
-const mute = [...new Set(Object.values(words))].filter((w) => !where.has(w) && !songText.has(w) && !HV['guide|' + w]); if (N > 1) mute.forEach((w) => use(w, 'word'));
+const mute = [...new Set(Object.values(words))].filter((w) => !where.has(w) && !songText.has(w) && !HV['guide|' + w]); mute.forEach((w) => use(w, 'word'));
 const fresh = [
   ...[...where].map(([text, w]) => ({ id: text === DOOR ? 'door.pick' : 't' + createHash('sha1').update(text).digest('hex').slice(0, 8), text, role: 'guide', where: w.size ? [...w] : ['art'] })),
   ...Object.entries(D.song_lines).map(([id, text]) => ({ id, text, role: 'guide', where: ['song.' + id.split('.')[1], ...(singers.get(id) || [])] })),
@@ -69,4 +69,4 @@ put('manifest.json', JSON.stringify({ id: 'art', name: '노래와 그리기', sa
 put(`s${N}/cells.json`, rows(cells)); put(`s${N}/songs.json`, rows(D.songs)); put(`s${N}/weeks.json`, rows(D.weeks)); put(`s${N}/words.json`, JSON.stringify(words, null, 1) + '\n');
 put(`s${N}/grad.json`, JSON.stringify({ grad: quiz(D.grad), peek: quiz(D.peek) }, null, 1) + '\n'); put('voice/lines.json', rows(lines));
 put('art/registry.json', JSON.stringify({ _: 'scripts/kids_areas/art/make.mjs 가 만든다. file 에 그림을 적으면 그것을 쓴다', colors: { ...reg.colors, ...D.colors }, items }, null, 1) + '\n');
-console.log(`${N}단계 칸 ${cells.length} · 노래 ${D.songs.length} · 주 ${D.weeks.length} · 졸업선 ${D.grad.questions.length} · 살펴보기 ${D.peek.questions.length} · 말 줄 ${fresh.length}(노랫말 ${Object.keys(D.song_lines).length} · 낱말만 ${N > 1 ? mute.length : 0}) / 모두 ${lines.length} · 낱말 글자 ${Object.keys(words).length}(소리 없는 것 ${N > 1 ? 0 : mute.length}) · 그림 ${D.art.length} · 못 찾은 방법 ${[...lost].join(', ') || '없음'} · ready ${ready}`);
+console.log(`${N}단계 칸 ${cells.length} · 노래 ${D.songs.length} · 주 ${D.weeks.length} · 졸업선 ${D.grad.questions.length} · 살펴보기 ${D.peek.questions.length} · 말 줄 ${fresh.length}(노랫말 ${Object.keys(D.song_lines).length} · 낱말만 ${mute.length}) / 모두 ${lines.length} · 낱말 글자 ${Object.keys(words).length} · 그림 ${D.art.length} · 못 찾은 방법 ${[...lost].join(', ') || '없음'} · ready ${ready}`);

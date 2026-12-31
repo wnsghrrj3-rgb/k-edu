@@ -31,3 +31,16 @@ window.SCHOOL_SUBMITS=[
 ];
 window.SCHOOL_SUBMITS.forEach(function(s){var d=window.SCHOOL_DEPTS.filter(function(x){return x.key===s.dept})[0];
   if(d)d.items.push({title:s.title+' 제출',desc:(s.every==='week'?'매주':'매달')+' 냅니다. 학년부장, 교감, 교장 차례로 검토합니다',href:'/school/submit/?item='+s.key})});
+/* 내 업무 — 처음 설정(/school/setup/)에서 선생님이 자기가 맡은 것을 고른다. 고른 것만 처음 화면 「내 업무」와 「내가 할 것」에 뜬다.
+   지금 앱에 들어 있는 것만 적는다(준호 2026-12-31). 출근명부와 학교 일지는 모든 선생님 것이라 고르지 않고 처음 화면 왼쪽 위에 늘 둔다.
+   submit 은 정기 제출 열쇠(SCHOOL_SUBMITS 의 key). key 는 한번 정하면 바꾸지 않는다(저장된 고름과 이어지는 열쇠). */
+window.SCHOOL_MYTASKS=[
+  {key:'dajigi',title:'다지기 계산학습 결과',when:'매주',href:'/school/book/?k=dajigi',submit:'dajigi'},
+  {key:'mathdr',title:'수학박사 결과',when:'매주',href:'/school/book/?k=mathdr',submit:'mathdr'},
+  {key:'mathsheet',title:'수학박사 문제지',when:'화·목',href:'/school/mathdr/'},
+  {key:'weekly',title:'주간 학습 계획',when:'매주 · 학년부장',href:'/school/weekly/'},
+  {key:'intl',title:'국제이해교육(영어) 출석부',when:'매달',href:'/school/submit/?item=intl',submit:'intl'},
+  {key:'merit',title:'상벌점 통계표',when:'매달',href:'/school/submit/?item=merit',submit:'merit'},
+  {key:'jubeon',title:'주번일지',when:'내 차례인 주',href:'/school/jubeon/'},
+  {key:'after',title:'방과후 관리',when:'방과후 담당',href:'/school/after/staff.html'}
+];

@@ -13,15 +13,35 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/school/school.css">
 <style>
-header.band{padding-bottom:22px}
+header.band{padding:14px 0 20px}
+.mini{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
+.mini a{color:#fff;text-decoration:none;border:1.5px solid #ffffff59;border-radius:999px;min-height:34px;padding:0 12px;display:inline-flex;align-items:center;font-size:13.5px}
+.mini a:hover{background:#ffffff1f;border-color:#fff}
+.mini .gap{flex:1}
+.mini [data-msgn]{background:var(--red);color:#fff;border-radius:999px;min-width:20px;padding:0 6px;margin-left:6px;text-align:center;font-size:12px;line-height:20px}
+#school{opacity:.8;font-size:14px;margin:0}
+.today{margin:0 0 22px;font-size:16px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.today b{font-family:Hahmlet,serif;font-size:20px}.today span{color:var(--mute)}.today span.has{color:var(--ink);font-weight:700}
 .depts{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
 .depts a{color:#fff;text-decoration:none;border:1.5px solid #ffffff59;border-radius:999px;min-height:38px;padding:0 13px;display:inline-flex;align-items:center;font-size:14.5px}
 .depts a:hover{background:#ffffff1f;border-color:#fff}
-#school{opacity:.8;font-size:14px;margin:10px 0 0}
-#install{margin-top:12px;min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid #ffffff80;background:transparent;color:#fff;font-weight:700}
-.daily{border:2px solid var(--ink);border-radius:4px;margin:0 0 34px}
-.daily>header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between;padding:16px 20px;border-bottom:2px solid var(--ink)}
-.daily h2{margin:0;font-size:clamp(26px,5vw,40px);line-height:1.1;letter-spacing:-.02em}
+.mine{margin:0 0 34px}
+.mine .empty{margin:10px 0 0}.mine:has(.rows li) .empty{display:none}
+.jobs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.jobs a{text-decoration:none;border:1.5px solid var(--navy);border-radius:10px;min-height:48px;padding:6px 14px;display:inline-flex;flex-direction:column;justify-content:center;font-weight:700;font-size:15.5px}
+.jobs a small{font-weight:400;color:var(--mute);font-size:12.5px}
+.jobs a:hover{background:var(--wash)}
+.jobs .none{font-size:15px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:0 36px;align-items:start}
+.side{position:sticky;top:16px;margin-bottom:34px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.side{position:static;max-width:340px}}
+details.all{border-top:2px solid var(--ink);padding-top:4px}
+details.all summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;font-size:17px}
+details.all h3{margin:18px 0 8px;font-size:15px;color:var(--navy);border:0;padding:0}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+.daily{border:2px solid var(--ink);border-radius:4px;margin:0 0 30px}
+.daily>header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between;padding:10px 20px;border-bottom:1px solid var(--line)}
+.daily h2{margin:0;font-size:22px;line-height:1.2}
 .daily>header span{color:var(--mute);font-size:15px}
 .daily .part{display:grid;grid-template-columns:6.5em minmax(0,1fr);border-top:1px solid var(--line)}
 .daily .part:first-of-type{border-top:0}
@@ -42,7 +62,7 @@ header.band{padding-bottom:22px}
 .depts a[aria-current=true]{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
 .rows a{color:inherit;text-decoration:none}.rows a:hover b{text-decoration:underline;text-underline-offset:3px}
 .who{font-size:14px;color:var(--mute);margin:0 0 16px}.who select{min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
-.dbody{padding:16px 20px;font-size:17px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.dbody{padding:12px 20px;font-size:16.5px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .dedit{padding:14px 20px}.dedit textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.6}
 .dfoot{border-top:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .dfoot p{margin:0;font-size:14px;color:var(--mute)}.dfoot p b{color:var(--navy);font-weight:700}
@@ -62,46 +82,61 @@ header.band{padding-bottom:22px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1>학교 업무</h1><span><a href="/school/people/" id="peopleLink" hidden>구성원 설정</a> &nbsp; <a href="/school/class/" id="classLink" hidden>학년·반 배정</a> &nbsp; <a href="/school/submit/" id="subLink">정기 제출</a> &nbsp; <a href="/school/attend/" id="attendLink">출근명부</a> &nbsp; <a href="/school/send/" id="sendLink">파일 전달</a> &nbsp; <a href="/school/sign/" id="signLink">결재함</a> &nbsp; <a href="/school/seal/">내 서명</a> &nbsp; <a id="out" href="/school/login/?out=1">로그아웃</a></span></div>
+  <div class="mini"><a href="/school/attend/" id="attendLink">출근명부</a><a href="/school/ilji/" id="iljiLink">학교 일지</a><span class="gap"></span><a href="/school/msg/" id="msgLink" class="msgbtn">💬 메신저<b data-msgn hidden></b></a><a href="/school/setup/" id="setLink">⚙ 설정</a><a id="out" href="/school/login/?out=1">로그아웃</a></div>
+  <div class="top"><h1>학교 업무</h1><p id="school"></p></div>
   <nav class="depts" id="depts" aria-label="부서"></nav>
-  <p id="school"></p>
-  <button id="install" hidden>이 컴퓨터에 앱으로 설치</button>
 </div></header>
 
 <main class="wrap page">
   <p class="who" id="who" hidden>둘러보기에서 지금 보는 사람 <select id="whoSel" aria-label="지금 보는 사람"></select></p>
-  <section class="mine" id="signBox" hidden style="margin-bottom:30px">
-    <h2>결재할 문서</h2>
-    <ul class="rows" id="signTodo"></ul>
-  </section>
-  <section class="daily" aria-labelledby="dTitle">
-    <header><h2 id="dTitle">일일계획</h2><span id="dBy">교감이 적습니다</span></header>
-    <div class="dbody" id="dBody"><span class="none">불러오는 중입니다.</span></div>
+  <p class="today"><b id="dTitle"></b><span id="evLine"></span></p>
+  <div class="cols"><div class="main">
+  <section class="daily" id="dailyBox" hidden aria-label="일일계획">
+    <header><h2>일일계획</h2><span id="dBy">교감이 적습니다</span></header>
+    <div class="dbody" id="dBody"></div>
     <div class="dedit" id="dEdit" hidden>
       <textarea id="dText" rows="8" maxlength="6000" aria-label="일일계획" placeholder="오늘 모든 선생님이 알아야 할 일을 적어 주세요. 한 줄에 하나씩 적으면 보기 좋습니다."></textarea>
       <div class="tools" style="margin:10px 0 0"><button class="btn pri" id="dSave">저장</button><button class="btn" id="dCancel">그만두기</button><span class="hint" id="dMsg"></span></div>
     </div>
     <div class="dfoot"><button class="btn sm" id="dWrite" hidden>일일계획 적기</button></div>
-    <div class="part cal"><b>오늘 일정</b><div><ul class="rows" id="evToday"><li class="plain"><span class="none">불러오는 중입니다.</span></li></ul></div></div>
-    <div class="part cal"><b>이번 주 일정</b><div><ul class="week" id="evWeek"></ul></div></div>
   </section>
-  <section class="mine">
-    <h2>오늘 나의 업무</h2>
-    <h3 class="sub">일정에 따라 할 일</h3>
-    <ul class="rows" id="sched"><li class="plain"><span class="none">불러오는 중입니다.</span></li></ul>
-    <ul class="rows" id="jubRow"></ul>
-    <ul class="rows" id="subRow"></ul>
-    <h3 class="sub">다른 선생님이 보낸 일</h3>
+
+  <section class="mine todo" id="todoBox">
+    <h2>내가 할 것</h2>
+    <ul class="rows" id="signTodo"></ul>
     <ul class="rows" id="signRow"></ul>
     <ul class="rows" id="sendRow"></ul>
-    <ul class="rows" id="workRow"></ul>
     <ul class="rows" id="my"></ul>
-    <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a><a class="btn sm" href="/school/send/?v=new">파일 보내기</a><a class="btn sm" href="/school/year/">행사에 할 일 달기</a><a class="btn sm" href="/school/works/?v=add">지난해 업무 올리기</a><a class="btn sm pri" id="deptSend" hidden>우리 부서에 할 일 보내기</a></p>
+    <ul class="rows" id="jubRow"></ul>
+    <ul class="rows" id="subRow"></ul>
+    <ul class="rows" id="sched"></ul>
+    <ul class="rows" id="workRow"></ul>
+    <p class="none empty">지금 할 일이 없습니다.</p>
   </section>
-  <section class="mine" id="overBox" hidden style="margin-top:34px">
-    <h2>결재 진행 현황</h2>
-    <ul class="rows" id="over"></ul>
+
+  <section class="mine sent" id="sentBox">
+    <h2>내가 올린 것</h2>
+    <ul class="rows" id="sent"></ul>
+    <p class="none empty">결재를 기다리는 것이 없습니다.</p>
   </section>
+
+  <section class="mine">
+    <h2>내 업무</h2>
+    <div class="jobs" id="jobs"></div>
+  </section>
+  </div><aside class="side" id="calBox" aria-label="한 해 행사와 할 일"></aside></div>
+
+  <details class="all" id="all">
+    <summary>전체 보기</summary>
+    <h3>이번 주 일정</h3>
+    <ul class="week" id="evWeek"></ul>
+    <h3>바로 가기</h3>
+    <p class="links"><a class="btn sm" href="/school/submit/" id="subLink">정기 제출</a><a class="btn sm" href="/school/send/" id="sendLink">파일 전달</a><a class="btn sm" href="/school/sign/" id="signLink">결재함</a><a class="btn sm" href="/school/seal/">내 서명</a><a class="btn sm" href="/school/year/">한 해 행사</a><a class="btn sm" href="/school/people/" id="peopleLink" hidden>직책 지정</a><a class="btn sm" href="/school/class/" id="classLink" hidden>학년·반 배정</a></p>
+    <h3>보내기·올리기</h3>
+    <p class="links"><a class="btn sm" href="/school/tasks/">할 일판에서 올리기</a><a class="btn sm" href="/school/send/?v=new">파일 보내기</a><a class="btn sm" href="/school/year/">행사에 할 일 달기</a><a class="btn sm" href="/school/works/?v=add">지난해 업무 올리기</a><a class="btn sm pri" id="deptSend" hidden>우리 부서에 할 일 보내기</a></p>
+    <div id="overBox" hidden><h3>결재 진행 현황</h3><ul class="rows" id="over"></ul></div>
+    <button class="btn sm" id="install" hidden style="margin-top:18px">이 컴퓨터에 앱으로 설치</button>
+  </details>
 </main>
 
 <script>window.SCHOOL_OPEN=true</script>
@@ -109,53 +144,60 @@ header.band{padding-bottom:22px}
 <script src="/kedu_config.js"></script>
 <script src="/school/depts.js"></script>
 <script src="/school/demo.js"></script>
+<script src="/school/cal.js"></script>
 <script src="/school/gate.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),DAY='일월화수목금토';
-$('dTitle').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${DAY[now.getDay()]}요일 일일계획`;
+$('dTitle').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${DAY[now.getDay()]}요일`;
 $('depts').innerHTML=SCHOOL_DEPTS.map(d=>`<a href="/school/dept/?d=${d.key}">${esc(d.name)}</a>`).join('');
 // 학사력에서 오늘·다가오는 행사 (2026학년도는 실제 날짜, 그 뒤는 짐작 날짜)
-let EVS=null;   // [{d, name}] 오늘부터 이레 안의 행사
+let EVS=null,CAL=null;   // [{d, name}] 오늘부터 이레 안의 행사
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),TODAY=iso(now);
 const evReady=fetch('/school/year/events.json').then(r=>r.json()).then(ev=>{
   const sy=now.getFullYear()-(now.getMonth()<2?1:0),list=[];
   for(const e of ev){const ds=sy<=2026?(e.d[2]==='—'?[]:e.d[2].split(', ').map(m=>(+m.slice(0,2)<3?sy+1:sy)+'-'+m)):e.p;for(const d of ds)list.push({d,name:e.name})}
+  // 달력에는 2026학년도 실제 날짜와 2027학년도 짐작 날짜를 이어서 넣는다
+  const all=[];for(const e of ev){const off=e.kind==='fixed'&&!/개교기념일|제헌절/.test(e.name)||/공휴일|재량휴업일/.test(e.name);if(e.d[2]!=='—')for(const m of e.d[2].split(', '))all.push({d:(+m.slice(0,2)<3?2027:2026)+'-'+m,name:e.name,off});for(const d of e.p)all.push({d,name:e.name,off,guess:e.kind!=='fixed'})}
+  CAL=SchoolCal({box:$('calBox'),events:all,load:getBR,save:setBR,changed:b=>{BR=b;sched()}});
   const end=new Date(now);end.setDate(end.getDate()+7);const e7=iso(end);
   EVS=list.filter(x=>x.d>=TODAY&&x.d<=e7).sort((a,b)=>a.d.localeCompare(b.d));
   // 오늘 일정 + 이번 주(월~일) 일정을 학사력에서 바로 보여 준다
   const today=list.filter(x=>x.d===TODAY),mon=new Date(now);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
-  $('evToday').innerHTML=today.map(x=>`<li class="plain"><b>${esc(x.name)}</b></li>`).join('')||'<li class="plain"><span class="none">학사력에 적힌 오늘 일정은 없습니다.</span></li>';
+  const tn=[...new Set(today.map(x=>x.name))];$('evLine').textContent=tn.length?tn.join(', '):'학사력에 적힌 오늘 일정은 없습니다';$('evLine').className=tn.length?'has':'';
   $('evWeek').innerHTML=Array.from({length:7},(_,k)=>{const d=new Date(mon);d.setDate(mon.getDate()+k);const ds=iso(d),es=[...new Set(list.filter(x=>x.d===ds).map(x=>x.name))];
     if(!es.length&&k>=5)return '';   // 일정 없는 주말은 줄이지 않고 뺀다
     return `<li class="${ds===TODAY?'now':ds<TODAY?'past':''}"><i>${d.getMonth()+1}/${d.getDate()} ${DAY[d.getDay()]}${ds===TODAY?' 오늘':''}</i>${es.length?`<span>${es.map(esc).join(', ')}</span>`:'<span class="none">일정 없음</span>'}</li>`}).join('');
-}).catch(()=>{EVS=[];$('evToday').innerHTML='<li class="plain"><span class="none">학사력을 불러오지 못했습니다.</span></li>'});
+}).catch(()=>{EVS=[];$('evLine').textContent='학사력을 불러오지 못했습니다'});
 let db;
 const row=t=>{const d=t.days_left,when=t.done?'':d==null?'':d<0?`<small class="late">${-d}일 지남</small>`:d===0?'<small class="late">오늘까지</small>':`<small>${d}일 남음</small>`;
   return `<li class="${t.done?'done':''}" data-id="${t.id}"><input type="checkbox" ${t.done?'checked':''} ${t.recipient===false?'disabled':''} aria-label="했음"><div><b>${esc(t.title)}</b>${t.detail?`<p>${esc(t.detail)}</p>`:''}</div>${when||'<small></small>'}</li>`};
 const order=(a,b)=>(a.done-b.done)||((a.days_left??9999)-(b.days_left??9999));
 async function tasks(){
   const {data,error}=await db.rpc('list_school_tasks');
-  if(error){$('my').innerHTML='<li class="plain"><span class="none">할 일을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.</span></li>';return}
-  const mine=(data||[]).filter(t=>!t.mine&&t.recipient!==false).sort(order);
-  $('my').innerHTML=mine.map(t=>row(t).replace('</b>',`</b><p>${esc(t.created_by_name||'')} 선생님이 ${t.targeted?'나에게':'모든 선생님에게'} 보냄</p>`)).join('')||'<li class="plain"><span class="none">다른 선생님이 보낸 일이 없습니다.</span></li>';
+  if(error){$('my').innerHTML='';return}
+  const mine=(data||[]).filter(t=>!t.mine&&t.recipient!==false&&!t.done).sort(order);
+  $('my').innerHTML=mine.map(t=>row(t).replace('</b>',`</b><p>${esc(t.created_by_name||'')} 선생님이 ${t.targeted?'나에게':'모든 선생님에게'} 보냄</p>`)).join('');
 }
 // 일정에 따라 할 일 = 오늘부터 이레 안의 행사에 달아 둔 할 일 가운데 내 부서 것(부서를 안 정한 것은 모두에게)
 let BR={},ME=null,GUEST=false;
 function sched(){if(!EVS)return;const rows=[];
   const seen=new Set();   // 여러 날 이어지는 행사는 가장 가까운 날 한 번만
-  for(const e of EVS){if(seen.has(e.name))continue;seen.add(e.name);for(const [i,b] of (BR[e.name]||[]).entries())if(!b.dept||!ME||b.dept===ME.dept)rows.push({e,i,b})}
+  for(const e of EVS){if(seen.has(e.name))continue;seen.add(e.name);for(const [i,b] of (BR[e.name]||[]).entries())if(!b.done&&(!b.dept||!ME||b.dept===ME.dept))rows.push({e,i,b})}
   const md=x=>{const d=new Date(x.d+'T00:00');return x.d===TODAY?'오늘':`${d.getMonth()+1}/${d.getDate()}(${DAY[d.getDay()]})`};
-  $('sched').innerHTML=rows.map(r=>`<li class="${r.b.done?'done':''}" data-ev="${esc(r.e.name)}" data-i="${r.i}"><input type="checkbox" ${r.b.done?'checked':''} aria-label="했음"><div><b>${esc(r.b.t)}</b><p>${esc(r.e.name)}${r.b.dept?' · '+esc((SCHOOL_DEPTS.find(d=>d.key===r.b.dept)||{}).name||''):''}</p></div><small class="${r.e.d===TODAY?'late':''}">${md(r.e)}</small></li>`).join('')||'<li class="plain"><span class="none">이레 안의 행사에 달린 할 일이 없습니다.</span></li>'}
-async function loadBR(){try{if(GUEST)BR=JSON.parse(localStorage.getItem('year:branches'))||{};else{const r=await db.rpc('sch_store_get',{p_kind:'year',p_key:'branches'});BR=(r.data&&r.data.body)||{}}}catch(e){BR={}}await evReady;sched()}
-$('sched').addEventListener('change',async e=>{const li=e.target.closest('li[data-ev]');if(!li)return;const b=(BR[li.dataset.ev]||[])[+li.dataset.i];if(!b)return;b.done=e.target.checked;sched();
-  if(GUEST)try{localStorage.setItem('year:branches',JSON.stringify(BR))}catch(x){}else await db.rpc('sch_store_set',{p_kind:'year',p_key:'branches',p_body:BR})});
+  $('sched').innerHTML=rows.map(r=>`<li class="${r.b.done?'done':''}" data-ev="${esc(r.e.name)}" data-i="${r.i}"><input type="checkbox" ${r.b.done?'checked':''} aria-label="했음"><div><b>${esc(r.b.t)}</b><p>${esc(r.e.name)}${r.b.dept?' · '+esc((SCHOOL_DEPTS.find(d=>d.key===r.b.dept)||{}).name||''):''}</p></div><small class="${r.e.d===TODAY?'late':''}">${md(r.e)}</small></li>`).join('')}
+async function getBR(){if(GUEST)try{return JSON.parse(localStorage.getItem('year:branches'))||{}}catch(e){return {}}
+  const r=await db.rpc('sch_store_get',{p_kind:'year',p_key:'branches'});return r.error?null:(r.data&&r.data.body)||{}}
+async function setBR(b){if(!GUEST)return !(await db.rpc('sch_store_set',{p_kind:'year',p_key:'branches',p_body:b})).error;try{localStorage.setItem('year:branches',JSON.stringify(b));return true}catch(e){return false}}
+async function loadBR(){try{BR=await getBR()||{}}catch(e){BR={}}await evReady;sched();if(CAL)CAL.tasks(BR)}
+$('sched').addEventListener('change',async e=>{const li=e.target.closest('li[data-ev]');if(!li)return;const n=li.dataset.ev,i=+li.dataset.i,b=(BR[n]||[])[i],on=e.target.checked;if(!b)return;
+  const cur=await getBR().catch(()=>null),c=cur&&(cur[n]||[])[i];if(c&&c.t===b.t){c.done=on;if(await setBR(cur))BR=cur}sched();if(CAL)CAL.tasks(BR)});
 // 일일계획 — 교감이 적는다
 let DP=null;
 async function daily(){const {data,error}=await db.rpc('sch_daily_get',{p_day:TODAY});
-  if(error){$('dBody').innerHTML='<span class="none">일일계획을 불러오지 못했습니다.</span>';return}
-  DP=data;$('dBody').innerHTML=data.body?esc(data.body):'<span class="none">교감 선생님이 아직 오늘 일일계획을 적지 않았습니다.</span>';
+  if(error)return;
+  DP=data;$('dailyBox').hidden=!data.body&&!data.can_write;$('dBody').innerHTML=data.body?esc(data.body):'<span class="none">교감 선생님이 아직 오늘 일일계획을 적지 않았습니다.</span>';
   $('dBy').textContent=data.body&&data.at?`${data.by} 교감 · ${new Date(data.at).getHours()}:${String(new Date(data.at).getMinutes()).padStart(2,'0')} 적음`:'교감이 적습니다';
   $('dWrite').hidden=!data.can_write;$('dWrite').textContent=data.body?'일일계획 고치기':'일일계획 적기'}
 $('dWrite').onclick=()=>{$('dText').value=(DP&&DP.body)||'';$('dEdit').hidden=false;$('dBody').hidden=true;$('dWrite').hidden=true;$('dMsg').textContent='';$('dText').focus()};
@@ -169,8 +211,14 @@ schoolReady.then(async session=>{if(!session)return;
   if(!guest)db.rpc('my_school').then(({data})=>{const s=data&&data[0];if(!(s&&s.school_name))$('school').textContent='학교가 아직 정해지지 않았습니다. 관리자에게 학교 지정을 부탁해 주세요.'});
   GUEST=guest;tasks();daily();
   const PAGE={weekly:'/school/weekly/',mathdr:'/school/mathdr/',submit:'/school/submit/',jubeon:'/school/jubeon/'},doc=d=>`<li class="plain"><a href="${PAGE[d.kind]||'/school/sign/'}?doc=${d.id}"><b>${esc(d.title)}</b><p>${esc(d.author_name)} 선생님이 올림</p></a><small class="${d.my_turn?'late':''}">${d.status==='returned'?'반려됨':d.line[d.step].label+' 차례'}</small></li>`;
-  // 내 자리(교감·교장·부장·계원·학년부장)에 따라 화면을 달리한다
   let me=null,can=false;try{const c=await db.rpc('sch_class_sync');if(c.data){const v=c.data.grade+'|'+c.data.klass;if(localStorage.getItem('school:mine')!==v){localStorage.setItem('school:mine',v);localStorage.setItem('weekly:grade',c.data.grade)}}}catch(e){}
+  // 설정은 저마다 필요할 때 오른쪽 위에서 한다 — 처음 들어와도 늘 이 홈이 뜬다(준호 2026-12-31). 이번 학년도 설정을 안 했으면 「내 업무」에 한 줄만 알린다.
+  let PICK=null,UNSET=false;
+  if(!guest)try{const st=await db.rpc('sch_setup_get');if(st.data){UNSET=!st.data.done;PICK=st.data.tasks||[]}}catch(e){}
+  const JOBS=(window.SCHOOL_MYTASKS||[]).filter(t=>!PICK||PICK.includes(t.key));
+  $('jobs').innerHTML=JOBS.map(t=>`<a href="${t.href}">${esc(t.title)}<small>${esc(t.when)}</small></a>`).join('')||(UNSET?'':'<span class="none">고른 업무가 없습니다. 오른쪽 위 「설정」에서 고를 수 있습니다.</span>');
+  if(UNSET)$('jobs').insertAdjacentHTML('beforeend','<span class="none" style="flex-basis:100%">'+(PICK.length?'새 학년도의 반과 명단':'우리 반 명단과 내 업무')+'은 오른쪽 위 「설정」에서 넣을 수 있습니다.</span>');
+  // 내 자리(교감·교장·부장·계원·학년부장)에 따라 화면을 달리한다
   try{const r=await db.rpc('sch_people_get');if(r.data){me=r.data.me;can=r.data.can_set}}catch(e){}
   ME=me;loadBR();
   const signer=me&&(me.position!=='teacher'||me.grade_head);
@@ -182,8 +230,9 @@ schoolReady.then(async session=>{if(!session)return;
   if(window.schoolAttend)schoolAttend.then(v=>{if(!v||!v.at)return;const d=new Date(v.at);$('attendLink').textContent=`출근 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`});
   db.rpc('sch_sign_list').then(({data})=>{if(!data)return;const n=data.todo.length,r=data.mine.filter(d=>d.status==='returned').length;
     if(n)$('signLink').textContent='결재함 '+n;
-    if(signer){$('signBox').hidden=false;$('signTodo').innerHTML=data.todo.map(doc).join('')||'<li class="plain"><span class="none">지금 결재할 문서가 없습니다.</span></li>'}
-    $('signRow').innerHTML=(!signer&&n?`<li class="plain"><a href="/school/sign/"><b>결재할 문서가 ${n}건 있습니다</b></a><small class="late">내 차례</small></li>`:'')+(r?`<li class="plain"><a href="/school/sign/"><b>반려된 문서가 ${r}건 있습니다</b></a><small class="late">고쳐서 다시 올리기</small></li>`:'')});
+    $('signTodo').innerHTML=data.todo.map(d=>doc(d).replace(/<small[^>]*>.*<\/small>/,'<small class="late">내가 결재할 차례</small>')).join('');
+    $('signRow').innerHTML=data.mine.filter(d=>d.status==='returned').map(d=>`<li class="plain"><a href="${PAGE[d.kind]||'/school/sign/'}?doc=${d.id}"><b>${esc(d.title)}</b><p>돌아왔습니다. 고쳐서 다시 올려 주세요</p></a><small class="late">수정</small></li>`).join('');
+    $('sent').innerHTML=data.mine.filter(d=>d.status!=='returned').map(d=>`<li class="plain"><a href="${PAGE[d.kind]||'/school/sign/'}?doc=${d.id}"><b>${esc(d.title)}</b></a><small>${esc(d.line[d.step].label)} 차례</small></li>`).join('')});
   db.rpc('sch_send_inbox').then(({data})=>{if(!data)return;const L=data.inbox.filter(x=>!x.read_at);if(L.length)$('sendLink').textContent='파일 전달 '+L.length;
     $('sendRow').innerHTML=L.map(x=>`<li class="plain"><a href="/school/send/"><b>${esc(x.title)}</b><p>${esc(x.sender_name)} 선생님이 보냄${x.auto?' (자동 전달)':''} · 파일 ${x.files.length}개</p></a><small class="late">확인 전</small></li>`).join('')});
   if(me&&me.name)fetch('/school/jubeon/weeks.json').then(r=>r.json()).then(async A=>{const p2=n=>String(n).padStart(2,'0'),n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate());m.setDate(m.getDate()-(m.getDay()+6)%7);const mon=`${m.getFullYear()}-${p2(m.getMonth()+1)}-${p2(m.getDate())}`;
@@ -192,9 +241,10 @@ schoolReady.then(async session=>{if(!session)return;
       if(as.length)$('jubRow').innerHTML=`<li class="plain"><a href="/school/jubeon/?y=${y}&w=${w.id}"><b>이번 주 주번입니다</b><p>${as.join(', ')} · 주번일지 적기</p></a><small class="late">이번 주</small></li>`}}).catch(()=>{});
   if(window.SCHOOL_SUBMITS){const p2=n=>String(n).padStart(2,'0'),now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate());mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
     const wk=`${mon.getFullYear()}-${p2(mon.getMonth()+1)}-${p2(mon.getDate())}`,mo=`${now.getFullYear()}-${p2(now.getMonth()+1)}`;
-    db.rpc('sch_submit_board',{p_periods:[wk,mo]}).then(({data})=>{if(!data)return;const mine=data.docs.filter(d=>d.author===data.me&&d.status!=='returned');if(!data.grade&&!mine.length)return;
-      const W=SCHOOL_SUBMITS.filter(s=>s.every==='week'),M=SCHOOL_SUBMITS.filter(s=>s.every==='month'),nw=W.filter(s=>mine.some(d=>d.item===s.key&&d.period===wk)).length,nm=M.filter(s=>mine.some(d=>d.item===s.key&&d.period===mo)).length,left=W.length-nw+M.length-nm;
-      $('subRow').innerHTML=`<li class="plain"><a href="/school/submit/"><b>정기 제출</b><p>이번 주 ${nw}/${W.length} · 이번 달 ${nm}/${M.length}</p></a><small class="${left?'late':''}">${left?left+'가지 남음':'다 냄'}</small></li>`})}
+    db.rpc('sch_submit_board',{p_periods:[wk,mo]}).then(({data})=>{if(!data)return;const mine=data.docs.filter(d=>d.author===data.me&&d.status!=='returned');if(!PICK&&!data.grade&&!mine.length)return;
+      // 내 업무로 고른 정기 제출 가운데 이번 주·이번 달에 아직 안 낸 것만 한 줄씩
+      const keys=PICK?JOBS.filter(t=>t.submit).map(t=>t.submit):SCHOOL_SUBMITS.map(x=>x.key);
+      $('subRow').innerHTML=SCHOOL_SUBMITS.filter(x=>keys.includes(x.key)&&!mine.some(d=>d.item===x.key&&d.period===(x.every==='week'?wk:mo))).map(x=>`<li class="plain"><a href="${x.book?'/school/book/?k='+x.key:'/school/submit/?item='+x.key}"><b>${esc(x.title)}</b><p>${x.every==='week'?'이번 주':'이번 달'} 것을 아직 안 냈습니다</p></a><small class="late">${x.every==='week'?'이번 주':'이번 달'}</small></li>`).join('')})}
   db.rpc('sch_work_todo').then(({data})=>{if(!data||!data.length)return;
     $('workRow').innerHTML=data.map(x=>`<li class="plain"><a href="/school/works/"><b>${esc(x.title)}</b><p>올해본이 만들어졌습니다${x.checks?' · 확인할 곳 '+x.checks+'군데':''}</p></a><small class="late">확인해 주세요</small></li>`).join('')});
   if(me&&me.position!=='teacher')db.rpc('sch_sign_overview').then(({data})=>{if(!data)return;$('overBox').hidden=false;$('over').innerHTML=data.map(doc).join('')||'<li class="plain"><span class="none">진행 중인 결재가 없습니다.</span></li>'});
