@@ -66,7 +66,7 @@ body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 </style>
 </head>
 <body>
-<header class="hd"><a href="/school/">◀ 홈으로</a><h1>메신저</h1><button id="noti" hidden>알림 켜기</button></header>
+<header class="hd"><a href="/school/">◀ 홈으로</a><h1>메신저</h1><button id="noti">🔔 알림 설정</button></header>
 <div class="app" id="app">
   <section class="left" aria-label="대화 목록">
     <button class="btn pri new" id="new">새 메시지</button>
@@ -164,8 +164,7 @@ $('new').onclick=()=>{if(L)fresh()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&R)pull()});
 // 목록도 가끔 새로 — 다른 방에 온 것
 setInterval(()=>{if(!document.hidden&&L)list().catch(()=>{})},15000);
-const noti=()=>{$('noti').hidden=!(window.Notification&&Notification.permission==='default')};noti();
-$('noti').onclick=async()=>{await Notification.requestPermission();noti()};
+$('noti').onclick=()=>{if(window.schoolBell)schoolBell.settings()};
 schoolReady.then(async s=>{if(!s)return;db=getKeduDb();try{await list();const q=new URLSearchParams(location.search),r=q.get('r');if(r)room(r)}catch(e){$('rooms').innerHTML=`<li class="none">${esc(e.message)}</li>`}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
 }

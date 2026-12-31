@@ -64,7 +64,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--navy);flex:none}
 
   <div class="end"><button class="btn pri" id="save">저장</button><a class="btn" style="min-height:52px" href="/school/">저장하지 않고 홈으로</a><span class="hint" id="msg"></span></div>
 
-  <div class="adm" id="adm" hidden>학교 관리자: <a href="/school/people/">직책 지정(교감·교장·부장)</a> &nbsp;·&nbsp; <a href="/school/class/">학년·반 배정표와 전체 명단</a></div>
+  <div class="adm">메신저가 왔을 때 깜박이기·소리·다시 알리기: <button type="button" class="btn sm" id="bellSet">🔔 메신저 알림 설정</button></div>
+  <div class="adm" id="adm" hidden style="margin-top:12px">학교 관리자: <a href="/school/people/">직책 지정(교감·교장·부장)</a> &nbsp;·&nbsp; <a href="/school/class/">학년·반 배정표와 전체 명단</a></div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -86,6 +87,7 @@ function parse(){rows=[];const L=$('kp').value.replace(/\r/g,'').split('\n').map
 function drawClass(){const off=$('noClass').checked;$('g').disabled=$('k').disabled=off;$('s2').hidden=off;
   const same=S&&S.grade===+$('g').value&&S.klass===$('k').value;
   $('kNow').innerHTML=same&&S.kids?`지금 ${S.kids}명이 들어 있습니다. 전입·전출이 있으면 새 명단을 통째로 붙여 넣으세요. 같은 이름은 번호가 그대로이고, 빠진 아이는 줄이 그어집니다. 한 명씩 고치려면 <a href="/school/class/?v=kid">명단 화면</a>으로 가세요.`:'넣어 두면 수학박사·다지기 기록부에 이름이 저절로 채워집니다. 지금 비워 두고 나중에 넣어도 됩니다.'}
+$('bellSet').onclick=()=>{if(window.schoolBell)schoolBell.settings()};
 $('kp').oninput=parse;$('g').onchange=$('k').onchange=$('noClass').onchange=drawClass;
 $('save').onclick=async()=>{if(busy)return;busy=true;bad('');$('msg').textContent='저장하는 중입니다.';
   try{const off=$('noClass').checked,g=off?null:+$('g').value,k=off?null:$('k').value;
