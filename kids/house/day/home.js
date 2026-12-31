@@ -45,12 +45,12 @@ export async function home(t, { go }) {
   seat(at(back ? S.seenLast(d) : st.lastArea));
   if (S.introDue() && !window.__introShut) { if (await welcome(false) !== '') return; window.__introShut = true; } else if (back) {
     const b = room(back.area); b.classList.add('flash'); F.sfx('spark'); const [x, y] = ROOM[back.area].dog; await walk(ROOM[back.area].dog, t); J.sparks(x - 30, y - 90); J.sparks(x + 40, y - 80); await J.show('laugh', .12, 0, t); S.markSeen(d, back); await J.wait(.9, t); J.setSprite('sit0', .18); b.classList.remove('flash');
-    if (T.n >= T.of && !T.done) return go('day/'); say(UI.mapMore);
+    if (S.dayWait(d)) return go('day/'); say(UI.mapMore);
   } else say(T.done ? UI.mapDone : T.n ? UI.mapMore : UI.mapHello);
   let busy = false; (async () => { for (;;) { await J.wait(9, t); if (busy) continue; await J.show(['wink', 'laugh', 'wave'][Math.floor(Math.random() * 3)], .14, 0, t); await J.wait(1.2, t); if (!busy) J.setSprite('sit0', .18); } })().catch(() => {});
   for (;;) {
     F.expect(big); const e = await F.tapIdle([big, ...B, help, list, more_], t, 10, () => say(T.done ? UI.mapDone : UI.mapPoint)); say(''); busy = true; big.classList.remove('here');
-    if (e === help) { if (await welcome(true) !== '') return; } else if (e === list) return go('map/'); else if (e === more_) { const p = await more(t); if (p) return go(...[p].flat()); }
+    if (e === help) { if (await welcome(true) !== '') return; } else if (e === list) return go('map/'); else if (e === more_) { const p = await more(t); if (p) return go(...p.split('?')); }
     else if (e === big) { e.classList.add('pressed'); await J.wait(.15, t); if (needAge()) await askAge(t); return go('day/'); }
     else { const r = R.find((x) => x.id === e.dataset.room); if (!r.m) { say(UI.roomShut); await shake(t); } else { F.say(r.name); if (await road(t, r)) { if (needAge()) await askAge(t); return leave(doorOf(r.id)); } } }
     busy = false;

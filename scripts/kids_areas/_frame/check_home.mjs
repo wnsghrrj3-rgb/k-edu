@@ -2,6 +2,8 @@
 //   node scripts/kids_areas/_frame/check_home.mjs [m0,m1,m6,rooms,map]    골라서. 없으면 모두
 //   m0 · m1 · m6  명함이 0 · 1 · 6개일 때 집 지도와 차례에 오류가 없고, 불 꺼진 방의 수가 맞는가. 세 크기에서 판의 글이 판 밖으로 나가지 않는가
 //   rooms         방 여섯을 차례로 눌러 방 길 → 들어가기 → 영역의 문 → 집 단추 → 집 지도
+//   day · day1     「오늘의 놀이」 셋: 명함 6개 · 1개일 때 셋 → 집 지도에서 불 반짝 → 빵 → 「한 번 더」, 그리고 아홉 날의 차례(영역마다 몇 번 · 같은 영역이 잇달지 않는가)
+//   old           「더 보기」의 옛 놀이 넷에 띠가 서고, 놀이가 도는 동안 장소의 꾸밈이 눌리지 않는가
 //   map           차례에서 열린 칸을 모두 눌러 「구경하기」가 그 단계 화면에 닿는가. 아이의 단계 기억은 그대로인가(목록을 찍는다)
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
 const pw = createRequire(import.meta.url)('playwright'), ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml' };
@@ -21,7 +23,24 @@ async function many(n) {
   if (n) { await p.click('.room:not(.dark)'); await p.waitForTimeout(400); await sizes(p, '방 길'); await p.click('.sheetw', { position: { x: 683, y: 20 } }); await p.waitForSelector('.todaybig[data-tap]'); }
   await p.click('.todaybig'); await p.waitForSelector('.age'); await p.click('[data-q=y] button'); await p.click('[data-q=m] button'); await p.waitForTimeout(300); await sizes(p, '나이'); await p.goto(U + '/kids/house/map/'); await p.waitForSelector('.amap .cell'); ok(await p.$$eval('.amap .cell', (e) => e.length) === 36, '차례의 칸'); const on = await p.$$eval('.amap .cell.on', (e) => e.length); ok(n ? on > 0 : on === 0, '열린 칸 ' + on); ok(!p.errs.length, '오류 ' + p.errs.join(' | ')); return `명함 ${n}개 · 불 꺼진 방 ${6 - n} · 열린 칸 ${on}`;
 }
+async function today(n) {
+  const p = await open(IDS.slice(n)); await child(p); const seen = [];
+  await p.goto(U + '/kids/?speed=8&nogl'); await cover(p, '.todaybig[data-tap]'); await p.click('.todaybig');
+  for (let i = 0; i < 3; i++) {
+    await p.waitForSelector('.tcard.now[data-tap]'); seen.push(await p.$eval('.tcard.now', (e) => e.dataset.area)); await p.click('.tcard.now'); await p.waitForURL(/\/play\//); await cover(p, '.aband'); ok(new RegExp(`of=3`).test(p.url()) && new RegExp(`step=${i + 1}`).test(p.url()), '몇째인지');
+    await p.evaluate(async () => { const { area } = await import('/kids/house/areas/api.js?v=75'); area.done(new URLSearchParams(location.search).get('c'), {}); area.back(); }); await p.waitForURL((u) => !/\/play\//.test(u.pathname)); await cover(p, '#ui > *').catch(() => {});
+    if (i < 2) { await p.waitForSelector('.todaybig[data-tap]'); ok(await p.$$eval('.hstrip i.on', (e) => e.length) === i + 1, '아래 띠'); await p.click('.todaybig'); }
+  }
+  for (let i = 0; i < 120 && !(await p.$('.pline')); i++) { const w = await p.$('[data-want]'); if (w) await w.click({ timeout: 800, force: true }).catch(() => {}); await p.waitForTimeout(150); }
+  await p.click('.okb'); await p.waitForSelector('.todaybig.done'); await p.click('.todaybig'); await p.waitForSelector('.tcard.did[data-tap]');
+  const L = await p.evaluate(async () => { const S = await import('/kids/house/store.js?v=75'), { three } = await import('/kids/house/day/turn.js?v=75'), out = []; for (let d = 0; d < 9; d++) { const X = await three(); X.forEach((x) => S.areaCellDone(x.area, x.cell)); out.push(X.map((x) => x.area)); } return { out, breads: S.get().breads, done: S.get().today.done }; });
+  ok(L.breads === 1 && L.done, '빵 ' + L.breads); const F = L.out.flat(), C = {}; F.forEach((x) => (C[x] = (C[x] || 0) + 1)); ok(F.length === 27, '아홉 날의 칸 ' + F.length); if (n > 1) ok(F.every((x, i) => !i || F[i - 1] !== x), '같은 영역이 잇달음 ' + F.join()); ok(!p.errs.length, '오류 ' + p.errs.join(' | ')); return `첫날 ${seen.join('·')} · 아홉 날 ${Object.entries(C).map((x) => x.join(' ')).join(' ')}`;
+}
 const T = {
+  day: () => today(6), day1: () => today(1),
+  async old() { const p = await open(); await child(p); const say = []; await p.goto(U + '/kids/?speed=8&nogl'); await cover(p, '.todaybig[data-tap]'); await p.click('.htop.m'); await p.waitForSelector('.mold'); await sizes(p, '더 보기'); const L = await p.$$eval('.mold', (e) => e.map((x) => [x.dataset.a, x.querySelector('b').textContent, x.querySelector('span').textContent])); ok(L.length === 4, '옛 놀이 ' + L.length);
+    for (const [a, tag, head] of L) { await p.goto(U + '/kids/house/' + a + (a.includes('?') ? '&' : '?') + 'speed=8&nogl'); await cover(p, '#ui > *'); await p.waitForSelector('.aband'); const r = await p.evaluate(async () => ({ t: document.querySelector('.aband').getAttribute('aria-label'), z: (await import('/kids/house/place/place.js?v=75')).Place.asleep })); ok(r.t === head, `${a} 띠 ${r.t}`); ok(r.z, a + ' 꾸밈이 깨어 있다'); say.push(tag + ' — ' + head); }
+    await p.goto(U + '/kids/house/day/?speed=8&nogl'); await cover(p, '.tcard'); ok(!p.errs.length, '오류 ' + p.errs.join(' | ')); return say.join(' / '); },
   m0: () => many(0), m1: () => many(1), m6: () => many(6),
   async rooms() { const p = await open(); await child(p); for (const id of IDS) { await p.goto(U + '/kids/?speed=8&nogl'); await cover(p, '.todaybig[data-tap]'); await p.click(`[data-room=${id}]`); await p.waitForSelector('.road li.me .pawm'); await p.click('.enter'); await p.waitForURL(new RegExp(`/areas/${id}/`)); await cover(p, '#ui > *'); await p.waitForTimeout(500); await p.click('#home'); await p.waitForURL(/\/kids\/(\?|$)/); await cover(p, '.todaybig'); } ok(!p.errs.length, '오류 ' + p.errs.join(' | ')); return '여섯 방 들어갔다 나옴'; },
   async map() { const p = await open(); await child(p); const L = await p.$$eval('.amap .cell.on', (e) => e.map((x) => [x.dataset.id, +x.dataset.n])), Q = [...L], say = []; const ctx = p.context();
