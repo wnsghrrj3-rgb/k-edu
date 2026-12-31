@@ -31,6 +31,9 @@ header.band{padding:14px 0 20px}
 .jobs a small{font-weight:400;color:var(--mute);font-size:12.5px}
 .jobs a:hover{background:var(--wash)}
 .jobs .none{font-size:15px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:0 36px;align-items:start}
+.side{position:sticky;top:16px;margin-bottom:34px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.side{position:static;max-width:340px}}
 details.all{border-top:2px solid var(--ink);padding-top:4px}
 details.all summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;font-size:17px}
 details.all h3{margin:18px 0 8px;font-size:15px;color:var(--navy);border:0;padding:0}
@@ -85,6 +88,7 @@ details.all h3{margin:18px 0 8px;font-size:15px;color:var(--navy);border:0;paddi
 <main class="wrap page">
   <p class="who" id="who" hidden>둘러보기에서 지금 보는 사람 <select id="whoSel" aria-label="지금 보는 사람"></select></p>
   <p class="today"><b id="dTitle"></b><span id="evLine"></span></p>
+  <div class="cols"><div class="main">
   <section class="daily" id="dailyBox" hidden aria-label="일일계획">
     <header><h2>일일계획</h2><span id="dBy">교감이 적습니다</span></header>
     <div class="dbody" id="dBody"></div>
@@ -118,6 +122,7 @@ details.all h3{margin:18px 0 8px;font-size:15px;color:var(--navy);border:0;paddi
     <h2>내 업무</h2>
     <div class="jobs" id="jobs"></div>
   </section>
+  </div><aside class="side" id="calBox" aria-label="한 해 행사와 할 일"></aside></div>
 
   <details class="all" id="all">
     <summary>전체 보기</summary>
@@ -139,6 +144,7 @@ details.all h3{margin:18px 0 8px;font-size:15px;color:var(--navy);border:0;paddi
 <script src="/kedu_config.js"></script>
 <script src="/school/depts.js"></script>
 <script src="/school/demo.js"></script>
+<script src="/school/cal.js"></script>
 <script src="/school/gate.js"></script>
 <script>
 {
@@ -147,11 +153,14 @@ const now=new Date(),DAY='일월화수목금토';
 $('dTitle').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${DAY[now.getDay()]}요일`;
 $('depts').innerHTML=SCHOOL_DEPTS.map(d=>`<a href="/school/dept/?d=${d.key}">${esc(d.name)}</a>`).join('');
 // 학사력에서 오늘·다가오는 행사 (2026학년도는 실제 날짜, 그 뒤는 짐작 날짜)
-let EVS=null;   // [{d, name}] 오늘부터 이레 안의 행사
+let EVS=null,CAL=null;   // [{d, name}] 오늘부터 이레 안의 행사
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),TODAY=iso(now);
 const evReady=fetch('/school/year/events.json').then(r=>r.json()).then(ev=>{
   const sy=now.getFullYear()-(now.getMonth()<2?1:0),list=[];
   for(const e of ev){const ds=sy<=2026?(e.d[2]==='—'?[]:e.d[2].split(', ').map(m=>(+m.slice(0,2)<3?sy+1:sy)+'-'+m)):e.p;for(const d of ds)list.push({d,name:e.name})}
+  // 달력에는 2026학년도 실제 날짜와 2027학년도 짐작 날짜를 이어서 넣는다
+  const all=[];for(const e of ev){const off=e.kind==='fixed'&&!/개교기념일|제헌절/.test(e.name)||/공휴일|재량휴업일/.test(e.name);if(e.d[2]!=='—')for(const m of e.d[2].split(', '))all.push({d:(+m.slice(0,2)<3?2027:2026)+'-'+m,name:e.name,off});for(const d of e.p)all.push({d,name:e.name,off,guess:e.kind!=='fixed'})}
+  CAL=SchoolCal({box:$('calBox'),events:all,load:getBR,save:setBR,changed:b=>{BR=b;sched()}});
   const end=new Date(now);end.setDate(end.getDate()+7);const e7=iso(end);
   EVS=list.filter(x=>x.d>=TODAY&&x.d<=e7).sort((a,b)=>a.d.localeCompare(b.d));
   // 오늘 일정 + 이번 주(월~일) 일정을 학사력에서 바로 보여 준다
@@ -178,9 +187,12 @@ function sched(){if(!EVS)return;const rows=[];
   for(const e of EVS){if(seen.has(e.name))continue;seen.add(e.name);for(const [i,b] of (BR[e.name]||[]).entries())if(!b.done&&(!b.dept||!ME||b.dept===ME.dept))rows.push({e,i,b})}
   const md=x=>{const d=new Date(x.d+'T00:00');return x.d===TODAY?'오늘':`${d.getMonth()+1}/${d.getDate()}(${DAY[d.getDay()]})`};
   $('sched').innerHTML=rows.map(r=>`<li class="${r.b.done?'done':''}" data-ev="${esc(r.e.name)}" data-i="${r.i}"><input type="checkbox" ${r.b.done?'checked':''} aria-label="했음"><div><b>${esc(r.b.t)}</b><p>${esc(r.e.name)}${r.b.dept?' · '+esc((SCHOOL_DEPTS.find(d=>d.key===r.b.dept)||{}).name||''):''}</p></div><small class="${r.e.d===TODAY?'late':''}">${md(r.e)}</small></li>`).join('')}
-async function loadBR(){try{if(GUEST)BR=JSON.parse(localStorage.getItem('year:branches'))||{};else{const r=await db.rpc('sch_store_get',{p_kind:'year',p_key:'branches'});BR=(r.data&&r.data.body)||{}}}catch(e){BR={}}await evReady;sched()}
-$('sched').addEventListener('change',async e=>{const li=e.target.closest('li[data-ev]');if(!li)return;const b=(BR[li.dataset.ev]||[])[+li.dataset.i];if(!b)return;b.done=e.target.checked;sched();
-  if(GUEST)try{localStorage.setItem('year:branches',JSON.stringify(BR))}catch(x){}else await db.rpc('sch_store_set',{p_kind:'year',p_key:'branches',p_body:BR})});
+async function getBR(){if(GUEST)try{return JSON.parse(localStorage.getItem('year:branches'))||{}}catch(e){return {}}
+  const r=await db.rpc('sch_store_get',{p_kind:'year',p_key:'branches'});return r.error?null:(r.data&&r.data.body)||{}}
+async function setBR(b){if(!GUEST)return !(await db.rpc('sch_store_set',{p_kind:'year',p_key:'branches',p_body:b})).error;try{localStorage.setItem('year:branches',JSON.stringify(b));return true}catch(e){return false}}
+async function loadBR(){try{BR=await getBR()||{}}catch(e){BR={}}await evReady;sched();if(CAL)CAL.tasks(BR)}
+$('sched').addEventListener('change',async e=>{const li=e.target.closest('li[data-ev]');if(!li)return;const n=li.dataset.ev,i=+li.dataset.i,b=(BR[n]||[])[i],on=e.target.checked;if(!b)return;
+  const cur=await getBR().catch(()=>null),c=cur&&(cur[n]||[])[i];if(c&&c.t===b.t){c.done=on;if(await setBR(cur))BR=cur}sched();if(CAL)CAL.tasks(BR)});
 // 일일계획 — 교감이 적는다
 let DP=null;
 async function daily(){const {data,error}=await db.rpc('sch_daily_get',{p_day:TODAY});
