@@ -524,8 +524,8 @@
       return `<div class="kw-row"><b>${i+1}대 ${e(name(era))}</b> — ${e(r.title || '')}${n ? ' <span class="kw-tag">다시 사는 중</span>' : ''}<div class="kw-sub">${r.status_name ? '🏠 ' + e(r.status_name) + ' · ' : ''}${r.nation_name ? '🏳️ ' + e(r.nation_name) + ' · ' : ''}${vals(rec)}${marks ? ' · 흔적 ' + e(marks) : ''} · ${new Date(r.ended_at).toLocaleDateString('ko-KR')}</div></div>`; }).join('');
     const css = `<style>.kw-row{padding:8px 0;border-bottom:1px dashed rgba(0,0,0,.08);font-size:14px;line-height:1.5}.kw-row:last-child{border-bottom:0}.kw-row.none{opacity:.45}.kw-row.now{border-left:3px solid #e9b65b;padding-left:10px}.kw-sub{font-size:12px;opacity:.75}.kw-tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:rgba(233,182,91,.18);color:#8a5a0c;margin-left:4px}.kw-foot{font-size:12px;opacity:.7;margin-top:8px}</style>`;
     const head = who === 'parent'
-      ? `<div class="sec"><h2>🏛 우리 집 족보</h2><div class="sub">케이히스토리(역사 인생게임)에서 아이가 ${eraN}대까지 살았습니다(전체 ${total}대). 시대마다 역사 속 선택을 하고, 그 선택과 쌓인 것(솜씨·인심·곡식·벼슬)으로 끝 갈림이 정해집니다. 점수가 아니고 맞고 틀림이 없습니다 — 「왜 그 길을 골랐어?」 하고 물어 봐 주세요.</div>`
-      : `<div class="card"><h2><span class="ico">🏛</span>우리 집 족보</h2><div class="note" style="margin-bottom:6px">케이히스토리에서 ${eraN}대 / ${total}대까지 살았어요. 끝 갈림은 네가 고른 길의 결과야 — 다른 길도 살아 볼 수 있어. <a href="/kworld/jokbo.html">족보 한 장 보기 →</a></div>`;
+      ? `<div class="sec"><h2>🏛 우리 집 족보</h2><div class="sub">시간 탐험대(역사 인생게임)에서 아이가 ${eraN}대까지 살았습니다(전체 ${total}대). 시대마다 역사 속 선택을 하고, 그 선택과 쌓인 것(솜씨·인심·곡식·벼슬)으로 끝 갈림이 정해집니다. 점수가 아니고 맞고 틀림이 없습니다 — 「왜 그 길을 골랐어?」 하고 물어 봐 주세요.</div>`
+      : `<div class="card"><h2><span class="ico">🏛</span>우리 집 족보</h2><div class="note" style="margin-bottom:6px">시간 탐험대에서 ${eraN}대 / ${total}대까지 살았어요. 끝 갈림은 네가 고른 길의 결과야 — 다른 길도 살아 볼 수 있어. <a href="/kworld/jokbo.html">족보 한 장 보기 →</a></div>`;
     // 왜 그랬을까(복습 맞힘) · 운 카드(버팀) · 살아 본 집 — 점수 아님(v3 열이 없으면 0 으로 조용히)
     const whyN = all.reduce((p, x) => p + (x.why_n || 0), 0), whyOk = all.reduce((p, x) => p + (x.why_ok_n || 0), 0);
     const luckN = all.reduce((p, x) => p + (x.luck_n || 0), 0), luckHold = all.reduce((p, x) => p + (x.luck_hold_n || 0), 0);

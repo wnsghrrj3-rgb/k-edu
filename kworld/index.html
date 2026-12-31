@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<title>케이히스토리 — 시간을 걸어서 배우기</title>
+<title>시간 탐험대 — 시간을 걸어서 배우기</title>
 <!-- 케이에듀 좌석·저장 — kedu_scope 가 먼저(기기 저장을 계정별로 가르고, 동의 전엔 기기에 안 남김) · 정식 좌석이면 서버 저장(SQL #38) -->
 <script src="/kedu_scope.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -26,7 +26,7 @@
   /* 로딩 */
   #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#efe3c7;font-family:var(--serif);font-size:17px;letter-spacing:.5px;background:radial-gradient(ellipse at 50% 40%,#2a3a3f 0%,#121a1d 60%,#0b0f11 100%);z-index:30}
   #load::before{content:"";width:54px;height:54px;border-radius:50%;border:1.5px solid rgba(233,182,91,.25);border-top-color:var(--accent);animation:spin 1.1s linear infinite}
-  #load::after{content:"KEDU WORLD · HISTORY";font-family:var(--sans);font-size:10px;letter-spacing:4px;color:rgba(233,182,91,.7)}
+  #load::after{content:"시간 탐험대";font-family:var(--sans);font-size:10px;letter-spacing:4px;color:rgba(233,182,91,.7)}
   @keyframes spin{to{transform:rotate(360deg)}}
   /* 시대 진입 자막 */
   #intro{position:fixed;inset:0;z-index:25;pointer-events:none;display:none;background:linear-gradient(rgba(6,9,11,.85),rgba(6,9,11,0) 26%,rgba(6,9,11,0) 74%,rgba(6,9,11,.85))}
@@ -144,8 +144,8 @@
 <canvas id="c"></canvas>
 <div id="vig"></div>
 <div id="load">시간을 거슬러 가는 중…</div>
-<div id="intro"><div class="k">KEDU WORLD · HISTORY</div><div class="t"></div><div class="q"></div><div class="rule"></div></div>
-<div id="journey"><div id="hud"><span class="tag" id="eratag">KEDU WORLD</span><span id="title"></span><span id="question"></span><div id="goal"></div></div>
+<div id="intro"><div class="k">시간 탐험대</div><div class="t"></div><div class="q"></div><div class="rule"></div></div>
+<div id="journey"><div id="hud"><span class="tag" id="eratag">시간 탐험대</span><span id="title"></span><span id="question"></span><div id="goal"></div></div>
 <div id="mission" title="할 일 목록 (M)"><span class="tag">할 일 <span id="mcount"></span></span><b id="mtitle"></b><div id="compass"><span id="carrow">➤</span><span id="cname"></span><span id="cdist"></span></div></div>
 </div>
 <canvas id="minimap" aria-label="야영지와 현재 위치 지도"></canvas>
