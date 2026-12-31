@@ -9,7 +9,7 @@ import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
 import { demo } from '../../js/demo.js?v=8';
 import { useStair, stairParams, stairIntro, stairBox, STAIRS_BUS } from '../../js/stairs.js?v=1';
-import { createGuide } from '../../js/guide.js?v=9';
+import { createGuide } from '../../js/guide.js?v=10';
 import { guideOf, LOUD, NOT_THIS } from './guide_data.js?v=3';
 
 const GATE0 = 5;      // 올린 관문. 1 그림 두 장 · 2 화면 넷과 버스의 움직임 · 3 여덟 단계와 얹는 것 · 4 지키는 것 여섯 · 5 말과 글 · 잇기
@@ -40,6 +40,7 @@ const soundOn = () => !muted() && sense.get().sound >= 1;
 const ANN = [];      // 버스가 한 안내 말(확인용)
 const bubble = (who, text) => {
   if (!guide) return 1.2;
+  guide.bubbleOff(who === 'bus' ? (b) => !!b.edge : (b) => !b.edge);      // 같은 자리에 뜨는 앞의 풍선은 거둔다(가까이 선 사람들의 풍선이 서로 포개진다)
   if (who === 'bus') { ANN.push(text); return guide.bubble({ text, who: 'adult', edge: 'left', mark: '♪' }); }      // 버스의 안내 소리: 한 번, 낮게
   return guide.bubble({ text, who: who === 'kid' ? 'kid' : 'adult', at: headOf(who), mark: who === 'kid' ? '…' : '!' });
 };

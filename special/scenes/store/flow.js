@@ -116,6 +116,7 @@ export function createFlow(c) {
     // 손이 화면 아래쪽(아래 글 줄 뒤)에 있으면 돈을 그만큼 들어 올린다: 부채꼴과 그 둘레의 테가 위의 순서 띠와 아래 글 줄 사이에 다 들어오게(창의 크기가 달라도)
     const pr = V().copy(h).project(camera), lift = Math.max(0, -0.36 - pr.y) * Math.tan(camera.fov * Math.PI / 360) * Math.max(0.3, V().copy(h).sub(camera.position).dot(camD));
     return { pos: h.addScaledVector(camU, 0.07 + lift + R * (Math.cos(a) - 1)).addScaledVector(camR, R * Math.sin(a)).addScaledVector(camD, -0.03 - j * 0.0025), quat: upQuat(-a) }; };
+  const HOLDC = B(2.55, 3.3, 1.25);      // 카드를 들어 보이는 자리(아이 왼쪽 앞): 아이 왼쪽 뒤에서 보는 화면에서 손의 카드가 몸에 가리지 않는다
   const HOLD = B(2.45, 2.6, 1.2);      // 돈 · 카드를 들어 보이는 자리(아이의 오른쪽 앞. 계산대 위의 산 것을 가리지 않는다)
   const items = ['pet_water', 'can_cider', 'tri_tuna'].map((n) => { const g = c.protoGroup(n); g.visible = false; scene.add(g); return g; });
   // ── 갈래째 넣었을 때(설계 5.2): 가게 안, 그 갈래의 것들이 나란히 보이는 화면에서 아이가 고른다. 어느 것이든 된다. 고르기 전까지 「지금 찾을 것」은 갈래다
@@ -423,7 +424,9 @@ export function createFlow(c) {
       then(() => { if (g) { g.bubble('kid', '감사합니다', headOf(actors.kid, KID_H)); } });
       tw(1.5, (k) => { G.kid.bow = Math.sin(k * Math.PI); G.clerk.wave = Math.sin(Math.min(1, k * 1.2) * Math.PI); });
       if (g) { wait(Math.max(0, span('감사합니다') - 1.2)); then(() => g.bubble('kid', '안녕히 계세요', headOf(actors.kid, KID_H))); }
-      tw(0.9, (k) => { G.clerk.wave = Math.max(G.clerk.wave, Math.sin(k * Math.PI) * 0.9); }, () => { G.clerk.wave = 0; F.sub = 'leave'; c.walkTo(DOORIN[0], DOORIN[1], 0); });
+      tw(0.9, (k) => { G.clerk.wave = Math.max(G.clerk.wave, Math.sin(k * Math.PI) * 0.9); }, () => { G.clerk.wave = 0; });
+      if (g) wait(Math.max(0, span('안녕히 계세요') - 0.6));      // 인사말이 끝난 뒤에 돌아선다(점원이 같이 보이는 화면에서 인사한다)
+      then(() => { if (g && g.bubbleOff) g.bubbleOff('kid'); F.sub = 'leave'; c.walkTo(DOORIN[0], DOORIN[1], 0); });
       return true;
     }
     return false;
@@ -473,14 +476,15 @@ export function createFlow(c) {
   // 내민 것: 접시 위에서 조금 커진다(화면 앞으로 띄우지 않는다. 계산대 위의 산 것을 가리지 않는다). 영수증은 왼쪽에 비스듬히 서고, 동전은 그 오른쪽에 나란히 눕는다
   const leanQ = new THREE.Quaternion();
   // 영수증은 접시에 기대어 낮게 눕는다(종이가 허공에 서 있지 않게). 동전은 크게, 사이를 띄워 무엇인지 보이게
-  const changeUp = (i, n) => (i === 0 ? { pos: trayAt(V(n > 1 ? -0.11 : 0, 0.034, 0.02)), quat: leanQ.copy(IDQ).slerp(upQuat(0), tray ? 0.36 : 0.14), k: 1.7 } : { pos: trayAt(V(0.0 + ((i - 1) % 3) * 0.1, 0.012, -0.055 + Math.floor((i - 1) / 3) * 0.105)), quat: IDQ, k: 4.0 });
+  const leanC = new THREE.Quaternion();
+  const changeUp = (i, n) => (i === 0 ? { pos: trayAt(V(n > 1 ? -0.11 : 0, 0.034, 0.02)), quat: leanQ.copy(IDQ).slerp(upQuat(0), tray ? 0.36 : 0.14), k: 1.7 } : { pos: trayAt(V(0.0 + ((i - 1) % 3) * 0.1, 0.06, -0.055 + Math.floor((i - 1) / 3) * 0.105)), quat: leanC.copy(IDQ).slerp(upQuat(0), 0.55), k: 4.0 });      /* 동전은 화면 쪽으로 세워 든다(낮은 눈높이에서 눕혀 두면 얇은 금만 보인다) */
   // 내고 난 뒤: 봉투를 물어볼 날이면(목록이 둘 · 셋) 점원이 묻고 고르기 판이 뜬다. 아니면 산 것을 받는다
   function afterPay() {
     if (PY.bagAsk && many() && c.onBagAsk && g) { setStep(8, 'bag'); g.bubble('adult', PAY_SAY.bagAsk, headOf(actors.clerk, 1.74)); wait(span(PAY_SAY.bagAsk) + 0.3); then(() => c.onBagAsk()); }
     else setStep(8, 'take');
   }
   // 고르기 판에서 골랐다: 봉투에 담기(점원이 봉투를 꺼내 산 것을 담는다) / 그냥 들고 가기
-  const BAGP = B(2.62, 2.4, 0.947), BAGK = 1.12;
+  const BAGP = B(2.62, 2.4, 0.947), BAGK = 0.92;
   function bagWith(yes) {
     if (!(F.step === 8 && F.sub === 'bag')) return false; F.sub = 'bagging';
     if (!yes) { then(() => setStep(8, 'take')); return true; }
@@ -542,7 +546,7 @@ export function createFlow(c) {
     const s8 = F.step === 8, idle = !F.busy && !q.length;
     // 카드: 낼 차례에는 손에 든 카드가 화면 앞으로 크게 온다
     PY.card += ((s8 && F.sub === 'card' && idle && K.at === 'hand' ? 1 : 0) - PY.card) * Math.min(1, dt * 4);
-    if (K.at === 'hand' && PY.card > 0.002) { const e = ease(PY.card), h = handOf(actors.kid); camera.getWorldDirection(camD); camU.setFromMatrixColumn(camera.matrixWorld, 1); card.position.lerp(h.addScaledVector(camU, 0.075).addScaledVector(camD, -0.03), e); card.quaternion.slerp(upQuat(-0.1), e); card.scale.setScalar(1 + e * 1.3); G.kid.T.copy(HOLD); if (!F.busy) G.kid.reach += (0.6 * e - G.kid.reach) * Math.min(1, dt * 4); } else if (K.at !== 'free') card.scale.setScalar(1);      // 카드는 손에 들어 보인다(화면 앞으로 띄우지 않는다)
+    if (K.at === 'hand' && PY.card > 0.002) { const e = ease(PY.card), h = handOf(actors.kid); camera.getWorldDirection(camD); camU.setFromMatrixColumn(camera.matrixWorld, 1); card.position.lerp(h.addScaledVector(camU, 0.075).addScaledVector(camD, -0.03), e); card.quaternion.slerp(upQuat(-0.1), e); card.scale.setScalar(1 + e * 1.3); G.kid.T.copy(TOP ? HOLD : HOLDC); if (!F.busy) G.kid.reach += (0.6 * e - G.kid.reach) * Math.min(1, dt * 4); } else if (K.at !== 'free') card.scale.setScalar(1);      // 카드는 손에 들어 보인다(화면 앞으로 띄우지 않는다)
     // 손안의 돈: 부채꼴. 도움 1(밝힘)에서는 다음에 낼 한 장이 밝아진다
     if (PY.hand.length) { const h = handOf(actors.kid), e = ease(PY.show), m = PY.hand.length, lit = s8 && HP.level >= 1 && (F.sub === 'cash2' || F.sub === 'cash');
       if (s8 && !PY.fly && (F.sub === 'cash' || F.sub === 'cash2')) { G.kid.T.copy(HOLD); G.kid.reach += (0.6 - G.kid.reach) * Math.min(1, dt * 4); }      // 돈을 든 손을 앞으로 들어 보인다
@@ -554,8 +558,9 @@ export function createFlow(c) {
     // 거스름돈과 영수증: 받을 차례에는 화면 앞으로 내민다. 「잠깐만요」 하고 다시 내밀 때는 한 번 물러났다 온다
     PY.heyT = Math.max(0, PY.heyT - dt); PY.dip = Math.max(0, PY.dip - dt * 1.6);
     // 돈으로 내는 동안에는 계산대 화면이 아이 쪽 화면을 보고 조금 커진다(내야 할 합이 접시 옆에서 읽히게. 값 보이기를 켠 날)
-    if (c.screen && c.screen.mesh && PY.price && !LONG_ON()) { const on = s8 && PY.how && PY.how !== 'card' && !PY.paid && (F.sub === 'cash' || F.sub === 'cash2' || F.sub === 'change' || F.busy) ? 1 : 0; PY.scr = (PY.scr || 0) + (on - (PY.scr || 0)) * Math.min(1, dt * 2.5); c.screen.mesh.rotation.y = 0.35 * PY.scr; c.screen.mesh.position.x = (PY.scrX ??= c.screen.mesh.position.x) - 0.085 * PY.scr; }      // 돌린 만큼 앞으로 뺀다(뒤의 손님 쪽 작은 화면이 뚫고 나오지 않게)
+    if (c.screen && c.screen.mesh && PY.price && !LONG_ON()) { const on = s8 && PY.how && PY.how !== 'card' && !PY.paid && (F.sub === 'cash' || F.sub === 'cash2' || (F.busy && F.sub !== 'change')) ? 1 : 0; PY.scr = (PY.scr || 0) + (on - (PY.scr || 0)) * Math.min(1, dt * 2.5); c.screen.mesh.rotation.y = 0.35 * PY.scr; c.screen.mesh.position.x = (PY.scrX ??= c.screen.mesh.position.x) - 0.085 * PY.scr; }      // 돌린 만큼 앞으로 뺀다(뒤의 손님 쪽 작은 화면이 뚫고 나오지 않게)
     if (PY.receipt && PY.cAt === 'tray') { PY.cshow += ((s8 && F.sub === 'change' && idle ? 1 : 0) - PY.cshow) * Math.min(1, dt * 3.5); const e = ease(Math.max(0, PY.cshow - Math.sin(PY.dip * Math.PI) * 0.45)), all = [PY.receipt, ...PY.coins];
+      if (PY.how !== 'card' && s8 && F.sub === 'change') { G.clerk.T.copy(TRAYP).add(V(0, 0.09, 0)); G.clerk.reach += (0.75 * e - G.clerk.reach) * Math.min(1, dt * 4); }      /* 점원이 접시 위로 손을 내밀고 있다: 거스름돈을 건네는 모습 */
       all.forEach((o, i) => { const up = changeUp(i, all.length); o.position.lerpVectors(changeAt(i), up.pos, e); o.quaternion.copy(IDQ).slerp(up.quat, e); o.scale.setScalar(1 + (up.k - 1) * e); }); }
     // 계산대의 고리: 올려놓을 차례에 올려놓을 자리에
     { const on = F.step === 7 && idle && !kid.path && at(CPAY, 0.45) ? 1 : 0, mats = ctRing.userData.mats, o = mats[0].opacity + (on * 0.95 - mats[0].opacity) * Math.min(1, dt * 3); for (const m of mats) m.opacity = o; ctRing.visible = o > 0.02; if (on) { ctRing.position.copy(many() ? BKC : CT).add(V(0, 0.004, 0)); ctRing.scale.setScalar(many() ? 1.6 : 1); } }
@@ -576,7 +581,8 @@ export function createFlow(c) {
     const x = out.from[0] + (END[0] - out.from[0]) * out.k, y = out.from[1] + (END[1] - out.from[1]) * out.k, e = ease(out.k), u = 1 - e;
     kid.x = x; kid.y = y; kid.yaw = c.turn(kid.yaw, out.k < 1 ? Math.atan2(END[0] - out.from[0], -(END[1] - out.from[1])) : -0.55, dt * 3);
     actors.kid.holder.position.copy(B(x, y, 0)); actors.kid.holder.rotation.y = kid.yaw;
-    cam.pos.set(0, 0, 0).addScaledVector(out.c0, u * u).addScaledVector(c.camC, 2 * u * e).addScaledVector(c.camA, e * e); cam.look.lerpVectors(out.l0, c.lookA, e);
+    if (!TOP && !c.nonext) { if (out.k < 0.5) { cam.pos.copy(out.c0); cam.look.copy(out.l0); } else { cam.pos.copy(c.camA); cam.look.copy(c.lookA); } }      // 문을 나서는 것을 등 뒤에서 보다가, 밖에 나오면 가게 앞 화면으로 한 번에 바꾼다(문을 지나며 미끄러지면 가게 안을 되돌아보는 화면이 낀다)
+    else cam.pos.set(0, 0, 0).addScaledVector(out.c0, u * u).addScaledVector(c.camC, 2 * u * e).addScaledVector(c.camA, e * e); cam.look.lerpVectors(out.l0, c.lookA, e);
     if (out.k >= 1 && !out.end) { out.end = true; play(actors.kid, 'idle', 0.4); st.doorTo = 0;
       wait(0.5); tw(0.9, (k) => { { const f = fwdOf(actors.kid); G.kid.T.copy(actors.kid.holder.position).addScaledVector(f, 0.3).addScaledVector(V().crossVectors(f, UP), 0.2).add(V(0, 1.3, 0)); } G.kid.reach = k * 0.8; G.kid.carry = 1 - k * 0.5; }, () => { F.done = true; setStep(9); }); }
   }
@@ -675,7 +681,7 @@ export function createFlow(c) {
 
   // ── 잘 보이는 화면(설계 5장): 겨냥할 것이 가운데 가까이, 크게, 가리지 않게
   // 찾기 · 집기 · 집은 뒤의 화면은 물건마다 도구가 찾아 둔 것(cur.sp.views)이다: 가운데 가까이 · 화면 높이의 12% 이상 · 가리는 것 없음을 크기 셋에서 통과한 자리
-  const PAY = { pos: [2.02, 1.0, 1.86], look: [2.8, 2.9, 0.98], zoom: 1.12 };
+  const PAY = { pos: [2.02, 1.0, 1.55], look: [2.8, 2.9, 1.0], zoom: 1.12 };      // 아이 키에 가깝게 낮췄다(어른 키에서 비스듬히 내려다보지 않는다)
   const VIEWS = { get find() { return cur.sp.views.find; }, get pick() { return cur.sp.views.pick; }, get after() { return cur.sp.views.after; }, get eye() { return cur.sp.views.eye; }, pay: PAY };
   // 겨냥할 것의 상자(가운데 · 크기, 블렌더 좌표). 검사(tools/sight.mjs)가 이것의 자리 · 크기 · 가림을 잰다
   const AIMS = {
@@ -713,27 +719,32 @@ export function createFlow(c) {
   // 인사 화면(어깨 뒤 결): 아이 바로 뒤에서는 점원이 계산대 화면 뒤에 가린다. 줄 쪽으로 조금 비켜서 아이의 등과 점원의 얼굴이 같이 보이게
   const BYEV = { pos: [0.75, 4.45, 1.75], look: [2.85, 2.75, 1.02] };
   // 돈을 낼 때의 화면: 접시가 가운데, 점원과 계산대 화면이 같이 보이고, 손안의 돈은 화면 아래에 크게
-  const PAYV = { pos: [2.04, 1.66, 1.74], look: [2.78, 2.95, 1.02], zoom: 1 };
+  const PAYV = { pos: [2.04, 1.66, 1.5], look: [2.78, 2.95, 1.0], zoom: 1 };
   // 줄이 긴 날의 기다리는 화면: 아이 등 뒤에서 보면 맨 앞 손님이 둘째 손님에 가려 몇 사람이 앞에 있는지 셀 수 없다. 줄 옆 위에서 비스듬히 본다 — 앞의 두 사람 · 아이 · 계산대 화면의 그림 띠가 한 화면에 들어온다
   const LONGV = { pos: [0.75, 6.35, 2.5], look: [2.2, 3.3, 0.72], roof: true };
   const longCam = () => (TOP && LONG && c2 && F.step === 6 ? LONGV : null);      // 줄이 긴 날의 높은 화면은 옛 화면(?view=top)에서만. 보통은 아이 등 뒤에서 앞 손님들과 계산대를 본다(내려다보지 않는다)
   // 카드로 내는 화면: 아이 등 뒤를 따라가는 화면에서는 단말기 앞으로 한 걸음 가면 아이가 화면 아래로 빠져 머리 꼭대기만 남는다. 아이 · 든 팔 · 단말기 · 점원이 한 화면에 드는 자리에 세워 둔다
-  const CARDV = { pos: [1.9, 0.5, 1.7], look: [2.5, 2.4, 1.0], zoom: 1.1 };      // 문 쪽에서 계산대를 따라 본다: 아이 온몸 · 손의 카드 · 단말기가 서로 가리지 않는다(아이 뒤에서 보면 단말기 앞에 섰을 때 등이 카드를 가린다)
-  const payCam = () => (F.step === 8 && PY.how === 'card' && (F.sub === 'card' || F.sub === 'cardback' || F.sub === 'cardrc' || F.sub === 'change') ? CARDV : F.step === 8 && PY.how && PY.how !== 'card' && !PY.paid && at(CPAY, 0.7) ? PAYV : null);
+  const CARDV = { pos: [1.05, 3.65, 1.55], look: [2.5, 2.15, 1.0], zoom: 1.3 };      // 아이 왼쪽 뒤에서: 아이가 계산대(카드 기계) 쪽을 보고 서서 카드를 든 팔을 기계로 뻗는 것이 보인다. 기계로 한 걸음 옮길 때도 등이 보인다(문 쪽에서 보면 아이가 화면을 보고 걸어온다)
+  const CHGV = { pos: [1.9, 4.3, 1.5], look: [2.65, 2.8, 1.08], zoom: 1.35 };      // 거스름돈: 아이 왼쪽 뒤에서 — 접시 위의 동전 · 영수증과 내민 점원 손이 보인다(문 쪽에서 보면 계산대 화면이 점원과 접시를 가린다)
+  const LEAVEV = { pos: [1.9, 4.6, 1.62], look: [0.6, 0.05, 1.1], zoom: 1 };
+  const CRV = { pos: [1.3, 1.85, 1.5], look: [2.55, 2.75, 1.0], zoom: 1.3 };      // 카드를 댄 뒤 제자리로 돌아와 영수증을 받는 화면: 아이 오른쪽 뒤에서(돌아가는 등이 보이고, 영수증 놓이는 자리가 몸에 가리지 않는다)
+  const payCam = () => (F.step === 8 && PY.how === 'card' && !TOP && (F.sub === 'cardback' || F.sub === 'cardrc' || F.sub === 'change') ? CRV : F.step === 8 && PY.how === 'card' && (F.sub === 'card' || F.sub === 'cardback' || F.sub === 'cardrc' || F.sub === 'change') ? CARDV : F.step === 8 && PY.how && PY.how !== 'card' && F.sub === 'change' && !TOP ? CHGV : F.step === 8 && PY.how && PY.how !== 'card' && !PY.paid && at(CPAY, 0.7) ? PAYV : null);
   let stayV = null;      // 물건을 집은 뒤 다음 걸음을 떼기 전까지는 「집은 뒤 화면」에 머문다(어깨 뒤 화면은 진열대에 막혀 아이가 화면 밖으로 빠진다)
   // 집는 화면(어깨 너머): 아이의 어깨 · 팔 · 손이 물건으로 뻗는 것이 같이 보인다. 물건만 크게 잡던 옛 화면은 ?view=top 에서만
-  const SHB = 0.6, SHS = 0.6, SHZ = 1.3, SHH = 0.5;
+  const SHB = 0.6, SHS = 0.6, SHZ = 1.1, SHH = 0.5, SHL = 0.3;      // SHL: 보는 곳을 아이 반대쪽으로 조금 민다(아이가 화면 한쪽 가장자리로 간다)
   let shV = null, shFor = null;
+  const POP = { k: 0, m: null, s: 1, dirty: false }, now = () => performance.now() / 1000;
   const shoulder = () => { if (shFor === cur.sp) return shV; shFor = cur.sp; const [x, y, z] = cur.sp.pos, [sx, sy] = cur.stand, h = cur.def.size[2]; let fx = x - sx, fy = y - sy; const l = Math.hypot(fx, fy) || 1; fx /= l; fy /= l;
-    const at = (bk, sg) => [sx - fx * bk - fy * SHS * sg, sy - fy * bk + fx * SHS * sg]; let p = at(0.3, 1); for (let bk = SHB; bk >= 0.3; bk -= 0.05) { const a = at(bk, 1), b = at(bk, -1); if (nav.clear(a[0], a[1])) { p = a; break; } if (nav.clear(b[0], b[1])) { p = b; break; } }      // 뒤 진열대 안으로 들어가지 않는 데까지만 물러난다
-    shV = { pos: [p[0], p[1], Math.max(1.2, Math.min(1.5, z + SHH))], look: [x - fx * 0.15, y - fy * 0.15, z + h * 0.5], zoom: SHZ }; return shV; };
+    const at = (bk, sg) => [sx - fx * bk - fy * SHS * sg, sy - fy * bk + fx * SHS * sg]; let p = at(0.3, 1), sgn = 1; for (let bk = SHB; bk >= 0.3; bk -= 0.05) { const a = at(bk, 1), b = at(bk, -1); if (nav.clear(a[0], a[1])) { p = a; break; } if (nav.clear(b[0], b[1])) { p = b; sgn = -1; break; } }      // 뒤 진열대 안으로 들어가지 않는 데까지만 물러난다
+    shV = { pos: [p[0], p[1], Math.max(1.2, Math.min(1.5, z + SHH))], look: [x - fx * 0.15 - fy * SHL * sgn, y - fy * 0.15 + fx * SHL * sgn, z + h * 0.5], zoom: SHZ }; return shV; };
   function clearCam() {
     const s = F.step; if (s !== 5) lineV = null; { const pv = payCam(); if (pv) return pv; }
     if (s === 2 && F.sub === 'basket') return BKT.view;
     if (kid.path || (s !== 3 && s !== 4 && s !== 5)) stayV = null;
-    if (s === 3) return TOP ? findView() : stayV;
+    if (s === 3) return TOP ? findView() : c.nonext ? null : stayV;      // 「다음」 단추가 없는 계단: 아이가 갈 곳 쪽으로 돌아서고(아래 tick) 화면이 등 뒤에서 그쪽을 본다 — 누를 곳(진열대 너머로 비치는 고리)이 화면에 든다
     if (s === 5) return (TOP || c.nonext) ? lineView() : stayV;      // 「다음」 단추가 없는 계단: 누를 곳(줄 끝)이 화면에 있어야 한다
     if (s === 8 && F.sub === 'bye' && !kid.path && at(CPAY, 0.7)) return (TOP || c.nonext) ? BYE : BYEV;
+    if (s === 8 && F.sub === 'leave' && !TOP && !c.nonext) return LEAVEV;      // 나가는 걸음: 아이 등 뒤에서 문이 앞에 보인다
     if (s === 4 && CH.view) return GRP.view;      // 갈래에서 고르는 동안, 그리고 고른 것 앞으로 옮겨 설 때까지: 나란히 보이는 화면 그대로
     if (s === 4 && at(cur.stand, 0.5)) { if (M.at === 'hand' || M.at === 'basket') return (stayV = VIEWS.after); return TOP || !cur.def || !cur.def.size ? VIEWS.pick : shoulder(); }      // 바구니에 담는 동안에도 그 화면 그대로(든 바구니와 담기는 물건이 보인다)      // 물건이 손에 오면: 돌아선 아이와 든 물건이 다 들어오는 화면으로(집기 화면은 선반에 바짝 붙어 있어 든 것이 화면을 넘친다)
     if ((s === 7 || (s === 8 && F.sub !== 'leave' && F.sub !== 'bye')) && (at(CPAY, 0.7) || (s === 8 && F.sub.startsWith('card')))) return VIEWS.pay;
@@ -810,6 +821,11 @@ export function createFlow(c) {
     if (CH.view && !choosing() && !kid.path && at(cur.stand, 0.45)) CH.view = false;
     chooseTick(dt);
     // 냉장고에서 집을 때: 집을 그 하나만 제 빛깔로, 둘레의 것은 한 걸음 물러난 빛으로(흰 포장이 흰 냉장고 속에서 바래 보이지 않게)
+    // 살 것 하나가 진열대에서 조금 앞으로 나와 커진다(어깨 너머 화면에서 어느 것을 집을지 또렷하게)
+    if (milk && !TOP && cur.def && cur.def.size) { const on = F.step === 4 && !choosing() && F.sub === '' && M.at === 'shelf' && at(cur.stand, 0.5) && !kid.path ? 1 : 0; POP.k += (on - POP.k) * Math.min(1, dt * (on ? 3 : 9));
+      if (POP.m !== milk) { POP.m = milk; POP.s = milk.scale.x; POP.k = 0; }
+      if (M.at === 'shelf' && (on || POP.k > 0.01)) { const fx = cur.stand[0] - cur.sp.pos[0], fy = cur.stand[1] - cur.sp.pos[1], l = Math.hypot(fx, fy) || 1, e = ease(POP.k), d = B(fx / l, fy / l, 0); if (!F.busy) milk.position.copy(cur.at).addScaledVector(d, 0.05 * e).add(V(0, 0.012 * e, 0)); milk.scale.setScalar(POP.s * (1 + (0.34 + 0.03 * Math.sin(now() * 3)) * e)); POP.dirty = true; }
+      else if (POP.dirty) { milk.scale.setScalar(POP.s); POP.dirty = false; } }
     { const on = F.step === 4 && !choosing() && F.sub === '' && hasDoor() && at(cur.stand, 0.5) && M.at === 'shelf'; if (on) { c.tint(() => 0.5); F.coldTint = true; if (milk) milk.traverse((o) => { if (o.isMesh && o.material.emissiveIntensity != null) o.material.emissiveIntensity = 0.05; }); } else if (F.coldTint) { F.coldTint = false; if (!(F.step === 4 && choosing())) c.tint(null); } }
     if (F.step === 5 && at(LINEK, 0.4)) { kid.want = 0; setStep(6); waitT = 0; wi = 0; }
     if (F.pending && !kid.path && !F.busy && !q.length) { const p = F.pending; F.pending = null; if (p === F.step) act(); }
@@ -840,6 +856,7 @@ export function createFlow(c) {
 
     // 잘 보이는 화면: 냉장고 앞에 서면 문이 먼저 열린다(유리의 비침이 우유를 가리지 않게)
     if (CLEAR && F.step === 4 && !F.busy && fdoor < 1 && at(cur.stand, 0.45)) setDoor(Math.min(1, fdoor + dt * 0.9 * S.pace));
+    if (c.nonext && !TOP && F.step === 3 && !F.busy && !q.length && !kid.path && !F.askCam && !out && st.phase === 'inside') { const dx = cur.stand[0] - kid.x, dy = cur.stand[1] - kid.y; if (Math.hypot(dx, dy) > 0.6) kid.want = Math.atan2(dx, -dy); }      // 「다음」 단추가 없는 계단의 찾기: 서 있는 동안 갈 곳 쪽을 본다(등 뒤 화면에 갈 곳이 들어온다)
     kid.side = F.step === 4 ? 0.15 : F.step >= 7 && F.step <= 8 && F.sub !== 'leave' ? 1.05 : 0.36;
     // 우유를 집을 때는 냉장고 앞 통로에서 옆으로 본다(아이 몸이 우유를 가리지 않게)
     // ?view=clear(기본): 찾고 집고 놓는 단계에는 가게를 잘 보이게 열어 준다. ?view=eye: 지금까지의 눈높이 화면
@@ -952,10 +969,11 @@ export function createFlow(c) {
     HP.level = level; HP.max = Math.max(HP.max, level);
     // 1 밝힘
     let hOn = level >= 1 ? 1 : 0, hPos = tg && tg.pos, hSize = tg ? tg.size : 0.4;
-    if (tg && tg.noHalo) hOn = 0;      // 돈 · 영수증은 흰 빛으로 덮지 않는다(숫자가 바랜다). 둘레의 주황 테가 굵어지고 그 한 장이 밝아진다
+    if (tg && tg.noHalo) hOn = 0;
+    if (s === 1 && !TOP) hOn = 0;      // 가게 앞 먼 화면에서는 흰 빛이 아이 몸을 통째로 덮는다. 쪽지의 주황 테만 둔다      // 돈 · 영수증은 흰 빛으로 덮지 않는다(숫자가 바랜다). 둘레의 주황 테가 굵어지고 그 한 장이 밝아진다
     if (s === 6 && F.poke > 0) { hOn = 1; hPos = B(kid.x, kid.y, 0.05); hSize = 0.9; }
     if (AG.t > 0 && level < 1) { hOn = AG.t > 1 ? 1 : 0; hPos = AG.pos; hSize = AG.size; }      // 물어본 대답: 가리킨 곳이 한 번 밝아진다(도움으로 세지 않는다)
-    H.on += (hOn - H.on) * Math.min(1, dt * 1.2); if (hPos) { halo.position.copy(hPos); halo.scale.setScalar(hSize); halo.quaternion.copy(camera.quaternion); } halo.material.opacity = H.on * 0.85;
+    H.on += (hOn - H.on) * Math.min(1, dt * 1.2); if (hPos) { halo.position.copy(hPos); halo.scale.setScalar(hSize); halo.quaternion.copy(camera.quaternion); } halo.material.opacity = H.on * 0.85 * (TOP || !hPos ? 1 : Math.max(0, Math.min(1, (6 - camera.position.distanceTo(halo.position)) / 1.5)));      /* 가게 앞처럼 먼 화면에서는 흰 빛이 아이 몸을 통째로 덮는다: 멀면 끈다(주황 고리 · 테가 남는다) */
     // 2 발자국과 짧은 말(한 번)
     if (level >= 2 && tg) { if (FP.key !== key + '|' + HP.said) { layFootprints(tg); FP.key = key + '|' + HP.said; } if (!HP.said) { HP.said = true; layFootprints(tg); FP.key = key + '|true'; if (tg.bubble && g) g.bubble('adult', tg.say, headOf(actors.clerk, 1.74)); else c.say && c.say(tg.say); } }      // 돈 낼 때의 짧은 말은 점원이 말풍선으로 한다(「천 원, 한 장 더」가 화면에도 보이게)
     const fpOn = level >= 2 || AG.t > 1;

@@ -1,5 +1,5 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=28';
+import { createScene } from './scene.js?v=29';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
@@ -299,7 +299,7 @@ nextB.addEventListener('click', () => { if (intro || resting || picking || guide
 const nextOff = q.get('next') === '0';      // 「다음」 단추는 계단 「쉬움」에만(?next=0 이면 없다)
 // 가야 할 곳(바닥 고리)이 화면에 없을 때(진열대 뒤 · 등 뒤): 단추의 주황 테가 굵어져 「이것을 누르면 된다」고 나선다. 움직임을 낮춘 판(처음 값)에서는 한 번 굵어져 머물고, 움직임을 켠 판에서는 천천히 숨 쉬듯 굵어졌다 가늘어진다
 let lostAt = 0;
-const nextTick = () => { const F = s.flow.state, off = nextOff || shot || intro || resting || picking || s.flow.choosing() || F.done || guide.blocking() || nextDead === nextKey(); nextB.classList.toggle('on', !off);      /* 가게 안에서 고르는 동안에도 숨는다(고르는 것은 아이의 일이고, 단추가 오른쪽 끝 후보를 덮는다) */ nextB.classList.toggle('wait', !off && (F.busy || !!s.kid.path));
+const nextTick = () => { const F = s.flow.state, off = nextOff || shot || intro || resting || picking || chooser.on || s.flow.choosing() || F.done || guide.blocking() || nextDead === nextKey(); nextB.classList.toggle('on', !off);      /* 가게 안에서 고르는 동안에도 숨는다(고르는 것은 아이의 일이고, 단추가 오른쪽 끝 후보를 덮는다) */ nextB.classList.toggle('wait', !off && (F.busy || !!s.kid.path));
   const walk = F.step === 3 || F.step === 5 || (F.step === 2 && F.sub === 'basket') || (F.step === 8 && F.sub === 'bye'), lost = !off && walk && !F.busy && !s.kid.path && s.phase === 'inside' && !s.goSeen(), now = performance.now(); if (!lost) lostAt = 0; else if (!lostAt) lostAt = now;
   const call = lost && now - lostAt > 1500; nextB.classList.toggle('call', call); nextB.classList.toggle('breathe', call && sense.get().motion > 0); };
 

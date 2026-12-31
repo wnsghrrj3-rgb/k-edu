@@ -190,7 +190,7 @@ export function createGuide(o) {
     return sound.span(b.text);
   }
   // 앞의 말이 지금 화면과 맞지 않게 되었을 때(장면이 부른다): 떠 있는 말풍선을 곧 거둔다
-  function bubbleOff(who) { for (const it of bubs) if (it.live && (!who || it.b.who === who)) it.life = Math.min(it.life, it.t + 0.2); }
+  function bubbleOff(who) { for (const it of bubs) if (it.live && (!who || (typeof who === 'function' ? who(it.b) : it.b.who === who))) it.life = Math.min(it.life, it.t + 0.2); }
   function place(it) {
     const { e, b } = it, w = e.offsetWidth, h = e.offsetHeight, W = window.innerWidth, H = window.innerHeight;
     if (b.edge) { e.style.transform = `translate(${b.edge === 'left' ? 16 : W - w - 16}px, ${Math.round(H * 0.3)}px)`; return; }
