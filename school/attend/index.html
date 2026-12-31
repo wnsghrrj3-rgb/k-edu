@@ -28,18 +28,50 @@ table.att tr.no td.t{font-family:inherit;font-weight:400;font-size:14px;color:va
 .stamp i{font-style:normal;font-size:13px;padding:8px 10px;background:var(--wash);border-right:1.5px solid var(--ink);display:grid;place-items:center}
 .stamp span{min-width:9em;min-height:54px;display:grid;place-items:center;font-size:13.5px;padding:4px 10px;text-align:center;line-height:1.3}
 .stamp em{font-style:normal;font-family:Hahmlet,serif;font-weight:800;color:var(--red);border:2px solid var(--red);border-radius:50%;width:34px;height:34px;display:inline-grid;place-items:center;margin-right:6px}
+#mBox h2{font-size:30px;margin:0 0 4px}
+.mwrap{overflow-x:auto}
+table.mon{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;min-width:1080px;font-size:14px;border:1px solid var(--ink);border-width:1px 0 0 1px}
+table.mon th,table.mon td{border:1px solid var(--ink);border-width:0 1px 1px 0;padding:0;height:34px;text-align:center}
+table.mon thead th{background:var(--wash);font-size:13px;line-height:1.25}
+table.mon thead button{all:unset;box-sizing:border-box;display:block;width:100%;padding:5px 0;cursor:pointer}
+table.mon thead button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+table.mon .nm{width:7em;text-align:left;padding-left:8px;font-weight:700;position:sticky;left:0;background:#fff;z-index:1}
+table.mon thead .nm,table.mon tfoot .nm{background:var(--wash)}
+table.mon .no{width:2.4em}table.mon .tot{width:3.2em;font-weight:700}
+table.mon .off{background:#e9ecf4}table.mon .sun{color:var(--red)}
+table.mon .now{box-shadow:inset 0 0 0 2px #f2b600}
+table.mon .in{font-weight:700;font-size:17px;color:var(--navy)}
+table.mon tbody td button{all:unset;box-sizing:border-box;display:grid;place-items:center;width:100%;height:34px;cursor:pointer}
+table.mon tbody td button:hover{background:#fff6d6}
+table.mon tbody td button:focus-visible,table.mon tfoot td button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+table.mon .mk{font-size:14px;font-weight:700;color:var(--red)}table.mon .in .mk{font-size:11px}
+table.mon .sub{width:2.2em}
+#pick{position:absolute;z-index:9;background:#fff;border:1.5px solid var(--ink);border-radius:10px;padding:10px;box-shadow:0 6px 22px #0003}
+#pick p{margin:0 0 8px;font-size:14px;font-weight:700}#pick div{display:flex;gap:6px}
+table.mon tfoot td button{all:unset;box-sizing:border-box;display:grid;place-items:center;width:100%;height:34px;cursor:pointer;color:var(--mute);font-size:11.5px}
+table.mon tfoot em{font-style:normal;font-family:Hahmlet,serif;font-weight:800;font-size:12px;color:var(--red);border:1.5px solid var(--red);border-radius:50%;width:23px;height:23px;display:inline-grid;place-items:center}
+@media print{table.mon{min-width:0;font-size:9pt}table.mon th,table.mon td{height:7.5mm}table.mon .nm{position:static}.mwrap{overflow:visible}table.mon .now{box-shadow:none}table.mon .off{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.mon tfoot .ask{display:none!important}}
 @media print{header,.noprint{display:none!important}.page{padding:12mm}table.att th{background:none}.stamp i{background:none}}
 </style>
 </head>
 <body>
-<header class="band flat"><div class="wrap">
+<header class="band"><div class="wrap">
   <div class="top"><h1>출근명부</h1><a href="/school/">학교 업무 처음으로</a></div>
-  <p class="form noprint"><input id="day" type="date" aria-label="날짜">의 출근명부입니다.</p>
+  <p class="form noprint" id="fMon"><select id="yy" aria-label="해"></select> <select id="mm" aria-label="달"></select> 출근명부입니다.</p>
+  <p class="form noprint" id="fDay" hidden><input id="day" type="date" aria-label="날짜">의 출근명부입니다.</p>
+  <nav class="tabs noprint" id="tabs"><button data-v="mon" aria-pressed="true">한 달</button><button data-v="day" aria-pressed="false">하루 (들어온 시각)</button></nav>
 </div></header>
 <main class="wrap page">
   <div class="msg bad noprint" id="err"></div>
   <p class="lead noprint">선생님이 로그인해서 앱에 들어오면 그날 처음 들어온 시각이 저절로 적힙니다. 전체 명부는 교감·교장이 보고, 교감이 확인합니다. 앱에 들어온 시각이라서 실제 출근 시각과 다를 수 있습니다.</p>
-  <div class="sheet">
+  <div id="pick" class="noprint" role="dialog" aria-label="표시 고르기" hidden></div>
+  <section id="mBox">
+    <h2 id="mT"></h2>
+    <p class="sum" id="mS"></p>
+    <div class="mwrap"><table class="mon" id="mon"></table></div>
+    <div class="chk noprint"><button class="btn" id="mPrint">인쇄</button><span class="hint" id="mH"></span></div>
+  </section>
+  <div class="sheet" id="dBox" hidden>
     <h2 id="ttl"></h2>
     <p class="sum" id="sum"></p>
     <table class="att" id="tbl"></table>
@@ -68,16 +100,46 @@ async function draw(){$('err').textContent='';
   D=data;const d=new Date(D.day+'T00:00'),inN=D.rows.filter(r=>r.at).length;
   $('ttl').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${DAY[d.getDay()]}요일`;
   $('sum').textContent=D.all?`${D.rows.length}명 가운데 ${inN}명이 들어왔습니다.`:'전체 명부는 교감·교장이 봅니다. 여기에는 내 기록만 보입니다.';
-  $('tbl').innerHTML='<thead><tr><th style="width:3em">차례</th><th>이름</th><th>자리</th><th style="width:7em">들어온 시각</th></tr></thead><tbody>'+D.rows.map((r,i)=>`<tr class="${r.at?'':'no'}"><td>${i+1}</td><td class="nm">${esc(r.name||'이름 없음')}</td><td class="pos">${esc(posText(r))}</td><td class="t">${r.at?hm(r.at):'기록 없음'}</td></tr>`).join('')+'</tbody>';
-  $('stamp').innerHTML=D.check?`<span><em>인</em>${esc(D.check.name)}<br>${new Date(D.check.at).getMonth()+1}/${new Date(D.check.at).getDate()} ${hm(D.check.at)}</span>`:'아직 확인 전';
+  $('tbl').innerHTML='<thead><tr><th style="width:3em">차례</th><th>이름</th><th>자리</th><th style="width:7em">들어온 시각</th></tr></thead><tbody>'+D.rows.map((r,i)=>`<tr class="${r.at?'':'no'}"><td>${i+1}</td><td class="nm">${esc(r.name||'이름 없음')}</td><td class="pos">${esc(posText(r))}</td><td class="t">${[r.at?hm(r.at):'',r.mark?KIND.find(k=>k[0]===r.mark):''].filter(Boolean).join(' · ')||'기록 없음'}</td></tr>`).join('')+'</tbody>';
+  $('stamp').innerHTML=D.check?`<span>${D.check.vice===false?'점검 ':'<em>인</em>'}${esc(D.check.name)}<br>${new Date(D.check.at).getMonth()+1}/${new Date(D.check.at).getDate()} ${hm(D.check.at)}</span>`:'아직 확인 전';
   $('confirm').hidden=!D.can_confirm;$('confirm').textContent=D.check?'확인 풀기':'확인';$('print').hidden=!D.all}
+// ── 한 달: 출석부처럼 사람마다 한 줄, 날마다 한 칸 ──
+const page=document.createElement('style');document.head.appendChild(page);
+const KIND=['출장','연가','병가'];
+function shut(){$('pick').hidden=true}
+function choose(b){const p=$('pick'),[,m,d]=b.dataset.m.split('-');
+  p.innerHTML=`<p>${esc(b.dataset.who)}, ${+m}월 ${+d}일</p><div>${KIND.map(k=>`<button class="btn${b.dataset.k===k[0]?' pri':''}" data-v="${k[0]}">${k}</button>`).join('')}${b.dataset.k?'<button class="btn" data-v="">지우기</button>':''}</div>`;p.hidden=false;
+  const r=b.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight,up=r.bottom+h+8>innerHeight&&r.top>h+8,o=p.offsetParent||document.body,q=o===document.body?{left:-scrollX,top:-scrollY}:o.getBoundingClientRect();
+  p.style.left=Math.max(8,Math.min(r.left,document.documentElement.clientWidth-w-8))-q.left+'px';p.style.top=(up?r.top-h-6:r.bottom+6)-q.top+'px';p.querySelector('button').focus();
+  p.onclick=async e=>{const c=e.target.closest('button');if(!c)return;shut();const {data,error}=await db.rpc('sch_attend_mark',{p_day:b.dataset.m,p_teacher:b.dataset.t,p_mark:c.dataset.v});await month();if(error||!data.ok)$('err').textContent=error?error.message:data.reason==='vice_only'?'교감만 적을 수 있습니다.':'적지 못했습니다.'}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
+document.addEventListener('click',e=>{if(!e.target.closest('#pick,[data-m]'))shut()});
+async function month(){$('err').textContent='';shut();
+  const y=+$('yy').value,m=+$('mm').value,{data:M,error}=await db.rpc('sch_attend_month',{p_month:`${y}-${String(m).padStart(2,'0')}-01`});
+  if(y!==+$('yy').value||m!==+$('mm').value)return;
+  if(error){$('mon').innerHTML='';$('mT').textContent='';$('mS').textContent='';$('err').textContent=/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'월별 명부에 쓰는 서버 쿼리를 아직 실행하지 않았습니다. 그때까지는 「하루」에서 볼 수 있습니다.':error.message;return}
+  const n=new Date(y,m,0).getDate(),ds=Array.from({length:n},(_,i)=>i+1),wd=d=>new Date(y,m-1,d).getDay(),iso=d=>`${M.month}-${String(d).padStart(2,'0')}`;
+  const cls=d=>[wd(d)%6===0?'off':'',wd(d)===0?'sun':'',iso(d)===M.today?'now':''].filter(Boolean).join(' ');
+  $('mT').textContent=`${y}년 ${m}월 출근명부`;$('mS').textContent=M.all?'✓ 는 그날 앱에 들어온 기록이 있다는 표시입니다. 출은 출장, 연은 연가, 병은 병가이고, 빈칸은 기록이 없는 날입니다.':'전체 명부는 교감·교장이 봅니다. 여기에는 내 기록만 보입니다.';
+  $('mH').textContent=(M.can_mark?'빈칸을 누르면 출장·연가·병가를 적고, 앞날도 미리 적을 수 있습니다. ':'')+(M.can_confirm?'맨 아랫줄의 날짜 칸을 누르면 그날을 확인하고, 다시 누르면 풉니다. ':'')+'날짜를 누르면 그날 들어온 시각이 나옵니다.';
+  $('mon').innerHTML=`<thead><tr><th class="no">차례</th><th class="nm">이름</th>${ds.map(d=>`<th class="${cls(d)}"><button data-d="${iso(d)}" aria-label="${m}월 ${d}일 하루 보기">${d}<br>${DAY[wd(d)]}</button></th>`).join('')}<th class="tot">일수</th>${KIND.map(k=>`<th class="sub">${k[0]}</th>`).join('')}</tr></thead><tbody>`+
+    M.rows.map((r,i)=>`<tr><td class="no">${i+1}</td><td class="nm" title="${esc(posText(r))}">${esc(r.name||'이름 없음')}</td>${ds.map(d=>{const mk=(r.marks||{})[d],x=(r.days[d]?'✓':'')+(mk?`<span class="mk">${mk}</span>`:'');return `<td class="${cls(d)}${r.days[d]?' in':''}"${r.days[d]?` title="${hm(r.days[d])}"`:''}>${M.can_mark&&r.id&&(mk||!r.days[d]&&wd(d)%6)?`<button data-t="${r.id}" data-m="${iso(d)}" data-k="${mk||''}" data-who="${esc(r.name)}" aria-label="${esc(r.name)} ${m}월 ${d}일 ${mk||'빈칸'}, 표시 고르기">${x}</button>`:x}</td>`}).join('')}<td class="tot">${Object.keys(r.days).length}</td>${KIND.map(k=>`<td class="sub">${Object.values(r.marks||{}).filter(v=>v===k[0]).length||''}</td>`).join('')}</tr>`).join('')+
+    `</tbody><tfoot><tr><td class="no"></td><td class="nm">교감 확인</td>${ds.map(d=>{const c=M.checks[d],x=c?(c.vice===false?`<small title="${esc(c.name)}">점검</small>`:`<em title="${esc(c.name)}">인</em>`):'';return `<td class="${cls(d)}">${M.can_confirm&&iso(d)<=M.today?`<button data-c="${iso(d)}" data-on="${c?'':1}" aria-label="${m}월 ${d}일 확인${c?' 풀기':''}">${x||(wd(d)%6?'<span class="ask">확인</span>':'')}</button>`:x}</td>`}).join('')}<td class="tot"></td>${KIND.map(()=>'<td class="sub"></td>').join('')}</tr></tfoot>`}
+function view(v){shut();for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===v);const M=v==='mon';$('mBox').hidden=$('fMon').hidden=!M;$('dBox').hidden=$('fDay').hidden=M;
+  page.textContent=M?'@page{size:A4 landscape;margin:8mm}@media print{.page{padding:0!important}.wrap{max-width:none}}':'';return M?month():draw()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)view(b.dataset.v)};
+$('yy').onchange=$('mm').onchange=month;$('mPrint').onclick=()=>print();
+$('mon').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){choose(b);return}if(b.dataset.d){$('day').value=b.dataset.d;view('day');return}
+  b.disabled=true;const {data,error}=await db.rpc('sch_attend_confirm',{p_day:b.dataset.c,p_on:!!b.dataset.on});await month();if(error||!data.ok)$('err').textContent=error?error.message:'처리하지 못했습니다.'};
 $('day').onchange=draw;
 $('confirm').onclick=async()=>{const {data,error}=await db.rpc('sch_attend_confirm',{p_day:D.day,p_on:!D.check});
   if(error||!data.ok){$('err').textContent=error?error.message:{vice_only:'교감만 확인할 수 있습니다.',day:'앞날은 확인할 수 없습니다.'}[data.reason]||'처리하지 못했습니다.';return}draw()};
 $('print').onclick=()=>print();
 schoolReady.then(async s=>{if(!s)return;db=s.guest?schoolDemo.db:getKeduDb();if(s.guest)schoolDemo.banner();
   const t=new Date();$('day').value=new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-  if(window.schoolAttend)await schoolAttend;draw()});
+  $('yy').innerHTML=Array.from({length:Math.max(1,t.getFullYear()-2025)},(_,i)=>2026+i).map(y=>`<option value="${y}">${y}년</option>`).join('');$('yy').value=t.getFullYear();
+  $('mm').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}월</option>`).join('');$('mm').value=t.getMonth()+1;
+  if(window.schoolAttend)await schoolAttend;view('mon')});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/school/sw.js',{scope:'/school/'}).catch(()=>{});
 }
 </script>

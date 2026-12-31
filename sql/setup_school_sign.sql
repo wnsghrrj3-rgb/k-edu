@@ -4,6 +4,14 @@
 -- 표 2개 모두 RLS 켜고 정책 없음 → 아래 함수로만 드나든다. 여러 번 실행해도 된다.
 -- 먼저 있어야 하는 것: teachers, schools, cw_my_teacher_id(), kedu_my_school_id(), kedu_is_school_admin(), kedu_is_admin(), kedu_teacher_approved()
 -- ============================================================
+-- 점검 스위치(sch_check_all): 없으면 닫힌 채로 만들어 둔다. 이미 있으면 건드리지 않는다 — 여는 것은 setup_school_check_all.sql, 닫는 것은 그 함수만 SELECT false 로.
+DO $do$ BEGIN
+  IF to_regprocedure('public.sch_check_all()') IS NULL THEN
+    CREATE FUNCTION sch_check_all() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS 'SELECT false';
+    REVOKE ALL ON FUNCTION sch_check_all() FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION sch_check_all() TO authenticated;
+  END IF;
+END $do$;
 
 CREATE TABLE IF NOT EXISTS sch_sign_roles (
   school_id  text NOT NULL,
@@ -90,6 +98,7 @@ DECLARE v_me uuid := sch_sign_me(); d sch_sign_docs;
 BEGIN
   SELECT * INTO d FROM sch_sign_docs WHERE school_id = kedu_my_school_id() AND kind = p_kind AND key = p_key;
   IF NOT FOUND THEN RETURN NULL; END IF;
+  IF d.kind = 'submit' AND NOT sch_check_all() AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
   RETURN sch_sign_json(d, true);
 END $fn$;
 
@@ -99,6 +108,7 @@ DECLARE v_me uuid := sch_sign_me(); d sch_sign_docs;
 BEGIN
   SELECT * INTO d FROM sch_sign_docs WHERE id = p_id AND school_id = kedu_my_school_id();
   IF NOT FOUND THEN RETURN NULL; END IF;
+  IF d.kind = 'submit' AND NOT sch_check_all() AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.line) l WHERE l->>'teacher' = v_me::text) THEN RETURN NULL; END IF;
   RETURN sch_sign_json(d, true);
 END $fn$;
 
@@ -107,6 +117,8 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE v_me uuid := sch_sign_me(); v_sid text := kedu_my_school_id();
 BEGIN
   RETURN jsonb_build_object(
+    'all', CASE WHEN sch_check_all() THEN COALESCE((SELECT jsonb_agg(x.j) FROM (SELECT sch_sign_json(d, false) j FROM sch_sign_docs d
+                       WHERE d.school_id = v_sid AND d.status <> 'withdrawn' ORDER BY d.updated_at DESC LIMIT 200) x), '[]'::jsonb) END,
     'todo', COALESCE((SELECT jsonb_agg(sch_sign_json(d, false) ORDER BY d.updated_at) FROM sch_sign_docs d
                        WHERE d.school_id = v_sid AND d.status = 'going' AND (d.line -> d.step ->> 'teacher')::uuid = v_me), '[]'::jsonb),
     'mine', COALESCE((SELECT jsonb_agg(sch_sign_json(d, false) ORDER BY d.updated_at DESC) FROM sch_sign_docs d
@@ -125,10 +137,17 @@ DECLARE v_me uuid := sch_sign_me(); v_sid text := kedu_my_school_id(); d sch_sig
         v_head uuid; v_vice uuid; v_prin uuid; v_miss text := '';
 BEGIN
   IF length(p_body::text) > 600000 THEN RETURN jsonb_build_object('ok', false, 'reason', 'too_big'); END IF;
-  SELECT teacher_id INTO v_head FROM sch_sign_roles WHERE school_id = v_sid AND role = 'head' AND grade = p_grade;
+  IF p_kind = 'jubeon' AND NOT sch_jubeon_writer(p_key) THEN RETURN jsonb_build_object('ok', false, 'reason', 'not_writer'); END IF;
+  IF p_kind = 'weekly' AND NOT sch_weekly_writer(p_key) THEN RETURN jsonb_build_object('ok', false, 'reason', 'not_writer'); END IF;
+  IF p_kind IN ('jubeon','weekly') THEN   -- 학년부장 자리에: 주번일지는 안전생활부장, 학습계획표는 연구부장
+    SELECT p.teacher_id INTO v_head FROM sch_people p JOIN teachers t ON t.id = p.teacher_id
+     WHERE p.school_id = v_sid AND t.school_id = v_sid AND p.dept = CASE WHEN p_kind = 'weekly' THEN 'yeongu' ELSE 'anjeon' END AND p.dept_role = 'head' ORDER BY p.updated_at DESC LIMIT 1;
+  ELSE
+    SELECT teacher_id INTO v_head FROM sch_sign_roles WHERE school_id = v_sid AND role = 'head' AND grade = p_grade;
+  END IF;
   SELECT teacher_id INTO v_vice FROM sch_sign_roles WHERE school_id = v_sid AND role = 'vice';
   SELECT teacher_id INTO v_prin FROM sch_sign_roles WHERE school_id = v_sid AND role = 'principal';
-  IF v_head IS NULL THEN v_miss := v_miss || p_grade || '학년 학년부장 '; END IF;
+  IF v_head IS NULL THEN v_miss := v_miss || CASE p_kind WHEN 'jubeon' THEN '안전생활부장 ' WHEN 'weekly' THEN '연구부장 ' ELSE p_grade || '학년 학년부장 ' END; END IF;
   IF v_vice IS NULL THEN v_miss := v_miss || '교감 '; END IF;
   IF v_prin IS NULL THEN v_miss := v_miss || '교장 '; END IF;
   IF v_miss <> '' THEN RETURN jsonb_build_object('ok', false, 'reason', 'no_line', 'missing', btrim(v_miss)); END IF;
@@ -141,7 +160,7 @@ BEGIN
            'name', (SELECT COALESCE(t.name,'') FROM teachers t WHERE t.id = x.tid),
            'at', CASE WHEN x.tid = v_me THEN now() END, 'act', CASE WHEN x.tid = v_me THEN 'ok' END, 'note', NULL) ORDER BY x.n)
     INTO v_line
-    FROM (VALUES (0,'author','작성',v_me),(1,'head','학년부장',v_head),(2,'vice','교감',v_vice),(3,'principal','교장',v_prin)) AS x(n,role,label,tid);
+    FROM (VALUES (0,'author','작성',v_me),(1,'head',CASE p_kind WHEN 'jubeon' THEN '부장' WHEN 'weekly' THEN '연구부장' ELSE '학년부장' END,v_head),(2,'vice','교감',v_vice),(3,'principal','교장',v_prin)) AS x(n,role,label,tid);
   -- 올린 사람이 맡은 칸은 이미 승인된 것으로 두고, 처음으로 남이 맡은 칸이 차례
   SELECT COALESCE(min(i), 4) INTO v_step FROM generate_series(0,3) i WHERE (v_line -> i ->> 'act') IS NULL;
 

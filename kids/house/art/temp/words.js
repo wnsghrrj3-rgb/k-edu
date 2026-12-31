@@ -1,6 +1,7 @@
 // 읽기 낱말 · 영어 낱말에만 나오는 그림(81번 4-1 표의 108가지에 없는 것). word.<이름>. 그림 목록에 아직 없는 번호라 상태판에 따로 적어 두었다.
 import { C, E, R, P, L, G, rep, eyes, smile, cheeks } from './kit.js';
 import { person } from './cards.js';
+import { WORDART2 } from './words2.js';
 const face = (f, d, ears, more = '') => ears + C(60, 66, 38, f, d, 3) + eyes(60, 62, 14, 4.4) + more;
 const page = (a) => R(14, 14, 92, 92, 10, '#fdf6e6', '#e6d2ac', 3) + a;
 const jhead = (x, y, s) => G(`translate(${x} ${y}) scale(${s})`, WORDART.jorim()), ballAt = (x, y, r) => C(x, y, r, '#ef4a3e', '#c93529', 2.5) + P(`M${x - r} ${y} q${r} ${-r * .7} ${r * 2} 0 q${-r} ${r * .7} ${-r * 2} 0z`, '#ffd34d') + C(x, y, r * .22, '#fff');
@@ -51,3 +52,4 @@ export const WORDART = {
   good_morning: () => R(8, 10, 104, 100, 12, '#bfe8ff') + P('M8 86 q52 -20 104 0 v12 q0 12 -12 12 h-80 q-12 0 -12 -12z', '#8fd07a') + C(60, 62, 22, '#ffd34d') + L('M60 28 v-10 M36 40 l-8 -8 M84 40 l8 -8 M26 64 h-10 M94 64 h10', '#ffb52e', 5) , good_night: () => R(8, 10, 104, 100, 12, '#2f3f78') + P('M66 26 a28 28 0 1 0 24 42 a24 24 0 0 1 -24 -42z', '#ffe9a0') + C(30, 34, 3, '#fff') + C(92, 36, 3, '#fff') + C(36, 84, 2.4, '#fff') + C(98, 90, 2.4, '#fff'),
 };
 function sign(w, c) { return R(56, 78, 8, 36, 2, '#8a5a34') + R(10, 18, 100, 64, 12, c, '#fff', 5) + `<text x="60" y="${w.length > 1 ? 62 : 66}" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-weight="900" font-size="${w.length > 1 ? 34 : 46}" fill="#fff">${w}</text>`; }
+Object.assign(WORDART, Object.fromEntries(Object.entries(WORDART2).filter(([k]) => !WORDART[k])));      // 낱말 방의 그림

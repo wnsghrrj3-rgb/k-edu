@@ -1,14 +1,19 @@
 // 종이 한 장 — 그날 만난 낱말 · 글자 · 숫자를 따라 쓰는 A4 한 쪽(점선 글자, 큰 칸, 조림이 하나). ?cert=단계 이면 칭찬장.
-import * as S from '../store.js?v=1';
-import * as K from '../course/course.js?v=1';
-import { Art } from '../art/art.js?v=1';
-import { strokesOf } from '../play/methods/strokes.js?v=1';
-import { charmSvg } from '../day/parts.js?v=1';
+import * as S from '../store.js?v=75';
+import * as K from '../course/course.js?v=75';
+import { Art } from '../art/art.js?v=75';
+import { strokesOf } from '../play/methods/strokes.js?v=75';
+import { charmSvg } from '../day/parts.js?v=75';
 await Promise.all([K.load(), Art.ready]); const st = S.get(), q = new URLSearchParams(location.search), m = document.getElementById('m'), J = (n) => new URL('../jorim/img/' + n + '.webp?v=1', import.meta.url).href, esc = (s) => String(s).replace(/[<>&"]/g, '');
 document.getElementById('go').addEventListener('click', () => print()); const tail = location.search.split(/[?&]/).filter((x) => /^(day|speed|nogl)\b/.test(x)).join('&'); if (tail) document.getElementById('back').href += '?' + tail;
 const glyph = (g, cls) => { const D = strokesOf(g); return `<div class="c ${cls}"><svg viewBox="-6 -4 112 108">${D.map((d) => `<path d="${d}"/>`).join('')}${cls === 'full' ? D.map((d, i) => { const [x, y] = d.match(/-?[\d.]+/g).map(Number); return `<circle cx="${x}" cy="${y}" r="4.6"/><text x="${x + 5}" y="${y - 4}">${i + 1}</text>`; }).join('') : ''}</svg></div>`; };
-const cert = q.get('cert');
-if (cert && K.STAGES[cert]) {
+const cert = q.get('cert'), LT = q.get('letters');
+if (LT != null) {      // 글자 공책: 고른 글자를 점선 따라 쓰기로. 한글은 네모 칸, 알파벳은 네 줄 공책
+  document.title = '글자 공책 — 케이키즈'; const I = st.ink || {}, W = (id) => K.WD.W[id] || K.LETW.find((w) => w.id === id), wrote = K.LET.filter((l) => l.strokes.some((s) => I[s])).slice(-6).map((l) => l.id), on = new Set(LT ? LT.split(',') : wrote.length ? wrote : ['k-a', 'k-eo', 'k-o', 'k-u']), nav = document.createElement('div'); nav.className = 'pickl'; nav.innerHTML = '<p>인쇄할 글자를 여섯까지 골라 주세요.</p>' + K.LET.map((l) => `<button type="button" data-l="${l.id}">${l.up ? l.up + l.ch : l.ch}</button>`).join(''); document.querySelector('nav').after(nav);
+  const four = (g, cls) => { const D = strokesOf(g); return `<div class="c four ${cls}"><svg viewBox="-10 -4 120 146"><path class="gl" d="M-8 8H108M-8 92H108"/><path class="gl d" d="M-8 50H108M-8 134H108"/>${D.map((d) => `<path d="${d}"/>`).join('')}${cls === 'full' ? D.map((d, i) => { const [x, y] = d.match(/-?[\d.]+/g).map(Number); return `<circle cx="${x}" cy="${y}" r="4.6"/><text x="${x + 5}" y="${y - 4}">${i + 1}</text>`; }).join('') : ''}</svg></div>`; };
+  const draw = () => { nav.querySelectorAll('button').forEach((b) => b.classList.toggle('on', on.has(b.dataset.l))); const L = K.LET.filter((l) => on.has(l.id)); m.innerHTML = `<header><h1>글자 공책</h1><p>이름 ${esc(st.name) || '________'}</p></header>${L.map((l) => { const a = W(l.anchor), h = `<h2>${/^(card|word|toy)\./.test(a.f) ? Art.html(a.f) : ''}${l.up ? a.en : a.ko}</h2>`; return `<div class="row">${h}<div class="cells">${l.up ? four(l.up, 'full') + four(l.up, 'dot') + four(l.ch, 'full') + four(l.ch, 'dot') : glyph(l.ch, 'full') + glyph(l.ch, 'dot') + glyph(l.ch, 'dot') + '<div class="c"></div>'}</div></div>`; }).join('')}<p class="bye">금색 점에서 시작해 숫자 차례대로 그어요.</p><img class="jo" src="${J('sit0')}" alt="조림이">`; };
+  nav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.l; if (on.has(k)) on.delete(k); else if (on.size < 6) on.add(k); draw(); }); draw();
+} else if (cert && K.STAGES[cert]) {
   document.title = '칭찬장 — 케이키즈'; m.classList.add('cert'); const can = K.C[cert[0]].filter((c) => c.stage === cert).slice(-4).map((c) => c.can);
   m.innerHTML = `<div class="ch">${charmSvg(cert)}</div><h1>칭찬장</h1><p><b>${esc(st.name || '우리 아이')}</b></p><p>${K.NAME[cert[0]]} ${cert.slice(1)}단계<br>「${esc(K.STAGES[cert])}」</p><p class="can">${can.map(esc).join('<br>')}</p><p>조림이와 함께 끝까지 해냈어요.<br>정말 멋져요!</p><img src="${J('laugh')}" alt="조림이">`;
 } else {

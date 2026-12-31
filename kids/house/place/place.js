@@ -1,15 +1,16 @@
-// 장소 부품 — 조림이네 동네 열 곳. 배경 · 눌러 보는 것 셋 · 날씨와 때 · 이동 · 놀이 끝 장면 · 놓아 둔 물건.
+// 장소 부품 — 조림이네 동네 열한 곳(책방은 일곱째 묶음). 배경 · 눌러 보는 것 셋 · 날씨와 때 · 이동 · 놀이 끝 장면 · 놓아 둔 물건.
 //   Place.show(곳, { weather })   그 자리에서 바꾼다          Place.travel(곳, t)   조림이가 걸어가고 화면이 옆으로 밀린다(3초)
 //   Place.sleepToys() · wakeToys()  놀이 중에는 눌러 보는 것을 재운다      Place.finale(t)  그곳의 끝 장면
 //   Place.free = true             동네 지도에서 놀 때: 세 번 누르면 조림이가 몸으로 반응한다(놀이 앞뒤에는 「멍!」만)
-import { Jorim as J } from '../jorim/jorim.js?v=1';
-import { Art } from '../art/art.js?v=1';
-import { sfx } from '../voice/sfx.js?v=1';
+import { Jorim as J } from '../jorim/jorim.js?v=75';
+import { Art } from '../art/art.js?v=75';
+import { sfx } from '../voice/sfx.js?v=75';
 
 export const PLACES = {
   door: { name: '현관', win: [806, 104, 104, 132], slots: [[1190, 392], [400, 392]] }, kitchen: { name: '부엌', win: [552, 40, 176, 128], slots: [[330, 206], [830, 206]] }, living: { name: '거실', win: [480, 30, 320, 196], slots: [[985, 400], [290, 392]] },
   room: { name: '아이 방', win: [110, 66, 190, 150], slots: [[1190, 276], [900, 402]] }, bath: { name: '욕실', win: [956, 60, 130, 96], slots: [[880, 392], [1160, 390]] }, yard: { name: '마당', out: true, slots: [[500, 404], [900, 410]] },
   walk: { name: '산책길', out: true, slots: [[420, 420], [800, 420]] }, bakery: { name: '빵집', win: [72, 108, 182, 328], slots: [[1010, 228], [330, 396]] }, park: { name: '공원', out: true, slots: [[560, 408], [850, 408]] }, market: { name: '시장', out: true, slots: [[230, 400], [1050, 400]] },
+  bookroom: { name: '책방', win: [1104, 130, 152, 132], slots: [[1206, 400], [1088, 446]] },
 };
 export const ORDER = Object.keys(PLACES);
 // 이야기 한 편마다 날씨 · 때 하나
@@ -64,6 +65,11 @@ const TOYS = {
     { k: 'scale', at: [470, 236, 142], a: 'toy.market.scale', on(T) { sfx('click'); T.cls(T.n % 2 ? 'tipL' : 'tipR', 1.6); }, three: (t) => J.show('sit1', .18, 0, t) },
     { k: 'watermelon', at: [800, 240, 122], a: 'toy.market.watermelon', on(T) { sfx('drum'); T.cls('bounce', .6); J.fx('word x', 800, 210, '통통'); }, three: async (t) => { await J.go(800, 540, 'walk', t); await J.show('sniff', .14, 0, t); await J.wait(.8, t); await J.sitDown(t); } },
     { k: 'tent', at: [640, 104, 300], a: '', box: [560, 120], on(T) { sfx('paper'); const c = [['#3f86e0', '#fff'], ['#ffc93c', '#fff'], ['#4fb556', '#fff'], null][(T.n - 1) % 4]; T.el.querySelectorAll('.tentc').forEach((x) => x.remove()); if (c) T.el.insertAdjacentHTML('beforeend', tentSvg(...c)); }, three: (t) => J.show('laugh', .12, 0, t) }],
+  // 책방: 스탠드는 불빛 색이 돌아가고, 방석을 누르면 조림이가 뒹굴고, 창밖은 낮과 밤이 바뀐다
+  bookroom: [
+    { k: 'lamp', at: [112, 318, 178], a: 'toy.bookroom.lamp.warm', on(T) { sfx('click'); T.c = ((T.c || 0) + 1) % 4; T.d.a = 'toy.bookroom.lamp.' + ['warm', 'rose', 'mint', 'off'][T.c]; T.img(T.d.a); }, three: (t) => goShow(330, 590, 'wink', t) },
+    { k: 'cushion', at: [640, 618, 430], a: 'toy.bookroom.cushion', box: [430, 124], on(T) { sfx('boing'); T.cls('bounce', .8); if (Place.rolling || J.dog.x < 0 || J.dog.cyc) return; const t = J.seq; Place.rolling = true; roll(640, 612, t).then(() => J.lieDown(t)).catch(() => {}).finally(() => { Place.rolling = false; }); } },
+    { k: 'window', at: [1180, 196, 150], a: '', box: [176, 156], on() { sfx('tick'); Place.setWeather(weather === 'night' ? 'sunny' : 'night'); } }],
 };
 const tentSvg = (a, b) => { let s = ''; for (let i = 0; i < 10; i++) s += `<path d="M${300 + i * 68} 156 L${350 + i * 58} 38 h58 L${368 + i * 68} 156 v18 a34 22 0 0 1 -68 0z" fill="${i % 2 ? b : a}"/>`; return `<svg class="tentc" viewBox="290 30 700 170">${s}</svg>`; };
 const bark = () => { const [x, y] = J.point(.7, 0); return [Math.max(80, Math.min(1200, x)), y]; };
@@ -86,7 +92,7 @@ function pane(k) {
   for (const d0 of TOYS[k]) {
     const d = { ...d0 }, b = document.createElement('button'); b.className = 'ptoy'; b.dataset.toy = k + '.' + d.k; b.setAttribute('aria-label', '눌러 보기');
     const [x, y, w] = d.at, bw = d.box ? d.box[0] : Math.max(w, d.hit || 0), bh = d.box ? d.box[1] : bw; b.style.cssText = `left:${pc(x)};top:${py(y)};width:${pc(bw)};height:${pc(bh)}`;
-    const im = document.createElement('div'); im.className = 'pi'; im.style.width = pc(w); if (d.a) im.innerHTML = Art.html(d.a); else im.style.display = 'none'; b.append(im); box.append(b);
+    const im = document.createElement('div'); im.className = 'pi'; im.style.width = pc(w); if (d.a && d.box) im.style.cssText += `;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)`; if (d.a) im.innerHTML = Art.html(d.a); else im.style.display = 'none'; b.append(im); box.append(b);
     const T = { d, el: b, n: 0, img(n) { im.innerHTML = Art.html(n); }, cls(c, s) { b.classList.remove(c); void b.offsetWidth; b.classList.add(c); clearTimeout(T['c' + c]); T['c' + c] = setTimeout(() => b.classList.remove(c), s * 1000); } };
     b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (asleep) return; T.n++; Place.log.push(k + '.' + d.k); d.on(T); if (T.n === 3) { if (Place.free && d.three) { Place.log.push(k + '.' + d.k + '!3'); J.run(async (t) => { await d.three(t); }); } else J.fx('word x', ...bark(), '멍멍!'); } });
     P.toys.push(T);
@@ -108,8 +114,8 @@ function sky(k, w) {
 function setTint() { const c = HUE[weather], o = { rain: .4, snow: .25, night: .62, sunset: .5 }[weather] || 0; tint.style.background = !c ? 'none' : weather === 'sunset' ? 'linear-gradient(#ff8f6b,#ffd9a0)' : c; tint.style.opacity = o; stage.dataset.weather = weather; }
 
 export const Place = {
-  log: [], free: false, get cur() { return cur && cur.k; }, get weather() { return weather; }, get toys() { return cur ? cur.toys : []; },
-  mount(st) { stage = st; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('place.css?v=1', import.meta.url).href; document.head.append(l); host = st.querySelector('#place'); tint = document.createElement('div'); tint.className = 'ptint'; st.append(tint); },
+  log: [], free: false, rolling: false, get cur() { return cur && cur.k; }, get weather() { return weather; }, get toys() { return cur ? cur.toys : []; },
+  mount(st) { stage = st; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('place.css?v=75', import.meta.url).href; document.head.append(l); host = st.querySelector('#place'); tint = document.createElement('div'); tint.className = 'ptint'; st.append(tint); },
   setGifts(g) { gifts = g || {}; },
   show(k, o = {}) { if (o.weather) weather = o.weather; host.replaceChildren(); cur = pane(k); host.append(cur.el); stage.dataset.place = k; setTint(); this.apply(); return cur; },
   setWeather(w) { weather = w; if (cur) this.show(cur.k); },
@@ -131,6 +137,7 @@ const FINALE = {
   async door(t) { await J.place(640, 610, t); J.dog.rate = 1.6; for (let i = 0; i < 5; i++) { J.dog.flip *= -1; J.dog.s = -.05; J.puffs(1); await J.wait(.22, t); } J.dog.flip = 1; await J.show('laugh', .12, 0, t); J.sparks(...J.point(.9, .1)); await J.wait(1, t); await J.show('wave', .16, 0, t); await J.wait(.9, t); J.setSprite('sit0', .18); },
   async kitchen(t) { await J.want(['br3', 'laugh'], t); await J.place(640, 530, t); await J.hopUp(t, 90); J.setSprite('br3', .16); for (let i = 0; i < 4; i++) { J.fx('crumb', ...J.point(.72, .5), null, { '--dx': rnd(-3, 6) + 'cqw', '--dy': rnd(2, 6) + 'cqw' }); await J.wait(.32, t); } J.setSprite('laugh', .14); await J.wait(.9, t); J.setSprite('sit0', .18); },
   async living(t) { await roll(640, 580, t); },
+  async bookroom(t) { await roll(640, 612, t); },
   async room(t) { await J.place(860, 600, t); const b = inFx('bookfly', 860, 520, { html: Art.html('card.book'), s: 2.4 }); void b; sfx('paper'); J.setSprite('sit2', .08); await J.wait(1, t); await J.show('wink', .12, .08, t); J.sparks(1180, 120); await J.wait(1.1, t); J.setSprite('sit0', .18); },
   async bath(t) { await J.place(640, 600, t); const c = carry('toy.bath.towel', 190); c.el.style.opacity = '.96'; sfx('water'); try { for (let i = 0; i < 8; i++) { J.dog.lean = (i % 2 ? .09 : -.09); J.fx('drop', ...J.point(rnd(.1, .9), rnd(.1, .6))); await J.wait(.13, t); } J.dog.lean = 0; await J.wait(.3, t); } finally { c.remove(); } await J.show('laugh', .12, 0, t); for (let i = 0; i < 3; i++) { J.sparks(...J.point(rnd(.1, .9), rnd(0, .4))); await J.wait(.35, t); } J.setSprite('sit0', .18); },
   async yard(t) { await roll(700, 600, t); const [x, y] = J.point(.56, .24); const f = inFx('flutter', x, y, { html: Art.html('card.butterfly'), s: 2.6 }); f.style.zIndex = 5; await J.wait(1.1, t); await J.show('sit1', .18, 0, t); await J.wait(1, t); J.setSprite('sit0', .18); },

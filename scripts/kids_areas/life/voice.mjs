@@ -1,0 +1,5 @@
+// 한 단계의 소리만 만든다: node scripts/kids_areas/life/voice.mjs <단계>   (파이썬에 imageio-ffmpeg 가 있어야 한다. 다른 파이썬은 환경 변수 PY 로)
+// 목소리 도구(voice/tools/make_voice.py)는 lines.json 의 줄을 모두 만든다. 단계마다 줄도 빠르기도 다르니, 그 단계의 줄만 남긴 lines.json 으로 도구를 부르고 곧바로 되돌린다. 열쇠는 환경 변수 GOOGLE_TTS_KEY 로만(여기서는 만지지 않는다)
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { spawnSync } from 'node:child_process';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), N = +process.argv[2], RATE = { 1: '0.80', 2: '0.85', 3: '0.90' }[N], F = path.join(ROOT, 'kids/house/areas/life/voice/lines.json'); if (!RATE) { console.error('단계 1 · 2 · 3 가운데 하나'); process.exit(2); }
+const keep = fs.readFileSync(F, 'utf8'); let r; try { fs.writeFileSync(F, JSON.stringify(JSON.parse(keep).filter((l) => (l.stage || 1) === N))); r = spawnSync(process.env.PY || 'python', ['voice/tools/make_voice.py', '--root', 'kids/house/areas/life/voice', '--rate', RATE, '--out-sub', 's' + N], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } }); } finally { fs.writeFileSync(F, keep); } process.exit(r.status || 0);

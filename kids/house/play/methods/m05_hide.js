@@ -1,6 +1,6 @@
 // 5 숨바꼭질 — 가구를 누르면 들춘다. 숨은 것은 조금만 보인다.
 // 판: { things: [얼굴|null…](가리개마다), ans, say, peek: 'tail'|'half'|'none', covers, names } · 다 찾아 세기: { all: true } · 몇이 숨었지: { total, shown, item, opts:[수…] }
-import { J, F, card, move, mk, glow, wobble, guide, leave, sfx, face, UI, KNUM, lay, put, at, DOG, Z, Place } from './kit.js?v=1';
+import { J, F, named, card, move, mk, glow, wobble, guide, leave, sfx, face, UI, KNUM, lay, put, at, DOG, Z, Place } from './kit.js?v=75';
 const COV = { room: ['prop.blanket', 'gift.cushion', 'prop.box', 'prop.curtain', 'prop.basket'], living: ['gift.cushion', 'toy.living.toybox.closed', 'prop.basket', 'prop.curtain', 'prop.box'], yard: ['prop.doghouse', 'prop.laundrybasket', 'prop.box', 'gift.pot', 'prop.basket'], bath: ['prop.laundrybasket', 'prop.curtain', 'prop.basket', 'prop.box', 'gift.bowl'], any: ['prop.box', 'prop.basket', 'gift.cushion', 'prop.curtain', 'gift.pot'] };
 export async function run(c, r) {
   const { t } = c; if (r.total) return howMany(c, r); const n = r.things.length, dogHides = r.things.some((f) => f && f.startsWith('jo:')) && !r.all;
@@ -13,7 +13,7 @@ export async function run(c, r) {
     const wants = r.all ? C.filter((e, i) => r.things[i] && !e._open) : [C[r.ans]];
     const e = await c.pick(C.filter((x) => !x._open), wants, { quiet: r.all && c.mode === 'together' && found > 0 }), i = C.indexOf(e), ok = wants.includes(e); if (c.misses >= 2) wants.forEach((x) => F.wobble(x)); sfx('paper');
     e.classList.add('open'); await J.wait(.3, t); const b = back[i];
-    if (b && (ok || r.peek !== 'tail')) { b.innerHTML = face(r.things[i]); b.classList.remove('tailw'); b.style.opacity = 1; b.style.width = b.style.height = F.pc(150); b.style.setProperty('--w', F.pc(150)); b.style.zIndex = 840; move(b, xs[i], ys[i] - 70); }
+    if (b && (ok || r.peek !== 'tail')) { b.innerHTML = face(r.things[i]); b.classList.remove('tailw'); b.style.opacity = 1; b.style.width = b.style.height = F.pc(150); b.style.setProperty('--w', F.pc(150)); b.style.zIndex = 840; b._f = r.things[i]; named(b, r.names && r.names[i], r); move(b, xs[i], ys[i] - 70); }
     if (ok) { e._open = true; found++; J.sparks(xs[i], ys[i] - 130); const w = r.names && r.names[i] ? r.names[i] : r.all ? KNUM[found] : null; if (r.names && r.names[i]) guide('<b>' + F.V.plain(w) + '</b>'); if (w) await c.talk(w, .7); else await J.wait(.7, t); if (r.all) guide(c.html); if (r.all && found < total) continue; break; }
     for (let k = 0; k < 4; k++) J.fx('puff', xs[i] + (k - 1.5) * 26, ys[i] - 20, null, { '--dx': (k - 1.5) * 2 + 'cqw' }); const nm = r.names && r.names[i]; await c.wrong({ say: nm || UI.noOne, html: nm ? UI.thatIs(F.V.plain(nm)) : null }); e.classList.remove('open'); if (b) { b.style.zIndex = 790; move(b, xs[i], ys[i] - (r.peek === 'half' ? 74 : 0)); if (r.peek === 'none') b.style.opacity = 0; } c.again();
   }

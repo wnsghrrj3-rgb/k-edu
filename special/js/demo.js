@@ -20,7 +20,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 
 export const demo = {
   get: read,
-  addRun(run) { const o = read(); o.runs = [...o.runs, { scene: 'store', at: new Date().toISOString(), where: 'school', rest: 0, ...run }].slice(-6); return write(o); },
+  addRun(run) { const o = read(); o.runs = [...o.runs, { scene: 'store', at: new Date().toISOString(), where: 'school', rest: 0, stair: (window.__kStair && window.__kStair.n) || 0, ...run }].slice(-12); return write(o); },      // stair: 그 판의 계단(1 쉬움 · 2 보통 · 3 스스로, js/stairs.js). 창이 열린 동안만
   setBoard(board) { const o = read(); o.board = board; return write(o); },
   setWord(word) { const o = read(); o.word = String(word || '').slice(0, 120); return write(o); },
   setPlan(plan) { const o = read(); o.plan = plan; return write(o); },
@@ -33,7 +33,7 @@ export const demo = {
   setGarden(g) { const o = read(); o.garden = g; return write(o); },
   // 가장 최근 기록 한 줄에 덧적는다(따는 날에 「급식실로 · 집에」 고른 것)
   patchRun(patch) { const o = read(); if (!o.runs.length) return o; o.runs = [...o.runs.slice(0, -1), { ...o.runs[o.runs.length - 1], ...patch }]; return write(o); },
-  send(line, tryit, pic = '') { const o = read(); o.sent = { line: String(line || '').slice(0, 200), tryit: String(tryit || '').slice(0, 200), pic: ['learn', 'garden', 'clinic', 'crossing', 'haircut', 'bus'].includes(pic) ? pic : '', at: new Date().toISOString() }; return write(o); },   // pic: 소식 위의 그림(학습이면 바구니 그림)
+  send(line, tryit, pic = '') { const o = read(); o.sent = { line: String(line || '').slice(0, 200), tryit: String(tryit || '').slice(0, 200), pic: ['learn', 'garden', 'clinic', 'crossing', 'haircut', 'bus', 'subway'].includes(pic) ? pic : '', at: new Date().toISOString() }; return write(o); },   // pic: 소식 위의 그림(학습이면 바구니 그림)
   visit(v) { const o = read(); o.visit = { did: [], word: '', ...v, at: new Date().toISOString() }; return write(o); },
   clear() { mem = null; try { sessionStorage.removeItem(KEY); } catch (_) { /* 없음 */ } seen = ''; const o = blank(); fns.forEach((f) => f(o)); return o; },
   on(fn) { fns.push(fn); return () => fns.splice(fns.indexOf(fn), 1); },

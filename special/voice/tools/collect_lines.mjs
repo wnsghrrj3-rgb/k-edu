@@ -6,6 +6,7 @@
 //   scenes/clinic  병원의 표(guide_data.js voiceLines: 할 일 · 물어보기 · 사람들의 말 · 길 알려 주는 말)
 //   scenes/crossing 횡단보도의 표(guide_data.js voiceLines: 단계의 문장 · 도움 2단계의 말 · 물어보기와 대답)
 //   scenes/haircut 미용실의 표(guide_data.js voiceLines: 할 일 · 물어보기 · 미용사와 아이의 말 · 짧은 말)
+//   scenes/subway  지하철의 표(guide_data.js voiceLines: 할 일 · 물어보기와 대답 · 안내 말 · 짧은 말. 처음 값의 역 이름으로)
 //   learn/play     학습 차시(kids/data 의 special_name 이 있는 차시): 차시의 말(voice + special_voice) · 세는 말 · 글자 소리
 //   move/listen    듣고 움직여요의 몸짓 말(WORD)
 //   move/copy      따라 하기 놀이의 말 판(WORDS 의 s)
@@ -38,6 +39,8 @@ const str = (s, vars = {}) => s.replace(/\$\{([\w.]+)\}/g, (_, k) => k.split('.'
 { const G = await load('scenes/haircut/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/haircut'); }
 // ── 버스
 { const G = await load('scenes/bus/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/bus'); }
+// ── 지하철
+{ const G = await load('scenes/subway/guide_data.js'); for (const [t, r] of G.voiceLines()) add(t, r, 'scenes/subway'); }
 // ── 학습
 { const V = await import(pathToFileURL(path.join(ROOT, 'kids/engine/voice.js')).href);
   for (const n of ['math', 'korean']) {

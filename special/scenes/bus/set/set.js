@@ -1,12 +1,13 @@
 // 버스 정하기(골라 사기 설계 11장): 어른이 오늘 탈 버스를 차린다. 번호(1~99) · 색(넷) · 내릴 곳 이름 · 지나는 곳 이름 둘.
 // 화면은 공용 틀(js/setup.js)이 그린다. 이 파일은 버스의 「맞출 수 있는 것」 표와, 맨 위 카드의 그림(버스 · 번호 판 · 정류장 띠)만 내놓는다.
 // 맞춘 것은 모두 주소에 담긴다(../setup.js). 기기에 적는 것은 「이 기기에 간직하기」를 누를 때뿐이다(kedu-sp:sets:v1:bus). 밖으로 보내는 것은 없다.
-import { createSetup } from '../../../js/setup.js?v=1';
-import { demo } from '../../../js/demo.js?v=7';
+import { createSetup } from '../../../js/setup.js?v=2';
+import { withStair, STAIRS_BUS } from '../../../js/stairs.js?v=1';
+import { demo } from '../../../js/demo.js?v=8';
 import { COLORS, BASE, NAME_MAX, NUM_MAX, readSetup, setupParams, lookOf, sayOf, cleanName } from '../setup.js?v=2';
 import { plateDraw, stripDraw } from '../draw.js?v=4';
 
-const q = new URLSearchParams(location.search), S = readSetup(q, demo.get().guide || {}), SCENE = new URL('../', location.href).href;
+const q = withStair(new URLSearchParams(location.search), STAIRS_BUS), S = readSetup(q, demo.get().guide || {}), SCENE = new URL('../', location.href).href;
 const PLATE = await fetch('../img/set/plate.json?v=1').then((r) => r.json()).catch(() => ({ x: 0.5077, y: 0.3942, w: 0.12, h: 0.1084 }));
 const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
 
@@ -22,7 +23,7 @@ function draw(box, s) {
 }
 const name = (k, i, label, hint) => ({ k, name: label, kind: 'text', max: NAME_MAX, hint, get: (s) => (i == null ? s.to : s.via[i]), set: (s, v) => { const t = cleanName(v); if (i == null) s.to = t || BASE.to; else s.via[i] = t || BASE.via[i]; } });
 const WHAT = {
-  press: { one: '화면 어디를 눌러도 다음으로 넘어가요.', find: '번호 판 · 문 · 카드 대는 곳 · 벨처럼 눌러야 할 곳을 찾아서 눌러요.' },
+  press: { one: '화면 어디를 눌러도 다음으로 넘어가요.', find: '번호 판 · 문 · 카드 대는 곳 · 벨처럼 눌러야 할 곳을 찾아서 눌러요. 못 찾으면 「다음」 단추를 눌러도 돼요.' },
   card: { on: '「버스를 타고 가요」 그림이 화면 왼쪽 위에 늘 보여요.', first: '할 일 카드를 시작할 때만 보여 줘요.', off: '할 일 카드를 보여 주지 않아요.' },
   text: { 0: '화면 아래에 글을 적지 않아요. 그림과 소리로만 알려요.', word: '화면 아래에 낱말 하나를 적어요. 「번호」 「벨」', sentence: '화면 아래에 문장으로 적어요. 「벨을 한 번 눌러요」' },
   voice: { 0: '할 일을 소리로 읽어 주지 않아요.', 1: '할 일을 소리로 읽어 줘요. 직접 넣은 이름은 기기 목소리로 읽어요.' },
@@ -30,7 +31,7 @@ const WHAT = {
 };
 const g = (k, label, opts) => ({ k, name: label, kind: 'seg', opts, get: (s) => s.guide[k], set: (s, v) => { s.guide[k] = v; }, what: (s) => WHAT[k][s.guide[k]] });
 createSetup({
-  title: '버스 정하기', where: '버스 타고 가기', scene: SCENE, q, S, params: setupParams, read: (p) => readSetup(p, {}),
+  title: '버스 정하기', where: '버스 타고 가기', scene: SCENE, q, S, params: setupParams, read: (p) => readSetup(p, {}), stairs: STAIRS_BUS,
   hero: { title: '오늘 탈 버스', draw, name: (s) => `${lookOf(s).ours.name} · 내릴 곳 ${s.to}`, say: sayOf },
   side: [
     { k: 'num', name: '버스 번호', kind: 'num', min: 1, max: NUM_MAX, unit: '번' },
@@ -43,7 +44,7 @@ createSetup({
     { k: 'seat', name: '자리', kind: 'seg', opts: [['', '있는 날'], ['none', '없는 날']] },
     { k: 'other', name: '다른 버스', kind: 'seg', opts: [['0', '안 옴'], ['1', '먼저 옴']], get: (s) => String(s.other ? 1 : 0), set: (s, v) => { s.other = v === '1' ? 1 : 0; } },
   ],
-  folds: [{ id: 'fold', title: '더 맞추기', lead: '아이에게 맞게 누르는 방법과 화면에 보이는 것을 바꿉니다.',
+  folds: [{ id: 'fold', title: '더 맞추기', lead: '아이에게 맞게 누르는 방법과 화면에 보이는 것을 바꿉니다. 어느 방법에서든 화면 오른쪽에 「다음」 단추가 있어서, 누르면 지금 할 일이 한 번 나아갑니다.',
     label: (s) => '더 맞추기: ' + [{ one: '어디든 눌러도 됨', find: '찾아서 누르기' }[s.press], { 0: '글씨 없음', word: '낱말', sentence: '문장' }[s.guide.text], s.guide.voice === '1' ? '말소리 켬' : '말소리 끔'].join(' · '),
     rows: [{ k: 'press', name: '누르는 방법', kind: 'seg', opts: [['one', '어디든 눌러도 됨'], ['find', '찾아서 누르기']], what: (s) => WHAT.press[s.press] },
       g('card', '할 일 카드', [['on', '보이기'], ['first', '처음에만'], ['off', '안 보이기']]), g('text', '글씨', [['0', '없음'], ['word', '낱말'], ['sentence', '문장']]), g('voice', '말소리', [['0', '끔'], ['1', '켬']]), g('ask', '물어보기', [['always', '늘 보이기'], ['stuck', '막힐 때만'], ['off', '없음']])] }],

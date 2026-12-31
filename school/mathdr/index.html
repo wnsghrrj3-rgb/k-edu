@@ -30,11 +30,22 @@
 .sheet .r5 td{height:12.3mm;font-size:16pt;line-height:1.02;padding:0}
 .sheet .ttl{outline:0}
 .q{position:relative;margin:0 0 22mm;white-space:pre-wrap;outline:0;padding:1px 2px;border-radius:3px}
+.fr{display:inline-flex;align-items:center;gap:2px;vertical-align:middle;margin:0 2px;line-height:1;white-space:nowrap}.fr .fs{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1;font-size:.82em}
+.fr .fs sup,.fr .fs sub{font-size:1em;vertical-align:baseline;position:static;line-height:1.15;padding:0 3px}.fr .fs sup{border-bottom:1.3px solid currentColor}.fr b{font-weight:inherit}
 .q:focus{background:#fff8d6}
 .qrow{position:relative}
 .qtools{position:absolute;right:0;top:-7mm;display:none;gap:4px;font-family:"IBM Plex Sans KR",sans-serif}
 .qrow:hover .qtools,.qrow:focus-within .qtools{display:flex}
 .qtools button{font-size:12px;min-height:28px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.qans{position:absolute;left:2px;top:100%;margin-top:1.5mm;display:flex;gap:6px;align-items:center;font:500 12.5px/1.2 "IBM Plex Sans KR",sans-serif;color:var(--mute);white-space:nowrap}
+.qans input{width:8.5em;height:26px;border:0;border-bottom:1.5px solid var(--line);background:transparent;font-weight:700;color:var(--ink);padding:0 4px;border-radius:0}
+.qans em,.qans button{display:none;font-style:normal}
+.qrow.chk .qans em{display:inline;color:var(--red);font-weight:700}
+.qrow.chk .qans button{display:inline-block;font-size:12px;min-height:26px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+#sendBar{border-top:2px solid var(--ink);padding-top:12px;margin-top:6px}
+#sendBar b{font-family:Hahmlet,serif;font-size:17px}
+#sendBar select{min-height:38px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:700;padding:0 8px}
+#sendBar .sent{font-size:14px;font-weight:700}#sendBar .sent i{font-style:normal;font-family:Hahmlet,serif;font-size:19px;letter-spacing:.06em;margin:0 4px}
 .addq{font-size:12.5px;color:var(--mute);background:none;border:1px dashed var(--line);border-radius:6px;min-height:30px;padding:0 10px}
 .ans{grid-column:1/-1;font-size:11pt;line-height:1.9;color:#000}
 .ans h3{font-family:Hahmlet,serif;margin:0 0 4px;font-size:14pt}
@@ -44,7 +55,7 @@
 .gradebar button.has::after{content:" ●";font-size:9px;vertical-align:middle}
 @page{size:A4 portrait;margin:0}
 @media print{header,.noprint{display:none!important}.page,.wrap{padding:0;max-width:none}#paperWrap{padding:0;background:none;overflow:visible}
-  .a4{box-shadow:none;margin:0;width:210mm;height:296mm;min-height:0;padding:17mm 0 0;break-after:page;overflow:hidden}.q:focus{background:none}.qtools,.addq{display:none!important}}
+  .a4{box-shadow:none;margin:0;width:210mm;height:296mm;min-height:0;padding:17mm 0 0;break-after:page;overflow:hidden}.q:focus{background:none}.qtools,.addq,.qans{display:none!important}}
 </style>
 </head>
 <body>
@@ -61,7 +72,12 @@
     <button class="btn pri" id="print">이 학년 인쇄</button>
     <button class="btn" id="printAll">만든 학년 모두 인쇄</button>
     <label style="display:inline-flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="withAns"> 정답 쪽도 인쇄</label>
-    <span class="hint">문제를 누르면 바로 고칠 수 있고, 고친 내용은 주마다 저장됩니다. 그림이 필요한 문제는 아직 뽑지 않습니다. <b id="saved"></b></span>
+    <span class="hint">문제를 누르면 바로 고칠 수 있고, 문제 아래 「정답」 칸도 고칠 수 있습니다. 고친 내용은 주마다 저장됩니다. 그림이 필요한 문제는 아직 뽑지 않습니다. <b id="saved"></b></span>
+  </div>
+  <div class="tools noprint" id="sendBar" hidden>
+    <b>아이들에게 보내기</b> <span id="sendWho"></span><select id="sendTo" aria-label="보낼 반" hidden></select> <span id="sendBtns"></span>
+    <a class="link" href="/school/quiz/">보낸 것과 결과 보기</a>
+    <span class="hint" id="sendMsg" style="flex-basis:100%"></span>
   </div>
   <div id="paperWrap"><div id="paper"></div></div>
 </main>
@@ -87,11 +103,12 @@ const dateOf=i=>{const d=new Date($('tue').value+'T00:00');d.setDate(d.getDate()
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 function toPaper(q){   // 화면용 문제를 종이 문제 글로
-  const stem=q.stem.replace(/\s+/g,' ').trim();
-  if(q.kind==='mc'){const o=shuffle(q.options);return {t:stem+'\n   '+o.map((x,i)=>CIRC[i]+' '+x.t).join('   '),a:CIRC[o.findIndex(x=>x.correct)]}}
-  if(q.kind==='blank'){const o=shuffle(q.options||[]);return {t:stem+(o.length?'\n   〈보기〉 '+o.map(x=>x.t).join(',  '):''),a:(o.find(x=>x.correct)||{}).t||''}}
-  if(q.kind==='ox')return {t:stem+'  ( ○ , × )',a:q.answer==='O'?'○':'×'};
-  return {t:stem+'\n   (                    )',a:Array.isArray(q.answer)?q.answer[0]:String(q.answer??'')};
+  const stem=q.stem.replace(/\s+/g,' ').trim(),more={x:Array.isArray(q.explanation)?q.explanation:[],c:q.concept||''},mo=o=>Object.fromEntries(o.filter(x=>x.mis).map(x=>[x.t,x.mis]));
+  if(q.kind==='mc'){const o=shuffle(q.options);return Object.assign({t:stem+'\n   '+o.map((x,i)=>CIRC[i]+' '+x.t).join('   '),a:CIRC[o.findIndex(x=>x.correct)],m:mo(o)},more)}
+  if(q.kind==='blank'){const o=shuffle(q.options||[]);return Object.assign({t:stem+(o.length?'\n   〈보기〉 '+o.map(x=>x.t).join(',  '):''),a:(o.find(x=>x.correct)||{}).t||'',m:mo(o)},more)}
+  if(q.kind==='ox')return Object.assign({t:stem+'  ( ○ , × )',a:q.answer==='O'?'○':'×',mq:typeof q.mis==='string'?q.mis:''},more);
+  const as=Array.isArray(q.answer)?q.answer.map(String):[String(q.answer??'')];
+  return Object.assign({t:stem+'\n   (                    )',a:as[0],as:as.slice(1),mq:typeof q.mis==='string'?q.mis:''},more);
 }
 async function pool(sh){   // 고른 차시(또는 단원 마무리)의 쓸 수 있는 문제 모음
   const u=units().find(x=>x.n===sh.unit);if(!u)return [];
@@ -118,9 +135,11 @@ function sheetHtml(sh,i,g,edit){
   <tr class="r1"><td colspan="5" class="ttl" ${edit?'contenteditable data-title':''}>${esc(title())}</td><td colspan="3">${g} - ${$('sem').value} - ${sh.no}</td></tr>
   <tr class="r2"><td colspan="8">제${g}학년 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 반 &nbsp;&nbsp;&nbsp; 번 &nbsp;&nbsp;&nbsp; 이름 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td></tr>
   <tr class="r3"><td colspan="5">공부한 날</td><td colspan="3">${esc(dateOf(i))}</td></tr>
-  <tr class="r4"><td colspan="6">${sh.qs.map((q,k)=>`<div class="qrow"><div class="q" ${edit?'contenteditable':''} data-k="${k}">${esc(k+1+'. '+q.t)}</div>${edit?`<div class="qtools"><button data-swap="${k}">다른 문제로</button><button data-del="${k}">빼기</button></div>`:''}</div>`).join('')}${edit&&sh.qs.length<6?'<button class="addq" data-add>문제 하나 더하기</button>':''}</td><td colspan="2"></td></tr>
+  <tr class="r4"><td colspan="6">${sh.qs.map((q,k)=>`<div class="qrow${edit&&q.chk?' chk':''}"><div class="q" ${edit?'contenteditable':''} data-k="${k}">${fr(k+1+'. '+q.t)}</div>${edit?`<label class="qans">정답 <input data-ans="${k}" value="${esc(q.a||'')}" maxlength="40" autocomplete="off" aria-label="${k+1}번 정답"><button type="button" data-ack="${k}">맞음</button><em>글을 고쳤습니다. 정답을 확인해 주세요.</em></label><div class="qtools"><button data-swap="${k}">다른 문제로</button><button data-del="${k}">빼기</button></div>`:''}</div>`).join('')}${edit&&sh.qs.length<6?'<button class="addq" data-add>문제 하나 더하기</button>':''}</td><td colspan="2"></td></tr>
   <tr class="r5"><td>점<br>수</td><td>/ ${sh.qs.length}</td><td>확<br>인</td><td>담 임</td><td colspan="2"></td><td>학부모</td><td></td></tr></table></div></div>`}
-const ansHtml=(st,g)=>`<div class="a4"><div class="ans" style="width:179.2mm;margin:0 auto"><h3>${g}학년 정답</h3>${st.sheets.map(sh=>`<div><b>${g} - ${$('sem').value} - ${sh.no}</b> &nbsp; ${sh.qs.map((q,k)=>`${k+1}. ${esc(q.a||'')}`).join(' &nbsp;&nbsp; ')}</div>`).join('')}</div></div>`;
+// 분수(⟨4/5⟩ · ⟨1 2/3⟩)는 종이에 분수 모양으로 찍는다. 글을 고치려고 그 문제를 누르면 그 문제만 원래 글(⟨4/5⟩)로 보이고, 벗어나면 다시 분수 모양이 된다.
+const fr=s=>esc(s).replace(/⟨(?:(\d+) )?(\d+|[□△○])\/(\d+|[□△○])⟩/g,(m,w,a,b)=>`<span class="fr">${w?`<b>${w}</b>`:''}<span class="fs"><sup>${a}</sup><sub>${b}</sub></span></span>`);
+const ansHtml=(st,g)=>`<div class="a4"><div class="ans" style="width:179.2mm;margin:0 auto"><h3>${g}학년 정답</h3>${st.sheets.map(sh=>`<div><b>${g} - ${$('sem').value} - ${sh.no}</b> &nbsp; ${sh.qs.map((q,k)=>`${k+1}. ${fr(q.a||'')}`).join(' &nbsp;&nbsp; ')}</div>`).join('')}</div></div>`;
 const pageHtml=(st,g,edit)=>st.sheets.map((sh,i)=>sheetHtml(sh,i,g,edit)).join('');
 function paint(){
   $('grades').innerHTML=[1,2,3,4,5,6].map(g=>`<button data-g="${g}" aria-pressed="${g===grade}" class="${load(g)?'has':''}">${g}학년</button>`).join('');
@@ -129,31 +148,94 @@ function paint(){
   $('picks').innerHTML=RO||!S||!S.sheets.length?'':S.sheets.map((sh,i)=>{const u=us.find(x=>x.n===sh.unit)||us[0];
     return `<div class="pick" data-i="${i}"><b>${DAYS[i]}</b> <input type="number" data-no value="${sh.no}" aria-label="회차">회, <select data-unit aria-label="단원">${us.map(x=>`<option value="${x.n}" ${x.n===sh.unit?'selected':''}>${x.n}단원 ${esc(x.name)}</option>`).join('')}</select> <select data-lesson aria-label="차시">${u.lessons.map(l=>`<option value="${l.n}" ${l.n===sh.lesson?'selected':''}>${l.n}차시 ${esc(l.title)}</option>`).join('')}${u.review.length?`<option value="0" ${sh.lesson===0?'selected':''}>단원 마무리</option>`:''}</select> <button class="btn sm" data-redraw>다시 뽑기</button></div>`}).join('');
   $('paper').innerHTML=!us.length?'<p class="lead">이 학년·학기는 아직 뽑을 수 있는 문제가 없습니다.</p>':pageHtml(S,grade,!RO);
+  sendBar();
 }
 async function open(){RO=false;const k=sv(),got=await SchoolStore.get('mathdr',k);if(k!==sv())return;
   if(got&&got.sheets){S=got;try{localStorage.setItem(key(),JSON.stringify(S))}catch(e){}}else{S=load();if(!S)await fresh();else if(got===null)SchoolStore.set('mathdr',k,S)}
-  paint();if(SIGN)SIGN.refresh()}
+  paint();sentLoad();if(SIGN)SIGN.refresh()}
 const sYear=()=>{const d=new Date($('tue').value+'T00:00');return isNaN(d)?new Date().getFullYear():d.getFullYear()-(d.getMonth()<2?1:0)};
 const docKey=()=>`${sYear()}:${$('sem').value}-${$('week').value}:g${grade}`;
 function show(body,ro){if(!body){if(RO){RO=false;S=load();if(!S){fresh().then(paint);return}}}else{S=body.S;if(body.tue)$('tue').value=body.tue;RO=ro;if(!ro)save()}paint()}
 $('grades').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;grade=+b.dataset.g;localStorage.setItem('mathdr:grade',grade);open()});
 for(const id of ['sem','week'])$(id).onchange=()=>{localStorage.setItem('mathdr:'+id,$(id).value);open()};
 $('tue').onchange=()=>{localStorage.setItem('mathdr:tue:'+$('sem').value+':'+$('week').value,$('tue').value);paint();if(SIGN)SIGN.refresh()};
+// 손으로 고친 문제가 있는 문제지를 새로 뽑을 때는 먼저 묻는다(고친 것이 말없이 사라지지 않게).
+const keepEdits=sh=>sh.qs.some(q=>q.ed)&&!confirm('손으로 고친 문제가 있습니다. 새로 뽑으면 고친 것이 사라집니다. 새로 뽑을까요?');
 $('picks').addEventListener('change',async e=>{const box=e.target.closest('.pick');if(!box)return;const sh=S.sheets[+box.dataset.i];
   if(e.target.matches('[data-no]')){sh.no=+e.target.value;save();paint();return}
+  if(keepEdits(sh)){paint();return}
   if(e.target.matches('[data-unit]')){sh.unit=+e.target.value;const u=units().find(x=>x.n===sh.unit);sh.lesson=(u.lessons[0]||{n:0}).n}
   if(e.target.matches('[data-lesson]'))sh.lesson=+e.target.value;
   await draw5(sh);localStorage.setItem('mathdr:last:'+grade+':'+$('sem').value,JSON.stringify({unit:sh.unit,lesson:sh.lesson}));save();paint()});
-$('picks').addEventListener('click',async e=>{if(!e.target.matches('[data-redraw]'))return;const sh=S.sheets[+e.target.closest('.pick').dataset.i];await draw5(sh);save();paint()});
+$('picks').addEventListener('click',async e=>{if(!e.target.matches('[data-redraw]'))return;const sh=S.sheets[+e.target.closest('.pick').dataset.i];if(keepEdits(sh))return;await draw5(sh);save();paint()});
+const qOf=q=>S.sheets[+q.closest('.sheet').dataset.i].qs[+q.dataset.k];
+$('paper').addEventListener('focusin',e=>{const q=e.target.closest('.q[contenteditable]');if(q&&q.querySelector('.fr'))q.textContent=(+q.dataset.k+1)+'. '+qOf(q).t});
+$('paper').addEventListener('focusout',e=>{const q=e.target.closest('.q[contenteditable]');if(q&&q.isConnected&&/⟨/.test(qOf(q).t))q.innerHTML=fr((+q.dataset.k+1)+'. '+qOf(q).t)});
 $('paper').addEventListener('input',e=>{const q=e.target.closest('.q');
-  if(q){const sh=S.sheets[+q.closest('.sheet').dataset.i];sh.qs[+q.dataset.k].t=q.innerText.replace(/^\s*\d+\.\s?/,'');save()}
+  if(q){const o=S.sheets[+q.closest('.sheet').dataset.i].qs[+q.dataset.k];o.t=q.innerText.replace(/^\s*\d+\.\s?/,'');o.ed=1;o.chk=1;q.closest('.qrow').classList.add('chk');save()}
+  const an=e.target.closest('[data-ans]');
+  if(an){const o=S.sheets[+an.closest('.sheet').dataset.i].qs[+an.dataset.ans];o.a=an.value.trim();o.ed=1;delete o.chk;an.closest('.qrow').classList.remove('chk');save()}
   if(e.target.matches('[data-title]'))localStorage.setItem('mathdr:title',e.target.innerText.trim())});
+$('paper').addEventListener('change',e=>{const an=e.target.closest('[data-ans]');if(!an)return;const o=S.sheets[+an.closest('.sheet').dataset.i].qs[+an.dataset.ans],c=choices(o.t);
+  if(c&&!CIRC.includes(o.a[0]||'x')){const t=c.findIndex(x=>nrm(x)===nrm(o.a)),i=t>=0?t:/^[1-6]$/.test(o.a)&&+o.a<=c.length?+o.a-1:-1;if(i>=0){o.a=CIRC[i];an.value=o.a;save()}}});
 $('paper').addEventListener('click',async e=>{const s=e.target.closest('.sheet');if(!s)return;const sh=S.sheets[+s.dataset.i],b=e.target;
+  if(b.matches('[data-ack]')){delete sh.qs[+b.dataset.ack].chk;b.closest('.qrow').classList.remove('chk');save();return}
   if(b.matches('[data-del]')){sh.qs.splice(+b.dataset.del,1)}
   else if(b.matches('[data-swap]')||b.matches('[data-add]')){const have=new Set(sh.qs.map(q=>q.t.split('\n')[0])),c=shuffle(await pool(sh)).find(q=>!have.has(q.stem.replace(/\s+/g,' ').trim()));
     if(!c){$('err').textContent='이 차시에는 바꿀 다른 문제가 더 없습니다. 차시를 바꾸거나 직접 고쳐 주세요.';return}
     if(b.matches('[data-add]'))sh.qs.push(toPaper(c));else sh.qs[+b.dataset.swap]=toPaper(c)}
   else return;$('err').textContent='';save();paint()});
+// ── 아이들에게 보내기: 종이 글을 아이 화면용 문제로 바꿔 우리 반에 보낸다. 채점·기록은 서버가 한다 ──
+let DB=null,QC=null,MIS=null,SENT={},sending=false;
+const nrm=x=>String(x).replace(/[\s,]/g,'');
+function choices(t){let i=t.search(/\n\s*①/);if(i<0)i=t.indexOf('①');if(i<0)return null;const o=t.slice(i).split(/[①②③④⑤⑥]/).slice(1).map(x=>x.trim());return o.length>=2&&o.every(Boolean)?Object.assign(o,{at:i}):null}
+function toQuiz(q){const t=String(q.t||'').trim(),a=String(q.a||'').trim(),live=!q.ed,mis=c=>{const v=live&&c&&MIS.m[c];return v?{t:v[0],p:v[1]||''}:null};
+  const base={x:live&&Array.isArray(q.x)?q.x:[],c:live&&MIS.c[q.c]||null};
+  if(q.chk)return {err:'글을 고친 문제입니다. 문제 아래 정답을 확인하고 「맞음」을 눌러 주세요.'};
+  if(!a)return {err:'정답이 비어 있습니다.'};
+  if(/\(\s*○\s*,\s*×\s*\)\s*$/.test(t)){if(!/^[○×OXox]$/.test(a))return {err:'정답을 ○ 나 × 로 적어 주세요.'};
+    return Object.assign(base,{k:'ox',t:t.replace(/\s*\(\s*○\s*,\s*×\s*\)\s*$/,''),o:['○','×'],a:/[○Oo]/.test(a)?0:1,mq:mis(q.mq)})}
+  const c=choices(t);
+  if(c){const ai=CIRC.indexOf(a[0]);if(ai<0||ai>=c.length)return {err:`정답을 ①~${CIRC[c.length-1]} 가운데 하나로 적어 주세요.`};
+    return Object.assign(base,{k:'mc',t:t.slice(0,c.at).trim(),o:[...c],a:ai,m:q.m?c.map(x=>mis(q.m[x])):null})}
+  const m=t.match(/^([\s\S]*?)\s*〈보기〉\s*([\s\S]+)$/);
+  if(m){const o=m[2].split(/,\s*/).map(x=>x.trim()).filter(Boolean),ai=o.findIndex(x=>nrm(x)===nrm(a));
+    if(m[1].trim()&&o.length>=2&&o.length<=6&&ai>=0)return Object.assign(base,{k:'bk',t:m[1].trim(),o,a:ai,m:q.m?o.map(x=>mis(q.m[x])):null})}
+  const as=[a].concat(live&&Array.isArray(q.as)?q.as:[]);
+  return Object.assign(base,{k:'sa',t:t.replace(/\s*\(\s{3,}\)\s*$/,'').trim(),a:as,n:as.every(x=>/^[\d.,]+$/.test(x)),mq:mis(q.mq)})}
+// 전에 뽑아 둔 문제(풀이가 안 실린 것)는 같은 차시 문제 모음에서 글과 답이 같은 것을 찾아 풀이와 오개념을 붙인다. 못 찾으면 풀이 없이 보낸다.
+async function enrich(sh){if(sh.qs.every(q=>q.c!==undefined||q.ed))return;const by={};for(const o of await pool(sh))by[o.stem.replace(/\s+/g,' ').trim()]=o;
+  for(const q of sh.qs){if(q.c!==undefined||q.ed)continue;q.c='';const o=by[String(q.t).split('\n')[0].replace(/\s*\(\s*○\s*,\s*×\s*\)\s*$/,'').trim()],a=String(q.a||'').trim();if(!o)continue;
+    const c=choices(q.t),right=(o.options||[]).find(x=>x.correct),same=o.kind==='mc'?!!c&&!!right&&c[CIRC.indexOf(a[0])]===right.t:o.kind==='blank'?!!right&&nrm(right.t)===nrm(a):o.kind==='ox'?(o.answer==='O'?'○':'×')===a:Array.isArray(o.answer)&&o.answer.map(String).includes(a);
+    if(!same)continue;q.x=Array.isArray(o.explanation)?o.explanation:[];q.c=o.concept||'';
+    if(o.options)q.m=Object.fromEntries(o.options.filter(x=>x.mis).map(x=>[x.t,x.mis]));else q.mq=typeof o.mis==='string'?o.mis:'';
+    if(o.kind==='sa')q.as=o.answer.map(String).filter(x=>x!==a)}
+  if(!RO)save()}
+const refOf=i=>`mathdr:${sYear()}:${$('sem').value}:${$('week').value}:${i}`,myClasses=()=>QC?QC.classes.filter(c=>c.grade===grade):[],toKlass=()=>{const cs=myClasses();return cs.length>1?$('sendTo').value:cs.length?cs[0].klass:''};
+const codeText=c=>c.slice(0,3)+' '+c.slice(3);
+function sendBar(){const box=$('sendBar'),cs=myClasses();box.hidden=!QC||!S||!S.sheets.length||!units().length;if(box.hidden)return;
+  const keep=$('sendTo').value;$('sendTo').hidden=cs.length<2;$('sendTo').innerHTML=cs.map(c=>`<option value="${esc(c.klass)}">${grade}학년 ${esc(c.klass)}반 (${c.kids}명)</option>`).join('');if(cs.some(c=>c.klass===keep))$('sendTo').value=keep;
+  $('sendWho').textContent=cs.length===1?`${grade}학년 ${cs[0].klass}반 (${cs[0].kids}명)`:'';
+  $('sendBtns').innerHTML=cs.length?S.sheets.map((sh,i)=>{const d=SENT[toKlass()+'|'+refOf(i)];return `<button class="btn sm${d?'':' pri'}" data-send="${i}">${DAYS[i]} ${sh.no}회 ${d?'다시 보내기':'보내기'}</button>${d?` <span class="sent">들어오는 번호<i>${codeText(d.code)}</i>· ${d.done}명 냄 · <a href="/school/quiz/?id=${d.id}">결과</a></span>`:''}`}).join(' '):'';
+  if(!cs.length)$('sendMsg').textContent=QC.err||`${grade}학년에 맡은 반이 없습니다. 담임을 맡은 반에만 보낼 수 있습니다. 반은 「학년·반 배정」에서 정합니다.`;
+  else if(!$('sendMsg').dataset.keep)$('sendMsg').textContent='보내면 아이들이 크롬북에서 여섯 자리 번호와 자기 번호·이름으로 들어와 풉니다. 채점은 저절로 되고, 점수는 수학박사 기록부에 들어갑니다.';
+  $('sendMsg').dataset.keep=''}
+async function sentLoad(){if(!QC||!myClasses().length){sendBar();return}const k=toKlass(),g=grade;
+  try{const {data}=await DB.rpc('sch_quiz_list',{p_grade:g,p_klass:k});if(data&&g===grade)for(const x of data.items)SENT[k+'|'+x.ref]=x}catch(e){}sendBar()}
+async function send(i){if(sending)return;const sh=S.sheets[i],k=toKlass(),out=[];$('err').textContent='';
+  if(!MIS)try{MIS=await (await fetch('/school/mathdr/mis.json')).json()}catch(e){MIS={m:{},c:{}}}
+  try{await enrich(sh)}catch(e){}
+  for(const [n,q] of sh.qs.entries()){const z=toQuiz(q);if(z.err){$('err').textContent=`${DAYS[i]} ${n+1}번: ${z.err}`;return}out.push(z)}
+  if(!out.length){$('err').textContent='보낼 문제가 없습니다.';return}
+  const d=new Date($('tue').value+'T00:00');d.setDate(d.getDate()+i*2);if(isNaN(d)){$('err').textContent='화요일 날짜를 먼저 정해 주세요.';return}
+  const day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;sending=true;
+  const {data,error}=await DB.rpc('sch_quiz_send',{p_grade:grade,p_klass:k,p_ref:refOf(i),p_title:`수학박사 ${grade}-${$('sem').value}-${sh.no}`,p_no:sh.no,p_day:day,p_qs:out});sending=false;
+  if(error||!data.ok){const why=error?(/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 「아이들에게 보내기」 준비가 아직 안 되어 있습니다.':/not allowed/.test(error.message)?'이 반 담임만 보낼 수 있습니다.':error.message)
+      :{no_kids:'이 반 아이 명단이 없습니다. 「학년·반 배정」에서 명단을 먼저 넣어 주세요.',has_results:`이미 ${data.n}명이 풀었습니다. 문제를 바꿔 다시 보내려면 「보낸 것과 결과 보기」에서 지운 뒤 보내 주세요.`,bad:'아이 화면으로 바꿀 수 없는 문제가 있습니다.'}[data.reason]||'보내지 못했습니다.';
+    $('err').textContent=why;return}
+  await sentLoad();$('sendMsg').dataset.keep='1';$('sendMsg').textContent=`${grade}학년 ${k}반에 보냈습니다. 아이들에게 번호 ${codeText(data.code)} 을 알려 주세요. 아이 화면 주소와 결과는 「결과」에서 봅니다.`;sendBar()}
+$('sendBar').addEventListener('click',e=>{const b=e.target.closest('[data-send]');if(b)send(+b.dataset.send)});
+$('sendTo').onchange=()=>sentLoad();
 function doPrint(all){const gs=all?[1,2,3,4,5,6].filter(g=>load(g)):[grade];
   $('paper').innerHTML=gs.map(g=>{const st=g===grade?S:load(g);return pageHtml(st,g,false)+($('withAns').checked?ansHtml(st,g):'')}).join('');
   print();paint()}
@@ -168,6 +250,7 @@ schoolReady.then(async s=>{if(!s)return;
   SchoolStore.init(s.guest?null:db,!!s.guest,$('saved'));
   if(id){try{const {data:d}=await db.rpc('sch_sign_by_id',{p_id:id});const m=d&&/^(\d+):(\d)-(\d+):g(\d)$/.exec(d.key);
     if(m){$('sem').value=m[2];$('week').value=m[3];grade=+m[4];if(d.body&&d.body.tue)$('tue').value=d.body.tue}}catch(e){}}
+  if(!s.guest){DB=db;try{const q=await db.rpc('sch_quiz_class');QC=q.error?{classes:[],err:/does not exist|schema cache|PGRST202/.test(q.error.message+(q.error.code||''))?'서버에 「아이들에게 보내기」 준비가 아직 안 되어 있습니다.':''}:q.data}catch(e){}}
   await open();
   SIGN=SchoolSign.mount({el:$('sign'),db,guest:!!s.guest,kind:'mathdr',key:docKey,title:()=>`${sYear()}학년도 ${$('sem').value}학기 ${$('week').value}주 ${grade}학년 수학박사`,grade:()=>grade,getBody:()=>({tue:$('tue').value,title:title(),S}),show});
   SIGN.refresh()});

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>지하철 — 그림 확인</title>
+<meta name="robots" content="noindex">
+<style>html,body{margin:0;height:100%;background:#111}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{ "imports": { "three": "../../../../labs/vendor/three185/three.module.min.js", "three/addons/": "../../../../labs/vendor/three185/addons/" } }</script>
+</head><body><canvas id="view"></canvas>
+<script type="module">
+// 그림 확인용: 세 곳에 아이와 어른을 세워 놓고 한 장씩 본다. ?at=hall|board|plat|train|car|out · ?q=high|mid|low · ?cam=x,y,z,x,y,z,k(직접)
+import { createScene } from '../scene.js?v=3';
+import { readSetup, lookOf } from '../setup.js?v=3';
+const q = new URLSearchParams(location.search), at = q.get('at') || 'hall';
+const s = await createScene(document.getElementById('view'), { base: '../assets/', storeBase: '../../store/assets/', picBase: '../', quality: q.get('q') || 'high', look: lookOf(readSetup(q)), width: innerWidth, height: innerHeight, dpr: devicePixelRatio, shot: true });
+const { kid, guard, staff, folk, pal, train, TD, PL, ST, KDOOR } = s, PI = Math.PI;
+for (const a of [s.ghost, pal, ...folk]) s.setShown(a, false);
+const K = TD.kid_seat, G = TD.guard_seat, seat = (p) => ({ x: p[0], y: p[1], h: TD.seat_top, yaw: 0 });      // +Y 쪽 긴 의자에 앉아 −Y(문 쪽)를 본다
+const sitOn = (a, p, ride = train) => { s.place(a, p[0], p[1] - 0.3, 0, ride); s.sit(a, seat(p), true); };
+const show = (a, x, y, yaw, ride = null) => { s.setShown(a, true); s.place(a, x, y, yaw, ride); };
+const VIEW = {
+  hall: () => { show(kid, 0.05, -1.75, PI); show(guard, -0.5, -1.95, PI); show(staff, ST.booth.staff[0], ST.booth.staff[1], -PI / 2); show(folk[0], -1.08, 1.6, PI); show(folk[1], 4.4, 5.2, PI * 0.2); return [1.9, -5.3, 1.75, -0.1, 1.2, 1.15, 0.9]; },
+  board: () => { show(kid, 0.0, 2.4, PI); show(guard, -0.55, 2.2, PI); show(folk[0], 3.1, 6.6, PI); return [0.9, -0.4, 1.9, -0.1, 8.0, 1.75, 0.9]; },
+  plat: () => { train.x = 0; train.doorW = 0; show(kid, KDOOR - 0.3, PL.line_y - 0.75, PI); show(guard, KDOOR - 0.85, PL.line_y - 0.85, PI); show(folk[0], -3.6, PL.line_y - 0.9, PI); show(folk[1], PL.doors[4] + 0.2, PL.line_y - 0.8, PI); show(folk[2], -4.4, PL.y[0] + 0.75, PI); s.sit(folk[2], { x: -4.4, y: PL.y[0] + 0.38, h: 0.45, yaw: PI }, true);
+    return [KDOOR + 2.9, PL.y[0] + 0.55, 1.9, KDOOR - 2.2, PL.y[1] + 0.4, 1.15, 0.95]; },
+  train: () => { train.x = 0; train.door = train.doorW = 1; s.psd.k = s.psd.want = 1; show(kid, KDOOR - 0.2, PL.line_y - 0.6, PI); show(guard, KDOOR - 0.75, PL.line_y - 0.7, PI); show(folk[0], KDOOR + 0.25, PL.y[1] + 0.9, 0); sitOn(folk[1], [K[0] - 1.76, K[1]]); s.setShown(folk[1], true);
+    return [KDOOR + 2.5, PL.y[0] + 1.6, 1.7, KDOOR - 0.7, PL.y[1] + 1.4, 1.2, 0.9]; },
+  car: () => { train.x = 0; s.setShown(kid, true); s.setShown(guard, true); sitOn(kid, K); sitOn(guard, G); for (const [i, p] of [[0, TD.seats.n[4]], [1, TD.seats.n[6]], [2, TD.seats.f[3]], [3, TD.seats.n[9]]]) { s.setShown(folk[i], true); const a = folk[i], far = p[1] > 0; s.place(a, p[0], p[1], far ? 0 : PI, train); s.sit(a, { x: p[0], y: p[1], h: TD.seat_top, yaw: far ? 0 : PI }, true); }
+    show(folk[4], KDOOR + 0.9, 0.25, -PI / 2, train); s.strip.pos = 1.4;
+    return { v: [3.05, -1.1, 1.5, 0.95, 1.35, 1.12, 1.0], car: true }; },
+  out: () => { show(kid, 0.05, 1.9, 0); show(guard, -0.5, 2.1, 0); s.nameHall(s.LOOK.stops.length - 1); return [1.2, 5.6, 1.8, -0.2, -6.5, 1.3, 0.9]; },
+};
+let v = VIEW[at] ? VIEW[at]() : VIEW.hall();
+if (q.get('cam')) { const c = q.get('cam').split(',').map(Number); v = v.car ? { v: c, car: true } : c; }
+s.camTo(Array.isArray(v) ? { v } : v, true);
+s.tick(0.016); s.bakeEnv(at === 'hall' || at === 'board' || at === 'out' ? 'hall' : 'plat');
+let last = performance.now(), n = 0;
+const loop = (t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; s.tick(dt); s.render(); if (++n === 40) window.__ready = true; requestAnimationFrame(loop); };
+requestAnimationFrame(loop); window.S = s;
+</script></body></html>

@@ -31,6 +31,13 @@ button.main{background:#fff;color:#1b2a4e}
 <style>
 .bar{position:sticky;top:0;z-index:5;background:#1b2a4e;color:#fff;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar b{font-size:16px;margin-right:auto}
+.days{width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.days input[type=date]{width:auto;min-height:38px;border-radius:6px;padding:0 8px;font-size:14px;color:#111;background:#fff}
+.strip{display:flex;gap:2px;overflow-x:auto;flex:1 1 320px;padding:2px}
+.strip button{flex:1 0 27px;min-height:40px;padding:2px 0 8px;border:0;font-size:12.5px;font-weight:500;line-height:1.2;position:relative;color:#ffffffa6}
+.strip button.has{color:#fff;font-weight:700}
+.strip button.has::after{content:"";position:absolute;left:50%;bottom:3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#f2b600}
+.strip button[aria-pressed=true]{background:#fff;color:#1b2a4e;font-weight:700}
 .note{width:100%;font-size:12px;opacity:.85}
 .wrap{overflow-x:auto;padding:16px 0}
 .page{width:297mm;height:210mm;margin:0 auto 16px;background:#fff;padding:9mm 10mm;box-shadow:0 2px 12px rgba(0,0,0,.15);display:flex;flex-direction:column}
@@ -63,7 +70,11 @@ td.ok select{color:#11663b}td.bad select{color:#c4153a;font-weight:700}
   <button id="allOk">점검 모두 「이상 없음」</button>
   <button id="clear">이 날짜 지우기</button>
   <button class="main" id="print">인쇄</button>
-  <div class="note" id="note">입력하면 날짜별로 자동 저장돼요. 날짜를 바꾸면 그날 일지를 불러와요.</div>
+  <div class="days">
+    <button id="prev">‹ 전날</button><input type="date" id="pick" aria-label="볼 날짜"><button id="next">다음 날 ›</button><button id="today">오늘</button>
+    <div class="strip" id="strip" role="group" aria-label="이 달에 일지를 적은 날"></div>
+  </div>
+  <div class="note" id="note">입력하면 날짜별로 자동 저장돼요. 아래 점이 있는 날은 일지가 적혀 있는 날이에요.</div>
 </div>
 
 <div class="wrap">
@@ -211,7 +222,7 @@ $('yard').innerHTML=[1,2,3,4].map(i=>`<tr><td><input id="y${i}a"></td><td><input
 const days='일월화수목금토';
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const dateKeys=['y','m','d','dow'];
-const fields=()=>[...document.querySelectorAll('input[id],select[id],textarea[id]')].filter(e=>!dateKeys.includes(e.id));
+const fields=()=>[...document.querySelectorAll('.page input[id],.page select[id],.page textarea[id]')].filter(e=>!dateKeys.includes(e.id));
 const ymd=()=>[+$('y').value,+$('m').value,+$('d').value];
 const key=()=>'school-ilji:'+ymd().join('-');
 const note=t=>$('note').textContent=t;
@@ -231,25 +242,41 @@ function load(){
 function save(){
   const data={};fields().forEach(e=>{if(e.value)data[e.id]=e.value});
   const ok=store.set(key(),data);SchoolStore.set('ilji',ymd().join('-'),Object.keys(data).length?data:null);store.set('school-ilji:last',{d_pos:$('d_pos').value,n_pos:$('n_pos').value});
+  const has=Object.keys(data).length?1:0;if(!!HAS[ymd()[2]]!==!!has){HAS[ymd()[2]]=has;strip()}
   note(ok?`${ymd().join('. ')}. 일지 저장됨`:'이 브라우저에서는 저장이 안 돼요. 인쇄 전에 창을 닫지 마세요.');
 }
 
 // 서버에 그날 일지가 있으면 그것을 보여 주고, 서버에 없고 이 컴퓨터에만 있으면 서버로 올린다
 let pulling='';
 function pull(k){if(!SchoolStore.on()||!$('dow').value&&!ymd()[2])return;pulling=k;const dk=k.replace('school-ilji:','');
-  SchoolStore.get('ilji',dk).then(sv=>{if(pulling!==k||key()!==k||sv===undefined)return;
+  SchoolStore.flush().then(()=>SchoolStore.get('ilji',dk)).then(sv=>{if(pulling!==k||key()!==k||sv===undefined)return;
     if(sv){store.set(k,sv);fields().forEach(e=>{if(document.activeElement!==e)e.value=sv[e.id]??''});paint();note(ymd().join('. ')+'. 서버에 저장된 일지를 불러왔어요.')}
     else{const mine=store.get(k);if(mine&&Object.keys(mine).length)SchoolStore.set('ilji',dk,mine)}})}
-const t=new Date();$('y').value=t.getFullYear();$('m').value=t.getMonth()+1;$('d').value=t.getDate();load();
+// ── 다른 날 보기: 전날·다음 날·달력, 그리고 이 달에 일지가 적힌 날 ──
+let HAS={},hasM='';
+const two=n=>String(n).padStart(2,'0');
+function strip(){const [y,m,d]=ymd();if(!$('dow').value)return;$('pick').value=`${y}-${two(m)}-${two(d)}`;
+  if(hasM!==y+'-'+m){hasM=y+'-'+m;HAS={};const mk=hasM,pre=`school-ilji:${mk}-`;
+    try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(pre)&&Object.keys(store.get(k)||{}).length)HAS[+k.slice(pre.length)]=1}}catch(e){}
+    if(SchoolStore.on())SchoolStore.many('ilji',mk+'-').then(v=>{if(!v||hasM!==mk)return;Object.keys(v).forEach(k=>HAS[+k.split('-')[2]]=1);strip()})}
+  $('strip').innerHTML=Array.from({length:new Date(y,m,0).getDate()},(_,i)=>i+1).map(n=>`<button data-n="${n}" class="${HAS[n]?'has':''}" aria-pressed="${n===d}" aria-label="${m}월 ${n}일${HAS[n]?', 일지 있음':''}">${n}<br>${days[new Date(y,m-1,n).getDay()]}</button>`).join('');
+  const b=$('strip').querySelector('[aria-pressed=true]');if(b)$('strip').scrollLeft=b.offsetLeft-$('strip').clientWidth/2}
+function go(dt){if(isNaN(dt))return;$('y').value=dt.getFullYear();$('m').value=dt.getMonth()+1;$('d').value=dt.getDate();paint();note(load()?'저장된 일지를 불러왔어요.':'이 날은 아직 적은 일지가 없어요.');strip()}
+const step=n=>{const [y,m,d]=ymd();go(new Date(y,m-1,d+n))};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('today').onclick=()=>go(new Date());
+$('pick').onchange=()=>{if($('pick').value)go(new Date($('pick').value+'T00:00'))};
+$('strip').onclick=e=>{const b=e.target.closest('button');if(b){const [y,m]=ymd();go(new Date(y,m-1,+b.dataset.n))}};
+const t=new Date();$('y').value=t.getFullYear();$('m').value=t.getMonth()+1;$('d').value=t.getDate();load();strip();
 
 document.addEventListener('input',e=>{
-  if(dateKeys.includes(e.target.id)){paint();if($('dow').value)note(load()?'저장된 일지를 불러왔어요.':'새 날짜예요.');return}
+  if(dateKeys.includes(e.target.id)){paint();if($('dow').value){note(load()?'저장된 일지를 불러왔어요.':'새 날짜예요.');strip()}return}
+  if(e.target.id==='pick')return;
   paint();save();
 });
 $('allOk').onclick=()=>{const night=!!$('n_name').value;document.querySelectorAll('.chk').forEach(s=>{if(!s.value&&(s.id.endsWith('d')||night))s.value='이상 없음'});paint();save();note('빈 점검 칸을 「이상 없음」으로 채웠어요. 숙직 칸은 숙직자 성명이 있을 때만 채워요.')};
 let armed=0;
-$('clear').onclick=()=>{if(Date.now()-armed<3000){store.del(key());SchoolStore.set('ilji',ymd().join('-'),null);fields().forEach(e=>e.value='');paint();note('이 날짜 일지를 지웠어요.');$('clear').textContent='이 날짜 지우기';armed=0}else{armed=Date.now();$('clear').textContent='한 번 더 누르면 지워져요';setTimeout(()=>$('clear').textContent='이 날짜 지우기',3000)}};
-schoolReady.then(x=>{if(!x)return;SchoolStore.init(x.guest?null:getKeduDb(),!!x.guest,$('note'));pull(key())});
+$('clear').onclick=()=>{if(Date.now()-armed<3000){store.del(key());SchoolStore.set('ilji',ymd().join('-'),null);fields().forEach(e=>e.value='');paint();HAS[ymd()[2]]=0;strip();note('이 날짜 일지를 지웠어요.');$('clear').textContent='이 날짜 지우기';armed=0}else{armed=Date.now();$('clear').textContent='한 번 더 누르면 지워져요';setTimeout(()=>$('clear').textContent='이 날짜 지우기',3000)}};
+schoolReady.then(x=>{if(!x)return;SchoolStore.init(x.guest?null:getKeduDb(),!!x.guest,$('note'));hasM='';strip();pull(key())});
 $('print').onclick=()=>{try{window.print()}catch(e){note('인쇄가 막혀 있어요. 파일을 크롬이나 엣지로 열어 주세요.')}};
 }
 </script>

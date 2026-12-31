@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>가는 길 카드 · 지하철 타고 가기</title>
+<style>
+  :root { --bg: #F7F5F0; --ink: #1F2A30; --key: #2F7F86; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
+  button, a.btn { font: inherit; border: 0; cursor: pointer; min-height: 48px; padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 16px; background: var(--key); color: #fff; text-decoration: none; display: inline-flex; align-items: center; }
+  a.btn.soft { background: #fff; color: var(--ink); border: 1px solid rgba(31, 42, 48, 0.2); }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: min(100%, 820px); margin: 0 auto; padding: 14px 16px 8px; }
+  .bar h1 { font-size: 22px; margin: 0 auto 0 6px; }
+  .sheet { width: min(100% - 24px, 820px); margin: 6px auto 28px; background: #fff; border-radius: 18px; box-shadow: 0 6px 18px rgba(31, 42, 48, 0.12); padding: 22px; }
+  .head { display: flex; gap: 18px; align-items: center; }
+  .head canvas { height: 190px; width: auto; aspect-ratio: 3 / 4; border-radius: 12px; box-shadow: 0 3px 10px rgba(31, 42, 48, 0.25); flex: 0 0 auto; }
+  .head h2 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.02em; word-break: keep-all; } .head p { margin: 0; font-size: 18px; font-weight: 700; color: rgba(31, 42, 48, 0.75); word-break: keep-all; }
+  canvas.strip { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 268; margin: 16px 0 6px; border-radius: 12px; border: 1px solid rgba(31, 42, 48, 0.16); }
+  canvas.board { display: block; width: 100%; height: auto; aspect-ratio: 32 / 9; border-radius: 10px; border: 1px solid rgba(31, 42, 48, 0.2); }
+  .dir { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 4px; } .dir figure { margin: 0; } .dir figcaption { text-align: center; font-weight: 800; font-size: 16px; margin-top: 4px; } .dir .no { opacity: 0.45; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  .steps figure { margin: 0; } .steps img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: #dad5c9; }
+  .steps figcaption { margin-top: 4px; font-weight: 800; font-size: 15px; text-align: center; word-break: keep-all; }
+  .foot { margin: 14px 0 0; font-size: 13.5px; color: rgba(31, 42, 48, 0.66); line-height: 1.6; word-break: keep-all; }
+  @media (max-width: 560px) { .steps { grid-template-columns: repeat(2, 1fr); } .head canvas { height: 130px; } .head h2 { font-size: 22px; } }
+  @page { size: A4; margin: 12mm; }
+  @media print { html, body { background: #fff; } .bar { display: none; } .sheet { box-shadow: none; margin: 0; padding: 0; width: 100%; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<div class="bar"><a class="btn soft" id="back" href="../set/">‹ 지하철 정하기</a><h1>가는 길 카드</h1><button type="button" id="print">종이로 뽑기</button><a class="btn soft" id="go" href="../">화면으로 연습하기</a></div>
+<main class="sheet" id="sheet">
+  <div class="head"><canvas id="card" width="480" height="640" aria-label="가는 곳 카드"></canvas><div><h2 id="title"></h2><p id="sub"></p></div></div>
+  <canvas class="strip" id="strip" width="1280" height="268" aria-label="지나는 역"></canvas>
+  <div class="dir"><figure><canvas class="board" id="b1" width="1024" height="288"></canvas><figcaption id="b1c"></figcaption></figure><figure class="no"><canvas class="board" id="b2" width="1024" height="288"></canvas><figcaption id="b2c"></figcaption></figure></div>
+  <div class="steps" id="steps"></div>
+  <p class="foot">진짜 역은 화면과 다릅니다. 방향 판에 적힌 끝 역 이름을 어른이 먼저 보고, 다르면 「지하철 정하기」의 「방향 판의 끝 역」에 그 이름을 넣어 다시 뽑아 주세요. 이 카드는 이 기기에서만 그려지고 어디에도 보내지 않습니다.</p>
+</main>
+<script type="module">
+import { readSetup, lookOf } from '../setup.js?v=3';
+import { loadPics, boardDraw, stripDraw, cardDraw } from '../draw.js?v=3';
+const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), S = readSetup(q, {}), L = lookOf(S);
+const TODAY = { all: ['card', 'dir', 'wait', 'board', 'seat', 'ride', 'off', 'exit'], in: ['card', 'dir', 'wait', 'board', 'seat'], ride: ['ride', 'off'], out: ['off', 'exit'] };
+const NAME = { card: '카드 찍기', dir: '방향 보기', wait: '기다리기', board: '내린 뒤에 타기', seat: S.seat === 'none' ? '손잡이 잡기' : '자리 잡기', ride: '타고 가기', off: '내릴 역에서 내리기', exit: '나가며 카드 찍기' };
+$('title').textContent = `${L.color.w} ${L.line}번 · ${S.from} → ${S.to}`;
+$('sub').textContent = `${S.via.length + 1} 정거장 가요. 「${L.ours.name} 가는 쪽」에서 타요.`;
+$('b1c').textContent = '이쪽으로 가요'; $('b2c').textContent = '이쪽이 아니에요';
+for (const a of ['back', 'go']) { const u = new URL($(a).getAttribute('href'), location.href); u.search = location.search; $(a).href = u.href; }
+const draw = (P) => { cardDraw($('card'), L, P); stripDraw($('strip'), L, 0, 0, P); boardDraw($('b1'), L, 'ours', 'L', P, 0); boardDraw($('b2'), L, 'other', 'R', P, 0); };
+draw(null); loadPics('../').then(draw);
+TODAY[S.today].forEach((id, i) => { const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption'); im.src = `../img/steps/${S.color}_${id === 'seat' && S.seat === 'none' ? 'hold' : id}.jpg`; im.alt = ''; c.textContent = `${i + 1}. ${NAME[id]}`; f.append(im, c); $('steps').append(f); });
+$('print').onclick = () => window.print();
+</script>
+</body>
+</html>

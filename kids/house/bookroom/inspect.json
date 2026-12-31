@@ -1,0 +1,11 @@
+{
+ "name": "케이키즈 책방",
+ "steps": [
+  { "click": ".startcover" },
+  { "wait": 2500 },
+  { "eval": "document.querySelectorAll('.bthing').length === 4 && document.querySelector('#stage').dataset.place === 'bookroom'" },
+  { "click": "조림이 그림책" },
+  { "wait": 1500 },
+  { "eval": "document.querySelector('#stage').dataset.screen === 'books/'" }
+ ]
+}

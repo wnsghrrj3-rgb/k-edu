@@ -1,0 +1,36 @@
+// 20 조림이 가르치기 — 하나 · 두리 · 조림이가 해 보인 것이 맞는지 끄덕 · 도리도리로 알려 준다
+import { F, J, DOG, D, LINES, mk, glow, wobble, sfx, leave, lay, at, pop, move, lc, lput, setPic, nameIt, mood, talk, setSpeaker, foam, pic, ORDER } from './ctx.js';
+import { bite, mend, FIX } from './choose.js';
+const ARROW = { yes: 'M12 3v18M6 8l6-5 6 5M6 16l6 5 6-5', no: 'M3 12h18M8 6l-5 6 5 6M16 6l5 6-5 6' }, yn = (k, p) => { const e = lput('', p, { html: `<span class="nod"><img src="${J.img(k === 'yes' ? 'laugh' : 'sit1')}" alt="" draggable="false"><svg viewBox="0 0 24 24"><path d="${ARROW[k]}" fill="none" stroke="${k === 'yes' ? '#3f9e49' : '#e8603f'}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`, cls: 'l' + k }); e.classList.remove('lc'); e.dataset.f = k; e.setAttribute('aria-label', k === 'yes' ? '끄덕끄덕' : '도리도리'); return e; };
+// 짝이 되는 얼굴: 그 말이 찾는 마음 하나와, 그것이 아닌 마음 하나
+const WANT = [[/웃는|기쁜/, 'happy'], [/우는|슬픈/, 'sad'], [/화난/, 'angry'], [/무서워/, 'scared'], [/놀란/, 'surprised'], [/부끄러운/, 'shy']], AWAY = { happy: 'sad', sad: 'happy', angry: 'sad', scared: 'angry', surprised: 'happy', shy: 'surprised' };
+export async function teach(c, r) {
+  const { t } = c, G = [], add = (e) => { G.push(e); return e; }; await J.place(...DOG.left, t); const [px, py] = at('play'), paw = (e) => add(mk('div', 'lpaw', e._x + e._w * .36, e._y - e._w * .3, F.Art.html('paw'))), me = r.actor, talky = !!(r.scene && r.hear); let show, fixIt;
+  const kid = (pose) => pic('b.kid', me + '.' + pose), body = (x, y, pose = 'stand', w = 170) => { const e = add(lc('b.kid', x, y, { w, h: 250, tag: 'div', bare: 1, nw: 1, html: kid(pose) })); e._f = ''; return e; }, turn = (e, pose) => { e.innerHTML = kid(pose); };
+  const stand = async (x) => { await J.go(x, 660, 'run', t); await J.sitDown(t); }, home = async () => { await J.go(...DOG.left, 'walk', t); J.dog.flip = 1; await J.sitDown(t); };
+  if (/^l\./.test(r.scene || '')) {      // 신호등 앞: 빨간불에 멈춰 섰나, 그냥 뛰어들었나
+    const X = [px - 330, px - 40, px + 130], Z0 = add(lc('r.cross', px + 60, py + 8, { w: 280, tag: 'div', nw: 1 })), L = add(lc(r.scene, px + 330, py, { w: 210, h: 280, tag: 'div' })), B = body(X[0], py + 10), went = !r.right || r.scene === 'l.green'; void Z0; void L; B.style.zIndex = 860;
+    show = async () => { move(B, X[0], py + 10); turn(B, 'stand'); await J.wait(.5, t); if (!went) { wobble(B); return J.wait(1, t); } turn(B, r.right ? 'walk' : 'run'); sfx('tak'); move(B, r.right ? X[2] : X[1], py + 10); await J.wait(r.right ? 1.2 : .7, t); };
+    fixIt = async () => { if (r.right) return talk(t, r.after); await stand(X[1]); move(B, X[0], py + 10); turn(B, 'stand'); await J.wait(.5, t); glow(L, true); await talk(t, r.after); await home(); };
+  } else if (/^q\./.test(r.scene || '')) {      // 줄 서기: 그 아이가 걸어와 선다
+    const S = add(lc('q.end', px + 60, py, { w: 300, h: 300, tag: 'div', me, nw: 1 })), B = body(px - 270, py + 20); B.style.zIndex = 860;
+    show = async () => { S.classList.remove('fixd'); setPic(S, 'q.end'); B.style.opacity = 1; move(B, px - 270, py + 20); turn(B, 'stand'); await J.wait(.4, t); turn(B, 'walk'); move(B, r.right ? px - 40 : px + 50, py + 20); await J.wait(.8, t); B.style.opacity = 0; setPic(S, r.scene === 'q.cut' ? 'q.cut' : 'q.line'); sfx('pop'); await J.wait(.6, t); };
+    fixIt = async () => { if (!r.right) await mend(S, t, 'q.line'); glow(S, true); await talk(t, r.after); };
+  } else if (r.scene) {
+    const who = add(lc(me + '.happy', px - 230, py + 10, { w: 200, tag: 'div' })), S = add(lc(r.scene, px + 90, py, { w: 290, tag: 'div', me })), road = /^r\./.test(r.scene); if (talky) setSpeaker(who); show = async () => { if (talky) await talk(t, [r.hear, r.who]); else { who.classList.add('talk'); await J.wait(1.1, t); who.classList.remove('talk'); } };
+    fixIt = async () => { if (talky) return talk(t, [r.after, r.who || me]); if (!r.right) { if (road) await stand(S._x); else sfx('water'); await mend(S, t, FIX[r.scene] || (/횡단보도/.test(r.after) ? 'r.cross' : 'r.side')); glow(S, true); await talk(t, r.after); await J.wait(.5, t); if (road) await home(); } else await talk(t, r.after); };
+  } else if (r.thing) {
+    const own = D.owners[r.thing], B = add(lc(r.to, px + 90, py + 10, { w: 236, h: 270, tag: 'div' })), X = add(lc(r.thing, 440, 566, { w: 132, h: 152, tag: 'div', bare: 1 })); show = async () => { if (X._gave) { wobble(X); return J.wait(.5, t); } X._gave = 1; await J.want(['walk0', 'walk1', 'walk2', 'walk3'], t); await J.wait(.3, t); const drop = bite(X); await J.go(B._x - 190, 560, 'walk', t); drop(); X.classList.add('lfly'); move(X, B._x, B._y + (own ? 56 : 0)); X.style.zIndex = 880; sfx('pop'); await J.wait(.4, t); await home(); };
+    fixIt = async () => { if (!r.right) { move(B, px - 200, B._y); move(X, px - 200, X._y); const O = add(lc(own ? 'who.' + own : D.home[r.thing], px + 210, py + 10, { w: 236, h: 270, tag: 'div' })); pop(O); await J.wait(.6, t); move(X, O._x, O._y + (own ? 56 : 0)); sfx('pop'); await J.wait(.4, t); J.sparks(O._x, O._y - 130); } await talk(t, r.after); };
+  } else if (r.ask) {
+    const who = r.pointed.split('.')[0], m = WANT.find(([x]) => x.test(r.ask))[1], K = r.right ? [r.pointed, `${who}.${AWAY[m]}`] : [`${who}.${m}`, r.pointed]; if (r.pointed.length % 2) K.reverse();
+    const C = lay('play', 2, { w: 250, h: 296, gap: 110 }).map((p, i) => add(lput(K[i], p, { tag: 'div' }))), P = C[K.indexOf(r.pointed)]; let mark = null; show = async () => { await talk(t, r.ask + ' 찾아 봐'); if (mark) mark.remove(); await J.wait(.3, t); mark = paw(P); sfx('thud'); J.dog.s = -.1; await J.wait(.6, t); };
+    fixIt = async () => { const Q = r.right ? P : C.find((e) => e !== P); if (!r.right) { mark.remove(); P.classList.add('dim'); paw(Q); sfx('thud'); } glow(Q, true); nameIt(Q); await talk(t, r.after); };
+  } else {
+    const n = r.shown.length + 1, P = lay('play', n, { w: 190, h: 228, gap: 26 }), ask = LINES.find((l) => l.text.startsWith(r.shown.length ? '다음은 뭘' : '맨 먼저 뭘')).text; r.shown.forEach((k, i) => add(lput(k, P[i], { tag: 'div' }))); const h = P[n - 1], hole = add(mk('div', 'lhole', h.x, h.y)); hole.style.width = F.pc(h.w); hole.style.height = F.pc(h.h); let X = null, mark = null; show = async () => { await talk(t, ask); if (!X) { X = add(lc(r.pointed, 440, 566, { w: h.w, h: h.h, tag: 'div' })); pop(X); await J.wait(.4, t); move(X, h.x, h.y); await J.wait(.5, t); mark = paw(X); sfx('thud'); } else { wobble(X); await J.wait(.5, t); } };
+    fixIt = async () => { if (!r.right) { mark.remove(); foam(X._x, X._y, 7, 80); await J.wait(.3, t); setPic(X, ORDER(r.pointed)[r.shown.length]); } glow(X, true); await talk(t, r.after); };
+  }
+  void mood; await c.enter(); await show(); const Y = lay('hold', 2, { w: 196, gap: 150 }), yes = yn('yes', Y[0]), no = yn('no', Y[1]), right = r.right ? yes : no; [yes, no].forEach(pop); c.lines = [r.say]; await c.ask();
+  for (;;) { const e = await c.pick([yes, no], right); glow(e, true); if (e === yes) { for (let i = 0; i < 2; i++) { J.dog.s = -.12; await J.wait(.25, t); } } else for (let i = 0; i < 4; i++) { J.dog.lean = i % 2 ? .07 : -.07; await J.wait(.13, t); } J.dog.lean = 0; glow(e, false); if (e === right) break; await c.wrong(async () => { await J.hmm(t); await show(); }); }
+  leave(yes, no); await fixIt(); await c.good(false, null, true); leave(G);
+}

@@ -1,6 +1,6 @@
 // 3 똑같이 나누기 — 접시를 누르면 가운데 물건 하나가 그 접시로 간다. 다 되면 조림이를 누른다.
 // 판: { n, plates: 2|3, item, free(마음대로 가르기) }
-import { J, F, card, move, glow, wobble, guide, leave, sfx, UI, KNUM, lay as grid, at, dogHit, DOG } from './kit.js?v=1';
+import { J, F, card, move, glow, wobble, guide, leave, sfx, UI, KNUM, lay as grid, at, dogHit, DOG } from './kit.js?v=75';
 export async function run(c, r) {
   const { t } = c, n = r.n, P = r.plates || 2, item = r.item || 'prop.bread.loaf'; await J.place(...DOG.left, t);
   const plates = grid('hold', P, { w: 260, h: 200, gap: P === 2 ? 130 : 30 }).map((p) => { const e = card('prop.plate', p.x, p.y, { w: p.w, h: p.h, cls: 'plate' }); e._it = []; return e; });

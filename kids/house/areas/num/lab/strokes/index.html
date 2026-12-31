@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>숫자 쓰는 차례 — 케이키즈 수와 모양</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f6f1e6;color:#3b2f25;font:16px/1.55 "Noto Sans KR",system-ui,sans-serif}main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:24px;margin:0 0 4px}p{margin:0 0 14px;max-width:62em}.bar{display:flex;gap:10px;margin:0 0 16px;flex-wrap:wrap}button{font:700 16px inherit;font-family:inherit;border:0;border-radius:10px;padding:10px 18px;background:#2f6b52;color:#fff;cursor:pointer;min-height:44px}button.sub{background:#fff;color:#2f6b52;box-shadow:inset 0 0 0 2px #2f6b52}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:14px}.c{background:#fff;border-radius:14px;padding:10px 12px 12px;box-shadow:0 1px 3px rgba(80,60,20,.18)}.c svg{display:block;width:100%;background:#2f6b52;border-radius:10px;touch-action:none;cursor:pointer}.c h2{font-size:18px;margin:8px 0 2px}.c small{display:block;font-size:14px;color:#6d5d4a;word-break:keep-all}.c em{font-style:normal;color:#b3402e;font-weight:700}
+path{fill:none;stroke-linecap:round;stroke-linejoin:round}.r{stroke:#fff;stroke-width:13;opacity:.24}.k{stroke:#ffe27a;stroke-width:9}.k.b{stroke:#ffab8f}.me{stroke:#fff;stroke-width:5}.n{fill:#ef6f5a;stroke:#fff;stroke-width:1.6}.t{font:800 9px sans-serif;fill:#fff;text-anchor:middle}
+</style>
+</head>
+<body>
+<main>
+<h1>숫자 쓰는 차례 0 ~ 10</h1>
+<p>아이가 따라 긋는 길 그대로입니다. 붉은 점의 번호가 획 차례이고, 그 점에서 시작합니다. 교과서와 다른 숫자가 있으면 번호만 알려 주세요. 판 위에 손가락으로 직접 써 볼 수도 있습니다(하얀 선, 판정은 하지 않습니다).</p>
+<div class="bar"><button id="all">차례대로 다시 보기</button><button id="wipe" class="sub">쓴 것 지우기</button></div>
+<div class="g" id="g"></div>
+</main>
+<script type="module">
+// 어른이 교과서와 맞춰 보는 화면. 길은 s3/strokes.json(모양은 scripts/kids_areas/num/strokes.mjs)
+const D = (await fetch('../../s3/strokes.json').then((r) => r.json())).items, NS = 'http://www.w3.org/2000/svg', G = document.querySelector('#g'), NAME = ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십'], wait = (ms) => new Promise((r) => setTimeout(r, ms)), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const all = Object.keys(D).map(Number).sort((a, b) => a - b).map((n) => {
+  const c = document.createElement('div'), d = D[n].d; c.className = 'c'; c.innerHTML = `<svg viewBox="-14 -10 128 120" role="img" aria-label="숫자 ${n}"></svg><h2>${n} <small style="display:inline">${NAME[n]} · <em>${d.length}획</em></small></h2><small>${D[n].how}</small>`; G.append(c); const s = c.firstChild, add = (t, a, x = '') => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); e.textContent = x; s.append(e); return e; };
+  d.forEach((p) => add('path', { d: p, class: 'r' })); const K = d.map((p, i) => { const e = add('path', { d: p, class: 'k' + (i % 2 ? ' b' : '') }), L = e.getTotalLength(); return { e, L }; }), at = []; K.forEach(({ e, L }, i) => { let q = e.getPointAtLength(0); if (at.some((a) => Math.hypot(a.x - q.x, a.y - q.y) < 12)) q = e.getPointAtLength(Math.min(L, 15)); at.push(q); add('circle', { cx: q.x, cy: q.y, r: 6.4, class: 'n' }); add('text', { x: q.x, y: q.y + 3.2, class: 't' }, i + 1); });
+  let run = 0; const play = async () => { const id = ++run; if (still) return; for (const { e, L } of K) { e.style.transition = 'none'; e.style.strokeDasharray = `${L} ${L + 9}`; e.style.strokeDashoffset = L; e.style.visibility = 'hidden'; } for (const { e, L } of K) { if (id !== run) return; e.style.visibility = ''; e.getBoundingClientRect(); const ms = 500 + L * 9; e.style.transition = `stroke-dashoffset ${ms}ms linear`; e.style.strokeDashoffset = 0; await wait(ms + 260); } };
+  let me = null; const xy = (ev) => { const m = s.getScreenCTM(); return `${((ev.clientX - m.e) / m.a).toFixed(1)} ${((ev.clientY - m.f) / m.d).toFixed(1)}`; }; s.addEventListener('pointerdown', (ev) => { ev.preventDefault(); s.setPointerCapture(ev.pointerId); const p = xy(ev); me = add('path', { class: 'me', d: `M${p} L${p}` }); }); s.addEventListener('pointermove', (ev) => { if (me) me.setAttribute('d', me.getAttribute('d') + ' L' + xy(ev)); }); for (const k of ['pointerup', 'pointercancel']) s.addEventListener(k, () => { me = null; });
+  return { play, s };
+});
+const show = () => all.forEach((x) => x.play()); document.querySelector('#all').onclick = show; document.querySelector('#wipe').onclick = () => document.querySelectorAll('.me').forEach((e) => e.remove()); show();
+</script>
+</body>
+</html>

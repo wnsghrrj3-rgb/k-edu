@@ -1,9 +1,9 @@
 // 4 물어 오기 — 가져올 것을 누르면 조림이가 달려가 물고 온다. (넷째 묶음 「글자 만들기」의 물어 오기)
 // 판: { opts: [얼굴…], ans, say, names: [말…], show(위에 띄울 쪽지) }
-import { J, F, card, put, move, glow, wobble, guide, leave, sfx, pop, UI, lay, at, DOG, Z } from './kit.js?v=1';
+import { J, F, named, card, put, move, glow, wobble, guide, leave, sfx, pop, UI, lay, at, DOG, Z } from './kit.js?v=75';
 export async function run(c, r) {
   const { t } = c, n = r.opts.length, P = lay(r.show ? 'hold' : [Z.side[0], Z.side[1], 300, 708], n, { w: r.w || (r.show ? 186 : 208), gap: n > 3 ? 24 : 48 }); await J.want(['run0', 'run1', 'run2', 'run3', 'sniff'], t); await J.place(...DOG.left, t);
-  const cards = r.opts.map((f, i) => put(f, P[i])), want = card(r.show || 'spk', ...at(r.show ? 'play' : 'cue'), { w: r.show ? 230 : 124, cls: r.show ? 'made' : 'ear' }); want.setAttribute('aria-label', '다시 듣기'); await c.ask(); pop(want);
+  const cards = r.opts.map((f, i) => named(put(f, P[i]), r.names && r.names[i], r)), want = card(r.show || 'spk', ...at(r.show ? 'play' : 'cue'), { w: r.show ? 230 : 124, cls: r.show ? 'made' : 'ear' }); want.setAttribute('aria-label', '다시 듣기'); await c.ask(); pop(want);
   for (;;) {
     const e = await c.pick([...cards, want], cards[r.ans]); if (e === want) { c.again(); pop(want); continue; }
     const k = cards.indexOf(e); sfx('pop'); await J.go(e._x - 150, DOG.left[1], 'run', t); J.dog.flip = 1; if (r.names) guide(k === r.ans ? F.V.plain(r.names[k]) : UI.thatIs(F.V.plain(r.names[k]))); const said = r.names ? c.talk(r.names[k]) : null;

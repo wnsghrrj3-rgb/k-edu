@@ -1,11 +1,12 @@
 // 길 자료 읽기와 놀이 꾸리기. 자료는 num · han · eng · things.json (scripts/make_kids_course.mjs 가 만든다).
-import { WORDS, GROUPS } from './words.js?v=1';
-import { thingGame } from './things.js?v=1';
-const BASE = new URL('./', import.meta.url).href, get = (f) => fetch(BASE + f + '.json?v=1', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
-export let C = null, T = null, STAGES = {}; const BY = {};
+import { WORDS, GROUPS } from './words.js?v=75';
+import { thingGame } from './things.js?v=75';
+import { index } from './spiral.js?v=75';
+const BASE = new URL('./', import.meta.url).href, get = (f) => fetch(BASE + f + '.json?v=75', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
+export let C = null, T = null, STAGES = {}, WD = null, ONLY = [], LETW = [], LET = []; const BY = {};
 export const NAME = { N: '수', H: '한글', E: '영어', T: '사물' };
 let loading = null;
-export function load() { return loading || (loading = Promise.all(['num', 'han', 'eng', 'things'].map(get)).then(([n, h, e, t]) => { C = { N: n.cells, H: h.cells, E: e.cells }; T = { ...t, groups: GROUPS }; STAGES = { ...n.stages, ...h.stages, ...e.stages }; for (const c of [...C.N, ...C.H, ...C.E, ...t.games]) BY[c.id] = c; return true; })); }
+export function load() { return loading || (loading = Promise.all(['num', 'han', 'eng', 'things', 'spiral', 'words', 'letters'].map(get)).then(([n, h, e, t, sp, wd, lt]) => { LET = lt.letters; WD = index(sp, wd.words); ONLY = wd.only; LETW = wd.letter; C = { N: n.cells, H: h.cells, E: e.cells }; T = { ...t, groups: GROUPS }; STAGES = { ...n.stages, ...h.stages, ...e.stages }; for (const c of [...C.N, ...C.H, ...C.E, ...t.games]) BY[c.id] = c; return true; })); }
 export const cell = (id) => BY[id];
 export const stagesOf = (s) => [...new Set(C[s].map((c) => c.stage))];
 // 아이 이름이 들어가는 칸: 이름을 넣지 않았으면 여자아이 「하나」의 이름표로 한다

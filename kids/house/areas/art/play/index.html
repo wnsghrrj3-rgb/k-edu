@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>노래와 그리기 놀이 — 케이키즈</title>
+</head>
+<body>
+<script type="module">
+// 칸 하나: ?c=art-1-001 → 머리말 → 다섯 판 → 그곳의 끝 장면(칠하고 그린 것이 벽에 걸린다) → 적기 → 온 곳으로
+// 졸업선: ?grad=<단계> → 물음 여덟을 한 번씩(2단계부터는 이틀에 나눠 넷씩)     살펴보기: ?c=art-<단계>-peek → 물음 넷을 한 번씩     오늘의 놀이에서 오면 ?from=day&step=1&of=3
+// 확인용: &r=4 넷째 판부터   &stay 끝난 뒤 돌아가지 않는다
+const q = new URLSearchParams(location.search), grad = q.has('grad'), peek = /-peek$/.test(q.get('c') || ''), STAGE = (grad && +q.get('grad')) || +(/^art-([1-6])-/.exec(q.get('c') || '') || [0, +q.get('stage') || 1])[1];
+// 칸의 단계로 본다(말 빠르기 · 글자 없음). 아이에게 적힌 단계는 바뀌지 않는다
+if (+q.get('stage') !== STAGE) { q.set('stage', STAGE); history.replaceState(null, '', '?' + q); }
+const { area, start, HERE, F, J, Place } = await import('../../api.js'), N = await import('../methods/index.js');
+const id = grad ? `art-${STAGE}-grad` : q.get('c') || await area.next(HERE), G = grad || peek ? (await fetch(`../s${STAGE}/grad.json`).then((r) => r.json()))[grad ? 'grad' : 'peek'] : null, cell = G ? null : (await area.cells(HERE, STAGE)).find((c) => c.id === id);
+N.warm('common', id);
+// 아직 안 열린 곳이면 다른 곳에서(열린 곳은 하루를 지내며 opened 에 적힌다)
+const placeOf = (c) => (c.place_alt && !((F.load().opened || []).includes(c.place)) ? c.place_alt : c.place);
+const over = (o) => { window.__area = o; if (!q.has('stay')) area.back(); };
+if (!cell && !G) area.back(); else start(async (t) => {
+  F.clearUI(); Place.show(G ? 'living' : placeOf(cell)); Place.sleepToys();
+  if (G) {
+    await area.header({ area: HERE, head: '', adult: (grad ? '졸업선 — ' : '살펴보기 — ') + { 1: '노래에 맞춰 두드리고, 노래가 멈추면 손도 멈추기', 2: '쿵과 짝을 차례대로 따라 치기(넷씩 이틀)', 3: '노래의 빠르기에 맞춰 두드리기(넷씩 이틀)' }[STAGE] });
+    // 2단계부터 졸업선은 넷씩 이틀. 첫날에 맞힌 수와 날짜를 영역의 기억(areas.art.grad2 · grad3)에 두고, 같은 날 다시 오면 쉬었다 간다
+    const two = grad && STAGE > 1, half = Math.ceil(G.questions.length / 2), day = new Date().toLocaleDateString('sv'), S = F.load(), mem = two ? ((S.areas ||= {})[HERE] ||= { stage: STAGE, done: {}, grad: {} }) : null, KEY = 'grad' + STAGE, first = mem && mem[KEY], tomorrow = async (o) => { F.clearUI(); await J.place(640, 640, t); await N.talk(t, '내일 또 하자'); await J.hopUp(t, 90); over({ done: id, later: true, ...o }); };
+    if (first && first.on === day) return tomorrow({ right: first.right });
+    const Q = two ? (first ? G.questions.slice(half) : G.questions.slice(0, half)) : G.questions, R = await N.run(id, Q, t, { once: true }), right = R.filter((x) => x.ok).length + (first ? first.right : 0), pass = right >= G.pass_at;
+    if (two && !first) { mem[KEY] = { on: day, right, n: half }; F.save(); return tomorrow({ right }); }
+    if (two) { delete mem[KEY]; F.save(); } area.done(id, { tries: G.questions.length - right, skipped: false }); F.clearUI();
+    if (grad && !pass) { await J.place(640, 640, t); await N.talk(t, '한 번 더 해 볼까'); await J.hopUp(t, 90); } else { if (grad) area.graduate(HERE); await N.talk(t, '잘했어'); await Place.finale(t); }
+    return over({ done: id, right, pass });
+  }
+  await area.header({ area: HERE, head: cell.head, adult: cell.adult, step: +q.get('step') || 0, of: +q.get('of') || 0 }); F.chk(t);
+  const R = await N.run(id, cell.items.rounds, t, { from: Math.max(0, (+q.get('r') || 1) - 1) }); F.clearUI(); await N.talk(t, '잘했어'); N.hangAll(); Place.wakeToys(); await Place.finale(t);
+  area.done(id, { tries: R.filter((x) => x.misses > 1).length, skipped: false }); over({ done: id, rounds: R });
+});
+</script>
+</body>
+</html>

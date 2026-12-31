@@ -4,11 +4,12 @@ import { createFlow, STEP_NAME, TOOL_NAME } from './flow.js?v=7';
 import { toolSound } from './tool_sound.js?v=1';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
-import { demo } from '../../js/demo.js?v=4';
+import { demo } from '../../js/demo.js?v=8';
+import { useStair, stairIntro, STAIRS_COMMON } from '../../js/stairs.js?v=1';
 import { createGuide } from '../../js/guide.js?v=3';
 import { guideOf } from './guide_data.js?v=1';
 
-const q = new URLSearchParams(location.search);
+const q = useStair(STAIRS_COMMON);
 const shot = q.has('shot');
 const canvas = document.getElementById('view'), $ = (id) => document.getElementById(id);
 if (shot) { canvas.style.transition = 'none'; document.head.insertAdjacentHTML('beforeend', '<style>* { transition: none !important; }</style>'); }
@@ -53,7 +54,7 @@ guide = createGuide({ q, demo, data: DATA, muted, first, hasPeg: true,
       [guide.span(a.q) + 0.5, () => { guide.bubble({ text: a.a, who: n > 1 ? 'slow' : 'adult', at: headPos(s.sty), img: a.img, mark: '!' }); point(a.point); }],
       [guide.span(a.a) * (n > 1 ? 1.25 : 1) + 0.6, () => point(a.point)], [1.2, () => {}]];
   } });
-{ const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); guide.switches(host, true); } }
+{ const go = document.querySelector('#intro .go'); if (go) { const host = document.createElement('div'); go.before(host); stairIntro(host, STAIRS_COMMON); guide.switches(host, true); } }
 const point = (t) => { if (!t) return; if (t === 'band') { band.classList.add('glow'); setTimeout(() => band.classList.remove('glow'), 2200); return; } flow.point(t); };
 let goalDue = !shot;
 const guideKey = () => (F.done ? 'end' : F.choosing ? null : F.band ? flow.cur() + '_band' : flow.cur());

@@ -3,8 +3,8 @@
    parent:true 는 학부모가 보는 화면 — 부서 화면에 「학부모용 링크 복사」 단추가 붙는다. 학부모 화면에는 교사 화면으로 가는 길을 두지 않는다. */
 window.SCHOOL_DEPTS=[
   {key:'gyomu',name:'교무업무부',items:[
-    {title:'출근명부',desc:'앱에 들어온 첫 시각이 저절로 적히고, 교감이 확인합니다',href:'/school/attend/'},
-    {title:'학교 일지',desc:'일직·숙직 일지를 컴퓨터로 적고 인쇄합니다',href:'/school/ilji/'},
+    {title:'출근명부',desc:'앱에 들어오면 한 달 표에 저절로 표시되고, 교감이 확인합니다',href:'/school/attend/'},
+    {title:'학교 일지',desc:'일직·숙직 일지를 적고 인쇄합니다. 지난 날 일지도 넘겨 봅니다',href:'/school/ilji/'},
     {title:'한 해 행사와 할 일',desc:'세 해 학사력의 행사와 올해 짐작 날짜, 행사별 할 일',href:'/school/year/'}]},
   {key:'after',name:'방과후부',items:[
     {title:'방과후 관리',desc:'신청 승인, 대기 자리 주기, 환불 날짜, 반별 현황, 신청 코드',href:'/school/after/staff.html'},
@@ -12,8 +12,22 @@ window.SCHOOL_DEPTS=[
   {key:'jinro',name:'진로교과부',items:[]},
   {key:'yeongu',name:'연구부',items:[
     {title:'주간 학습 계획',desc:'지난해 같은 주를 불러와 날짜를 올해에 맞추고, 고쳐서 인쇄합니다',href:'/school/weekly/'},
-    {title:'수학박사',desc:'화·목 문제지를 진도에 맞춰 뽑고, 고친 뒤 인쇄합니다',href:'/school/mathdr/'}]},
-  {key:'anjeon',name:'안전생활부',items:[]},
+    {title:'수학박사',desc:'화·목 문제지를 진도에 맞춰 뽑고, 고친 뒤 인쇄하거나 아이들에게 보냅니다',href:'/school/mathdr/'},
+    {title:'아이들에게 보낸 것',desc:'크롬북으로 푼 결과와 저절로 된 채점, 학부모에게 보낼 주소',href:'/school/quiz/'}]},
+  {key:'anjeon',name:'안전생활부',items:[
+    {title:'주번일지',desc:'주번이 돌아가며 적고, 안전생활부장, 교감, 교장 차례로 결재합니다',href:'/school/jubeon/'}]},
   {key:'jeongbo',name:'정보부',items:[]},
   {key:'gwahak',name:'과학부',items:[]}
 ];
+/* 정기 제출 — 매주·매달 내는 것. 낸 것은 학년부장 → 교감 → 교장 차례로 검토한다(/school/submit/).
+   book:true 는 파일 대신 기록부 화면(/school/book/)에서 바로 적어 낸다.
+   나이스 출석부는 근거 자료(원본 서류)를 함께 붙여 내야 해서 여기 넣지 않는다 — 종이로 낸다(준호 2026-12-29).
+   더할 때는 {key(영어 소문자), title, every:'week'|'month', dept} 한 줄. key 는 한번 정하면 바꾸지 않는다(이미 낸 것과 이어지는 열쇠). */
+window.SCHOOL_SUBMITS=[
+  {key:'dajigi',title:'다지기 계산학습 결과',every:'week',dept:'yeongu',book:true},
+  {key:'mathdr',title:'수학박사 결과',every:'week',dept:'yeongu',book:true},
+  {key:'intl',title:'국제이해교육(영어) 출석부',every:'month',dept:'after'},
+  {key:'merit',title:'상벌점 통계표',every:'month',dept:'anjeon'}
+];
+window.SCHOOL_SUBMITS.forEach(function(s){var d=window.SCHOOL_DEPTS.filter(function(x){return x.key===s.dept})[0];
+  if(d)d.items.push({title:s.title+' 제출',desc:(s.every==='week'?'매주':'매달')+' 냅니다. 학년부장, 교감, 교장 차례로 검토합니다',href:'/school/submit/?item='+s.key})});

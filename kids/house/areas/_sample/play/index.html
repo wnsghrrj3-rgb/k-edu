@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>본보기 놀이 — 케이키즈</title>
+</head>
+<body>
+<script type="module">
+// 칸 하나를 하는 화면: /play/?c=<칸 번호>. 머리말 → 방법 둘 → 마쳤다고 적기 → 다음 칸이나 온 곳으로
+// 오늘의 놀이에서 왔으면 ?from=day&step=1&of=3 이 붙어 온다(「셋 가운데 첫째」)
+import { area, start, go, HERE, F, Place, play, methodNo, doorOf } from '../../api.js';
+const q = new URLSearchParams(location.search), id = q.get('c') || await area.next(HERE), day = q.get('from') === 'day';
+const n = +((/-([1-6])-\d{3}$/.exec(id || '') || [])[1] || 0), cell = n && (await area.cells(HERE, n)).find((c) => c.id === id);
+if (!cell) area.back(); else start(async (t) => {
+  Place.show(cell.place); F.clearUI(); await area.header({ area: HERE, head: cell.head, adult: cell.adult, step: +q.get('step') || 0, of: +q.get('of') || 0 }); F.chk(t);
+  let tries = 0; for (const [i, name] of cell.methods.entries()) { const r = await play({ id: cell.id, m: methodNo(name), rounds: cell.items[name] }, t, { finale: i === cell.methods.length - 1 }); tries += r.hard; }
+  area.done(cell.id, { tries, skipped: false }); const nx = await area.next(HERE); window.__area = { done: cell.id, next: nx };      // 검사가 읽는다
+  if (day) return area.back(); if (await F.end(t) === 'next' && nx) return go(doorOf(HERE) + 'play/', 'c=' + nx); area.back();
+});
+</script>
+</body>
+</html>

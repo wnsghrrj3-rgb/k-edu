@@ -1,7 +1,7 @@
 // 2 짝 맞추기 — 흩어진 것 여섯 이하. 하나를 끌어 짝에 붙이거나 차례로 둘을 누른다.
 // 판: { pairs: [[얼굴, 얼굴, 말]…], hold(마지막 짝 하나를 조림이가 물고 있다), box(담는 그림), why, key(짝을 같다고 볼 이름) }
-import { J, F, card, move, glow, wobble, guide, leave, sfx, shuffle, lift, hopEl, lay, at, dogHit, DOG, Z, UI } from './kit.js?v=1';
-import { carry } from '../../place/place.js?v=1';
+import { J, F, named, card, move, glow, wobble, guide, leave, sfx, shuffle, lift, hopEl, lay, at, dogHit, DOG, Z, UI } from './kit.js?v=75';
+import { carry } from '../../place/place.js?v=75';
 // 여섯은 세 칸 두 줄, 넷은 두 칸 두 줄, 둘은 한 줄. 짝은 바닥 구역 가운데에서 만나 오른쪽 바구니로 간다
 const AREA = [Z.side[0], Z.side[1], 146, 504];
 const to0 = (g) => !!g.to;
@@ -9,7 +9,7 @@ export async function run(c, r) {
   const { t } = c, n = r.pairs.length * 2; await J.place(...DOG.left, t);
   let list = shuffle(r.pairs.flatMap(([a, b], i) => [{ f: a, i, s: 0 }, { f: b, i, s: 1 }])); const P = lay(AREA, n, { w: r.w || (n > 2 ? 168 : 210), per: n > 4 ? 3 : 2, gap: 48, gy: 20 }), w = P[0].w, [BX, BY] = at('hold', .86, .56), [mx, my] = at('hold', .4, .6);
   if (n > 2) for (let k = 0; k < 8 && list.some((x, q) => q % (n / 2) === 0 && list[q + 1] && list[q + 1].i === x.i); k++) list = shuffle(list);
-  let cards = list.map((x, k) => { const e = card(x.f, P[k].x, P[k].y, { w }); e._i = x.i; e._s = x.s; return e; });
+  let cards = list.map((x, k) => { const e = card(x.f, P[k].x, P[k].y, { w }); e._i = x.i; e._s = x.s; return named(e, r.pairs[x.i][2], r); });
   const box = card(r.box || 'prop.laundrybasket', BX, BY, { w: 200, tag: 'div', cls: 'thing' }); let held = null, carryE = null;
   if (r.hold) { held = cards.find((e) => e._i === r.pairs.length - 1 && e._s === 1); held.style.display = 'none'; carryE = carry(held._f, 96); cards = cards.filter((e) => e !== held); }
   const hit = r.hold ? dogHit() : null;

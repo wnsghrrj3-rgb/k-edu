@@ -1,0 +1,17 @@
+// 자라는 것 한 그루(화분 · 땅의 한 조각)와 하루의 하늘. 바탕이 같은 자리라서 그림을 겹쳐 바꾸면 그 자리에서 자란다
+//   const G = pot(걸음 이름, x, y, w)   await G.to(t, 이름)  다음 걸음으로 쑥      G.slurp(t, 이름)  쏙 들어간다(우스운 장면)      await G.pour(t)  물뿌리개      G.els()
+import { F, J, mk, sfx, pic, move } from '../sci.js';
+import { draw } from '../art/draw.js';
+import { box, fade } from './tub.js';
+const base = (k) => (k[1] === '.' && 'gso'.includes(k[0]) ? (k[0] === 'g' ? 'pot0' : 'ground0') : ''), CAN = '<svg viewBox="0 0 140 110" overflow="visible"><path d="M96 34 C128 22 134 62 100 74" fill="none" stroke="#2f7fb0" stroke-width="9" stroke-linecap="round"/><path d="M42 58 L12 26" stroke="#2f7fb0" stroke-width="13" stroke-linecap="round"/><path d="M42 58 L12 26" stroke="#6cbce8" stroke-width="7" stroke-linecap="round"/><path d="M20 12 L2 32" stroke="#2f7fb0" stroke-width="10" stroke-linecap="round"/><path d="M40 30 H98 L104 96 Q104 104 96 104 H44 Q36 104 36 96z" fill="#6cbce8" stroke="#2f7fb0" stroke-width="5" stroke-linejoin="round"/><path d="M48 42 V88" stroke="#d6f0fd" stroke-width="7" stroke-linecap="round"/></svg>';
+export function pot(first, x, y, w, o = {}) {
+  const b = base(o.of || first || ''), live = b || o.grow, tone = (k) => (k ? pic(k) : `<span class="art">${draw(b)}</span>`), e = box(`<i class="now">${tone(first)}</i>`, x, y, w, w, 'potb'); e.style.zIndex = o.z || 795; let cans = [];
+  const swap = (k, cls) => { const a = e.querySelector('.now'), i = document.createElement('i'); i.className = 'now ' + cls; i.innerHTML = tone(k); a.className = 'was'; e.append(i); setTimeout(() => a.remove(), 420 / J.speed); };
+  return { e, els: () => [e, ...cans], tap: () => e,
+    async to(t, k) { swap(k, live ? 'grows' : 'fades'); sfx(live ? 'boing' : 'pop'); await J.wait(.5, t); },
+    async slurp(t, k) { swap(k, 'slurp'); sfx('pop'); await J.wait(.34, t); },
+    async pour(t) { const c = box(CAN, x + w * .62, y - w * .52, w * .42, w * .34, 'can'); c.style.zIndex = 830; cans = [c]; fade(c); await J.wait(.25, t); c.classList.add('tip'); sfx('water'); const D = [0, 1, 2, 3, 4, 5].map((i) => { const d = box('', x + w * (.36 - (i % 3) * .05), y - w * .42, 9, 16, 'pdrop'); d.style.animationDelay = i * .11 / J.speed + 's'; return d; }); await J.wait(.85, t); D.forEach((d) => d.remove()); c.classList.remove('tip'); c.style.opacity = 0; await J.wait(.2, t); c.remove(); cans = []; } };
+}
+const CSS = `.potb i{position:absolute;inset:0;display:block;transform-origin:50% 92%}.potb i>*{width:100%!important;display:block}.potb .art,.potb svg,.potb img{width:100%!important;height:100%;display:block}.potb .was{animation:pwas .4s ease-in both}@keyframes pwas{60%{opacity:1}to{opacity:0}}.potb .grows{animation:pgrow .55s cubic-bezier(.3,1.6,.5,1) both}@keyframes pgrow{from{transform:scale(1.02,.72);opacity:0}30%{opacity:1}}.potb .fades{animation:pfade .5s ease both}@keyframes pfade{from{opacity:0}}.potb .slurp{animation:slurp .34s ease-in-out both}@keyframes slurp{from{transform:scale(.8,1.35);opacity:.4}50%{transform:scale(1.25,.7)}}
+.can svg{width:100%;display:block}.can{transition:rotate .25s,opacity .2s!important}.can.tip{rotate:-26deg}.pdrop{border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:#7cc9ee;z-index:828!important;animation:pdrop .5s ease-in infinite both}@keyframes pdrop{from{translate:0 0;opacity:1}to{translate:-1cqw 11cqw;opacity:.2}}`;
+{ const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }

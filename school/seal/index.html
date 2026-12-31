@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<style id="veil">html{visibility:hidden}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>내 서명</title>
+<link rel="manifest" href="/school/manifest.webmanifest">
+<meta name="theme-color" content="#1d2b5c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/school/school.css">
+<style>
+#pad{display:block;width:100%;max-width:520px;aspect-ratio:2/1;border:2px solid var(--ink);border-radius:10px;touch-action:none;background:#fff;cursor:crosshair}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.now{display:grid;grid-template-columns:7em;width:max-content;border:1px solid var(--ink);text-align:center}
+.now i{font-style:normal;font-size:13px;background:var(--wash);border-bottom:1px solid var(--ink);padding:3px}
+.now div{height:74px;display:grid;place-items:center;font-size:13px;color:var(--mute)}.now img{max-width:6em;max-height:60px}
+</style>
+</head>
+<body>
+<header class="band flat"><div class="wrap"><div class="top"><h1>내 서명</h1><a href="/school/">학교 업무 처음으로</a></div></div></header>
+<main class="wrap page">
+  <div class="msg bad" id="err"></div><div class="msg" id="note"></div>
+  <p class="lead">한 번만 등록하면, 내가 「승인」을 누를 때 결재 칸에 자동으로 찍힙니다. 다른 사람은 내 서명을 바꾸거나 찍을 수 없습니다. 서명을 바꿔도 이미 결재한 문서는 그대로입니다.</p>
+  <h3>지금 등록된 서명</h3>
+  <div class="now"><i>결재 칸 모양</i><div id="now">없음</div></div>
+  <div class="row"><button class="btn sm" id="del" hidden>등록된 서명 지우기</button></div>
+  <h3>새로 쓰기</h3>
+  <p class="lead">아래 칸에 손가락, 펜, 마우스로 서명해 주세요. 휴대폰이나 태블릿으로 이 화면을 열면 쓰기 쉽습니다.</p>
+  <canvas id="pad" width="1040" height="520" aria-label="서명 쓰는 칸"></canvas>
+  <div class="row"><button class="btn pri" id="save">이 서명으로 등록</button><button class="btn" id="clear">다시 쓰기</button><label class="btn">도장이나 서명 사진 고르기<input type="file" id="file" accept="image/*" hidden></label></div>
+  <p class="hint">사진은 흰 종이에 찍은 것을 고르면 흰 바탕을 지우고 넣습니다.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/kedu_config.js"></script>
+<script src="/school/gate.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),pad=$('pad'),g=pad.getContext('2d',{willReadFrequently:true});let db,on=false,last=null;
+const say=(t,bad)=>{$('err').textContent=bad?t:'';$('note').textContent=bad?'':t};
+async function rpc(f,a){const {data,error}=await db.rpc(f,a||{});if(error)throw new Error(/does not exist|schema cache|PGRST202/.test(error.message+(error.code||''))?'서버에 서명 준비가 아직 안 되어 있습니다. sql/setup_school_seal.sql 을 먼저 실행해야 합니다.':error.message);return data}
+const pos=e=>{const r=pad.getBoundingClientRect();return [(e.clientX-r.left)*pad.width/r.width,(e.clientY-r.top)*pad.height/r.height]};
+g.lineWidth=11;g.lineCap=g.lineJoin='round';g.strokeStyle='#111';
+pad.onpointerdown=e=>{on=true;pad.setPointerCapture(e.pointerId);last=pos(e);g.beginPath();g.moveTo(...last);g.lineTo(last[0]+.1,last[1]);g.stroke()};
+pad.onpointermove=e=>{if(!on)return;for(const v of (e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e])){const p=pos(v);g.beginPath();g.moveTo(...last);g.lineTo(...p);g.stroke();last=p}};
+pad.onpointerup=pad.onpointercancel=()=>{on=false};
+$('clear').onclick=()=>{g.clearRect(0,0,pad.width,pad.height);say('')};
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;try{const b=await createImageBitmap(f),k=Math.min(pad.width/b.width,pad.height/b.height),w=b.width*k,h=b.height*k;g.clearRect(0,0,pad.width,pad.height);g.drawImage(b,(pad.width-w)/2,(pad.height-h)/2,w,h);
+  const d=g.getImageData(0,0,pad.width,pad.height),p=d.data;for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;const m=Math.min(p[i],p[i+1],p[i+2]);p[i+3]=m>175?0:m>125?Math.round((175-m)*5.1):255}g.putImageData(d,0,0);say('바탕을 지웠습니다. 모양이 괜찮으면 「이 서명으로 등록」을 눌러 주세요.')}catch(e){say('이 사진은 읽을 수 없습니다. PNG나 JPG로 골라 주세요.',true)}};
+function make(){const p=g.getImageData(0,0,pad.width,pad.height).data,W=pad.width,H=pad.height;let a=W,b=H,c=-1,d=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(p[(y*W+x)*4+3]>40){if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}
+  if(c-a<20&&d-b<20)return null;const w=c-a+1,h=d-b+1;for(let m=300;m>=100;m-=50){const k=Math.min(1,m/w,m/2/h*1.4),o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*k));o.height=Math.max(1,Math.round(h*k));const q=o.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(pad,a,b,w,h,0,0,o.width,o.height);const u=o.toDataURL('image/png');if(u.length<=90000)return u}return null}
+async function load(){const s=await rpc('sch_seal_get');$('now').innerHTML='';if(s){const i=new Image();i.src=s;i.alt='내 서명';$('now').append(i)}else $('now').textContent='없음';$('del').hidden=!s}
+$('save').onclick=async()=>{const u=make();if(!u){say('서명을 먼저 써 주세요.',true);return}try{if(!await rpc('sch_seal_set',{p_img:u}))throw new Error('이 그림은 등록할 수 없습니다. 다시 써 주세요.');await load();g.clearRect(0,0,pad.width,pad.height);say('등록했습니다. 이제부터 승인하면 이 서명이 찍힙니다.')}catch(e){say(e.message,true)}};
+$('del').onclick=async()=>{const b=$('del');if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='한 번 더 누르면 지웁니다';return}try{await rpc('sch_seal_set',{p_img:null});b.dataset.s='';b.textContent='등록된 서명 지우기';await load();say('지웠습니다.')}catch(e){say(e.message,true)}};
+schoolReady.then(async s=>{if(!s)return;db=getKeduDb();try{await load()}catch(e){say(e.message,true)}});
+}
+</script>
+</body>
+</html>

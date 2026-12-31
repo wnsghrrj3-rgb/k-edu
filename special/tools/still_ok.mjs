@@ -187,6 +187,24 @@ async function clinicBusDrive(page) {
   const s = await cl(); need(s.done, '끝 화면은 떴는데 다 한 것으로 남지 않음');
   return `누름 ${taps} · ${sec}초`;
 }
+// 「다음」 단추만 눌러 끝까지(찾아서 누르기): 화면의 다른 곳은 누르지 않는다. 뜬 판(할 일 카드 · 고르기)의 단추만 따로 누른다. 눌러야 할 곳을 못 찾는 아이도 이 단추 하나로 끝까지 갈 수 있어야 한다
+async function nextOnly(page, name, more = '') {
+  await page.goto(`${SP}scenes/${name}/?mode=child&q=${QL}${more}`, { waitUntil: 'domcontentloaded' });
+  await liveWait(page, name === 'bus' ? () => window.__cl && window.__cl().live : () => document.body.classList.contains('on') && document.getElementById('veil').classList.contains('off'));
+  need(!await page.evaluate(() => document.body.classList.contains('easy')), '찾아서 누르기로 열리지 않음(쉬운 누르기로 열림)');
+  let n = 0;
+  const ended = name === 'bus' ? () => page.evaluate(() => !!window.__cl().end) : () => page.evaluate(() => { const e = document.getElementById('end'); return !e.hidden && e.classList.contains('on'); });
+  const key = name === 'bus' ? () => page.evaluate(() => { const s = window.__cl(); return `${s.id}:${s.wait || ''}${s.busy ? ' 움직이는 중' : ''}`; }) : () => storeLabel(page);
+  const sec = await drive(page, { key, step: async () => {
+    if (await ended()) return 'end';
+    if (await tapIf(page, '#g-card.on button') || await tapIf(page, '#choose button')) { await sleep(800); return; }
+    if (await tapIf(page, '#next.on:not(.wait)')) { n++; await sleep(900); return; }
+    await sleep(350);
+  } });
+  need(n > 0, '「다음」 단추를 한 번도 못 누름');
+  if (name === 'bus') need((await page.evaluate(() => window.__cl())).done, '끝 화면은 떴는데 다 한 것으로 남지 않음'); else need(/모두 마침/.test(await storeLabel(page)), '끝 화면은 떴는데 순서 띠가 여덟 단계를 마치지 않음');
+  return `다음 누름 ${n} · ${sec}초`;
+}
 // 버스 맞추기(골라 사기 관문 8): 「버스 정하기」 한 장에서 파랑 12번 · 내릴 곳 「시장 앞」으로 맞춰 「이대로 시작」 → 끝까지. 번호 카드 · 안내 말이 그 값으로 바뀌어야 한다. 간직하기를 누르지 않으면 기기에 적히는 것이 없다
 async function busFromSet(page) {
   await page.goto(`${SP}scenes/bus/set/?q=${QL}`, { waitUntil: 'domcontentloaded' });
@@ -462,6 +480,7 @@ const heavy = [      // 오래 걸리는 것부터(같이 도는 자리가 고�
   // 돈 내기(골라 사기 관문 5): 넉넉히 내기(천 원을 한 장씩) · 카드와 돈 가운데 아이가 고르고 봉투도 고르기 · 그냥 내기와 값 보이기. 쉬운 누르기로 끝까지
   { name: '편의점 돈 넉넉히 내기', run: (p) => store(p, '&list=bag_shrimp&pay=cash2') }, { name: '편의점 내는 것 고르기 봉투', run: (p) => store(p, '&list=milk_white,bag_shrimp&pay=ask2&bag=1', { many: 2 }) }, { name: '편의점 돈 그냥 내기', run: (p) => store(p, '&list=cup_mild&pay=cash&price=1') },
   // 뜻밖의 일(골라 사기 관문 6): 다 팔린 것을 묻고 다른 것을 골라 끝까지(고른 것이 끝 화면의 글에 있어야 한다) · 줄이 긴 날 끝까지
+  { name: '편의점 다음 단추로 끝까지', run: (p) => nextOnly(p, 'store', '&list=bag_shrimp') }, { name: '버스 다음 단추로 끝까지', run: (p) => nextOnly(p, 'bus', '&ease=find') },
   { name: '편의점 내가 넣은 것', run: storeOwn },
   { name: '편의점 다 팔렸어요', run: (p) => store(p, '&list=bag_shrimp&odd=sold', { pick: true }) }, { name: '편의점 줄이 길어요', run: (p) => store(p, '&list=milk_white&odd=line') },
   { name: '편의점 아이가 고르기', run: (p) => store(p, '&list=milk_white&pick=child', { pick: true }) }, { name: '편의점 갈래째 고르기', run: (p) => store(p, '&list=g:drink', { pick: true }) },

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>우리말 칸 표 — 어른용</title>
+<style>
+body{margin:0;padding:20px 16px 60px;font:15px/1.5 "Noto Sans KR","Malgun Gothic",sans-serif;color:#3b2f25;background:#fffaf0;word-break:keep-all}main{max-width:1180px;margin:auto}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 14px;color:#6d5d4c}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:820px;background:#fff}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #eee0c8;vertical-align:top}th{background:#ffe3c2;position:sticky;top:0}tr.w td{background:#fff1dc;font-weight:700}tr.c{cursor:pointer}tr.c:hover td,tr.c:focus-within td{background:#fff7e8}a{color:#a34f00;font-weight:700}td:first-child{white-space:nowrap}
+</style>
+</head>
+<body><main><p><a data-u="../?" href="../">← 돌아가기</a> · 단계 고르기: <span id="st"></span></p>
+<h1 id="h">우리말 — 칸 표</h1>
+<p>칸을 누르면 그 칸으로 바로 갑니다. 「한 날」은 이 기기에서 마친 날입니다. <a data-t="grad" href="#">졸업선</a> · <a data-t="peek" href="#">살펴보기</a> · <a data-u="../?" href="../">아이가 보는 길</a></p>
+<div class="wrap"><table><thead><tr><th>번호</th><th>배우는 것</th><th>방법</th><th>머리말</th><th>어른 한 줄</th><th>한 날</th></tr></thead><tbody id="b"></tbody></table></div>
+</main>
+<script type="module">
+// 어른용 한 장: 단계마다 칸의 표(?stage=N). 아이의 화면에서는 이리로 오는 길이 없다
+import { F, manifest } from '../../api.js?v=75';
+const man = await manifest('ko'), all = Object.keys(man.stages), N = all.includes(new URLSearchParams(location.search).get('stage')) ? +new URLSearchParams(location.search).get('stage') : 1, LV = ['', '씨앗', '새싹', '잎새'];
+document.getElementById('h').textContent = `우리말 ${N}단계(${LV[N] || ''}) — 칸 표` + (man.stages[N].ready ? '' : ' · 만드는 중'); document.getElementById('st').append(...all.flatMap((n) => { const a = document.createElement(+n === N ? 'b' : 'a'); a.textContent = `${n}단계`; if (+n !== N) a.href = '?stage=' + n; return [a, ' ']; })); document.querySelectorAll('[data-u]').forEach((a) => { a.href = a.dataset.u + 'stage=' + N; }); document.querySelectorAll('[data-t]').forEach((a) => { a.href = `../play/?c=ko-${N}-${a.dataset.t}&stage=${N}`; });
+const NAME = { pair: '짝 맞추기', fetch: '물어 오기', hide: '숨바꼭질', trace: '따라 그리기', command: '시키기', sort: '정리하기', listen: '듣고 고르기', drum: '박자 두드리기', compare: '견주기', stamp: '도장 찍기', chant: '따라 부르기', picture: '그림책 장면', teach: '조림이 가르치기', stepping: '징검다리', build: '글자 조립', order: '차례 놓기', letter: '낱자 만나기', story: '조림이 이야기', book: '옛이야기' };
+const [cells, weeks] = await Promise.all(['cells', 'weeks'].map((f) => fetch(`../s${N}/${f}.json`, { cache: 'no-cache' }).then((r) => r.json()))), done = ((F.load().areas || {}).ko || {}).done || {}, b = document.getElementById('b'), row = (cls, tds) => { const r = b.insertRow(); r.className = cls; tds.forEach((x) => { const d = r.insertCell(); if (x instanceof Node) d.append(x); else d.textContent = x; }); return r; };
+const learn = (c) => { const I = c.items, s = document.createElement('span'), ch = I.kind === 'letter' ? I.ch : I.letters ? I.letters.join(' ') : I.kind === 'lettermatch' ? I.pairs.map((p) => p.ch).join(' ') : '', ex = I.kind === 'letter' ? I.anchors.map((a) => a.text).join(' · ') : I.kind === 'lettermatch' ? I.pairs.map((p) => p.text).join(' · ') : ''; if (ch) { const b = document.createElement('b'); b.textContent = ch + ' '; b.style.cssText = 'font-size:20px;color:#2f6fb0'; s.append(b); } s.append(c.learn + (ex && !c.learn.includes(ex.split(' · ')[0]) ? ' — ' + ex : '')); return s; };
+let last = null; for (const c of Array.isArray(cells) ? cells : cells.cells) {
+  const k = c.side ? 'side' : c.week; if (k !== last) { const w = weeks.find((x) => x.week === k); const r = row('w', [w ? `${w.week}주 · ${w.theme}${w.new.length ? ' — ' + w.new.join(' · ') : ''}` : '옆으로 넓힌 칸 — 「더 하기」 선반']); r.cells[0].colSpan = 6; last = k; }
+  const a = document.createElement('a'); a.href = `../play/?c=${c.id}&stage=${N}`; a.textContent = c.id; row('c', [a, learn(c), [...new Set(c.methods)].map((m) => NAME[m] || m).join(' · '), c.head, c.adult, done[c.id] || '']).addEventListener('click', () => { location.href = a.href; });
+}
+document.body.dataset.rows = b.querySelectorAll('.c').length;
+</script>
+</body>
+</html>

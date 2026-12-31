@@ -19,7 +19,7 @@ export function createFlow(c) {
   const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
   const F = { step: 1, sub: '', busy: false, idle: 0, pending: null, done: false, stuck: false, askCam: null, hold: !!c.hold };      // hold: 시작에서 아이가 고르는 동안(고르기 판) 장면은 기다린다
   // 얹는 층(할 일 카드 · 글씨 · 말소리 · 물어보기)에 알리는 길. 없으면 지금까지처럼 돈다
-  const g = c.guide || null, CLEAR = c.view === 'clear';
+  const g = c.guide || null, CLEAR = c.view === 'clear' || c.view === 'top', TOP = c.view === 'top';      // TOP(?view=top): 찾기 · 줄 · 인사를 위에서 내려다보는 옛 화면. 보통은 아이 어깨 뒤에서 따라간다(걷는 것이 보인다)
   const span = (t) => (g ? g.span(t) : 1.6);
   const listeners = [];
   const setStep = (n, sub = '') => { F.step = n; F.sub = sub; F.idle = 0; listeners.forEach((f) => f(n, sub)); };
@@ -239,7 +239,7 @@ export function createFlow(c) {
     const tint = { customer_jacket: 0x3f5f8a, customer_bottom: 0x4a4f57, customer_top: 0xe9d9c4 };
     root.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const one = (m) => { if (!(m.name in tint)) return m; const n = m.clone(); n.color.set(tint[m.name]); return n; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
     const mixer = new THREE.AnimationMixer(root); if (k.clips.idle) { mixer.clipAction(k.clips.idle.getClip()).play(); mixer.setTime(3.4); }
-    holder.position.copy(B(G2[0], G2[1], 0)); holder.rotation.y = G2[2]; guest2 = { holder, mixer }; nav.person(G2[0], G2[1], 0.5, 2); }
+    holder.position.copy(B(G2[0], G2[1], 0)); holder.rotation.y = G2[2]; guest2 = { holder, mixer }; holder.traverse((o) => { if (o.isMesh) o.renderOrder = 1; }); nav.person(G2[0], G2[1], 0.5, 2); }
   // 판마다 가게가 조금 다르다(설계 9장): 이 창에서 끝까지 간 판의 수(c.vary)에 따라 손님의 옷 색과 서 있는 자리가 바뀐다. 첫 판(0)은 늘 같은 모습이다. 사람은 지금 있는 모델 그대로
   const VARY = c.vary | 0;
   if (VARY > 0 && actors.customer && GUESTS > 0) {
@@ -260,7 +260,7 @@ export function createFlow(c) {
     const tint = { customer_jacket: 0x9a7a3a, customer_bottom: 0x3f4650, customer_top: 0xdfe6ea };
     root.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const one = (m) => { if (!(m.name in tint)) return m; const n = m.clone(); n.color.set(tint[m.name]); return n; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
     const mixer = new THREE.AnimationMixer(root), clips = {}; for (const n of ['idle', 'walk']) if (k.clips[n]) clips[n] = mixer.clipAction(k.clips[n].getClip()); if (clips.idle) { clips.idle.play(); mixer.setTime(1.7); }
-    c2 = { holder, mixer, clips, x: LINE1[0], y: LINE1[1], yaw: Math.PI / 2, want: Math.PI / 2, path: null, seg: 0, end: null, gone: false }; holder.position.copy(B(c2.x, c2.y, 0)); holder.rotation.y = c2.yaw; nav.person(c2.x, c2.y, 0.45, 3);
+    holder.traverse((o) => { if (o.isMesh) o.renderOrder = 1; }); c2 = { holder, mixer, clips, x: LINE1[0], y: LINE1[1], yaw: Math.PI / 2, want: Math.PI / 2, path: null, seg: 0, end: null, gone: false }; holder.position.copy(B(c2.x, c2.y, 0)); holder.rotation.y = c2.yaw; nav.person(c2.x, c2.y, 0.45, 3);
     LONG_IDS.forEach((id, i) => { const it = c.protoGroup(id); it.position.copy(B(2.48 + (i % 2) * 0.19, 2.3 + Math.floor(i / 2) * 0.21, 0.947)); scene.add(it); items2.push(it); });
     if (c.screen && c.screen.queue) c.screen.queue(LONG_IDS); }
   function c2Tick(dt) {
@@ -710,22 +710,32 @@ export function createFlow(c) {
   // 인사 화면: 계산을 마치면 문이 아이 등 뒤라 누를 곳이 화면에 없었다. 문 · 아이 · 점원이 한 화면에 들어오게 가게 안쪽 위에서 문 쪽을 본다
   const BYE = { pos: [2.05, 5.9, 3.05], look: [1.45, 1.9, 0.85], roof: true,      /* 조금 더 뒤 · 더 낮게: 가까이서 내려다보면 화면 가장자리의 점원이 뒤로 젖혀져 보인다 */
     open: [[0.6, 0.05, 1.2], [2.2, 2.86, 1.0], [0.6, 1.15, 0.2], [2.2, 2.86, 0.1]] };
+  // 인사 화면(어깨 뒤 결): 아이 바로 뒤에서는 점원이 계산대 화면 뒤에 가린다. 줄 쪽으로 조금 비켜서 아이의 등과 점원의 얼굴이 같이 보이게
+  const BYEV = { pos: [0.75, 4.45, 1.75], look: [2.85, 2.75, 1.02] };
   // 돈을 낼 때의 화면: 접시가 가운데, 점원과 계산대 화면이 같이 보이고, 손안의 돈은 화면 아래에 크게
   const PAYV = { pos: [2.04, 1.66, 1.74], look: [2.78, 2.95, 1.02], zoom: 1 };
   // 줄이 긴 날의 기다리는 화면: 아이 등 뒤에서 보면 맨 앞 손님이 둘째 손님에 가려 몇 사람이 앞에 있는지 셀 수 없다. 줄 옆 위에서 비스듬히 본다 — 앞의 두 사람 · 아이 · 계산대 화면의 그림 띠가 한 화면에 들어온다
   const LONGV = { pos: [0.75, 6.35, 2.5], look: [2.2, 3.3, 0.72], roof: true };
-  const longCam = () => (LONG && c2 && F.step === 6 && !kid.path ? LONGV : null);
+  const longCam = () => (TOP && LONG && c2 && F.step === 6 ? LONGV : null);      // 줄이 긴 날의 높은 화면은 옛 화면(?view=top)에서만. 보통은 아이 등 뒤에서 앞 손님들과 계산대를 본다(내려다보지 않는다)
   // 카드로 내는 화면: 아이 등 뒤를 따라가는 화면에서는 단말기 앞으로 한 걸음 가면 아이가 화면 아래로 빠져 머리 꼭대기만 남는다. 아이 · 든 팔 · 단말기 · 점원이 한 화면에 드는 자리에 세워 둔다
   const CARDV = { pos: [1.9, 0.5, 1.7], look: [2.5, 2.4, 1.0], zoom: 1.1 };      // 문 쪽에서 계산대를 따라 본다: 아이 온몸 · 손의 카드 · 단말기가 서로 가리지 않는다(아이 뒤에서 보면 단말기 앞에 섰을 때 등이 카드를 가린다)
   const payCam = () => (F.step === 8 && PY.how === 'card' && (F.sub === 'card' || F.sub === 'cardback' || F.sub === 'cardrc' || F.sub === 'change') ? CARDV : F.step === 8 && PY.how && PY.how !== 'card' && !PY.paid && at(CPAY, 0.7) ? PAYV : null);
+  let stayV = null;      // 물건을 집은 뒤 다음 걸음을 떼기 전까지는 「집은 뒤 화면」에 머문다(어깨 뒤 화면은 진열대에 막혀 아이가 화면 밖으로 빠진다)
+  // 집는 화면(어깨 너머): 아이의 어깨 · 팔 · 손이 물건으로 뻗는 것이 같이 보인다. 물건만 크게 잡던 옛 화면은 ?view=top 에서만
+  const SHB = 0.6, SHS = 0.6, SHZ = 1.3, SHH = 0.5;
+  let shV = null, shFor = null;
+  const shoulder = () => { if (shFor === cur.sp) return shV; shFor = cur.sp; const [x, y, z] = cur.sp.pos, [sx, sy] = cur.stand, h = cur.def.size[2]; let fx = x - sx, fy = y - sy; const l = Math.hypot(fx, fy) || 1; fx /= l; fy /= l;
+    const at = (bk, sg) => [sx - fx * bk - fy * SHS * sg, sy - fy * bk + fx * SHS * sg]; let p = at(0.3, 1); for (let bk = SHB; bk >= 0.3; bk -= 0.05) { const a = at(bk, 1), b = at(bk, -1); if (nav.clear(a[0], a[1])) { p = a; break; } if (nav.clear(b[0], b[1])) { p = b; break; } }      // 뒤 진열대 안으로 들어가지 않는 데까지만 물러난다
+    shV = { pos: [p[0], p[1], Math.max(1.2, Math.min(1.5, z + SHH))], look: [x - fx * 0.15, y - fy * 0.15, z + h * 0.5], zoom: SHZ }; return shV; };
   function clearCam() {
     const s = F.step; if (s !== 5) lineV = null; { const pv = payCam(); if (pv) return pv; }
     if (s === 2 && F.sub === 'basket') return BKT.view;
-    if (s === 3) return findView();
-    if (s === 5) return lineView();
-    if (s === 8 && F.sub === 'bye' && !kid.path && at(CPAY, 0.7)) return BYE;
+    if (kid.path || (s !== 3 && s !== 4 && s !== 5)) stayV = null;
+    if (s === 3) return TOP ? findView() : stayV;
+    if (s === 5) return (TOP || c.nonext) ? lineView() : stayV;      // 「다음」 단추가 없는 계단: 누를 곳(줄 끝)이 화면에 있어야 한다
+    if (s === 8 && F.sub === 'bye' && !kid.path && at(CPAY, 0.7)) return (TOP || c.nonext) ? BYE : BYEV;
     if (s === 4 && CH.view) return GRP.view;      // 갈래에서 고르는 동안, 그리고 고른 것 앞으로 옮겨 설 때까지: 나란히 보이는 화면 그대로
-    if (s === 4 && at(cur.stand, 0.5)) return M.at === 'hand' || M.at === 'basket' ? VIEWS.after : VIEWS.pick;      // 바구니에 담는 동안에도 그 화면 그대로(든 바구니와 담기는 물건이 보인다)      // 물건이 손에 오면: 돌아선 아이와 든 물건이 다 들어오는 화면으로(집기 화면은 선반에 바짝 붙어 있어 든 것이 화면을 넘친다)
+    if (s === 4 && at(cur.stand, 0.5)) { if (M.at === 'hand' || M.at === 'basket') return (stayV = VIEWS.after); return TOP || !cur.def || !cur.def.size ? VIEWS.pick : shoulder(); }      // 바구니에 담는 동안에도 그 화면 그대로(든 바구니와 담기는 물건이 보인다)      // 물건이 손에 오면: 돌아선 아이와 든 물건이 다 들어오는 화면으로(집기 화면은 선반에 바짝 붙어 있어 든 것이 화면을 넘친다)
     if ((s === 7 || (s === 8 && F.sub !== 'leave' && F.sub !== 'bye')) && (at(CPAY, 0.7) || (s === 8 && F.sub.startsWith('card')))) return VIEWS.pay;
     return null;
   }
@@ -755,7 +765,7 @@ export function createFlow(c) {
     for (const dist of [2.6, 3.4, 1.9]) for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6, x = tx + Math.cos(an) * dist, y = ty + Math.sin(an) * dist;
       if (!nav.clear(x, y) || !c.sees([x, y, 1.7], [tx, ty, tz]) || !c.sees([x, y, 1.7], [tx, ty, 0.12])) continue;
       const sc = -(Math.cos(an) * ex + Math.sin(an) * ey) / EL - Math.abs(dist - 2.6) * 0.3; if (sc > bq) { bq = sc; cq = [x, y]; } }
-    const camPoint = CLEAR && F.step === 3 ? VIEWS.find : cq ? { pos: [cq[0], cq[1], 1.7], look: [tx, ty, tz] } : null;
+    const camPoint = TOP && F.step === 3 ? VIEWS.find : cq ? { pos: [cq[0], cq[1], 1.7], look: [tx, ty, tz] } : null;
     // 다 팔린 것을 물을 때: 선반 바짝 앞의 화면에서 몸을 돌리면 아이의 팔이 화면을 가린다. 먼저 아이가 손을 들고 묻는 모습이 온전히 보이는 자리로 옮긴다(점원 쪽에서 아이를 본다)
     if (soldAsk) { let ck = null, bk = -1e9;
       for (const far of [2.3, 1.9, 2.8, 1.5]) for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8, x = kid.x + Math.cos(an) * far, y = kid.y + Math.sin(an) * far;
@@ -833,12 +843,12 @@ export function createFlow(c) {
     kid.side = F.step === 4 ? 0.15 : F.step >= 7 && F.step <= 8 && F.sub !== 'leave' ? 1.05 : 0.36;
     // 우유를 집을 때는 냉장고 앞 통로에서 옆으로 본다(아이 몸이 우유를 가리지 않게)
     // ?view=clear(기본): 찾고 집고 놓는 단계에는 가게를 잘 보이게 열어 준다. ?view=eye: 지금까지의 눈높이 화면
-    { const was = kid.camFix; kid.camFix = F.askCam || payCam() || longCam() || (CLEAR ? clearCam() : F.step === 4 && at(cur.stand, 0.5) ? (M.at === 'hand' ? VIEWS.after : VIEWS.eye) : null); if (kid.camFix && was && kid.camFix !== was && kid.camFix === VIEWS.after) kid.camCut = 1; }
+    { const was = kid.camFix; kid.camFix = F.askCam || payCam() || longCam() || (CLEAR ? clearCam() : c.nonext && F.step === 8 && F.sub === 'bye' && !kid.path && at(CPAY, 0.7) ? BYE : F.step === 4 && at(cur.stand, 0.5) ? (M.at === 'hand' ? VIEWS.after : VIEWS.eye) : null); if (kid.camFix && was && kid.camFix !== was && kid.camFix === VIEWS.after) kid.camCut = 1; }
     // 손짓
     pose(actors.kid, G.kid, t); pose(actors.clerk, G.clerk, t); pose(actors.customer, G.customer, t);
     // 거의 바로 위에서 내려다보이는 손님은 그 화면에서 뺀다(선 사람이 머리와 어깨만 보여 바닥에 누운 것처럼 읽힌다). 비스듬히 보이는 곳에서는 그대로 있다
-    { const steep = (h) => { const p = h.position, dy = camera.position.y - (p.y + 0.9); return dy / Math.hypot(camera.position.x - p.x, dy, camera.position.z - p.z) > 0.8; };
-      if (actors.customer) actors.customer.holder.visible = !cu.gone && (!steep(actors.customer.holder) || (F.step === 5 && cu.atCounter));      /* 줄 화면에서는 계산대 앞의 손님이 보여야 맨 앞 발자국이 「앞 사람의 자리」로 읽힌다 */ if (guest2) guest2.holder.visible = !steep(guest2.holder); if (c2 && !c2.gone) c2.holder.visible = !steep(c2.holder); }
+    { const kp = actors.kid ? actors.kid.holder.position : null, inWay = (h) => { if (!kp || TOP) return false; const p = h.position, cx = camera.position.x, cz = camera.position.z, dx = kp.x - cx, dz = kp.z - cz, L2 = dx * dx + dz * dz; if (L2 < 0.04) return false; const t = ((p.x - cx) * dx + (p.z - cz) * dz) / L2; return t > -0.15 && t < 0.85 && Math.hypot(p.x - cx - dx * t, p.z - cz - dz * t) < 0.42 && Math.hypot(p.x - cx, p.z - cz) < 1.5; };      /* 카메라와 아이 사이에 바짝 든 손님은 그 동안 그리지 않는다(뒤통수가 화면을 덮는다) */ const steep = (h) => { const p = h.position, dy = camera.position.y - (p.y + 0.9); return dy / Math.hypot(camera.position.x - p.x, dy, camera.position.z - p.z) > 0.8; };
+      if (actors.customer) actors.customer.holder.visible = !cu.gone && !inWay(actors.customer.holder) && (!steep(actors.customer.holder) || (F.step === 5 && cu.atCounter));      /* 줄 화면에서는 계산대 앞의 손님이 보여야 맨 앞 발자국이 「앞 사람의 자리」로 읽힌다 */ if (guest2) guest2.holder.visible = !steep(guest2.holder) && !inWay(guest2.holder); if (c2 && !c2.gone) c2.holder.visible = !steep(c2.holder) && !inWay(c2.holder); }
     // 손에 든 것
     if (actors.kid) { const h = handOf(actors.kid), f = fwdOf(actors.kid);
       if (M.at === 'hand') milk.position.copy(heldAt());
@@ -852,7 +862,7 @@ export function createFlow(c) {
         const right = V().crossVectors(f, UP), base = actors.kid.holder.position;
         G.kid.T.copy(base).addScaledVector(right, 0.34).addScaledVector(f, 0.12).add(V(0, 1.02, 0)); if (!F.busy) G.kid.reach += (1 - G.kid.reach) * Math.min(1, dt * 2);
         const hp = handOf(actors.kid).add(V(0, 0.12 * N.up, 0)), dir = V(); camera.getWorldDirection(dir);
-        const big = V().copy(camera.position).addScaledVector(dir, 0.62); const z = ease(N.zoom);
+        const big = V().copy(camera.position).addScaledVector(dir, 0.72).addScaledVector(V(0, 1, 0).applyQuaternion(camera.quaternion), 0.018);      /* 위 순서 띠 · 아래 이름 띠에 닿지 않게 조금 멀리 · 조금 위로 */ const z = ease(N.zoom);
         note.position.lerpVectors(hp, big, z); note.quaternion.copy(camera.quaternion); note.scale.setScalar(1 + z * (many() ? 0.82 : 1.1));      // 목록 쪽지는 위의 순서 띠에 닿지 않는 크기로
       }
     }
@@ -861,7 +871,7 @@ export function createFlow(c) {
 
   // ── 도움 4단계: 0 기다림 → 1 밝힘 → 2 발자국과 짧은 말 → 3 본보기 친구. 틀림은 없고, 도움만 한 칸씩 늘어난다.
   //    혼자 해내면 다음번에는 한 칸 낮은 도움에서 시작한다(이 기기에만 적어 둔다)
-  const WAIT = 3, GAP = 9;
+  const WAIT = c.wait > 0 ? c.wait : 3, GAP = 9;      // 도움이 나오는 때: 계단마다 다르다(쉬움 3초 · 보통 8초 · 스스로 15초, ?wait=)
   // 도움 수준은 이 창이 열려 있는 동안만 기억한다. 기기에도 서버에도 남기지 않는다(동의된 아이의 저장은 뒤 관문)
   const stored = {}; try { localStorage.removeItem('kedu-sp:help:v1'); } catch (_) {}
   const HP = { key: '', base: 1, max: 0, level: 0, said: false, demoAt: -99 };
@@ -972,5 +982,7 @@ export function createFlow(c) {
     setStep(2); c.hint(true); return true;
   }
   if (F.hold) note.visible = false;
-  return { auto1, coldOn: () => F.step === 4 && hasDoor() && at(cur.stand, 0.5) && !kid.path, pay: PY, payWith, bagWith, payPics, bundlePic, payView: PAYV, tray, begin, list: LST, many, basket: BK, listPic, frames, choosing: () => F.step === 4 && choosing() && at(cur.stand, 0.45) && !kid.path && !F.busy, choose: CH, get group() { return GRP; }, shoot: shootNote, shootItem, thumbs: shootThumbs, tick, tap, act, ask, state: F, help: HP, on: (f) => listeners.push(f), gestures: G, redrawNote: () => drawNote(noteImg), noteUrl: () => noteUrl, aims: AIMS, cur, useItem, views: VIEWS, line: LINEK, get sold() { return SOLD; }, setSold, noteMesh: note, homeBag: () => makeBag(c.shop), soldPick, soldDrop, customerAt: () => [cu.x, cu.y, cu.yaw], handAt: () => { pose(actors.kid, G.kid, 0); const h = handOf(actors.kid); return [h.x, -h.z, h.y]; }, long: LONG };
+  // 지금 누를 곳의 자리(확인용: 곳을 찾아 누르기로 끝까지 가 보는 도구가 읽는다)
+  const targetAt = () => { const f = TARGETS[String(F.step) + (F.sub || '')] || TARGETS[F.step]; try { const t = f && f(); return !t ? null : t.stand && F.step !== 2 ? B(t.stand[0], t.stand[1], 0.05) : t.pos ? V().copy(t.pos) : null; }      /* 걸어가는 걸음(찾기 · 줄 · 나가기)은 바닥의 고리 자리 */ catch (_) { return null; } };
+  return { targetAt, auto1, coldOn: () => F.step === 4 && hasDoor() && at(cur.stand, 0.5) && !kid.path, pay: PY, payWith, bagWith, payPics, bundlePic, payView: PAYV, tray, begin, list: LST, many, basket: BK, listPic, frames, choosing: () => F.step === 4 && choosing() && at(cur.stand, 0.45) && !kid.path && !F.busy, choose: CH, get group() { return GRP; }, shoot: shootNote, shootItem, thumbs: shootThumbs, tick, tap, act, ask, state: F, help: HP, on: (f) => listeners.push(f), gestures: G, redrawNote: () => drawNote(noteImg), noteUrl: () => noteUrl, aims: AIMS, cur, useItem, views: VIEWS, line: LINEK, get sold() { return SOLD; }, setSold, noteMesh: note, homeBag: () => makeBag(c.shop), soldPick, soldDrop, customerAt: () => [cu.x, cu.y, cu.yaw], handAt: () => { pose(actors.kid, G.kid, 0); const h = handOf(actors.kid); return [h.x, -h.z, h.y]; }, long: LONG };
 }

@@ -1,14 +1,15 @@
 // 맞추기 한 장(골라 사기 설계 4장): 어른이 오늘의 심부름을 차린다. 장면을 띄우지 않는 가벼운 화면이다.
 // 맞춘 것은 모두 주소에 담긴다(../setup.js). 기기에 적는 것은 「이 기기에 간직하기」를 누를 때뿐이다(kedu-sp:sets:v1). 주소도 그림도 밖으로 보내지 않는다(큐알은 여기서 그린다).
 // 이 관문에서 장면에 닿는 것만 보인다: 살 것(셋까지. 둘부터는 바구니에 담는다) · 누가 고르나(정해 줌 / 아이가 고름 · 둘 셋 넷 가운데 · 갈래째) · 가게 이름 · 손님 · 누르기와 보이는 것. 뒤 관문의 스위치는 그 관문이 올 때 여기에 생긴다.
-import { ITEMS, GROUPS, PICKS, pickOf, itemOf, readSetup, startUrl, carry, bundlesNow, bundleImg, bundleSetup, sameList, isGroup, isG, candsOf, boardsOf, MAX_LIST, moreOk, loadSets, keepSet, dropSet, SHOP, SHOP_MAX, soldPlan } from '../setup.js?v=7';
+import { ITEMS, GROUPS, PICKS, pickOf, itemOf, readSetup, startUrl, carry, bundlesNow, bundleImg, bundleSetup, sameList, isGroup, isG, candsOf, boardsOf, MAX_LIST, moreOk, loadSets, keepSet, dropSet, SHOP, SHOP_MAX, soldPlan, setupParams } from '../setup.js?v=7';
+import { stairOf, withStair, stairParams, stairSwap, stairMatch, stairRow, STAIR_NAME, STAIRS_STORE } from '../../../js/stairs.js?v=1';
 import { guideOf } from '../guide_data.js?v=9';
-import { demo } from '../../../js/demo.js?v=7';
+import { demo } from '../../../js/demo.js?v=8';
 import { qrDraw } from '../../../js/qr.js?v=1';
 import { addOwn, dropOwn, isOwn, OWN_SHAPES } from '../items.js?v=3';
 import { ownAll, ownAdd, ownDrop, OWN_MAX, OWN_NAME, OWN_WHY } from '../../../js/ownitems.js?v=1';
 
-const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id), q = withStair(new URLSearchParams(location.search), STAIRS_STORE);
 const el = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); kids.forEach((k) => e.append(k)); return e; };
 const SPOTS = await fetch('../assets/items.json?v=3').then((r) => r.json()).catch(() => ({}));
 const GJ = await fetch('../assets/groups.json?v=1').then((r) => r.json()).catch(() => ({}));      // 가게 안에서 고를 수 있는 갈래 묶음
@@ -22,13 +23,17 @@ const S = readSetup(q, demo.get().guide || {}, can, canG);      // 주소 → �
 const SCENE = new URL('../', location.href).href, BUN = bundlesNow(can, canG);
 const nameOf = (id) => (itemOf(id) || {}).w || '', COUNT = ['', '', '둘', '셋', '넷'];
 const many = () => S.list.length > 1, grpOf = () => (isGroup(S) ? pickOf(S.list[0]) : null), cands = () => (S.pick === 'child' && !many() && !grpOf() ? candsOf(S, can) : []);
+// 계단 셋(지하철 묶음 설계 2.1): 맨 위의 한 줄. 누르면 그 계단의 값(누르기 · 보이는 것 · 누가 고르나 · 뜻밖의 일)이 아래 줄들에 같이 놓인다. 그 뒤에 하나씩 고쳐도 된다. 주소에 ?step= 이 붙는다
+let STAIR = stairOf(q) || stairMatch(setupParams(S), STAIRS_STORE);
+const stairsRow = stairRow({ id: 'stairs', say: false, now: () => STAIR, pick: (n) => { const p = withStair(stairSwap(setupParams(S), n, STAIRS_STORE), STAIRS_STORE); Object.assign(S, readSetup(p, {}, can, canG)); STAIR = n; sel = 0; paint(); } });
+document.querySelector('header').append(stairsRow);
 let sel = 0;      // 「오늘 살 것」에서 지금 바꾸는 칸. 목록 길이와 같으면 「더 넣기」를 누른 뒤(다음에 누르는 물건이 새 칸에 들어간다)
 const entName = (k) => (isG(k) ? `${pickOf(k).w} 가운데 하나` : nameOf(k)), entImg = (k) => (isG(k) ? `../img/groups/${k.slice(2)}.jpg` : pic(k));
 const tidy = () => { const inG = new Set(S.list.filter(isG).flatMap((k) => pickOf(k).ids)); S.list = S.list.filter((k, i) => (isG(k) || !inG.has(k)) && S.list.indexOf(k) === i).slice(0, MAX_LIST); if (isGroup(S)) S.pick = 'child'; if (many() || isGroup(S)) S.cand = []; sel = Math.min(sel, S.list.length); };
 
 // ── 그리기
 const WHAT = {
-  press: { one: '화면 어디를 눌러도 다음으로 넘어가요. 고르는 것만은 아이가 해요.', find: '문 · 물건 · 계산대처럼 눌러야 할 곳을 찾아서 눌러요.', 3: '아이 눈높이에서 본 화면으로 가게를 다녀요.' },
+  press: { one: '화면 어디를 눌러도 다음으로 넘어가요. 고르는 것만은 아이가 해요.', find: '문 · 물건 · 계산대처럼 눌러야 할 곳을 찾아서 눌러요. 못 찾으면 「다음」 단추를 눌러도 돼요.', 3: '찾아서 누르기와 같고, 살 것 그림 없이 기억해서 사요. 물건을 집을 때도 아이 눈높이 화면이에요.' },
   card: { on: '살 것 그림이 화면 왼쪽 위에 늘 보여요.', first: '살 것 그림을 시작할 때만 보여 줘요.', off: '살 것 그림을 보여 주지 않아요. 기억해서 찾아요.' },
   text: { 0: '화면 아래에 글을 적지 않아요. 그림과 소리로만 알려요.', word: '화면 아래에 낱말 하나를 적어요. 「문」 「줄」', sentence: '화면 아래에 문장으로 적어요. 「문을 눌러요」' },
   voice: { 0: '할 일을 소리로 읽어 주지 않아요.', 1: '할 일을 소리로 읽어 줘요.' },
@@ -42,6 +47,7 @@ const groupIds = (k) => (GJ[k] ? GJ[k].ids : []);
 const PAY_WHAT = { card: '카드를 내요.', cash: '연습용 돈(천 원)을 내요.', ask: '카드 그림과 돈 그림 가운데 아이가 골라요.' };
 const PRESS_NAME = { one: '어디든 눌러도 됨', 3: '아이 눈높이로' };
 function paint() {
+  stairsRow.paint();
   const g = grpOf(), cs = cands(), box = $('nowimgs'), L = S.list, adding = sel >= L.length && L.length < MAX_LIST; box.replaceChildren();
   const slot = (src, wide) => box.append(el('div', { className: 'slot' + (wide ? ' wide' : '') }, [el('img', { src, alt: '' })]));
   let name, line;
@@ -197,7 +203,7 @@ async function removeOwn(id) { const d = OWN.find((x) => x.id === id); await own
 const hasOwn = () => [...S.list, ...cands()].some((k) => isOwn(k));
 
 // ── 시작 · 주소 · 큐알 · 간직하기
-const address = () => { const u = new URL(startUrl(S, SCENE, q)); if (u.searchParams.get('from') === 'set') u.searchParams.delete('from'); return u.href; };
+const address = () => { const u = new URL(startUrl(S, SCENE, q)); stairParams(u.searchParams, STAIR, STAIRS_STORE); if (u.searchParams.get('from') === 'set') u.searchParams.delete('from'); return u.href; };
 const toast = (t) => { const b = $('toast'); b.textContent = t; b.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => b.classList.remove('on'), 2200); };
 $('go').onclick = () => { const u = new URL(address()); u.searchParams.set('from', 'set'); location.href = u.href; };      // 여기서 시작한 판은 끝 화면에 「살 것 정하기로」가 나온다(복사한 주소 · 큐알에는 넣지 않는다: 아이 태블릿에는 그 길이 없다)
 async function copy() {
@@ -211,7 +217,7 @@ async function copy() {
 function showQr(raw = false) { const t = address(), g = grpOf(), cs = cands(); let ok = true; try { qrDraw($('qrcv'), t, { px: 528 }); $('qrcv').hidden = false; } catch (_) { $('qrcv').hidden = true; ok = false; /* 너무 긴 주소: 앞의 그림을 남기지 않는다 */ }
   const what = many() ? S.list.map(entName).join(' · ') : g ? `${g.w} 가운데 하나` : cs.length ? `${cs.map(nameOf).join(' · ')} 가운데 하나` : nameOf(S.list[0]);
   const B = boardsOf(S, can), who = g ? '가게 안에서 아이가 골라요' : B.slots.length ? (many() ? `시작할 때 아이가 칸마다 골라요(${B.slots.map((i) => B.next(i, []).map(nameOf).join(' · ')).join(' / ')})` : '시작할 때 아이가 골라요') : S.list.some(isG) ? '어른이 정해 줌 · 갈래째 넣은 칸은 가게 안에서 아이가 골라요' : '어른이 정해 줌';
-  $('qrsum').replaceChildren(...[`살 것: ${what}`, `누가 고르나: ${who}`, `가게 이름: ${S.shop}`, `가게 안 다른 손님: ${['없음', '한 사람', '두 사람'][S.guests]}`, `내는 것: ${{ card: '카드', cash: '돈', ask: '아이가 고름(카드 · 돈)' }[payWay()]}${payWay() !== 'card' ? (payMore() ? ' · 넉넉히 내기' : ' · 그냥 내기') : ''}`, ...(S.price ? ['값을 보여 줘요'] : []), ...(S.bag && many() ? ['봉투를 물어봐요'] : []), ...(S.odd === 'sold' ? ['뜻밖의 일: 한 물건이 다 팔려 있어요'] : S.odd === 'line' ? ['뜻밖의 일: 줄이 길어요'] : []), ...(hasOwn() ? ['내가 넣은 것은 사진이 이 기기에만 있어요. 다른 기기에서는 그 칸이 빠지고 나머지만 열려요.'] : []), ...(ok ? [] : ['주소가 길어 큐알로 그릴 수 없어요. 「주소 복사」를 눌러 주세요.'])].map((x) => el('div', { textContent: x })));
+  $('qrsum').replaceChildren(...[...(STAIR ? [`계단: ${STAIR_NAME[STAIR]}`] : []), `살 것: ${what}`, `누가 고르나: ${who}`, `가게 이름: ${S.shop}`, `가게 안 다른 손님: ${['없음', '한 사람', '두 사람'][S.guests]}`, `내는 것: ${{ card: '카드', cash: '돈', ask: '아이가 고름(카드 · 돈)' }[payWay()]}${payWay() !== 'card' ? (payMore() ? ' · 넉넉히 내기' : ' · 그냥 내기') : ''}`, ...(S.price ? ['값을 보여 줘요'] : []), ...(S.bag && many() ? ['봉투를 물어봐요'] : []), ...(S.odd === 'sold' ? ['뜻밖의 일: 한 물건이 다 팔려 있어요'] : S.odd === 'line' ? ['뜻밖의 일: 줄이 길어요'] : []), ...(hasOwn() ? ['내가 넣은 것은 사진이 이 기기에만 있어요. 다른 기기에서는 그 칸이 빠지고 나머지만 열려요.'] : []), ...(ok ? [] : ['주소가 길어 큐알로 그릴 수 없어요. 「주소 복사」를 눌러 주세요.'])].map((x) => el('div', { textContent: x })));
   $('qraddr').hidden = !raw; $('qraddr').value = raw ? t : ''; $('qrveil').hidden = false; }
 $('print').onclick = () => { const u = new URL(address()); u.pathname = new URL('../list/', location.href).pathname; u.searchParams.delete('mode'); location.href = u.href; };
 $('copy').onclick = copy; $('qr').onclick = () => showQr(); $('qrcopy').onclick = copy;

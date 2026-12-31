@@ -1,13 +1,13 @@
 // 하루의 작은 장면들 — 가방에서 꺼내기 · 스티커 · 목줄 장식 · 오늘의 카드 · 바구니와 물건 · 그림책 꽂기 · 부모 한 줄
-import * as F from '../play/frame.js?v=2';
-import * as S from '../store.js?v=1';
-import * as K from '../course/course.js?v=1';
-import { card, face, move, pop, gone, rowX, makeCtx, KNUM } from '../play/methods/kit.js?v=1';
-import { bagIn, METHODS } from '../play/methods/index.js?v=1';
-import { split } from '../play/methods/strokes.js?v=1';
-import { UI } from '../voice/ui.js?v=1';
-import { PLACES } from '../place/place.js?v=1';
-import { EPISODES, COVER } from '../story/data.js?v=1';
+import * as F from '../play/frame.js?v=75';
+import * as S from '../store.js?v=75';
+import * as K from '../course/course.js?v=75';
+import { card, face, move, pop, gone, rowX, makeCtx, KNUM } from '../play/methods/kit.js?v=75';
+import { bagIn, METHODS } from '../play/methods/index.js?v=75';
+import { split } from '../play/methods/strokes.js?v=75';
+import { UI } from '../voice/ui.js?v=75';
+import { PLACES } from '../place/place.js?v=75';
+import { EPISODES, COVER } from '../story/data.js?v=75';
 const { J, V, Place, Art, mk, sfx, guide } = F;
 export const weatherOf = (n) => EPISODES[Math.floor((n - 1) / 5) % 20].weather;
 const say = (s) => { guide(V.plain(s)); return F.say(s); }, told = async (s, min, t) => { guide(V.plain(s)); await F.talk(s, min, t); }, idle = async (t) => { await V.idle(); await J.wait(.25, t); };      // 하던 말이 끝난 뒤에 넘어간다
@@ -25,28 +25,11 @@ const STK = (f) => `<span class="stk">${face(f)}</span>`;
 export async function stickerGet(t, f) { const x = Math.abs(J.dog.x - 640) > 330 ? 640 : J.dog.x < 640 ? J.dog.x + 350 : J.dog.x - 350, e = mk('div', 'stickerbig pop', x, 300, STK(f)); sfx('spark'); say(UI.sticker); J.sparks(x - 120, 200); J.sparks(x + 130, 230); await J.show('laugh', .12, 0, t); await J.wait(1.4, t); await idle(t); e.classList.add('flyoff'); F.mv(e, 1200, 60); await J.wait(.6, t); e.remove(); J.setSprite('sit0', .18); }
 // ── 목줄 장식: 단계마다 하나. 갈래마다 모양이, 단계마다 색이 다르다
 const HUES = ['#ef6f5a', '#f5b83d', '#5fb86a', '#3f8fd6', '#a07be0', '#ff94bd'];
-export const charmSvg = (st) => { const c = HUES[(+st.slice(1) - 1) % 6], s = { N: '<path d="M50 14 l11 24 26 3 -19 18 5 26 -23 -13 -23 13 5 -26 -19 -18 26 -3z" fill="#fff"/>', H: '<path d="M50 84 q-36 -24 -33 -46 q6 -22 33 -5 q27 -17 33 5 q3 22 -33 46z" fill="#fff"/>', E: '<path d="M30 78 V22 h26 a15 14 0 0 1 4 27 a15 15 0 0 1 -4 29z M44 34 v10 h9 a5 5 0 0 0 0 -10z M44 55 v11 h10 a5 5 0 0 0 0 -11z" fill="#fff" fill-rule="evenodd"/>' }[st[0]]; return `<svg viewBox="0 0 100 112" aria-hidden="true"><path d="M50 0 v14" stroke="#b98a2e" stroke-width="7"/><circle cx="50" cy="60" r="47" fill="${c}" stroke="#fff" stroke-width="5"/><g transform="translate(9 19) scale(.82)">${s}</g></svg>`; };
+export const charmSvg = (st) => { const c = HUES[(+st.slice(1) - 1) % 6], s = { N: '<path d="M50 14 l11 24 26 3 -19 18 5 26 -23 -13 -23 13 5 -26 -19 -18 26 -3z" fill="#fff"/>', H: '<path d="M50 84 q-36 -24 -33 -46 q6 -22 33 -5 q27 -17 33 5 q3 22 -33 46z" fill="#fff"/>', E: '<path d="M30 78 V22 h26 a15 14 0 0 1 4 27 a15 15 0 0 1 -4 29z M44 34 v10 h9 a5 5 0 0 0 0 -10z M44 55 v11 h10 a5 5 0 0 0 0 -11z" fill="#fff" fill-rule="evenodd"/>', L: '<path d="M24 80 L30 60 L66 20 L82 36 L44 74z" fill="#fff"/>' }[st[0]]; return `<svg viewBox="0 0 100 112" aria-hidden="true"><path d="M50 0 v14" stroke="#b98a2e" stroke-width="7"/><circle cx="50" cy="60" r="47" fill="${c}" stroke="#fff" stroke-width="5"/><g transform="translate(9 19) scale(.82)">${s}</g></svg>`; };
 // 앉은 조림이의 목에 걸어 둔다(다른 자세에서는 잠깐 숨는다)
 export function wear(st, w = 58) { const e = mk('div', 'charm', -200, 0, charmSvg(st)); e.style.width = F.pc(w); const f = () => { if (!e.isConnected) return; const on = /^(sit[012]|laugh|wink|wave)$/.test(J.dog.sprite); e.style.opacity = on ? 1 : 0; const [x, y] = J.point(.6, .74); e.style.left = F.pc(x); e.style.top = (y / 7.2) + '%'; e.style.zIndex = Math.round(J.dog.y) + 1; requestAnimationFrame(f); }; f(); return e; }
 export async function charm(t, st) {
   F.clearUI(); await J.place(640, 620, t); const e = mk('button', 'charmbig pop', 640, 250, charmSvg(st)); say(UI.charm); F.glow(e, true); await pick(e, e, UI.charm, t); F.glow(e, false); const [x, y] = J.point(.6, .74); e.style.width = F.pc(58); F.mv(e, x, y); sfx('bell'); await J.wait(.5, t); e.remove(); wear(st); J.sparks(x, y - 20); await J.show('laugh', .12, 0, t); await told(UI.charmOn, 1.4, t); F.clearUI(); J.setSprite('sit0', .18);
-}
-// ── 오늘의 카드 한 장(81번 4-2): 만나기 → 한글 이름(마디) → 영어 이름 → 수 → 스티커. 켜 두면 스티커 앞에 따라 쓰기.
-const SND = { duck: 'quack', cat: 'meow', dog: 'bark', bird: 'tweet', frog: 'ribbit', bus: 'bus', clock: 'tick', water: 'water', drum: 'drum', wind: 'wind', rain: 'water', sea: 'splash', boat: 'splash', door: 'knock' };
-export async function cardShow(t, k, write) {
-  const W = K.WORDS[k], x = K.T.words[k], f = 'card.' + k; F.clearUI(); await J.place(190, 640, t); let skipped = false, onSkip; const skipP = new Promise((r) => { onSkip = r; });
-  const sk = F.mk('button', 'skipb', 1176, 660, '건너뛰기'); sk.addEventListener('pointerdown', (e) => { e.stopPropagation(); skipped = true; onSkip(); });
-  const go = async () => {
-    const pic = card(f, 640, 330, { w: 330, cls: 'cardbig pop' }); say(UI.cardIn); F.glow(pic, true); await pick(pic, pic, UI.cardIn, t); F.glow(pic, false); pic.classList.add('alive'); await Promise.all([told(SND[k] ? ['sfx:' + SND[k], W.ko] : W.ko, .8, t), J.wait(.8, t)]); pic.classList.remove('alive');
-    pic.style.width = pic.style.height = F.pc(250); move(pic, 430, 320); const L = [...W.ko], w = Math.min(170, 560 / L.length), T2 = L.map((c, i) => card('txt:' + c, rowX(L.length, w + 12, 850)[i], 270, { w, cls: 'syl' })); const cl = UI.cardClap(W.ko); say(cl);
-    for (let i = 0; i < L.length; i++) { F.glow(T2[i], true); await pick(T2[i], T2[i], cl, t); F.glow(T2[i], false); T2[i].classList.add('hit'); sfx('drum'); J.dog.s = .05; await J.wait(.22, t); } await told(W.ko, .6, t);
-    const en = card('en:' + W.en, 850, 460, { w: 400, h: 130, cls: 'enw pop' }); say(UI.cardEn); F.glow(en, true); await pick(en, en, UI.cardEn, t); F.glow(en, false); guide(`<b class="en">${W.en}</b>`); await F.talk('en:' + W.en, 1, t);
-    if (x.n) { gone(T2, en); pic.style.opacity = 0; const n = x.n, C = rowX(n, Math.min(210, 900 / n), 690).map((q) => card(f, q, 250, { w: Math.min(190, 860 / n), cls: 'thing' })); say(UI.cardNum); for (let i = 0; i < n; i++) { F.glow(C[i], true); await pick(C[i], C[i], UI.cardNum, t); F.glow(C[i], false); C[i].insertAdjacentHTML('beforeend', `<i class="cnt">${i + 1}</i>`); pop(C[i]); F.say(KNUM[i + 1]); await J.wait(.28, t); } await idle(t); const s = `${W.ko} ${KNUM[n]}`; await told(s, .9, t); if (x.enN) { guide(`<b class="en">${x.enN}</b>`); await F.talk('en1:' + x.enN, 1, t); } gone(C); pic.style.opacity = 1; } else gone(T2, en);
-    if (write) { pic.style.opacity = 0; for (const ch of W.ko) { if (!split(ch)) continue; const c = makeCtx(t, { g: ch, way: 'wide', say: UI.cardWrite }, 'alone', false); await METHODS[6].run(c, c.r); } pic.style.opacity = 1; }
-    pic.style.width = pic.style.height = F.pc(300); move(pic, 640, 330); say(UI.cardGet); F.glow(pic, true); await pick(pic, pic, UI.cardGet, t); pic.remove();
-  };
-  await Promise.race([go(), skipP]); if (skipped) { F.chk(t); const t2 = J.renew(); F.stopNudge(); V.stop(); F.clearUI(); return { skipped, t: t2 }; }
-  sk.remove(); await stickerGet(t, f); return { skipped: false, t };
 }
 // ── 빵 바구니와 물건
 export async function basketIn(t, n) {

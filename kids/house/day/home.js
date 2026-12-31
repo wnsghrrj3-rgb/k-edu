@@ -1,9 +1,9 @@
-// 첫 화면(현관) — 가운데 큰 단추 「오늘의 놀이」, 아래 구석에 동네 지도 · 놀이 상자 · 스티커 책 · 책꽂이 · 빵 바구니, 위에 부모 자물쇠(꾹).
-import * as F from '../play/frame.js?v=2';
-import * as S from '../store.js?v=1';
-import { UI } from '../voice/ui.js?v=1';
-import { weatherOf, wear, gift } from './parts.js?v=1';
-import { pickPlace, MAP } from '../town/town.js?v=1';
+// 첫 화면(현관) — 가운데 큰 단추 「오늘의 놀이」, 아래 구석에 동네 지도 · 놀이 상자 · 스티커 책 · 책방 · 빵 바구니, 위에 부모 자물쇠(꾹).
+import * as F from '../play/frame.js?v=75';
+import * as S from '../store.js?v=75';
+import { UI } from '../voice/ui.js?v=75';
+import { weatherOf, wear, gift } from './parts.js?v=75';
+import { pickPlace, MAP } from '../town/town.js?v=75';
 const { J, Place, Art, mk } = F;
 const LOCK = '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#8a7560" stroke-width="2.4"/><rect x="4.5" y="10.5" width="15" height="11" rx="2.6" fill="#c9b08c"/><circle cx="12" cy="15.4" r="1.7" fill="#fff"/></svg>';
 const STK = '<svg viewBox="0 0 24 24"><rect x="3.5" y="3" width="17" height="18" rx="2.6" fill="#7cb7ea"/><rect x="3.5" y="3" width="4" height="18" rx="1.6" fill="#4c8fce"/><path d="M14 7.2l1.4 2.9 3.2.4-2.3 2.2.6 3.2-2.9-1.6-2.8 1.6.5-3.2-2.3-2.2 3.2-.4z" fill="#ffd84d"/></svg>';
@@ -12,7 +12,7 @@ export async function home(t, { go }) {
   const st = S.get(), d = S.today(); F.clearUI(); Place.show('door', { weather: weatherOf(d.n) }); Place.wakeToys();
   const more = d.ok.length > 0 && !d.done, s = d.done ? UI.homeDone : more ? UI.homeMore : UI.home;
   const big = mk('button', 'todayb' + (d.done ? ' done' : ''), 590, 296, `<span class="ic">${d.done ? Art.html('prop.box') : F.ICON.play}</span><em>${d.done ? '한 번 더' : '오늘의 놀이'}</em>`); big.dataset.go = d.done ? 'box/' : 'day/';
-  const B = [['town/', MAP, '동네 지도', 92], ['box/', Art.html('prop.box'), '놀이 상자', 232], ['stickers/', STK, '스티커 책', 372], ['books/', SHELF, '책꽂이', 1008], ['basket/', Art.html('prop.basket'), '빵 바구니', 1160]].map(([p, ic, n, x]) => { const e = mk('button', 'nook', x, 628, `<span class="ic">${ic}</span><em>${n}</em>`); e.dataset.go = p; return e; });
+  const B = [['town/', MAP, '동네 지도', 92], ['box/', Art.html('prop.box'), '놀이 상자', 232], ['stickers/', STK, '스티커 책', 372], ['bookroom/', SHELF, '책방', 1008], ['basket/', Art.html('prop.basket'), '빵 바구니', 1160]].map(([p, ic, n, x]) => { const e = mk('button', 'nook', x, 628, `<span class="ic">${ic}</span><em>${n}</em>`); e.dataset.go = p; return e; });
   if (S.giftDue()) B[4].classList.add('hey');
   const lock = mk('button', 'corner lockb', 0, 0, LOCK); lock.style.cssText = ''; lock.setAttribute('aria-label', '부모 화면(꾹 누르기)'); let h = 0; const off = () => { clearTimeout(h); lock.classList.remove('hold'); }; lock.addEventListener('pointerdown', (e) => { e.stopPropagation(); lock.classList.add('hold'); h = setTimeout(() => go('parent/'), 1300); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((k) => lock.addEventListener(k, off));
   if (st.charms.length) wear(st.charms.at(-1));

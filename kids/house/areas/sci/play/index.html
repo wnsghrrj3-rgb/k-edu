@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>자연과 과학 놀이 — 케이키즈</title>
+</head>
+<body>
+<script type="module">
+// 자연과 과학의 칸 화면. ?c=sci-1-001 칸 하나 · ?grad=<단계> 졸업선 물음 여덟 · ?peek=<단계> 살펴보기 물음 넷
+// 칸: 머리말 → 다섯 판 → 그곳의 끝 장면 → 마쳤다고 적기 → 온 곳으로. 졸업선: 여섯을 한 번에 맞히면 다음 단계, 아니면 샛길(묶음 13)이 열린다. 맞힌 수는 보이지 않는다
+import { area, start, HERE, F, J, Place, N, QUIZ, LINES, stay, placeOf, playRounds } from '../sci.js';
+const { METHODS } = await import('../methods/' + ['', 'index', 'two', 'three'][N] + '.js'), LINE = ['', '동물 열 가지를 소리와 생김새로 아는지 보는 물음 여덟', '누가 무엇을 먹는지 아는지 보는 물음 여덟', '자라는 차례를 아는지 보는 물음 여덟'][N];
+const q = new URLSearchParams(location.search), quiz = q.get('grad') ? 'grad' : q.get('peek') ? 'peek' : '';
+if (stay()) {
+  const id = quiz ? '' : q.get('c') || await area.next(HERE), cell = quiz ? { id: `${HERE}-${N}-${quiz}`, place: 'living', head: '', adult: quiz === 'grad' ? LINE : '이 단계가 아이에게 맞는지 보는 물음 넷', items: { rounds: QUIZ[quiz].questions } } : (await area.cells(HERE, N)).find((c) => c.id === id);
+  if (!cell) area.back(); else start(async (t) => {
+    Place.show(placeOf(cell)); Place.sleepToys(); F.clearUI(); await area.header({ area: HERE, head: cell.head, adult: cell.adult, step: +q.get('step') || 0, of: +q.get('of') || 0 }); F.chk(t);
+    const r = await playRounds(METHODS, cell, t), pass = quiz !== 'grad' || r.first >= QUIZ.grad.pass_at; F.clearUI();
+    if (!pass) { await area.say(LINES, 'ui.more'); F.chk(t); } else { Place.wakeToys(); await Place.finale(t); F.chk(t); }
+    area.done(cell.id, { tries: r.tries, skipped: false }); if (quiz === 'grad' && pass) area.graduate(HERE);
+    window.__area = { done: cell.id, next: await area.next(HERE), pass, first: r.first, tries: r.tries };      // 검사가 읽는다
+    if (!window.__stay) area.back();
+  });
+}
+</script>
+</body>
+</html>
