@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/school/school.css">
 <style>
 .page{max-width:760px}
+.home{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;margin-bottom:12px;border-radius:999px;background:#fff;color:var(--navy);font-weight:700;font-size:15px;text-decoration:none}
 .stp{border-top:2px solid var(--ink);padding:18px 0 26px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px}
 .stp>i{font:800 30px/1 Hahmlet,serif;font-style:normal;color:var(--navy)}
 .stp h2{font-size:22px;margin:0 0 4px}
@@ -34,11 +35,12 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--navy);flex:none}
 </head>
 <body>
 <header class="band flat"><div class="wrap">
-  <div class="top"><h1>설정</h1><a href="/school/" id="back" hidden>학교 업무 처음으로</a></div>
+  <a class="home" href="/school/" id="back">◀ 홈으로</a>
+  <div class="top"><h1>설정</h1></div>
 </div></header>
 <main class="wrap page">
   <div class="msg bad" id="err"></div>
-  <p class="lead" id="lead">처음 한 번만 정하면 됩니다. 세 가지를 고르고 맨 아래 「저장」을 눌러 주세요. 나중에는 처음 화면 오른쪽 위 「설정」에서 고칩니다.</p>
+  <p class="lead" id="lead">필요한 것만 고르고 맨 아래 「저장」을 눌러 주세요. 언제든 다시 고칠 수 있습니다.</p>
 
   <section class="stp"><i>1</i><div>
     <h2>내 학년·반</h2>
@@ -60,7 +62,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--navy);flex:none}
     <ul class="jobs" id="jobs"></ul>
   </div></section>
 
-  <div class="end"><button class="btn pri" id="save">저장</button><span class="hint" id="msg"></span></div>
+  <div class="end"><button class="btn pri" id="save">저장</button><a class="btn" style="min-height:52px" href="/school/">저장하지 않고 홈으로</a><span class="hint" id="msg"></span></div>
 
   <div class="adm" id="adm" hidden>학교 관리자: <a href="/school/people/">직책 지정(교감·교장·부장)</a> &nbsp;·&nbsp; <a href="/school/class/">학년·반 배정표와 전체 명단</a></div>
 </main>
@@ -98,8 +100,8 @@ $('save').onclick=async()=>{if(busy)return;busy=true;bad('');$('msg').textConten
   busy=false};
 schoolReady.then(async s=>{if(!s)return;db=getKeduDb();
   const r=await db.rpc('sch_setup_get');
-  if(r.error||!r.data){bad(/does not exist|schema cache|PGRST202/.test((r.error&&r.error.message||'')+(r.error&&r.error.code||''))?'서버에 설정 준비가 아직 안 되어 있습니다. sql/setup_school_setup.sql 을 먼저 실행해야 합니다.':'설정을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.');$('save').disabled=true;$('back').hidden=false;return}
-  S=r.data;$('back').hidden=!S.done;$('adm').hidden=!S.admin;
+  if(r.error||!r.data){bad(/does not exist|schema cache|PGRST202/.test((r.error&&r.error.message||'')+(r.error&&r.error.code||''))?'서버에 설정 준비가 아직 안 되어 있습니다. sql/setup_school_setup.sql 을 먼저 실행해야 합니다.':'설정을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.');$('save').disabled=true;return}
+  S=r.data;$('adm').hidden=!S.admin;
   if(S.done)$('lead').textContent=`${S.year}학년도 설정입니다. 고친 뒤 맨 아래 「저장」을 눌러 주세요.`;
   const KL=BASE.concat([...new Set(S.classes.map(c=>c.klass))].filter(k=>!BASE.includes(k)));
   $('g').innerHTML=[1,2,3,4,5,6].map(g=>`<option value="${g}" ${g===S.grade?'selected':''}>${g}학년</option>`).join('');

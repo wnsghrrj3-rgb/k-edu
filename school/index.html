@@ -212,11 +212,12 @@ schoolReady.then(async session=>{if(!session)return;
   GUEST=guest;tasks();daily();
   const PAGE={weekly:'/school/weekly/',mathdr:'/school/mathdr/',submit:'/school/submit/',jubeon:'/school/jubeon/'},doc=d=>`<li class="plain"><a href="${PAGE[d.kind]||'/school/sign/'}?doc=${d.id}"><b>${esc(d.title)}</b><p>${esc(d.author_name)} 선생님이 올림</p></a><small class="${d.my_turn?'late':''}">${d.status==='returned'?'반려됨':d.line[d.step].label+' 차례'}</small></li>`;
   let me=null,can=false;try{const c=await db.rpc('sch_class_sync');if(c.data){const v=c.data.grade+'|'+c.data.klass;if(localStorage.getItem('school:mine')!==v){localStorage.setItem('school:mine',v);localStorage.setItem('weekly:grade',c.data.grade)}}}catch(e){}
-  // 처음 설정 — 이번 학년도 설정을 안 했으면 설정 화면이 먼저 뜬다. 서버에 준비가 안 됐으면(쿼리 전) 예전처럼 모두 보여 준다.
-  let PICK=null;
-  if(!guest)try{const st=await db.rpc('sch_setup_get');if(st.data){if(!st.data.done){location.replace('/school/setup/');return}PICK=st.data.tasks||[]}}catch(e){}
+  // 설정은 저마다 필요할 때 오른쪽 위에서 한다 — 처음 들어와도 늘 이 홈이 뜬다(준호 2026-12-31). 이번 학년도 설정을 안 했으면 「내 업무」에 한 줄만 알린다.
+  let PICK=null,UNSET=false;
+  if(!guest)try{const st=await db.rpc('sch_setup_get');if(st.data){UNSET=!st.data.done;PICK=st.data.tasks||[]}}catch(e){}
   const JOBS=(window.SCHOOL_MYTASKS||[]).filter(t=>!PICK||PICK.includes(t.key));
-  $('jobs').innerHTML=JOBS.map(t=>`<a href="${t.href}">${esc(t.title)}<small>${esc(t.when)}</small></a>`).join('')||'<span class="none">고른 업무가 없습니다. 오른쪽 위 「설정」에서 내 업무를 골라 주세요.</span>';
+  $('jobs').innerHTML=JOBS.map(t=>`<a href="${t.href}">${esc(t.title)}<small>${esc(t.when)}</small></a>`).join('')||(UNSET?'':'<span class="none">고른 업무가 없습니다. 오른쪽 위 「설정」에서 고를 수 있습니다.</span>');
+  if(UNSET)$('jobs').insertAdjacentHTML('beforeend','<span class="none" style="flex-basis:100%">'+(PICK.length?'새 학년도의 반과 명단':'우리 반 명단과 내 업무')+'은 오른쪽 위 「설정」에서 넣을 수 있습니다.</span>');
   // 내 자리(교감·교장·부장·계원·학년부장)에 따라 화면을 달리한다
   try{const r=await db.rpc('sch_people_get');if(r.data){me=r.data.me;can=r.data.can_set}}catch(e){}
   ME=me;loadBR();
