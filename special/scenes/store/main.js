@@ -1,5 +1,5 @@
 // 첫 화면: 가게 앞. 문을 누르면 자동문이 열리고 아이가 들어가며 카메라가 따라 들어간다.
-import { createScene } from './scene.js?v=29';
+import { createScene } from './scene.js?v=30';
 import { createMotion } from './motion.js?v=7';
 import { sense } from '../../js/sense.js';
 import { sound } from '../../js/sound.js?v=3';
@@ -318,6 +318,6 @@ if (shot) {
   })(last);
 }
 // 확인용: 지금 단계 · 누를 곳의 화면 자리 · 계단
-window.__cl = () => { const F = s.flow.state; return { step: F.step, sub: F.sub || '', busy: !!(F.busy || s.kid.path), done: !!F.done, help: s.flow.help.level || 0, at: toScreen(s.flow.targetAt()), end: document.getElementById('end').classList.contains('on'), intro, picking, choosing: s.flow.choosing(), stair: window.__kStair, next: document.getElementById('next').classList.contains('on') }; };
+window.__cl = () => { const F = s.flow.state; return { step: F.step, sub: F.sub || '', busy: !!(F.busy || s.kid.path), done: !!F.done, help: s.flow.help.level || 0, at: toScreen((s.wayAt && s.wayAt()) || s.flow.targetAt()), end: document.getElementById('end').classList.contains('on'), intro, picking, choosing: s.flow.choosing(), stair: window.__kStair, next: document.getElementById('next').classList.contains('on') }; };
 document.getElementById('veil').classList.add('off');
 if (shot) document.title = 'ready';

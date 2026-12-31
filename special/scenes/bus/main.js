@@ -154,7 +154,7 @@ canvas.setAttribute('aria-label', `동네의 버스 정류장과 ${LOOK.ours.w} 
 function paintUi() {
   const t = textOn(); notours.querySelector('span').textContent = t ? NOT_THIS : ''; notours.classList.toggle('pic', !t); loudBtn.querySelector('span').textContent = t ? LOUD.q : ''; loudBtn.classList.toggle('pic', !t);
   const showCard = GATE >= 3 && !still && !F.done && ['wait', 'num', 'board'].includes(F.id); numcard.classList.toggle('on', showCard);
-  loudBtn.classList.toggle('on', GATE >= 5 && !!guide && guide.state.ask !== 'off' && !F.done && !F.loud && !intro && !guide.cardOpen && s.kid.ride && F.seated && !shot);
+  loudBtn.classList.toggle('on', GATE >= 5 && !!guide && guide.state.ask !== 'off' && !F.done && !F.loud && !intro && !guide.cardOpen && s.kid.ride && F.seated && F.id !== 'off' && !shot);      /* 내리는 걸음부터는 거둔다(내린 뒤에도 남아 있었다) */
 }
 notours.addEventListener('click', () => { if (!blocked() && flow.notOurs()) { notours.classList.remove('on'); const r = REC[F.step]; if (r) r.chose = true; } });
 loudBtn.addEventListener('click', () => {
@@ -205,7 +205,7 @@ canvas.addEventListener('pointerup', (e) => { lift(); tapAt(e.clientX, e.clientY
 const nextB = $('next');
 nextB.addEventListener('click', () => { if (still || blocked()) return; sfx.unlock(); flow.tap([], true); });
 const nextOff = q.get('next') === '0';      // 「다음」 단추는 계단 「쉬움」에만(?next=0 이면 없다)
-const nextTick = () => { const off = nextOff || shot || still || intro || blocked() || F.done; nextB.classList.toggle('on', !off); nextB.classList.toggle('wait', !off && !!F.busy); };
+const nextTick = () => { const off = nextOff || shot || still || intro || blocked() || F.done; nextB.classList.toggle('on', !off); nextB.classList.toggle('wait', !off && (!!F.busy || !!F.hold)); };      /* 기다려야 하는 동안(누르면 「기다려요」만 듣는다)에도 기다림 모습 */
 
 document.body.classList.add('on');
 const hold = () => { if (intro || (guide && guide.cardOpen)) F.idle = 0; };
