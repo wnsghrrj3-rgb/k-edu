@@ -18,6 +18,7 @@ header.band{padding:14px 0 20px}
 .mini a{color:#fff;text-decoration:none;border:1.5px solid #ffffff59;border-radius:999px;min-height:34px;padding:0 12px;display:inline-flex;align-items:center;font-size:13.5px}
 .mini a:hover{background:#ffffff1f;border-color:#fff}
 .mini .gap{flex:1}
+.mini [data-msgn]{background:var(--red);color:#fff;border-radius:999px;min-width:20px;padding:0 6px;margin-left:6px;text-align:center;font-size:12px;line-height:20px}
 #school{opacity:.8;font-size:14px;margin:0}
 .today{margin:0 0 22px;font-size:16px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
 .today b{font-family:Hahmlet,serif;font-size:20px}.today span{color:var(--mute)}.today span.has{color:var(--ink);font-weight:700}
@@ -81,7 +82,7 @@ details.all h3{margin:18px 0 8px;font-size:15px;color:var(--navy);border:0;paddi
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="mini"><a href="/school/attend/" id="attendLink">출근명부</a><a href="/school/ilji/" id="iljiLink">학교 일지</a><span class="gap"></span><a href="/school/setup/" id="setLink">⚙ 설정</a><a id="out" href="/school/login/?out=1">로그아웃</a></div>
+  <div class="mini"><a href="/school/attend/" id="attendLink">출근명부</a><a href="/school/ilji/" id="iljiLink">학교 일지</a><span class="gap"></span><a href="/school/msg/" id="msgLink">💬 메신저<b data-msgn hidden></b></a><a href="/school/setup/" id="setLink">⚙ 설정</a><a id="out" href="/school/login/?out=1">로그아웃</a></div>
   <div class="top"><h1>학교 업무</h1><p id="school"></p></div>
   <nav class="depts" id="depts" aria-label="부서"></nav>
 </div></header>
