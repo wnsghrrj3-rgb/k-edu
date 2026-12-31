@@ -59,14 +59,25 @@ export function level(sub, dir) { const s = get(), L = K.stagesOf(sub), c = K.C[
 // ── 영역의 기억(약속 93번 6절): st.areas.<id> = { stage, done: { 칸 번호: 날 }, grad: { 단계: 날 } }. 영역 화면은 areas/api.js 로만 만진다. 처음 적을 때 생기고, 앞에 있던 기억은 그대로 둔다
 // 아이 나이: st.age = { y, m, on: 물은 날 }. 첫 단계는 물은 날의 나이로 정한다(만 3세 앞 반 1 ~ 만 5세 뒤 반 6). 아직 안 물었으면 3단계
 export const NOAGE = 3, stageOfAge = (y, m = 0) => Math.max(1, Math.min(6, Math.floor((y * 12 + m - 36) / 6) + 1));
-export function setAge(y, m = 0) { const s = get(), first = !s.age; s.age = { y, m, on: ymd() }; if (first) for (const a of Object.values(s.areas || {})) if (!Object.keys(a.grad).length) a.stage = stageOfAge(y, m); save(); }      // 묻기 전에 3단계로 놀던 영역도 그 나이의 단계로
+export function setAge(y, m = 0) { const s = get(), first = !s.age; s.age = { y, m, on: ymd() }; if (first) for (const [id, a] of Object.entries(s.areas || {})) if (!Object.keys(a.grad).length && !(s.areaPick || {})[id]) a.stage = stageOfAge(y, m); save(); }      // 묻기 전에 3단계로 놀던 영역도 그 나이의 단계로
 export const areaStage = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].stage) || (s.age ? stageOfAge(s.age.y, s.age.m) : NOAGE);
 export const areaDone = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].done) || {};
 export const areaGrad = (id, s = get()) => (s.areas && s.areas[id] && s.areas[id].grad) || {};
 const areaOf = (id, s) => { const A = (s.areas = s.areas || {}); return (A[id] = A[id] || { stage: areaStage(id, s), done: {}, grad: {} }); };
-export function setAreaStage(id, n) { const s = get(); areaOf(id, s).stage = Math.max(1, Math.min(6, n)); save(); }
+export function setAreaStage(id, n) { const s = get(); areaOf(id, s).stage = Math.max(1, Math.min(6, n)); s.areaPick = { ...s.areaPick, [id]: 1 }; save(); }      // 어른이 고른 단계는 나중에 나이를 적어도 바뀌지 않는다(areaPick)
 // 칸을 마침. 몇 번 틀렸나 · 건너뛰었나는 약속의 자리에 들지 않으므로 st.areaLog 에 따로(마지막 이백)
-export function areaCellDone(id, cell, { tries = 0, skipped = false } = {}) { const s = get(); areaOf(id, s).done[cell] = ymd(); s.areaLog = [...(s.areaLog || []), { cell, tries, skipped: !!skipped, on: ymd() }].slice(-200); save(); }
+export function areaCellDone(id, cell, { tries = 0, skipped = false } = {}) { const s = get(); areaOf(id, s).done[cell] = ymd(); s.lastArea = id; s.areaLog = [...(s.areaLog || []), { cell, tries, skipped: !!skipped, on: ymd() }].slice(-200); save(); }
+// 집 지도: 마지막으로 논 방(st.lastArea, 칸을 마칠 때 적힌다) · 소개를 봤나(st.seenIntro). 동의 전의 기억은 창을 닫으면 사라지므로, 남기지 않는 기기에서는 올 때마다 다시 보인다
+export const introDue = (s = get()) => !s.testDay && !s.seenIntro;
+export function introSeen() { get().seenIntro = true; save(); }
+// 오늘의 놀이 셋(영역의 칸): d.areas = [{ area, cell, head, adult, seen }]. 마쳤나는 영역의 기억(areaDone)이 안다. 집 지도가 아래 띠와 「막 마친 놀이」를 이것으로 본다
+export const slotDone = (x, s = get()) => !!areaDone(x.area, s)[x.cell];
+export const dayMarks = (d) => (d.areas ? { n: d.areas.filter((x) => slotDone(x)).length, of: d.areas.length, done: d.done } : { n: d.done ? 3 : doneGames(d), of: 3, done: d.done });
+export const freshDone = (d) => (d.areas || []).find((x) => slotDone(x) && !x.seen) || null;
+export const seenLast = (d) => { const L = (d.areas || []).filter((x) => x.seen).sort((a, b) => a.seen - b.seen); return L.length ? L.at(-1).area : ''; };
+export function markSeen(d, x) { x.seen = Date.now(); save(); }
+// 이 단계에서 마친 칸 수(번호가 세 자리인 칸만. 살펴보기와 졸업선은 세지 않는다)
+export const areaCount = (id, n, s = get()) => Object.keys(areaDone(id, s)).filter((k) => new RegExp(`^${id}-${n}-\\d{3}$`).test(k)).length;
 export function areaGraduate(id, from) { const s = get(), a = areaOf(id, s); a.grad[from] = ymd(); a.stage = Math.max(a.stage, Math.min(6, from + 1)); save(); return a.stage; }
 // 글자(86번 5절): st.let = 글자마다 마친 겹과 그 주 · st.ink = 아이가 그은 모양(a 처음, b 요즘). 점은 정수로 줄여 적는다
 export function saveInk(g, L) { if (!/^[ㄱ-ㅣA-Za-z]$/.test(g)) return; const s = get(), I = (s.ink = s.ink || {}), v = L.map((p) => p.filter((q, i) => i === 0 || i === p.length - 1 || i % (p.length > 60 ? 2 : 1) === 0).map(([x, y]) => Math.round(x) + ' ' + Math.round(y)).join(' ')); I[g] = I[g] ? { a: I[g].a || I[g].b, b: v } : { b: v }; save(); }

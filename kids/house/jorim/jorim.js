@@ -123,7 +123,8 @@ async function want(names, t) {
 // ---------- 조림이 상태 ----------
 const dog = { x: -300, y: 610, flip: 1, fv: 1, sprite: 'sit0', prev: null, fade: 1, fadeDur: .12, cyc: null, mode: 'still', hop: 0, lean: 0, gait: 1, sx: 1, sy: 1, s: 0, sv: 0, ph: 0, blink: 0, nextBlink: 2,
   gain: { tail: 1, ear: 1, head: 1, tag: 1, tongue: 1, bag: 1, paw: 1 }, rate: 1, breath: 1 };
-const depth = () => .78 + (dog.y - 470) / 210 * .34;
+// dog.fix 를 주면 자리와 상관없이 그 크기로 선다(집 지도처럼 작은 방 안). 화면이 바뀌면 app.js 가 0 으로 되돌린다
+const depth = () => dog.fix || .78 + (dog.y - 470) / 210 * .34;
 function setSprite(n, fade, kick) {
   if (!SP[n]) { load(n); return; }      // 아직 안 온 그림: 바꾸지 않고 받기만 시작한다(동작들은 want 로 미리 기다린다)
   if (dog.sprite === n && !dog.cyc) return; dog.prev = dog.sprite; dog.sprite = n; dog.cyc = null; dog.fadeDur = fade == null ? .12 : fade; dog.fade = dog.fadeDur > 0 ? 0 : 1;
@@ -243,7 +244,7 @@ async function go(tx, ty, mode = 'walk', t = seq) {
   dog.rate = 1; dog.gait = 0;
   if (mode === 'run' && Math.abs(tx - dog.x) > 200) { setSprite('run0', .1, -.1); await tween(.18, (p) => { dog.lean = -.08 * p; }, t); }
   dog.cyc = CYC[mode]; dog.ph = 0; dog.mode = mode; const base = mode === 'run' ? 480 : mode === 'bag' ? 175 : 165; let v = 0;
-  for (; ;) { const dt = await frame(t); const dx = tx - dog.x, dy = ty - dog.y, dist = Math.hypot(dx, dy), top = base * depth();
+  for (; ;) { const dt = await frame(t); const dx = tx - dog.x, dy = ty - dog.y, dist = Math.hypot(dx, dy), top = base * (dog.fix ? .9 : depth());
     const wantV = top * Math.min(1, dist / (mode === 'run' ? 150 : 70) + .28); v += (wantV - v) * Math.min(1, dt * (mode === 'run' ? 7 : 9)); dog.gait = v / top;
     if (dist < v * dt + 1) { dog.x = tx; dog.y = ty; break; } dog.x += dx / dist * v * dt; dog.y += dy / dist * v * dt; }
   const cur = dog.sprite; dog.cyc = null; dog.prev = null; dog.fade = 1; dog.sprite = cur; dog.mode = 'still'; dog.gait = 1;

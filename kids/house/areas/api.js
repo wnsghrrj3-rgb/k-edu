@@ -9,7 +9,7 @@
 //   area.graduate(id)   다음 단계를 연다. 돌려주는 것 = 지금 단계
 //   area.say(lines, key)   영역의 말 줄(voice/lines.json 의 줄들)에서 id 가 key 인 것을 보이고 들려준다. 다 말하면 끝나는 약속
 //   area.word(el, { text, lang, lead })   그림 아래에 낱말의 글자를 얹는다(모든 단계에서 늘 보인다). area.say 나 놀이가 그 낱말을 말하는 동안 빛난다. lang 'ko'|'en'(없으면 글자를 보고), lead 가 참이면 첫 낱자만 다른 빛깔. text 를 비우면 뗀다. 돌려주는 것 = 글자(span[data-word])
-//   area.back()         온 곳으로(오늘의 놀이 ?from=day → 다음 차례, 아니면 영역의 문)
+//   area.back()         온 곳으로(오늘의 놀이 ?from=day → 다음 차례, 아니면 영역의 문. 영역의 문에서 부르면 집 지도 /kids/)
 //
 // 그 밖에 영역 화면을 짓는 데 쓰는 것(본보기 areas/_sample/ 을 볼 것)
 //   start(하는 일, { onHome })   무대 · 소리 열기까지 하고 하는 일(t)을 시작한다      HERE 이 화면의 영역 id      go(주소, 꼬리) 확인용 꼬리를 달고 옮겨 간다
@@ -37,7 +37,7 @@ export const methodNo = (name) => Math.max(0, METHOD_NAMES.indexOf(name));
 const Q = () => new URLSearchParams(location.search), HOUSE = new URL('../', import.meta.url).pathname;
 export const HERE = (/\/areas\/([^/]+)\//.exec(location.pathname) || [])[1] || '';
 export const doorOf = (id) => new URL(dirOf(id)).pathname;
-export function go(path, q = '') { const keep = location.search.split(/[?&]/).filter((x) => /^(speed|nogl|day|stage)\b/.test(x)), k = [q, ...keep].filter(Boolean).join('&'); location.href = path + (k ? '?' + k : ''); }
+export function go(path, q = '') { const keep = location.search.split(/[?&]/).filter((x) => /^(speed|nogl|day|stage)\b/.test(x) && !(/^stage\b/.test(x) && !/\/areas\//.test(path))), k = [q, ...keep].filter(Boolean).join('&'); location.href = path + (k ? '?' + k : ''); }
 
 // ── 단계 · 칸
 const peek = (id) => { const n = +Q().get('stage'); return id === HERE && n >= 1 && n <= 6 ? n : 0; }, stage = (id) => peek(id) || S.areaStage(id);
@@ -110,7 +110,8 @@ function header({ area: id, head = '', adult = '', step, of } = {}) {
 }
 
 // ── 온 곳으로
-function back() { if (Q().get('from') === 'day') return go(HOUSE + 'day/'); go(doorOf(HERE)); }
+// 영역의 문에서 부르면 집 지도로 나간다(문이 온 곳이므로)
+function back() { if (Q().get('from') === 'day') return go(HOUSE + 'day/'); const door = doorOf(HERE); go(location.pathname.replace(/index\.html$/, '') === door ? new URL('../', location.origin + HOUSE).pathname : door); }
 
 // ── 낱말 글자
 const word = (el, o) => Word.attach(el, o);
