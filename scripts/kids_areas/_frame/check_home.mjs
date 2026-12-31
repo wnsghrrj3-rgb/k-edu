@@ -4,6 +4,7 @@
 //   rooms         방 여섯을 차례로 눌러 방 길 → 들어가기 → 영역의 문 → 집 단추 → 집 지도
 //   day · day1     「오늘의 놀이」 셋: 명함 6개 · 1개일 때 셋 → 집 지도에서 불 반짝 → 빵 → 「한 번 더」, 그리고 아홉 날의 차례(영역마다 몇 번 · 같은 영역이 잇달지 않는가)
 //   old           「더 보기」의 옛 놀이 넷에 띠가 서고, 놀이가 도는 동안 장소의 꾸밈이 눌리지 않는가
+//   cells         영역마다 3단계 첫 칸을 눌러서 끝까지(여섯 배 빠르기)
 //   steps         부모 화면 「단계」를 내리고 · 쓰기만 한 단계 쉽게 · 하루 두 번
 //   map           차례에서 열린 칸을 모두 눌러 「구경하기」가 그 단계 화면에 닿는가. 아이의 단계 기억은 그대로인가(목록을 찍는다)
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
@@ -26,9 +27,9 @@ async function many(n) {
 }
 async function today(n) {
   const p = await open(IDS.slice(n)); await child(p); const seen = [];
-  await p.goto(U + '/kids/?speed=8&nogl'); await cover(p, '.todaybig[data-tap]'); await p.click('.todaybig');
+  await p.goto(U + '/kids/?speed=8&nogl'); await cover(p, '.todaybig[data-tap]'); await p.click('#voice'); await p.click('.todaybig');
   for (let i = 0; i < 3; i++) {
-    await p.waitForSelector('.tcard.now[data-tap]'); seen.push(await p.$eval('.tcard.now', (e) => e.dataset.area)); await p.click('.tcard.now'); await p.waitForURL(/\/play\//); await cover(p, '.aband'); ok(new RegExp(`of=3`).test(p.url()) && new RegExp(`step=${i + 1}`).test(p.url()), '몇째인지');
+    await p.waitForSelector('.tcard.now[data-tap]'); seen.push(await p.$eval('.tcard.now', (e) => e.dataset.area)); await p.click('.tcard.now'); await p.waitForURL(/\/play\//); await cover(p, '.aband'); ok(new RegExp(`of=3`).test(p.url()) && new RegExp(`step=${i + 1}`).test(p.url()), '몇째인지'); ok(await p.$('#voice.off'), '끈 소리가 놀이에서 다시 켜짐');
     await p.evaluate(async () => { const { area } = await import('/kids/house/areas/api.js?v=75'); area.done(new URLSearchParams(location.search).get('c'), {}); area.back(); }); await p.waitForURL((u) => !/\/play\//.test(u.pathname)); await cover(p, '#ui > *').catch(() => {});
     if (i < 2) { await p.waitForSelector('.todaybig[data-tap]'); ok(await p.$$eval('.hstrip i.on', (e) => e.length) === i + 1, '아래 띠'); await p.click('.todaybig'); }
   }
@@ -39,6 +40,7 @@ async function today(n) {
 }
 const T = {
   day: () => today(6), day1: () => today(1),
+  async cells() { const say = [], Q = [...IDS]; await Promise.all([0, 1].map(async () => { const p = await open(); await child(p); while (Q.length) { const id = Q.shift(), t = Date.now(); await p.goto(U + `/kids/house/areas/${id}/play/?c=${id}-3-001&from=day&step=1&of=3&speed=6&nogl`); await cover(p, '.aband'); while (/\/play\//.test(p.url()) && Date.now() - t < 90000) { const r = await p.evaluate(() => { const e = [...document.querySelectorAll('#ui [data-want]')].find((e) => e.getBoundingClientRect().width); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }).catch(() => null); if (r) await p.mouse.click(...r).catch(() => {}); await p.waitForTimeout(150); } ok(!/\/play\//.test(p.url()), id + ' 칸이 90초 안에 안 끝남'); await cover(p, '#ui > *').catch(() => {}); ok(await p.evaluate(async (c) => { const S = await import('/kids/house/store.js?v=75'); return !!S.areaDone(c.split('-')[0])[c]; }, id + '-3-001'), id + ' 칸을 적지 못함'); ok(!p.errs.length, id + ' 오류 ' + p.errs.join(' | ')); say.push(`${id} ${Math.round((Date.now() - t) / 1000)}초`); } })); return '칸 하나씩 끝까지: ' + say.join(' · '); },
   async steps() { const p = await open(); await child(p); await p.goto(U + '/kids/house/parent/?speed=8&nogl'); await cover(p, '.gate [data-want]'); await p.click('.gate [data-want]'); await p.waitForSelector('.ast'); await p.click('.ast[data-area=en] [data-st="-1"]'); await p.check('[data-writelow]'); await p.check('[data-twice]');
     const r = await p.evaluate(async () => { const S = await import('/kids/house/store.js?v=75'), T = await import('/kids/house/day/turn.js?v=75'), { area } = await import('/kids/house/areas/api.js?v=75'), s = S.get(), r = { en: S.areaStage('en'), ko: S.areaStage('ko') }, wr = (c) => (c.methods || []).includes('trace'); for (const id of ['ko', 'num']) for (const c of await area.cells(id, 3)) { if (wr(c)) break; S.areaCellDone(id, c.id); } s.turn = 0; const X = await T.three(), all = async (x) => (await area.cells(x.area, x.n)).find((c) => c.id === x.cell); r.koW = [X[0].n, wr(await all(X[0]))]; r.numW = [X[2].n, wr(await all(X[2]))]; const d = S.today(); d.areas = X; X.forEach((x) => { S.areaCellDone(x.area, x.cell); x.seen = 1; }); d.done = true; S.save(); return r; });
     ok(r.en === 2 && r.ko === 3, '단계 ' + r.en + r.ko); ok(r.koW[0] === 2 && r.koW[1], '우리말 쓰기 ' + r.koW); ok(r.numW[0] === 3 && !r.numW[1], '수 쓰기 ' + r.numW); await p.goto(U + '/kids/?speed=8&nogl'); await cover(p, '.todaybig[data-tap]'); ok(!(await p.$('.todaybig.done')) && await p.$$eval('.hstrip i', (e) => e.length) === 6, '하루 두 번'); await p.click('.todaybig'); await p.waitForSelector('.tcard.now'); ok(!p.errs.length, '오류 ' + p.errs.join(' | ')); return '영어 2단계로 · 우리말 쓰기는 2단계 칸 · 수는 쓰지 않는 칸 · 둘째 번 셋이 나옴'; },

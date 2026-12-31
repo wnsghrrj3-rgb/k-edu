@@ -12,6 +12,8 @@ const W = typeof window !== 'undefined';
 const BASE = new URL('./', import.meta.url).href;
 const SPEED = W ? Math.max(1, Math.min(8, +((/[?&]speed=(\d+)/.exec(location.search) || [])[1] || 1))) : 1;
 let LINES = {}, BYTEXT = {}, MAN = null, muted = false;
+// 끈 소리는 이 창이 열려 있는 동안 화면을 옮겨 가도(집 지도 → 영역의 놀이) 꺼져 있다
+const MUTE = 'kedu.kids.mute'; try { muted = sessionStorage.getItem(MUTE) === '1'; } catch (e) { /* 저장이 막힌 기기 */ }
 const LOG = { played: [], missed: [], asked: [], unlisted: [], sfx: [], cut: [] };
 const get = (f) => fetch(BASE + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 export const ready = Promise.all([get('lines.json?v=75'), get('manifest.json?v=75')]).then(([l, m]) => {
@@ -119,7 +121,7 @@ export const busy = () => going > 0, mark = () => chain;
 export const idle = () => (going ? new Promise((r) => IDLE.push(r)) : Promise.resolve());
 function doneOne() { if (--going === 0) IDLE.splice(0).forEach((r) => r()); }
 // 소리 끄기: 말은 그대로 흐르고(박자가 바뀌지 않게) 들리지만 않는다
-export function setMuted(on) { muted = !!on; if (gainNode) gainNode.gain.value = muted ? 0 : vol; }
+export function setMuted(on) { muted = !!on; try { sessionStorage.setItem(MUTE, muted ? '1' : ''); } catch (e) { /* 막힘 */ } if (gainNode) gainNode.gain.value = muted ? 0 : vol; }
 export const isMuted = () => muted;
 export const log = LOG;
 export const lines = () => LINES;

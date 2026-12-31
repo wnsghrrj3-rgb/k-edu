@@ -39,7 +39,7 @@ export function build({ onHome } = {}) {
   ui = stage.querySelector('#ui'); dotsEl = stage.querySelector('#dots'); guideEl = stage.querySelector('#guide');
   homeB = stage.querySelector('#home'); voiceB = stage.querySelector('#voice');
   homeB.addEventListener('pointerdown', () => onHome && onHome());
-  voiceB.addEventListener('pointerdown', () => { const off = !V.isMuted(); V.setMuted(off); voiceB.classList.toggle('off', off); });
+  voiceB.classList.toggle('off', V.isMuted()); voiceB.addEventListener('pointerdown', () => { const off = !V.isMuted(); V.setMuted(off); voiceB.classList.toggle('off', off); });
   new Image().src = J.img('sit0'); Place.mount(stage);
   return Promise.all([J.mount(stage), Art.ready, V.ready]).then(() => Place.show('door'));
 }
