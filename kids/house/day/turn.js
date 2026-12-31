@@ -9,10 +9,10 @@ export const ROUND = ['ko', 'sci', 'num', 'en', 'life', 'ko', 'num', 'art', 'en'
 const WRITE = ['ko', 'en', 'num'], writes = (c) => (c.methods || []).includes('trace');      // 노래와 그리기의 따라 긋기는 쓰기가 아니다
 async function one(id, taken) {
   const m = await manifest(id), n = openStage(m, S.areaStage(id)); if (!n) return null;
-  const D = S.areaDone(id), free = (L) => { const F = L.filter((c) => !D[c.id] && !taken.includes(c.id)); return [...F.filter((c) => !c.side), ...F.filter((c) => c.side)]; };
-  let c = free(await area.cells(id, n))[0], k = n; if (!c) return null;
-  // 「쓰기만 한 단계 쉽게」: 쓰는 칸 차례이면 한 단계 아래의 쓰는 칸으로
-  if (S.get().writeLow && WRITE.includes(id) && writes(c) && n > 1 && m.stages[n - 1] && m.stages[n - 1].ready) { const e = free(await area.cells(id, n - 1)).find(writes); if (e) { c = e; k = n - 1; } }
+  if (!m.stages[n]) return null; const D = S.areaDone(id), free = (L) => { const F = L.filter((c) => !D[c.id] && !taken.includes(c.id)); return [...F.filter((c) => !c.side), ...F.filter((c) => c.side)]; };
+  const F = free(await area.cells(id, n)); let c = F[0], k = n; if (!c) return null;
+  // 「쓰기만 한 단계 쉽게」: 쓰는 칸 차례이면 한 단계 아래의 쓰는 칸으로, 아래에 쓰는 칸이 없으면(영어 · 수) 쓰지 않는 다음 칸을 먼저
+  if (S.get().writeLow && WRITE.includes(id) && writes(c)) { const e = m.stages[n - 1] && m.stages[n - 1].ready ? free(await area.cells(id, n - 1)).find(writes) : null; if (e) { c = e; k = n - 1; } else c = F.find((x) => !writes(x)) || c; }
   return { area: id, cell: c.id, n: k, of: n, head: c.head || '', adult: c.adult || '' };
 }
 export async function three(st = S.get()) {

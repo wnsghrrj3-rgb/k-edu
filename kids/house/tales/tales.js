@@ -13,6 +13,8 @@ import { back } from '../bookroom/bookroom.js?v=75';
 const { J, V, Place, Art, mk, sfx, guide, glow } = F, BASE = new URL('./', import.meta.url).href, H = { runs: [], taps: 0, names: 0 }; if (typeof window !== 'undefined') window.__house.tales = H;
 const say = (s) => { guide(V.plain(s)); return F.say(s); }, BOOK = {}, get = (f) => fetch(BASE + f + new URL(import.meta.url).search).then((r) => r.json());
 export const load = async (b) => BOOK[b] || (BOOK[b] = await get(b + '.json'));
+// 문장 사이 쉼: 준호가 목소리 고르는 화면에서 고른 것(voice/choice.json). 고르기 전에는 .45초
+let REST = .45; fetch(new URL('../voice/choice.json', import.meta.url)).then((r) => r.json()).then((c) => { if (!c.now) REST = c.gap; }).catch(() => {});
 const IDX = get('index.json'), quote = (s) => s.replace(/[「」]/g, '').replace(/^"([^"]*)"$/, '$1').replace(/"/g, ''), koSay = (s) => 'tale:' + quote(s), enSay = (s, fast) => (fast ? 'en1:' : 'ens:') + quote(s), esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const TEMP = (sc) => Art.isTemp(sc.art), sprite = (k) => `<img src="${J.img(k)}" alt="" draggable="false">`;
 const ICO = { again: '<svg viewBox="0 0 24 24"><path d="M18.5 8.5A7.5 7.5 0 1 0 19.5 14M19 3.6v5.4h-5.4" fill="none" stroke="#ef6f5a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', prev: '<svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="#ef6f5a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>', next: '<svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
@@ -50,7 +52,7 @@ async function scene(t, B, i, en, st, run) {
   let press = 0; Q.strip.addEventListener('pointerdown', (e) => { const s = e.target.closest('.ts'); if (!s || G.hold) return; V.tapped(); const w = e.target.closest('[data-w]'); let long = false; press = setTimeout(() => { if (!w) return; long = true; st.auto = false; const W = word(w.dataset.w); ask({ word: en ? 'en1:' + W.en : W.ko }); w.classList.add('held'); setTimeout(() => w.classList.remove('held'), 900); }, 500); const up = () => { clearTimeout(press); removeEventListener('pointerup', up); if (!long) { st.auto = false; ask({ line: +s.dataset.i }); } }; addEventListener('pointerup', up); });
   if (en) { const ga = mk('button', 'tga', 936, 648, '가'); ga.setAttribute('aria-label', '누르는 동안 우리말'); const off = () => { removeEventListener('pointerup', off); removeEventListener('pointercancel', off); if (!G.hold) return; G.hold = false; Q.fill(sc.en, true); ask({ back: 1 }); }; ga.addEventListener('pointerdown', (e) => { e.stopPropagation(); G.hold = true; ask({ ko: 1 }); Q.fill(sc.ko, false); addEventListener('pointerup', off); addEventListener('pointercancel', off); }); }
   const line = async (k, fast) => { Q.hi(k); Q.face(/!/.test(Q.T[k]) ? 'laugh' : 'sit1', 1); G.reading = V.say(word1(Q.T[k], fast)); await G.reading; G.reading = null; F.chk(t); }, calm = async () => { while (G.names && !G.req) await J.wait(.08, t); };
-  const gap = (a) => J.wait(/^(깡충|엉금|영차|쑤욱|후우|냠냠|쿨쿨|Hop|Step|Pull|Yum|Zzz|Whoosh|Run|Pop)/.test(quote(Q.T[a + 1] || '')) ? .3 : .45, t);
+  const gap = (a) => J.wait(/^(깡충|엉금|영차|쑤욱|후우|냠냠|쿨쿨|Hop|Step|Pull|Yum|Zzz|Whoosh|Run|Pop)/.test(quote(Q.T[a + 1] || '')) ? .3 : REST, t);
   // 읽기 → 아이의 누름 → 3초 뒤 저절로(글 띠를 누른 적이 있으면 기다린다)
   let phase = 'read';
   for (;;) {
