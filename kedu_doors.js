@@ -11,7 +11,6 @@
       ['수학 놀이터', '/math/play/'],
       ['영어 원더랜드', '/english/play/'],
       ['시간 탐험대', '/kworld/scenes.html'],
-      ['케이히스토리', '/kworld/'],
       ['케이스튜디오', '/kstudio/'],
       ['케이원더', '/wonder/']
     ]},
